@@ -37,6 +37,7 @@ import {
   utcMonthStart,
   type ConnectionRow,
 } from '../ai/client-ai.js';
+import { fakeAnswers } from '../ai/fake-provider.js';
 import { AI_FEATURES, WARNING_SHARE } from '../ai/features.js';
 import { RealProviderUnderTestError } from '../ai/provider.js';
 import { AiProviders } from '../ai/providers.js';
@@ -229,7 +230,7 @@ export class PlatformAiController {
     const mode = this.providers.mode;
     if (mode === 'fake') {
       await this.auth.audit(req.platformAdmin.id, 'ai_connection_tested', null, { connectionId, model, works: null, mode });
-      return { works: null, credentialsPresent, mode };
+      return { works: null, credentialsPresent, mode, fakeAnswers: fakeAnswers() };
     }
     let works = false;
     try {
@@ -346,6 +347,9 @@ export class PlatformAiController {
       month: since.toISOString().slice(0, 7),
       spentUsd: usd(Number(spent)),
       mode: this.providers.mode,
+      // With the fake provider, what it answers with: `sample` is the
+      // built-in sample text for development, never a real model's.
+      fakeAnswers: this.providers.mode === 'fake' ? fakeAnswers() : null,
       updatedAt: row?.updatedAt ?? null,
     };
   }

@@ -52,6 +52,8 @@ export type AuditWording = {
     no: string;
     change: string;
     fields: Record<AuditDetailKey, string>;
+    /** A field's label for one action, where it differs from `fields`. */
+    fieldsFor: Partial<Record<AuditAction, Partial<Record<AuditDetailKey, string>>>>;
     values: Record<string, string>;
     templates: Record<string, string>;
     screens: Record<

@@ -151,16 +151,21 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .update(aiPlatformSettings)
         .set({ updatedBy: null })
         .where(inArray(aiPlatformSettings.updatedBy, admins));
+      // An AI draft and its conversation point at each other.
+      await tx
+        .update(documents)
+        .set({ aiDraftSessionId: null })
+        .where(inArray(documents.tenantId, ids));
       for (const table of [
+        // A drafting conversation points at its document, type, design and
+        // author; its turns and versions at it, and at their AI requests.
+        draftingMessages,
+        draftingVersions,
+        draftingSessions,
         aiRequests,
         aiUsageNotices,
         aiClientFeatures,
         aiClientSettings,
-        // A drafting conversation points at its document, type, design and
-        // author; its turns and versions at it.
-        draftingMessages,
-        draftingVersions,
-        draftingSessions,
         documentDesigns,
         organizationProfiles,
         subscriptions,

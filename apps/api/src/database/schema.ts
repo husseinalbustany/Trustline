@@ -1398,7 +1398,10 @@ export const documents = pgTable(
     source: documentVersionSource().notNull().default('written'),
     // An AI draft (docs/specs/ai-policy-drafting.md): the conversation it
     // came from, and the person who took ownership of it. Until someone
-    // does, it is marked "AI draft" and cannot be sent for review.
+    // does, it is marked "AI draft" and cannot be sent for review. Their
+    // keys, of the same client only, are added by a migration, as this
+    // table and drafting_sessions point at each other:
+    // documents_ai_draft_session_fk and documents_ai_draft_owned_by_fk.
     aiDraftSessionId: uuid(),
     aiDraftOwnedBy: uuid(),
     aiDraftOwnedAt: timestamp({ withTimezone: true }),
@@ -3227,6 +3230,8 @@ export const aiRequests = pgTable(
     finishedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
+    // For the composite keys that point here (drafting): a request of the same client only.
+    unique('ai_requests_tenant_id_id_key').on(t.tenantId, t.id),
     foreignKey({
       name: 'ai_requests_user_fk',
       columns: [t.tenantId, t.userId],
@@ -3478,6 +3483,17 @@ export const draftingMessages = pgTable(
       columns: [t.tenantId, t.sessionId],
       foreignColumns: [draftingSessions.tenantId, draftingSessions.id],
     }).onDelete('cascade'),
+    // Of the same client only (security review 18, L2).
+    foreignKey({
+      name: 'drafting_messages_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'drafting_messages_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
     tenantIsolation(),
   ],
 );
@@ -3517,6 +3533,17 @@ export const draftingVersions = pgTable(
       columns: [t.tenantId, t.sessionId],
       foreignColumns: [draftingSessions.tenantId, draftingSessions.id],
     }).onDelete('cascade'),
+    // Of the same client only (security review 18, L2).
+    foreignKey({
+      name: 'drafting_versions_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'drafting_versions_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
     check('drafting_versions_number', sql`${t.number} >= 1`),
     tenantIsolation(),
   ],

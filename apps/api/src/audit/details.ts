@@ -59,7 +59,8 @@ export function detailLines(action: AuditAction, details: Record<string, unknown
   const d = words.details;
   const legacy = new Set<string>((AUDIT_ACTIONS[action] as { legacy?: readonly string[] }).legacy ?? []);
   const pick = (v: string | Localized) => (typeof v === 'string' ? v : pickText(v, ctx.locale, ctx.defaultLocale));
-  const label = (key: string) => (d.fields as Record<string, string>)[key] ?? key;
+  const label = (key: string) =>
+    (d.fieldsFor[action] as Record<string, string> | undefined)?.[key] ?? (d.fields as Record<string, string>)[key] ?? key;
   const fmt = (key: string, v: unknown): string => {
     if (v === null || v === undefined || v === '') return d.none;
     if (typeof v === 'boolean') return v ? d.yes : d.no;
@@ -84,16 +85,20 @@ export function detailLines(action: AuditAction, details: Record<string, unknown
     }
     return JSON.stringify(v);
   };
+  // Each value isolated (U+2068 … U+2069), so that a name or code in
+  // another script cannot reorder the sentence around it (language review 11).
+  const isolate = (v: string) => (v ? `⁨${v}⁩` : v);
   const fill = (template: string, values: Record<string, string>) =>
-    template.replace(/\{([A-Za-z]+)\}/g, (_, k: string) => values[k] ?? d.none).replace(/\s+$/, '');
+    template.replace(/\{([A-Za-z]+)\}/g, (_, k: string) => isolate(values[k] ?? d.none)).replace(/\s+$/, '');
 
   if (action === 'external_reviewer_viewed') {
     const route = typeof details.route === 'string' ? details.route : '';
     const record = typeof details.recordId === 'string' ? fmt('recordId', details.recordId) : '';
     return [fill(d.templates[action], { screen: d.screens[screenOf(route)], record })];
   }
-  const template =
-    (typeof details.by === 'string' ? d.templates[`${action}.${details.by}`] : undefined) ?? d.templates[action];
+  // By action and value: who it was by, or what a switch is now.
+  const variant = typeof details.by === 'string' ? details.by : typeof details.to === 'boolean' ? (details.to ? 'on' : 'off') : null;
+  const template = (variant !== null ? d.templates[`${action}.${variant}`] : undefined) ?? d.templates[action];
   if (template) {
     const values: Record<string, string> = {};
     for (const key of template.match(/\{([A-Za-z]+)\}/g) ?? []) {

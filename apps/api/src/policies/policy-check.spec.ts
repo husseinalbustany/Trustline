@@ -35,6 +35,8 @@ function checkOver(
     {} as DocumentNotifier,
   );
   const checked: string[] = [];
+  // Removing old drafting conversations has its own step and test (ai-drafting.e2e-spec.ts).
+  vi.spyOn(check, 'removeOldConversations').mockResolvedValue(0);
   vi.spyOn(check, 'checkClient').mockImplementation((client) => {
     checked.push(client.id);
     const outcome = each[client.id] ?? { published: 0, assigned: 0, notified: 0 };

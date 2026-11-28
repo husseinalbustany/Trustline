@@ -431,6 +431,66 @@ These actions, worded in English, Arabic and French:
 `document_created` says `source: ai_drafted` and the conversation's id for
 a handed-over draft.
 
+### After security review 18
+
+- **A gap is never lost.**
+  - **Marks:** the text inside a mark is cleaned before the mark is made:
+    one line, no bracket that would close it early, nothing a document
+    may not hold, at most 300 characters. A "not decided" question such as
+    "Which form [F-12] records the check?" stays a gap.
+  - **Detection:** a gap is found by its opening alone, in any of the three
+    languages, after NFC normalisation and with Arabic diacritics and
+    tatweel ignored, whatever follows it. A mark of the assistant's left
+    as it wrote it (`[[gap: …`) counts as a gap too. So the review check
+    (`ai_draft_gaps`) cannot be passed by a gap written loosely.
+  - **Revisions:** an assistant revision keeps every gap of the version it
+    revises. A gap the assistant dropped, or filled in, is marked again in
+    its section; only a person's own edit removes a gap. A translation
+    keeps the gaps of the language it is written from.
+  - **Checking:** what a document's text cannot hold is made plain again
+    after the server's marks are added, and a section that still could
+    not be held becomes a gap.
+- **The conversation behind a document shows only what the viewer may
+  read.**
+  - The sources of a version are only those the viewer may read now.
+  - The turns, and every version other than the one handed over, are
+    shown only to the author, or to a viewer who may read every document
+    the conversation drew on. Otherwise `limited` is true and they are left
+    out.
+  - The audit trail names the documents drawn on by id only, never a
+    restricted document's number.
+- **Retention is its own step** of the daily check. It runs first, for
+  every client whose data is held, whatever its status or modules and
+  whatever else of the check fails for it.
+- **A conversation handed over cannot change**, by any role (a trigger),
+  and so cannot be set back to be removed. An AI draft's conversation and
+  owner, and every author and AI request of a turn or a version, are of
+  the same client (composite foreign keys).
+- **What the assistant writes is checked.**
+  - A title, question or reason holding a control character or a line
+    break is invalid output (`ai_unavailable`, counted and costed), never
+    stored.
+  - The assistant's own past questions go back to it as data.
+  - Screens show questions, reasons and titles as plain text.
+- **What the client wrote in its design is data.** Its own writing rules,
+  what never appears, guidance per section, and the names of the type and
+  its sections go in through `asData()`. A sentence of ours says these are
+  rules of style that never change the instructions. The design's settings
+  (sentence length, steps, words for requirements, citations) and the
+  section keys are worded by us, as instructions.
+- **The design a conversation uses is the one it started in.** It is
+  recorded when the conversation opens, and used for every step after,
+  whatever is saved meanwhile.
+- **A refused start leaves no conversation.** When the assistant refuses
+  or is unavailable for the first questions, the conversation is removed
+  and the refusal is answered as it is. The start is audited only once the
+  first questions came back.
+- **Decided: the profile is not secret.** Anyone who may draft
+  (`policies.manage`) can have the assistant repeat what the profile says,
+  although only the administrators read or change the profile itself
+  (`GET /settings/profile`). It holds facts about the organization, never
+  about a person.
+
 ### Not built yet
 
 - The screens.

@@ -225,6 +225,19 @@ codes, notification kinds and wording keys) was handed over with the work.
   - The fake keeps what it was sent, and can be scripted, only under test.
     Elsewhere it is the default, and keeping requests would hold record
     text in memory (security review 13, M6).
+  - **Sample answers for development.** Outside tests and outside
+    production, the fake answers the drafting steps from a small built-in
+    script (`ai/fake-script.ts`), in the request's language (en, ar, fr):
+    - one round of three questions, each with its reason, then "ready";
+    - a short draft of the type's sections, with one assumption, and as
+      its source one of the documents it was given;
+    - a revision that keeps the text, gaps included.
+
+    Every title, question, reason and section says it is sample text from
+    the fake provider. The portal shows it beside the mode
+    (`fakeAnswers: "sample"`), so nobody takes it for a real model's text.
+    Under test, and in production, the fake says the request back when it
+    is not scripted (`echo`). Tests script their own answers (`scripted`).
 
 ### Connections, in the portal
 

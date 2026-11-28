@@ -182,6 +182,9 @@ export class PolicyCheck implements OnModuleDestroy {
       assigned: 0,
       notified: 0,
     };
+    // First, and for every client whose data is held, whatever its status
+    // and modules: drafting conversations no longer kept.
+    await this.removeOldConversations(now, only);
     let clients: Client[];
     try {
       clients = await this.db.transaction(async (tx) => {
@@ -231,6 +234,47 @@ export class PolicyCheck implements OnModuleDestroy {
     return result;
   }
 
+  /**
+   * Removes the drafting conversations no longer kept (drafting/retention.ts)
+   * of every client whose data is held: suspended or cancelled, with or
+   * without the policies module, and whatever else of the check fails for
+   * it (security review 18, L1). Each client on its own: one that fails is
+   * named, by the kind of failure only, and the others go on. Returns how
+   * many were removed.
+   */
+  async removeOldConversations(now: Date, only?: string[]): Promise<number> {
+    let ids: string[];
+    try {
+      ids = (
+        await this.db.transaction(async (tx) => {
+          await this.limitStatements(tx);
+          return tx
+            .select({ id: tenants.id })
+            .from(tenants)
+            .where(only ? inArray(tenants.id, only) : undefined)
+            .orderBy(asc(tenants.id));
+        })
+      ).map((t) => t.id);
+    } catch (error) {
+      this.logger.error(`Removing old drafting conversations failed before any client: ${kindOf(error)}`);
+      return 0;
+    }
+    let removed = 0;
+    for (const id of ids) {
+      if (this.stopping) break;
+      try {
+        for (let claimed = BATCH; claimed >= BATCH; ) {
+          claimed = await this.inClient(id, (tx) => removeOldDrafts(tx, id, now, BATCH));
+          removed += claimed;
+        }
+      } catch (error) {
+        this.logger.error(`Removing old drafting conversations failed for client ${id}: ${kindOf(error)}`);
+      }
+    }
+    if (removed > 0) this.logger.log(`Policy check: ${removed} old drafting conversations removed`);
+    return removed;
+  }
+
   private inClient<T>(tenantId: string, fn: (tx: Transaction) => Promise<T>) {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
       await this.limitStatements(tx);
@@ -266,12 +310,6 @@ export class PolicyCheck implements OnModuleDestroy {
       () => this.remindAcknowledgements(client.id, today, now),
       () => this.reportOverdueSteps(client.id, now),
       () => this.remindImportConfirmations(client.id, today),
-      // Drafting conversations no longer kept (drafting/retention.ts).
-      () =>
-        this.inClient(client.id, async (tx) => ({
-          claimed: await removeOldDrafts(tx, client.id, now, BATCH),
-          notified: 0,
-        })),
     ];
     for (const step of steps) {
       for (let claimed = BATCH; claimed >= BATCH; ) {

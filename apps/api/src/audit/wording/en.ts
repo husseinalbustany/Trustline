@@ -353,6 +353,7 @@ export const en: AuditWording = {
       allowances: "AI allowances",
       medicalOptionAllowed: "Medical option allowed",
     },
+    fieldsFor: {},
     values: {
       contract_end: "End of contract",
       on_request: "On request",
@@ -427,6 +428,8 @@ export const en: AuditWording = {
       "audit_checkpoints_exported": "Period: {from} to {to} · Checkpoints: {checkpoints}",
       "audit_addresses_cleared": "Recorded before: {before} · Addresses cleared: {count}",
       "client_created_by_platform": "Identifier: {slug} · Plan: {plan}",
+      "ai_use_changed.on": "Now: on",
+      "ai_use_changed.off": "Now: off",
     },
     screens: {
       incident: "Incident",

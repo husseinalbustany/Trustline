@@ -246,7 +246,9 @@ describe('the AI foundation', () => {
 
     it('are tested, and while the fake provider answers, are not said to work', async () => {
       const res = await portal('post', `/platform/ai/connections/${anthropic.id}/test`).send({ model: 'claude-haiku-5-5' }).expect(200);
-      expect(res.body).toEqual({ works: null, credentialsPresent: true, mode: 'fake' });
+      // Under test, the fake not scripted says the request back: never the
+      // development sample.
+      expect(res.body).toEqual({ works: null, credentialsPresent: true, mode: 'fake', fakeAnswers: 'echo' });
       // Nothing was called: the fake says nothing of the connection.
       expect(fakeAi.calls).toHaveLength(0);
       await portal('post', `/platform/ai/connections/${anthropic.id}/test`).send({ model: 'gpt-9' }).expect(400, { code: 'unknown_model' });
@@ -678,7 +680,7 @@ describe('the AI foundation', () => {
     it('stops at the platform-wide spending limit, and tells Trustline’s staff once', async () => {
       const set = await portal('put', '/platform/ai/settings').send({ monthlySpendingLimitUsd: 0.01 }).expect(200);
       try {
-        expect(set.body).toMatchObject({ monthlySpendingLimitUsd: 0.01, mode: 'fake' });
+        expect(set.body).toMatchObject({ monthlySpendingLimitUsd: 0.01, mode: 'fake', fakeAnswers: 'echo' });
         const caller = await callerOf(a);
         expect(await ai.run(caller, 'assistant', ask('Large', { maxTokens: 1000 }))).toMatchObject({ code: 'ai_spending_limit' });
         const told = await bench.owner.db

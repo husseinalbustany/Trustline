@@ -38,7 +38,9 @@ import {
   DRAFT_TASK,
   draftAnswer,
   draftText,
+  gapCount,
   gapMark,
+  marksGap,
   marksOf,
   MAX_DRAFT_FOR_REVISION,
   MAX_ROUNDS,
@@ -144,6 +146,13 @@ export class DraftingService {
    * The conversation behind an AI-drafted document, for those who see the
    * document in full: kept with its history (the spec's safeguard "the
    * questions and answers behind the draft are kept"). 404 otherwise.
+   *
+   * Only what the viewer may read (security review 18, M2): the sources of
+   * a version are those documents the viewer may read now. The turns, and
+   * every version but the one handed over, which may hold text drawn from
+   * a document outside the viewer's reach, are shown only to the author, or
+   * to a viewer who may read every document the conversation drew on;
+   * otherwise `limited` is true and they are left out.
    */
   behindDocument(auth: AuthContext, documentId: string) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -155,7 +164,29 @@ export class DraftingService {
       if (!doc) throw new NotFoundException();
       const [session] = await tx.select().from(draftingSessions).where(eq(draftingSessions.id, doc.sessionId!));
       if (!session) throw new NotFoundException();
-      return this.view(tx, session);
+      const whole = await this.view(tx, session);
+      const ids = [...new Set(whole.versions.flatMap((v) => v.sources.map((src) => src.documentId)))];
+      const readable = new Set(
+        ids.length === 0
+          ? []
+          : (
+              await tx
+                .select({ id: documents.id })
+                .from(documents)
+                .where(and(inArray(documents.id, ids), sql`(${readsPublished(viewer)} or ${fullSight(viewer)})`))
+            ).map((r) => r.id),
+      );
+      const seesAll = session.createdBy === auth.user.id || ids.every((id) => readable.has(id));
+      const versions = whole.versions
+        .filter((v) => seesAll || v.number === session.handedOverVersion)
+        .map((v) => ({ ...v, sources: v.sources.filter((src) => readable.has(src.documentId)) }));
+      return {
+        ...whole,
+        turns: seesAll ? whole.turns : [],
+        openQuestions: seesAll ? whole.openQuestions : [],
+        versions,
+        limited: !seesAll,
+      };
     });
   }
 
@@ -169,9 +200,9 @@ export class DraftingService {
    * language when the client works in it, else the client's main one), and
    * asks the first questions. 400 `unknown_type`, `language_mismatch`.
    *
-   * Should the assistant refuse or be unavailable, the conversation stays,
-   * and the refusal says which (`draftId`): questions can be asked again
-   * (`POST …/questions`), or the draft written with what is known.
+   * Should the assistant refuse or be unavailable, no conversation is left
+   * (security review 18): the refusal is answered as it is, and the person
+   * starts again. The start is audited once the first questions came back.
    */
   async start(auth: AuthContext, input: { documentTypeId: string; request: string; locale?: string }) {
     const { tenant, user } = auth;
@@ -193,13 +224,9 @@ export class DraftingService {
           designId: design.id,
         })
         .returning();
-      await this.provisioning.audit(tx, tenant.id, user.id, 'ai_draft_started', 'ai_draft', created.id, {
-        typeId: type.id,
-        locale,
-      });
       return created;
     });
-    return this.askRound(auth, session.id);
+    return this.askRound(auth, session.id, true);
   }
 
   /**
@@ -208,7 +235,7 @@ export class DraftingService {
    * enough, the conversation is ready to be drafted. 409 `not_asking`,
    * `questions_open`.
    */
-  async askRound(auth: AuthContext, id: string) {
+  async askRound(auth: AuthContext, id: string, opening = false) {
     const prepared = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const session = await this.mine(tx, auth, id, true);
       if (session.status !== 'asking') throw new ConflictException({ code: 'not_asking' });
@@ -228,10 +255,25 @@ export class DraftingService {
       people: [],
       unit: session.id,
     });
-    if (!result.ok) throw refused(result, session.id);
+    if (!result.ok) {
+      if (opening) {
+        // Nothing was asked: the conversation is not kept.
+        await this.tenantDb.withTenant(auth.tenant.id, (tx) =>
+          tx.delete(draftingSessions).where(and(eq(draftingSessions.id, session.id), eq(draftingSessions.createdBy, auth.user.id))),
+        );
+        throw aiRefusalException(result);
+      }
+      throw refused(result, session.id);
+    }
     const answer = result.data!;
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const current = await this.unchanged(tx, auth, session);
+      if (opening) {
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'ai_draft_started', 'ai_draft', current.id, {
+          typeId: current.documentTypeId,
+          locale: current.locale,
+        });
+      }
       const round = current.rounds + 1;
       const questions: Question[] = answer.questions.map((q, i) => ({ id: `q${round}-${i + 1}`, text: q.text, reason: q.reason }));
       const ready = questions.length === 0 || round >= MAX_ROUNDS;
@@ -303,7 +345,7 @@ export class DraftingService {
       timeoutMs: DRAFT_TIMEOUT_MS,
     });
     if (!result.ok) throw refused(result, session.id);
-    const notDecided = qa.filter((q) => q.answer === null).map((q) => q.text);
+    const notDecided = qa.filter((q) => q.answer === null).map((q) => ({ section: null, text: q.text }));
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const current = await this.unchanged(tx, auth, session);
       const version = this.versionFrom(result.data!, ctx, {}, notDecided, sources.list);
@@ -357,7 +399,8 @@ export class DraftingService {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const current = await this.unchanged(tx, auth, session);
       // The documents it drew on are those of the draft it revises.
-      const version = { ...this.versionFrom(result.data!, ctx, latest.content, [], []), sources: latest.sources };
+      const kept = marksOf({ [from]: latest.content[from] ?? {} }).gaps;
+      const version = { ...this.versionFrom(result.data!, ctx, latest.content, kept, []), sources: latest.sources };
       await this.addVersion(tx, auth, current, latest.number + 1, 'assistant', version, {
         model: result.model,
         aiRequestId: result.requestId,
@@ -688,7 +731,7 @@ export class DraftingService {
       author,
       gaps: v.gaps.length,
       assumptions: v.assumptions.length,
-      sources: v.sources.map((s) => s.number),
+      sources: v.sources.map((s) => s.documentId),
       model: meta.model,
       aiRequestId: meta.aiRequestId,
     });
@@ -696,29 +739,62 @@ export class DraftingService {
 
   /**
    * A version from the assistant's answer, in the context's language: the
-   * sections of the type only, in its order, with the marks a reader sees;
-   * every question answered "not decided" marked as a gap, where the
-   * assistant left fewer gaps than there were; a required section it did
-   * not write marked as a gap; text in a form a document cannot hold made
-   * plain. The other languages are kept from `base`.
+   * sections of the type only, in its order, with the marks a reader sees,
+   * and the other languages kept from `base`. No gap that must stay is lost
+   * (security review 18, M1):
+   *
+   * - `kept`: the gaps that must be in the text, each in its section, or in
+   *   none (null) for a "not decided" answer, which goes in the first
+   *   section. For a revision, the previous version's gaps: only a person's
+   *   own edit removes a gap, never the assistant. Where a section holds
+   *   fewer gaps than it must, those not found in it are marked again.
+   * - A required section the assistant did not write is a gap.
+   * - What a document's text cannot hold is written plainly, before and
+   *   after the server's marks are added; a section that still could not be
+   *   held is a gap.
    */
-  private versionFrom(answer: DraftAnswer, ctx: DraftingContext, base: DocumentContent, notDecided: string[], provided: { documentId: string; number: string; title: Localized | string }[]) {
+  private versionFrom(
+    answer: DraftAnswer,
+    ctx: DraftingContext,
+    base: DocumentContent,
+    kept: { section: string | null; text: string }[],
+    provided: { documentId: string; number: string; title: Localized | string }[],
+  ) {
     const locale = ctx.locale;
     const written = new Map(answer.sections.map((s) => [s.key, s.text]));
+    const keys = new Set(ctx.sections.map((s) => s.key));
+    // Room for the marks added below.
+    const room = SECTION_MAX_CHARS - 4_000;
     const text: Record<string, string> = {};
     for (const section of ctx.sections) {
       const raw = written.get(section.key);
       let value = raw ? plain(normalizeSection(showMarks(raw, locale))) : '';
+      if (value.length > room) value = value.slice(0, room);
       if (!value && section.required) value = gapMark(locale, sectionName(section, locale, ctx.defaultLocale));
-      if (value.length > SECTION_MAX_CHARS) value = value.slice(0, SECTION_MAX_CHARS);
       if (value) text[section.key] = value;
     }
-    // "Not decided" is a marked gap in the draft, whatever the assistant did.
-    const marked = marksOf({ [locale]: text }).gaps.length;
-    const missing = notDecided.slice(0, Math.max(0, notDecided.length - marked));
-    if (missing.length > 0) {
-      const first = ctx.sections.find((s) => text[s.key]) ?? ctx.sections[0];
-      text[first.key] = [text[first.key] ?? '', ...missing.map((q) => gapMark(locale, q))].filter(Boolean).join('\n\n');
+    const first = ctx.sections.find((s) => text[s.key])?.key ?? ctx.sections[0].key;
+    const bySection = new Map<string, string[]>();
+    for (const gap of kept) {
+      const key = gap.section && keys.has(gap.section) ? gap.section : first;
+      bySection.set(key, [...(bySection.get(key) ?? []), gap.text]);
+    }
+    for (const [key, wanted] of bySection) {
+      const current = text[key] ?? '';
+      const deficit = wanted.length - gapCount(current);
+      if (deficit <= 0) continue;
+      const missing = wanted.filter((g) => !marksGap(current, g));
+      const add = (missing.length >= deficit ? missing : wanted).slice(0, deficit);
+      text[key] = [current, ...add.map((g) => gapMark(locale, g))].filter(Boolean).join('\n\n');
+    }
+    for (const section of ctx.sections) {
+      const value = text[section.key];
+      if (!value) continue;
+      const held = plain(value);
+      text[section.key] =
+        held && !markupProblem(held) && held.length <= SECTION_MAX_CHARS
+          ? held
+          : gapMark(locale, sectionName(section, locale, ctx.defaultLocale));
     }
     const content: DocumentContent = { ...base, [locale]: text };
     const { gaps, assumptions } = marksOf(content);
@@ -740,7 +816,8 @@ export class DraftingService {
       .from(documentTypes)
       .where(eq(documentTypes.id, session.documentTypeId));
     const { profile } = await this.profiles.read(tx, auth.tenant.id);
-    const design: EffectiveDesign = await this.designs.effective(tx, auth.tenant.id, session.documentTypeId);
+    // The design the conversation was started in (security review 18, L5).
+    const design: EffectiveDesign = await this.designs.recorded(tx, auth.tenant.id, session.designId, session.documentTypeId);
     const units = await tx
       .select({ id: orgUnits.id, parentId: orgUnits.parentId, type: orgUnits.type, name: orgUnits.name })
       .from(orgUnits)

@@ -30,7 +30,7 @@ export const fr: AuditWording = {
     notification_preferences_changed: 'Modification des préférences d’e-⁠mail',
     audit_chain_started: 'Début du scellement du journal d’audit',
     ai_use_changed: 'Activation ou désactivation de l’IA',
-    organization_profile_updated: 'Modification du profil de l’organisation',
+    organization_profile_updated: 'Modification du profil de l’établissement',
 
     incident_reported: 'Déclaration d’un incident',
     incident_triaged: 'Tri d’un incident',
@@ -353,6 +353,7 @@ export const fr: AuditWording = {
       allowances: "Crédits d’IA",
       medicalOptionAllowed: "Option médicale autorisée",
     },
+    fieldsFor: {},
     values: {
       contract_end: "Fin de contrat",
       on_request: "Sur demande",
@@ -427,6 +428,8 @@ export const fr: AuditWording = {
       "audit_checkpoints_exported": "Période : du {from} au {to} · Points de contrôle : {checkpoints}",
       "audit_addresses_cleared": "Date limite : {before} · Adresses effacées : {count}",
       "client_created_by_platform": "Identifiant : {slug} · Formule : {plan}",
+      "ai_use_changed.on": "Désormais : activée",
+      "ai_use_changed.off": "Désormais : désactivée",
     },
     screens: {
       incident: "Incident",
