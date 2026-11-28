@@ -4582,7 +4582,7 @@ export const riskReminders = pgTable(
 // a column of its own, a composite key with the tenant, so that an action
 // never points at another client's record. Nothing is deleted.
 
-export const actionSource = pgEnum('action_source', ['risk']);
+export const actionSource = pgEnum('action_source', ['risk', 'assessment']);
 export const actionStrength = pgEnum('action_strength', [
   'stronger',
   'intermediate',
@@ -4629,6 +4629,9 @@ export const actions = pgTable(
     reference: text().notNull(),
     sourceType: actionSource().notNull(),
     riskId: uuid(),
+    // An action from a row of a risk assessment (risk management, step 10).
+    assessmentId: uuid(),
+    assessmentRowId: uuid(),
     title: jsonb().$type<Localized>().notNull(),
     description: jsonb().$type<Localized>(),
     ownerId: uuid().notNull(),
@@ -4688,7 +4691,13 @@ export const actions = pgTable(
       foreignColumns: [users.tenantId, users.id],
     }),
     // Exactly the column of its source.
-    check('actions_source_column', sql`(${t.sourceType} = 'risk') = (${t.riskId} is not null)`),
+    check(
+      'actions_source_column',
+      // As text: the value `assessment` is added in the same migration.
+      sql`(${t.sourceType}::text = 'risk') = (${t.riskId} is not null)
+        and (${t.sourceType}::text = 'assessment') = (${t.assessmentId} is not null)
+        and (${t.assessmentRowId} is null or ${t.assessmentId} is not null)`,
+    ),
     check(
       'actions_completed_with_note',
       sql`${t.status} not in ('completed', 'verified') or (${t.completedAt} is not null and ${t.completedBy} is not null and ${t.completionNote} is not null)`,
@@ -5015,3 +5024,165 @@ export const exportSecondApprovals = pgTable(
     check('export_second_approvals_two_people', sql`${t.approvedBy} is null or ${t.approvedBy} <> ${t.recordedBy}`),
   ],
 );
+
+// Risk assessments (risk management, step 10, "Assessments that feed the
+// register"): one place or one activity looked at in detail, on a form the
+// client adjusts. Each row rated at or above the client's threshold is
+// raised to the register or linked to a risk before the assessment is
+// completed; rows below it give actions. Kept for ever.
+export const riskAssessmentKind = pgEnum('risk_assessment_kind', ['area', 'hira']);
+export const riskAssessmentStatus = pgEnum('risk_assessment_status', ['draft', 'completed', 'approved', 'superseded']);
+export const riskAssessmentAnswer = pgEnum('risk_assessment_answer', ['not_present', 'controlled', 'risk']);
+
+/** A hazard an area assessment asks about, by its key. */
+export type AssessmentHazard = { key: string; label: Localized };
+/** A further control a HIRA row calls for, in the order of the hierarchy of controls. */
+export type FurtherControl = {
+  hierarchy: (typeof riskControlHierarchy.enumValues)[number];
+  description: Localized;
+};
+
+export const riskAssessmentForms = pgTable(
+  'risk_assessment_forms',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    code: text().notNull(),
+    kind: riskAssessmentKind().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    description: jsonb().$type<Localized>(),
+    // An area assessment's list of hazards to consider; none for a HIRA.
+    hazards: jsonb().$type<AssessmentHazard[]>().notNull().default(sql`'[]'::jsonb`),
+    // Due for review this long after approval (yearly by default).
+    reviewMonths: integer().notNull().default(12),
+    active: boolean().notNull().default(true),
+    revision: integer().notNull().default(1),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('risk_assessment_forms_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('risk_assessment_forms_tenant_id_code_key').on(t.tenantId, t.code),
+    check('risk_assessment_forms_review_months', sql`${t.reviewMonths} between 1 and 60`),
+    check('risk_assessment_forms_code', sql`${t.code} ~ '^[a-z][a-z0-9_]{1,39}$'`),
+    tenantIsolation(),
+  ],
+);
+
+export const riskAssessments = pgTable(
+  'risk_assessments',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // RAS-2026-00004.
+    reference: text().notNull(),
+    formId: uuid().notNull(),
+    kind: riskAssessmentKind().notNull(),
+    orgUnitId: uuid().notNull(),
+    // The area or the activity looked at, in the client's languages.
+    subject: jsonb().$type<Localized>().notNull(),
+    assessorId: uuid().notNull(),
+    status: riskAssessmentStatus().notNull().default('draft'),
+    // The assessment this one replaces once approved.
+    supersedesId: uuid(),
+    completedBy: uuid(),
+    completedAt: timestamp({ withTimezone: true }),
+    approvedBy: uuid(),
+    approvedAt: timestamp({ withTimezone: true }),
+    reviewDueOn: date({ mode: 'string' }),
+    supersededAt: timestamp({ withTimezone: true }),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    revision: integer().notNull().default(1),
+  },
+  (t) => [
+    unique('risk_assessments_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('risk_assessments_tenant_id_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'risk_assessments_form_fk', columns: [t.tenantId, t.formId], foreignColumns: [riskAssessmentForms.tenantId, riskAssessmentForms.id] }),
+    foreignKey({ name: 'risk_assessments_org_unit_fk', columns: [t.tenantId, t.orgUnitId], foreignColumns: [orgUnits.tenantId, orgUnits.id] }),
+    foreignKey({ name: 'risk_assessments_assessor_fk', columns: [t.tenantId, t.assessorId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'risk_assessments_supersedes_fk', columns: [t.tenantId, t.supersedesId], foreignColumns: [t.tenantId, t.id] }),
+    foreignKey({ name: 'risk_assessments_completed_by_fk', columns: [t.tenantId, t.completedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'risk_assessments_approved_by_fk', columns: [t.tenantId, t.approvedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'risk_assessments_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    check(
+      'risk_assessments_life',
+      sql`(${t.status} = 'draft' or (${t.completedBy} is not null and ${t.completedAt} is not null))
+        and (${t.status} not in ('approved', 'superseded') or (${t.approvedBy} is not null and ${t.approvedAt} is not null and ${t.reviewDueOn} is not null))
+        and ((${t.status} = 'superseded') = (${t.supersededAt} is not null))`,
+    ),
+    // Another person approves it than whoever assessed it.
+    check('risk_assessments_two_people', sql`${t.approvedBy} is distinct from ${t.assessorId} or ${t.approvedBy} is null`),
+    check('risk_assessments_not_superseding_itself', sql`${t.supersedesId} is distinct from ${t.id}`),
+    index('risk_assessments_unit_idx').on(t.tenantId, t.orgUnitId),
+    tenantIsolation(),
+  ],
+);
+
+export const riskAssessmentRows = pgTable(
+  'risk_assessment_rows',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    assessmentId: uuid().notNull(),
+    position: integer().notNull(),
+    // An area form's hazard, by its key; null for one the assessor added.
+    hazardKey: text(),
+    hazard: jsonb().$type<Localized>().notNull(),
+    // A HIRA's task, who could be harmed and the existing controls.
+    task: jsonb().$type<Localized>(),
+    whoHarmed: jsonb().$type<Localized>(),
+    existingControls: jsonb().$type<Localized>(),
+    // An area form's answer: not present, controlled, or a risk (rated).
+    answer: riskAssessmentAnswer(),
+    likelihood: integer(),
+    impact: integer(),
+    score: integer(),
+    band: riskBand(),
+    matrixId: uuid(),
+    furtherControls: jsonb().$type<FurtherControl[]>().notNull().default(sql`'[]'::jsonb`),
+    // The rating expected once the further controls are in place.
+    expectedLikelihood: integer(),
+    expectedImpact: integer(),
+    expectedScore: integer(),
+    expectedBand: riskBand(),
+    ownerId: uuid(),
+    // Raised to the register (a proposed risk), or linked to a risk on it.
+    riskId: uuid(),
+    carried: text(),
+    carriedBy: uuid(),
+    carriedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    revision: integer().notNull().default(1),
+  },
+  (t) => [
+    unique('risk_assessment_rows_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('risk_assessment_rows_position_key').on(t.tenantId, t.assessmentId, t.position),
+    foreignKey({ name: 'risk_assessment_rows_assessment_fk', columns: [t.tenantId, t.assessmentId], foreignColumns: [riskAssessments.tenantId, riskAssessments.id] }),
+    foreignKey({ name: 'risk_assessment_rows_matrix_fk', columns: [t.tenantId, t.matrixId], foreignColumns: [riskMatrices.tenantId, riskMatrices.id] }),
+    foreignKey({ name: 'risk_assessment_rows_owner_fk', columns: [t.tenantId, t.ownerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'risk_assessment_rows_risk_fk', columns: [t.tenantId, t.riskId], foreignColumns: [risks.tenantId, risks.id] }),
+    foreignKey({ name: 'risk_assessment_rows_carried_by_fk', columns: [t.tenantId, t.carriedBy], foreignColumns: [users.tenantId, users.id] }),
+    check(
+      'risk_assessment_rows_rating',
+      sql`num_nonnulls(${t.likelihood}, ${t.impact}, ${t.score}, ${t.band}, ${t.matrixId}) in (0, 5)
+        and num_nonnulls(${t.expectedLikelihood}, ${t.expectedImpact}, ${t.expectedScore}, ${t.expectedBand}) in (0, 4)
+        and (${t.expectedScore} is null or ${t.score} is not null)`,
+    ),
+    check(
+      'risk_assessment_rows_carried',
+      sql`(${t.riskId} is null) = (${t.carried} is null) and (${t.carried} is null or (${t.carried} in ('raised', 'linked') and ${t.carriedBy} is not null and ${t.carriedAt} is not null))`,
+    ),
+    index('risk_assessment_rows_risk_idx').on(t.tenantId, t.riskId),
+    tenantIsolation(),
+  ],
+);
+

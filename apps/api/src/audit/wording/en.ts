@@ -232,6 +232,7 @@ export const en: AuditWording = {
       languages: "Languages",
       pages: "Pages",
       sha256: "Fingerprint (SHA-256)",
+      forms: "Assessment forms",
       endsOn: "Contract ends",
       exitUntil: "Last day of the exit window",
       retainUntil: "Data kept until",

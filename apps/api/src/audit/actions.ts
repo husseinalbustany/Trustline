@@ -237,7 +237,7 @@ export const AUDIT_ACTIONS = {
   risk_committee_updated: code('risks', 'risk_committee', ['name', 'position', 'memberRoleId', 'chairRoleId', 'active']),
   risk_approval_route_created: code('risks', 'approval_route', ['subject', 'variant', 'name', 'steps']),
   risk_approval_route_updated: code('risks', 'approval_route', ['name', 'steps', 'active']),
-  risk_defaults_created_by_system: migration('risks', 'tenant', ['matrix', 'categories', 'committees', 'routes']),
+  risk_defaults_created_by_system: migration('risks', 'tenant', ['matrix', 'categories', 'committees', 'routes', 'forms']),
 
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),

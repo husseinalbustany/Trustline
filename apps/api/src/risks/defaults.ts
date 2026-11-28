@@ -430,3 +430,47 @@ export const DEFAULT_RISK_ROUTES: DefaultRiskRoute[] = [
     steps: [{ kind: 'approve', roleCode: 'quality_officer', dueInDays: 7 }],
   },
 ];
+
+/** The hazards the starting area assessment asks about (decision 21), for any organization. */
+export const DEFAULT_AREA_HAZARDS: { key: string; label: Name }[] = [
+  { key: 'slips_trips_falls', label: t("Slips, trips and falls", "الانزلاق والتعثر والسقوط", "Glissades, trébuchements et chutes") },
+  { key: 'manual_handling', label: t("Lifting, carrying and moving", "الرفع والحمل والنقل اليدوي", "Manutention (soulever, porter, déplacer)") },
+  { key: 'hazardous_substances', label: t("Hazardous substances", "المواد الخطرة", "Substances dangereuses") },
+  { key: 'fire', label: t("Fire", "الحريق", "Incendie") },
+  { key: 'electricity', label: t("Electricity", "الكهرباء", "Électricité") },
+  { key: 'equipment', label: t("Equipment and machinery", "المعدات والآلات", "Équipements et machines") },
+  { key: 'working_at_height', label: t("Working at height", "العمل على ارتفاع", "Travail en hauteur") },
+  { key: 'violence', label: t("Violence and aggression", "العنف والعدوانية", "Violence et agressivité") },
+  { key: 'biological', label: t("Infection and biological agents", "العدوى والعوامل البيولوجية", "Infections et agents biologiques") },
+  { key: 'environment', label: t("Noise, lighting and temperature", "الضوضاء والإضاءة ودرجة الحرارة", "Bruit, éclairage et température") },
+  { key: 'workload', label: t("Workload and stress", "عبء العمل والإجهاد", "Charge de travail et stress") },
+  { key: 'security', label: t("Security of people and property", "أمن الأشخاص والممتلكات", "Sûreté des personnes et des biens") },
+];
+
+/**
+ * The starting assessment forms (decision 21): the area assessment and the
+ * HIRA; JHA and FMEA come later. Each client adjusts them in the settings.
+ */
+export const DEFAULT_ASSESSMENT_FORMS: { code: string; kind: 'area' | 'hira'; name: Name; description: Name }[] = [
+  {
+    code: 'area_assessment',
+    kind: 'area',
+    name: t("Area risk assessment", "تقييم مخاطر منطقة", "Évaluation des risques d’une zone"),
+    description: t(
+      "For one area: each hazard to consider is not present, controlled, or a risk, rated.",
+      "لمنطقة واحدة: كل خطر يُنظر فيه إما غير موجود أو تحت السيطرة أو خطر يُقيَّم.",
+      "Pour une zone : chaque danger à examiner est absent, maîtrisé, ou un risque, évalué.",
+    ),
+  },
+  {
+    code: 'hira',
+    kind: 'hira',
+    name: t("Hazard identification and risk assessment (HIRA)", "تحديد المخاطر وتقييمها (HIRA)", "Identification des dangers et évaluation des risques (HIRA)"),
+    description: t(
+      "For an activity or a process: one row per hazard, with the task, who could be harmed, the controls, the rating, the further controls and the rating expected after them.",
+      "لنشاط أو عملية: صف لكل خطر، مع المهمة ومن قد يتضرر والضوابط القائمة والتقييم والضوابط الإضافية والتقييم المتوقع بعدها.",
+      "Pour une activité ou un processus : une ligne par danger, avec la tâche, qui pourrait être atteint, les moyens de maîtrise, l’évaluation, les mesures supplémentaires et l’évaluation attendue après elles.",
+    ),
+  },
+];
+

@@ -232,6 +232,7 @@ export const ar: AuditWording = {
       languages: "اللغات",
       pages: "عدد الصفحات",
       sha256: "البصمة (SHA-256)",
+      forms: "نماذج التقييم",
       endsOn: "انتهاء العقد",
       exitUntil: "آخر يوم في فترة الخروج",
       retainUntil: "حفظ البيانات حتى",

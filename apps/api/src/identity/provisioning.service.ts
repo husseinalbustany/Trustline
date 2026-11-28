@@ -11,6 +11,7 @@ import {
   incidentCategories,
   incidentResponseRules,
   notifications,
+  riskAssessmentForms,
   riskBands,
   riskCategories,
   riskCommittees,
@@ -40,6 +41,8 @@ import {
 } from '../policies/defaults.js';
 import {
   DEFAULT_APPETITE,
+  DEFAULT_AREA_HAZARDS,
+  DEFAULT_ASSESSMENT_FORMS,
   DEFAULT_BANDS,
   DEFAULT_CATEGORIES,
   DEFAULT_COMMITTEES,
@@ -349,6 +352,7 @@ export class ProvisioningService {
   async ensureRiskDefaults(tx: Transaction, tenantId: string) {
     await this.ensureRiskMatrix(tx, tenantId);
     await this.ensureRiskRoutes(tx, tenantId);
+    await this.ensureAssessmentForms(tx, tenantId);
   }
 
   /**
@@ -392,6 +396,23 @@ export class ProvisioningService {
         })),
       );
     }
+  }
+
+  /** The starting assessment forms (risks/defaults.ts), by code, where missing. Safe to repeat. */
+  async ensureAssessmentForms(tx: Transaction, tenantId: string) {
+    await tx
+      .insert(riskAssessmentForms)
+      .values(
+        DEFAULT_ASSESSMENT_FORMS.map((f) => ({
+          tenantId,
+          code: f.code,
+          kind: f.kind,
+          name: f.name,
+          description: f.description,
+          hazards: f.kind === 'area' ? DEFAULT_AREA_HAZARDS : [],
+        })),
+      )
+      .onConflictDoNothing({ target: [riskAssessmentForms.tenantId, riskAssessmentForms.code] });
   }
 
   /** The committees, categories and the starting matrix: see ensureRiskDefaults. */
