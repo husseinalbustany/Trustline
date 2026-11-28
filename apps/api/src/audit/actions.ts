@@ -252,6 +252,9 @@ export const AUDIT_ACTIONS = {
 
   // Exports: what was downloaded, in which language, how many rows.
   documents_exported: code('exports', 'tenant', ['filters', 'locale', 'rows']),
+  // The risk register as a CSV file (risk management, step 8): the risks
+  // module's, as the register is.
+  risks_exported: code('exports', 'tenant', ['filters', 'locale', 'rows'], { module: 'risks' }),
   acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'locale', 'rows']),
   imports_exported: code('exports', 'tenant', ['locale', 'rows']),
   overdue_acknowledgements_exported: code('exports', 'tenant', ['locale', 'rows']),

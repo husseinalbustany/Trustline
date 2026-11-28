@@ -9,8 +9,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { CSV_CONTENT_TYPE } from '../policies/csv.js';
 import {
   requireEverywhere,
   requirePermission,
@@ -45,6 +48,8 @@ import {
   correctionSchema,
   deEscalateSchema,
   escalateSchema,
+  heatMapQuery,
+  registerExportQuery,
   reviewSchema,
   reviewsQuery,
   categoryCreateSchema,
@@ -71,6 +76,7 @@ import { RiskApprovalsService } from './approvals.service.js';
 import { RiskLinksService } from './links.service.js';
 import { RiskRegisterService } from './register.service.js';
 import { RiskSettingsService } from './settings.service.js';
+import { RiskViewsService } from './views.service.js';
 import { RiskWorkService } from './work.service.js';
 
 /**
@@ -261,6 +267,7 @@ export class RisksController {
     private readonly work: RiskWorkService,
     private readonly approvals: RiskApprovalsService,
     private readonly links: RiskLinksService,
+    private readonly views: RiskViewsService,
   ) {}
 
   @Get()
@@ -286,6 +293,12 @@ export class RisksController {
   @Get(':id')
   detail(@Param('id') id: string, @Req() req: AuthedRequest) {
     return this.register.detail(req.auth, parseId(id));
+  }
+
+  /** What the printed page of one risk shows (step 8): for its readers. */
+  @Get(':id/print')
+  print(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.views.printRisk(req.auth, parseId(id));
   }
 
   @Patch(':id')
@@ -517,7 +530,32 @@ export class RiskWorkController {
     private readonly work: RiskWorkService,
     private readonly approvals: RiskApprovalsService,
     private readonly links: RiskLinksService,
+    private readonly views: RiskViewsService,
   ) {}
+
+  /** The heat map, under the register's filters (step 8): for its readers. */
+  @Get('heat-map')
+  heatMap(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.views.heatMap(req.auth, parse(heatMapQuery, query));
+  }
+
+  /** The register as a CSV file, as filtered and sorted (step 8). Audited. */
+  @Get('exports/register')
+  async exportRegister(@Query() query: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
+    const input = parse(registerExportQuery, query);
+    const file = await this.views.exportRegister(req.auth, input);
+    res.setHeader('Content-Type', CSV_CONTENT_TYPE);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    return file.body;
+  }
+
+  /** What the printed register shows, as filtered and sorted (step 8). */
+  @Get('print')
+  printRegister(@Query() query: unknown, @Req() req: AuthedRequest) {
+    const { locale: _locale, ...input } = parse(registerExportQuery, query);
+    return this.views.printRegister(req.auth, input);
+  }
 
   /** The acceptance and closure steps waiting for the caller's signature. */
   @Get('approvals')

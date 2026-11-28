@@ -130,6 +130,7 @@ export const en: AuditWording = {
     risk_approval_route_created: 'Risk approval route created',
     risk_approval_route_updated: 'Risk approval route changed',
 
+    risks_exported: 'Risk register exported',
     documents_exported: 'Document list exported',
     acknowledgements_exported: 'Version acknowledgements exported',
     imports_exported: 'Import register exported',

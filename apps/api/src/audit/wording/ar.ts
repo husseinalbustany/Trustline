@@ -130,6 +130,7 @@ export const ar: AuditWording = {
     risk_approval_route_created: 'إنشاء مسار اعتماد للمخاطر',
     risk_approval_route_updated: 'تعديل مسار اعتماد للمخاطر',
 
+    risks_exported: 'تصدير سجل المخاطر',
     documents_exported: 'تصدير قائمة الوثائق',
     acknowledgements_exported: 'تصدير إقرارات إصدار',
     imports_exported: 'تصدير سجل الاستيراد',

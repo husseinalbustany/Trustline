@@ -13,7 +13,7 @@ import {
   riskTreatment,
   type RiskDomainDescriptors,
 } from '../database/schema.js';
-import { localizedText, optionalLocalizedText } from '../i18n/locales.js';
+import { localizedText, optionalLocalizedText, SUPPORTED_LOCALES } from '../i18n/locales.js';
 import { line, text } from '../i18n/text.js';
 
 /**
@@ -337,36 +337,58 @@ export const controlUpdateSchema = z.strictObject({
 });
 export type ControlUpdateInput = z.infer<typeof controlUpdateSchema>;
 
+/**
+ * The register's filters, shared by the list, the heat map and the CSV
+ * (step 8), so that the same address gives the same risks in each.
+ */
+const filterFields = {
+  // Reference, title, cause, event, consequence and keywords, in any
+  // language.
+  q: line(1, 200).optional(),
+  // With the units beneath it; `whole` for the risks of the whole
+  // organization.
+  unitId: z.union([z.uuid(), z.literal('whole')]).optional(),
+  categoryId: z.uuid().optional(),
+  // The current band.
+  band: band.optional(),
+  // None: open and proposed.
+  status: z.enum(riskStatus.enumValues).optional(),
+  ownerId: z.uuid().optional(),
+  mine: flag.default(false),
+  aboveTolerance: flag.default(false),
+  notAddressed: flag.default(false),
+  // `due`: the next review is within 30 days; `overdue`: it has passed.
+  review: z.enum(['due', 'overdue']).optional(),
+  committeeId: z.uuid().optional(),
+  // The risks linked to an incident (step 7).
+  incidentId: z.uuid().optional(),
+  // Which rating the heat map shows, and a cell of it opens (step 8): the
+  // risks whose rating of this kind is at these levels of the matrix in use.
+  rating: z.enum(['inherent', 'current', 'target']).default('current'),
+  likelihood: z.coerce.number().int().min(1).max(6).optional(),
+  impact: z.coerce.number().int().min(1).max(6).optional(),
+};
+
+const sortField = z.enum(['score', 'next_review', 'reference', 'updated']).default('score');
+
 export const listSchema = z.preprocess(
   blankAsUnset,
   z.strictObject({
-    // Reference, title, cause, event, consequence and keywords, in any
-    // language.
-    q: line(1, 200).optional(),
-    // With the units beneath it; `whole` for the risks of the whole
-    // organization.
-    unitId: z.union([z.uuid(), z.literal('whole')]).optional(),
-    categoryId: z.uuid().optional(),
-    // The current band.
-    band: band.optional(),
-    // None: open and proposed.
-    status: z.enum(riskStatus.enumValues).optional(),
-    ownerId: z.uuid().optional(),
-    mine: flag.default(false),
-    aboveTolerance: flag.default(false),
-    notAddressed: flag.default(false),
-    // `due`: the next review is within 30 days; `overdue`: it has passed.
-    review: z.enum(['due', 'overdue']).optional(),
-    committeeId: z.uuid().optional(),
-    // The risks linked to an incident (step 7).
-    incidentId: z.uuid().optional(),
-    sort: z
-      .enum(['score', 'next_review', 'reference', 'updated'])
-      .default('score'),
+    ...filterFields,
+    sort: sortField,
     page: z.coerce.number().int().min(1).max(100_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
   }),
 );
+/** The heat map: the register's filters. */
+export const heatMapQuery = z.preprocess(blankAsUnset, z.strictObject(filterFields));
+export type RiskFilters = z.infer<typeof heatMapQuery>;
+/** The register as a CSV file: its filters and order, in a language of the client's. */
+export const registerExportQuery = z.preprocess(
+  blankAsUnset,
+  z.strictObject({ ...filterFields, sort: sortField, locale: z.enum(SUPPORTED_LOCALES).optional() }),
+);
+export type RegisterExportInput = z.infer<typeof registerExportQuery>;
 export type ListInput = z.infer<typeof listSchema>;
 
 // Reviews, escalation and corrections (steps 3 and 5).

@@ -2224,3 +2224,33 @@ organization or are given it for their departments.
   `COMPULSORY_FOR_ASSIGNEES`, and the preferences screen counts a holder
   of `risks.approve` among those who decide approval steps.
 
+## Built: step 8, API (heat map, export and print)
+
+- **One set of filters** (`filterFields` in `risks/input.ts`) for the
+  list, the heat map, the CSV and the print, and one function that applies
+  them (`RiskRegisterService.filters`). The list gains a cell filter:
+  `rating` (`inherent`, `current` by default, `target`) with `likelihood`
+  and `impact`, for the rating of that kind on the matrix in use.
+- **`GET /risks/heat-map`** (`risks/views.service.ts`): every cell of the
+  matrix in use with its band and count, likelihood from the highest; the
+  levels' labels and the bands' names; `total` (the list's total),
+  `unrated` (no rating of that kind) and `otherVersion` (rated on an
+  earlier version). A test checks, for several readers and filters, that
+  each cell's count is the list's total for that cell, and that the cells
+  and the two others add up to the total.
+- **`GET /risks/exports/register`**: the register as filtered and sorted,
+  through `policies/csv.ts` (byte-order mark, every cell quoted, CRLF,
+  formula starts neutralised), at most 50,000 rows, in the language asked
+  for (one of the client's), the caller's or the client's, headings and
+  values from `risks/export-wording.ts` and band names from the matrix in
+  use. The columns are the spec's; linked incidents is a count, empty while
+  the incidents module is off. Audited as `risks_exported` (area
+  `exports`, module `risks`) with the filters, `search: { used, length }`
+  and never the search text.
+- **`GET /risks/print`** and **`GET /risks/:id/print`**: what the printed
+  register shows (organization, the day, the filters, the heat map of the
+  same filters, at most 1,000 risks with `truncated`, the names), and one
+  risk as its page shows it to its reader, without `moves`.
+- Every route is a reader's: filtered by `visibility.ts`, 404 for a risk
+  out of reach, gone while the module is off.
+

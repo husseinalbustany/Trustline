@@ -15,6 +15,7 @@ import {
   RiskWorkController,
 } from './risks.controller.js';
 import { RiskSettingsService } from './settings.service.js';
+import { RiskViewsService } from './views.service.js';
 import { RiskWorkService } from './work.service.js';
 
 /**
@@ -38,6 +39,7 @@ import { RiskWorkService } from './work.service.js';
     RiskNotifier,
     RiskRegisterService,
     RiskSettingsService,
+    RiskViewsService,
     RiskWorkService,
     RiskCheck,
   ],

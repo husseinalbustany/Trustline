@@ -3192,7 +3192,8 @@
       "risk_incident_unlinked": "Suppression du lien entre un incident et un risque",
       "risk_approval_route_created": "Création d’un circuit d’approbation des risques",
       "risk_approval_route_updated": "Modification d’un circuit d’approbation des risques",
-      "contract_end_set": "Dates de fin de contrat fixées par Trustline"
+      "contract_end_set": "Dates de fin de contrat fixées par Trustline",
+      "risks_exported": "Exportation du registre des risques"
     },
     "areas": {
       "sign_in": "Connexion",

@@ -3192,7 +3192,8 @@
       "data_export_downloaded": "Full data export downloaded",
       "data_export_expired": "Full data export expired",
       "data_export_approved_by_trustline": "Full data export approved by Trustline, on a written request",
-      "contract_end_set": "Contract end dates set by Trustline"
+      "contract_end_set": "Contract end dates set by Trustline",
+      "risks_exported": "Risk register exported"
     },
     "areas": {
       "sign_in": "Sign-in",

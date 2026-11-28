@@ -3192,7 +3192,8 @@
       "data_export_downloaded": "تنزيل التصدير الكامل للبيانات",
       "data_export_expired": "انتهاء صلاحية التصدير الكامل للبيانات",
       "data_export_approved_by_trustline": "اعتماد Trustline طلب التصدير الكامل للبيانات بناءً على طلب مكتوب",
-      "contract_end_set": "تحديد Trustline تواريخ انتهاء العقد"
+      "contract_end_set": "تحديد Trustline تواريخ انتهاء العقد",
+      "risks_exported": "تصدير سجل المخاطر"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
