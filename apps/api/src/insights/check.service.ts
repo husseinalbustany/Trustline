@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, ne } from 'drizzle-orm';
 import { monthOf, readClientAi, usageOf } from '../ai/client-ai.js';
 import { WARNING_SHARE } from '../ai/features.js';
 import type { Database } from '../database/client.js';
 import { DATABASE } from '../database/database.constants.js';
-import { tenants } from '../database/schema.js';
+import { aiSuggestions, tenants } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { kindOf } from '../exports/export-worker.service.js';
 import { IncidentAiSources } from '../incidents/ai-sources.service.js';
@@ -15,6 +15,12 @@ import { SuggestionsService } from './suggestions.service.js';
 export const INSIGHTS_CHECK_EVERY_MS = 5 * 60_000;
 /** Reports taken up in one pass per client, so that one client never holds up the rest. */
 export const REPORTS_PER_PASS = 20;
+/**
+ * Automatic runs per client in an hour, whatever the channel the reports
+ * came by, so that a flood through the public form cannot use up the
+ * month's allowance (security review 21, L2).
+ */
+export const AUTOMATIC_PER_HOUR = 40;
 /** How far back "on arrival" and the daily run look. */
 const ARRIVAL_LOOKBACK_MS = 86_400_000;
 const DAILY_LOOKBACK_MS = 2 * 86_400_000;
@@ -129,7 +135,7 @@ export class InsightsCheck implements OnModuleDestroy {
     if (!plan) return done;
     for (const id of plan.reports) {
       for (const kind of plan.kinds) {
-        if (await this.nearlyUsedUp(client)) return done;
+        if ((await this.nearlyUsedUp(client)) || (await this.hourFull(client.id, now))) return done;
         const outcome = await this.suggestions.runAutomatic(client, id, kind, plan.trigger);
         if (outcome === 'made') done.made += 1;
         else if (outcome === 'failed') done.failed += 1;
@@ -137,6 +143,17 @@ export class InsightsCheck implements OnModuleDestroy {
       }
     }
     return done;
+  }
+
+  /** The client's automatic runs of the last hour, at the cap. */
+  private hourFull(tenantId: string, now: Date) {
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      const [{ runs }] = await tx
+        .select({ runs: count() })
+        .from(aiSuggestions)
+        .where(and(ne(aiSuggestions.trigger, 'request'), gte(aiSuggestions.createdAt, new Date(now.getTime() - 3_600_000))));
+      return runs >= AUTOMATIC_PER_HOUR;
+    });
   }
 
   /** At 80% of the month's allowance, what runs on its own stops. */
