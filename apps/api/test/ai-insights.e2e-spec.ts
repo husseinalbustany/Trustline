@@ -658,6 +658,17 @@ describe('AI insights on incidents', () => {
       // Switched off by the client: at once.
       await allOn(a, { medicalOption: false });
       expect((await as(triager).get(`/ai/insights/incidents/${clinical.id}/suggestions`).expect(200)).body.reason).toBe('medical_decision');
+      // And on again only with a new signature (security review 21, L5).
+      const current = await settingsOf(a);
+      const again = await as(a).put('/ai/insights/settings', {
+        kinds: { triage: true, duplicates: true, closureSummary: true, causeHypotheses: true },
+        runs: 'on_request',
+        clinicalCategoryIds: current.categories.filter((x: { clinical: boolean }) => x.clinical).map((x: { id: string }) => x.id),
+        medicalOption: true,
+        revision: current.revision,
+      });
+      expect(again.status).toBe(409);
+      expect(again.body).toEqual({ code: 'agreement_signature_required' });
       // Trustline sees how suggestions fare, as counts.
       const portalView = (await portal('get', `/platform/tenants/${a.id}/ai`).expect(200)).body;
       expect(portalView.insightOutcomes.triage.used).toBeGreaterThanOrEqual(2);

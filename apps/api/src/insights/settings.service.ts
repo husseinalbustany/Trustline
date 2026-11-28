@@ -202,6 +202,12 @@ export class InsightSettingsService {
       if (input.medicalOption && !row.medicalOption && !state.medical) {
         throw new ConflictException({ code: 'medical_option_not_offered' });
       }
+      // Switched on again after a switch-off: only on an agreement signed
+      // since (security review 21, L5).
+      if (input.medicalOption && !row.medicalOption && row.medicalOptionAt) {
+        const signedAt = state.medical?.signed?.signedAt;
+        if (!signedAt || signedAt < row.medicalOptionAt) throw new ConflictException({ code: 'agreement_signature_required' });
+      }
       const before = await this.incidents.categories(tx);
       const clinical = await this.incidents.setClinical(tx, input.clinicalCategoryIds);
       if (!clinical) throw new BadRequestException({ code: 'unknown_category' });

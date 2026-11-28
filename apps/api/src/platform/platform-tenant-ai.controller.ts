@@ -39,7 +39,6 @@ import {
   tenants,
 } from '../database/schema.js';
 import { line } from '../i18n/text.js';
-import { startOfDay } from '../i18n/time-zones.js';
 import { MEDICAL_AGREEMENT } from '../insights/agreement.js';
 import { SUGGESTION_KINDS } from '../insights/kinds.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -341,7 +340,7 @@ export class PlatformTenantAiController {
       // quality"): never what was suggested, nor on what.
       insightsCleared: ai.insightsCleared,
       medicalAgreement: await this.agreementOf(db, tenant.id),
-      insightOutcomes: await this.outcomesOf(db, tenant.id, startOfDay(`${month}-01`, tenant.timeZone)),
+      insightOutcomes: await this.outcomesOf(db, tenant.id),
     };
   }
 
@@ -366,9 +365,10 @@ export class PlatformTenantAiController {
       : null;
   }
 
-  private async outcomesOf(db: Database | Transaction, tenantId: string, since: Date) {
+  private async outcomesOf(db: Database | Transaction, tenantId: string) {
     const { rows } = await db.execute<{ kind: string; status: string; count: number }>(
-      sql`select kind, status, count from public.ai_suggestion_outcomes(${tenantId}::uuid, ${since.toISOString()}::timestamptz)`,
+      // The client's own month, worked out by the function (security review 21, L6).
+      sql`select kind, status, count from public.ai_suggestion_outcomes(${tenantId}::uuid)`,
     );
     return Object.fromEntries(
       SUGGESTION_KINDS.map((k) => {

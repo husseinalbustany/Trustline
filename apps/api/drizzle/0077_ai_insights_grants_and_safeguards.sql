@@ -110,20 +110,26 @@ DROP TRIGGER IF EXISTS "ai_agreements_signed_unconfirmed" ON public."ai_agreemen
 CREATE TRIGGER "ai_agreements_signed_unconfirmed" BEFORE INSERT ON public."ai_agreements"
 FOR EACH ROW EXECUTE FUNCTION public."ai_agreements_signed_unconfirmed"();--> statement-breakpoint
 
--- 4. How a client's suggestions fared, per kind and outcome, since a
--- moment: what Trustline's staff see of them (the spec, "Checked for
--- quality"), counts only, never what was suggested nor on what. Search
--- path and names as 0073 section 2.
-CREATE OR REPLACE FUNCTION public."ai_suggestion_outcomes"(p_tenant uuid, p_since timestamptz)
+-- 4. How a client's suggestions fared this month (its own calendar), per
+-- kind and outcome: what Trustline's staff see of them (the spec, "Checked
+-- for quality"), counts only, never what was suggested nor on what. The
+-- month is the function's own, and only what is shown is counted, so that
+-- the portal cannot watch a client's activity from moment to moment
+-- (security review 21, L6). Search path and names as 0073 section 2.
+DROP FUNCTION IF EXISTS public."ai_suggestion_outcomes"(uuid, timestamptz);--> statement-breakpoint
+CREATE OR REPLACE FUNCTION public."ai_suggestion_outcomes"(p_tenant uuid)
 RETURNS TABLE ("kind" text, "status" text, "count" integer)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
   SELECT s."kind"::text, s."status"::text, count(*)::integer
   FROM public."ai_suggestions" s
-  WHERE s."tenant_id" = p_tenant AND s."created_at" >= p_since
+  JOIN public."tenants" t ON t."id" = s."tenant_id"
+  WHERE s."tenant_id" = p_tenant
+    AND s."status" IN ('open', 'used', 'dismissed', 'empty')
+    AND s."created_at" >= (date_trunc('month', pg_catalog.now() AT TIME ZONE t."time_zone") AT TIME ZONE t."time_zone")
   GROUP BY s."kind", s."status"
 $$;--> statement-breakpoint
-REVOKE ALL ON FUNCTION public."ai_suggestion_outcomes"(uuid, timestamptz) FROM PUBLIC;--> statement-breakpoint
-GRANT EXECUTE ON FUNCTION public."ai_suggestion_outcomes"(uuid, timestamptz) TO trustline_platform;--> statement-breakpoint
+REVOKE ALL ON FUNCTION public."ai_suggestion_outcomes"(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION public."ai_suggestion_outcomes"(uuid) TO trustline_platform;--> statement-breakpoint
 
 -- 5. The starting categories of a patient's care need a medical decision
 -- (decision 5: when in doubt, an incident is treated as needing one), for
