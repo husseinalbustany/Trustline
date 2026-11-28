@@ -73,6 +73,14 @@ import {
   updateSchema,
 } from './input.js';
 import { RiskApprovalsService } from './approvals.service.js';
+import {
+  assessmentCreateSchema,
+  assessmentRevisionSchema,
+  assessmentRowSchema,
+  RiskAssessmentsService,
+  rowLinkSchema,
+  rowRaiseSchema,
+} from './assessments.service.js';
 import { RiskLinksService } from './links.service.js';
 import { RiskRegisterService } from './register.service.js';
 import { RiskSettingsService } from './settings.service.js';
@@ -531,7 +539,73 @@ export class RiskWorkController {
     private readonly approvals: RiskApprovalsService,
     private readonly links: RiskLinksService,
     private readonly views: RiskViewsService,
+    private readonly assessments: RiskAssessmentsService,
   ) {}
+
+  // Assessments (step 10).
+
+  @Get('assessments/forms')
+  assessmentForms(@Req() req: AuthedRequest) {
+    return this.assessments.forms(req.auth);
+  }
+
+  @Get('assessments')
+  assessmentList(@Req() req: AuthedRequest) {
+    return this.assessments.list(req.auth);
+  }
+
+  @Post('assessments')
+  createAssessment(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'risks.manage');
+    return this.assessments.create(req.auth, parse(assessmentCreateSchema, body));
+  }
+
+  @Get('assessments/:id')
+  assessment(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.assessments.detail(req.auth, parseId(id));
+  }
+
+  @Post('assessments/:id/rows')
+  addRow(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const input = parse(assessmentRowSchema, body);
+    return this.assessments.writeRow(req.auth, parseId(id), null, input);
+  }
+
+  @Patch('assessments/:id/rows/:rowId')
+  updateRow(@Param('id') id: string, @Param('rowId') rowId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const input = parse(assessmentRowSchema, body);
+    return this.assessments.writeRow(req.auth, parseId(id), parseId(rowId), input);
+  }
+
+  @Post('assessments/:id/rows/:rowId/raise')
+  @HttpCode(200)
+  raiseRow(@Param('id') id: string, @Param('rowId') rowId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'risks.manage');
+    const input = parse(rowRaiseSchema, body);
+    return this.assessments.raise(req.auth, parseId(id), parseId(rowId), input);
+  }
+
+  @Post('assessments/:id/rows/:rowId/link')
+  @HttpCode(200)
+  linkRow(@Param('id') id: string, @Param('rowId') rowId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const input = parse(rowLinkSchema, body);
+    return this.assessments.link(req.auth, parseId(id), parseId(rowId), input);
+  }
+
+  @Post('assessments/:id/complete')
+  @HttpCode(200)
+  completeAssessment(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const { revision } = parse(assessmentRevisionSchema, body);
+    return this.assessments.complete(req.auth, parseId(id), revision);
+  }
+
+  @Post('assessments/:id/approve')
+  @HttpCode(200)
+  approveAssessment(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'risks.manage');
+    const { revision } = parse(assessmentRevisionSchema, body);
+    return this.assessments.approve(req.auth, parseId(id), revision);
+  }
 
   /** The heat map, under the register's filters (step 8): for its readers. */
   @Get('heat-map')

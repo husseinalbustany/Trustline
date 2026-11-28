@@ -3193,7 +3193,14 @@
       "data_export_expired": "Full data export expired",
       "data_export_approved_by_trustline": "Full data export approved by Trustline, on a written request",
       "contract_end_set": "Contract end dates set by Trustline",
-      "risks_exported": "Risk register exported"
+      "risks_exported": "Risk register exported",
+      "risk_assessment_created": "Risk assessment started",
+      "risk_assessment_row_added": "Row added to a risk assessment",
+      "risk_assessment_row_updated": "Row of a risk assessment changed",
+      "risk_assessment_row_raised": "Row of a risk assessment raised to the register",
+      "risk_assessment_row_linked": "Row of a risk assessment linked to a risk",
+      "risk_assessment_completed": "Risk assessment completed",
+      "risk_assessment_approved": "Risk assessment approved"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3224,7 +3231,8 @@
       "risk_matrix": "Risk matrix",
       "risk_category": "Risk category",
       "risk_committee": "Committee",
-      "action": "Action"
+      "action": "Action",
+      "risk_assessment": "Risk assessment"
     },
     "actors": {
       "system": "System",

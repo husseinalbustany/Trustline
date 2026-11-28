@@ -3193,7 +3193,14 @@
       "risk_approval_route_created": "Création d’un circuit d’approbation des risques",
       "risk_approval_route_updated": "Modification d’un circuit d’approbation des risques",
       "contract_end_set": "Dates de fin de contrat fixées par Trustline",
-      "risks_exported": "Exportation du registre des risques"
+      "risks_exported": "Exportation du registre des risques",
+      "risk_assessment_created": "Ouverture d’une évaluation des risques",
+      "risk_assessment_row_added": "Ajout d’une ligne à une évaluation des risques",
+      "risk_assessment_row_updated": "Modification d’une ligne d’une évaluation des risques",
+      "risk_assessment_row_raised": "Inscription au registre d’une ligne d’une évaluation des risques",
+      "risk_assessment_row_linked": "Liaison d’une ligne d’une évaluation des risques à un risque",
+      "risk_assessment_completed": "Achèvement d’une évaluation des risques",
+      "risk_assessment_approved": "Approbation d’une évaluation des risques"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3224,7 +3231,8 @@
       "risk_matrix": "Matrice des risques",
       "risk_category": "Catégorie de risques",
       "risk_committee": "Comité",
-      "action": "Action"
+      "action": "Action",
+      "risk_assessment": "Évaluation des risques"
     },
     "actors": {
       "system": "Système",
