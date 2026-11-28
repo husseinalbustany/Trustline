@@ -1,6 +1,10 @@
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import { createDatabase } from '../src/database/client.js';
 import {
+  assistantActions,
+  assistantConversations,
+  assistantMessages,
+  assistantSettings,
   aiAgreements,
   aiInsightSettings,
   aiSuggestions,
@@ -175,6 +179,12 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         aiSuggestions,
         aiAgreements,
         aiInsightSettings,
+        // A conversation's proposals point at its messages, both at it and
+        // at their person.
+        assistantActions,
+        assistantMessages,
+        assistantConversations,
+        assistantSettings,
         aiRequests,
         aiUsageNotices,
         aiClientFeatures,

@@ -109,6 +109,8 @@ const GRANTED_BY: Partial<Record<Permission, Permission>> = {
   // whoever manages the whole organization's settings gives it to the
   // person authorised to commit the client, never to themselves.
   'ai.medical_agreement': 'settings.manage',
+  // In no built-in role: given to a client's managers (decision 3).
+  'assistant.use': 'settings.manage',
 };
 
 /** Whether the person may give this permission for this place. */

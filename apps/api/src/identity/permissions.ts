@@ -47,6 +47,10 @@ export const PERMISSIONS = [
   // decision 5), committing the client. For the whole organization only.
   // Held by nobody, the Administrator included, until a client grants it.
   'ai.medical_agreement',
+  // Use the chat assistant (docs/specs/ai-conversational-assistant.md,
+  // decision 3): for the managers and quality staff each client grants it
+  // to. In no built-in role.
+  'assistant.use',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -93,6 +97,7 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'reports.manage': 'core',
   'data.export': 'core',
   'ai.medical_agreement': 'ai_assistant',
+  'assistant.use': 'ai_assistant',
 };
 
 /** Whether a permission does anything for a client with these modules. */
@@ -134,7 +139,8 @@ export const SYSTEM_ROLES: {
     // Everything but importing documents, which is the Quality officer's
     // (business decision 1): the Administrator is often IT. And signing the
     // medical option's agreement, which nobody holds until it is granted.
-    permissions: PERMISSIONS.filter((p) => p !== 'policies.import' && p !== 'ai.medical_agreement'),
+    // Nor the chat assistant, which each client gives its managers.
+    permissions: PERMISSIONS.filter((p) => p !== 'policies.import' && p !== 'ai.medical_agreement' && p !== 'assistant.use'),
   },
   {
     code: 'quality_officer',

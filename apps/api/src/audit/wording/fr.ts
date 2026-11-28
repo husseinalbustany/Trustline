@@ -122,6 +122,11 @@ export const fr: AuditWording = {
     ai_suggestion_used: "Utilisation d’une suggestion de l’IA",
     ai_suggestion_dismissed: "Rejet d’une suggestion de l’IA",
     incident_categories_marked_clinical_by_system: "Indication des catégories d’incidents cliniques par une mise à jour de Trustline",
+    assistant_settings_changed: "Modification des réglages de l’assistant conversationnel",
+    assistant_conversation_deleted: "Suppression d’une conversation avec l’assistant conversationnel",
+    assistant_conversations_removed_by_system: "Suppression d’anciennes conversations avec l’assistant conversationnel",
+    assistant_comment_added: "Ajout d’un commentaire par l’assistant conversationnel",
+    assistant_draft_started: "Début d’un brouillon par l’assistant conversationnel",
   },
   areas: {
     sign_in: 'Connexion',
@@ -173,6 +178,12 @@ export const fr: AuditWording = {
     no: "Non",
     change: "{from} → {to}",
     fields: {
+      answers: "Réponses aux questions",
+      actions: "Actions courantes",
+      retentionDays: "Conservation des conversations (jours)",
+      messages: "Messages",
+      conversations: "Conversations",
+      actionId: "Action",
       kinds: "Suggestions activées",
       runs: "Déclenchement",
       clinicalCategories: "Catégories nécessitant une décision médicale",
@@ -375,6 +386,8 @@ export const fr: AuditWording = {
     },
     fieldsFor: {},
     values: {
+      done: "Effectuée",
+      refused: "Refusée",
       password: "Mot de passe",
       request: "Sur demande",
       arrival: "À l’arrivée du signalement",

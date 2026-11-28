@@ -27,6 +27,11 @@ import {
 } from '../ai/features.js';
 import { AI_PROVIDER_KINDS, INFERENCE_TYPES } from '../ai/provider.js';
 import {
+  ASSISTANT_ACTION_KINDS,
+  ASSISTANT_ACTION_STATUSES,
+  ASSISTANT_ROLES,
+} from '../assistant/kinds.js';
+import {
   INSIGHT_RUNS,
   SUGGESTION_KINDS,
   SUGGESTION_STATUSES,
@@ -3765,6 +3770,152 @@ export const aiSuggestions = pgTable(
       sql`(${t.status} in ('used', 'dismissed')) = (${t.decidedBy} is not null and ${t.decidedAt} is not null)`,
     ),
     check('ai_suggestions_requested', sql`(${t.trigger} = 'request') = (${t.requestedBy} is not null)`),
+    tenantIsolation(),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// The chat assistant (docs/specs/ai-conversational-assistant.md).
+// ---------------------------------------------------------------------------
+
+export const assistantRole = pgEnum('assistant_role', ASSISTANT_ROLES);
+export const assistantActionKind = pgEnum('assistant_action_kind', ASSISTANT_ACTION_KINDS);
+export const assistantActionStatus = pgEnum('assistant_action_status', ASSISTANT_ACTION_STATUSES);
+
+// What a client has switched on of the assistant: answering questions,
+// and everyday actions apart (each client chooses); and how long a
+// conversation is kept. No row: everything off.
+export const assistantSettings = pgTable(
+  'assistant_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    answers: boolean().notNull().default(false),
+    actions: boolean().notNull().default(false),
+    // Days after its last message.
+    retentionDays: integer().notNull().default(90),
+    revision: integer().notNull().default(0),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'assistant_settings_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('assistant_settings_retention', sql`${t.retentionDays} between 7 and 365`),
+    tenantIsolation(),
+  ],
+);
+
+// A person's conversation with the assistant: theirs alone to read, an
+// administrator's included (decision 4). Removed by its owner, or after the
+// client's retention period.
+export const assistantConversations = pgTable(
+  'assistant_conversations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    // The person's language when it started; each answer is in the
+    // language they write in.
+    locale: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastActivityAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('assistant_conversations_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'assistant_conversations_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('assistant_conversations_user_idx').on(t.tenantId, t.userId, t.lastActivityAt),
+    tenantIsolation(),
+  ],
+);
+
+// What was said, in order: the person's words, and the assistant's answers
+// with what they rest on (the sources shown, and what was looked up).
+export const assistantMessages = pgTable(
+  'assistant_messages',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    conversationId: uuid().notNull(),
+    seq: integer().notNull(),
+    role: assistantRole().notNull(),
+    text: text().notNull(),
+    sources: jsonb(),
+    options: jsonb(),
+    lookedUp: jsonb(),
+    aiRequestId: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('assistant_messages_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('assistant_messages_seq_key').on(t.tenantId, t.conversationId, t.seq),
+    foreignKey({
+      name: 'assistant_messages_conversation_fk',
+      columns: [t.tenantId, t.conversationId],
+      foreignColumns: [assistantConversations.tenantId, assistantConversations.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'assistant_messages_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
+    index('assistant_messages_created_idx').on(t.tenantId, t.createdAt),
+    check('assistant_messages_text', sql`length(${t.text}) between 1 and 8000`),
+    tenantIsolation(),
+  ],
+);
+
+// An action the assistant proposed: what the system will do, as the system
+// renders it (`summary`), never the assistant's wording; and what came of
+// it once the person confirmed. Done actions are in the audit trail too.
+export const assistantActions = pgTable(
+  'assistant_actions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    conversationId: uuid().notNull(),
+    messageId: uuid().notNull(),
+    userId: uuid().notNull(),
+    kind: assistantActionKind().notNull(),
+    params: jsonb().notNull(),
+    summary: jsonb().notNull(),
+    status: assistantActionStatus().notNull(),
+    result: jsonb(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'assistant_actions_conversation_fk',
+      columns: [t.tenantId, t.conversationId],
+      foreignColumns: [assistantConversations.tenantId, assistantConversations.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'assistant_actions_message_fk',
+      columns: [t.tenantId, t.messageId],
+      foreignColumns: [assistantMessages.tenantId, assistantMessages.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'assistant_actions_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('assistant_actions_conversation_idx').on(t.tenantId, t.conversationId),
+    check('assistant_actions_decided', sql`(${t.status} = 'proposed') = (${t.decidedAt} is null)`),
     tenantIsolation(),
   ],
 );

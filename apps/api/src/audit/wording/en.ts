@@ -122,6 +122,11 @@ export const en: AuditWording = {
     ai_suggestion_used: "AI suggestion used",
     ai_suggestion_dismissed: "AI suggestion dismissed",
     incident_categories_marked_clinical_by_system: "Clinical incident categories marked by a Trustline update",
+    assistant_settings_changed: "Chat assistant settings changed",
+    assistant_conversation_deleted: "Conversation with the chat assistant deleted",
+    assistant_conversations_removed_by_system: "Old chat assistant conversations removed",
+    assistant_comment_added: "Comment added through the chat assistant",
+    assistant_draft_started: "Draft started through the chat assistant",
   },
   areas: {
     sign_in: 'Sign-in',
@@ -173,6 +178,12 @@ export const en: AuditWording = {
     no: "No",
     change: "{from} → {to}",
     fields: {
+      answers: "Answers to questions",
+      actions: "Everyday actions",
+      retentionDays: "Conversations kept for (days)",
+      messages: "Messages",
+      conversations: "Conversations",
+      actionId: "Action",
       kinds: "Suggestions switched on",
       runs: "When they run",
       clinicalCategories: "Categories that need a medical decision",
@@ -375,6 +386,8 @@ export const en: AuditWording = {
     },
     fieldsFor: {},
     values: {
+      done: "Done",
+      refused: "Refused",
       password: "Password",
       request: "Asked for",
       arrival: "When the report arrived",

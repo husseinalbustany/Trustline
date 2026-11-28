@@ -11,6 +11,7 @@ import { MeasureSnapshotCheck } from './reports/measure-snapshot.check.js';
 import { EXPORT_SIGNING_KEY_VARIABLE, ExportKeys } from './exports/export-keys.js';
 import { ExportWorker } from './exports/export-worker.service.js';
 import { InsightsCheck } from './insights/check.service.js';
+import { AssistantCheck } from './assistant/assistant-check.service.js';
 import { ExportStorage, STORAGE_KEY_VARIABLE } from './exports/storage.js';
 
 async function bootstrap() {
@@ -67,5 +68,9 @@ async function bootstrap() {
   // daily, every five minutes. Safe in every process: a report is claimed
   // once per kind.
   app.get(InsightsCheck, { strict: false }).start();
+  // The chat assistant's conversations past each client's retention period
+  // (docs/specs/ai-conversational-assistant.md), every hour. Safe in every
+  // process.
+  app.get(AssistantCheck, { strict: false }).start();
 }
 await bootstrap();

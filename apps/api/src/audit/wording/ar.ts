@@ -122,6 +122,11 @@ export const ar: AuditWording = {
     ai_suggestion_used: "استخدام اقتراح المساعد الذكي",
     ai_suggestion_dismissed: "رفض اقتراح المساعد الذكي",
     incident_categories_marked_clinical_by_system: "تحديد فئات الحوادث السريرية بتحديث من Trustline",
+    assistant_settings_changed: "تعديل إعدادات المحادثة مع المساعد الذكي",
+    assistant_conversation_deleted: "حذف محادثة مع المساعد الذكي",
+    assistant_conversations_removed_by_system: "حذف محادثات قديمة مع المساعد الذكي",
+    assistant_comment_added: "إضافة تعليق عبر المحادثة مع المساعد الذكي",
+    assistant_draft_started: "بدء مسودة عبر المحادثة مع المساعد الذكي",
   },
   areas: {
     sign_in: 'تسجيل الدخول',
@@ -173,6 +178,12 @@ export const ar: AuditWording = {
     no: "لا",
     change: "من {from} إلى {to}",
     fields: {
+      answers: "الإجابة عن الأسئلة",
+      actions: "الإجراءات اليومية",
+      retentionDays: "مدة حفظ المحادثات (بالأيام)",
+      messages: "الرسائل",
+      conversations: "المحادثات",
+      actionId: "الإجراء",
       kinds: "الاقتراحات المفعّلة",
       runs: "توقيت التشغيل",
       clinicalCategories: "الفئات التي تحتاج إلى قرار طبي",
@@ -379,6 +390,8 @@ export const ar: AuditWording = {
       ai_draft_handed_over: { version: "النسخة" },
     },
     values: {
+      done: "تم",
+      refused: "مرفوض",
       password: "كلمة المرور",
       request: "بطلب",
       arrival: "عند وصول البلاغ",

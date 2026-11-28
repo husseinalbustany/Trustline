@@ -842,6 +842,44 @@ export class DraftingService {
    * language where it has it. And the names of their owners, removed before
    * anything is sent.
    */
+  /**
+   * The documents in force that a person may read, whose title or keywords
+   * share a word of theirs, best first: for the chat assistant
+   * (docs/specs/ai-conversational-assistant.md), which says which document
+   * covers what, and when it was last reviewed. No text of the documents.
+   */
+  async readableMatching(tx: Transaction, auth: AuthContext, said: string, limit: number) {
+    const viewer = await viewerOf(tx, auth, this.engine);
+    const rows = await tx
+      .select({
+        id: documents.id,
+        number: documents.number,
+        title: documents.title,
+        keywords: documents.keywords,
+        typeId: documents.typeId,
+        lastReviewedOn: documents.lastReviewedOn,
+        nextReviewOn: documents.nextReviewOn,
+      })
+      .from(documents)
+      .where(and(eq(documents.status, 'active'), sql`(${readsPublished(viewer)} or ${fullSight(viewer)})`))
+      .limit(500);
+    const words = new Set(
+      said
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((w) => w.length >= 4),
+    );
+    return rows
+      .map((r) => {
+        const haystack = [...Object.values(r.title), ...r.keywords].join(' ').toLowerCase();
+        return { r, hits: [...words].filter((w) => haystack.includes(w)).length };
+      })
+      .filter((s) => s.hits > 0)
+      .sort((a, b) => b.hits - a.hits || a.r.number.localeCompare(b.r.number))
+      .slice(0, limit)
+      .map(({ r }) => ({ documentId: r.id, number: r.number, title: r.title, lastReviewedOn: r.lastReviewedOn, nextReviewOn: r.nextReviewOn }));
+  }
+
   private async sourcesFor(tx: Transaction, auth: AuthContext, session: Session, ctx: DraftingContext) {
     const viewer = await viewerOf(tx, auth, this.engine);
     const rows = await tx

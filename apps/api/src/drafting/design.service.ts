@@ -195,4 +195,13 @@ export class DesignService {
     if (!type) throw new NotFoundException({ code: 'unknown_type' });
     return type;
   }
+
+  /** The client's active document type of a code (`policy`, `procedure`, `work_instruction`), or null. */
+  async typeByCode(tx: Transaction, code: string) {
+    const [type] = await tx
+      .select({ id: documentTypes.id, code: documentTypes.code, name: documentTypes.name })
+      .from(documentTypes)
+      .where(and(eq(documentTypes.code, code), eq(documentTypes.active, true)));
+    return type ?? null;
+  }
 }

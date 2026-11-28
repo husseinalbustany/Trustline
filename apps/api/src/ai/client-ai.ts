@@ -137,10 +137,19 @@ export type NotOfferedReason =
   /** The plan includes none of it (an allowance of zero). */
   | 'plan'
   /**
-   * Insights on incidents, while Trustline may offer them to no client
+   * Insights on incidents and the chat assistant, while Trustline may offer them to no client
    * (docs/specs/ai-providers-and-allowances.md, "Limits of name removal").
    */
   | 'not_cleared';
+
+/**
+ * The features that send records about people, held back from every
+ * client until Trustline clears them (docs/specs/ai-providers-and-
+ * allowances.md, "Limits of name removal"): insights on incidents, and the
+ * chat assistant, whose conversations can carry personal details. One
+ * clearance for both.
+ */
+export const GATED_FEATURES: readonly AiFeature[] = ['insights', 'assistant'];
 
 /** Whether Trustline offers this feature to the client, as things stand. */
 export function offerOf(
@@ -152,12 +161,14 @@ export function offerOf(
   if (!modules.includes('ai_assistant') || (assists.length > 0 && !assists.some((m) => modules.includes(m)))) {
     return { offered: false, reason: 'module' };
   }
-  if (feature === 'insights' && !client.insightsCleared) return { offered: false, reason: 'not_cleared' };
   if (!client.settings?.offered) return { offered: false, reason: 'not_offered' };
   const choice = client.features[feature];
   if (!choice) return { offered: false, reason: 'not_configured' };
   if (!choice.connection.active) return { offered: false, reason: 'connection_inactive' };
   if (client.allowances[feature] === 0) return { offered: false, reason: 'plan' };
+  // Last, so that every other reason reads as before: the features that
+  // send records about people, until cleared.
+  if (GATED_FEATURES.includes(feature) && !client.insightsCleared) return { offered: false, reason: 'not_cleared' };
   return { offered: true };
 }
 

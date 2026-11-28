@@ -1,0 +1,110 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { z } from 'zod';
+import { requireEverywhere, requirePermission, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
+import { ForModule } from '../subscriptions/module.decorator.js';
+import { AssistantService } from './assistant.service.js';
+import { assistantSettingsSchema, saySchema, startSchema } from './input.js';
+
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new BadRequestException();
+  return parsed.data;
+}
+
+function parseId(id: string) {
+  const parsed = z.uuid().safeParse(id);
+  if (!parsed.success) throw new NotFoundException();
+  return parsed.data;
+}
+
+/**
+ * The chat assistant (docs/specs/ai-conversational-assistant.md). Of the
+ * AI module. Offered to no client until Trustline's staff clear it, with
+ * insights (`PUT /platform/ai/insights-clearance`): until then every
+ * message is refused as `ai_not_offered` (`reason: "not_cleared"`).
+ */
+@Controller('ai/assistant')
+@UseGuards(SessionGuard)
+@ForModule('ai_assistant')
+export class AssistantController {
+  constructor(private readonly assistant: AssistantService) {}
+
+  /** `settings.manage` for the whole organization. */
+  @Get('settings')
+  getSettings(@Req() req: AuthedRequest) {
+    requireEverywhere(req, 'settings.manage');
+    return this.assistant.settings(req.auth);
+  }
+
+  @Put('settings')
+  putSettings(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'settings.manage');
+    return this.assistant.updateSettings(req.auth, parse(assistantSettingsSchema, body));
+  }
+
+  /** The rest: `assistant.use`, each person their own conversations. */
+  @Get('conversations')
+  list(@Req() req: AuthedRequest) {
+    requirePermission(req, 'assistant.use');
+    return this.assistant.list(req.auth);
+  }
+
+  @Post('conversations')
+  start(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'assistant.use');
+    const input = parse(startSchema, body);
+    return this.assistant.say(req.auth, null, input.message, input.locale);
+  }
+
+  @Get('conversations/:id')
+  get(@Param('id') id: string, @Req() req: AuthedRequest) {
+    requirePermission(req, 'assistant.use');
+    return this.assistant.get(req.auth, parseId(id));
+  }
+
+  @Post('conversations/:id/messages')
+  @HttpCode(200)
+  say(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'assistant.use');
+    const conversationId = parseId(id);
+    return this.assistant.say(req.auth, conversationId, parse(saySchema, body).message);
+  }
+
+  @Delete('conversations/:id')
+  @HttpCode(204)
+  async remove(@Param('id') id: string, @Req() req: AuthedRequest) {
+    requirePermission(req, 'assistant.use');
+    await this.assistant.remove(req.auth, parseId(id));
+  }
+
+  @Post('actions/:id/confirm')
+  @HttpCode(200)
+  confirm(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'assistant.use');
+    const actionId = parseId(id);
+    parse(z.strictObject({}), body ?? {});
+    return this.assistant.confirm(req.auth, actionId);
+  }
+
+  @Post('actions/:id/cancel')
+  @HttpCode(200)
+  cancel(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'assistant.use');
+    const actionId = parseId(id);
+    parse(z.strictObject({}), body ?? {});
+    return this.assistant.cancel(req.auth, actionId);
+  }
+}

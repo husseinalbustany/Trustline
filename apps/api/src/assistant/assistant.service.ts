@@ -1,0 +1,539 @@
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, asc, count, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { aiRefusalException, AiService } from '../ai/ai.service.js';
+import { monthOf, offerOf, readClientAi } from '../ai/client-ai.js';
+import type { Transaction } from '../database/client.js';
+import {
+  assistantActions,
+  assistantConversations,
+  assistantMessages,
+  assistantSettings,
+  users,
+} from '../database/schema.js';
+import { TenantDb } from '../database/tenant-db.service.js';
+import { DesignService } from '../drafting/design.service.js';
+import { DraftingService } from '../drafting/drafting.service.js';
+import type { AuthContext } from '../identity/auth.service.js';
+import { ProvisioningService } from '../identity/provisioning.service.js';
+import type { Locale } from '../i18n/locales.js';
+import { addMonths, startOfDay } from '../i18n/time-zones.js';
+import { IncidentAiSources } from '../incidents/ai-sources.service.js';
+import { IncidentsService } from '../incidents/incidents.service.js';
+import { SUGGESTION_NOTICE } from '../insights/notices.js';
+import { InsightSettingsService } from '../insights/settings.service.js';
+import { allows, EntitlementsService } from '../subscriptions/entitlements.service.js';
+import type { AssistantSettingsInput } from './input.js';
+import type { AssistantActionStatus } from './kinds.js';
+import {
+  ASSISTANT_NOTICE,
+  assistantAnswer,
+  contextText,
+  figureLines,
+  referencesIn,
+  systemText,
+  type AssistantAnswer,
+  type FigureKey,
+} from './prompts.js';
+
+/** Messages a person may send in an hour (the spec, "A rate limit per user applies"). */
+export const MESSAGES_PER_HOUR = 30;
+/** How long a proposal waits for the person's confirmation. */
+export const PROPOSAL_MINUTES = 15;
+/** The earlier messages sent back with a new one. */
+const HISTORY = 10;
+const MAX_INCIDENTS = 15;
+const MAX_DOCUMENTS = 5;
+
+type Source =
+  | { kind: 'incident'; incidentId: string; reference: string }
+  | { kind: 'document'; documentId: string; number: string }
+  | { kind: 'figure'; key: FigureKey; text: string };
+
+type Conversation = typeof assistantConversations.$inferSelect;
+
+/**
+ * The chat assistant (docs/specs/ai-conversational-assistant.md, decisions
+ * 1 to 7): for managers (`assistant.use`), by chat.
+ *
+ * - **It answers** questions about the person's own environment, from
+ *   what they may see and nothing else: figures counted by the database
+ *   on the incidents they see in full, those incidents, and the documents
+ *   they may read. Each answer has its sources, and the notice.
+ * - **It helps with a problem**: questions first, then options. A
+ *   policy, procedure or work instruction becomes a draft through the
+ *   drafting assistant, once the person confirms.
+ * - **It proposes everyday actions only** (decision 1): a comment on an
+ *   incident, starting a draft. Each one is rendered by the system from
+ *   the action itself, confirmed by the person on screen, and done through
+ *   the same service and checks as its screen, under their name. A refusal
+ *   is final. Anything else, every signature included, is never done
+ *   through it (decision 2).
+ *
+ * **A person's conversations are theirs alone** (decision 4): nobody
+ * else reads them, an administrator included. Only the actions done
+ * through the assistant are in the audit trail.
+ *
+ * **Anonymity (security review 13, L6).** The assistant never reads who
+ * reported an incident or how, and never helps write a report. Its
+ * requests are recorded with no person (`ai_requests.user_id` null), so
+ * that no record of Trustline's ties a moment to a person. Only the
+ * person's own conversation does, which no one else reads.
+ */
+@Injectable()
+export class AssistantService {
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly ai: AiService,
+    private readonly provisioning: ProvisioningService,
+    private readonly entitlements: EntitlementsService,
+    private readonly sources: IncidentAiSources,
+    private readonly incidents: IncidentsService,
+    private readonly drafting: DraftingService,
+    private readonly designs: DesignService,
+    private readonly insights: InsightSettingsService,
+  ) {}
+
+  // -------------------------------------------------------------------------
+  // Settings: `settings.manage` for the whole organization.
+  // -------------------------------------------------------------------------
+
+  settings(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, (tx) => this.settingsView(tx, auth.tenant.id));
+  }
+
+  /**
+   * What is on: answers, and everyday actions apart (actions only with
+   * answers: 400 `actions_need_answers`); how long a conversation is kept.
+   * 409 `revision_mismatch`. Audited (`assistant_settings_changed`).
+   */
+  updateSettings(auth: AuthContext, input: AssistantSettingsInput) {
+    if (input.actions && !input.answers) throw new BadRequestException({ code: 'actions_need_answers' });
+    const tenantId = auth.tenant.id;
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      await tx.insert(assistantSettings).values({ tenantId }).onConflictDoNothing();
+      const [row] = await tx.select().from(assistantSettings).where(eq(assistantSettings.tenantId, tenantId)).for('update');
+      if (row.revision !== input.revision) throw new ConflictException({ code: 'revision_mismatch', revision: row.revision });
+      const changes: Record<string, unknown> = {};
+      for (const key of ['answers', 'actions', 'retentionDays'] as const) {
+        if (row[key] !== input[key]) changes[key] = { from: row[key], to: input[key] };
+      }
+      if (Object.keys(changes).length > 0) {
+        await tx
+          .update(assistantSettings)
+          .set({ answers: input.answers, actions: input.actions, retentionDays: input.retentionDays, revision: row.revision + 1, updatedBy: auth.user.id, updatedAt: new Date() })
+          .where(eq(assistantSettings.tenantId, tenantId));
+        await this.provisioning.audit(tx, tenantId, auth.user.id, 'assistant_settings_changed', 'tenant', tenantId, changes);
+      }
+      return this.settingsView(tx, tenantId);
+    });
+  }
+
+  private async settingsView(tx: Transaction, tenantId: string) {
+    const entitled = await this.entitlements.of(tx, tenantId);
+    const modules = entitled && allows(entitled, 'ai_assistant') ? entitled.modules : [];
+    const offer = offerOf(await readClientAi(tx, tenantId), modules, 'assistant');
+    const row = await this.settingsOf(tx, tenantId);
+    return {
+      offered: offer.offered,
+      reason: offer.offered ? null : offer.reason,
+      answers: row.answers,
+      actions: row.actions,
+      retentionDays: row.retentionDays,
+      revision: row.revision,
+    };
+  }
+
+  private async settingsOf(tx: Transaction, tenantId: string) {
+    const [row] = await tx.select().from(assistantSettings).where(eq(assistantSettings.tenantId, tenantId));
+    return row ?? { answers: false, actions: false, retentionDays: 90, revision: 0 };
+  }
+
+  // -------------------------------------------------------------------------
+  // Conversations: `assistant.use`, each person their own.
+  // -------------------------------------------------------------------------
+
+  /** The person's own conversations, newest first. */
+  list(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const rows = await tx
+        .select({
+          id: assistantConversations.id,
+          locale: assistantConversations.locale,
+          createdAt: assistantConversations.createdAt,
+          lastActivityAt: assistantConversations.lastActivityAt,
+          first: sql<string>`(select m.text from ${assistantMessages} m where m.conversation_id = ${assistantConversations.id} and m.seq = 1)`,
+        })
+        .from(assistantConversations)
+        .where(eq(assistantConversations.userId, auth.user.id))
+        .orderBy(desc(assistantConversations.lastActivityAt))
+        .limit(100);
+      return rows.map((r) => ({ ...r, first: r.first ? r.first.slice(0, 120) : '' }));
+    });
+  }
+
+  /** One of the person's own: 404 for anyone else's, an administrator's asking included. */
+  get(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.view(tx, auth, await this.own(tx, auth, id)));
+  }
+
+  /** Removes one of the person's own, with its messages and proposals. Audited, without its content. */
+  remove(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const conversation = await this.own(tx, auth, id);
+      const [{ messages }] = await tx.select({ messages: count() }).from(assistantMessages).where(eq(assistantMessages.conversationId, id));
+      await tx.delete(assistantConversations).where(eq(assistantConversations.id, conversation.id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'assistant_conversation_deleted', null, null, { messages });
+    });
+  }
+
+  /**
+   * A message of the person's, and the assistant's answer: a new
+   * conversation when `conversationId` is null. 409 `assistant_off` while
+   * the client has not switched answers on; 429 `assistant_rate_limited`;
+   * and the foundation's refusals (`ai_not_offered` with `not_cleared`
+   * until Trustline clears the assistant, `ai_allowance_reached`, …), with
+   * nothing kept.
+   */
+  async say(auth: AuthContext, conversationId: string | null, message: string, locale?: Locale) {
+    const tenantId = auth.tenant.id;
+    const now = new Date();
+    const prepared = await this.tenantDb.withTenant(tenantId, async (tx) => {
+      const settings = await this.settingsOf(tx, tenantId);
+      if (!settings.answers) throw new ConflictException({ code: 'assistant_off' });
+      await this.assertRate(tx, auth, now);
+      const conversation = conversationId ? await this.own(tx, auth, conversationId) : null;
+      const language = conversation?.locale ?? (await this.languageOf(tx, auth, locale));
+      const history = conversation
+        ? (
+            await tx
+              .select({ role: assistantMessages.role, text: assistantMessages.text })
+              .from(assistantMessages)
+              .where(eq(assistantMessages.conversationId, conversation.id))
+              .orderBy(desc(assistantMessages.seq))
+              .limit(HISTORY)
+          ).reverse()
+        : [];
+      const said = [...history.filter((h) => h.role === 'user').map((h) => h.text), message].join('\n');
+      const months = this.monthsOf(now, auth.tenant.timeZone);
+      const figures = figureLines(await this.sources.figuresFor(tx, auth, now, months), {
+        thisMonthFrom: months.thisMonthDay,
+        lastMonth: months.lastMonthName,
+      });
+      const incidents = await this.sources.seenFor(tx, auth, referencesIn(said), MAX_INCIDENTS);
+      const documents = auth.tenant.modules.includes('policies') ? await this.drafting.readableMatching(tx, auth, said, MAX_DOCUMENTS) : [];
+      const medical = (await this.insights.state(tx, tenantId)).medical?.effective ?? false;
+      return { settings, conversation, language, history, figures, incidents, documents, medical };
+    });
+
+    const { settings, history, figures, incidents, documents, language } = prepared;
+    const context = contextText({ figures, incidents, documents, locale: language, defaultLocale: auth.tenant.defaultLocale, medical: prepared.medical });
+    const result = await this.ai.run(
+      // No person (L6): the request names nobody in Trustline's records.
+      { tenant: { id: tenantId, timeZone: auth.tenant.timeZone }, user: null },
+      'assistant',
+      {
+        system: systemText(language, settings.actions),
+        messages: [
+          ...history.map((h) => ({ role: h.role, content: h.text })),
+          { role: 'user' as const, content: `${context}\n\nThe person writes:\n${message}` },
+        ],
+        maxTokens: 1_500,
+        output: assistantAnswer,
+        people: incidents.flatMap((i) => (i.handler ? Object.values(i.handler).filter((n): n is string => typeof n === 'string') : [])),
+      },
+    );
+    if (!result.ok) throw aiRefusalException(result);
+    const answer = result.data!;
+
+    const known = {
+      incidents: new Map(incidents.map((i) => [i.reference, i])),
+      documents: new Map(documents.map((d) => [d.number.toUpperCase(), d])),
+    };
+    const sources: Source[] = [];
+    for (const s of answer.sources) {
+      const ref = s.trim();
+      const incident = known.incidents.get(ref.toUpperCase());
+      const document = known.documents.get(ref.toUpperCase());
+      const figure = /^figure:([a-z_]+)$/.exec(ref)?.[1] as FigureKey | undefined;
+      if (incident) sources.push({ kind: 'incident', incidentId: incident.id, reference: incident.reference });
+      else if (document) sources.push({ kind: 'document', documentId: document.documentId, number: document.number });
+      else if (figure && Object.hasOwn(figures, figure)) sources.push({ kind: 'figure', key: figure, text: figures[figure] });
+    }
+    const unique = sources.filter((s, i) => sources.findIndex((x) => JSON.stringify(x) === JSON.stringify(s)) === i);
+
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      let conversation = prepared.conversation;
+      if (!conversation) {
+        [conversation] = await tx.insert(assistantConversations).values({ tenantId, userId: auth.user.id, locale: language }).returning();
+      } else {
+        await tx.update(assistantConversations).set({ lastActivityAt: new Date() }).where(eq(assistantConversations.id, conversation.id));
+      }
+      const [{ last }] = await tx
+        .select({ last: sql<number>`coalesce(max(${assistantMessages.seq}), 0)::int` })
+        .from(assistantMessages)
+        .where(eq(assistantMessages.conversationId, conversation.id));
+      await tx.insert(assistantMessages).values({ tenantId, conversationId: conversation.id, seq: last + 1, role: 'user', text: message });
+      const [reply] = await tx
+        .insert(assistantMessages)
+        .values({
+          tenantId,
+          conversationId: conversation.id,
+          seq: last + 2,
+          role: 'assistant',
+          text: answer.answer,
+          sources: unique,
+          options: answer.options,
+          // What it looked up to answer, so that an answer can be checked.
+          lookedUp: { incidents: incidents.map((i) => i.id), documents: documents.map((d) => d.documentId), figures: Object.keys(figures) },
+          aiRequestId: result.requestId,
+        })
+        .returning({ id: assistantMessages.id });
+      if (answer.action) await this.propose(tx, auth, conversation.id, reply.id, answer.action, settings.actions);
+      return this.view(tx, auth, conversation);
+    });
+  }
+
+  /**
+   * What the assistant proposed, checked and rendered by the system: an
+   * action the person may confirm, or one refused at once (not through the
+   * assistant, actions switched off, a record they may not see, a document
+   * type the client does not have, no right to draft).
+   */
+  private async propose(
+    tx: Transaction,
+    auth: AuthContext,
+    conversationId: string,
+    messageId: string,
+    action: NonNullable<AssistantAnswer['action']>,
+    actionsOn: boolean,
+  ) {
+    const base = { tenantId: auth.tenant.id, conversationId, messageId, userId: auth.user.id, kind: action.kind };
+    const refuse = (params: Record<string, unknown>, summary: Record<string, unknown>, code: string) =>
+      tx.insert(assistantActions).values({ ...base, params, summary, status: 'refused', result: { code }, decidedAt: new Date() });
+    if (action.kind === 'other') return refuse({ what: action.what }, { what: action.what }, 'not_through_assistant');
+    if (!actionsOn) return refuse({}, {}, 'actions_off');
+    if (action.kind === 'comment_incident') {
+      const incident = await this.sources.byReference(tx, auth, action.reference.trim().toUpperCase());
+      // Said as not found, whether it does not exist or the person may not see it.
+      if (!incident) return refuse({ reference: action.reference }, { reference: action.reference }, 'not_found');
+      const params = { incidentId: incident.id, body: action.text, visibility: action.visibility };
+      return tx.insert(assistantActions).values({
+        ...base,
+        params,
+        summary: { incident: { id: incident.id, reference: incident.reference }, comment: action.text, visibility: action.visibility },
+        status: 'proposed',
+      });
+    }
+    const type = await this.designs.typeByCode(tx, action.documentType);
+    if (!type) return refuse({ documentType: action.documentType }, { documentType: action.documentType }, 'document_type_missing');
+    const summary = { documentType: { id: type.id, code: type.code, name: type.name }, request: action.request };
+    if (!auth.permissions.includes('policies.manage')) return refuse({ documentTypeId: type.id }, summary, 'missing_permission');
+    return tx.insert(assistantActions).values({ ...base, params: { documentTypeId: type.id, request: action.request }, summary, status: 'proposed' });
+  }
+
+  /**
+   * Confirms a proposal: done through the same service as its screen,
+   * with the person's rights. A refusal of the system is final: the
+   * proposal is `refused`, with the code, and is not tried another way.
+   * 409 `action_decided`, `action_expired`. Audited as done through the
+   * assistant (`assistant_comment_added`, `assistant_draft_started`).
+   */
+  async confirm(auth: AuthContext, id: string) {
+    const tenantId = auth.tenant.id;
+    const action = await this.tenantDb.withTenant(tenantId, async (tx) => {
+      const row = await this.ownAction(tx, auth, id);
+      if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
+      if (row.createdAt.getTime() < Date.now() - PROPOSAL_MINUTES * 60_000) {
+        await this.decide(tx, row.id, 'expired', null);
+        throw new ConflictException({ code: 'action_expired' });
+      }
+      return { row, actionsOn: (await this.settingsOf(tx, tenantId)).actions };
+    });
+    const { row } = action;
+    let status: AssistantActionStatus = 'done';
+    let result: Record<string, unknown>;
+    try {
+      if (!action.actionsOn) throw new ConflictException({ code: 'actions_off' });
+      if (row.kind === 'comment_incident') {
+        const p = row.params as { incidentId: string; body: string; visibility: 'everyone' | 'internal' };
+        const done = (await this.incidents.comment(auth, p.incidentId, { body: p.body, visibility: p.visibility })) as { id?: string };
+        result = { commentId: done?.id ?? null };
+      } else {
+        const p = row.params as { documentTypeId: string; request: string };
+        // Drafting is the policies module's: its right, as on its screen.
+        if (!auth.permissions.includes('policies.manage')) {
+          throw new HttpException({ code: 'missing_permission', permission: 'policies.manage' }, HttpStatus.FORBIDDEN);
+        }
+        const draft = (await this.drafting.start(auth, { documentTypeId: p.documentTypeId, request: p.request })) as { id: string };
+        result = { draftId: draft.id };
+      }
+    } catch (error) {
+      if (!(error instanceof HttpException)) throw error;
+      const body = error.getResponse();
+      status = 'refused';
+      result = { code: typeof body === 'object' && body && 'code' in body ? (body as { code: string }).code : 'refused', status: error.getStatus() };
+    }
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      await this.decide(tx, row.id, status, result);
+      const outcome = status === 'done' ? 'done' : 'refused';
+      if (row.kind === 'comment_incident') {
+        const p = row.params as { incidentId: string; visibility: string };
+        await this.provisioning.audit(tx, tenantId, auth.user.id, 'assistant_comment_added', 'incident', p.incidentId, {
+          actionId: row.id,
+          visibility: p.visibility,
+          outcome,
+          ...(status === 'refused' && { reason: result.code }),
+        });
+      } else {
+        const p = row.params as { documentTypeId: string };
+        await this.provisioning.audit(tx, tenantId, auth.user.id, 'assistant_draft_started', 'ai_draft', (result.draftId as string | undefined) ?? null, {
+          actionId: row.id,
+          typeId: p.documentTypeId,
+          outcome,
+          ...(status === 'refused' && { reason: result.code }),
+        });
+      }
+      const [decided] = await tx.select().from(assistantActions).where(eq(assistantActions.id, row.id));
+      return this.actionView(decided);
+    });
+  }
+
+  /** The person does not go on with a proposal. */
+  cancel(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const row = await this.ownAction(tx, auth, id);
+      if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
+      await this.decide(tx, row.id, 'cancelled', null);
+      const [decided] = await tx.select().from(assistantActions).where(eq(assistantActions.id, row.id));
+      return this.actionView(decided);
+    });
+  }
+
+  /**
+   * Removes the conversations past the client's retention period, after
+   * their last message: for the daily check, client by client. Returns how
+   * many were removed. Each client's removal is in its audit trail.
+   */
+  async removeOld(tenantId: string, now: Date) {
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      const { retentionDays } = await this.settingsOf(tx, tenantId);
+      const removed = await tx
+        .delete(assistantConversations)
+        .where(lt(assistantConversations.lastActivityAt, new Date(now.getTime() - retentionDays * 86_400_000)))
+        .returning({ id: assistantConversations.id });
+      if (removed.length > 0) {
+        await this.provisioning.audit(tx, tenantId, null, 'assistant_conversations_removed_by_system', 'tenant', tenantId, {
+          conversations: removed.length,
+        });
+      }
+      return removed.length;
+    });
+  }
+
+  // -------------------------------------------------------------------------
+
+  private async own(tx: Transaction, auth: AuthContext, id: string): Promise<Conversation> {
+    const [row] = await tx
+      .select()
+      .from(assistantConversations)
+      .where(and(eq(assistantConversations.id, id), eq(assistantConversations.userId, auth.user.id)));
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
+  private async ownAction(tx: Transaction, auth: AuthContext, id: string) {
+    const [row] = await tx
+      .select()
+      .from(assistantActions)
+      .where(and(eq(assistantActions.id, id), eq(assistantActions.userId, auth.user.id)))
+      .for('update');
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
+  private decide(tx: Transaction, id: string, status: AssistantActionStatus, result: Record<string, unknown> | null) {
+    return tx.update(assistantActions).set({ status, result, decidedAt: new Date() }).where(eq(assistantActions.id, id));
+  }
+
+  /** At most MESSAGES_PER_HOUR messages of the person's in an hour, over all their conversations. */
+  private async assertRate(tx: Transaction, auth: AuthContext, now: Date) {
+    const [{ sent }] = await tx
+      .select({ sent: count() })
+      .from(assistantMessages)
+      .innerJoin(assistantConversations, eq(assistantConversations.id, assistantMessages.conversationId))
+      .where(
+        and(
+          eq(assistantConversations.userId, auth.user.id),
+          eq(assistantMessages.role, 'user'),
+          gte(assistantMessages.createdAt, new Date(now.getTime() - 3_600_000)),
+        ),
+      );
+    if (sent >= MESSAGES_PER_HOUR) {
+      throw new HttpException({ code: 'assistant_rate_limited', limit: MESSAGES_PER_HOUR }, HttpStatus.TOO_MANY_REQUESTS);
+    }
+  }
+
+  private async languageOf(tx: Transaction, auth: AuthContext, locale?: Locale) {
+    if (locale) {
+      if (!auth.tenant.locales.includes(locale)) throw new BadRequestException({ code: 'language_mismatch' });
+      return locale;
+    }
+    const [me] = await tx.select({ locale: users.preferredLocale }).from(users).where(eq(users.id, auth.user.id));
+    return me?.locale && auth.tenant.locales.includes(me.locale) ? me.locale : auth.tenant.defaultLocale;
+  }
+
+  private monthsOf(now: Date, timeZone: string) {
+    const month = monthOf(now, timeZone);
+    const last = addMonths(`${month}-01`, -1);
+    return {
+      thisMonth: startOfDay(`${month}-01`, timeZone),
+      lastMonth: startOfDay(last, timeZone),
+      thisMonthDay: `${month}-01`,
+      lastMonthName: last.slice(0, 7),
+    };
+  }
+
+  private async view(tx: Transaction, auth: AuthContext, conversation: Conversation) {
+    const messages = await tx
+      .select()
+      .from(assistantMessages)
+      .where(eq(assistantMessages.conversationId, conversation.id))
+      .orderBy(asc(assistantMessages.seq));
+    const actions = messages.length
+      ? await tx.select().from(assistantActions).where(inArray(assistantActions.messageId, messages.map((m) => m.id)))
+      : [];
+    const lang = conversation.locale as Locale;
+    return {
+      id: conversation.id,
+      locale: conversation.locale,
+      createdAt: conversation.createdAt,
+      lastActivityAt: conversation.lastActivityAt,
+      notice: ASSISTANT_NOTICE[lang] ?? ASSISTANT_NOTICE.en,
+      optionsNotice: SUGGESTION_NOTICE[lang] ?? SUGGESTION_NOTICE.en,
+      messages: messages.map((m) => {
+        const action = actions.find((a) => a.messageId === m.id);
+        return {
+          id: m.id,
+          seq: m.seq,
+          role: m.role,
+          text: m.text,
+          sources: m.sources ?? [],
+          options: m.options ?? [],
+          createdAt: m.createdAt,
+          action: action ? this.actionView(action) : null,
+        };
+      }),
+    };
+  }
+
+  private actionView(a: typeof assistantActions.$inferSelect) {
+    return { id: a.id, kind: a.kind, status: a.status, summary: a.summary, result: a.result, createdAt: a.createdAt, decidedAt: a.decidedAt };
+  }
+}

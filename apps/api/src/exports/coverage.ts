@@ -142,6 +142,15 @@ export const COVERAGE: Record<string, Coverage> = {
   ai_insight_settings: exported('ai/insight_settings'),
   ai_agreements: exported('ai/agreements'),
   ai_suggestions: exported('ai/suggestions'),
+  // The chat assistant (docs/specs/ai-conversational-assistant.md): what the
+  // client switched on, and the actions done through it, which are its
+  // record. A person's conversations are theirs alone (decision 4): the
+  // organization's export, which its administrators download, does not
+  // hold them.
+  assistant_settings: exported('ai/assistant_settings'),
+  assistant_actions: exported('ai/assistant_actions'),
+  assistant_conversations: excluded('A person’s own conversations with the chat assistant, which nobody else at the organization reads, its administrators included (decision 4).'),
+  assistant_messages: excluded('The messages of a person’s own conversations with the chat assistant, which nobody else at the organization reads (decision 4).'),
 
   // The audit trail.
   audit_log: exported('audit/audit_log', {

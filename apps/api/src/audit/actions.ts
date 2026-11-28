@@ -130,6 +130,12 @@ export const AUDIT_ACTIONS = {
   // The medical option's agreement, signed with a password or a signing
   // PIN: the version and the hash of the very text signed.
   ai_medical_agreement_signed: code('organization', 'tenant', ['agreementId', 'version', 'locale', 'textSha256', 'method']),
+  // The chat assistant (docs/specs/ai-conversational-assistant.md): what the
+  // client switched on, a person removing one of their own conversations
+  // (never what it said), and those removed past the retention period.
+  assistant_settings_changed: code('organization', 'tenant', ['answers', 'actions', 'retentionDays']),
+  assistant_conversation_deleted: code('organization', null, ['messages']),
+  assistant_conversations_removed_by_system: code('organization', 'tenant', ['conversations']),
 
   // Incidents.
   incident_reported: code('incidents', 'incident', ['reference', 'type', 'anonymous', 'channel'], { maskActor: true }),
@@ -181,6 +187,10 @@ export const AUDIT_ACTIONS = {
   ai_suggestion_made: code('incidents', 'incident', ['suggestionId', 'kind', 'trigger', 'outcome', 'medical', 'model', 'aiRequestId']),
   ai_suggestion_used: code('incidents', 'incident', ['suggestionId', 'kind', 'specialistId']),
   ai_suggestion_dismissed: code('incidents', 'incident', ['suggestionId', 'kind', 'reason']),
+  // An everyday action confirmed by the person and done through the chat
+  // assistant, under their name: done, or refused by the system's rules.
+  assistant_comment_added: code('incidents', 'incident', ['actionId', 'visibility', 'outcome', 'reason']),
+  assistant_draft_started: code('documents', 'ai_draft', ['actionId', 'typeId', 'outcome', 'reason']),
   ai_draft_questions_asked: code('documents', 'ai_draft', ['round', 'questions', 'aiRequestId']),
   ai_draft_answered: code('documents', 'ai_draft', ['round', 'answered', 'notDecided']),
   ai_draft_version_created: code('documents', 'ai_draft', ['version', 'author', 'gaps', 'assumptions', 'sources', 'model', 'aiRequestId']),

@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import {
   incidentCategories,
@@ -14,7 +14,7 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
 import type { Localized } from '../i18n/locales.js';
-import { OPEN_STATUSES, type HarmLevel, type IncidentStatus } from './status.js';
+import { DEADLINE_LIVE_IN, OPEN_STATUSES, type HarmLevel, type IncidentStatus } from './status.js';
 import { seenInFull, visibleTo } from './visibility.js';
 
 /**
@@ -78,6 +78,8 @@ const columns = {
   triagedBy: incidents.triagedBy,
   closedBy: incidents.closedBy,
   closureRequestedBy: incidents.closureRequestedBy,
+  triageDueAt: incidents.triageDueAt,
+  closeDueAt: incidents.closeDueAt,
 };
 
 /**
@@ -258,6 +260,87 @@ export class IncidentAiSources {
         .where(eq(incidents.id, id));
       return { needsMedicalDecision: needed, clinicalCategory: category?.clinical ?? true };
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // For the chat assistant (assistant/): what a person may see, counted.
+  // -------------------------------------------------------------------------
+
+  /**
+   * Figures on the incidents the person sees in full, counted by the
+   * database as the list screens count them (overdue as there), each with
+   * the filters it was counted with: the assistant quotes them, never
+   * works them out.
+   */
+  async figuresFor(tx: Transaction, auth: AuthContext, now: Date, months: { thisMonth: Date; lastMonth: Date }) {
+    const seen = seenInFull(auth);
+    const [counts] = await tx
+      .select({
+        new: sql<number>`(count(*) filter (where ${incidents.status} = 'new'))::int`,
+        triaged: sql<number>`(count(*) filter (where ${incidents.status} = 'triaged'))::int`,
+        inProgress: sql<number>`(count(*) filter (where ${incidents.status} = 'in_progress'))::int`,
+        awaitingSignOff: sql<number>`(count(*) filter (where ${incidents.status} = 'awaiting_sign_off'))::int`,
+        overdueTriage: sql<number>`(count(*) filter (where ${inArray(incidents.status, DEADLINE_LIVE_IN.triage)} and ${incidents.triageDueAt} < ${now.toISOString()}::timestamptz))::int`,
+        overdueClosure: sql<number>`(count(*) filter (where ${inArray(incidents.status, DEADLINE_LIVE_IN.closure)} and ${incidents.closeDueAt} < ${now.toISOString()}::timestamptz))::int`,
+        assignedToMe: sql<number>`(count(*) filter (where ${incidents.assignedTo} = ${auth.user.id} and ${inArray(incidents.status, OPEN_STATUSES)}))::int`,
+      })
+      .from(incidents)
+      .where(seen);
+    const byType = (from: Date, to: Date) =>
+      tx
+        .select({ type: incidents.type, count: sql<number>`count(*)::int` })
+        .from(incidents)
+        .where(and(seen, gte(incidents.reportedAt, from), lt(incidents.reportedAt, to)))
+        .groupBy(incidents.type);
+    const lastByCategory = await tx
+      .select({ code: incidentCategories.code, count: sql<number>`count(*)::int` })
+      .from(incidents)
+      .innerJoin(incidentCategories, eq(incidentCategories.id, incidents.categoryId))
+      .where(and(seen, gte(incidents.reportedAt, months.lastMonth), lt(incidents.reportedAt, months.thisMonth)))
+      .groupBy(incidentCategories.code);
+    const asRecord = (rows: { type?: string; code?: string; count: number }[]) =>
+      Object.fromEntries(rows.map((r) => [r.type ?? r.code!, r.count]));
+    return {
+      counts,
+      reportedThisMonth: asRecord(await byType(months.thisMonth, now)),
+      reportedLastMonth: asRecord(await byType(months.lastMonth, months.thisMonth)),
+      lastMonthByCategory: asRecord(lastByCategory),
+    };
+  }
+
+  /**
+   * The incidents the person sees in full that a question is about: those
+   * it names by reference first, then the open ones, newest first; with
+   * who is handling each and its deadlines. Never who reported it.
+   */
+  async seenFor(tx: Transaction, auth: AuthContext, references: string[], limit: number) {
+    const named = references.length > 0 ? inArray(incidents.reference, references) : sql`false`;
+    const rows = await this.select(tx)
+      .where(and(seenInFull(auth), or(named, inArray(incidents.status, OPEN_STATUSES))))
+      // A constant cannot be ordered by: the named first only when there are any.
+      .orderBy(...(references.length > 0 ? [desc(named)] : []), desc(incidents.reportedAt))
+      .limit(limit);
+    const handlers = [...new Set(rows.map((r) => r.assignedTo).filter((x): x is string => !!x))];
+    const names = new Map(
+      handlers.length === 0 ? [] : (await tx.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, handlers))).map((u) => [u.id, u.name]),
+    );
+    return Promise.all(
+      rows.map(async (r) => ({
+        ...(await this.shaped(tx, r, false)),
+        handler: r.assignedTo ? (names.get(r.assignedTo) ?? null) : null,
+        triageDueAt: r.triageDueAt,
+        closeDueAt: r.closeDueAt,
+      })),
+    );
+  }
+
+  /** An incident the person may see, by its reference: what an action names. */
+  async byReference(tx: Transaction, auth: AuthContext, reference: string) {
+    const [row] = await tx
+      .select({ id: incidents.id, reference: incidents.reference })
+      .from(incidents)
+      .where(and(eq(incidents.reference, reference), visibleTo(auth)));
+    return row ?? null;
   }
 
   private select(tx: Transaction) {
