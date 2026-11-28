@@ -8,6 +8,8 @@ export const ar: ReportsWording = {
     'actions.overdue': 'الإجراءات التصحيحية المتأخرة',
     'policies.past_review': 'وثائق فات موعد مراجعتها',
     'policies.acknowledged': 'نسبة الإقرار بالاطلاع',
+    'risks.past_review': 'مخاطر فات موعد مراجعتها',
+    'risks.not_addressed': 'مخاطر فوق حدّ التحمّل دون معالجة',
   },
   csv: {
     month: 'الشهر',

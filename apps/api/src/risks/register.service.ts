@@ -828,7 +828,8 @@ export class RiskRegisterService {
         .returning(riskColumns);
       await writeRatings(tx, auth, created.id, rated);
       const ratings = Object.fromEntries(KINDS.filter((k) => rated[k]).map((k) => [k, short(rated[k]!)]));
-      await addEvent(tx, auth, created.id, 'created', { status, source, ratings });
+      // The next review is kept with it, for the measures' history (step 9).
+      await addEvent(tx, auth, created.id, 'created', { status, source, ratings, nextReviewOn });
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'risk_created', 'risk', created.id, {
         reference,
         source,

@@ -340,10 +340,17 @@ describe('reports and measures', () => {
       expect(off.measures.map((m) => m.code)).toEqual(['policies.past_review', 'policies.acknowledged']);
     });
 
-    it('gives the Approving authority the document measures only', async () => {
+    it('gives the Approving authority the document measures, and the risk measures it reads the register for, only', async () => {
       const authority = await bench.createStaff(a, 'authority', { role: 'approving_authority', orgUnitId: null });
       const seen = await measuresOf(authority.cookie, months(lastMonth, lastMonth));
-      expect(seen.measures.map((m) => m.code)).toEqual(['policies.past_review', 'policies.acknowledged']);
+      // `risks.view` (risk management, step 1) shows the register's measures too.
+      expect(seen.measures.map((m) => m.code)).toEqual([
+        'actions.overdue',
+        'policies.past_review',
+        'policies.acknowledged',
+        'risks.past_review',
+        'risks.not_addressed',
+      ]);
       await http().post('/reports/measures/corrections').set('Cookie', authority.cookie)
         .send({ month: lastMonth.slice(0, 7), measures: ['policies.past_review'], reason: 'Not theirs to correct.' })
         .expect(403);

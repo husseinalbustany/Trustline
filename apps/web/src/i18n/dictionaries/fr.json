@@ -3374,6 +3374,14 @@
       "policies.acknowledged": {
         "name": "Taux de prise de connaissance",
         "help": "En fin de mois, parmi les prises de connaissance dues sur les documents en vigueur, la part donnée."
+      },
+      "risks.past_review": {
+        "name": "Risques dont la revue est dépassée",
+        "help": "À la fin du mois, la part des risques ouverts dont la date de prochaine revue était passée."
+      },
+      "risks.not_addressed": {
+        "name": "Risques au-delà de la tolérance, non traités",
+        "help": "À la fin du mois, les risques ouverts au-delà de leur tolérance, sans acceptation en vigueur ni réduction en cours vers une cible dans la tolérance."
       }
     },
     "current": {
@@ -3390,7 +3398,8 @@
       "none": "Pas encore d’objectif",
       "met": "Atteint",
       "notMet": "Non atteint",
-      "unknown": "Non évalué"
+      "unknown": "Non évalué",
+      "at_most": "Objectif : {target} ou moins"
     },
     "targetSource": {
       "business": "l’objectif par défaut",

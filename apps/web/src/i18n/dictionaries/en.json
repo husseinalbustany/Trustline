@@ -3374,6 +3374,14 @@
       "policies.acknowledged": {
         "name": "Acknowledgement completion",
         "help": "At the end of the month, of the acknowledgements due on documents in force, the share given."
+      },
+      "risks.past_review": {
+        "name": "Risks past their review date",
+        "help": "At the end of the month, the share of open risks whose next review date had passed."
+      },
+      "risks.not_addressed": {
+        "name": "Risks above tolerance, not addressed",
+        "help": "At the end of the month, open risks above their tolerance with no acceptance in force and no reduction under way to a target within it."
       }
     },
     "current": {
@@ -3390,7 +3398,8 @@
       "none": "No target yet",
       "met": "Met",
       "notMet": "Not met",
-      "unknown": "Not judged"
+      "unknown": "Not judged",
+      "at_most": "Target: {target} or fewer"
     },
     "targetSource": {
       "business": "the default target",

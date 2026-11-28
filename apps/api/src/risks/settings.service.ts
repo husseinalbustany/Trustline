@@ -824,6 +824,8 @@ export class RiskSettingsService {
               ),
               outOfRange: r.outOfRange,
               targetAboveCurrent: r.targetAbove,
+              // An earlier review day, for the measures' history (step 9).
+              ...(set.nextReviewOn ? { nextReviewOn: set.nextReviewOn } : {}),
             },
           });
         }

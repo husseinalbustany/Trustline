@@ -8,6 +8,8 @@ export const en: ReportsWording = {
     'actions.overdue': 'Overdue corrective actions',
     'policies.past_review': 'Documents past their review date',
     'policies.acknowledged': 'Acknowledgement completion',
+    'risks.past_review': 'Risks past their review date',
+    'risks.not_addressed': 'Risks above tolerance, not addressed',
   },
   csv: {
     month: 'Month',

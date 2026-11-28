@@ -912,3 +912,14 @@ reviewed: `security-reviewer` is due after steps 2 and 3.
   whenever they are taken. The measures panels still read the snapshots.
 - **Tests:** `test/report-breakdowns.e2e-spec.ts`.
 
+
+### The risk measures (risk management, step 9)
+
+- `actions.overdue` is taken, with `risks.past_review` and
+  `risks.not_addressed`, as the `risks` module's measures (unit basis
+  `risk_unit`; direction `at_most` for a count with a target of 0). See
+  `risk-management.md`, "Built: step 9".
+- The committee pack's "Risks" section (section 5, "Actions, when built")
+  is built as `riskPackSection` in `apps/api/src/risks/pack-section.ts`,
+  for step 8 to freeze into a pack.
+
