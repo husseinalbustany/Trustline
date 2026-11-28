@@ -207,7 +207,8 @@ export class SuggestionsService {
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'ai_suggestion_dismissed', 'incident', row.incidentId, {
         suggestionId: id,
         kind: row.kind,
-        ...(input.reason && { reason: input.reason }),
+        // That one was given, never its words (security review 21, L1).
+        ...(input.reason && { hasReason: true }),
       });
       return updated;
     });
@@ -403,7 +404,10 @@ export class SuggestionsService {
         return {
           ...base,
           status: 'open',
-          content: { matches },
+          // Every report sent, so that only a viewer who sees them all in
+          // full is shown it (security review 21, H1): a reason can repeat
+          // what a report they cannot open says.
+          content: { matches, sent: request.candidates.map((c) => c.id) },
           evidence: [
             ...matches.map((m) => ({ kind: 'incident' as const, incidentId: m.incidentId, reference: m.reference })),
             ...[...new Set(matches.flatMap((m) => m.passages))].map((text) => ({ kind: 'passage' as const, text })),
@@ -476,14 +480,18 @@ export class SuggestionsService {
       const [row] = await tx.select().from(aiSuggestions).where(eq(aiSuggestions.id, id)).for('update');
       if (!row || !['open', 'empty', 'used', 'dismissed'].includes(row.status)) throw new NotFoundException();
       const { incident, state, locale } = await this.open(tx, auth, row.incidentId);
-      if (incident.needsMedicalDecision && !state.medical?.effective) throw new ConflictException({ code: 'ai_medical_decision' });
+      // Not while the panel hides it (security review 21, L7).
+      const panel = this.panel(state, incident, locale);
+      if (panel.reason === 'medical_decision') throw new ConflictException({ code: 'ai_medical_decision' });
+      if (panel.reason) throw new ConflictException({ code: panel.reason === 'not_offered' ? 'ai_not_offered' : 'ai_switched_off' });
       if (row.status !== 'open') throw new ConflictException({ code: 'suggestion_decided', status: row.status });
       // A suggestion the person could not see whole is not theirs to decide.
       const [visible] = await this.views(tx, auth, [row], locale);
       if (!visible) throw new NotFoundException();
       const updated = await act(tx, row, incident);
       const [view] = await this.views(tx, auth, [updated], locale);
-      return { suggestion: view, draft: updated.status === 'used' ? updated.content : null };
+      // What the person was shown, never the row as stored.
+      return { suggestion: view, draft: updated.status === 'used' ? view.content : null };
     });
   }
 
@@ -495,7 +503,10 @@ export class SuggestionsService {
    */
   private async views(tx: Transaction, auth: AuthContext, rows: Row[], locale: string) {
     const lang = locale as Locale;
-    const linked = rows.flatMap((r) => (r.evidence ?? []).flatMap((e) => (e.kind === 'incident' ? [e.incidentId] : [])));
+    const linked = rows.flatMap((r) => [
+      ...(r.evidence ?? []).flatMap((e) => (e.kind === 'incident' ? [e.incidentId] : [])),
+      ...(((r.content as { sent?: string[] } | null)?.sent) ?? []),
+    ]);
     const seen = await this.incidents.seenBy(tx, auth, [...new Set(linked)]);
     const people = [...new Set(rows.flatMap((r) => [r.requestedBy, r.decidedBy, r.specialistId]).filter((x): x is string => !!x))];
     const names = new Map(
@@ -509,9 +520,11 @@ export class SuggestionsService {
       let content = r.content as Record<string, unknown> | null;
       const evidence = (r.evidence ?? []).filter((e) => e.kind === 'passage' || seen.has(e.incidentId));
       if (r.kind === 'duplicates' && content) {
-        const matches = (content.matches as { incidentId: string }[]).filter((m) => seen.has(m.incidentId));
-        if (matches.length === 0) continue;
-        content = { ...content, matches };
+        // Only to a viewer who sees in full every report it was made from.
+        const sent = (content.sent as string[] | undefined) ?? (content.matches as { incidentId: string }[]).map((m) => m.incidentId);
+        if (!sent.every((id) => seen.has(id))) continue;
+        const { sent: _sent, ...shown } = content;
+        content = shown;
       }
       // No suggestion without evidence the person can open.
       if (r.status !== 'empty' && evidence.length === 0) continue;

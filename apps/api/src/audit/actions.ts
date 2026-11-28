@@ -186,7 +186,7 @@ export const AUDIT_ACTIONS = {
   incident_medical_decision_marked: code('incidents', 'incident', ['needsMedicalDecision']),
   ai_suggestion_made: code('incidents', 'incident', ['suggestionId', 'kind', 'trigger', 'outcome', 'medical', 'model', 'aiRequestId']),
   ai_suggestion_used: code('incidents', 'incident', ['suggestionId', 'kind', 'specialistId']),
-  ai_suggestion_dismissed: code('incidents', 'incident', ['suggestionId', 'kind', 'reason']),
+  ai_suggestion_dismissed: code('incidents', 'incident', ['suggestionId', 'kind', 'hasReason']),
   // An everyday action confirmed by the person and done through the chat
   // assistant, under their name: done, or refused by the system's rules.
   assistant_comment_added: code('incidents', 'incident', ['actionId', 'visibility', 'outcome', 'reason']),

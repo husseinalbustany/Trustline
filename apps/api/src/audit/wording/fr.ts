@@ -178,6 +178,7 @@ export const fr: AuditWording = {
     no: "Non",
     change: "{from} → {to}",
     fields: {
+      hasReason: "Un motif a été donné",
       answers: "Réponses aux questions",
       actions: "Actions courantes",
       retentionDays: "Conservation des conversations (jours)",

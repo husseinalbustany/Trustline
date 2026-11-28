@@ -178,6 +178,7 @@ export const ar: AuditWording = {
     no: "لا",
     change: "من {from} إلى {to}",
     fields: {
+      hasReason: "ذُكر سبب",
       answers: "الإجابة عن الأسئلة",
       actions: "الإجراءات اليومية",
       retentionDays: "مدة حفظ المحادثات (بالأيام)",

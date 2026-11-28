@@ -393,7 +393,7 @@ describe('AI insights on incidents', () => {
       expect(history).toEqual(
         expect.arrayContaining([
           { action: 'ai_suggestion_used', changes: { suggestionId: one.id, kind: 'triage' } },
-          { action: 'ai_suggestion_dismissed', changes: { suggestionId: two.id, kind: 'triage', reason: 'Already triaged.' } },
+          { action: 'ai_suggestion_dismissed', changes: { suggestionId: two.id, kind: 'triage', hasReason: true } },
         ]),
       );
       // The panel lists both, as they now are.
@@ -426,6 +426,27 @@ describe('AI insights on incidents', () => {
       expect(sent.messages[0].content).not.toContain('insulin');
       expect(sent.messages[0].content).not.toContain('in hospital b');
       expect(sent.messages[0].content).toContain('<record label="open report">');
+    });
+
+    it('show duplicates only to a viewer who sees every report they were made from (security review 21, H1)', async () => {
+      const wide = await bench.createStaff(a, 'wide', { role: 'triager', orgUnitId: null });
+      const hidden = await report(reporter, { orgUnitId: med, description: 'A ceiling leak in MED near the lift on level 2.' });
+      replies.duplicates = {
+        matches: [{ reference: anonymous.reference, reason: 'The same place, as the MED leak says too.', passages: ['near the lift on level 2'] }],
+        confidence: 'some_signal',
+      };
+      const s = (await ask(wide, named.id, { kind: 'duplicates' }).expect(201)).body.suggestion as Suggestion;
+      expect(calls()[0].messages[0].content).toContain('ceiling leak in MED');
+      // The wide triager sees it; the OPS triager, who cannot open the MED report, never does.
+      const theirs = (await as(wide).get(`/ai/insights/incidents/${named.id}/suggestions`).expect(200)).body.suggestions as Suggestion[];
+      expect(theirs.map((x) => x.id)).toContain(s.id);
+      expect(theirs.find((x) => x.id === s.id)!.content).not.toHaveProperty('sent');
+      const ops = (await as(triager).get(`/ai/insights/incidents/${named.id}/suggestions`).expect(200)).body.suggestions as Suggestion[];
+      expect(ops.map((x) => x.id)).not.toContain(s.id);
+      expect(JSON.stringify(ops)).not.toContain('MED leak');
+      await as(triager).post(`/ai/insights/suggestions/${s.id}/use`, {}).expect(404);
+      expect((await as(wide).post(`/ai/insights/suggestions/${s.id}/use`, {}).expect(200)).body.draft).not.toHaveProperty('sent');
+      await as(triager).get(`/incidents/${hidden.id}`).expect(404);
     });
 
     it('withhold what would single out a person, and say when there is too little to go on', async () => {
@@ -608,7 +629,7 @@ describe('AI insights on incidents', () => {
     const check = () => bench.app.get(InsightsCheck, { strict: false });
 
     it('take up each report that arrives once, quietly, by nobody, and never one that needs a medical decision', async () => {
-      replies.triage = { category: 'facility', harmLevel: 'mild', reason: 'A hazard.', passages: ['loose cable'], confidence: 'weak_signal' };
+      replies.triage = { category: 'facility', harmLevel: 'mild', reason: 'A hazard.', passages: ['A loose cable across the corridor'], confidence: 'weak_signal' };
       replies.duplicates = { matches: [], confidence: 'weak_signal' };
       await allOn(a, { runs: 'on_arrival' });
       const arrived = await report(reporter, { anonymous: true, description: 'A loose cable across the corridor by the stores.' });
@@ -638,7 +659,7 @@ describe('AI insights on incidents', () => {
     });
 
     it('run daily once a day, and stop first when the allowance is nearly used', async () => {
-      replies.triage = { category: 'facility', harmLevel: 'mild', reason: 'A hazard.', passages: ['broken tile'], confidence: 'weak_signal' };
+      replies.triage = { category: 'facility', harmLevel: 'mild', reason: 'A hazard.', passages: ['A broken tile at the entrance'], confidence: 'weak_signal' };
       replies.duplicates = { matches: [], confidence: 'weak_signal' };
       await allOn(a, { runs: 'daily' });
       const waiting = await report(reporter, { description: 'A broken tile at the entrance.' });

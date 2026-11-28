@@ -178,6 +178,7 @@ export const en: AuditWording = {
     no: "No",
     change: "{from} → {to}",
     fields: {
+      hasReason: "A reason was given",
       answers: "Answers to questions",
       actions: "Everyday actions",
       retentionDays: "Conversations kept for (days)",

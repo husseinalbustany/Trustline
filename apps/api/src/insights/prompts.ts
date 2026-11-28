@@ -88,6 +88,7 @@ const TASKS: Record<SuggestionKind, string> = {
   duplicates: [
     'Say which of the open reports listed, if any, look like the same event as the incident below: the same place, time and thing that went wrong.',
     'For each, give its reference exactly as listed, in one sentence why, and the passages of either report that show it. List none if none is likely.',
+    'Never say or guess who wrote a report, or whether two were written by the same person.',
     'Answer with JSON only: {"matches": [{"reference": "...", "reason": "...", "passages": ["..."]}], "confidence": "..."}.',
   ].join(' '),
   closure_summary: [
@@ -153,6 +154,9 @@ export const ownViewText = (ownView: string) => asData('team first view', clamp(
 // Checking what came back.
 // ---------------------------------------------------------------------------
 
+/** A passage shorter than this proves nothing (security review 21). */
+export const MIN_PASSAGE = 12;
+
 /** For finding a passage in a record: one form of every space, case and composition. */
 const folded = (text: string) => text.normalize('NFC').replace(/\s+/gu, ' ').trim().toLowerCase();
 
@@ -167,7 +171,7 @@ export function foundPassages(quoted: string[], records: string[]): string[] {
   const seen = new Set<string>();
   for (const q of quoted) {
     const f = folded(q);
-    if (f.length < 3 || seen.has(f)) continue;
+    if (f.length < MIN_PASSAGE || seen.has(f)) continue;
     if (haystack.some((h) => h.includes(f))) {
       seen.add(f);
       out.push(q.replace(/\s+/gu, ' ').trim());
@@ -177,4 +181,7 @@ export function foundPassages(quoted: string[], records: string[]): string[] {
 }
 
 /** Whether the model's own words name a person: a placeholder of name removal in them. */
-export const namesPerson = (...texts: unknown[]) => texts.some((t) => typeof t === 'string' && /\bPERSON_\d+\b/.test(t));
+export const namesPerson = (...texts: unknown[]) =>
+  // Any placeholder of name removal: a person, and their email, phone or
+  // number too (security review 21, L3).
+  texts.some((t) => typeof t === 'string' && /\b(?:PERSON|EMAIL|PHONE|ID|MRN)_\d+\b/.test(t));

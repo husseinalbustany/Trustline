@@ -44,12 +44,15 @@ describe('what comes back', () => {
     expect(
       foundPassages(['wet  FLOOR near', 'made up words', 'we', 'wet floor near'], ['A wet floor near the lift.', 'Nothing.']),
     ).toEqual(['wet FLOOR near']);
-    expect(foundPassages(['الأرض مبللة'], ['كانت الأرض مبللة قرب المصعد.'])).toEqual(['الأرض مبللة']);
+    expect(foundPassages(['الأرض مبللة قرب'], ['كانت الأرض مبللة قرب المصعد.'])).toEqual(['الأرض مبللة قرب']);
+    // Too short to prove anything.
+    expect(foundPassages(['the lift'], ['A wet floor near the lift.'])).toEqual([]);
   });
 
   it('tells where the model named a person by a placeholder of name removal', () => {
     expect(namesPerson('[PERSON_1] left it wet.')).toBe(true);
     expect(namesPerson('A sign, PERSON_12 aside.')).toBe(true);
+    expect(namesPerson('Contact [EMAIL_1] or [PHONE_1].')).toBe(true);
     expect(namesPerson('The cleaning rota.', undefined, 3)).toBe(false);
   });
 
