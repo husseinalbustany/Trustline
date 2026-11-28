@@ -137,7 +137,8 @@ A change of provider for a client tells its administrators in the app.
 2. Name removal and restoration, with tests.
 3. Policy drafting (`ai-policy-drafting.md`). Built in the API: see its
    "Built" section.
-4. Insights on incidents.
+4. Insights on incidents. Built in the API behind the gate below: see
+   `ai-insights.md`, "Built: the first release".
 5. The assistant.
 
 Steps 4 and 5 may be built, but not offered to any client, until a
@@ -574,6 +575,15 @@ name abroad. So:
 
   Policy drafting (step 3), which sends no record about a person, is not
   held back by this.
+- **The gate, built** (`ai-insights.md`, "Not offered until cleared"):
+  insights are offered to no client while
+  `ai_platform_settings.insights_cleared` is off, which it is by default.
+  The foundation then refuses them as `ai_not_offered` with `reason:
+  "not_cleared"`. Trustline's staff clear them with
+  `PUT /platform/ai/insights-clearance`, on the legal review's written
+  acceptance and its reference only, until a recogniser is built. The
+  signed medical-option agreement (`ai_agreements`, decision 8) is built
+  with insights.
 
 ### Prompt injection
 
@@ -601,8 +611,6 @@ trusted to tell data from instructions, so:
 
 ### Not built yet
 
-- `ai_agreements` and the signed medical-option agreement: only "may be
-  offered" is stored.
 - A recogniser of named entities (see "Limits of name removal").
 - Vertex AI and compatible endpoints.
 - Extra packs.

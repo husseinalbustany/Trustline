@@ -26,6 +26,12 @@ import {
   type AiAllowances,
 } from '../ai/features.js';
 import { AI_PROVIDER_KINDS, INFERENCE_TYPES } from '../ai/provider.js';
+import {
+  INSIGHT_RUNS,
+  SUGGESTION_KINDS,
+  SUGGESTION_STATUSES,
+  SUGGESTION_TRIGGERS,
+} from '../insights/kinds.js';
 import type { Localized } from '../i18n/locales.js';
 import {
   SUBSCRIPTION_STATUSES,
@@ -683,6 +689,11 @@ export const incidentCategories = pgTable(
     name: jsonb().$type<Localized>().notNull(),
     position: integer().notNull().default(0),
     active: boolean().notNull().default(true),
+    // Its incidents need a medical decision (docs/specs/ai-insights.md,
+    // decision 5): the AI assistant makes no suggestion on them unless the
+    // client has the medical option. Set by the client; the defaults of a
+    // patient's care start set.
+    clinical: boolean().notNull().default(false),
   },
   (t) => [
     unique('incident_categories_tenant_id_id_key').on(t.tenantId, t.id),
@@ -741,6 +752,10 @@ export const incidents = pgTable(
     closedAt: timestamp({ withTimezone: true }),
     closureSummary: text(),
     rejectionReason: text(),
+    // Marked by whoever triages it (docs/specs/ai-insights.md, decision 5):
+    // it needs a medical decision, whatever its category. The AI assistant
+    // makes no suggestion on it unless the client has the medical option.
+    needsMedicalDecision: boolean().notNull().default(false),
     // Who asked for a sentinel event or a death to be closed, and when. Set
     // while it awaits sign-off and kept once signed off; cleared when the
     // request is sent back or withdrawn, or the incident reopened. The person
@@ -3097,9 +3112,23 @@ export const aiPlatformSettings = pgTable(
     monthlySpendingLimitMicroUsd: bigint({ mode: 'number' }),
     updatedBy: uuid().references(() => platformAdmins.id),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Whether insights on incidents may be offered to any client
+    // (docs/specs/ai-providers-and-allowances.md, "Limits of name removal"):
+    // off until a recogniser of named entities is added, or the legal
+    // review accepts the remaining risk in writing. On what basis, the
+    // reference of the written acceptance, and who set it.
+    insightsCleared: boolean().notNull().default(false),
+    insightsClearedBasis: text(),
+    insightsClearanceReference: text(),
+    insightsClearedBy: uuid().references(() => platformAdmins.id),
+    insightsClearedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     check('ai_platform_settings_one_row', sql`${t.id}`),
+    check(
+      'ai_platform_settings_insights_cleared',
+      sql`not ${t.insightsCleared} or (${t.insightsClearedBasis} in ('legal_review', 'entity_recognition') and length(${t.insightsClearanceReference}) between 1 and 500 and ${t.insightsClearedAt} is not null)`,
+    ),
     check(
       'ai_platform_settings_spending_limit',
       sql`${t.monthlySpendingLimitMicroUsd} is null or ${t.monthlySpendingLimitMicroUsd} >= 0`,
@@ -3548,3 +3577,199 @@ export const draftingVersions = pgTable(
     tenantIsolation(),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// AI insights on incidents (docs/specs/ai-insights.md).
+// ---------------------------------------------------------------------------
+
+export const aiInsightRuns = pgEnum('ai_insight_runs', INSIGHT_RUNS);
+export const aiSuggestionKind = pgEnum('ai_suggestion_kind', SUGGESTION_KINDS);
+export const aiSuggestionTrigger = pgEnum('ai_suggestion_trigger', SUGGESTION_TRIGGERS);
+export const aiSuggestionStatus = pgEnum('ai_suggestion_status', SUGGESTION_STATUSES);
+
+// What a client has switched on of the insights, and when they run. No
+// row: everything off. Every kind is off until the client switches it on.
+export const aiInsightSettings = pgTable(
+  'ai_insight_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    triage: boolean().notNull().default(false),
+    duplicates: boolean().notNull().default(false),
+    closureSummary: boolean().notNull().default(false),
+    causeHypotheses: boolean().notNull().default(false),
+    runs: aiInsightRuns().notNull().default('on_request'),
+    // When the triage suggestions last started to run on their own: a
+    // report that arrived before is not taken up "on arrival".
+    runsSince: timestamp({ withTimezone: true }),
+    // The client's day the daily run last went over its reports.
+    dailyRunOn: date(),
+    // The client's switch "AI suggestions on clinical incidents"
+    // (decision 5). It does nothing until the agreement is signed and
+    // Trustline has confirmed the signed addendum is on file.
+    medicalOption: boolean().notNull().default(false),
+    medicalOptionBy: uuid(),
+    medicalOptionAt: timestamp({ withTimezone: true }),
+    // Raised by every change, so that a change made on an out-of-date
+    // screen is refused.
+    revision: integer().notNull().default(0),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'ai_insight_settings_medical_option_by_fk',
+      columns: [t.tenantId, t.medicalOptionBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'ai_insight_settings_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    tenantIsolation(),
+  ],
+);
+
+// The medical option's agreement as a person of the client signed it
+// (docs/specs/ai-providers-and-allowances.md, decision 8): the version and
+// the very text they were shown, with its hash, who signed, when, and how
+// (their password, or their signing PIN). Trustline's staff then confirm
+// that the signed contract addendum is on file. Never changed otherwise,
+// never deleted.
+export const aiAgreements = pgTable(
+  'ai_agreements',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: text().notNull().default('medical_option'),
+    version: text().notNull(),
+    locale: text().notNull(),
+    text: text().notNull(),
+    textSha256: text().notNull(),
+    signedBy: uuid().notNull(),
+    signedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    method: text().notNull(),
+    confirmedBy: uuid().references(() => platformAdmins.id),
+    confirmedAt: timestamp({ withTimezone: true }),
+    // Where Trustline keeps the signed addendum: a reference, never the file.
+    confirmationReference: text(),
+  },
+  (t) => [
+    unique('ai_agreements_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'ai_agreements_signed_by_fk',
+      columns: [t.tenantId, t.signedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('ai_agreements_tenant_idx').on(t.tenantId, t.kind, t.signedAt),
+    check('ai_agreements_kind', sql`${t.kind} = 'medical_option'`),
+    check('ai_agreements_method', sql`${t.method} in ('password', 'pin')`),
+    check('ai_agreements_text', sql`length(${t.text}) between 1 and 20000 and ${t.textSha256} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'ai_agreements_confirmed',
+      sql`(${t.confirmedAt} is null) = (${t.confirmedBy} is null) and (${t.confirmedAt} is null) = (${t.confirmationReference} is null) and (${t.confirmationReference} is null or length(${t.confirmationReference}) between 1 and 300)`,
+    ),
+    tenantIsolation(),
+    // Trustline's staff read whether it is signed and confirm the
+    // addendum; their grants allow nothing else (migration).
+    pgPolicy('ai_agreements_platform', {
+      as: 'permissive',
+      for: 'all',
+      to: platformRole,
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+  ],
+);
+
+// What the AI assistant suggested on an incident, and what a person did
+// with it (docs/specs/ai-insights.md, "Safeguards": recorded). The content
+// and its evidence are the assistant's, names put back: never changed
+// once written. Kept with the incident.
+export const aiSuggestions = pgTable(
+  'ai_suggestions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    incidentId: uuid().notNull(),
+    kind: aiSuggestionKind().notNull(),
+    trigger: aiSuggestionTrigger().notNull(),
+    status: aiSuggestionStatus().notNull(),
+    // The language it was written in.
+    locale: text().notNull(),
+    // Made under the medical option, on an incident that needs a medical
+    // decision: it carries the second notice, and using it asks who the
+    // specialist was who reviewed it.
+    medical: boolean().notNull().default(false),
+    // For possible causes: the team's own first view, recorded before
+    // they are shown (the spec, "How a suggestion appears").
+    ownView: text(),
+    content: jsonb(),
+    // What it rests on: passages of the incident, and other incidents.
+    evidence: jsonb().$type<SuggestionEvidence[]>(),
+    confidence: text(),
+    aiRequestId: uuid(),
+    model: text(),
+    // Who asked. Null for what ran on its own.
+    requestedBy: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    decidedBy: uuid(),
+    decidedAt: timestamp({ withTimezone: true }),
+    dismissReason: text(),
+    // Using a medical suggestion: the specialist who reviewed it.
+    specialistId: uuid(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'ai_suggestions_incident_fk',
+      columns: [t.tenantId, t.incidentId],
+      foreignColumns: [incidents.tenantId, incidents.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_requested_by_fk',
+      columns: [t.tenantId, t.requestedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_decided_by_fk',
+      columns: [t.tenantId, t.decidedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_specialist_fk',
+      columns: [t.tenantId, t.specialistId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('ai_suggestions_incident_idx').on(t.tenantId, t.incidentId, t.createdAt),
+    index('ai_suggestions_outcome_idx').on(t.tenantId, t.createdAt, t.kind),
+    // What ran on its own ran once per incident and kind: the row is the
+    // claim, taken before the assistant is asked.
+    uniqueIndex('ai_suggestions_automatic_once')
+      .on(t.tenantId, t.incidentId, t.kind)
+      .where(sql`${t.trigger} <> 'request'`),
+    check('ai_suggestions_own_view', sql`${t.ownView} is null or length(${t.ownView}) between 1 and 4000`),
+    check('ai_suggestions_dismiss_reason', sql`${t.dismissReason} is null or length(${t.dismissReason}) between 1 and 500`),
+    check(
+      'ai_suggestions_decided',
+      sql`(${t.status} in ('used', 'dismissed')) = (${t.decidedBy} is not null and ${t.decidedAt} is not null)`,
+    ),
+    check('ai_suggestions_requested', sql`(${t.trigger} = 'request') = (${t.requestedBy} is not null)`),
+    tenantIsolation(),
+  ],
+);
+
+/** What a suggestion rests on: a passage of the incident, or another incident. */
+export type SuggestionEvidence =
+  | { kind: 'passage'; text: string }
+  | { kind: 'incident'; incidentId: string; reference: string };

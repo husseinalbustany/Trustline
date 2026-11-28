@@ -1481,12 +1481,14 @@
       "policies.view_all": "Lire tous les documents, y compris restreints et brouillons, et voir les chiffres de prise de connaissance",
       "policies.import": "Importer les documents existants",
       "audit.view": "Consulter le journal d’audit",
-      "reports.manage": "Corriger les chiffres des rapports et fixer les objectifs et la référence"
+      "reports.manage": "Corriger les chiffres des rapports et fixer les objectifs et la référence",
+      "ai.medical_agreement": "Signer l’accord sur les suggestions de l’IA pour les incidents nécessitant une décision médicale"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
       "audit.view": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
-      "reports.manage": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien."
+      "reports.manage": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
+      "ai.medical_agreement": "Engage l’établissement. Ne compte que si elle est donnée pour tout l’établissement, et personne ne la détient tant qu’elle n’est pas donnée."
     },
     "external": {
       "tab": "Évaluateurs externes",

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { OrganizationModule } from '../organization/organization.module.js';
+import { IncidentAiSources } from './ai-sources.service.js';
 import { DeadlineCheck } from './deadline-check.service.js';
 import {
   IncidentCategoriesController,
@@ -32,6 +33,7 @@ import { IncidentSettingsController } from './settings.controller.js';
   ],
   providers: [
     DeadlineCheck,
+    IncidentAiSources,
     IncidentsService,
     NotificationsService,
     Notifier,
@@ -39,7 +41,8 @@ import { IncidentSettingsController } from './settings.controller.js';
     ResponseRulesService,
   ],
   // For the email digest: what is assigned to a person, as their screens
-  // show it.
-  exports: [IncidentsService],
+  // show it. And for the AI assistant's insights (insights/): what it may
+  // read of an incident.
+  exports: [IncidentsService, IncidentAiSources],
 })
 export class IncidentsModule {}

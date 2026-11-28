@@ -1481,12 +1481,14 @@
       "policies.view_all": "Read every document, including restricted ones and drafts, and see acknowledgement figures",
       "policies.import": "Import existing documents",
       "audit.view": "View the audit trail",
-      "reports.manage": "Correct report figures, and set targets and the baseline"
+      "reports.manage": "Correct report figures, and set targets and the baseline",
+      "ai.medical_agreement": "Sign the agreement for AI suggestions on incidents that need a medical decision"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
       "audit.view": "Counts only when given for the whole organization: a grant for one unit opens nothing.",
-      "reports.manage": "Counts only when given for the whole organization: a grant for one unit opens nothing."
+      "reports.manage": "Counts only when given for the whole organization: a grant for one unit opens nothing.",
+      "ai.medical_agreement": "Commits the organization. Counts only when given for the whole organization, and nobody holds it until it is given."
     },
     "external": {
       "tab": "External reviewers",

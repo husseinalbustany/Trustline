@@ -79,6 +79,12 @@ describe('the AI foundation', () => {
   beforeAll(async () => {
     bench = await testBench('aif', run);
     ai = bench.app.get(AiService);
+    // The foundation is tried through the insights feature, which Trustline
+    // offers to no client until it is cleared. Cleared for the run, and
+    // never set back: the AI test files share it (insights.e2e-spec.ts).
+    await portal('put', '/platform/ai/insights-clearance')
+      .send({ cleared: true, basis: 'legal_review', reference: 'Test run: written acceptance on file' })
+      .expect(200);
     const plan = await portal('post', '/platform/plans')
       .send({
         code: `${bench.prefix}-ai`,

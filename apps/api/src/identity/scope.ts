@@ -105,6 +105,10 @@ export function reachOf(
  */
 const GRANTED_BY: Partial<Record<Permission, Permission>> = {
   'policies.import': 'policies.manage',
+  // Held by nobody until given (docs/specs/ai-insights.md, decision 5):
+  // whoever manages the whole organization's settings gives it to the
+  // person authorised to commit the client, never to themselves.
+  'ai.medical_agreement': 'settings.manage',
 };
 
 /** Whether the person may give this permission for this place. */

@@ -183,6 +183,22 @@ export const platformAiSchema = z.strictObject({
   monthlySpendingLimitUsd: dollars.nullable(),
 });
 
+/**
+ * Whether insights on incidents may be offered to any client
+ * (docs/specs/ai-providers-and-allowances.md, "Limits of name removal"):
+ * cleared on the written acceptance of the legal review, with its
+ * reference, or not. Clearing on a recogniser of named entities waits for
+ * one to be built.
+ */
+export const insightsClearanceSchema = z.discriminatedUnion('cleared', [
+  z.strictObject({
+    cleared: z.literal(true),
+    basis: z.enum(['legal_review', 'entity_recognition']),
+    reference: line(1, 500),
+  }),
+  z.strictObject({ cleared: z.literal(false) }),
+]);
+
 /** The client's own switch. */
 export const clientSwitchSchema = z.strictObject({ enabled: z.boolean() });
 

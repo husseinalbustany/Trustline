@@ -1,6 +1,9 @@
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import { createDatabase } from '../src/database/client.js';
 import {
+  aiAgreements,
+  aiInsightSettings,
+  aiSuggestions,
   aiClientFeatures,
   aiClientSettings,
   aiPlatformSettings,
@@ -151,6 +154,11 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .update(aiPlatformSettings)
         .set({ updatedBy: null })
         .where(inArray(aiPlatformSettings.updatedBy, admins));
+      // Nor of who cleared insights: the clearance stays, for every run.
+      await tx
+        .update(aiPlatformSettings)
+        .set({ insightsClearedBy: null })
+        .where(inArray(aiPlatformSettings.insightsClearedBy, admins));
       // An AI draft and its conversation point at each other.
       await tx
         .update(documents)
@@ -162,6 +170,11 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         draftingMessages,
         draftingVersions,
         draftingSessions,
+        // Suggestions point at their incident, AI request and people; an
+        // agreement at its signer.
+        aiSuggestions,
+        aiAgreements,
+        aiInsightSettings,
         aiRequests,
         aiUsageNotices,
         aiClientFeatures,

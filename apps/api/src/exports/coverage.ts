@@ -136,6 +136,12 @@ export const COVERAGE: Record<string, Coverage> = {
   drafting_sessions: exported('ai/drafting_sessions'),
   drafting_messages: exported('ai/drafting_messages'),
   drafting_versions: exported('ai/drafting_versions'),
+  // Insights on incidents (docs/specs/ai-insights.md): what the client
+  // switched on, the medical option's agreement as signed, and every
+  // suggestion with what was done with it.
+  ai_insight_settings: exported('ai/insight_settings'),
+  ai_agreements: exported('ai/agreements'),
+  ai_suggestions: exported('ai/suggestions'),
 
   // The audit trail.
   audit_log: exported('audit/audit_log', {

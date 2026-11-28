@@ -533,6 +533,20 @@
       "when": 1795865071635,
       "tag": "0075_ai_drafting_review_18_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1795868138897,
+      "tag": "0076_ai_insights",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795868164818,
+      "tag": "0077_ai_insights_grants_and_safeguards",
+      "breakpoints": true
     }
   ]
 }

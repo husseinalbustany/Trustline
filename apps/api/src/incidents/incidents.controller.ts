@@ -26,6 +26,7 @@ import {
 } from '../identity/session.guard.js';
 import { optionalText, text } from '../i18n/text.js';
 import { shiftDay, startOfDay } from '../i18n/time-zones.js';
+import { IncidentAiSources } from './ai-sources.service.js';
 import { IncidentsService } from './incidents.service.js';
 import { MOVE_KINDS } from './status.js';
 import { parseReport, reportSchema } from './report-input.js';
@@ -103,6 +104,8 @@ const statusSchema = z.strictObject({
   revision,
 });
 
+const medicalDecisionSchema = z.strictObject({ needed: z.boolean() });
+
 const commentSchema = z.strictObject({
   body: text(1, 2000),
   visibility: z.enum(incidentCommentVisibility.enumValues),
@@ -130,7 +133,10 @@ export class IncidentCategoriesController {
 @UseGuards(SessionGuard)
 @ForModule('incidents')
 export class IncidentsController {
-  constructor(private readonly incidents: IncidentsService) {}
+  constructor(
+    private readonly incidents: IncidentsService,
+    private readonly aiSources: IncidentAiSources,
+  ) {}
 
   @Post()
   report(@Body() body: unknown, @Req() req: AuthedRequest) {
@@ -218,6 +224,26 @@ export class IncidentsController {
       revision,
       kind,
     );
+  }
+
+  /**
+   * Marks the incident as needing a medical decision, or not
+   * (docs/specs/ai-insights.md, decision 5): whoever may triage it. The AI
+   * assistant then makes no suggestion on it unless the client has the
+   * medical option. Audited.
+   */
+  @Post(':id/medical-decision')
+  @HttpCode(200)
+  markMedicalDecision(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: AuthedRequest,
+  ) {
+    requirePermission(req, 'incidents.triage');
+    const incidentId = this.parseId(id);
+    const parsed = medicalDecisionSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.aiSources.markMedicalDecision(req.auth, incidentId, parsed.data.needed);
   }
 
   /** Anyone who may see the incident may comment on it. */

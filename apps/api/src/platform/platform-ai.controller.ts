@@ -21,6 +21,7 @@ import {
   assertConnection,
   assertCredentialEnv,
   createConnectionSchema,
+  insightsClearanceSchema,
   platformAiSchema,
   testConnectionSchema,
   updateConnectionSchema,
@@ -285,6 +286,60 @@ export class PlatformAiController {
   }
 
   /**
+   * Whether insights on incidents may be offered to any client: off by
+   * default, and until a recogniser of named entities is added or the
+   * legal review accepts the remaining risk of name removal in writing
+   * (docs/specs/ai-providers-and-allowances.md, "Limits of name removal").
+   * Cleared on the legal review only, with the reference of its written
+   * acceptance: 400 `entity_recognition_not_built` for the other basis.
+   * In the platform log (`ai_insights_clearance_changed`).
+   */
+  @Put('insights-clearance')
+  async setInsightsClearance(@Body() body: unknown, @Req() req: PlatformRequest) {
+    const parsed = insightsClearanceSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    const input = parsed.data;
+    if (input.cleared && input.basis === 'entity_recognition') {
+      throw new BadRequestException({ code: 'entity_recognition_not_built' });
+    }
+    return this.db.transaction(async (tx) => {
+      await tx.insert(aiPlatformSettings).values({ id: true }).onConflictDoNothing();
+      const [current] = await tx.select().from(aiPlatformSettings).for('update');
+      const next = input.cleared
+        ? { insightsCleared: true, insightsClearedBasis: input.basis, insightsClearanceReference: input.reference }
+        : { insightsCleared: false, insightsClearedBasis: null, insightsClearanceReference: null };
+      if (
+        current.insightsCleared !== next.insightsCleared ||
+        current.insightsClearedBasis !== next.insightsClearedBasis ||
+        current.insightsClearanceReference !== next.insightsClearanceReference
+      ) {
+        const now = new Date();
+        await tx
+          .update(aiPlatformSettings)
+          .set({
+            ...next,
+            insightsClearedBy: next.insightsCleared ? req.platformAdmin.id : null,
+            insightsClearedAt: next.insightsCleared ? now : null,
+            updatedBy: req.platformAdmin.id,
+            updatedAt: now,
+          })
+          .where(eq(aiPlatformSettings.id, true));
+        await this.auth.audit(
+          req.platformAdmin.id,
+          'ai_insights_clearance_changed',
+          null,
+          {
+            cleared: { from: current.insightsCleared, to: next.insightsCleared },
+            ...(next.insightsCleared && { basis: next.insightsClearedBasis, reference: next.insightsClearanceReference }),
+          },
+          tx,
+        );
+      }
+      return this.settingsView(tx);
+    });
+  }
+
+  /**
    * Every client Trustline has set up for AI or that used it this month:
    * whether it is offered and switched on, each feature's use against its
    * allowance in the client's month, and its cost beside it. Those close
@@ -350,6 +405,14 @@ export class PlatformAiController {
       // With the fake provider, what it answers with: `sample` is the
       // built-in sample text for development, never a real model's.
       fakeAnswers: this.providers.mode === 'fake' ? fakeAnswers() : null,
+      // Whether insights on incidents may be offered to any client.
+      insights: {
+        cleared: row?.insightsCleared ?? false,
+        basis: row?.insightsClearedBasis ?? null,
+        reference: row?.insightsClearanceReference ?? null,
+        clearedBy: row?.insightsClearedBy ?? null,
+        clearedAt: row?.insightsClearedAt ?? null,
+      },
       updatedAt: row?.updatedAt ?? null,
     };
   }

@@ -26,6 +26,9 @@ const CODED = new Set([
   'visibility', 'outcome', 'via', 'type', 'harmLevel', 'kind', 'to', 'from',
   // How a document came into Trustline, and who wrote a draft's version.
   'source', 'author',
+  // AI insights: the kinds switched on, when they run, what made a
+  // suggestion, and how an agreement was signed.
+  'kinds', 'runs', 'trigger', 'method',
 ]);
 
 /** The screen a route is, for what an external reviewer viewed. */
