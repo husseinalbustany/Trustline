@@ -31,6 +31,7 @@ import type { Database, Transaction } from '../database/client.js';
 import { PLATFORM_DATABASE } from '../database/database.constants.js';
 import {
   aiAgreements,
+  aiPlatformSettings,
   aiClientFeatures,
   aiClientSettings,
   aiProviderConnections,
@@ -253,6 +254,11 @@ export class PlatformTenantAiController {
           .where(and(eq(aiAgreements.id, agreementId), eq(aiAgreements.tenantId, tenant.id)))
           .for('update');
         if (!agreement) throw new NotFoundException();
+        // Not before a lawyer has reviewed the text, nor while insights
+        // are not cleared (security review 21, M3).
+        if (MEDICAL_AGREEMENT.draft) throw new ConflictException({ code: 'agreement_draft' });
+        const [gate] = await tx.select({ cleared: aiPlatformSettings.insightsCleared }).from(aiPlatformSettings);
+        if (!gate?.cleared) throw new ConflictException({ code: 'insights_not_cleared' });
         if (agreement.confirmedAt) throw new ConflictException({ code: 'agreement_already_confirmed' });
         if (agreement.version !== MEDICAL_AGREEMENT.version) {
           throw new ConflictException({ code: 'agreement_version_changed', version: MEDICAL_AGREEMENT.version });

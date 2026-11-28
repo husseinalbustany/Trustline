@@ -10,7 +10,11 @@
 -- delete none of them. The portal reads the agreement and confirms the
 -- signed addendum, and nothing else of it: it reaches no suggestion.
 GRANT SELECT, INSERT, UPDATE ON "ai_insight_settings" TO trustline_app;--> statement-breakpoint
-GRANT SELECT, INSERT ON "ai_agreements" TO trustline_app;--> statement-breakpoint
+-- Not Trustline's confirmation: the application signs, it never confirms
+-- (security review 21, M2).
+GRANT SELECT ON "ai_agreements" TO trustline_app;--> statement-breakpoint
+REVOKE INSERT ON "ai_agreements" FROM trustline_app;--> statement-breakpoint
+GRANT INSERT ("id", "tenant_id", "kind", "version", "locale", "text", "text_sha256", "signed_by", "signed_at", "method") ON "ai_agreements" TO trustline_app;--> statement-breakpoint
 GRANT SELECT ON "ai_agreements" TO trustline_platform;--> statement-breakpoint
 GRANT UPDATE ("confirmed_by", "confirmed_at", "confirmation_reference") ON "ai_agreements" TO trustline_platform;--> statement-breakpoint
 GRANT SELECT, INSERT ON "ai_suggestions" TO trustline_app;--> statement-breakpoint
@@ -72,6 +76,39 @@ $$;--> statement-breakpoint
 DROP TRIGGER IF EXISTS "ai_suggestions_written_once" ON public."ai_suggestions";--> statement-breakpoint
 CREATE TRIGGER "ai_suggestions_written_once" BEFORE UPDATE ON public."ai_suggestions"
 FOR EACH ROW EXECUTE FUNCTION public."ai_suggestions_written_once"();--> statement-breakpoint
+
+-- 3b. A suggestion is written undecided: nobody's use or dismissal, and no
+-- specialist, from the start (security review 21, M2). By any role.
+CREATE OR REPLACE FUNCTION public."ai_suggestions_written_undecided"() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NEW."status" IN ('used', 'dismissed') OR NEW."decided_by" IS NOT NULL OR NEW."decided_at" IS NOT NULL
+     OR NEW."dismiss_reason" IS NOT NULL OR NEW."specialist_id" IS NOT NULL THEN
+    RAISE EXCEPTION 'a suggestion is written undecided'
+      USING ERRCODE = 'check_violation', CONSTRAINT = 'ai_suggestions_written_undecided', TABLE = 'ai_suggestions';
+  END IF;
+  RETURN NEW;
+END
+$$;--> statement-breakpoint
+DROP TRIGGER IF EXISTS "ai_suggestions_written_undecided" ON public."ai_suggestions";--> statement-breakpoint
+CREATE TRIGGER "ai_suggestions_written_undecided" BEFORE INSERT ON public."ai_suggestions"
+FOR EACH ROW EXECUTE FUNCTION public."ai_suggestions_written_undecided"();--> statement-breakpoint
+
+-- 3c. An agreement is signed unconfirmed: Trustline's confirmation is added
+-- afterwards, by the portal only (security review 21, M2). By any role.
+CREATE OR REPLACE FUNCTION public."ai_agreements_signed_unconfirmed"() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NEW."confirmed_by" IS NOT NULL OR NEW."confirmed_at" IS NOT NULL OR NEW."confirmation_reference" IS NOT NULL THEN
+    RAISE EXCEPTION 'an agreement is signed unconfirmed'
+      USING ERRCODE = 'check_violation', CONSTRAINT = 'ai_agreements_signed_unconfirmed', TABLE = 'ai_agreements';
+  END IF;
+  RETURN NEW;
+END
+$$;--> statement-breakpoint
+DROP TRIGGER IF EXISTS "ai_agreements_signed_unconfirmed" ON public."ai_agreements";--> statement-breakpoint
+CREATE TRIGGER "ai_agreements_signed_unconfirmed" BEFORE INSERT ON public."ai_agreements"
+FOR EACH ROW EXECUTE FUNCTION public."ai_agreements_signed_unconfirmed"();--> statement-breakpoint
 
 -- 4. How a client's suggestions fared, per kind and outcome, since a
 -- moment: what Trustline's staff see of them (the spec, "Checked for

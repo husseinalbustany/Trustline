@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { fakeAi } from '../src/ai/fake-provider.js';
 import type { ProviderRequest } from '../src/ai/provider.js';
 import { aiAgreements, aiSuggestions, auditLog, platformAuditLog } from '../src/database/schema.js';
+import { MEDICAL_AGREEMENT } from '../src/insights/agreement.js';
 import { InsightsCheck } from '../src/insights/check.service.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -107,7 +108,13 @@ describe('AI insights on incidents', () => {
   const ask = (who: Staff, incidentId: string, body: Record<string, unknown>) =>
     as(who).post(`/ai/insights/incidents/${incidentId}/suggestions`, body);
 
+  // The agreement is a draft until a lawyer has reviewed it, and nothing of
+  // the option works meanwhile: made final for the run, as it will be.
+  const draft = { version: MEDICAL_AGREEMENT.version, draft: MEDICAL_AGREEMENT.draft };
+
   beforeAll(async () => {
+    MEDICAL_AGREEMENT.version = '2026-11-test-final';
+    MEDICAL_AGREEMENT.draft = false;
     bench = await testBench('aiin', run);
     process.env[credentialEnv] = 'never-sent';
     const plan = await portal('post', '/platform/plans')
@@ -187,6 +194,7 @@ describe('AI insights on incidents', () => {
   afterEach(() => fakeAi.reset());
 
   afterAll(async () => {
+    Object.assign(MEDICAL_AGREEMENT, draft);
     delete process.env[credentialEnv];
     await bench.app.get(InsightsCheck, { strict: false }).stop();
     await bench.close();
@@ -232,7 +240,7 @@ describe('AI insights on incidents', () => {
         kinds: { triage: false, duplicates: false, closureSummary: false, causeHypotheses: false },
         runs: 'on_request',
         revision: 0,
-        medicalOption: { switchedOn: false, effective: false, agreement: { draft: true, signed: null } },
+        medicalOption: { switchedOn: false, effective: false, agreement: { draft: false, signed: null } },
       });
       const clinicalCodes = s.categories.filter((c: { clinical: boolean }) => c.clinical).map((c: { code: string }) => c.code);
       expect(clinicalCodes).toEqual(expect.arrayContaining(['medication', 'clinical_care', 'equipment']));
@@ -536,17 +544,30 @@ describe('AI insights on incidents', () => {
     let shown: { version: string; locale: string; text: string; textSha256: string };
     let agreementId: string;
 
-    it('shows its agreement, a draft for legal review, to whoever may sign it for the whole organization', async () => {
+    it('is not shown, signed or confirmed while its agreement is a draft (security review 21, M3)', async () => {
+      Object.assign(MEDICAL_AGREEMENT, draft);
+      try {
+        expect((await settingsOf(a)).medicalOption).toBeNull();
+        expect((await as(signer).get('/ai/insights/medical-agreement').expect(409)).body).toEqual({ code: 'medical_option_not_offered' });
+        const body = { version: draft.version, locale: 'en', textSha256: 'a'.repeat(64), password };
+        expect((await as(signer).post('/ai/insights/medical-agreement', body).expect(409)).body).toEqual({ code: 'agreement_draft' });
+      } finally {
+        MEDICAL_AGREEMENT.version = '2026-11-test-final';
+        MEDICAL_AGREEMENT.draft = false;
+      }
+    });
+
+    it('shows its agreement to whoever may sign it for the whole organization', async () => {
       await http().get('/ai/insights/medical-agreement').expect(401);
       // Nobody holds the right until it is granted: not the Administrator.
       await as(a).get('/ai/insights/medical-agreement').expect(403);
       await as(triager).get('/ai/insights/medical-agreement').expect(403);
       await as(signer).get('/ai/insights/medical-agreement?locale=de').expect(400);
       const res = await as(signer).get('/ai/insights/medical-agreement?locale=ar').expect(200);
-      expect(res.body).toMatchObject({ draft: true, locale: 'ar', signed: null });
+      expect(res.body).toMatchObject({ draft: false, locale: 'ar', signed: null });
       expect(res.body.text).toContain('مسودة للمراجعة القانونية');
       shown = (await as(signer).get('/ai/insights/medical-agreement').expect(200)).body;
-      expect(shown.text).toMatch(/^DRAFT FOR LEGAL REVIEW/);
+      expect(shown.version).toBe('2026-11-test-final');
     });
 
     it('is signed with the person’s password, the very text kept, and audited', async () => {
@@ -597,6 +618,26 @@ describe('AI insights on incidents', () => {
       expect(client).toMatchObject({ actorId: null, changes: { agreementId, confirmationReference: body.confirmationReference, platformAdminName: 'Staff' } });
       await expect(
         bench.owner.db.update(aiAgreements).set({ text: 'Changed.' }).where(eq(aiAgreements.id, agreementId)),
+      ).rejects.toMatchObject({ cause: { code: '23514' } });
+
+      // Nor written confirmed, nor a suggestion written decided, by any role (security review 21, M2).
+      await expect(
+        bench.owner.db.insert(aiAgreements).values({
+          tenantId: a.id,
+          version: 'x',
+          locale: 'en',
+          text: 'x',
+          textSha256: 'a'.repeat(64),
+          signedBy: signer.id,
+          method: 'password',
+          confirmedAt: new Date(),
+          confirmationReference: 'forged',
+        }),
+      ).rejects.toMatchObject({ cause: { code: '23514' } });
+      await expect(
+        bench.owner.db
+          .insert(aiSuggestions)
+          .values({ tenantId: a.id, incidentId: named.id, kind: 'triage', trigger: 'request', status: 'used', locale: 'en', requestedBy: triager.id, decidedBy: triager.id, decidedAt: new Date() }),
       ).rejects.toMatchObject({ cause: { code: '23514' } });
 
       expect((await settingsOf(a)).medicalOption).toMatchObject({ switchedOn: true, effective: true });

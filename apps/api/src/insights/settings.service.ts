@@ -83,7 +83,9 @@ export class InsightSettingsService {
     const [row] = await tx.select().from(aiInsightSettings).where(eq(aiInsightSettings.tenantId, tenantId));
     const kinds = Object.fromEntries(SUGGESTION_KINDS.map((k) => [k, row ? row[KIND_COLUMNS[k]] : false])) as KindsOn;
     let medical: MedicalState | null = null;
-    if (client.settings?.medicalOptionAllowed && entitled?.extras.clinicalAiSuggestions) {
+    // Not shown at all before a lawyer has reviewed the agreement and
+    // Trustline has cleared insights (security review 21, M3).
+    if (client.settings?.medicalOptionAllowed && entitled?.extras.clinicalAiSuggestions && client.insightsCleared && !MEDICAL_AGREEMENT.draft) {
       const [signed] = await tx
         .select({
           id: aiAgreements.id,
@@ -287,6 +289,7 @@ export class InsightSettingsService {
    */
   async sign(auth: AuthContext, input: SignAgreementInput, ip: string | null) {
     const tenantId = auth.tenant.id;
+    if (MEDICAL_AGREEMENT.draft) throw new ConflictException({ code: 'agreement_draft' });
     if (!auth.tenant.locales.includes(input.locale)) throw new BadRequestException({ code: 'language_mismatch' });
     const text = MEDICAL_AGREEMENT.text[input.locale];
     if (input.version !== MEDICAL_AGREEMENT.version || input.textSha256 !== sha256(text)) {
@@ -305,18 +308,13 @@ export class InsightSettingsService {
       if (!state.medical) throw new ConflictException({ code: 'medical_option_not_offered' });
       if (state.medical.signed?.version === MEDICAL_AGREEMENT.version) throw new ConflictException({ code: 'agreement_already_signed' });
       const textSha256 = sha256(text);
-      const [signed] = await tx
-        .insert(aiAgreements)
-        .values({
-          tenantId,
-          version: MEDICAL_AGREEMENT.version,
-          locale: input.locale,
-          text,
-          textSha256,
-          signedBy: auth.user.id,
-          method: method === 'pin' ? 'pin' : 'password',
-        })
-        .returning({ id: aiAgreements.id, signedAt: aiAgreements.signedAt });
+      // Naming only the columns the application may write: Trustline's
+      // confirmation is not one of them (security review 21, M2).
+      const { rows } = await tx.execute<{ id: string; signed_at: Date }>(sql`
+        insert into ${aiAgreements} (tenant_id, version, locale, text, text_sha256, signed_by, method)
+        values (${tenantId}, ${MEDICAL_AGREEMENT.version}, ${input.locale}, ${text}, ${textSha256}, ${auth.user.id}, ${method === 'pin' ? 'pin' : 'password'})
+        returning id, signed_at`);
+      const signed = { id: rows[0].id, signedAt: new Date(rows[0].signed_at) };
       await this.provisioning.audit(
         tx,
         tenantId,

@@ -11,7 +11,12 @@ import type { Locale } from '../i18n/locales.js';
  * taking it for final. A change of a word is a new version: the option
  * pauses until the new version is signed and confirmed.
  */
-export const MEDICAL_AGREEMENT = {
+/**
+ * While `draft` is true, the option is not shown, nor signed, nor
+ * confirmed (security review 21, M3). Making it final changes the version
+ * as well: a draft's version says so (`agreement.spec.ts`).
+ */
+export const MEDICAL_AGREEMENT: { version: string; draft: boolean; text: Record<Locale, string> } = {
   version: '2026-11-draft-1',
   /** Not yet reviewed by a lawyer. */
   draft: true,
@@ -55,7 +60,7 @@ export const MEDICAL_AGREEMENT = {
       '6. Nous pouvons désactiver l’option à tout moment, avec effet immédiat. Trustline peut la suspendre.',
       '7. Si le texte de cet accord change, l’option est suspendue jusqu’à l’acceptation de la nouvelle version.',
     ].join('\n'),
-  } satisfies Record<Locale, string>,
-} as const;
+  },
+};
 
 export const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
