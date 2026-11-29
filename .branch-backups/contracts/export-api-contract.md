@@ -136,3 +136,25 @@ Client side:
 - **Sign-in:** an external reviewer of a cancelled client is refused (`subscription_cancelled`) before any code is sent.
 
 The archive's README now has an "After the contract ends" section about the deletion certificate, in every language. No web change is needed.
+
+
+## Contract contact and certificate delivery (added 29 November 2026; migrations 0081 and 0082)
+
+Portal, under `/api/v1/platform/tenants/:id`:
+
+- **`PUT contract`** also takes `contractContact: { name, email } | null`.
+  - `name` is 1 to 200 characters on one line. `email` is a valid address of at most 254 characters, stored in lower case. Any other key is 400.
+  - Logged in the platform log as `contract_contact_set` {from, to}.
+  - Logged in the client's `contract_end_set` as `contractContact: { from, to }`, written as "name <email>".
+- **`GET contract`** answers with:
+  - `contractContact: { name, email } | null`;
+  - `deletion.certificateTo: { name, email } | null`, the contact as it stood when the client was deleted;
+  - `deletion.certificateDelivery: { status: 'sent' | 'kept' | 'failed', at, attempts, code } | null`. `kept` means no mail service was configured, so staff send the certificate by hand. `failed` carries the SMTP error code only;
+  - on each item of `exports`, `writtenRequest: { receivedOn, from, reference, recordedAt, recordedBy: { id, name }, approvedAt, approvedBy: { id, name } | null } | null`. Offer "Record the written request" when it is null. Otherwise offer "Approve" to anyone but `recordedBy`, until `approvedAt` is set.
+- **New refusal:** `deletable`, and the answers of `POST deletion` and its approve, can be 409 `no_contract_contact`. Suggested wording: "Set the contract contact first: they receive the deletion certificate."
+- **New: `POST deletion/:deletionId/certificate/send`** returns 200 with the view and sends the certificate again to `certificateTo`.
+  - 404 for another client's deletion;
+  - 409 `stale_deletion` when the deletion is not done;
+  - 409 `mail_not_configured` when this deployment has no mail service. Suggested wording: "No mail service is configured: download the certificate and its signature and send them by hand."
+  - Logged as `deletion_certificate_sent` {deletionId, to, status, code}.
+- **The command** `platform:delete-client` sends the certificate itself once the deletion has committed. The mail goes in the client's language, with the certificate and its `.sig` attached.

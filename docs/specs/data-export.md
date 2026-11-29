@@ -833,8 +833,16 @@ The web page and the portal's screens are not built.
 ### Not done here
 
 - **Sending the deletion certificate** to the client's contract contact:
-  Trustline has no record of that contact yet. The portal shows the
-  certificate, and the command writes it to a file.
+  built (29 November 2026, migrations 0081 and 0082). Staff record the
+  contact on the contract page (`contractContact`, audited in both logs),
+  and a deletion is refused without one (`no_contract_contact`). The
+  deletion keeps the contact as it stood (`certificate_to`). Once the
+  deletion has committed, the command sends the certificate and its
+  signature to the contact by email in the client's language
+  (`platform/certificate-mail.ts`), and records how it went
+  (`certificate_delivery`: sent, kept with no mail service, or failed). The
+  portal can send it again
+  (`POST /platform/tenants/:id/deletion/:deletionId/certificate/send`).
 - **The optional passphrase** on the archive (decision 5): AES ZIP
   encryption needs a tool to check it against, and none is installed here.
 - **PDFs** wait for the renderer (decision 12).
