@@ -286,7 +286,7 @@ document was silent (**Chosen**). Every request goes through
   of a patient's care start marked, and so does equipment, which includes
   medical devices (**Chosen**: when in doubt, it needs one). These are
   medication, fall, infection, equipment, identification, clinical care and
-  laboratory. Migration 0077 marks them for the clients that already exist,
+  laboratory. Migration 0085 marks them for the clients that already exist,
   and tells each in its audit trail.
 - The client's switch of the medical option is saved here too.
 - Each change raises a revision; a change saved from an out-of-date screen

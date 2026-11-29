@@ -8,6 +8,7 @@ import {
   IncidentsController,
 } from './incidents.controller.js';
 import { IncidentsService } from './incidents.service.js';
+import { LinkedIncidents } from './linked-incidents.js';
 import { NotificationsController } from './notifications.controller.js';
 import { NotificationsService } from './notifications.service.js';
 import { Notifier } from './notifier.js';
@@ -35,14 +36,17 @@ import { IncidentSettingsController } from './settings.controller.js';
     DeadlineCheck,
     IncidentAiSources,
     IncidentsService,
+    LinkedIncidents,
     NotificationsService,
     Notifier,
     PublicLimits,
     ResponseRulesService,
   ],
   // For the email digest: what is assigned to a person, as their screens
-  // show it. And for the AI assistant's insights (insights/): what it may
-  // read of an incident.
-  exports: [IncidentsService, IncidentAiSources],
+  // show it.
+  // For other modules: what they may show of an incident they link to.
+  // And for the AI assistant (insights/, assistant/): what it may read of
+  // an incident.
+  exports: [IncidentsService, LinkedIncidents, IncidentAiSources],
 })
 export class IncidentsModule {}

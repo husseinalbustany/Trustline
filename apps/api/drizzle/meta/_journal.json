@@ -523,78 +523,85 @@
     {
       "idx": 74,
       "version": "7",
-      "when": 1795865058384,
-      "tag": "0074_ai_drafting_review_18",
+      "when": 1795866214152,
+      "tag": "0074_risk_management_and_actions",
       "breakpoints": true
     },
     {
       "idx": 75,
       "version": "7",
-      "when": 1795865071635,
-      "tag": "0075_ai_drafting_review_18_safeguards",
+      "when": 1795866312202,
+      "tag": "0075_risk_management_grants_rules_and_existing_clients",
       "breakpoints": true
     },
     {
       "idx": 76,
       "version": "7",
-      "when": 1795868138897,
-      "tag": "0076_ai_insights",
+      "when": 1795868295280,
+      "tag": "0076_contract_end_and_deletion",
       "breakpoints": true
     },
     {
       "idx": 77,
       "version": "7",
-      "when": 1795868164818,
-      "tag": "0077_ai_insights_grants_and_safeguards",
+      "when": 1795868318607,
+      "tag": "0077_contract_end_grants_and_second_approval",
       "breakpoints": true
     },
     {
       "idx": 78,
       "version": "7",
-      "when": 1795870164010,
-      "tag": "0078_ai_assistant",
+      "when": 1795868320106,
+      "tag": "0078_approving_authority_reworded",
       "breakpoints": true
     },
     {
       "idx": 79,
       "version": "7",
-      "when": 1795870165467,
-      "tag": "0079_ai_assistant_grants_and_safeguards",
+      "when": 1795975420164,
+      "tag": "0079_risk_assessments",
       "breakpoints": true
     },
     {
       "idx": 80,
       "version": "7",
-      "when": 1795975530068,
-      "tag": "0080_ai_specialist_named",
+      "when": 1795975431391,
+      "tag": "0080_risk_assessments_grants_rules_and_forms",
       "breakpoints": true
     },
     {
       "idx": 81,
       "version": "7",
-      "when": 1795976998343,
-      "tag": "0081_assistant_confirming",
+      "when": 1795975943695,
+      "tag": "0081_security_20_and_contract_contact",
       "breakpoints": true
     },
     {
       "idx": 82,
       "version": "7",
-      "when": 1795976999269,
-      "tag": "0082_assistant_confirming_once",
+      "when": 1795975949665,
+      "tag": "0082_security_20_grants_and_second_approval",
       "breakpoints": true
     },
     {
       "idx": 83,
       "version": "7",
-      "when": 1795977222985,
-      "tag": "0083_assistant_own",
+      "when": 1795977165834,
+      "tag": "0083_risk_wording_language_review_12",
       "breakpoints": true
     },
     {
       "idx": 84,
       "version": "7",
-      "when": 1795977223953,
-      "tag": "0084_assistant_own_grants_and_purge",
+      "when": 1795978187420,
+      "tag": "0084_ai_insights_and_assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795978217061,
+      "tag": "0085_ai_insights_and_assistant_grants_and_safeguards",
       "breakpoints": true
     }
   ]

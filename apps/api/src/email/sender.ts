@@ -15,6 +15,8 @@ export type OutgoingMail = {
   /** The same on every attempt of this message. */
   messageId: string;
   headers: Record<string, string>;
+  /** Files carried as they are (a deletion certificate and its signature). Never read from disk. */
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 };
 
 /**
@@ -163,6 +165,9 @@ export class SmtpSender implements MailSender {
         html: mail.html,
         messageId: mail.messageId,
         headers: mail.headers,
+        ...(mail.attachments && {
+          attachments: mail.attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
+        }),
         disableFileAccess: true,
         disableUrlAccess: true,
       });

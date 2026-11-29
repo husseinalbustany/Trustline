@@ -1,5 +1,0 @@
-ALTER TABLE "ai_requests" ADD CONSTRAINT "ai_requests_tenant_id_id_key" UNIQUE("tenant_id","id");--> statement-breakpoint
-ALTER TABLE "drafting_messages" ADD CONSTRAINT "drafting_messages_created_by_fk" FOREIGN KEY ("tenant_id","created_by") REFERENCES "public"."users"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "drafting_messages" ADD CONSTRAINT "drafting_messages_ai_request_fk" FOREIGN KEY ("tenant_id","ai_request_id") REFERENCES "public"."ai_requests"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "drafting_versions" ADD CONSTRAINT "drafting_versions_created_by_fk" FOREIGN KEY ("tenant_id","created_by") REFERENCES "public"."users"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "drafting_versions" ADD CONSTRAINT "drafting_versions_ai_request_fk" FOREIGN KEY ("tenant_id","ai_request_id") REFERENCES "public"."ai_requests"("tenant_id","id") ON DELETE no action ON UPDATE no action;

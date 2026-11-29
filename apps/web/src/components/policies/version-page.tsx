@@ -13,6 +13,7 @@ import { useSession } from "@/components/shell/session";
 import { isReviewer } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
+import { PdfDownload } from "./pdf-download";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -333,6 +334,17 @@ function VersionView({
               shown={shownIn ?? ""}
               onChange={setAsked}
             />
+            <div className="ms-auto">
+              <PdfDownload
+                lang={lang}
+                t={t}
+                documentId={doc.id}
+                versionId={version.id}
+                languages={version.languages}
+                applies={version.authoritativeLocale}
+                shown={shownIn}
+              />
+            </div>
           </div>
           {!doc.published && ["draft", "in_review", "approved"].includes(version.status) && (
             <p className="text-sm text-muted">{r.firstVersion}</p>

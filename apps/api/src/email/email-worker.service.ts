@@ -31,7 +31,7 @@ import {
   type NotificationKind,
 } from '../incidents/notifier.js';
 import {
-  allows,
+  allows, exitWindowOf,
   EntitlementsService,
 } from '../subscriptions/entitlements.service.js';
 import { BackgroundContext } from './background-context.js';
@@ -41,6 +41,8 @@ import { EmailPreferencesService } from './email-preferences.service.js';
 import {
   COMPULSORY_FOR_ASSIGNEES,
   COMPULSORY_FOR_EVERYONE,
+  OPEN_IN_EXIT_WINDOW,
+  ALWAYS_SENT,
   DATA_EXPORT_CHANGES,
   COMPULSORY_FOR_TRIAGERS,
   IMMEDIATE,
@@ -156,7 +158,7 @@ export type EmailRunResult = {
 
 type Client = {
   id: string;
-  status: 'active' | 'suspended';
+  status: 'active' | 'suspended' | 'deleted';
   timeZone: string;
   name: Localized;
   locales: string[];
@@ -701,6 +703,7 @@ export class EmailWorker implements OnModuleDestroy {
               data: notifications.data,
               incidentId: notifications.incidentId,
               documentId: notifications.documentId,
+              riskId: notifications.riskId,
             })
             .from(notifications)
             .where(eq(notifications.id, row.notificationId))
@@ -712,7 +715,13 @@ export class EmailWorker implements OnModuleDestroy {
           where ra.user_id = ${row.userId} and 'incidents.triage' = any(r.permissions)) as yes`);
       return { enabled, entitlements, mailbox, switches, notification, triages: !!triage[0]?.yes };
     });
-    if (!found.enabled) return { skip: 'organization_off' };
+    // The organization's switch stops everything but the notices of a full
+    // data export and of the contract's end: an export of everything, or
+    // the last days to make one, are never silent (security review 19, L8).
+    const exportNotice =
+      row.category === 'immediate' &&
+      ALWAYS_SENT.includes(found.notification?.kind as NotificationKind);
+    if (!found.enabled && !exportNotice) return { skip: 'organization_off' };
     const { entitlements, mailbox, switches, notification } = found;
     if (!mailbox || mailbox.status !== 'active') return { skip: 'inactive' };
     if (!this.deliverable(mailbox.email)) return { skip: 'no_address' };
@@ -756,7 +765,10 @@ export class EmailWorker implements OnModuleDestroy {
     } else {
       if (!notification) return { skip: 'gone' };
       const kind = notification.kind as NotificationKind;
-      if (!allows(entitlements, NOTIFICATION_MODULE[kind])) {
+      // In a cancelled client's exit window, the exports' own emails go
+      // on (docs/specs/data-export.md); nothing else does.
+      const exitOpen = !!exitWindowOf(entitlements, momentIn(now, client.timeZone).slice(0, 10));
+      if (!allows(entitlements, NOTIFICATION_MODULE[kind]) && !(exitOpen && OPEN_IN_EXIT_WINDOW.includes(kind))) {
         return { skip: 'module_off' };
       }
       if (suspended && !SAFETY_WHILE_SUSPENDED.includes(kind)) {
@@ -768,7 +780,8 @@ export class EmailWorker implements OnModuleDestroy {
       // weekly email says nothing of them, and goes only for what it has
       // left (quality review 3, S2).
       if (built.category === 'weekly_digest' && suspended) {
-        if (built.overdue === 0) return { skip: 'suspended' };
+        // Risk reviews and actions wait too, as approval steps do.
+        if (built.topic === 'risks' || built.overdue === 0) return { skip: 'suspended' };
         built.stepsOverdue = 0;
       }
       content = built;
@@ -818,6 +831,7 @@ export class EmailWorker implements OnModuleDestroy {
       data: NotificationData;
       incidentId: string | null;
       documentId: string | null;
+      riskId?: string | null;
     },
     link: (path: string) => string,
   ): MailContent | null {
@@ -836,7 +850,30 @@ export class EmailWorker implements OnModuleDestroy {
         href: link(overdue > 0 ? '/policies/overdue' : '/policies/steps/overdue'),
       };
     }
+    if (kind === 'risks_overdue_digest') {
+      return {
+        category: 'weekly_digest',
+        topic: 'risks',
+        reviewsOverdue: Number(data.reviewsOverdue) || 0,
+        actionsOverdue: Number(data.actionsOverdue) || 0,
+        stepsOverdue: Number(data.stepsOverdue) || 0,
+        href: link('/risks/reviews'),
+      };
+    }
     if (!IMMEDIATE[kind]) return null;
+    if (kind === 'risk_escalated' || kind === 'risk_step_assigned') {
+      const reference = short(data.reference);
+      if (!reference || !notification.riskId) return null;
+      const bands = ['low', 'medium', 'high', 'extreme'] as const;
+      const band = bands.find((b) => b === data.band);
+      return {
+        category: 'immediate',
+        kind,
+        reference,
+        band,
+        href: link(`/risks/${notification.riskId}`),
+      };
+    }
     if (kind === 'signing_pin_changed' || kind === 'signing_pin_locked') {
       const action =
         data.action === 'set' || data.action === 'changed' || data.action === 'reset'
@@ -848,6 +885,11 @@ export class EmailWorker implements OnModuleDestroy {
         action,
         href: link('/notifications'),
       };
+    }
+    if (kind === 'contract_ending') {
+      const day = typeof data.endsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.endsOn) ? data.endsOn : null;
+      if (!day) return null;
+      return { category: 'immediate', kind, day, href: link('/admin/data-export') };
     }
     if (kind === 'data_export_changed') {
       const change = DATA_EXPORT_CHANGES.find((c) => c === data.change);

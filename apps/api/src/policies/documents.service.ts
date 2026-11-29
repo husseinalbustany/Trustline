@@ -80,6 +80,7 @@ import type {
 } from './input.js';
 import { nextDocumentNumber } from './numbering.js';
 import { Publisher } from './publisher.js';
+import { LinkedDocuments } from './linked-documents.js';
 import { signedVersion } from './signed-content.js';
 import {
   APPROVE_PERMISSION,
@@ -245,6 +246,7 @@ export class DocumentsService {
     private readonly notifier: DocumentNotifier,
     private readonly publisher: Publisher,
     private readonly orgUnits: OrgUnitsService,
+    private readonly linked: LinkedDocuments,
   ) {}
 
   // Reading.
@@ -796,6 +798,25 @@ export class DocumentsService {
       const doc = await this.find(tx, viewer, id);
       const version = await this.versionOf(tx, doc, versionId);
       return this.versionView(tx, auth, viewer, doc, version);
+    });
+  }
+
+  /**
+   * A version for its PDF (docs/specs/document-pdf.md, "Who may have it"),
+   * with its document, as their routes give them: the version in force for
+   * anyone who may read the document; any other only with full sight of it.
+   * 404 otherwise.
+   */
+  printable(auth: AuthContext, id: string, versionId: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const viewer = await viewerOf(tx, auth, this.engine);
+      const doc = await this.find(tx, viewer, id);
+      const version = await this.versionOf(tx, doc, versionId);
+      if (version.id !== doc.publishedVersionId && !doc.access.full) throw new NotFoundException();
+      return {
+        document: await this.detail(tx, auth, viewer, doc),
+        version: await this.versionView(tx, auth, viewer, doc, version),
+      };
     });
   }
 
@@ -1752,6 +1773,9 @@ export class DocumentsService {
           withdrawnVersionId: open?.id ?? null,
         },
       );
+      // The modules that link to it are told, in this transaction (a risk's
+      // control: its owner is told the procedure behind it is retired).
+      await this.linked.retired(tx, tenant, doc.id, user.id);
       return this.detail(tx, auth, viewer, await this.find(tx, viewer, doc.id));
     });
   }

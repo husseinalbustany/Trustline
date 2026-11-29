@@ -340,10 +340,17 @@ describe('reports and measures', () => {
       expect(off.measures.map((m) => m.code)).toEqual(['policies.past_review', 'policies.acknowledged']);
     });
 
-    it('gives the Approving authority the document measures only', async () => {
+    it('gives the Approving authority the document measures, and the risk measures it reads the register for, only', async () => {
       const authority = await bench.createStaff(a, 'authority', { role: 'approving_authority', orgUnitId: null });
       const seen = await measuresOf(authority.cookie, months(lastMonth, lastMonth));
-      expect(seen.measures.map((m) => m.code)).toEqual(['policies.past_review', 'policies.acknowledged']);
+      // `risks.view` (risk management, step 1) shows the register's measures too.
+      expect(seen.measures.map((m) => m.code)).toEqual([
+        'actions.overdue',
+        'policies.past_review',
+        'policies.acknowledged',
+        'risks.past_review',
+        'risks.not_addressed',
+      ]);
       await http().post('/reports/measures/corrections').set('Cookie', authority.cookie)
         .send({ month: lastMonth.slice(0, 7), measures: ['policies.past_review'], reason: 'Not theirs to correct.' })
         .expect(403);
@@ -475,7 +482,7 @@ describe('reports and measures', () => {
       const res = await get(a.cookie, `/reports/exports/measures?${months(lastMonth, lastMonth)}&unitId=${dept}`).expect(200);
       expect(res.headers['content-type']).toContain('text/csv');
       const lines = res.text.replace(/^﻿/, '').trim().split('\r\n');
-      expect(lines[0]).toBe('"Month","Unit","Place in the structure","Measure","Value","Counted","Out of","Target","Target met","Status","How it was taken","Revision","As at","Definition version"');
+      expect(lines[0]).toBe(`"Month","Unit","Place in the structure","Measure","Value","Counted","Out of","Target","Target met","Status","How it was taken","Revision","As at (${zone})","Definition version"`);
       expect(lines.find((l) => l.includes('"Reports submitted"'))).toContain('"Unit D"');
       const [audited] = await bench.owner.db
         .select({ changes: auditLog.changes })

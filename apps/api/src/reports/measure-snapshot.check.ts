@@ -15,6 +15,7 @@ import {
   monthOf,
   monthsBetween,
   nextMonth,
+  SNAPSHOT_MODULES,
   type SnapshotModule,
 } from './snapshots.service.js';
 
@@ -161,7 +162,7 @@ export class MeasureSnapshotCheck implements OnModuleDestroy {
     const thisMonth = monthOf(dayOf(now, client.timeZone));
     const until = Date.now() + this.clientBudgetMs;
     let failed: unknown = null;
-    for (const module of ['incidents', 'policies'] as SnapshotModule[]) {
+    for (const module of SNAPSHOT_MODULES) {
       const plan = await this.tenantDb.withTenant(client.id, async (tx) => {
         await this.limitStatements(tx);
         if (!(await this.entitlements.mayUse(tx, client.id, module))) return [];

@@ -11,6 +11,14 @@ import {
   incidentCategories,
   incidentResponseRules,
   notifications,
+  riskAssessmentForms,
+  riskBands,
+  riskCategories,
+  riskCommittees,
+  riskImpactDomains,
+  riskMatrices,
+  riskMatrixCells,
+  riskMatrixLevels,
   roleAssignments,
   roles,
   sessions,
@@ -31,6 +39,22 @@ import {
   DEFAULT_ROUTE_STEPS,
   FALLBACK_APPROVER,
 } from '../policies/defaults.js';
+import {
+  DEFAULT_APPETITE,
+  DEFAULT_AREA_HAZARDS,
+  DEFAULT_ASSESSMENT_FORMS,
+  DEFAULT_BANDS,
+  DEFAULT_CATEGORIES,
+  DEFAULT_COMMITTEES,
+  DEFAULT_DOMAINS,
+  DEFAULT_IMPACT,
+  DEFAULT_IMPACT_LEVELS,
+  DEFAULT_LIKELIHOOD,
+  DEFAULT_LIKELIHOOD_LEVELS,
+  DEFAULT_RISK_ROUTES,
+  DEFAULT_TOLERANCE,
+  defaultBandOf,
+} from '../risks/defaults.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { SYSTEM_ROLES } from './permissions.js';
 
@@ -316,6 +340,197 @@ export class ProvisioningService {
     }
   }
 
+  /**
+   * Adds what the risks module starts with (risks/defaults.ts) where the
+   * client does not have it yet: the two committees and the categories by
+   * code, and, for a client with no matrix at all, the 5×5 matrix with its
+   * levels, impact domains, bands and cells, put in use by the system. What
+   * the client has already, changed, switched off or made itself is left
+   * alone. Safe to repeat. The rows are named by tenant, not left to
+   * row-level security: the seed runs this as the owner role.
+   */
+  async ensureRiskDefaults(tx: Transaction, tenantId: string) {
+    await this.ensureRiskMatrix(tx, tenantId);
+    await this.ensureRiskRoutes(tx, tenantId);
+    await this.ensureAssessmentForms(tx, tenantId);
+  }
+
+  /**
+   * The starting acceptance and closure routes (risks/defaults.ts), each
+   * where the client has no route of that subject and band, active or
+   * not, and has every built-in role it names. Safe to repeat. Needs the
+   * built-in roles: call it after `ensureSystemRoles`.
+   */
+  async ensureRiskRoutes(tx: Transaction, tenantId: string) {
+    const builtIn = await tx
+      .select({ id: roles.id, code: roles.code })
+      .from(roles)
+      .where(and(eq(roles.tenantId, tenantId), eq(roles.isSystem, true)));
+    const roleOf = new Map(builtIn.map((r) => [r.code, r.id]));
+    for (const route of DEFAULT_RISK_ROUTES) {
+      if (!route.steps.every((s) => roleOf.has(s.roleCode))) continue;
+      const [existing] = await tx
+        .select({ id: approvalRoutes.id })
+        .from(approvalRoutes)
+        .where(
+          and(
+            eq(approvalRoutes.tenantId, tenantId),
+            eq(approvalRoutes.subject, route.subject),
+            route.variant === null ? isNull(approvalRoutes.variant) : eq(approvalRoutes.variant, route.variant),
+          ),
+        )
+        .limit(1);
+      if (existing) continue;
+      const [made] = await tx
+        .insert(approvalRoutes)
+        .values({ tenantId, name: route.name, subject: route.subject, variant: route.variant })
+        .returning({ id: approvalRoutes.id });
+      await tx.insert(approvalRouteSteps).values(
+        route.steps.map((s, i) => ({
+          tenantId,
+          routeId: made.id,
+          position: i + 1,
+          kind: s.kind,
+          assigneeRoleId: roleOf.get(s.roleCode)!,
+          dueInDays: s.dueInDays,
+        })),
+      );
+    }
+  }
+
+  /** The starting assessment forms (risks/defaults.ts), by code, where missing. Safe to repeat. */
+  async ensureAssessmentForms(tx: Transaction, tenantId: string) {
+    await tx
+      .insert(riskAssessmentForms)
+      .values(
+        DEFAULT_ASSESSMENT_FORMS.map((f) => ({
+          tenantId,
+          code: f.code,
+          kind: f.kind,
+          name: f.name,
+          description: f.description,
+          hazards: f.kind === 'area' ? DEFAULT_AREA_HAZARDS : [],
+        })),
+      )
+      .onConflictDoNothing({ target: [riskAssessmentForms.tenantId, riskAssessmentForms.code] });
+  }
+
+  /** The committees, categories and the starting matrix: see ensureRiskDefaults. */
+  private async ensureRiskMatrix(tx: Transaction, tenantId: string) {
+    await tx
+      .insert(riskCommittees)
+      .values(DEFAULT_COMMITTEES.map((c) => ({ ...c, tenantId })))
+      .onConflictDoNothing({
+        target: [riskCommittees.tenantId, riskCommittees.code],
+      });
+    await tx
+      .insert(riskCategories)
+      .values(
+        DEFAULT_CATEGORIES.map((c) => ({
+          ...c,
+          tenantId,
+          appetite: DEFAULT_APPETITE,
+          toleranceBand: DEFAULT_TOLERANCE,
+        })),
+      )
+      .onConflictDoNothing({
+        target: [riskCategories.tenantId, riskCategories.code],
+      });
+    const [existing] = await tx
+      .select({ id: riskMatrices.id })
+      .from(riskMatrices)
+      .where(eq(riskMatrices.tenantId, tenantId))
+      .limit(1);
+    if (existing) return;
+    // Made as a draft, filled, then put in use: the database lets a matrix
+    // that has left draft keep its cells and bands, never take new ones.
+    const [matrix] = await tx
+      .insert(riskMatrices)
+      .values({
+        tenantId,
+        version: 1,
+        likelihoodLevels: DEFAULT_LIKELIHOOD_LEVELS,
+        impactLevels: DEFAULT_IMPACT_LEVELS,
+      })
+      .onConflictDoNothing()
+      .returning({ id: riskMatrices.id });
+    // Another transaction made it first.
+    if (!matrix) return;
+    await tx.insert(riskMatrixLevels).values([
+      ...DEFAULT_LIKELIHOOD.map((l) => ({
+        tenantId,
+        matrixId: matrix.id,
+        axis: 'likelihood' as const,
+        level: l.level,
+        label: l.label,
+        descriptor: l.descriptor,
+        frequency: l.frequency ?? null,
+      })),
+      ...DEFAULT_IMPACT.map((l) => ({
+        tenantId,
+        matrixId: matrix.id,
+        axis: 'impact' as const,
+        level: l.level,
+        label: l.label,
+        descriptor: l.descriptor,
+      })),
+    ]);
+    await tx.insert(riskImpactDomains).values(
+      DEFAULT_DOMAINS.map((d) => ({
+        tenantId,
+        matrixId: matrix.id,
+        name: d.name,
+        position: d.position,
+        descriptors: Object.fromEntries(
+          d.descriptors.map((text, i) => [String(i + 1), text]),
+        ),
+      })),
+    );
+    const committees = await tx
+      .select({ id: riskCommittees.id, code: riskCommittees.code })
+      .from(riskCommittees)
+      .where(
+        and(
+          eq(riskCommittees.tenantId, tenantId),
+          inArray(
+            riskCommittees.code,
+            DEFAULT_COMMITTEES.map((c) => c.code),
+          ),
+        ),
+      );
+    const committeeOf = new Map(committees.map((c) => [c.code, c.id]));
+    await tx.insert(riskBands).values(
+      DEFAULT_BANDS.map((b) => ({
+        tenantId,
+        matrixId: matrix.id,
+        code: b.code,
+        name: b.name,
+        reviewIntervalDays: b.reviewIntervalDays,
+        escalateToCommitteeId: b.escalateTo
+          ? (committeeOf.get(b.escalateTo) ?? null)
+          : null,
+        acceptanceNeedsSignature: b.acceptanceNeedsSignature,
+      })),
+    );
+    const cells = [];
+    for (let likelihood = 1; likelihood <= DEFAULT_LIKELIHOOD_LEVELS; likelihood++) {
+      for (let impact = 1; impact <= DEFAULT_IMPACT_LEVELS; impact++) {
+        cells.push({
+          tenantId,
+          matrixId: matrix.id,
+          likelihood,
+          impact,
+          bandCode: defaultBandOf(likelihood, impact),
+        });
+      }
+    }
+    await tx.insert(riskMatrixCells).values(cells);
+    await tx
+      .update(riskMatrices)
+      .set({ status: 'in_use', putInUseAt: new Date() })
+      .where(eq(riskMatrices.id, matrix.id));
+  }
+
   async createUser(
     tx: Transaction,
     tenantId: string,
@@ -392,7 +607,7 @@ export class ProvisioningService {
     grants: RoleGrant[],
     actorId: string | null,
   ) {
-    const importers = await this.importHolders(tx);
+    const watched = await this.watchedHolders(tx);
     await tx.delete(roleAssignments).where(eq(roleAssignments.userId, userId));
     if (grants.length > 0) {
       await tx.insert(roleAssignments).values(
@@ -405,63 +620,91 @@ export class ProvisioningService {
         })),
       );
     }
-    await this.tellOfImportGrants(tx, tenantId, actorId, importers);
+    await this.tellOfWatchedGrants(tx, tenantId, actorId, watched);
   }
 
   /**
-   * Who holds `policies.import`, anywhere: every account not disabled
-   * (an invited one holds what it was given). Asked before a change of
-   * roles or of a role, for `tellOfImportGrants` after it.
+   * Who holds each watched grant now (security review 11; data export):
+   * `policies.import` anywhere, and `data.export` for the whole
+   * organization (the only grant of it that counts), of every account not
+   * disabled (an invited one holds what it was given). As keys
+   * `<permission> <userId>`. Asked before a change of roles or of a role,
+   * for `tellOfWatchedGrants` after it.
    */
-  async importHolders(tx: Transaction) {
+  async watchedHolders(tx: Transaction) {
     const rows = await tx
-      .selectDistinct({ id: users.id })
-      .from(roleAssignments)
-      .innerJoin(roles, eq(roles.id, roleAssignments.roleId))
-      .innerJoin(users, eq(users.id, roleAssignments.userId))
-      .where(and(ne(users.status, 'disabled'), sql`'policies.import' = any(${roles.permissions})`));
-    return new Set(rows.map((r) => r.id));
-  }
-
-  /**
-   * Whoever was given `policies.import` by the change just made (they did
-   * not hold it in `before`): the other Quality officers and
-   * Administrators are told in the app (the business's decision on
-   * security review 11, recorded in docs/specs/audit-trail.md). Never the
-   * one who made the change, nor the person given it. Only for a client
-   * with the policies module, whose notifications these are.
-   */
-  async tellOfImportGrants(
-    tx: Transaction,
-    tenantId: string,
-    actorId: string | null,
-    before: Set<string>,
-  ) {
-    const given = [...(await this.importHolders(tx))].filter((id) => !before.has(id));
-    if (given.length === 0) return;
-    if (!(await this.entitlements.mayUse(tx, tenantId, 'policies'))) return;
-    const told = await tx
-      .selectDistinct({ id: users.id })
+      .selectDistinct({
+        id: users.id,
+        imports: sql<boolean>`'policies.import' = any(${roles.permissions})`,
+        exports: sql<boolean>`'data.export' = any(${roles.permissions}) and ${roleAssignments.orgUnitId} is null`,
+      })
       .from(roleAssignments)
       .innerJoin(roles, eq(roles.id, roleAssignments.roleId))
       .innerJoin(users, eq(users.id, roleAssignments.userId))
       .where(
         and(
-          eq(users.status, 'active'),
-          eq(roles.isSystem, true),
-          inArray(roles.code, ['quality_officer', 'administrator']),
+          ne(users.status, 'disabled'),
+          sql`(${roles.permissions} && array['policies.import', 'data.export']::text[])`,
         ),
       );
-    const rows = given.flatMap((personId) =>
-      told
-        .filter((u) => u.id !== personId && u.id !== actorId)
-        .map((u) => ({
-          tenantId,
-          userId: u.id,
-          kind: 'policies_import_granted' as const,
-          data: { personId, serious: false },
-        })),
-    );
+    const out = new Set<string>();
+    for (const r of rows) {
+      if (r.imports) out.add(`policies.import ${r.id}`);
+      if (r.exports) out.add(`data.export ${r.id}`);
+    }
+    return out;
+  }
+
+  /**
+   * Whoever was given a watched grant by the change just made (they did not
+   * hold it in `before`):
+   *
+   * - `policies.import`: the other Quality officers and Administrators are
+   *   told in the app (the business's decision on security review 11,
+   *   recorded in docs/specs/audit-trail.md), for a client with the
+   *   policies module, whose notifications these are;
+   * - `data.export`, for the whole organization: the other Administrators
+   *   (docs/specs/data-export.md: an export holds everything, and giving it
+   *   is seen by every administrator).
+   *
+   * Never the one who made the change, nor the person given it.
+   */
+  async tellOfWatchedGrants(
+    tx: Transaction,
+    tenantId: string,
+    actorId: string | null,
+    before: Set<string>,
+  ) {
+    const given = [...(await this.watchedHolders(tx))].filter((key) => !before.has(key));
+    if (given.length === 0) return;
+    const told = async (codes: string[]) =>
+      tx
+        .selectDistinct({ id: users.id })
+        .from(roleAssignments)
+        .innerJoin(roles, eq(roles.id, roleAssignments.roleId))
+        .innerJoin(users, eq(users.id, roleAssignments.userId))
+        .where(and(eq(users.status, 'active'), eq(roles.isSystem, true), inArray(roles.code, codes)));
+    const rows: (typeof notifications.$inferInsert)[] = [];
+    const importers = given.filter((k) => k.startsWith('policies.import ')).map((k) => k.split(' ')[1]);
+    if (importers.length > 0 && (await this.entitlements.mayUse(tx, tenantId, 'policies'))) {
+      const to = await told(['quality_officer', 'administrator']);
+      for (const personId of importers) {
+        for (const u of to) {
+          if (u.id === personId || u.id === actorId) continue;
+          rows.push({ tenantId, userId: u.id, kind: 'policies_import_granted', data: { personId, serious: false } });
+        }
+      }
+    }
+    const exporters = given.filter((k) => k.startsWith('data.export ')).map((k) => k.split(' ')[1]);
+    if (exporters.length > 0) {
+      const to = await told(['administrator']);
+      for (const personId of exporters) {
+        for (const u of to) {
+          if (u.id === personId || u.id === actorId) continue;
+          rows.push({ tenantId, userId: u.id, kind: 'data_export_granted', data: { personId, serious: false } });
+        }
+      }
+    }
     for (let i = 0; i < rows.length; i += 1000) {
       await tx.insert(notifications).values(rows.slice(i, i + 1000));
     }

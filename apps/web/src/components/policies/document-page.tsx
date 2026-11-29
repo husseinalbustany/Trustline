@@ -46,6 +46,8 @@ import { ControlledDocument, LanguageSwitch } from "./controlled-document";
 import { ConfirmationPill, useConfirmationLine } from "./import-confirmation";
 import { AiMark } from "@/components/ai/ai-mark";
 import { PasswordPrompt } from "./password-prompt";
+import { DocumentRisks } from "@/components/risks/document-risks";
+import { PdfDownload } from "./pdf-download";
 import {
   DocumentStatusPill,
   ImportedPill,
@@ -391,6 +393,15 @@ function DocumentView({
                   <Printer className="size-4" aria-hidden />
                   {d.print}
                 </ButtonLink>
+                <PdfDownload
+                  lang={lang}
+                  t={t}
+                  documentId={doc.id}
+                  versionId={published.id}
+                  languages={published.languages}
+                  applies={published.authoritativeLocale}
+                  shown={shownIn}
+                />
               </div>
               <ControlledDocument
                 lang={lang}
@@ -846,6 +857,7 @@ function Details({ lang, t, doc }: PoliciesProps & { doc: PolicyDocument }) {
             </dd>
           </div>
         )}
+        <DocumentRisks lang={lang} documentId={doc.id} label={d.risks} />
         {doc.references.length > 0 && (
           <div>
             <dt className="text-xs text-muted">{d.references}</dt>

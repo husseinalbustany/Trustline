@@ -8,8 +8,10 @@
  * So a new module's tables, and a new secret column, cannot be forgotten.
  *
  * **Adding a table** (a new module, a branch merging): one line,
- * `my_table: exported('area/my_table')`, or `excluded('why')`; and
- * `omit` / `keep` for any column the test names. A table read by people in
+ * `my_table: exported('area/my_table')`, or `excluded('why')`; `omit` /
+ * `keep` for any column the test names; and its columns exported in
+ * `coverage-columns.ts`. A column not listed there is left out of the
+ * archive and fails the test until it is decided (security review 19, L2). A table read by people in
  * a spreadsheet may also get a CSV file in `CSV_FILES`, with its headings
  * in `wording/<lang>.ts` under `csv`.
  */
@@ -40,6 +42,8 @@ const LOCKS = 'Counters and locks of sign-in and signing, which never leave Trus
 const CHAIN = 'The audit chain’s links and seals, to check it.';
 const SIGNED = 'The fingerprint of what was signed, to check the signature against the text.';
 const CODES = 'An identifying code chosen by the organization, not a secret.';
+const TRUSTLINE_AI = 'Which of Trustline’s own provider connections served it: Trustline’s, which the client is not shown (security review 19, L2).';
+const RISK_BAND = 'The code of a band of the risk matrix (low, medium, high, extreme), not a secret.';
 
 export const COVERAGE: Record<string, Coverage> = {
   // Structure, people, settings.
@@ -65,7 +69,11 @@ export const COVERAGE: Record<string, Coverage> = {
   module_starts: exported('organization/module_starts'),
   reference_counters: exported('organization/reference_counters'),
   subscriptions: exported('organization/subscription', {
-    omit: { note: 'Trustline’s own note about the client, which the application cannot read.' },
+    omit: {
+      note: 'Trustline’s own note about the client, which the application cannot read.',
+      contract_contact_name: 'Trustline’s record of whom the contract names, which the application cannot read; the client knows its own contact.',
+      contract_contact_email: 'Trustline’s record of whom the contract names, which the application cannot read; the client knows its own contact.',
+    },
   }),
   data_exports: exported('organization/data_exports', {
     omit: {
@@ -110,6 +118,33 @@ export const COVERAGE: Record<string, Coverage> = {
   approval_run_steps: exported('documents/approval_run_steps'),
   signatures: exported('documents/signatures', { keep: { content_hash: SIGNED } }),
 
+  // Risk management (docs/specs/risk-management.md) and the shared actions
+  // engine (docs/specs/actions.md).
+  risk_settings: exported('risks/settings'),
+  risk_matrices: exported('risks/matrices'),
+  risk_matrix_levels: exported('risks/matrix_levels'),
+  risk_impact_domains: exported('risks/impact_domains'),
+  risk_bands: exported('risks/bands', { keep: { code: RISK_BAND } }),
+  risk_matrix_cells: exported('risks/matrix_cells', { keep: { band_code: RISK_BAND } }),
+  risk_categories: exported('risks/categories', { keep: { code: CODES } }),
+  risk_committees: exported('risks/committees', { keep: { code: CODES } }),
+  risks: exported('risks/risks', { keep: { keywords: 'Words the organization files a risk under.' } }),
+  risk_ratings: exported('risks/ratings', { keep: { band_code: RISK_BAND } }),
+  risk_controls: exported('risks/controls'),
+  risk_reviews: exported('risks/reviews'),
+  risk_events: exported('risks/events'),
+  risk_notes: exported('risks/notes'),
+  risk_reminders: exported('risks/reminders'),
+  risk_acceptances: exported('risks/acceptances', { keep: { band_code: RISK_BAND } }),
+  risk_incident_links: exported('risks/incident_links'),
+  risk_assessment_forms: exported('risks/assessment_forms', { keep: { code: CODES } }),
+  risk_assessments: exported('risks/assessments'),
+  risk_assessment_rows: exported('risks/assessment_rows', { keep: { hazard_key: 'The key of a hazard of the form the row answers, not a secret.' } }),
+  actions: exported('actions/actions'),
+  action_events: exported('actions/events'),
+  action_notes: exported('actions/notes'),
+  action_reminders: exported('actions/reminders'),
+
   // Notifications and reports.
   notifications: exported('notifications/notifications'),
   measure_snapshots: exported('reports/measure_snapshots'),
@@ -122,8 +157,14 @@ export const COVERAGE: Record<string, Coverage> = {
       monthly_spending_limit_micro_usd: 'Trustline’s own limit on what it spends on the client’s AI, which the client is not shown.',
     },
   }),
-  ai_client_features: exported('ai/features'),
+  ai_client_features: exported('ai/features', {
+    omit: { connection_id: TRUSTLINE_AI },
+  }),
   ai_requests: exported('ai/requests', {
+    omit: {
+      connection_id: TRUSTLINE_AI,
+      cost_micro_usd: 'What a request cost Trustline: Trustline’s control of its own costs, which the client is not shown (security review 19, L2).',
+    },
     keep: {
       input_tokens: 'How much was sent, counted in the provider’s units: not a secret.',
       output_tokens: 'How much was answered, counted in the provider’s units: not a secret.',

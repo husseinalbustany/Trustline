@@ -190,6 +190,7 @@ export class PlatformTenantsController {
         await this.provisioning.ensureIncidentCategories(tx, tenant.id);
         await this.provisioning.ensureResponseRules(tx, tenant.id);
         await this.provisioning.ensurePolicyDefaults(tx, tenant.id);
+        await this.provisioning.ensureRiskDefaults(tx, tenant.id);
       });
       return tenant;
     } catch (e) {
@@ -262,6 +263,9 @@ export class PlatformTenantsController {
           .where(eq(tenants.id, tenantId))
           .for('update');
         if (!before) throw new NotFoundException();
+        // A deleted client is a stub: nothing of it changes (security
+        // review 20, L5).
+        if (before.status === 'deleted') throw new ConflictException({ code: 'client_deleted' });
         this.assertLanguages({ ...before, ...values });
         // Going to or from suspended voids every session and link issued
         // until now: by the database's clock, as a session's own time is,
@@ -351,6 +355,7 @@ export class PlatformTenantsController {
         await this.provisioning.ensureIncidentCategories(tx, tenant.id);
         await this.provisioning.ensureResponseRules(tx, tenant.id);
         await this.provisioning.ensurePolicyDefaults(tx, tenant.id);
+        await this.provisioning.ensureRiskDefaults(tx, tenant.id);
         const [administrator] = await tx
           .select({ id: roles.id })
           .from(roles)

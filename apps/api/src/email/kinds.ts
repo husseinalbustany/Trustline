@@ -15,7 +15,7 @@ export type DataExportChange = (typeof DATA_EXPORT_CHANGES)[number];
  * notification is written. Every other kind is in-app only, or reaches the
  * person through the daily digest.
  */
-export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious'>> = {
+export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 'extreme'>> = {
   incident_reported: 'serious',
   incident_handed_over: 'serious',
   sentinel_flagged: 'always',
@@ -35,6 +35,15 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious'>> 
   // A full data export asked for, approved, made or downloaded: something
   // an administrator must know the same day (docs/specs/data-export.md).
   data_export_changed: 'always',
+  // The contract ends in 90, 30 or 7 days: its data can be exported first.
+  contract_ending: 'always',
+  // A risk put before a committee in the band Extreme (risk management,
+  // "Notifications and email"): the committee and the owner, at once. The
+  // person may switch it off (business decision 16).
+  risk_escalated: 'extreme',
+  // An acceptance or closure step that becomes someone's: an approval step,
+  // as for documents.
+  risk_step_assigned: 'always',
 };
 
 export type ImmediateKind =
@@ -48,12 +57,15 @@ export type ImmediateKind =
   | 'signing_pin_changed'
   | 'signing_pin_locked'
   | 'audit_chain_head'
-  | 'data_export_changed';
+  | 'data_export_changed'
+  | 'contract_ending'
+  | 'risk_escalated'
+  | 'risk_step_assigned';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
 /** The notifications sent by email as the weekly digest. */
-export const WEEKLY: NotificationKind[] = ['acknowledgements_overdue_digest'];
+export const WEEKLY: NotificationKind[] = ['acknowledgements_overdue_digest', 'risks_overdue_digest'];
 
 /** Which email a notification is sent as, if any. */
 export function categoryOf(
@@ -63,6 +75,7 @@ export function categoryOf(
   const rule = IMMEDIATE[kind];
   if (rule === 'always') return 'immediate';
   if (rule === 'serious') return data.serious === true ? 'immediate' : null;
+  if (rule === 'extreme') return data.band === 'extreme' ? 'immediate' : null;
   if (WEEKLY.includes(kind)) return 'weekly_digest';
   return null;
 }
@@ -90,7 +103,23 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   'audit_chain_head',
   // Exporting stays open while suspended (data export, decision 6).
   'data_export_changed',
+  'contract_ending',
+  // An extreme risk put before a committee is safety work.
+  'risk_escalated',
 ];
+
+/**
+ * What is still emailed during a cancelled client's exit window, when only
+ * its holders of `data.export` may sign in: the exports themselves.
+ */
+export const OPEN_IN_EXIT_WINDOW: NotificationKind[] = ['data_export_changed'];
+
+/**
+ * Sent even when the organization switched its emails off (security review
+ * 19, L8): a full export of its data, and its contract's last days to make
+ * one.
+ */
+export const ALWAYS_SENT: NotificationKind[] = ['data_export_changed', 'contract_ending'];
 
 /**
  * The immediate emails some people may not switch off (business decision
@@ -106,6 +135,7 @@ export const COMPULSORY_FOR_TRIAGERS: NotificationKind[] = [
 export const COMPULSORY_FOR_ASSIGNEES: NotificationKind[] = [
   'document_step_assigned',
   'review_approval_requested',
+  'risk_step_assigned',
 ];
 /**
  * Security notices about the person's own signing PIN, for everyone; and
@@ -119,6 +149,7 @@ export const COMPULSORY_FOR_EVERYONE: NotificationKind[] = [
   // To those who may export or manage the settings only: a full export of
   // everything is not to be missed.
   'data_export_changed',
+  'contract_ending',
 ];
 
 /** What the preferences answer says is always on, and why. */

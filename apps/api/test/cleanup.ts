@@ -1,3 +1,6 @@
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import { createDatabase } from '../src/database/client.js';
 import {
@@ -15,6 +18,10 @@ import {
   aiProviderConnections,
   aiRequests,
   aiUsageNotices,
+  actionEvents,
+  actionNotes,
+  actionReminders,
+  actions,
   approvalRoutes,
   approvalRouteSteps,
   approvalRuns,
@@ -58,10 +65,33 @@ import {
   orgUnits,
   plans,
   platformAdmins,
+  clientDeletions,
+  exportSecondApprovals,
   platformAuditLog,
+  platformSessions,
   policyReminders,
   referenceCounters,
   reportSettings,
+  riskAcceptances,
+  riskAssessmentForms,
+  riskAssessmentRows,
+  riskAssessments,
+  riskBands,
+  riskIncidentLinks,
+  riskNotes,
+  riskReminders,
+  riskReviews,
+  riskCategories,
+  riskCommittees,
+  riskControls,
+  riskEvents,
+  riskImpactDomains,
+  riskMatrices,
+  riskMatrixCells,
+  riskMatrixLevels,
+  riskRatings,
+  risks,
+  riskSettings,
   roleAssignments,
   roles,
   sessions,
@@ -105,6 +135,7 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
   // variable is checked here, where it was written for real.
   let unregistered: string[] = [];
   let checkFailed: unknown = null;
+  let removedIds: string[] = [];
   try {
     const { rows } = await db.execute<{ action: string; key: string | null }>(sql`
       select distinct a.action, k as key
@@ -127,12 +158,16 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
     // In one transaction: another test file, which may be reading every
     // client at that moment, never sees one half removed (a client with
     // no subscription, say).
+    removedIds = (await db.select({ id: tenants.id }).from(tenants).where(ours)).map((r) => r.id);
     await db.transaction(async (tx) => {
       const ids = tx.select({ id: tenants.id }).from(tenants).where(ours);
       const admins = tx
         .select({ id: platformAdmins.id })
         .from(platformAdmins)
-        .where(eq(platformAdmins.email, adminEmail));
+        .where(or(eq(platformAdmins.email, adminEmail), eq(platformAdmins.email, `second-${adminEmail}`)));
+      // Deletions asked for, of the run's clients.
+      await tx.delete(clientDeletions).where(inArray(clientDeletions.targetTenantId, ids));
+      await tx.delete(exportSecondApprovals).where(inArray(exportSecondApprovals.targetTenantId, ids));
       await tx
         .delete(platformAuditLog)
         .where(
@@ -146,6 +181,8 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .update(documents)
         .set({ publishedVersionId: null, status: 'draft' })
         .where(inArray(documents.tenantId, ids));
+      // A risk and its acceptance in force point at each other too.
+      await tx.update(risks).set({ acceptanceId: null }).where(inArray(risks.tenantId, ids));
       // Children before what they point to: the email outbox before its
       // queue, the queue and preferences before notifications and users;
       // notifications, the timeline and
@@ -200,6 +237,36 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         policyImportWindows,
         notifications,
         policyReminders,
+        // The risks module and the actions engine, after the notifications
+        // that point at them: what points at an action or a risk before
+        // it, ratings before reviews, risks before their categories,
+        // committees and matrix cells, cells before bands, bands before
+        // committees; all before documents, users, roles and units.
+        actionReminders,
+        actionEvents,
+        actionNotes,
+        actions,
+        // A row names its risk; an assessment its form and the one before it.
+        riskAssessmentRows,
+        riskAssessments,
+        riskAssessmentForms,
+        riskReminders,
+        riskNotes,
+        riskIncidentLinks,
+        riskAcceptances,
+        riskEvents,
+        riskControls,
+        riskRatings,
+        riskReviews,
+        risks,
+        riskSettings,
+        riskMatrixCells,
+        riskBands,
+        riskImpactDomains,
+        riskMatrixLevels,
+        riskMatrices,
+        riskCategories,
+        riskCommittees,
         documentSettings,
         documentAcknowledgements,
         documentReviewApprovals,
@@ -251,10 +318,20 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
       await tx
         .delete(aiProviderConnections)
         .where(sql`starts_with(${aiProviderConnections.name}, ${slugPrefix})`);
-      await tx.delete(platformAdmins).where(eq(platformAdmins.email, adminEmail));
+      await tx.delete(platformSessions).where(inArray(platformSessions.adminId, admins));
+      await tx
+        .delete(platformAdmins)
+        .where(or(eq(platformAdmins.email, adminEmail), eq(platformAdmins.email, `second-${adminEmail}`)));
     });
   } finally {
     await pool.end();
+  }
+  // The run's clients' export archives, encrypted, and their working files
+  // (security review 19, L9): where ExportStorage keeps them.
+  const root = resolve(process.env.EXPORT_STORAGE_DIR?.trim() || join(tmpdir(), 'trustline-exports'));
+  for (const id of removedIds) {
+    await rm(join(root, id), { recursive: true, force: true });
+    await rm(join(root, 'work', id), { recursive: true, force: true });
   }
   if (checkFailed) throw checkFailed;
   if (unregistered.length > 0) {

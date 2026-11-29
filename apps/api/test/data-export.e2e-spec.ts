@@ -9,6 +9,7 @@ import { auditLog, dataExports, notifications } from '../src/database/schema.js'
 import { ExportWorker } from '../src/exports/export-worker.service.js';
 import { ExportStorage } from '../src/exports/storage.js';
 import { shiftDay, dayOf } from '../src/i18n/time-zones.js';
+import { CERTIFICATE_PREFIX } from '../src/platform/delete-client.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 /**
@@ -20,6 +21,7 @@ import { testBench, type Hospital, type Staff, type TestBench } from './support/
 describe('full data export', () => {
   const run = randomBytes(4).toString('hex');
   const password = `hospital-pass-${run}`;
+  const privateNote = `PRIVATE-TRUSTLINE-NOTE-${run}`;
   let bench: TestBench;
   let worker: ExportWorker;
   let storage: ExportStorage;
@@ -46,14 +48,37 @@ describe('full data export', () => {
   /** An error's body, from a download's bytes. */
   const json = (res: { body: Buffer }) => JSON.parse(res.body.toString('utf8')) as Record<string, unknown>;
 
+  /**
+   * An Administrator whom the client's first administrator, who asks for
+   * the exports here, did not make: made by another Administrator, their
+   * account and grant 8 days old.
+   */
+  const makers = new Map<string, Staff>();
+  const independentAdmin = async (h: Hospital, suffix: string): Promise<Staff> => {
+    if (!makers.has(h.id)) makers.set(h.id, await bench.createStaff(h, `maker${suffix}`, { role: 'administrator', orgUnitId: null }));
+    const made = await bench.createStaff({ ...h, cookie: makers.get(h.id)!.cookie }, suffix, { role: 'administrator', orgUnitId: null });
+    await bench.owner.db.execute(sql`update users set created_at = now() - interval '8 days', password_changed_at = now() - interval '8 days' where id = ${made.id}`);
+    await bench.owner.db.execute(sql`update role_assignments set granted_at = now() - interval '8 days' where user_id = ${made.id}`);
+    return made;
+  };
+
   beforeAll(async () => {
     bench = await testBench('dex', run);
     worker = bench.app.get(ExportWorker);
     storage = bench.app.get(ExportStorage);
     a = await bench.createHospital('a', { locales: ['en', 'ar'], defaultLocale: 'en' });
     b = await bench.createHospital('b');
-    second = await bench.createStaff(a, 'second', { role: 'administrator', orgUnitId: null });
-    third = await bench.createStaff(a, 'third', { role: 'administrator', orgUnitId: null });
+    // The first administrators, made by Trustline more than 7 days ago:
+    // each may approve what another asks (security review 19, M3).
+    for (const h of [a, b]) {
+      await bench.owner.db.execute(sql`update users set created_at = now() - interval '8 days', password_changed_at = now() - interval '8 days' where id = ${h.adminId}`);
+      await bench.owner.db.execute(sql`update role_assignments set granted_at = now() - interval '8 days' where user_id = ${h.adminId}`);
+    }
+    // Administrators made by Trustline, more than 7 days ago: a second
+    // person in fact, whom the one who asks did not make (security review
+    // 19, M3).
+    second = await independentAdmin(a, 'second');
+    third = await independentAdmin(a, 'third');
     quality = await bench.createStaff(a, 'quality', { role: 'quality_officer', orgUnitId: null });
     reporter = await bench.createStaff(a, 'reporter', { role: 'reporter', orgUnitId: null });
     const unit = await bench.createUnit(a, 'department', 'D', null);
@@ -99,11 +124,16 @@ describe('full data export', () => {
         content: { en: { purpose: 'To make a **spill** safe.', steps: '1. Mark the area.\n2. Call the porters.' } },
       })
       .expect(201);
+    // Trustline's own words about the client, which no archive may carry
+    // (security review 19, H1).
+    await http().patch(`/platform/tenants/${a.id}/subscription`).set('Cookie', bench.platform).send({ note: privateNote }).expect(200);
+    await http().patch(`/platform/tenants/${a.id}/ai`).set('Cookie', bench.platform).send({ monthlySpendingLimitUsd: 77.25 }).expect(200);
     dir = await mkdtemp(join(tmpdir(), 'dex-'));
   }, 120_000);
 
   afterAll(async () => {
     await rm(dir, { recursive: true, force: true });
+    for (const h of [a, b]) if (h) await storage.removeClient(h.id);
     await bench.close();
   });
 
@@ -141,7 +171,7 @@ describe('full data export', () => {
         .select({ userId: notifications.userId, data: notifications.data })
         .from(notifications)
         .where(and(eq(notifications.tenantId, a.id), eq(notifications.kind, 'data_export_changed')));
-      expect(told.map((t) => t.userId).sort()).toEqual([second.id, third.id].sort());
+      expect(told.map((t) => t.userId).sort()).toEqual([second.id, third.id, makers.get(a.id)!.id].sort());
       expect(told[0].data).toMatchObject({ change: 'requested', exportId: asked.id });
       // In the list, and not another client's.
       expect((await http().get('/exports').set('Cookie', second.cookie).expect(200)).body.items).toEqual([
@@ -157,10 +187,53 @@ describe('full data export', () => {
       await post(second.cookie, '/not-an-id/approve', { password, revision: 1 }).expect(400);
       expect((await post(second.cookie, `/${asked.id}/approve`, { password, revision: asked.revision + 5 }).expect(409)).body).toEqual({ code: 'stale_export' });
       await post(second.cookie, `/${asked.id}/approve`, { password: 'not it', revision: asked.revision }).expect(401);
+      // Not by an account the one who asked made, however it is given the
+      // role (security review 19, M3), nor by one made this week.
+      const made = await bench.createStaff(a, 'madebyrequester', { role: 'administrator', orgUnitId: null });
+      expect((await post(made.cookie, `/${asked.id}/approve`, { password, revision: asked.revision }).expect(403)).body).toEqual({
+        code: 'approver_not_independent',
+        reason: 'account_by_requester',
+      });
+      // Nor by an account made this week, a grant made this week, an
+      // account whose password was set this week or for which the
+      // requester made a sign-in link, nor through a role widened this week
+      // (security review 20, M1).
+      const reason = async (who: Staff) => (await post(who.cookie, `/${asked.id}/approve`, { password, revision: asked.revision }).expect(403)).body.reason;
+      const maker = makers.get(a.id)!;
+      const fresh = await bench.createStaff({ ...a, cookie: maker.cookie }, 'fresh', { role: 'administrator', orgUnitId: null });
+      expect(await reason(fresh)).toBe('account_new');
+      await bench.owner.db.execute(sql`update users set created_at = now() - interval '8 days', password_changed_at = now() - interval '8 days' where id = ${fresh.id}`);
+      expect(await reason(fresh)).toBe('grant_new');
+      await bench.owner.db.execute(sql`update role_assignments set granted_at = now() - interval '8 days' where user_id = ${fresh.id}`);
+      await bench.owner.db.execute(sql`update users set password_changed_at = now() where id = ${fresh.id}`);
+      expect(await reason(fresh)).toBe('password_recent');
+      await bench.owner.db.execute(sql`update users set password_changed_at = now() - interval '8 days' where id = ${fresh.id}`);
+      await http().post(`/users/${fresh.id}/invite`).set('Cookie', a.cookie).send({}).expect((r) => expect([200, 201]).toContain(r.status));
+      expect(await reason(fresh)).toBe('link_by_requester');
+      await bench.createRole(a, 'widened', ['policies.view']);
+      const widened = await bench.createStaff({ ...a, cookie: maker.cookie }, 'widened', { role: 'widened', orgUnitId: null });
+      await bench.owner.db.execute(sql`update users set created_at = now() - interval '8 days', password_changed_at = now() - interval '8 days' where id = ${widened.id}`);
+      await bench.owner.db.execute(sql`update role_assignments set granted_at = now() - interval '8 days' where user_id = ${widened.id}`);
+      const roleId = (await bench.owner.db.execute<{ id: string }>(sql`select id from roles where tenant_id = ${a.id} and code = 'widened'`)).rows[0].id;
+      await http()
+        .patch(`/roles/${roleId}`)
+        .set('Cookie', a.cookie)
+        .send({ permissions: ['policies.view', 'data.export', 'incidents.see_reporter'] })
+        .expect(200);
+      const widenedCookie = bench.cookieOf(await bench.login(a.slug, widened.email).expect(200));
+      expect(await reason({ ...widened, cookie: widenedCookie })).toBe('role_widened');
+      // Not without the right to see who reported, for the whole
+      // organization: the archive names them (L1).
+      await bench.createRole(a, 'exporternoreporter', ['data.export']);
+      const blind = await bench.createStaff(a, 'blind', { role: 'exporternoreporter', orgUnitId: null });
+      expect((await post(blind.cookie, `/${asked.id}/approve`, { password, revision: asked.revision }).expect(403)).body).toEqual({
+        code: 'missing_permission',
+        permission: 'incidents.see_reporter',
+      });
       const approved = (await post(second.cookie, `/${asked.id}/approve`, { password, revision: asked.revision }).expect(200)).body;
       expect(approved).toMatchObject({ status: 'approved', approvedBy: { id: second.id } });
       expect(await audits(a, 'data_export_approved')).toEqual([{ actorId: second.id, changes: { exportId: asked.id } }]);
-    });
+    }, 60_000);
 
     it('makes it from one moment, signed, encrypted at rest, and lets the two download it', async () => {
       const done = await worker.run(new Date(), [a.id]);
@@ -173,7 +246,7 @@ describe('full data export', () => {
       expect(stored.subarray(0, 4).toString()).toBe('TLX1');
       expect(stored.includes(Buffer.from('PK\u0003\u0004'))).toBe(false);
       const [ready] = await audits(a, 'data_export_ready');
-      expect(ready.changes).toMatchObject({ exportId: asked.id, archiveSha256: row.archiveSha256, counts: expect.objectContaining({ users: 5, incidents: 1 }) });
+      expect(ready.changes).toMatchObject({ exportId: asked.id, archiveSha256: row.archiveSha256, counts: expect.objectContaining({ users: (await bench.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from users where tenant_id = ${a.id}`)).rows[0].n, incidents: 1 }) });
 
       // Not for a third administrator, nor another client.
       expect(json(await download(third.cookie, asked.id).expect(403))).toEqual({ code: 'not_yours' });
@@ -229,6 +302,17 @@ describe('full data export', () => {
       // The README in the language asked for first, then the client's other.
       expect(all.filter((p) => p.startsWith('README'))).toEqual(['README.ar.txt', 'README.en.txt']);
       expect(await readFile(join(out, 'README.ar.txt'), 'utf8')).toContain('تصدير كامل لبيانات');
+      // The README's commands check the signature, as written (L8).
+      const readme = await readFile(join(out, 'README.en.txt'), 'utf8');
+      // Where clients learn of the deletion certificate, and how its signature is made.
+      expect(readme).toContain('After the contract ends:');
+      expect(readme).toContain(`"${CERTIFICATE_PREFIX.toString('utf8').trim()}"`);
+      const commands = readme.split('\r\n').filter((l) => l.startsWith('  ')).map((l) => l.trim());
+      expect(commands[0]).toMatch(/^curl -o keys\.json https?:\/\/.+\/api\/v1\/audit\/keys$/);
+      await writeFile(join(out, 'keys.json'), JSON.stringify((await http().get('/audit/keys').expect(200)).body));
+      expect(execFileSync('bash', ['-c', commands.slice(1).join(' && ')], { cwd: out, encoding: 'utf8' })).toContain('Signature Verified Successfully');
+      await rm(join(out, 'keys.json'));
+      for (const f of ['export-key.der', 'export-key.pem', 'manifest.sig.bin']) await rm(join(out, f), { force: true });
     });
 
     it('holds every table of the coverage registry, its schemas, CSV files in the language asked for, and documents as pages', async () => {
@@ -278,7 +362,22 @@ describe('full data export', () => {
         select id::text from users where tenant_id = ${b.id}
         union all select id::text from org_units where tenant_id = ${b.id}
         union all select id::text from roles where tenant_id = ${b.id}
+        union all select id::text from role_assignments where tenant_id = ${b.id}
+        union all select id::text from incident_categories where tenant_id = ${b.id}
+        union all select id::text from document_types where tenant_id = ${b.id}
+        union all select id::text from document_categories where tenant_id = ${b.id}
+        union all select id::text from approval_routes where tenant_id = ${b.id}
+        union all select id::text from audit_log where tenant_id = ${b.id}
+        union all select id::text from notifications where tenant_id = ${b.id}
         union all select ${b.id}::text`);
+      expect(theirs.length).toBeGreaterThan(20);
+      // Trustline's records of the client, without its own words (H1).
+      const records = (await readFile(join(out, 'organization/trustline_records.jsonl'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l));
+      expect(records.map((r: { action: string }) => r.action)).toEqual(expect.arrayContaining(['client_created', 'subscription_updated', 'ai_client_settings_updated']));
+      for (const r of records) expect(Object.keys(r).sort()).toEqual(['action', 'at', 'details', 'staff']);
+      const subscription = records.find((r: { action: string }) => r.action === 'subscription_updated');
+      expect(subscription.details).toEqual({ changes: {} });
+      const forbidden = [privateNote, '77.25', 'monthlySpendingLimit', 'connectionId', 'cost_micro_usd'];
       const { rows: secrets } = await bench.owner.db.execute<{ s: string }>(sql`
         select password_hash as s from users where tenant_id = ${a.id} and password_hash is not null
         union all select signing_pin_hash from users where tenant_id = ${a.id} and signing_pin_hash is not null
@@ -292,6 +391,7 @@ describe('full data export', () => {
         const body = await readFile(join(f.parentPath, f.name), 'utf8');
         for (const t of theirs) expect(`${f.name}: ${body.includes(t.id)}`).toBe(`${f.name}: false`);
         for (const s of secrets) expect(`${f.name}: ${body.includes(s.s)}`).toBe(`${f.name}: false`);
+        for (const word of forbidden) expect(`${f.name}: ${word}: ${body.includes(word)}`).toBe(`${f.name}: ${word}: false`);
       }
     });
 
@@ -336,6 +436,64 @@ describe('full data export', () => {
       expect(await audits(a, 'data_export_lapsed')).toEqual([{ actorId: null, changes: { exportId: three.id } }]);
       // A new one may be asked for.
       await post(third.cookie, '', { reason: 'on_request', password }).expect(201);
+    });
+  });
+
+  describe('the worker’s safeguards (security review 19)', () => {
+    let bSecond: Staff;
+    const askAndApprove = async () => {
+      const asked = (await post(b.cookie, '', { reason: 'on_request', password }).expect(201)).body;
+      await post(bSecond.cookie, `/${asked.id}/approve`, { password, revision: asked.revision }).expect(200);
+      return asked.id as string;
+    };
+    const rowOf = async (id: string) => (await bench.owner.db.select().from(dataExports).where(eq(dataExports.id, id)))[0];
+
+    beforeAll(async () => {
+      bSecond = await independentAdmin(b, 'bsecond');
+    }, 60_000);
+
+    it('fails a claim silent at its last try, as stopped, and tells the two (M1)', async () => {
+      const id = await askAndApprove();
+      await bench.owner.db.execute(sql`update data_exports set status = 'making', attempts = 3, claimed_at = now() - interval '31 minutes' where id = ${id}`);
+      expect(await worker.run(new Date(), [b.id])).toMatchObject({ made: 0, failed: 1 });
+      expect(await rowOf(id)).toMatchObject({ status: 'failed', errorKind: 'stopped', attempts: 3 });
+      expect((await audits(b, 'data_export_failed')).map((e) => e.changes)).toContainEqual({ exportId: id, kind: 'stopped', attempt: 3, final: true });
+    });
+
+    it('gives up an attempt another run took over, and touches nothing of the other’s (M2)', async () => {
+      const id = await askAndApprove();
+      const running = worker.run(new Date(), [b.id]);
+      for (let i = 0; i < 2000 && (await rowOf(id)).status !== 'making'; i++) await new Promise((r) => setTimeout(r, 5));
+      // Another run takes it over: its own try.
+      await bench.owner.db.execute(sql`update data_exports set attempts = attempts + 1 where id = ${id}`);
+      expect(await running).toMatchObject({ made: 0 });
+      expect(await rowOf(id)).toMatchObject({ status: 'making', attempts: 2, storageKey: null });
+      expect(existsSync(join(storage.root, 'work', b.id, id, '1'))).toBe(false);
+      // The other run, as if it stopped: freed for the next test.
+      await bench.owner.db.execute(sql`update data_exports set status = 'failed' where id = ${id}`);
+    }, 60_000);
+
+    it('keeps one archive ready per client: the one before expires, its file deleted (L7)', async () => {
+      const first = await askAndApprove();
+      expect(await worker.run(new Date(), [b.id])).toMatchObject({ made: 1 });
+      const before = await rowOf(first);
+      const second_ = await askAndApprove();
+      expect(await worker.run(new Date(), [b.id])).toMatchObject({ made: 1 });
+      expect(await rowOf(first)).toMatchObject({ status: 'expired', storageKey: null });
+      expect(existsSync(join(storage.root, before.storageKey!))).toBe(false);
+      expect((await audits(b, 'data_export_expired')).map((e) => e.changes)).toContainEqual({ exportId: first, by: 'replaced' });
+      expect(await rowOf(second_)).toMatchObject({ status: 'ready' });
+    }, 120_000);
+
+    it('counts no download of an archive that cannot be opened whole (L4)', async () => {
+      const [ready] = await bench.owner.db.select().from(dataExports).where(and(eq(dataExports.tenantId, b.id), eq(dataExports.status, 'ready')));
+      const path = join(storage.root, ready.storageKey!);
+      const bytes = await readFile(path);
+      bytes[Math.floor(bytes.length / 2)] ^= 0xff;
+      await writeFile(path, bytes);
+      expect(json(await download(b.cookie, ready.id).expect(409))).toEqual({ code: 'archive_unavailable' });
+      expect(await rowOf(ready.id)).toMatchObject({ downloads: 0 });
+      expect(await audits(b, 'data_export_downloaded')).toEqual([]);
     });
   });
 });

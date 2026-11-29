@@ -7,12 +7,15 @@ import { DocumentNotifier } from './document-notifier.js';
 import { DocumentsService } from './documents.service.js';
 import { ImportsService } from './imports.service.js';
 import { LibraryService } from './library.service.js';
+import { LinkedDocuments } from './linked-documents.js';
 import {
   PoliciesController,
   PolicySettingsController,
 } from './policies.controller.js';
 import { PolicyCheck } from './policy-check.service.js';
 import { Publisher } from './publisher.js';
+import { DocumentPdfService } from './pdf/document-pdf.service.js';
+import { PdfRenderer } from './pdf/renderer.js';
 import { PolicySettingsService } from './settings.service.js';
 
 /**
@@ -29,11 +32,15 @@ import { PolicySettingsService } from './settings.service.js';
     DocumentsService,
     ImportsService,
     LibraryService,
+    LinkedDocuments,
     PolicyCheck,
     PolicySettingsService,
     Publisher,
+    PdfRenderer,
+    DocumentPdfService,
   ],
-  // For the email digest: what waits for a person, as their screens show it.
-  exports: [LibraryService, DocumentsService],
+  // For the email digest: what waits for a person, as their screens show
+  // it; for other modules, what they may show of a document they link to.
+  exports: [LibraryService, DocumentsService, LinkedDocuments, PdfRenderer],
 })
 export class PoliciesModule {}

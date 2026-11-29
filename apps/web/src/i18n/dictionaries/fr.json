@@ -19,7 +19,10 @@
     "unreadMany": "99+",
     "emailPreferences": "Vos préférences d’e-⁠mail",
     "reviewerTitle": "Accès en lecture seule jusqu’au {date}",
-    "reviewerHelp": "Vous êtes évaluateur externe : vous pouvez consulter et télécharger, mais rien modifier. Ce que vous ouvrez est enregistré dans le journal d’audit."
+    "reviewerHelp": "Vous êtes évaluateur externe : vous pouvez consulter et télécharger, mais rien modifier. Ce que vous ouvrez est enregistré dans le journal d’audit.",
+    "exitTitle": "Le contrat de votre établissement a pris fin. Vous pouvez en exporter les données jusqu’au {day}.",
+    "exitOnly": "Seule l’exportation des données reste ouverte.",
+    "exitLink": "Aller à l’exportation des données"
   },
   "nav": {
     "groups": {
@@ -33,9 +36,9 @@
       "dashboard": "Tableau de bord",
       "incidents": "Incidents",
       "investigations": "Enquêtes",
-      "actions": "Actions correctives",
+      "actions": "Actions",
       "policies": "Documents",
-      "risks": "Risques",
+      "risks": "Registre des risques",
       "training": "Formation",
       "reports": "Rapports",
       "organization": "Organisation",
@@ -45,7 +48,11 @@
       "policiesOverdue": "Confirmations en retard",
       "policiesStepsOverdue": "Étapes d’approbation en retard",
       "policiesSettings": "Paramètres des documents",
-      "audit": "Journal d’audit"
+      "audit": "Journal d’audit",
+      "dataExport": "Exportation des données",
+      "risksMine": "Mes risques et actions",
+      "risksReviews": "Revues à faire",
+      "risksSettings": "Paramètres des risques"
     }
   },
   "dashboard": {
@@ -59,7 +66,7 @@
       "overdueIncidents": "Incidents en retard",
       "triagedOnTime": "Tri dans les délais",
       "timeToReport": "Durée médiane de saisie",
-      "overdueActions": "Actions correctives en retard",
+      "overdueActions": "Actions en retard",
       "policiesDue": "Documents à réviser",
       "documentsPastReview": "Documents dont la révision est dépassée",
       "awaitingMyApproval": "En attente de ma vérification ou de mon approbation",
@@ -91,7 +98,9 @@
     "measureMet": "Objectif atteint",
     "measureMissed": "Objectif non atteint",
     "measureNone": "Rien à mesurer pour l’instant",
-    "policiesLoadError": "Impossible de charger les chiffres des documents. Rechargez la page."
+    "policiesLoadError": "Impossible de charger les chiffres des documents. Rechargez la page.",
+    "overdueActionsHelp": "{percent} des actions en cours ({of})",
+    "risksLoadError": "Impossible de charger les chiffres des risques. Rechargez la page."
   },
   "reportIncident": {
     "title": "Déclarer un incident",
@@ -433,7 +442,11 @@
       "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
       "read_only_access": "Vous avez un accès en lecture seule en tant qu’évaluateur externe : rien n’a été modifié."
     },
-    "inactiveUnit": "un service désormais inactif"
+    "inactiveUnit": "un service désormais inactif",
+    "risks": {
+      "title": "Risques",
+      "raise": "Signaler un risque"
+    }
   },
   "publicReport": {
     "title": "Déclarer un incident",
@@ -628,6 +641,43 @@
         "other": "Accès d’évaluateur externe modifié : {name}."
       },
       "audit_chain_head": "Journal d’audit : la vérification de la semaine est réussie jusqu’à l’entrée {seq}. Son sceau vous a été envoyé par e-⁠mail ; conservez ce message.",
+      "ai_provider_changed": "Trustline a changé qui traite les demandes d’IA pour : {features}. Voyez où elles sont traitées désormais.",
+      "ai_allowance_warning": "IA, {feature} : {used} utilisés sur les {allowance} du mois. L’allocation repart le {resetsOn}.",
+      "ai_allowance_reached": "IA, {feature} : l’allocation du mois ({allowance}) est épuisée ; l’IA est suspendue jusqu’au {resetsOn}. La rédaction à la main reste possible.",
+      "data_export_changed": {
+        "requested": "Une exportation complète des données de votre établissement a été demandée. Ouvrez-la pour voir qui l’a demandée ; si vous ne l’attendiez pas, refusez-la.",
+        "approved": "Une exportation complète des données de votre établissement a été approuvée.",
+        "refused": "Une exportation complète des données de votre établissement a été refusée.",
+        "cancelled": "Une exportation complète des données de votre établissement a été annulée.",
+        "lapsed": "Une demande d’exportation complète des données a expiré sans approbation.",
+        "ready": "L’exportation complète des données de votre établissement est prête à être téléchargée.",
+        "downloaded": "L’exportation complète des données de votre établissement a été téléchargée.",
+        "failed": "L’exportation complète des données de votre établissement n’a pas pu être préparée.",
+        "other": "L’exportation complète des données de votre établissement a changé."
+      },
+      "contract_ending": "Le contrat de votre établissement avec Trustline prend fin le {day}. Vous pouvez en exporter les données d’ici là, depuis Administration, « Exportation des données ».",
+      "data_export_granted": "{name} a reçu la permission d’exporter toutes les données de l’établissement.",
+      "risk_owner_assigned": "Vous êtes désormais propriétaire de {reference}.",
+      "risk_review_due": "La revue de {reference} est à faire le {date}.",
+      "risk_review_overdue": "La revue de {reference} était à faire le {date}.",
+      "risk_above_tolerance": "{reference} dépasse la tolérance de sa catégorie.",
+      "risk_escalated": "{reference} a été remonté à un comité.",
+      "risk_de_escalated": "{reference} a été retiré de la liste d’un comité.",
+      "risks_overdue_digest": "Résumé hebdomadaire des risques : revues en retard : {reviewsOverdue}, actions en retard : {actionsOverdue}, étapes en retard : {stepsOverdue}.",
+      "action_assigned": "L’action {reference} sur {source} vous a été confiée, échéance le {date}.",
+      "action_due_soon": "L’action {reference} arrive à échéance le {date}.",
+      "action_overdue": "L’action {reference} était à faire le {date}.",
+      "action_escalated": "L’action {reference} est en retard et vous a été signalée.",
+      "action_completed": "L’action {reference} sur {source} a été terminée.",
+      "risk_step_assigned": "{reference} attend votre signature.",
+      "risk_step_overdue": "Une étape sur {reference} est en retard.",
+      "risk_acceptance_decided": "Une décision a été prise sur l’acceptation de {reference}.",
+      "risk_acceptance_ending": "L’acceptation de {reference} prend fin le {until}.",
+      "risk_acceptance_lapsed": "L’acceptation de {reference} est caduque.",
+      "risk_closed": "{reference} a été clos.",
+      "risk_proposed": "{reference} a été proposé au registre.",
+      "risk_incident_linked": "Un incident a été lié à {reference}.",
+      "risk_control_document_retired": "Une procédure servant de moyen de maîtrise de {reference} a été retirée.",
       "other": "Du nouveau concernant l’incident {reference}."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
@@ -654,7 +704,9 @@
         "sentinel": "un incident signalé comme événement sentinelle, si vous pouvez valider sa clôture ou assurer le tri pour tout l’établissement",
         "assigned": "un incident qui vous est attribué",
         "signOff": "la clôture d’un incident en attente de la validation d’une deuxième personne, si vous pouvez la donner",
-        "step": "une étape de vérification ou d’approbation d’un document qui attend votre décision"
+        "step": "une étape de vérification ou d’approbation d’un document qui attend votre décision",
+        "riskExtreme": "un risque du niveau le plus élevé remonté à un comité dont vous êtes membre",
+        "riskStep": "l’acceptation ou la clôture d’un risque qui attend votre signature"
       },
       "digest": "Récapitulatif du matin",
       "digestHelp": "Une fois par jour, à 7 h, heure de votre établissement, et seulement si quelque chose vous attend :",
@@ -662,7 +714,8 @@
         "acknowledge": "les documents dont vous devez confirmer la prise de connaissance",
         "approve": "les documents à vérifier ou à approuver",
         "reviews": "les révisions périodiques à faire",
-        "incidents": "les incidents qui vous sont attribués, en signalant ceux en retard"
+        "incidents": "les incidents qui vous sont attribués, en signalant ceux en retard",
+        "risks": "les risques à revoir, les actions à échéance et, pour les responsables, les risques proposés au registre"
       },
       "weekly": "Si vous gérez des documents, ce réglage couvre aussi le récapitulatif hebdomadaire des prises de connaissance et des étapes d’approbation en retard.",
       "noDetails": "Les e-⁠mails ne contiennent que des références et des nombres, jamais un nom, une description ni le texte d’un document : connectez-vous pour les consulter.",
@@ -723,7 +776,13 @@
       "backdated": "entrée datée d’avant une vérification précédente",
       "bad_checkpoint": "signature d’un point de contrôle non valide"
     },
-    "unknownPerson": "Un ancien utilisateur"
+    "unknownPerson": "Un ancien utilisateur",
+    "aiFeatures": {
+      "drafting": "la rédaction",
+      "insights": "les suggestions",
+      "assistant": "l’assistant conversationnel"
+    },
+    "riskUnavailable": "Vous n’avez plus accès à ce risque."
   },
   "modulePage": {
     "scopeTitle": "Ce que cette partie couvrira",
@@ -740,7 +799,7 @@
       ]
     },
     "actions": {
-      "title": "Actions correctives",
+      "title": "Actions",
       "description": "Un seul suivi pour toutes les actions correctives et préventives.",
       "scope": [
         "Les actions issues des incidents, des enquêtes, des risques et des politiques au même endroit",
@@ -754,7 +813,7 @@
       "scope": [
         "Registres au niveau de l’établissement et des services",
         "Matrice des risques 5×5 configurable et cartes de chaleur",
-        "Mesures de maîtrise, revues, et incidents liés aux risques"
+        "Moyens de maîtrise, revues, et incidents liés aux risques"
       ]
     },
     "training": {
@@ -779,7 +838,7 @@
   "moduleNames": {
     "incidents": "Incidents",
     "investigations": "Enquêtes",
-    "actions": "Actions correctives",
+    "actions": "Actions",
     "policies": "Politiques et procédures",
     "risks": "Gestion des risques",
     "training": "Formation et sensibilisation",
@@ -871,7 +930,8 @@
         "unknown_plan": "Cette offre n’existe plus. Rechargez la page et choisissez-en une autre.",
         "plan_retired": "Cette offre a été retirée : elle ne peut plus être attribuée à un nouveau client. Choisissez-en une autre.",
         "plan_required": "Choisissez une offre pour ce client."
-      }
+      },
+      "clientDeleted": "Ce client est supprimé : plus rien ne peut être modifié."
     },
     "status": {
       "title": "Statut",
@@ -897,7 +957,17 @@
         "client_updated": "Client modifié",
         "client_administrator_created": "Administrateur créé",
         "subscription_updated": "Abonnement modifié",
-        "import_window_set": "Période d’importation modifiée"
+        "import_window_set": "Période d’importation modifiée",
+        "second_approval_request_recorded": "Demande écrite d’exportation enregistrée",
+        "second_approval_recorded": "Exportation approuvée par Trustline",
+        "client_deletion_requested": "Suppression demandée",
+        "client_deletion_approved": "Suppression approuvée",
+        "client_deletion_cancelled": "Suppression annulée",
+        "deletion_certificate_sent": "Certificat de suppression envoyé",
+        "exit_window_set": "Période de sortie fixée",
+        "retention_set": "Date de conservation fixée",
+        "contract_contact_set": "Fin de contrat fixée",
+        "ai_client_settings_updated": "Paramètres d’IA modifiés"
       }
     },
     "inviteLink": {
@@ -921,7 +991,8 @@
     "nav": {
       "label": "Portail",
       "clients": "Clients",
-      "plans": "Offres"
+      "plans": "Offres",
+      "ai": "IA"
     },
     "plans": {
       "title": "Offres",
@@ -941,7 +1012,7 @@
         "users": "Utilisateurs",
         "sites": "Sites",
         "storageMb": "Stockage (Mo)",
-        "aiCreditsPerMonth": "Crédits IA par mois"
+        "aiCreditsPerMonth": "Allocation d’IA mensuelle"
       },
       "extraNames": {
         "sso": "Authentification unique (SSO)",
@@ -1111,6 +1182,215 @@
         "invalid": "Vérifiez la date et le motif : le motif tient sur une ligne de 500 caractères au plus.",
         "generic": "La modification n’a pas pu être enregistrée. Réessayez."
       }
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Les connexions aux fournisseurs d’IA, la limite de dépenses pour tous les clients, et l’utilisation de chaque client ce mois-ci.",
+      "fakeMode": "Fournisseur fictif : chaque demande d’IA reçoit la réponse du fournisseur fictif de Trustline. Rien n’est envoyé à un vrai service d’IA.",
+      "spending": "Limite de dépenses pour tous les clients",
+      "spent": "Dépensé en {month} (UTC) : {spent}",
+      "limit": "Limite mensuelle, en dollars américains",
+      "limitHelp": "Laissez vide pour ne fixer aucune limite. Une fois atteinte, l’IA de tous les clients est suspendue jusqu’au mois suivant.",
+      "saveLimit": "Enregistrer la limite",
+      "limitSaved": "La limite est enregistrée.",
+      "connections": "Connexions",
+      "connectionsHelp": "L’identifiant secret n’est jamais saisi ici : seulement le nom de la variable d’environnement du serveur qui le contient.",
+      "noConnections": "Aucune connexion pour l’instant.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "kinds": {
+        "anthropic": "API d’Anthropic",
+        "bedrock": "Amazon Bedrock"
+      },
+      "inferenceTypes": {
+        "in_region": "Dans la région uniquement",
+        "regional": "Dans la zone géographique",
+        "global": "Mondial"
+      },
+      "clientsUsing": "Clients qui l’utilisent : {count}",
+      "credential": "Variable d’identifiant :",
+      "credentialSet": "(définie sur le serveur)",
+      "credentialNotSet": "(non définie sur le serveur)",
+      "testConnection": "Tester la connexion",
+      "testing": "Test en cours…",
+      "test": {
+        "fake": "Non testé : le fournisseur fictif répond à chaque demande.",
+        "works": "Elle fonctionne.",
+        "fails": "Elle ne fonctionne pas.",
+        "credentialPresent": "La variable d’identifiant est définie.",
+        "credentialMissing": "La variable d’identifiant n’est pas définie sur le serveur."
+      },
+      "edit": "Modifier",
+      "addConnection": "Ajouter une connexion",
+      "editConnection": "Modifier la connexion",
+      "name": "Nom",
+      "kind": "Fournisseur",
+      "kindFixed": "Ne peut pas être modifié.",
+      "inference": "Où les demandes sont traitées",
+      "region": "Région",
+      "regionBedrock": "Un code de région AWS, par exemple me-central-1.",
+      "regionAnthropic": "global pour un traitement mondial, ou us ou eu pour un traitement régional.",
+      "credentialEnvLabel": "Nom de la variable d’identifiant",
+      "credentialEnvHelp": "Commence par {prefix}, puis des majuscules, chiffres ou _.",
+      "models": "Modèles",
+      "modelsHelp": "Un par ligne : identifiant | nom | $ en entrée par million de jetons | $ en sortie par million de jetons.",
+      "activeLabel": "Active",
+      "save": "Enregistrer",
+      "deactivate": "Désactiver",
+      "cancel": "Annuler",
+      "usage": "Utilisation ce mois-ci",
+      "noUsage": "Aucun client n’utilise encore l’IA.",
+      "client": "Client",
+      "features": {
+        "drafting": "Rédaction",
+        "insights": "Suggestions",
+        "assistant": "Assistant conversationnel"
+      },
+      "cost": "Coût",
+      "state": "État",
+      "usedOf": "{used} sur {allowance}",
+      "ofLimit": "limite {limit}",
+      "over": "Au-delà d’une limite",
+      "near": "Proche d’une limite",
+      "clientOn": "Activée par le client",
+      "clientOff": "Désactivée chez le client",
+      "clientTitle": "IA",
+      "clientSaved": "Enregistré. Les administrateurs du client sont prévenus d’un changement de fournisseur.",
+      "clientCost": "Coût en {month} : {cost}",
+      "offered": "IA proposée à ce client",
+      "connection": "Connexion",
+      "notOfferedFeature": "Non proposée",
+      "model": "Modèle",
+      "quickModel": "Modèle rapide",
+      "quickModelHelp": "Pour les étapes courtes, comme les questions.",
+      "sameModel": "Le même modèle",
+      "allowance": "Allocation mensuelle",
+      "planAllowance": "Celle de la formule : {value}",
+      "followPlan": "Suivre la formule",
+      "setAllowance": "Fixer pour ce client",
+      "noLimit": "Sans limite",
+      "allowanceValue": "Allocation pour ce client",
+      "featureUse": "Ce mois-ci : {used} sur {allowance}, {requests} demandes, {cost}.",
+      "medical": "Option médicale autorisée",
+      "clientLimit": "Limite de dépenses mensuelle pour ce client, en dollars américains",
+      "clientLimitHelp": "Vide : pas de limite. Jamais montrée au client.",
+      "errors": {
+        "invalid_region": "La région ne correspond pas au fournisseur ou au lieu de traitement.",
+        "inference_type_not_offered": "L’API d’Anthropic ne traite pas les demandes dans une seule région. Choisissez un traitement mondial ou régional.",
+        "model_inference_mismatch": "Le modèle {model} ne correspond pas au lieu de traitement : le mondial demande global.…, le régional la zone de la région, l’intra-région le modèle seul.",
+        "credential_env_mismatch": "La variable d’identifiant n’est pas nommée pour ce fournisseur. Utilisez un nom qui commence par le préfixe de ce fournisseur.",
+        "unknown_model": "La connexion ne propose pas le modèle {model}.",
+        "name_taken": "Une autre connexion porte déjà ce nom.",
+        "connection_in_use": "Des clients utilisent cette connexion ({clients}) : sa région, son traitement ou son identifiant ne peuvent changer, ni elle être désactivée, tant qu’ils n’en changent pas.",
+        "model_in_use": "Des clients utilisent le modèle {model} ({clients}) : il ne peut pas être retiré tant qu’ils n’en changent pas.",
+        "unknown_connection": "{feature} : cette connexion n’existe plus. Choisissez-en une autre.",
+        "connection_inactive": "{feature} : cette connexion est inactive. Choisissez-en une autre.",
+        "invalid": "Vérifiez les champs : il manque quelque chose ou un format n’est pas correct.",
+        "generic": "Impossible d’enregistrer. Réessayez."
+      },
+      "fakeAnswers": {
+        "sample": "Réponses d’exemple du fournisseur fictif, pas d’un vrai modèle.",
+        "echo": "Le fournisseur fictif renvoie chaque demande telle quelle.",
+        "scripted": "Réponses programmées par un test."
+      }
+    },
+    "contract": {
+      "title": "Fin de contrat et suppression",
+      "exitOpen": "Période de sortie ouverte",
+      "exportDownloaded": "Une exportation complète a été téléchargée",
+      "noExportDownloaded": "Aucune exportation complète téléchargée",
+      "dates": "Dates",
+      "datesHelp": "Vide : aucune date. L’annulation de l’abonnement ouvre une période de sortie de 90 jours si aucune n’est fixée. La conservation doit finir après la période de sortie.",
+      "endsOn": "Fin du contrat le",
+      "exitUntil": "Exportation possible jusqu’au",
+      "retainUntil": "Données conservées jusqu’au",
+      "saveDates": "Enregistrer les dates",
+      "datesSaved": "Les dates sont enregistrées, et inscrites dans le journal d’audit du client.",
+      "exports": "Exportations complètes",
+      "noExports": "Aucune pour l’instant.",
+      "requestedAt": "Demandée le {time}",
+      "trustlineApproved": "Approuvée par Trustline le {time}",
+      "downloads": "Téléchargements : {count}, le dernier le {time}",
+      "exportStatus": {
+        "requested": "En attente d’approbation",
+        "approved": "Approuvée",
+        "refused": "Refusée",
+        "lapsed": "Expirée sans approbation",
+        "cancelled": "Annulée",
+        "making": "En préparation",
+        "ready": "Prête",
+        "failed": "Échec",
+        "expired": "Expirée"
+      },
+      "approveHelp": "Seulement si aucun autre titulaire chez le client ne peut l’approuver. Deux membres de l’équipe Trustline : l’un enregistre la demande écrite du client, un autre approuve sur cette base.",
+      "receivedOn": "Reçue le",
+      "from": "De",
+      "reference": "Sa référence",
+      "note": "Remarque",
+      "approve": "Approuver sur la demande enregistrée",
+      "approved": "Approuvée. Le client est prévenu.",
+      "cancel": "Annuler",
+      "deletion": "Suppression du client",
+      "deletionHelp": "Deux membres de l’équipe : l’un demande, l’autre approuve. La suppression elle-même s’exécute en ligne de commande et produit un certificat signé.",
+      "reason": "Motif",
+      "instruction": "Instruction écrite du client",
+      "instructionHelp": "Facultatif : si le client l’a demandé par écrit, qui a écrit, sa référence et le jour de réception.",
+      "askDeletion": "Demander la suppression",
+      "deletionAsked": "Demandée. Un autre membre de l’équipe doit l’approuver.",
+      "deletionStatus": {
+        "requested": "En attente d’un second membre de l’équipe",
+        "approved": "Approuvée : à exécuter",
+        "done": "Effectuée",
+        "cancelled": "Annulée"
+      },
+      "deletionReason": "Motif : {reason}",
+      "writtenInstruction": "Instruction écrite : {text}",
+      "deletionRequested": "Demandée par {name}, {time}",
+      "deletionApproved": "Approuvée par {name}, {time}",
+      "approveDeletion": "Approuver la suppression",
+      "cancelDeletion": "Annuler la suppression",
+      "deletionApprovedDone": "Approuvée. Exécutez-la en ligne de commande.",
+      "deletionCancelled": "La suppression est annulée.",
+      "runIt": "Exécutez-la en ligne de commande, avec la date d’expiration des sauvegardes :",
+      "executed": "Supprimé le {time}.",
+      "certificateSha": "Empreinte SHA-256 du certificat :",
+      "certificate": "Télécharger le certificat",
+      "notDeletable": "Il ne peut pas encore être supprimé : {why}",
+      "retainedUntil": "Ses données sont conservées jusqu’au {day}.",
+      "deletable": {
+        "already_deleted": "il est déjà supprimé.",
+        "not_cancelled": "son abonnement n’est pas annulé.",
+        "no_retention_date": "aucune date de conservation n’est fixée.",
+        "before_retention": "sa période de conservation n’est pas terminée.",
+        "no_export_downloaded": "aucune exportation complète de ses données n’a été téléchargée."
+      },
+      "errors": {
+        "invalid_dates": "Les données doivent être conservées au-delà de la fin de la période de sortie. Choisissez une date de conservation après le dernier jour de la période de sortie.",
+        "not_alone": "Un autre titulaire chez le client peut l’approuver : Trustline n’approuve que si personne d’autre ne le peut.",
+        "lapsed": "Cette demande a expiré sans approbation. Demandez au client de redemander l’exportation.",
+        "stale_export": "Cette exportation a changé entre-temps. Rechargez la page.",
+        "deletion_in_progress": "Une suppression est déjà en cours. Attendez qu’elle se termine, ou annulez-la ci-dessous.",
+        "same_person": "Vous avez demandé cette suppression : un autre membre de l’équipe doit l’approuver.",
+        "stale_deletion": "Cette suppression a changé entre-temps. Rechargez la page.",
+        "invalid": "Vérifiez les champs : il manque quelque chose ou un format n’est pas correct.",
+        "generic": "Impossible d’effectuer cette action. Réessayez.",
+        "same_person_export": "Vous avez enregistré cette demande écrite : un autre membre de l’équipe doit l’approuver.",
+        "already_recorded": "Une demande écrite est déjà enregistrée pour cette exportation. Un autre membre de l’équipe l’approuve.",
+        "no_written_request": "Enregistrez d’abord la demande écrite du client ; un autre membre de l’équipe l’approuve ensuite.",
+        "requester_not_independent": "Trustline ne peut pas approuver pour cette personne : son compte a été créé par la plateforme, ou son compte ou son mot de passe a moins de 7 jours. Demandez à un autre titulaire chez le client de l’approuver, ou attendez que le compte et le mot de passe aient 7 jours.",
+        "client_deleted": "Ce client est supprimé : plus rien ne peut être modifié.",
+        "exit_window_open": "La période de sortie est ouverte : elle ne peut pas être raccourcie. Choisissez une date plus lointaine."
+      },
+      "recordOpen": "Enregistrer la demande écrite",
+      "recordTitle": "La demande écrite du client",
+      "record": "L’enregistrer",
+      "recorded": "Enregistrée. Un autre membre de l’équipe l’approuve maintenant.",
+      "writtenRequestLine": "{from} ({reference}, reçue le {day})",
+      "certificateTextLabel": "Le certificat, exactement tel que signé :",
+      "signedWith": "Signé avec la clé",
+      "certificateCheck": "Pour le contrôler, vérifiez la signature portant sur « trustline-deletion-certificate-v1 », un saut de ligne, puis ce texte, avec la clé nommée ci-dessus.",
+      "signatureFile": "Télécharger la signature",
+      "alreadyDeleted": "Supprimé."
     }
   },
   "auth": {
@@ -1425,7 +1705,7 @@
         "sites": "Sites",
         "sitesHelp": "Sites actifs. Les services et les unités ne comptent pas.",
         "storage": "Stockage",
-        "ai": "Crédits IA par mois",
+        "ai": "Allocation d’IA mensuelle",
         "notInUse": "Pas encore comptabilisé",
         "meter": {
           "usedOf": "{used} sur {max}",
@@ -1461,6 +1741,12 @@
         "triages": "Trie les incidents",
         "stillApproves": "Les e-⁠mails sur les étapes d’approbation qui attendent sa décision restent activés : ils ne peuvent pas être désactivés.",
         "stillTriages": "Les alertes d’incident grave et d’événement sentinelle restent activées pour cette personne : elles ne peuvent pas être désactivées."
+      },
+      "tabs": {
+        "label": "Parties des paramètres",
+        "general": "Général",
+        "profile": "Profil de l’établissement",
+        "ai": "IA"
       }
     },
     "permissions": {
@@ -1469,7 +1755,7 @@
       "incidents.triage": "Trier et attribuer les incidents",
       "incidents.see_reporter": "Voir qui a déclaré un incident",
       "incidents.sign_off": "Valider les clôtures qui exigent l’accord d’une deuxième personne",
-      "actions.manage": "Gérer les actions correctives",
+      "actions.manage": "Gérer les actions",
       "policies.view": "Lire les documents",
       "policies.manage": "Rédiger et gérer les documents et leurs paramètres",
       "reports.view": "Consulter les rapports et tableaux de bord",
@@ -1483,7 +1769,11 @@
       "audit.view": "Consulter le journal d’audit",
       "reports.manage": "Corriger les chiffres des rapports et fixer les objectifs et la référence",
       "ai.medical_agreement": "Signer l’accord sur les suggestions de l’IA pour les incidents nécessitant une décision médicale",
-      "assistant.use": "Utiliser l’assistant conversationnel"
+      "assistant.use": "Utiliser l’assistant conversationnel",
+      "data.export": "Demander, approuver et télécharger une exportation complète des données de l’établissement",
+      "risks.view": "Consulter le registre des risques",
+      "risks.manage": "Gérer les risques et, pour tout l’établissement, les paramètres des risques",
+      "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -1564,6 +1854,9 @@
         "invalid": "Vérifiez les champs : il manque quelque chose ou un format n’est pas correct.",
         "generic": "Impossible d’enregistrer. Réessayez."
       }
+    },
+    "permissionWarnings": {
+      "data.export": "Cette permission donne accès à tout ce que l’établissement détient dans Trustline : noms des déclarants, commentaires internes, documents restreints et journal d’audit complet. Elle ne fonctionne qu’avec « Voir qui a déclaré un incident », pour tout l’établissement. Une exportation complète demande deux titulaires : l’un la demande, l’autre l’approuve. Ne la donnez qu’aux personnes qui répondront des données une fois sorties de Trustline."
     }
   },
   "policies": {
@@ -1603,7 +1896,7 @@
       "restricted": "Seuls son responsable, les personnes concernées et ceux qui le gèrent peuvent le lire."
     },
     "notInForce": {
-      "retired": "Retiré, n’est plus en vigueur",
+      "retired": "Retirée, n’est plus en vigueur",
       "superseded": "Remplacée, n’est plus en vigueur",
       "withdrawn": "Abandonnée, jamais entrée en vigueur",
       "unpublished": "Non publiée, pas en vigueur",
@@ -1750,7 +2043,8 @@
       "reviewOpens": "La confirmation sans modification est possible à partir du {opensOn}, à l’approche de son échéance du {dueOn}. Pour modifier le document dès maintenant, commencez une nouvelle version.",
       "reviewOpensOwner": "La confirmation sans modification est possible à partir du {opensOn}, à l’approche de son échéance du {dueOn}.",
       "authoritativeOwn": "{language} (définie pour ce document)",
-      "auditTrail": "Journal d’audit"
+      "auditTrail": "Journal d’audit",
+      "risks": "Moyen de maîtrise dans des risques : {count}"
     },
     "acknowledge": {
       "title": "Confirmer la prise de connaissance",
@@ -2060,7 +2354,8 @@
         "types": "Types",
         "categories": "Catégories",
         "routes": "Circuits d’approbation",
-        "general": "Général"
+        "general": "Général",
+        "design": "Présentation des documents"
       },
       "inactive": "Plus en usage",
       "edit": "Modifier",
@@ -2267,7 +2562,31 @@
       "stale_signing_pin": "Votre code de signature a été modifié ou réinitialisé entre-temps, peut-être dans un autre onglet ou par un administrateur. Rechargez la page, puis réessayez.",
       "signing_pin_unavailable": "Les codes de signature ne peuvent pas être utilisés pour le moment : le serveur n’est pas configuré pour cela. Rien n’a été signé. Prévenez votre administrateur.",
       "signs_with_pin": "Cette personne signe avec un code de signature : aucun mot de passe ne lui est donné par un lien. Réinitialisez plutôt son code de signature.",
-      "read_only_access": "Vous avez un accès en lecture seule en tant qu’évaluateur externe : rien n’a été modifié."
+      "read_only_access": "Vous avez un accès en lecture seule en tant qu’évaluateur externe : rien n’a été modifié.",
+      "ai_not_offered": "La rédaction avec l’IA n’est pas proposée à votre établissement. Vous pouvez toujours rédiger le document vous-même.",
+      "ai_switched_off": "Votre établissement n’a pas activé l’IA. Demandez à votre administrateur de l’activer, ou rédigez le document vous-même.",
+      "ai_allowance_reached": "L’allocation du mois est épuisée ; elle repart le {date}. La rédaction à la main reste possible.",
+      "ai_spending_limit": "L’assistant est suspendu, et Trustline a été prévenu. La rédaction à la main reste possible.",
+      "ai_unavailable": "L’assistant est indisponible pour le moment ; tout le reste fonctionne. Réessayez dans quelques minutes.",
+      "ai_request_too_large": "C’est trop long pour l’assistant. Raccourcissez, puis réessayez.",
+      "subscription_suspended": "Cela n’a pas été fait : les modifications sont suspendues pour le compte de votre établissement. Adressez-vous à votre administrateur.",
+      "answers_mismatch": "Chaque question ouverte demande une réponse, ou « Non décidé ». Rechargez la page si les questions ont changé.",
+      "draft_changed": "Cette conversation a changé entre-temps, peut-être dans un autre onglet. Elle est affichée telle qu’elle est maintenant : vérifiez-la, puis réessayez.",
+      "not_asking": "L’assistant a fini de poser ses questions. Rechargez la page pour voir où en est le brouillon.",
+      "questions_open": "Répondez d’abord aux questions ouvertes.",
+      "not_ready": "Cette conversation ne peut pas encore être rédigée : répondez d’abord aux questions ouvertes, ou rechargez la page.",
+      "not_drafted": "Il n’y a pas encore de brouillon. Choisissez d’abord « Rédiger maintenant ».",
+      "draft_too_long_for_assistant": "Le brouillon est désormais trop long pour que l’assistant le modifie. Modifiez-le à la main.",
+      "unknown_version": "Cette version n’existe plus. Rechargez la page.",
+      "handed_over": "Cette conversation est déjà devenue un document. Ouvrez plutôt le document.",
+      "not_ai_draft": "Ce document n’a pas été rédigé avec l’assistant.",
+      "already_owned": "Quelqu’un a déjà pris en charge ce brouillon. Rechargez la page pour voir qui.",
+      "ai_draft_not_owned": "Ce brouillon IA ne peut pas être soumis à vérification tant qu’une personne ne l’a pas pris en charge.",
+      "ai_draft_gaps": "Une marque « À décider » figure encore dans : {sections}. Tranchez chaque point, puis soumettez de nouveau.",
+      "pdf_unavailable": "Les PDF ne peuvent pas être préparés pour l’instant. Réessayez plus tard, ou utilisez « Imprimer ».",
+      "pdf_busy": "Beaucoup de PDF sont en préparation. Réessayez dans une minute.",
+      "pdf_timeout": "La préparation du PDF a pris trop de temps. Réessayez.",
+      "pdf_failed": "Le PDF n’a pas pu être préparé. Réessayez, ou utilisez « Imprimer »."
     },
     "importing": {
       "open": "Importer des documents",
@@ -2595,6 +2914,169 @@
       "returnButton": "Renvoyer la révision",
       "returnedDone": "La révision est renvoyée à son responsable.",
       "sent": "Confirmé. La révision attend maintenant la signature de l’Autorité d’approbation ; la prochaine date de révision change une fois la signature donnée."
+    },
+    "design": {
+      "noAccess": "La présentation des documents est réservée aux personnes qui gèrent les paramètres de tout l’établissement.",
+      "forLabel": "Présentation pour",
+      "forHelp": "Un type sans présentation propre utilise celle de l’établissement.",
+      "organization": "Tout l’établissement",
+      "source": {
+        "type": "Présentation propre à ce type",
+        "organization": "Présentation de l’établissement",
+        "defaults": "Pas encore enregistrée"
+      },
+      "sourceHelp": {
+        "type": "Enregistrée pour ce type.",
+        "organization": "Enregistrer ici donne à ce type sa propre présentation.",
+        "defaults": "Tirée de votre profil jusqu’à ce que vous l’enregistriez."
+      },
+      "template": "Mise en page",
+      "header": "En-tête",
+      "footer": "Pied de page",
+      "showLogo": "Afficher le logo",
+      "font": "Police",
+      "fonts": {
+        "sans": "Sans empattement",
+        "serif": "Avec empattement"
+      },
+      "accentColor": "Couleur d’accent",
+      "accentColorHelp": "Au format #RRGGBB.",
+      "bilingual": "Plusieurs langues",
+      "bilingualLayout": {
+        "one_language_per_document": "Une langue par document",
+        "side_by_side": "Côte à côte",
+        "one_after_another": "L’une après l’autre"
+      },
+      "controlBlock": "Bloc de contrôle",
+      "controlBlockHelp": "Ce qu’il affiche, de 1 à 7 champs.",
+      "controlFields": {
+        "number": "Numéro",
+        "title": "Titre",
+        "version": "Version",
+        "owner": "Responsable",
+        "effectiveOn": "En vigueur à compter du",
+        "reviewOn": "Prochaine révision",
+        "approvals": "Approbations"
+      },
+      "writing": "Rédaction des documents",
+      "rules": "Règles de rédaction",
+      "rulesHelp": "Une règle par ligne, dans chaque langue.",
+      "maxSentenceWords": "Phrase la plus longue, en mots",
+      "stepsLabel": "Étapes",
+      "steps": {
+        "numbered_one_action": "Numérotées, une action chacune",
+        "numbered": "Numérotées"
+      },
+      "requirementsLabel": "Termes des exigences",
+      "requirements": {
+        "must_should_may": "doit, devrait, peut",
+        "shall_should_may": "doit impérativement, devrait, peut"
+      },
+      "citationsLabel": "Citer d’autres documents",
+      "citations": {
+        "by_number": "Par numéro",
+        "by_number_and_title": "Par numéro et titre"
+      },
+      "useGlossary": "Employer les termes du profil",
+      "never": "Ne jamais écrire",
+      "neverHelp": "Un par ligne, dans chaque langue.",
+      "sections": "Consignes par section",
+      "sectionsHelp": "Les sections sont celles du type, réglées dans les types de documents. Indiquez ici ce que chacune doit contenir.",
+      "save": "Enregistrer la présentation",
+      "saved": "La présentation est enregistrée.",
+      "changed": "Quelqu’un d’autre a enregistré cette présentation entre-temps. Rechargez la page, puis réessayez.",
+      "unknownSection": "Une consigne porte sur une section qu’aucun type n’a : {section}. Retirez cette consigne, ou ajoutez la section à un type de document.",
+      "languageMismatch": "Écrivez uniquement dans les langues de l’établissement.",
+      "invalid": "Vérifiez les champs : la couleur est au format #RRGGBB, et le bloc de contrôle a de 1 à 7 champs.",
+      "error": "Impossible d’enregistrer. Réessayez."
+    },
+    "drafting": {
+      "notice": "Ce texte a été rédigé par un assistant d’IA. Il peut contenir des erreurs ou des oublis : vérifiez chaque partie au regard du fonctionnement de votre établissement avant de vous y fier. Seule une personne peut approuver ou publier ce qu’il rédige.",
+      "aiDraft": "Brouillon IA",
+      "aiQuestions": "Questions de l’IA",
+      "writeYourself": "La rédiger vous-même",
+      "writeYourselfHelp": "Renseignez les informations ci-dessous, puis rédigez chaque section.",
+      "withAssistant": "La rédiger avec l’assistant",
+      "withAssistantHelp": "Dites ce qu’il vous faut : il pose quelques questions, puis rédige un brouillon dans la présentation de votre établissement, que vous vérifiez et prenez en charge.",
+      "underWay": "Vos brouillons avec l’assistant",
+      "lastActivity": "Dernière modification le {time}",
+      "status": {
+        "asking": "En attente de vos réponses",
+        "ready": "Prêt à rédiger",
+        "drafted": "Rédigé",
+        "handed_over": "Devenu document"
+      },
+      "newTitle": "Rédiger avec l’assistant",
+      "newDescription": "Décrivez la politique ou la procédure dont vous avez besoin. L’assistant demande ce qu’il doit savoir, puis la rédige.",
+      "notActive": "La rédaction avec l’assistant n’est pas activée pour votre établissement. Vous pouvez toujours rédiger le document vous-même.",
+      "type": "Type de document",
+      "languageLabel": "Langue",
+      "requestLabel": "De quoi avez-vous besoin ?",
+      "requestHelp": "À quoi elle sert, à qui elle s’applique, et ce qu’elle doit couvrir. N’écrivez le nom de personne.",
+      "keptFor": "Cette conversation n’appartient qu’à vous. Transformée en document, elle est conservée avec lui. Abandonnée, elle est supprimée le lendemain ; inutilisée pendant 90 jours, elle est supprimée.",
+      "start": "Commencer",
+      "thinking": "L’assistant travaille…",
+      "conversationTitle": "Rédaction avec l’assistant",
+      "back": "Retour au nouveau document",
+      "openDocument": "Ouvrir le document",
+      "notFound": "Cette conversation n’existe pas, ou n’est pas la vôtre.",
+      "requestTitle": "Votre demande",
+      "round": "Questions, tour {round}",
+      "rounds": "Tours de questions : {rounds} sur {max}",
+      "changeAsked": "Modification demandée ({language})",
+      "questionsTitle": "L’assistant demande",
+      "reason": "Pourquoi il le demande : {reason}",
+      "notDecided": "Non décidé",
+      "emptyIsUndecided": "Une question laissée vide compte comme non décidée : le brouillon la marque comme un point à décider.",
+      "submitAnswers": "Envoyer les réponses",
+      "draftNow": "Rédiger maintenant",
+      "noQuestionsYet": "L’assistant n’a pas encore posé ses questions. Redemandez, ou rédigez maintenant : les points ouverts seront marqués comme points à décider.",
+      "askAgain": "Reposer les questions",
+      "readyToDraft": "L’assistant en sait assez pour rédiger.",
+      "discard": "Abandonner cette conversation",
+      "discardHelp": "Elle est supprimée le lendemain.",
+      "noVersionYet": "Pas encore de brouillon.",
+      "versions": "Version",
+      "versionByAssistant": "Version {number}, par l’assistant, {time}",
+      "versionByPerson": "Version {number}, modifiée à la main, {time}",
+      "editedByPerson": "Modifiée à la main",
+      "model": "Modèle : {model}",
+      "gap": "À décider",
+      "gaps": "Points à décider",
+      "gapsHelp": "Le brouillon ne peut pas être soumis à vérification tant que l’un de ces points figure dans son texte.",
+      "assumption": "Hypothèse",
+      "assumptions": "Hypothèses",
+      "assumptionsHelp": "Vérifiez chacune : le responsable du document en répond.",
+      "sources": "Documents sur lesquels il s’est appuyé",
+      "revise": "Demander une modification",
+      "reviseLabel": "Ce qui doit changer",
+      "reviseHelp": "Par exemple : raccourcir les étapes. Pour traduire, choisissez une autre langue ci-dessous.",
+      "translateTo": "Dans quelle langue",
+      "translateHelp": "Une autre langue traduit le brouillon ; les autres restent telles quelles.",
+      "sendRevision": "Envoyer",
+      "editByHand": "Modifier à la main",
+      "editHelp": "Votre texte devient une nouvelle version, en {language}.",
+      "saveEdit": "Enregistrer comme nouvelle version",
+      "handOverVersion": "Faire de la version {number} un document",
+      "handOverHelp": "Cette version devient un document brouillon de la bibliothèque, marqué brouillon IA jusqu’à ce qu’une personne le prenne en charge. Rien n’est approuvé ni publié.",
+      "handOver": "En faire un document",
+      "handedOverMark": "Devenue le document",
+      "allowanceReached": "L’allocation de brouillons du mois est épuisée ; elle repart le {date}. Vous pouvez toujours rédiger le document vous-même.",
+      "tooLongForAssistant": "Le brouillon est désormais trop long pour que l’assistant le modifie. Modifiez-le à la main.",
+      "historyLink": "Rédigé avec l’assistant : voir la conversation",
+      "historyTitle": "Rédigé avec l’assistant",
+      "historyDescription": "La demande, les questions et réponses, et chaque version, telles qu’elles étaient.",
+      "historyNotFound": "Vous ne pouvez pas consulter cette conversation.",
+      "backToDocument": "Retour au document",
+      "notOwned": "Rédigé avec l’assistant. Il ne peut pas être soumis à vérification tant qu’une personne ne l’a pas pris en charge et ne répond pas de son contenu.",
+      "takeOwnership": "Prendre en charge",
+      "ownedBy": "Rédigé avec l’assistant ; pris en charge par {name}, {time}."
+    },
+    "pdf": {
+      "download": "Télécharger le PDF",
+      "making": "Préparation du PDF…",
+      "language": "Langue du PDF",
+      "sideBySide": "{first} et {second}, côte à côte"
     }
   },
   "audit": {
@@ -2683,7 +3165,86 @@
       "measure_correction_requested": "Demande de correction des chiffres",
       "report_settings_changed": "Modification des objectifs ou de la référence des rapports",
       "measures_exported": "Exportation des indicateurs (CSV)",
-      "measures_recomputed_by_system": "Recalcul des chiffres par une mise à jour de Trustline"
+      "measures_recomputed_by_system": "Recalcul des chiffres par une mise à jour de Trustline",
+      "ai_use_changed": "Activation ou désactivation de l’IA",
+      "ai_settings_changed": "Modification des réglages d’IA par Trustline",
+      "organization_profile_updated": "Modification du profil de l’établissement",
+      "document_design_updated": "Modification de la présentation des documents",
+      "ai_draft_started": "Début d’une rédaction avec l’assistant",
+      "ai_draft_questions_asked": "Questions posées par l’assistant",
+      "ai_draft_answered": "Réponses aux questions de l’assistant",
+      "ai_draft_version_created": "Rédaction d’une version du brouillon",
+      "ai_draft_discarded": "Abandon d’un brouillon de l’assistant",
+      "ai_draft_handed_over": "Transformation d’un brouillon de l’assistant en document",
+      "ai_draft_ownership_taken": "Prise en charge d’un brouillon rédigé par l’IA",
+      "ai_drafts_removed_by_system": "Suppression d’anciens brouillons de l’assistant",
+      "data_export_requested": "Demande d’exportation complète des données",
+      "data_export_approved": "Approbation de l’exportation complète des données",
+      "data_export_refused": "Refus de l’exportation complète des données",
+      "data_export_cancelled": "Annulation de l’exportation complète des données",
+      "data_export_lapsed": "Expiration de la demande d’exportation complète, sans approbation",
+      "data_export_ready": "Mise à disposition de l’exportation complète des données",
+      "data_export_failed": "Échec de la préparation de l’exportation complète des données",
+      "data_export_downloaded": "Téléchargement de l’exportation complète des données",
+      "data_export_expired": "Expiration de l’exportation complète des données",
+      "data_export_approved_by_trustline": "Approbation par Trustline de l’exportation complète des données, sur demande écrite",
+      "risk_created": "Ajout d’un risque",
+      "risk_updated": "Modification d’un risque",
+      "risk_proposal_accepted": "Inscription au registre d’un risque proposé",
+      "risk_proposal_rejected": "Refus d’un risque proposé",
+      "risk_rated": "Évaluation d’un risque",
+      "risk_control_added": "Ajout d’un moyen de maîtrise à un risque",
+      "risk_control_updated": "Modification d’un moyen de maîtrise",
+      "risk_settings_changed": "Modification des paramètres des risques",
+      "risk_matrix_created": "Préparation d’une nouvelle version de la matrice des risques",
+      "risk_matrix_changed": "Modification de la matrice des risques",
+      "risk_matrix_discarded": "Abandon d’un brouillon de matrice des risques",
+      "risk_matrix_put_in_use": "Mise en service d’une version de la matrice des risques",
+      "risk_category_created": "Ajout d’une catégorie de risques",
+      "risk_category_updated": "Modification d’une catégorie de risques",
+      "risk_committee_created": "Ajout d’un comité",
+      "risk_committee_updated": "Modification d’un comité",
+      "risk_defaults_created_by_system": "Création des paramètres de départ des risques",
+      "risk_reviewed": "Revue d’un risque",
+      "risk_escalated": "Remontée d’un risque à un comité",
+      "risk_de_escalated": "Retrait d’un risque de la liste d’un comité",
+      "action_created": "Ajout d’une action",
+      "action_updated": "Modification d’une action",
+      "action_due_changed": "Modification de l’échéance d’une action",
+      "action_completed": "Réalisation d’une action",
+      "action_verified": "Vérification de l’efficacité d’une action",
+      "action_cancelled": "Annulation d’une action",
+      "action_reopened": "Réouverture d’une action",
+      "risk_text_corrected": "Correction d’un texte du dossier d’un risque",
+      "action_text_corrected": "Correction de la note d’une action",
+      "risk_acceptance_requested": "Demande d’acceptation d’un risque au-delà de la tolérance",
+      "risk_acceptance_step_approved": "Signature d’une étape d’acceptation d’un risque",
+      "risk_acceptance_returned": "Renvoi d’une demande d’acceptation d’un risque",
+      "risk_acceptance_withdrawn": "Retrait d’une demande d’acceptation d’un risque",
+      "risk_accepted": "Acceptation d’un risque au-delà de la tolérance",
+      "risk_acceptance_lapsed": "Fin de l’acceptation d’un risque",
+      "risk_closure_requested": "Demande de clôture d’un risque",
+      "risk_closure_step_approved": "Signature d’une étape de clôture d’un risque",
+      "risk_closure_returned": "Renvoi d’une demande de clôture d’un risque",
+      "risk_closed": "Clôture d’un risque",
+      "risk_reopened": "Réouverture d’un risque",
+      "risk_incident_linked": "Liaison d’un incident à un risque",
+      "risk_incident_unlinked": "Suppression du lien entre un incident et un risque",
+      "risk_approval_route_created": "Création d’un circuit d’approbation des risques",
+      "risk_approval_route_updated": "Modification d’un circuit d’approbation des risques",
+      "contract_end_set": "Dates de fin de contrat fixées par Trustline",
+      "incident_figures_exported": "Exportation des chiffres des incidents (CSV)",
+      "document_pdf_made": "Impression d’un document en PDF",
+      "risks_exported": "Exportation du registre des risques",
+      "risk_assessment_created": "Ouverture d’une évaluation des risques",
+      "risk_assessment_row_added": "Ajout d’une ligne à une évaluation des risques",
+      "risk_assessment_row_updated": "Modification d’une ligne d’une évaluation des risques",
+      "risk_assessment_row_raised": "Inscription au registre d’une ligne d’une évaluation des risques",
+      "risk_assessment_row_linked": "Liaison d’une ligne d’une évaluation des risques à un risque",
+      "risk_assessment_completed": "Achèvement d’une évaluation des risques",
+      "risk_assessment_approved": "Approbation d’une évaluation des risques",
+      "risk_assessment_form_updated": "Modification d’un formulaire d’évaluation des risques",
+      "risk_defaults_reworded_by_system": "Reformulation des paramètres de départ des risques"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -2694,7 +3255,9 @@
       "exports": "Exports",
       "trustline": "Trustline",
       "audit": "Journal d’audit",
-      "reports": "Rapports"
+      "reports": "Rapports",
+      "risks": "Risques",
+      "actions": "Actions"
     },
     "entities": {
       "user": "Personne",
@@ -2706,7 +3269,15 @@
       "document_type": "Type de document",
       "document_category": "Catégorie de documents",
       "approval_route": "Circuit d’approbation",
-      "subscription": "Abonnement"
+      "subscription": "Abonnement",
+      "ai_draft": "Brouillon de l’assistant",
+      "risk": "Risque",
+      "risk_matrix": "Matrice des risques",
+      "risk_category": "Catégorie de risques",
+      "risk_committee": "Comité",
+      "action": "Action",
+      "risk_assessment": "Évaluation des risques",
+      "risk_assessment_form": "Formulaire d’évaluation des risques"
     },
     "actors": {
       "system": "Système",
@@ -2779,7 +3350,8 @@
       "staffNamed": "{actor} : {name}",
       "noRecord": "—",
       "label": "Entrées du journal d’audit",
-      "formerUser": "Un ancien utilisateur"
+      "formerUser": "Un ancien utilisateur",
+      "externalReviewer": "{name} (évaluateur externe)"
     },
     "downloads": {
       "title": "Fichiers à conserver ou à remettre à un évaluateur",
@@ -2800,7 +3372,7 @@
       "step2": "La dernière entrée correspond à un point de contrôle dont la signature est valide avec la clé publiée de Trustline.",
       "step3": "Un sceau conservé auparavant (un téléchargement, ou l’e-⁠mail hebdomadaire) apparaît toujours, inchangé.",
       "step4": "Les entrées lues dans le CSV ont le même contenu dans le fichier de chaîne.",
-      "script": "Le script publié par Trustline effectue ces vérifications sur l’ordinateur de l’évaluateur, sans envoyer le fichier nulle part :",
+      "script": "Le script publié par Trustline effectue ces vérifications sur l’ordinateur de l’évaluateur, sans envoyer le fichier nulle part. Il a besoin des clés publiques de Trustline dans keys.json, à télécharger ci-dessous :",
       "keys": "Télécharger les clés publiques de Trustline",
       "command": "node verify-audit-chain.mjs <fichier de chaîne> keys.json"
     },
@@ -2820,7 +3392,7 @@
     "description": "Les indicateurs suivis par l’établissement, mois par mois, au regard de leurs objectifs.",
     "loading": "Chargement des chiffres…",
     "loadError": "Impossible de charger les chiffres. Rechargez la page.",
-    "noAccess": "Les rapports sont réservés aux personnes qui détiennent « Consulter les rapports ».",
+    "noAccess": "Les rapports sont réservés aux personnes qui détiennent « Consulter les rapports et tableaux de bord ».",
     "unitGone": "Vous ne pouvez pas consulter les chiffres de cette unité. Choisissez-en une autre.",
     "noMeasures": "Aucun indicateur pour ce choix : ils dépendent des modules de votre établissement et de ce que vous pouvez voir pour cette unité.",
     "settingsLink": "Paramètres des rapports",
@@ -2845,7 +3417,7 @@
         "help": "Parmi les déclarations du mois triées ou dont le premier délai de tri est passé, la part triée dans ce délai."
       },
       "actions.overdue": {
-        "name": "Actions correctives en retard",
+        "name": "Actions en retard",
         "help": "Les actions ouvertes dont l’échéance est passée en fin de mois, en part des actions ouvertes."
       },
       "policies.past_review": {
@@ -2855,6 +3427,14 @@
       "policies.acknowledged": {
         "name": "Taux de prise de connaissance",
         "help": "En fin de mois, parmi les prises de connaissance dues sur les documents en vigueur, la part donnée."
+      },
+      "risks.past_review": {
+        "name": "Risques dont la revue est dépassée",
+        "help": "À la fin du mois, la part des risques ouverts dont la date de prochaine revue était passée."
+      },
+      "risks.not_addressed": {
+        "name": "Risques au-delà de la tolérance, non traités",
+        "help": "À la fin du mois, les risques ouverts au-delà de leur tolérance, sans acceptation en vigueur ni réduction en cours vers une cible dans la tolérance."
       }
     },
     "current": {
@@ -2871,10 +3451,11 @@
       "none": "Pas encore d’objectif",
       "met": "Atteint",
       "notMet": "Non atteint",
-      "unknown": "Non évalué"
+      "unknown": "Non évalué",
+      "at_most": "Objectif : {target} ou moins"
     },
     "targetSource": {
-      "business": "l’objectif de référence",
+      "business": "l’objectif par défaut",
       "client": "l’objectif de votre établissement",
       "baseline": "votre référence",
       "first_months": "la moyenne des trois premiers mois"
@@ -2882,7 +3463,7 @@
     "trend": {
       "title": "Mois par mois",
       "none": "Aucun mois n’a encore été relevé sur cette période.",
-      "chart": "{measure}, mois par mois : de {first} à {last}",
+      "chart": "{measure}, mois par mois : {first} – {last}",
       "point": "{month} : {value}, {met}",
       "targetLine": "Objectif",
       "figures": "Chiffres de chaque mois",
@@ -2894,7 +3475,7 @@
       "met": "Objectif atteint",
       "how": "Mode de relevé",
       "revisions": "Révisions",
-      "openRevisions": "Révisions de {month}",
+      "openRevisions": "Historique des chiffres : {month}",
       "noFigures": "Les mois de cette période n’ont pas de chiffre : rien n’était dû ni compté."
     },
     "status": {
@@ -2922,7 +3503,7 @@
       "named": "Nominatives : {count}"
     },
     "history": {
-      "title": "Révisions de {month}",
+      "title": "Historique des chiffres : {month}",
       "loading": "Chargement des révisions…",
       "loadError": "Impossible de charger les révisions. Réessayez.",
       "revision": "Révision {revision}",
@@ -2943,8 +3524,8 @@
       "loading": "Chargement…",
       "loadError": "Impossible de charger les paramètres. Rechargez la page.",
       "targets": "Objectifs",
-      "targetsHelp": "Laissez un objectif vide pour utiliser l’objectif de référence.",
-      "business": "Objectif de référence : {value}",
+      "targetsHelp": "Laissez un objectif vide pour utiliser l’objectif par défaut.",
+      "business": "Objectif par défaut : {value}",
       "inForce": "En vigueur : {value}",
       "secondsUnit": "En secondes, de 1 à 3600",
       "percentUnit": "En pourcentage, de 0 à 100",
@@ -2980,9 +3561,1178 @@
         "done": "Recalculé. Chaque chiffre a maintenant une nouvelle révision :",
         "line": "{measure}, {unit} : {from} → {to} (révision {revision})",
         "noSnapshot": "Les chiffres de ce mois n’ont jamais été relevés : il n’y a rien à recalculer.",
-        "notFound": "Un indicateur ou une unité choisi ne fait pas partie de ce que vous pouvez voir.",
+        "notFound": "Un des indicateurs ou des unités choisis ne fait pas partie de ce que vous pouvez voir.",
         "error": "Impossible de recalculer. Réessayez."
       }
+    },
+    "incidents": {
+      "title": "Détail des incidents",
+      "description": "Comptés à partir des dossiers tels qu’ils sont aujourd’hui : classement après tri, structure actuelle, et le mois en cours jusqu’à ce jour.",
+      "typeLabel": "Type",
+      "harmLabel": "Préjudice",
+      "all": "Tous",
+      "filtered": "Filtrés par type ou préjudice",
+      "by": {
+        "month": "Par mois",
+        "type": "Par type",
+        "harm": "Par préjudice",
+        "category": "Par catégorie, les plus fréquentes d’abord",
+        "unit": "Par unité",
+        "channel": "Par canal"
+      },
+      "channel": {
+        "public": "Lien public",
+        "anonymous": "Dans l’application, sans nom",
+        "named": "Dans l’application, avec nom"
+      },
+      "here": "Dans l’unité elle-même",
+      "running": "cumul : {share}",
+      "paretoHelp": "Les plus déclarées d’abord, avec le cumul : les quelques catégories qui représentent l’essentiel des déclarations viennent en tête.",
+      "chart": "Déclarations par mois, de {first} à {last}, avec la médiane",
+      "median": "Médiane",
+      "medianIs": "Médiane des mois complets : {median}",
+      "noMedian": "Pas encore de mois complet pour une médiane.",
+      "soFar": "mois en cours",
+      "none": "Aucune déclaration sur cette période.",
+      "total": "Déclarations : {total}",
+      "type": {
+        "incident": "Incident",
+        "near_miss": "Presque-accident",
+        "hazard": "Danger"
+      },
+      "harm": {
+        "none": "Aucun préjudice",
+        "mild": "Préjudice léger",
+        "moderate": "Préjudice modéré",
+        "severe": "Préjudice grave",
+        "death": "Décès"
+      }
+    }
+  },
+  "ai": {
+    "title": "IA",
+    "intro": "Ce que l’assistant d’IA peut faire pour votre établissement, qui traite ses demandes et où, et la part utilisée de l’allocation du mois.",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger les réglages d’IA. Rechargez la page.",
+    "notIncluded": "L’abonnement de votre établissement ne comprend pas l’assistant d’IA.",
+    "notAvailable": "Trustline ne propose pas encore l’IA à votre établissement.",
+    "noAccess": "Activer ou désactiver l’IA est réservé aux personnes qui gèrent les paramètres de l’établissement.",
+    "error": "Impossible d’enregistrer. Réessayez.",
+    "cancel": "Annuler",
+    "formerUser": "un ancien utilisateur",
+    "providerLine": "Traité par {provider}, {where}.",
+    "providers": {
+      "anthropic": "l’API d’Anthropic",
+      "bedrock": "Amazon Bedrock"
+    },
+    "inference": {
+      "in_region": "uniquement {region}",
+      "regional": "dans la même zone géographique, {region}",
+      "global": "dans n’importe quelle région du fournisseur"
+    },
+    "regions": {
+      "me-central-1": "aux Émirats arabes unis",
+      "global": "dans toute région",
+      "us": "aux États-Unis",
+      "eu": "dans l’Union européenne"
+    },
+    "switch": {
+      "title": "L’interrupteur de votre établissement",
+      "isOn": "L’IA est activée",
+      "isOff": "L’IA est désactivée",
+      "help": "Rien n’est envoyé à un service d’IA tant que c’est désactivé. Activé, l’assistant ne fait que proposer : les personnes décident, signent et approuvent.",
+      "lastChanged": "Dernière modification : {name}, {time}.",
+      "on": "Activer l’IA",
+      "off": "Désactiver l’IA",
+      "confirmOn": "Activer l’IA pour tout l’établissement ? Les demandes qui l’utilisent sont envoyées au fournisseur indiqué ci-dessous, noms retirés.",
+      "nowOn": "L’IA est maintenant activée.",
+      "nowOff": "L’IA est maintenant désactivée.",
+      "suspended": "L’IA ne peut pas être activée tant que le compte de votre établissement est suspendu. Elle peut toujours être désactivée.",
+      "suspendedNote": "Tant que le compte de votre établissement est suspendu, l’IA peut seulement être désactivée."
+    },
+    "featuresTitle": "Ce qui est proposé",
+    "features": {
+      "drafting": "Rédaction des politiques et procédures",
+      "insights": "Suggestions sur les dossiers",
+      "assistant": "Assistant conversationnel"
+    },
+    "units": {
+      "drafting": "brouillons",
+      "insights": "suggestions",
+      "assistant": "messages"
+    },
+    "reasons": {
+      "module": "Non compris dans votre abonnement.",
+      "not_offered": "Non proposé par Trustline.",
+      "not_configured": "Pas encore configuré par Trustline.",
+      "connection_inactive": "Suspendu par Trustline.",
+      "plan": "Non inclus dans votre formule."
+    },
+    "state": {
+      "active": "En service",
+      "offered": "Proposé, désactivé",
+      "notOffered": "Non proposé"
+    },
+    "model": "Modèle : {model}",
+    "usage": {
+      "of": "{used} sur {allowance} ({unit}) utilisés ce mois-ci",
+      "noLimit": "{used} ({unit}) utilisés ce mois-ci, sans limite",
+      "warning": "80 % ou plus de l’allocation du mois sont utilisés.",
+      "reached": "L’allocation du mois est épuisée : suspendu jusqu’au {date}. La rédaction à la main reste possible.",
+      "month": "Les allocations repartent le {date}."
+    },
+    "medicalOption": {
+      "title": "Option médicale",
+      "allowed": "Trustline autorise l’option médicale pour votre établissement.",
+      "notAllowed": "L’option médicale n’est pas autorisée pour votre établissement."
+    },
+    "howTitle": "Comment le contenu de l’IA est présenté",
+    "markExample": "Brouillon IA",
+    "how1": "Tout ce que l’assistant rédige porte cette marque jusqu’à ce qu’une personne le prenne en charge.",
+    "how2": "L’assistant n’approuve, ne signe et ne publie jamais rien.",
+    "how3": "Les noms des personnes sont retirés avant tout envoi, et rien de ce que votre établissement écrit ne sert à entraîner un modèle.",
+    "errors": {
+      "ai_not_offered": "Trustline ne propose pas encore l’IA à votre établissement : elle ne peut pas être activée."
+    }
+  },
+  "profile": {
+    "title": "Profil de l’établissement",
+    "description": "Ce qu’est votre établissement, ce qu’il fait et comment il nomme les choses. Les documents s’y appuient, et l’assistant rédige à partir de lui. Écrivez chaque texte dans les langues de votre établissement.",
+    "noAccess": "Le profil est réservé aux personnes qui gèrent les paramètres de tout l’établissement.",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger le profil. Rechargez la page.",
+    "saved": "Le profil est enregistré.",
+    "changed": "Quelqu’un d’autre a enregistré le profil entre-temps. Il est affiché tel qu’il est maintenant : vérifiez-le, puis enregistrez de nouveau.",
+    "languageMismatch": "La raison sociale est requise dans la langue principale de l’établissement, et les textes uniquement dans ses langues.",
+    "unknownRole": "Un intitulé de poste est associé à un rôle qui n’existe plus. Choisissez-en un autre.",
+    "invalid": "Vérifiez les champs : il manque quelque chose ou un texte est trop long.",
+    "error": "Impossible d’enregistrer. Réessayez.",
+    "save": "Enregistrer le profil",
+    "none": "Aucun pour l’instant.",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "identity": "Identité",
+    "legalName": "Raison sociale",
+    "tradingName": "Nom d’usage",
+    "sector": "Secteur",
+    "sectors": {
+      "healthcare": "Santé",
+      "manufacturing": "Industrie",
+      "logistics": "Logistique",
+      "education": "Éducation",
+      "public_sector": "Secteur public",
+      "services": "Services",
+      "retail": "Commerce de détail",
+      "energy": "Énergie",
+      "construction": "Construction",
+      "other": "Autre"
+    },
+    "ownershipLabel": "Propriété",
+    "ownership": {
+      "public": "Publique",
+      "private": "Privée",
+      "non_profit": "À but non lucratif",
+      "mixed": "Mixte"
+    },
+    "notSaid": "Non précisé",
+    "staffCount": "Effectif",
+    "siteCount": "Sites",
+    "organizationType": "Type d’établissement",
+    "organizationTypeHelp": "En quelques mots, par exemple : un hôpital général, ou une usine agroalimentaire à trois lignes.",
+    "measures": "Chiffres qui le décrivent",
+    "measuresHelp": "Jusqu’à 10, par exemple des lits, des lignes de production ou des sites.",
+    "measureLabel": "Ce qui est compté",
+    "measureValue": "Combien",
+    "provided": "Services assurés",
+    "providedHelp": "Ce que fait l’établissement, un par ligne.",
+    "notProvided": "Services non assurés",
+    "notProvidedHelp": "Ce qu’il ne fait pas, pour que les documents ne le supposent pas.",
+    "service": "Service",
+    "committees": "Comités",
+    "committeesHelp": "Et ce que chacun approuve.",
+    "committeeName": "Comité",
+    "committeeApproves": "Ce qu’il approuve",
+    "titles": "Intitulés de poste",
+    "titlesHelp": "Les intitulés utilisés dans les documents, chacun avec le rôle correspondant dans Trustline, s’il y en a un.",
+    "jobTitle": "Intitulé",
+    "role": "Rôle dans Trustline",
+    "noRole": "Aucun",
+    "standards": "Normes et réglementations",
+    "standardsHelp": "Celles que suit l’établissement. Les documents citent une exigence par son numéro.",
+    "standardKind": "Nature",
+    "standardKinds": {
+      "standard": "Norme",
+      "regulation": "Réglementation",
+      "licensing_body": "Organisme d’autorisation"
+    },
+    "standardName": "Nom",
+    "edition": "Édition",
+    "glossary": "Termes à employer",
+    "glossaryHelp": "Le terme à employer, et celui à éviter.",
+    "preferred": "Employer",
+    "avoid": "Éviter",
+    "note": "Remarque",
+    "abbreviations": "Abréviations",
+    "short": "Abréviation",
+    "meaning": "Signification",
+    "houseRules": "Règles internes",
+    "houseRulesHelp": "Ce que chaque document doit dire de la même façon.",
+    "documentOwners": "Responsables des documents",
+    "retention": "Durée de conservation des dossiers",
+    "otherRules": "Autres règles",
+    "relatedSystems": "Autres systèmes utilisés",
+    "relatedSystemsHelp": "Systèmes vers lesquels un document peut renvoyer, comme un système de maintenance.",
+    "systemName": "Système",
+    "systemPurpose": "Usage",
+    "fromSettings": "Repris de vos paramètres",
+    "fromSettingsHelp": "Ils se règlent ailleurs, et sont montrés ici pour voir le profil en entier.",
+    "languages": "Langues : {languages}",
+    "defaultLanguage": "Langue principale : {language}"
+  },
+  "dataExport": {
+    "title": "Exportation complète des données",
+    "description": "Tout ce que l’établissement détient dans Trustline, dans une seule archive : en fin de contrat, ou lorsque l’établissement demande ses données.",
+    "noAccess": "L’exportation complète des données est réservée aux personnes qui détiennent, pour tout l’établissement, à la fois « Demander, approuver et télécharger une exportation complète des données de l’établissement » et « Voir qui a déclaré un incident ».",
+    "loading": "Chargement…",
+    "formerUser": "un ancien utilisateur",
+    "password": "Votre mot de passe",
+    "requested": "Demande envoyée. Une autre personne qui détient cette permission doit maintenant l’approuver.",
+    "cancelButton": "Annuler",
+    "reasons": {
+      "on_request": "L’établissement a demandé ses données",
+      "contract_end": "Fin du contrat"
+    },
+    "request": {
+      "title": "Demander une exportation complète",
+      "everything": "Elle contient tout : noms des déclarants, commentaires internes, documents restreints, informations sur les personnes et journal d’audit complet.",
+      "twoPeople": "Une deuxième personne qui détient cette permission doit l’approuver avant que quoi que ce soit ne soit préparé.",
+      "responsibility": "Une fois le fichier téléchargé, votre établissement en a la charge en tant que responsable du traitement de ces données : conservez-le là où seules les personnes qui en ont besoin peuvent l’ouvrir, et supprimez-le quand il n’est plus utile.",
+      "onlyOne": "Une exportation est déjà en cours. Une seule peut être demandée à la fois.",
+      "reason": "Motif",
+      "note": "Remarque",
+      "noteHelp": "Facultative. Visible par la personne qui approuve.",
+      "language": "Langue de l’archive",
+      "languageHelp": "Les fichiers LISEZ-MOI, les en-têtes et les pages des documents sont dans cette langue.",
+      "passwordHelp": "La demande est signée avec votre mot de passe.",
+      "submit": "Demander l’exportation",
+      "seeReporter": "Seules les personnes qui détiennent aussi « Voir qui a déclaré un incident » pour tout l’établissement peuvent la demander, l’approuver ou la télécharger, car elle nomme chaque déclarant."
+    },
+    "list": {
+      "title": "Exportations",
+      "empty": "Aucune exportation n’a encore été demandée.",
+      "requested": "Demandée par {name}, {time}",
+      "language": "en {language}",
+      "lapses": "Expire le {time} si personne ne l’approuve.",
+      "approved": "Approuvée par {name}, {time}",
+      "refused": "Refusée par {name}, {time} :",
+      "cancelled": "Annulée, {time}",
+      "phase": "En préparation : {phase}",
+      "failed": "Elle n’a pas pu être préparée. Trustline a été prévenu ; redemandez-la plus tard.",
+      "ready": "Prête : {size}. Téléchargeable jusqu’au {expires}, encore {left} fois.",
+      "snapshot": "Données arrêtées au {time}",
+      "downloads": "Téléchargements effectués : {count}",
+      "sha": "Empreinte SHA-256 de l’archive :",
+      "approvedByTrustline": "Approuvée par Trustline sur la demande écrite de {from} ({reference}, reçue le {day}). Seule la personne qui l’a demandée peut la télécharger.",
+      "failedStopped": "Elle s’est arrêtée pendant sa préparation, à la dernière tentative. Trustline a été prévenu ; redemandez-la plus tard."
+    },
+    "status": {
+      "requested": "En attente d’approbation",
+      "approved": "Approuvée",
+      "refused": "Refusée",
+      "lapsed": "Expirée sans approbation",
+      "cancelled": "Annulée",
+      "making": "En préparation",
+      "ready": "Prête au téléchargement",
+      "failed": "Échec de la préparation",
+      "expired": "Expirée"
+    },
+    "phases": {
+      "data": "dossiers",
+      "documents": "documents",
+      "archive": "l’archive"
+    },
+    "approve": {
+      "open": "Approuver",
+      "intro": "Approuver permet de préparer l’archive. Signez avec votre mot de passe.",
+      "submit": "Approuver l’exportation",
+      "done": "Approuvée. L’archive est en préparation."
+    },
+    "refuse": {
+      "open": "Refuser",
+      "reason": "Motif du refus",
+      "reasonHelp": "Obligatoire. La personne qui a demandé le voit.",
+      "submit": "Refuser l’exportation",
+      "done": "Refusée."
+    },
+    "cancel": {
+      "open": "Annuler la demande",
+      "done": "Annulée."
+    },
+    "download": {
+      "open": "Télécharger",
+      "intro": "Le téléchargement est signé avec votre mot de passe, et enregistré dans le journal d’audit.",
+      "submit": "Télécharger l’archive",
+      "working": "Téléchargement…",
+      "done": "Téléchargée. Comparez son empreinte à celle affichée ici."
+    },
+    "check": {
+      "title": "Comment vérifier une archive",
+      "fingerprint": "1. Son empreinte SHA-256 doit correspondre à celle affichée avec l’exportation. Sur la plupart des ordinateurs :",
+      "command": "sha256sum <archive>.zip",
+      "manifest": "2. À l’intérieur, manifest.sig est la signature de manifest.json par Trustline. Vérifiez-la avec la clé d’exportation publiée par Trustline, jamais avec une clé trouvée dans l’archive.",
+      "files": "3. manifest.json liste chaque fichier avec son empreinte ; le LISEZ-MOI de l’archive explique comment vérifier chacun.",
+      "keys": "Télécharger les clés d’exportation de Trustline"
+    },
+    "errors": {
+      "wrong_password": "Ce mot de passe n’est pas le bon. Rien n’a été fait. Saisissez-le de nouveau.",
+      "password_locked": "Trop de mots de passe erronés : votre compte est bloqué pendant 15 minutes. Rien n’a été fait.",
+      "language_mismatch": "Choisissez une des langues de l’établissement.",
+      "export_in_progress": "Une exportation est déjà en cours. Attendez qu’elle soit terminée, refusée ou annulée.",
+      "same_person": "Vous avez demandé cette exportation : une autre personne doit l’approuver ou la refuser.",
+      "lapsed": "Cette demande a expiré sans approbation. Demandez une nouvelle exportation.",
+      "stale_export": "Cette exportation a changé entre-temps. Elle est affichée telle qu’elle est maintenant : vérifiez-la, puis réessayez.",
+      "not_requester": "Seule la personne qui a fait la demande peut l’annuler.",
+      "not_yours": "Vous ne pouvez pas télécharger cette exportation.",
+      "not_ready": "Cette exportation n’est pas encore prête. Attendez qu’elle le soit.",
+      "download_limit": "Cette exportation a été téléchargée autant de fois que permis. Demandez-en une nouvelle si vous en avez encore besoin.",
+      "expired": "Cette exportation a expiré et a été supprimée. Demandez-en une nouvelle.",
+      "notFound": "Cette exportation n’existe plus. Rechargez la page.",
+      "invalid": "Vérifiez les champs : il manque quelque chose ou un texte est trop long.",
+      "generic": "Impossible d’effectuer cette action. Réessayez.",
+      "approver_not_independent": "Vous ne pouvez pas approuver cette exportation : votre compte a été créé, ou votre permission accordée, par la personne qui l’a demandée ou il y a moins de 7 jours. Une autre personne qui détient cette permission doit l’approuver. Si personne d’autre ne le peut, votre établissement peut demander par écrit à Trustline de l’approuver.",
+      "archive_unavailable": "Cette archive ne peut pas être ouverte. Demandez une nouvelle exportation. Cette tentative n’a pas été comptée."
+    },
+    "independence": {
+      "template": "Vous ne pouvez pas approuver cette exportation : {why}. Une autre personne qui détient cette permission doit l’approuver. Si personne d’autre ne le peut, votre établissement peut demander par écrit à Trustline de l’approuver.",
+      "account_new": "votre compte a été créé il y a moins de 7 jours",
+      "account_by_requester": "votre compte a été créé par la personne qui a demandé l’exportation",
+      "grant_new": "votre permission d’exporter a été donnée il y a moins de 7 jours",
+      "grant_by_requester": "votre permission d’exporter a été donnée par la personne qui a demandé l’exportation",
+      "password_recent": "votre mot de passe a été défini au cours des 7 derniers jours",
+      "link_by_requester": "la personne qui a demandé l’exportation vous a envoyé un lien de connexion au cours des 7 derniers jours",
+      "role_widened": "un rôle que vous détenez a reçu la permission d’exporter les données ou de voir qui a déclaré au cours des 7 derniers jours"
+    }
+  },
+  "risks": {
+    "title": "Registre des risques",
+    "description": "Les risques de l’établissement et de ses unités : leur vraisemblance, leur gravité et ce qui est fait pour les maîtriser.",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger cette page. Rechargez-la.",
+    "notFound": "Ce risque n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+    "noAccess": "Vous n’avez pas accès à cette page.",
+    "back": "Retour au registre des risques",
+    "newRisk": "Nouveau risque",
+    "newFromIncident": "Signaler un risque à partir d’un incident",
+    "editTitle": "Modifier les détails du risque",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "cancel": "Annuler",
+    "choose": "Choisir…",
+    "none": "Aucun",
+    "yes": "Oui",
+    "no": "Non",
+    "someone": "Quelqu’un",
+    "someUnit": "Une unité",
+    "someCommittee": "Un comité",
+    "wholeOrganization": "Tout l’établissement",
+    "notRated": "Pas encore évalué",
+    "rateAgain": "À réévaluer",
+    "stale": "Cela a changé pendant que vous le consultiez. La page l’affiche maintenant tel qu’il est : vérifiez-le, puis refaites votre modification.",
+    "behind": "Cette page n’affiche peut-être pas les dernières modifications. Rechargez-la.",
+    "movesLabel": "Ce que vous pouvez faire",
+    "inBrief": "Vous êtes responsable d’une action sur ce risque : vous en voyez donc ceci, et vos actions.",
+    "gone": "Votre décision est enregistrée. Vous ne voyez plus ce risque.",
+    "noMatrix": "Aucune matrice des risques n’est encore en service. La personne qui gère les risques pour tout l’établissement la définit dans les paramètres des risques.",
+    "targetAboveCurrent": "Le niveau cible est au-dessus du niveau actuel. Réévaluez la cible.",
+    "byOn": "{name}, {date}",
+    "bands": {
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "extreme": "Extrême"
+    },
+    "status": {
+      "proposed": "Proposé",
+      "open": "Inscrit au registre",
+      "closed": "Clos",
+      "rejected": "Non retenu"
+    },
+    "source": {
+      "manual": "Saisi directement",
+      "incident": "Issu d’un incident",
+      "assessment": "Issu d’une évaluation",
+      "investigation": "Issu d’une enquête",
+      "ai_suggestion": "Issu d’une suggestion de l’assistant d’IA"
+    },
+    "treatment": {
+      "reduce": "Réduire",
+      "avoid": "Éviter",
+      "share": "Partager",
+      "accept": "Accepter"
+    },
+    "ratingKind": {
+      "inherent": "Niveau de risque brut",
+      "current": "Niveau de risque actuel",
+      "target": "Niveau de risque cible"
+    },
+    "axis": {
+      "likelihood": "Vraisemblance",
+      "impact": "Impact"
+    },
+    "appetite": {
+      "averse": "Nulle",
+      "minimal": "Minimale",
+      "cautious": "Prudente",
+      "open": "Ouverte",
+      "eager": "Forte"
+    },
+    "standing": {
+      "within": "Dans la tolérance",
+      "above_treated": "Au-delà de la tolérance, en cours de traitement",
+      "above_not_addressed": "Au-delà de la tolérance, non traité",
+      "above_accepted": "Au-delà de la tolérance, accepté jusqu’au {day}"
+    },
+    "review": {
+      "title": "Revue",
+      "due": "Revue à faire",
+      "overdue": "Revue en retard",
+      "outcome": {
+        "no_change": "Aucun changement",
+        "re_rated": "Réévalué",
+        "treatment_changed": "Traitement modifié",
+        "closure_proposed": "Clôture proposée"
+      },
+      "late": "Faite en retard",
+      "byCommittee": "Revu par {committee} le {day}",
+      "comment": "Ce qui a été examiné et constaté"
+    },
+    "trend": {
+      "up": "En hausse depuis la dernière revue",
+      "down": "En baisse depuis la dernière revue"
+    },
+    "control": {
+      "kind": {
+        "preventive": "Préventif",
+        "detective": "De détection",
+        "mitigating": "D’atténuation"
+      },
+      "hierarchy": {
+        "elimination": "Suppression",
+        "substitution": "Substitution",
+        "engineering": "Mesures techniques",
+        "administrative": "Mesures organisationnelles",
+        "protective_equipment": "Équipements de protection individuelle"
+      },
+      "effectiveness": {
+        "not_assessed": "Non évalué",
+        "effective": "Efficace",
+        "partly_effective": "Partiellement efficace",
+        "ineffective": "Inefficace"
+      }
+    },
+    "matrixStatus": {
+      "draft": "Brouillon",
+      "in_use": "En service",
+      "retired": "Retirée"
+    },
+    "moves": {
+      "edit": "Modifier",
+      "rate": "Évaluer",
+      "add_control": "Ajouter un moyen de maîtrise",
+      "review": "Enregistrer une revue",
+      "add_action": "Ajouter une action",
+      "escalate": "Faire remonter",
+      "de_escalate": "Retirer de la liste du comité",
+      "correct": "Corriger",
+      "link_incident": "Lier un incident",
+      "request_acceptance": "Demander l’acceptation",
+      "withdraw_acceptance": "Retirer la demande",
+      "approve_acceptance": "Signer l’acceptation",
+      "return_acceptance": "Renvoyer l’acceptation avec des remarques",
+      "close": "Clore le risque",
+      "request_closure": "Demander la clôture",
+      "approve_closure": "Signer la clôture",
+      "return_closure": "Renvoyer la clôture avec des remarques",
+      "reopen": "Rouvrir",
+      "accept_proposal": "Inscrire au registre",
+      "reject_proposal": "Ne pas retenir"
+    },
+    "events": {
+      "created": "Risque ajouté",
+      "updated": "Détails modifiés",
+      "rated": "{kind} : {band}",
+      "control_added": "Moyen de maîtrise ajouté",
+      "control_updated": "Moyen de maîtrise modifié",
+      "proposal_accepted": "Inscrit au registre",
+      "proposal_rejected": "Non retenu",
+      "rebanded": "Reclassé selon la version {version} de la matrice",
+      "reviewed": "Revu",
+      "escalated": "Remonté à {committee}",
+      "de_escalated": "Retiré de la liste de {committee}",
+      "text_corrected": "Formulation corrigée",
+      "acceptance_requested": "Acceptation demandée",
+      "acceptance_step_approved": "Étape d’acceptation signée",
+      "acceptance_returned": "Acceptation renvoyée avec des remarques",
+      "acceptance_withdrawn": "Demande d’acceptation retirée",
+      "accepted": "Accepté jusqu’au {day}",
+      "acceptance_lapsed": "Acceptation caduque",
+      "closure_requested": "Clôture demandée",
+      "closure_step_approved": "Étape de clôture signée",
+      "closure_returned": "Clôture renvoyée avec des remarques",
+      "closed": "Clos",
+      "reopened": "Rouvert",
+      "incident_linked": "Incident {reference} lié",
+      "incident_unlinked": "Lien avec un incident supprimé",
+      "other": "Modifié"
+    },
+    "text": {
+      "notInYourLanguage": "Pas rédigé dans votre langue.",
+      "none": "Rien n’est encore rédigé.",
+      "changed": "{field} modifié",
+      "fromTo": "{field} : {from} → {to}",
+      "reason": "Motif : {reason}",
+      "reasonGiven": "avec un motif"
+    },
+    "fields": {
+      "unit": "Unité",
+      "category": "Catégorie",
+      "owner": "Propriétaire du risque",
+      "source": "Origine",
+      "tolerance": "Tolérance de sa catégorie",
+      "references": "Références",
+      "keywords": "Mots-clés",
+      "created": "Ajouté",
+      "treatment": "Traitement du risque",
+      "targetOn": "Date cible",
+      "title": "Titre",
+      "cause": "Cause",
+      "event": "Événement",
+      "consequence": "Conséquence",
+      "orgUnitId": "Unité",
+      "categoryId": "Catégorie",
+      "ownerId": "Propriétaire du risque",
+      "description": "Description",
+      "kind": "Type",
+      "hierarchy": "Hiérarchie des mesures",
+      "effectiveness": "Efficacité",
+      "assessedOn": "Évalué le",
+      "documentId": "Procédure",
+      "active": "En service"
+    },
+    "list": {
+      "owner": "Propriétaire : {name}",
+      "target": "Cible : {band}",
+      "nextReview": "Prochaine revue le {date}",
+      "actionsOpen": "Actions en cours : {open}",
+      "actionsOverdue": "Actions en cours : {open}, en retard : {overdue}",
+      "statusLabel": "Statut",
+      "current": "Inscrits et proposés",
+      "mine": "Dont je suis propriétaire",
+      "aboveTolerance": "Au-delà de la tolérance",
+      "notAddressed": "Non traités",
+      "search": "Rechercher",
+      "searchExample": "Référence, titre, cause ou mot-clé",
+      "searchButton": "Rechercher dans le registre",
+      "sortLabel": "Ordre",
+      "sort": {
+        "score": "Score le plus élevé d’abord",
+        "next_review": "Prochaine revue d’abord",
+        "reference": "Référence",
+        "updated": "Modifiés récemment"
+      },
+      "filters": "Plus de filtres",
+      "filtersCount": "Plus de filtres ({count})",
+      "clear": "Effacer les filtres",
+      "unit": "Unité",
+      "unitHelp": "Avec les unités qui en dépendent",
+      "category": "Catégorie",
+      "band": "Niveau actuel",
+      "ownerLabel": "Propriétaire du risque",
+      "committee": "Soumis à un comité",
+      "reviewLabel": "Revue",
+      "all": "Tous",
+      "empty": "Aucun risque à afficher.",
+      "emptyFiltered": "Aucun risque ne correspond à ces filtres.",
+      "pagination": "Pages du registre",
+      "page": "Page {page} sur {pages}",
+      "total": "{total} au total",
+      "previous": "Précédente",
+      "next": "Suivante"
+    },
+    "sections": {
+      "risk": "Le risque",
+      "ratings": "Évaluations",
+      "controls": "Moyens de maîtrise",
+      "treatment": "Traitement et actions",
+      "reviews": "Revues",
+      "escalation": "Remontée, acceptation et clôture",
+      "notes": "Motifs donnés",
+      "timeline": "Historique"
+    },
+    "matrix": {
+      "caption": "La place des évaluations sur la matrice en service",
+      "cell": "{band}, score {score}",
+      "axes": "Lignes : vraisemblance. Colonnes : impact.",
+      "mark": {
+        "inherent": "B",
+        "current": "A",
+        "target": "C"
+      }
+    },
+    "form": {
+      "noPersonalDetails": "Décrivez la situation, pas une personne. N’écrivez ni nom ni détail permettant d’identifier une personne servie ou un membre du personnel.",
+      "cause": "Cause",
+      "event": "Événement",
+      "consequence": "Conséquence",
+      "reason": "Motif",
+      "reasonHelp": "Obligatoire pour changer le propriétaire, l’unité ou la catégorie.",
+      "intro": "Ce qui pourrait arriver, pourquoi, et ce que cela entraînerait.",
+      "title": "Titre",
+      "anyLanguage": "La cause, l’événement et la conséquence peuvent être rédigés dans n’importe laquelle des langues de l’établissement.",
+      "keywordsHelp": "Séparés par des virgules",
+      "referencesHelp": "Une par ligne : une norme, un texte de loi ou un rapport",
+      "ratings": "Évaluations",
+      "ratingsHelp": "Avec un niveau actuel, le risque est inscrit au registre ; sans, il est proposé et un responsable l’y inscrit.",
+      "ratingsHelpProposed": "Le risque est proposé : un responsable l’évalue et l’inscrit au registre.",
+      "withCurrent": "Donner un niveau actuel maintenant",
+      "withInherent": "Donner le niveau brut",
+      "inherentRequired": "Donner le niveau brut (exigé par les paramètres des risques)",
+      "withTarget": "Donner un niveau cible",
+      "add": "Ajouter le risque",
+      "propose": "Proposer le risque",
+      "proposedNote": "Un responsable de l’unité en est informé et décide de l’inscrire ou non au registre.",
+      "cannotRaise": "Cet incident ne peut pas être ouvert ici, ou vous ne pouvez pas signaler de risque à partir de lui. Vous pouvez ajouter le risque sans lui et lier l’incident plus tard.",
+      "fromIncidentNote": "L’unité et l’impact viennent de l’incident. Rien de sa description n’est repris : décrivez le risque avec vos propres mots."
+    },
+    "rating": {
+      "currentAboveInherent": "Le niveau actuel est au-dessus du niveau brut. Vérifiez le niveau brut.",
+      "rerateNeeded": "Évalué sur une version antérieure de la matrice. Réévaluez-le.",
+      "domainsHint": "Lisez les domaines concernés et retenez le niveau le plus élevé.",
+      "domains": "Domaines d’impact",
+      "domain": "Domaine",
+      "result": "Vraisemblance {likelihood} × impact {impact} :",
+      "pick": "Choisissez une vraisemblance et un impact.",
+      "rationale": "Justification",
+      "save": "Enregistrer l’évaluation",
+      "which": "Quelle évaluation",
+      "levels": "Vraisemblance {likelihood}, impact {impact}",
+      "history": "Toutes les évaluations ({count})"
+    },
+    "controls": {
+      "edit": "Modifier le moyen de maîtrise",
+      "add": "Ajouter le moyen de maîtrise",
+      "description": "En quoi il consiste",
+      "kindLabel": "Type",
+      "hierarchyLabel": "Hiérarchie des mesures",
+      "hierarchyHelp": "De la plus forte, la suppression, à la plus faible, les équipements de protection individuelle",
+      "owner": "Responsable du moyen de maîtrise",
+      "effectiveness": "Efficacité",
+      "assessedOn": "Évalué le",
+      "assessedOnHelp": "Si vous changez l’efficacité et laissez ce champ vide, la date du jour est retenue.",
+      "switchOff": "Désactiver ce moyen de maîtrise",
+      "switchOffReason": "Motif de la désactivation",
+      "empty": "Aucun moyen de maîtrise pour l’instant.",
+      "off": "Désactivé",
+      "offReason": "Motif de la désactivation",
+      "ownedBy": "Responsable : {name}",
+      "assessed": "évalué le {date}",
+      "flag": {
+        "document_retired": "La procédure a été retirée",
+        "document_past_review": "La procédure a dépassé sa date de révision"
+      },
+      "document": "Rechercher une procédure",
+      "documentHelp": "Un document en vigueur, par son numéro ou son titre",
+      "noDocument": "Aucun document en vigueur ne correspond.",
+      "linked": "Procédure liée"
+    },
+    "document": {
+      "restricted": "Un document à accès restreint"
+    },
+    "reviewForm": {
+      "save": "Enregistrer la revue",
+      "forCommittee": "Enregistrée comme revue de {committee}",
+      "outcome": "Résultat",
+      "current": "Niveau actuel, confirmé ou modifié",
+      "rateTarget": "Réévaluer la cible",
+      "controls": "L’efficacité de chaque moyen de maîtrise aujourd’hui",
+      "treatmentHelp": "Au-delà de la tolérance, un risque n’est pas simplement accepté : demandez plutôt son acceptation.",
+      "nextReviewOn": "Prochaine revue",
+      "nextReviewHelp": "Laissée vide : l’intervalle le plus long que permet son niveau. Vous pouvez choisir une date plus proche, pas plus lointaine."
+    },
+    "reviews": {
+      "empty": "Aucune revue pour l’instant.",
+      "byOn": "Revu par {name} le {day}"
+    },
+    "escalation": {
+      "noneAbove": "Aucun comité n’est au-dessus de celui auquel il est soumis.",
+      "committee": "Comité",
+      "reason": "Motif de la remontée",
+      "deEscalateIntro": "Il quitte la liste de {committee}. Si son niveau relève d’un comité inférieur, il passe devant celui-ci.",
+      "deEscalateReason": "Motif du retrait de la liste",
+      "automatic": "Remonté automatiquement du fait de son évaluation",
+      "byHand": "Remonté manuellement, avec un motif",
+      "before": "Soumis à {committee}"
+    },
+    "proposal": {
+      "acceptIntro": "Désignez son propriétaire et donnez un niveau actuel. Il est alors inscrit au registre.",
+      "rejectReason": "Motif de la non-inscription",
+      "waiting": "Proposé : en attente d’inscription au registre par un responsable.",
+      "rejected": "Non retenu au registre."
+    },
+    "incidents": {
+      "title": "Incidents liés",
+      "link": "Lier un incident",
+      "find": "Référence de l’incident",
+      "findHelp": "Par exemple INC-2026-00042",
+      "findButton": "Rechercher l’incident",
+      "noneFound": "Aucun incident que vous pouvez ouvrir ne correspond.",
+      "choose": "Incident",
+      "kindLabel": "Lien avec le risque",
+      "kind": {
+        "raised": "A fait apparaître le risque",
+        "supports": "Étaye le risque"
+      },
+      "note": "Note",
+      "empty": "Aucun incident lié.",
+      "last12Months": "{count} au cours des 12 derniers mois",
+      "hidden": "Et {count} que vous ne pouvez pas ouvrir",
+      "unlink": "Supprimer le lien",
+      "unlinkReason": "Motif de la suppression du lien",
+      "noneLinked": "Aucun risque n’est lié à cet incident.",
+      "linkToRisk": "Lier à un risque",
+      "findRisk": "Rechercher un risque par sa référence ou son titre",
+      "chooseRisk": "Risque"
+    },
+    "acceptance": {
+      "title": "Acceptation au-delà de la tolérance",
+      "ask": "Demander l’acceptation",
+      "intro": "Son niveau actuel, {band}, dépasse la tolérance de sa catégorie ({tolerance}). Indiquez pourquoi il est conservé, à quelles conditions et jusqu’à quand.",
+      "rationale": "Pourquoi le risque est conservé",
+      "conditions": "Conditions",
+      "until": "Accepté jusqu’au",
+      "untilHelp": "Au plus {months} à compter d’aujourd’hui",
+      "fixed": "Tant que la demande est en cours d’approbation, le titre, la catégorie, l’unité et le niveau actuel ne peuvent pas changer.",
+      "withdraw": "Retirer la demande",
+      "withdrawReason": "Motif du retrait de la demande",
+      "status": {
+        "in_approval": "En cours d’approbation",
+        "accepted": "Accepté",
+        "returned": "Renvoyé avec des remarques",
+        "withdrawn": "Retiré",
+        "lapsed": "Caduc"
+      },
+      "lapsed": {
+        "last_day": "Son dernier jour est arrivé",
+        "score_risen": "Le score a dépassé celui qui avait été accepté",
+        "category_changed": "La catégorie a changé"
+      },
+      "untilDay": "Jusqu’au {day}"
+    },
+    "steps": {
+      "approve": "Signer",
+      "return": "Renvoyer avec des remarques",
+      "approveTitle": {
+        "acceptance": "Signer l’acceptation de ce risque",
+        "closure": "Signer la clôture de ce risque"
+      },
+      "approveIntro": {
+        "acceptance": "Votre signature atteste que vous avez lu la demande et que vous acceptez que le risque soit conservé au-delà de la tolérance jusqu’au jour indiqué.",
+        "closure": "Votre signature atteste que vous avez lu pourquoi le risque est clos et que vous acceptez qu’il quitte le registre."
+      },
+      "comment": "Commentaire (facultatif)",
+      "returnTitle": {
+        "acceptance": "Renvoyer la demande d’acceptation avec des remarques",
+        "closure": "Renvoyer la demande de clôture avec des remarques"
+      },
+      "returnComment": "Vos remarques",
+      "returnHelp": "Lu par la personne qui a demandé. N’écrivez ni nom ni détail permettant d’identifier une personne.",
+      "position": "Étape {position}",
+      "kind": {
+        "review": "Vérification",
+        "approve": "Approbation"
+      },
+      "status": {
+        "waiting": "En attente",
+        "pending": "Pas encore atteinte",
+        "approved": "Signée",
+        "returned": "Renvoyée avec des remarques",
+        "skipped": "Non nécessaire",
+        "cancelled": "Annulée",
+        "other": "Modifiée"
+      },
+      "byRole": "Toute personne ayant le rôle",
+      "due": "à faire avant le {date}",
+      "signed": "Signée : {meaning}, {date}",
+      "meaning": {
+        "reviewed": "Vérifié",
+        "risk_accepted": "A accepté le risque",
+        "risk_closure_approved": "A approuvé la clôture"
+      },
+      "done": "Votre décision est enregistrée."
+    },
+    "signature": {
+      "password": "Votre mot de passe",
+      "passwordHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pin": "Votre code de signature",
+      "pinHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pinNeeded": "Vous signez avec un code de signature, que vous n’avez pas encore défini.",
+      "setPin": "Définir votre code de signature",
+      "signing": "Signature…",
+      "wrongPin": "Ce code de signature n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau ; après 10 codes erronés au total, la signature par votre code est bloquée.",
+      "pinPaused": "Trop de codes de signature erronés : la signature est suspendue pendant 15 minutes. Rien n’a été signé."
+    },
+    "closure": {
+      "title": "Clôture",
+      "close": "Clore le risque",
+      "request": "Demander la clôture",
+      "closeIntro": "Le risque quitte le registre. Toutes ses actions doivent d’abord être terminées ou annulées.",
+      "requestIntro": "Ce risque a été, à un moment, évalué assez haut pour que sa clôture demande une deuxième signature. La demande attend cette signature dans le circuit de clôture.",
+      "reason": "Motif de la clôture",
+      "waiting": "Clôture en attente d’une deuxième signature",
+      "merge": "Fusionné avec un autre risque",
+      "mergeFind": "Rechercher le risque par sa référence ou son titre",
+      "mergeInto": "Fusionné avec",
+      "reopen": "Rouvrir",
+      "reopenIntro": "Il revient au registre avec un nouveau niveau actuel.",
+      "reopenReason": "Motif de la réouverture",
+      "closedByOn": "Clos par {name}, {date}",
+      "mergedLink": "Ouvrir le risque avec lequel il a été fusionné"
+    },
+    "correct": {
+      "open": "Corriger",
+      "titleOf": "Corriger la formulation : {what}",
+      "save": "Enregistrer la correction",
+      "text": "Formulation corrigée",
+      "kind": {
+        "rating_rationale": "Justification",
+        "review_comment": "Commentaire de revue",
+        "reject_reason": "Motif de non-inscription",
+        "control_reason": "Motif de désactivation",
+        "note": "Motif",
+        "risk_text": "Formulation du risque",
+        "close_reason": "Motif de clôture",
+        "link_text": "Note du lien"
+      }
+    },
+    "notes": {
+      "kind": {
+        "change_reason": "Motif du changement",
+        "escalation_reason": "Motif de la remontée",
+        "de_escalation_reason": "Motif du retrait de la liste",
+        "reopen_reason": "Motif de la réouverture",
+        "withdraw_reason": "Motif du retrait"
+      },
+      "corrected": "Corrigé"
+    },
+    "timeline": {
+      "empty": "Rien ne s’est encore passé.",
+      "system": "Trustline"
+    },
+    "mine": {
+      "title": "Mes risques et actions",
+      "description": "Les risques dont vous êtes propriétaire, vos actions et les étapes qui attendent votre signature.",
+      "risks": "Mes risques",
+      "actions": "Mes actions",
+      "committees": "Mes comités",
+      "noRisks": "Vous n’êtes propriétaire d’aucun risque inscrit au registre.",
+      "noActions": "Vous n’avez aucune action en cours.",
+      "committeeRisks": "Risques soumis : {count}"
+    },
+    "approvals": {
+      "title": "Approbations qui m’attendent",
+      "subject": {
+        "acceptance": "Acceptation",
+        "closure": "Clôture"
+      },
+      "overdue": "En retard"
+    },
+    "reviewsDue": {
+      "title": "Revues à faire",
+      "description": "Les risques que vous gérez dont la revue est à faire dans les 30 jours ou en retard, les plus proches d’abord.",
+      "both": "À faire et en retard",
+      "empty": "Aucune revue à faire."
+    },
+    "committee": {
+      "notMember": "Cette liste est réservée aux membres du comité et aux personnes qui consultent les risques pour tout l’établissement.",
+      "description": "Les risques soumis à ce comité, score le plus élevé d’abord. Sa revue s’enregistre depuis la page de chaque risque.",
+      "inactive": "Ce comité n’est plus en service.",
+      "risks": "Risques soumis au comité",
+      "empty": "Aucun risque n’est soumis à ce comité.",
+      "lastReview": "Dernière revue le {day}",
+      "noReview": "Pas encore revu",
+      "recordHelp": "Pour enregistrer la revue du comité, ouvrez le risque et choisissez « Enregistrer une revue »."
+    },
+    "actions": {
+      "title": "Actions",
+      "add": "Ajouter une action",
+      "yours": "Vos actions sur ce risque",
+      "empty": "Aucune action pour l’instant.",
+      "overdue": "En retard",
+      "allWeaker": "Toutes les actions en cours de ce traitement sont du type faible (un rappel ou une formation seule). Envisagez-en une plus forte.",
+      "reRatePrompt": "Une action n’a pas été efficace. Réévaluez le risque.",
+      "dueMoved": "Échéance déplacée ; initialement le {day}",
+      "ownerDue": "{name}, échéance le {date}",
+      "strength": {
+        "stronger": "Forte : modifie le système ou l’équipement",
+        "intermediate": "Intermédiaire : une liste de vérification ou une façon de faire standard",
+        "weaker": "Faible : un rappel ou une formation seule"
+      },
+      "strengthShort": {
+        "stronger": "Forte",
+        "intermediate": "Intermédiaire",
+        "weaker": "Faible"
+      },
+      "status": {
+        "open": "Ouverte",
+        "in_progress": "En cours",
+        "completed": "Terminée",
+        "verified": "Efficacité vérifiée",
+        "cancelled": "Annulée"
+      },
+      "effectiveness": {
+        "effective": "Efficace",
+        "not_effective": "Inefficace"
+      },
+      "moves": {
+        "edit": "Modifier",
+        "complete": "Marquer comme terminée",
+        "verify": "Vérifier l’efficacité",
+        "cancel": "Annuler l’action",
+        "reopen": "Rouvrir"
+      },
+      "events": {
+        "created": "Action ajoutée",
+        "updated": "Détails modifiés",
+        "due_changed": "Échéance déplacée du {from} au {to}",
+        "completed": "Marquée comme terminée",
+        "verified": "Efficacité vérifiée",
+        "cancelled": "Annulée",
+        "reopened": "Rouverte",
+        "text_corrected": "Formulation corrigée",
+        "other": "Modifiée"
+      },
+      "fields": {
+        "title": "Ce qui doit être fait",
+        "description": "Précisions",
+        "owner": "Responsable de l’action",
+        "dueOn": "Échéance",
+        "strength": "Force",
+        "strengthHelp": "Les actions fortes modifient le système ; les faibles reposent sur la mémoire des personnes.",
+        "status": "Avancement"
+      },
+      "dueReason": "Motif du changement d’échéance",
+      "dueReasonHelp": "Obligatoire quand l’échéance change. La première échéance est conservée.",
+      "completionNote": "Ce qui a été fait",
+      "completionHelp": "La preuve : ce qui a changé, et où le constater.",
+      "verifyIntro": "L’action a-t-elle produit l’effet attendu ? Une autre personne que celle qui l’a terminée le vérifie.",
+      "outcome": "Résultat",
+      "verificationNote": "Ce qui a été vérifié",
+      "reason": "Motif",
+      "details": "L’action",
+      "risk": "Risque",
+      "completedByOn": "Terminée par {name}, {date}",
+      "verifiedByOn": "Vérifiée par {name}, {date}",
+      "cancelReason": "Motif de l’annulation",
+      "late": "Terminée après l’échéance"
+    },
+    "settings": {
+      "title": "Paramètres des risques",
+      "description": "La façon d’évaluer et de classer les risques, les catégories avec leur appétence et leur tolérance, les comités et les circuits d’acceptation et de clôture.",
+      "wholeOnly": "Ces paramètres valent pour tout l’établissement. Seule une personne qui gère les risques pour tout l’établissement peut les modifier ; vous pouvez les consulter.",
+      "tabsLabel": "Parties des paramètres des risques",
+      "tabs": {
+        "general": "Général",
+        "matrix": "Matrice",
+        "categories": "Catégories",
+        "committees": "Comités",
+        "routes": "Circuits d’acceptation et de clôture"
+      },
+      "inherentRequired": "Le niveau brut est obligatoire",
+      "inherentRequiredHelp": "Un risque n’est inscrit au registre qu’avec son niveau brut, celui d’avant tout moyen de maîtrise.",
+      "acceptanceMaxMonths": "Durée maximale d’une acceptation, en mois",
+      "acceptanceMaxMonthsHelp": "De 1 à 12. Un risque accepté doit être réexaminé au plus tard à la fin de cette période.",
+      "framework": "Rechercher la politique de gestion des risques",
+      "frameworkHelp": "Un document en vigueur, par son numéro ou son titre",
+      "frameworkChosen": "Politique ou cadre de gestion des risques",
+      "frameworkOpen": "Ouvrir le document",
+      "frameworkMissing": "Liez le document qui constitue votre politique ou votre cadre de gestion des risques.",
+      "committeeNoRole": "Aucun rôle n’est encore défini pour ce comité. D’ici là, ses avis vont à la personne qui gère les risques pour tout l’établissement.",
+      "putInUseConfirm": "{changing} risques changeront de niveau et {outOfRange} devront être réévalués. Mettre cette version en service ?",
+      "newVersionNeeded": "Les intervalles de revue, la remontée et les signatures font partie de la matrice : modifiez-les dans une nouvelle version.",
+      "matrix": {
+        "versions": "Versions de la matrice",
+        "version": "Version {version}",
+        "size": "{likelihood} × {impact}",
+        "putInUseOn": "En service depuis le {date}",
+        "newVersion": "Créer une nouvelle version",
+        "newVersionHelp": "Un brouillon, rempli à partir de la version en service. Choisissez un autre nombre de niveaux pour en changer la taille.",
+        "draftHelp": "Un brouillon : modifiez tout sauf sa taille, puis mettez-le en service. Les risques passent aussitôt à ses niveaux.",
+        "inUseHelp": "En service : sa formulation peut être modifiée aussitôt. Ce qui détermine un niveau demande une nouvelle version.",
+        "retiredHelp": "Retirée : conservée telle quelle, pour les évaluations faites sur elle.",
+        "label": "Libellé",
+        "frequency": "Fréquence",
+        "descriptor": "Signification",
+        "bands": "Niveaux",
+        "bandName": "Nom du niveau",
+        "reviewInterval": "Revue tous les (jours)",
+        "reviewIntervalHelp": "De 1 à 730 jours",
+        "escalateTo": "Remonté à",
+        "signature": "L’acceptation au-delà de la tolérance demande une signature (toujours pour les deux niveaux les plus élevés)",
+        "cells": "Le niveau de chaque case",
+        "cellsHelp": "Lignes : vraisemblance, la plus haute en haut. Colonnes : impact. Les niveaux doivent croître avec la vraisemblance et l’impact.",
+        "cellLabel": "Vraisemblance {likelihood}, impact {impact}",
+        "domains": "Domaines d’impact",
+        "domainOff": "Désactivé",
+        "domainName": "Nom du domaine",
+        "domainLevel": "Niveau {level} : {label}",
+        "domainActive": "Affiché lors de l’évaluation",
+        "putInUse": "Mettre en service",
+        "discard": "Abandonner le brouillon",
+        "saveFirst": "Enregistrez vos modifications avant de mettre le brouillon en service.",
+        "targetAbove": "Risques dont la cible dépassera le niveau actuel : {count}",
+        "putInUseDone": "En service. {rebanded} risques ont changé de niveau ; {outOfRange} doivent être réévalués.",
+        "discarded": "Le brouillon a été abandonné."
+      },
+      "categories": {
+        "code": "Code",
+        "codeHelp": "Lettres minuscules, chiffres et _, en commençant par une lettre. Il ne peut pas changer.",
+        "name": "Nom",
+        "appetite": "Appétence au risque",
+        "tolerance": "Tolérance au risque",
+        "toleranceHelp": "Le niveau le plus élevé auquel ses risques peuvent rester sans traitement ni acceptation",
+        "position": "Ordre",
+        "statement": "Déclaration d’appétence",
+        "active": "En service",
+        "inactive": "Hors service",
+        "appetiteIs": "Appétence : {appetite}",
+        "add": "Ajouter une catégorie"
+      },
+      "committees": {
+        "name": "Nom",
+        "memberRole": "Membres : titulaires du rôle",
+        "chairRole": "Présidence : titulaires du rôle",
+        "membersHelp": "Les membres sont les titulaires actifs du rôle accordé pour tout l’établissement.",
+        "members": "Membres : {role}",
+        "chair": "Présidence : {role}",
+        "add": "Ajouter un comité"
+      },
+      "routes": {
+        "description": "Qui signe une acceptation au-delà de la tolérance, selon le niveau, et la clôture d’un risque qui demande une deuxième signature. La dernière étape est une approbation.",
+        "variant": {
+          "medium": "Moyen au-delà de la tolérance",
+          "high": "Élevé au-delà de la tolérance",
+          "extreme": "Extrême au-delà de la tolérance",
+          "closure": "Clôture"
+        },
+        "none": "Aucun circuit pour l’instant.",
+        "add": "Définir le circuit",
+        "dueIn": "sous {duration}",
+        "name": "Nom du circuit",
+        "who": "Qui décide",
+        "roles": "Titulaires d’un rôle",
+        "people": "Une personne",
+        "days": "Jours",
+        "removeStep": "Supprimer",
+        "addStep": "Ajouter une étape",
+        "lastApproves": "La dernière étape doit être une approbation. Personne ne peut décider de deux étapes."
+      }
+    },
+    "errors": {
+      "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "signedOut": "Votre session a pris fin. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+      "notFound": "Cela n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas l’autorisation de faire cela. Demandez-la à votre administrateur si vous en avez besoin.",
+      "tooMany": "Trop d’essais. Patientez un instant puis réessayez.",
+      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
+      "language_mismatch": "Rédigez les noms dans la langue principale de l’établissement, et n’utilisez que ses langues.",
+      "unknown_document": "Ce document n’est pas en vigueur, ou vous ne pouvez pas le consulter.",
+      "unknown_matrix": "Cette version de la matrice n’existe pas.",
+      "unknown_committee": "Ce comité n’existe pas, ou n’est plus en service.",
+      "unknown_domain": "Ce domaine d’impact n’existe pas.",
+      "unknown_role": "Ce rôle n’existe pas.",
+      "unknown_unit": "Cette unité n’existe pas, ou n’est plus en service.",
+      "unknown_category": "Cette catégorie n’existe pas, ou n’est plus en service.",
+      "unknown_owner": "Choisissez un propriétaire parmi les membres actifs du personnel.",
+      "unknown_control": "Ce moyen de maîtrise n’appartient pas à ce risque.",
+      "unknown_risk": "Ce risque n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+      "unknown_incident": "Cet incident n’existe pas, ou vous ne pouvez pas l’ouvrir en entier.",
+      "matrix_incomplete": "Chaque niveau et chaque case de la matrice doivent avoir leur formulation et leur niveau.",
+      "level_out_of_range": "Ce niveau dépasse la taille de la matrice.",
+      "frequency_of_impact": "Seuls les niveaux de vraisemblance ont une fréquence.",
+      "bands_out_of_order": "Une case a un niveau plus bas qu’une case de vraisemblance et d’impact inférieurs ou égaux. Les niveaux doivent croître.",
+      "signature_required": "L’acceptation dans les deux niveaux les plus élevés est toujours signée.",
+      "too_many_domains": "Au plus {max} domaines d’impact, y compris ceux désactivés.",
+      "inherent_required": "Donnez aussi le niveau brut : les paramètres des risques l’exigent.",
+      "target_required": "Le niveau actuel dépasse la tolérance de sa catégorie : donnez un niveau cible.",
+      "target_above_current": "Une cible ne peut pas dépasser le niveau actuel, ni le niveau actuel être sous la cible. Évaluez d’abord la cible.",
+      "reason_required": "Indiquez le motif : il est obligatoire pour ce changement.",
+      "assessed_in_future": "Un moyen de maîtrise ne peut pas être évalué à une date à venir.",
+      "outcome_mismatch": "« Aucun changement » signifie que le niveau actuel reste le même. Choisissez « Réévalué », ou gardez le niveau.",
+      "review_interval_too_long": "La prochaine revue est plus tardive que ne le permet le niveau.",
+      "review_interval_too_long_by": "La prochaine revue peut être au plus tard le {date}.",
+      "review_day_past": "La prochaine revue ne peut pas être dans le passé.",
+      "due_in_past": "L’échéance ne peut pas être dans le passé.",
+      "same_person": "Une autre personne doit le faire.",
+      "same_person_requested": "Vous l’avez demandé : une autre personne le signe.",
+      "same_person_owner": "Vous êtes propriétaire de ce risque : une autre personne le signe.",
+      "same_person_decided_earlier_step": "Vous avez décidé d’une étape précédente : une autre personne décide de celle-ci.",
+      "not_a_member": "Seul un membre du comité enregistre sa revue. Demandez à un membre de l’enregistrer.",
+      "not_assignee": "Il ne vous revient pas de décider de cette étape.",
+      "stale_settings": "Les paramètres ont changé pendant que vous les consultiez.",
+      "stale_matrix": "La matrice a changé pendant que vous la consultiez.",
+      "stale_category": "La catégorie a changé pendant que vous la consultiez.",
+      "stale_committee": "Le comité a changé pendant que vous le consultiez.",
+      "stale_risk": "Le risque a changé pendant que vous le consultiez.",
+      "stale_control": "Le moyen de maîtrise a changé pendant que vous le consultiez.",
+      "stale_action": "L’action a changé pendant que vous la consultiez.",
+      "stale_route": "Le circuit a changé pendant que vous le consultiez.",
+      "draft_exists": "Il existe déjà un brouillon de la matrice. Terminez-le ou abandonnez-le d’abord.",
+      "matrix_size_fixed": "Un brouillon garde sa taille. Créez un nouveau brouillon de la taille voulue.",
+      "matrix_in_use": "Cela modifie le classement des risques. Créez une nouvelle version de la matrice.",
+      "matrix_retired": "Une version retirée ne peut pas être modifiée.",
+      "not_draft": "Cette version n’est plus un brouillon.",
+      "no_matrix": "Aucune matrice n’est encore en service.",
+      "code_taken": "Ce code est déjà utilisé. Choisissez-en un autre.",
+      "committee_in_use": "Un niveau de la matrice remonte à ce comité, ou des risques sont devant lui. Modifiez cela d’abord.",
+      "not_editable": "Un risque clos ou non retenu ne peut pas être modifié.",
+      "not_proposed": "Ce risque n’est plus proposé. Rechargez la page.",
+      "not_on_register": "Ce risque n’est pas inscrit au registre. Rechargez la page.",
+      "already_escalated": "Il est déjà soumis à ce comité ou à un comité supérieur. Rechargez la page.",
+      "not_escalated": "Il n’est soumis à aucun comité. Rechargez la page.",
+      "still_above_threshold": "Son niveau relève encore de ce comité ou d’un comité supérieur.",
+      "action_not_open": "Cette action n’est plus en cours. Rechargez la page.",
+      "action_not_completed": "Cette action n’est pas encore terminée.",
+      "action_open": "Cette action est encore en cours.",
+      "actions_open": "Terminez ou annulez d’abord toutes les actions du risque.",
+      "nothing_to_correct": "La formulation est identique à la précédente.",
+      "use_edit": "Tant que le risque est inscrit au registre, modifiez son titre avec « Modifier ».",
+      "until_past": "Le dernier jour de l’acceptation ne peut pas être dans le passé.",
+      "acceptance_too_long": "C’est plus long que ce que peut durer une acceptation.",
+      "acceptance_too_long_by": "L’acceptation peut durer au plus tard jusqu’au {date}.",
+      "acceptance_required": "Au-delà de la tolérance, un risque n’est pas simplement accepté : demandez son acceptation.",
+      "within_tolerance": "Le risque est dans la tolérance : il n’y a rien à accepter.",
+      "rerate_needed": "Évaluez d’abord le risque sur la matrice en service.",
+      "already_accepted": "Le risque est déjà accepté.",
+      "acceptance_in_progress": "Une demande d’acceptation est en cours d’approbation. Attendez-la, ou retirez-la.",
+      "closure_in_progress": "Une demande de clôture attend sa signature. Attendez qu’elle soit signée.",
+      "no_route": "Aucun circuit n’est défini pour cela. Adressez-vous à la personne qui gère les risques pour tout l’établissement.",
+      "no_assignee": "Personne ne peut décider d’une étape du circuit. Demandez à la personne qui gère les risques pour tout l’établissement de modifier le circuit.",
+      "no_assignee_at": "Personne ne peut décider de l’étape {position} du circuit. Demandez à la personne qui gère les risques pour tout l’établissement de modifier le circuit.",
+      "not_in_approval": "Cette demande n’est plus en cours d’approbation. Rechargez la page.",
+      "not_current_step": "Ce n’est pas l’étape en attente. Rechargez la page.",
+      "not_closed": "Ce risque n’est pas clos.",
+      "wrong_password": "Ce mot de passe n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau.",
+      "password_locked": "Trop de mots de passe erronés : votre compte est bloqué pendant 15 minutes, pour la signature comme pour la connexion. Rien n’a été signé.",
+      "signing_pin_required": "Vous signez avec un code de signature. Définissez-en un d’abord.",
+      "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau.",
+      "last_step_must_approve": "La dernière étape d’un circuit doit être une approbation.",
+      "same_person_in_two_steps": "Une même personne ne peut pas décider de deux étapes.",
+      "role_cannot_approve": "Les titulaires de ce rôle ne peuvent pas signer l’acceptation ni la clôture de risques.",
+      "user_cannot_approve": "Cette personne ne peut pas signer l’acceptation ni la clôture de risques.",
+      "route_exists": "Il existe déjà un circuit pour cela.",
+      "already_linked": "Cet incident est déjà lié à ce risque."
     }
   }
 }

@@ -11,6 +11,13 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const localeSchema = z.enum(SUPPORTED_LOCALES);
 
+/** Each language's writing direction: the one place it is said. */
+export const LOCALE_DIRECTIONS: Record<Locale, 'ltr' | 'rtl'> = { en: 'ltr', ar: 'rtl', fr: 'ltr' };
+
+/** A language's direction; one not supported is written left to right. */
+export const directionOf = (locale: string): 'ltr' | 'rtl' =>
+  (SUPPORTED_LOCALES as readonly string[]).includes(locale) ? LOCALE_DIRECTIONS[locale as Locale] : 'ltr';
+
 /**
  * Text kept once per language, for example `{ en: "Pharmacy", fr: "Pharmacie" }`.
  * Every name and description a client can write is stored this way.

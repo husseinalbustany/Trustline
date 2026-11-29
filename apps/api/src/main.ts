@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { API_PREFIX, listen, setupApp } from './app.setup.js';
 import { AuditKeys, SIGNING_KEY_VARIABLE } from './audit/audit-keys.js';
+import { ActionCheck } from './actions/action-check.service.js';
 import { AuditChainCheck } from './audit/chain-check.service.js';
 import { EmailWorker } from './email/email-worker.service.js';
 import { DeadlineCheck } from './incidents/deadline-check.service.js';
@@ -12,7 +13,10 @@ import { EXPORT_SIGNING_KEY_VARIABLE, ExportKeys } from './exports/export-keys.j
 import { ExportWorker } from './exports/export-worker.service.js';
 import { InsightsCheck } from './insights/check.service.js';
 import { AssistantCheck } from './assistant/assistant-check.service.js';
-import { ExportStorage, STORAGE_KEY_VARIABLE } from './exports/storage.js';
+import { ContractNotices } from './exports/contract-notices.check.js';
+import { PdfRenderer } from './policies/pdf/renderer.js';
+import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exports/storage.js';
+import { RiskCheck } from './risks/risk-check.service.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -29,6 +33,15 @@ async function bootstrap() {
   }
   if (process.env.NODE_ENV === 'production' && app.get(ExportStorage, { strict: false }).problem) {
     throw new Error(`${STORAGE_KEY_VARIABLE} must hold 32 bytes in base64 in production`);
+  }
+  // Where archives wait, named, never the system's temporary directory;
+  // and the export key never the audit key (security review 19, L5).
+  if (process.env.NODE_ENV === 'production' && !process.env[STORAGE_DIR_VARIABLE]?.trim()) {
+    throw new Error(`${STORAGE_DIR_VARIABLE} must be set in production`);
+  }
+  const auditKeyId = app.get(AuditKeys, { strict: false }).signer?.keyId;
+  if (auditKeyId && auditKeyId === app.get(ExportKeys, { strict: false }).signer?.keyId) {
+    throw new Error(`${EXPORT_SIGNING_KEY_VARIABLE} must not be the key of ${SIGNING_KEY_VARIABLE}`);
   }
   // The prefix, so that what is matched by path is matched whole.
   setupApp(app, { prefix: `/${API_PREFIX}` });
@@ -47,6 +60,11 @@ async function bootstrap() {
   // and acknowledgement reminders), every fifteen minutes, with the same
   // safety for several processes.
   app.get(PolicyCheck, { strict: false }).start();
+  // The risk check (review reminders, the weekly email to managers) and the
+  // shared actions engine's reminders, every fifteen minutes each, with the
+  // same safety for several processes.
+  app.get(RiskCheck, { strict: false }).start();
+  app.get(ActionCheck, { strict: false }).start();
   // Email (docs/specs/email.md): sends the queue every 30 seconds, and
   // queues each organization's daily digest. Says once how mail is sent, or
   // that it is not configured and kept in the outbox. Safe in every process.
@@ -72,5 +90,9 @@ async function bootstrap() {
   // (docs/specs/ai-conversational-assistant.md), every hour. Safe in every
   // process.
   app.get(AssistantCheck, { strict: false }).start();
+  // The notices 90, 30 and 7 days before a contract ends, every hour.
+  app.get(ContractNotices, { strict: false }).start();
+  // What the PDFs lack here, said once (docs/specs/document-pdf.md).
+  app.get(PdfRenderer, { strict: false }).warn();
 }
 await bootstrap();

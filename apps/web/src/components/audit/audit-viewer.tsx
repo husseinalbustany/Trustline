@@ -33,10 +33,11 @@ import type { AuditText } from "./types";
 const PAGE_SIZE = 50;
 
 /** The areas of a module the client does not have are not offered. */
-const areaModule: Partial<Record<AuditArea, "incidents" | "policies">> = {
+const areaModule: Partial<Record<AuditArea, "incidents" | "policies" | "risks">> = {
   incidents: "incidents",
   documents: "policies",
   exports: "policies",
+  risks: "risks",
 };
 
 /** Where a record of each kind is opened, when the reader may open it. */
@@ -51,7 +52,11 @@ const recordPath = (lang: string, type: string, id: string) =>
           ? `/${lang}/admin/roles/${id}`
           : type === "org_unit"
             ? `/${lang}/admin/organization/${id}`
-            : null;
+            : type === "risk"
+              ? `/${lang}/risks/${id}`
+              : type === "action"
+                ? `/${lang}/risks/actions/${id}`
+                : null;
 
 /**
  * The client's audit trail, newest first, as it was recorded: filtered by
@@ -62,6 +67,7 @@ const recordPath = (lang: string, type: string, id: string) =>
 export function AuditViewer({ lang, t }: { lang: string; t: AuditText }) {
   const session = useSession();
   const allowed = session.scope?.["audit.view"] === "all";
+  const locale = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
   const asked = readAuditQuery(useSearchParams());
   const query = auditQueryString(asked);
   const [answer, setAnswer] = useState<{ query: string; page: AuditPage } | null>(null);
@@ -74,6 +80,9 @@ export function AuditViewer({ lang, t }: { lang: string; t: AuditText }) {
     let current = true;
     const q = auditApiQuery(asked);
     q.set("pageSize", String(PAGE_SIZE));
+    // The details, worded by the API in the page's language when the
+    // organization works in it.
+    q.set("locale", locale);
     if (asked.before) q.set("before", asked.before);
     api<AuditPage>(`/audit/entries?${q}`).then(
       (page) => {
@@ -93,7 +102,7 @@ export function AuditViewer({ lang, t }: { lang: string; t: AuditText }) {
     };
     // `asked` is read from `query`, which says all of it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, query, t]);
+  }, [allowed, query, t, locale]);
 
   const go = (next: Partial<AuditQuery>, keepNewer = false) => {
     if (!keepNewer) setNewer([]);
@@ -230,7 +239,11 @@ function EntryRow({
         title={t.filters.onlyPerson}
         className="font-medium text-accent hover:underline"
       >
-        <bdi>{inLang(actor.name) || t.list.formerUser}</bdi>
+        <bdi>
+          {actor.external
+            ? fill(t.list.externalReviewer, { name: inLang(actor.name) || t.list.formerUser })
+            : inLang(actor.name) || t.list.formerUser}
+        </bdi>
       </button>
     ) : actor.kind === "trustline_staff" && actor.name ? (
       <Words
