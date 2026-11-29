@@ -14,6 +14,7 @@ import {
   trainingCourseDocuments,
   trainingCourses,
   trainingCourseVersions,
+  trainingRequirements,
   trainingSettings,
   users,
   type TrainingLink,
@@ -267,6 +268,37 @@ export class TrainingCatalogueService {
       const course = await this.managed(tx, auth, id, true);
       if (course.revision !== input.revision) throw new ConflictException({ code: 'stale_course' });
       const { revision: _revision, documentIds, ...fields } = input;
+      // What changes others' obligations is for `training.manage` over its
+      // owning unit, never its owner alone (security review 25, H1).
+      const obliging = (['active', 'renewalMonths', 'retrainWithinDays'] as const).filter(
+        (k) => fields[k] !== undefined && fields[k] !== course[k],
+      );
+      if (obliging.length > 0 && !covers(auth, 'training.manage', course.ownerUnitId)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: 'training.manage' });
+      }
+      // Switched off, it would withdraw what requirements of other units
+      // ask: refused while one is out of the caller's reach.
+      if (fields.active === false && course.active) {
+        const lines = await tx
+          .select({ orgUnitId: trainingRequirements.orgUnitId })
+          .from(trainingRequirements)
+          .where(and(eq(trainingRequirements.courseId, id), eq(trainingRequirements.active, true)));
+        if (lines.some((r) => !covers(auth, 'training.manage', r.orgUnitId))) {
+          throw new ConflictException({ code: 'requirements_out_of_reach' });
+        }
+      }
+      // Its languages change only through a new version (M4): once a
+      // version is published, they are fixed here.
+      if (fields.locales !== undefined && JSON.stringify([...fields.locales].sort()) !== JSON.stringify([...course.locales].sort())) {
+        const [published] = await tx
+          .select({ id: trainingCourseVersions.id })
+          .from(trainingCourseVersions)
+          .where(and(eq(trainingCourseVersions.courseId, id), sql`${trainingCourseVersions.status} <> 'draft'`));
+        if (published) throw new ConflictException({ code: 'locales_fixed' });
+        if (!(fields.locales as string[]).includes(auth.tenant.defaultLocale)) throw new BadRequestException({ code: 'missing_language' });
+        const name = fields.name ?? course.name;
+        if (!fields.locales.every((l) => !!(name as Record<string, string | undefined>)[l])) throw new BadRequestException({ code: 'missing_language' });
+      }
       // Moving a course to another unit needs `training.manage` over both.
       if (fields.ownerUnitId !== undefined && fields.ownerUnitId !== course.ownerUnitId) {
         if (!covers(auth, 'training.manage', course.ownerUnitId) || !covers(auth, 'training.manage', fields.ownerUnitId)) {
@@ -409,6 +441,7 @@ export class TrainingCatalogueService {
         draft.name,
         ...draft.content.flatMap((s) => (s.heading ? [s.heading, s.text] : [s.text])),
         ...draft.links.map((l) => l.label),
+        ...(draft.changeSummary ? [draft.changeSummary] : []),
       ];
       if (!texts.every(complete)) throw new BadRequestException({ code: 'missing_language' });
       if ((course.delivery === 'online' || course.delivery === 'blended') && draft.content.length === 0) {
@@ -421,6 +454,15 @@ export class TrainingCatalogueService {
         .for('update');
       // The first version needs no retraining: there is nothing before it.
       const retrainingNeeded = !!previous && input.retrainingNeeded;
+      // Retraining makes everyone's earlier record stop counting: holders
+      // outside the publisher's reach need a grant for the whole
+      // organization (security review 25, M1).
+      if (retrainingNeeded && !covers(auth, 'training.manage', null)) {
+        const { rows } = await tx.execute<{ unit: string | null }>(sql`
+          select distinct u.org_unit_id as unit from training_records r join users u on u.id = r.user_id
+          where r.course_id = ${id}::uuid and not exists (select from training_record_voids x where x.record_id = r.id)`);
+        if (rows.some((r) => !covers(auth, 'training.manage', r.unit))) throw new ForbiddenException({ code: 'retraining_out_of_reach' });
+      }
       const content = versionContent(course, { ...draft, retrainingNeeded });
       const hash = contentHash(content);
       const signature = await this.signatures.sign(tx, auth.tenant.id, {
@@ -537,6 +579,8 @@ export class TrainingCatalogueService {
   /** The course's languages are the client's; its name is in each, its description in them only. */
   private assertLanguages(auth: AuthContext, locales: string[], name?: Localized, description?: Localized | null) {
     if (locales.some((l) => !auth.tenant.locales.includes(l))) throw new BadRequestException({ code: 'unsupported_language' });
+    // The client's own language is always among them (M4).
+    if (!locales.includes(auth.tenant.defaultLocale)) throw new BadRequestException({ code: 'missing_language' });
     if (name && (!fitsLanguages(name, auth.tenant) || !locales.every((l) => !!(name as Record<string, string | undefined>)[l]))) {
       throw new BadRequestException({ code: 'missing_language' });
     }

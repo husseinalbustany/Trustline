@@ -161,8 +161,9 @@ export class UsersController {
   /**
    * Gives a member of staff exactly these job roles, which decide the
    * training asked of them. Within the reach of `users.manage` over their
-   * unit; never to an external reviewer. A job role is not access, so the
-   * caller may give it to themselves.
+   * unit; never to an external reviewer; never one's own (409
+   * `cannot_change_self`, security review 25, M2): job roles decide the
+   * training asked of a person.
    */
   @Put(':id/job-roles')
   setJobRoles(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
@@ -170,6 +171,7 @@ export class UsersController {
     const userId = this.parseId(id);
     const parsed = jobRolesSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
+    if (userId === req.auth.user.id) throw new ConflictException({ code: 'cannot_change_self' });
     return this.tenantDb.withTenant(req.auth.tenant.id, async (tx) => {
       const [existing] = await tx
         .select({ id: users.id, orgUnitId: users.orgUnitId, kind: users.kind })
