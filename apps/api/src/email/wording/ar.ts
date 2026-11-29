@@ -104,6 +104,10 @@ export const ar: Wording = {
       subject: 'الخطر {reference}: خطوة بانتظار قرارك',
       body: 'خطوة من قبول الخطر {reference} أو إغلاقه بانتظار قرارك.',
     },
+    report_pack_to_sign: {
+      subject: 'بانتظار توقيعك: تقرير اللجنة {number}',
+      body: 'أُرسل إليك تقرير اللجنة {number} بصفتك رئيس اللجنة لتوقيعه. افتحه في Trustline لقراءته وتوقيعه أو إعادته.',
+    },
   },
   bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'بالغ الخطورة' },
   passwordReset: {

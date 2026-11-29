@@ -104,6 +104,10 @@ export const en: Wording = {
       subject: 'Waiting for your decision: risk {reference}',
       body: 'A step of the acceptance or closure of risk {reference} is waiting for your decision.',
     },
+    report_pack_to_sign: {
+      subject: 'Waiting for your signature: committee pack {number}',
+      body: 'Committee pack {number} has been sent to you, as the committee’s chair, to sign. Open it in Trustline to read it and sign it, or send it back.',
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   passwordReset: {

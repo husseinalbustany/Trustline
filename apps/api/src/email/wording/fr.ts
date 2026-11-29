@@ -106,6 +106,10 @@ export const fr: Wording = {
       subject: 'Une étape de risque à décider : {reference}',
       body: 'Une étape de l’acceptation ou de la clôture du risque {reference} attend votre décision.',
     },
+    report_pack_to_sign: {
+      subject: 'En attente de votre signature : dossier de comité {number}',
+      body: 'Le dossier de comité {number} vous a été envoyé, en tant que président du comité, pour signature. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   passwordReset: {
