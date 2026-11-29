@@ -459,6 +459,15 @@ describe('policies: quality review 3', () => {
 
   describe('overdue approval steps by email (S2)', () => {
     it('go into the managers’ weekly email and daily digest, as counts and numbers', async () => {
+      // Its own overdue acknowledgements, so that the weekly email has both
+      // and the test holds whatever ran before it (`-t` alone included).
+      const acked = (
+        await importOne(writer.cookie, document({ number: `ACK2-${run}`, nextReviewOn: shiftDay(today, 300), lastReviewedOn: shiftDay(today, -100), acknowledgementRequired: true, acknowledgeWithinDays: 5 })).expect(201)
+      ).body as { published: { id: string } };
+      await bench.owner.db
+        .update(documentAcknowledgements)
+        .set({ dueOn: shiftDay(today, -3) })
+        .where(eq(documentAcknowledgements.versionId, acked.published.id));
       const doc = (await post(writer.cookie, '/documents', {
         typeId: types.procedure,
         categoryId: categories.SAF,
@@ -485,12 +494,9 @@ describe('policies: quality review 3', () => {
         .select({ data: notifications.data })
         .from(notifications)
         .where(and(eq(notifications.userId, owner.id), eq(notifications.kind, 'acknowledgements_overdue_digest')));
-      {
-        const { rows: dbg } = await bench.owner.db.execute(sql`select a.user_id, a.due_on::text, a.acknowledged_at, u.status, u.org_unit_id, d.number from document_acknowledgements a join users u on u.id = a.user_id join document_versions v on v.id = a.version_id join documents d on d.id = v.document_id where a.tenant_id = ${a.id}`);
-        (await import('node:fs')).writeFileSync('/tmp/claude-0/-home-user-Trustline/27e57dce-c135-50c8-8f6c-7e38b18410e5/scratchpad/q3debug.json', JSON.stringify({ today, weekly, dbg, owner: owner.id, admin: a.adminId }, null, 1));
-      }
-      // With the acknowledgements left overdue above, counted as before.
+      // With the acknowledgements left overdue, counted as before.
       expect(weekly).toEqual([{ data: expect.objectContaining({ stepsOverdue: 1, overdue: expect.any(Number) }) }]);
+      expect(weekly[0].data.overdue).toBeGreaterThan(0);
       // Not to a manager of another unit: theirs (for the pharmacy's own
       // late acknowledgement) counts no step.
       const theirs = await bench.owner.db
@@ -511,10 +517,6 @@ describe('policies: quality review 3', () => {
       const kept = await bench.owner.db.execute<{ category: string; subject: string; text_body: string }>(sql`
         select q.category, o.subject, o.text_body from email_outbox o join email_queue q on q.id = o.queue_id
         where o.tenant_id = ${a.id} and q.user_id = ${owner.id}`);
-      {
-        const { rows: q } = await bench.owner.db.execute(sql`select q.id, q.category, q.status, q.notification_id, q.created_at, q.updated_at, q.sent_at, q.attempts, o.subject, o.created_at as out_at from email_queue q left join email_outbox o on o.queue_id = q.id where q.tenant_id = ${a.id} and q.user_id = ${owner.id}`);
-        (await import('node:fs')).writeFileSync('/tmp/claude-0/-home-user-Trustline/27e57dce-c135-50c8-8f6c-7e38b18410e5/scratchpad/q3mail.json', JSON.stringify({ q, kept: kept.rows.map((r) => [r.category, r.subject]) }, null, 1));
-      }
       const daily = kept.rows.find((r) => r.category === 'daily_digest')!;
       expect(daily.text_body).toContain('Approval steps overdue in the documents you manage: 1');
       expect(daily.text_body).toContain(`/en/policies/${doc.id}/versions/${version.id}`);
