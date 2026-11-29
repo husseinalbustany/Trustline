@@ -32,6 +32,20 @@ type ClientAiSettings = {
   month: string;
   usage: Record<AiFeature, { used: number; requests: number; costUsd: number }>;
   costUsd: number;
+  insightsCleared?: boolean;
+  medicalAgreement?: null | {
+    id: string;
+    version: string;
+    locale: string;
+    textSha256: string;
+    signedAt: string;
+    method: string;
+    confirmedAt: string | null;
+    confirmationReference: string | null;
+    current: boolean;
+    versionInForce: string;
+  };
+  insightOutcomes?: Record<string, { shown: number; used: number; dismissed: number; empty: number }>;
 };
 
 /**
@@ -231,6 +245,38 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
           <input type="checkbox" name="medical" defaultChecked={settings.medicalOptionAllowed} className="size-4" />
           {a.medical}
         </label>
+        {settings.insightsCleared === false && (
+          <p className="text-sm text-muted">{a.clearance.notCleared}</p>
+        )}
+        {settings.medicalAgreement && (
+          <div className="flex flex-col gap-2 rounded-md border border-line p-3 text-sm">
+            <p className="font-medium">{a.agreement.title}</p>
+            <p className="text-muted">
+              {fill(a.agreement.signed, {
+                version: settings.medicalAgreement.version,
+                date: settings.medicalAgreement.signedAt.slice(0, 10),
+              })}
+            </p>
+            <p className="text-xs break-all text-muted" dir="ltr">{settings.medicalAgreement.textSha256}</p>
+            {!settings.medicalAgreement.current && <p className="text-warn">{a.agreement.oldVersion}</p>}
+            {settings.medicalAgreement.confirmedAt ? (
+              <p>
+                {fill(a.agreement.confirmed, {
+                  reference: settings.medicalAgreement.confirmationReference ?? "",
+                })}
+              </p>
+            ) : (
+              <AgreementConfirm t={t} tenantId={tenantId} agreementId={settings.medicalAgreement.id} onDone={setSettings} />
+            )}
+          </div>
+        )}
+        {settings.insightOutcomes && (
+          <p className="text-xs text-muted">
+            {Object.entries(settings.insightOutcomes)
+              .map(([k, o]) => `${(a.suggestionKinds as Record<string, string>)[k] ?? k}: ${numbers.format(o.used)}/${numbers.format(o.shown)}`)
+              .join(" · ")}
+          </p>
+        )}
         <Field label={a.clientLimit} help={a.clientLimitHelp}>
           <input
             name="limit"
@@ -254,5 +300,54 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
         </div>
       </form>
     </Panel>
+  );
+}
+
+
+/** Trustline confirms a client's signed addendum, by the reference it is kept under. */
+function AgreementConfirm({
+  t,
+  tenantId,
+  agreementId,
+  onDone,
+}: Pick<PlatformProps, "t"> & {
+  tenantId: string;
+  agreementId: string;
+  onDone: (s: ClientAiSettings) => void;
+}) {
+  const a = t.ai;
+  const [reference, setReference] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <Field label={a.agreement.reference} help={a.agreement.referenceHelp}>
+        <input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={300} dir="auto" className={inputClass} />
+      </Field>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      <div>
+        <Button
+          variant="secondary"
+          disabled={busy || !reference.trim()}
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              onDone(
+                await platformApi<ClientAiSettings>(`/tenants/${tenantId}/ai/medical-agreement/confirm`, {
+                  method: "POST",
+                  body: { agreementId, confirmationReference: reference.trim() },
+                }),
+              );
+            } catch (err) {
+              setError(aiRefusal(t, err));
+            }
+            setBusy(false);
+          }}
+        >
+          {a.agreement.confirm}
+        </Button>
+      </div>
+    </div>
   );
 }

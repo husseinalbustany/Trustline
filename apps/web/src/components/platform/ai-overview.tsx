@@ -33,6 +33,14 @@ type PlatformAi = {
   month: string;
   spentUsd: number;
   mode: "fake" | "real" | (string & {});
+  /** Whether insights on incidents may be offered to any client. */
+  insights?: {
+    cleared: boolean;
+    basis: string | null;
+    reference: string | null;
+    clearedBy: string | { id: string; name: string } | null;
+    clearedAt: string | null;
+  };
   /** In fake mode, what the fake answers with; null in real mode. */
   fakeAnswers?: "sample" | "echo" | "scripted" | (string & {}) | null;
   updatedAt: string | null;
@@ -187,6 +195,58 @@ export function AiOverview({ lang, t }: PlatformProps) {
                 <p>{(a.fakeAnswers as Record<string, string>)[settings.fakeAnswers] ?? settings.fakeAnswers}</p>
               )}
             </div>
+          )}
+
+          {settings.insights && (
+            <Panel title={a.clearance.title}>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  const clear = data.get("cleared") === "on";
+                  const reference = String(data.get("reference") ?? "").trim();
+                  setBusy(true);
+                  setMessage(null);
+                  try {
+                    setSettings(
+                      await platformApi<PlatformAi>("/ai/insights-clearance", {
+                        method: "PUT",
+                        body: clear ? { cleared: true, basis: "legal_review", reference } : { cleared: false },
+                      }),
+                    );
+                    setMessage({ ok: true, text: a.clearance.saved });
+                  } catch (err) {
+                    setMessage({ ok: false, text: aiRefusal(t, err) });
+                  }
+                  setBusy(false);
+                }}
+                className="flex flex-col gap-3 p-4 text-sm"
+              >
+                <p className="rounded-md border border-warn bg-warn-soft px-3 py-2 font-medium">{a.clearance.notice}</p>
+                <p>{settings.insights.cleared ? a.clearance.cleared : a.clearance.notCleared}</p>
+                {settings.insights.cleared && settings.insights.reference && (
+                  <p className="text-muted">{fill(a.clearance.reference, { reference: settings.insights.reference })}</p>
+                )}
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="cleared" defaultChecked={settings.insights.cleared} className="size-4" />
+                  {a.clearance.switch}
+                </label>
+                <Field label={a.clearance.referenceLabel} help={a.clearance.referenceHelp}>
+                  <input
+                    name="reference"
+                    maxLength={500}
+                    dir="auto"
+                    defaultValue={settings.insights.reference ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <div>
+                  <Button type="submit" disabled={busy}>
+                    {a.save}
+                  </Button>
+                </div>
+              </form>
+            </Panel>
           )}
 
           <Panel title={a.spending}>

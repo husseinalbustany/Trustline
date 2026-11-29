@@ -1297,12 +1297,41 @@
         "unknown_connection": "{feature}: this connection no longer exists. Choose another connection.",
         "connection_inactive": "{feature}: this connection is inactive. Choose another connection.",
         "invalid": "Check the fields: something is missing or not in the right form.",
-        "generic": "Could not save. Try again."
+        "generic": "Could not save. Try again.",
+        "entity_recognition_not_built": "Clearing on name recognition waits for it to be built.",
+        "agreement_already_confirmed": "This addendum is already confirmed.",
+        "agreement_version_changed": "The client signed another version meanwhile. Reload the page."
       },
       "fakeAnswers": {
         "sample": "Sample answers from the fake provider, not a real model.",
         "echo": "The fake provider says each request back.",
         "scripted": "A test's own scripted answers."
+      },
+      "clearance": {
+        "title": "Insights on incidents",
+        "notice": "Insights on incidents are offered to no client until cleared.",
+        "cleared": "Cleared: they may be offered to clients.",
+        "notCleared": "Not cleared: offered to no client.",
+        "reference": "On the written legal acceptance {reference}",
+        "switch": "Cleared on the written acceptance of the legal review",
+        "referenceLabel": "Reference of the written acceptance",
+        "referenceHelp": "One line, where it is kept. Required to clear.",
+        "saved": "Saved."
+      },
+      "agreement": {
+        "title": "Medical option: the signed addendum",
+        "signed": "Version {version}, signed {date}",
+        "oldVersion": "Signed on an earlier version: the client must sign the version in force.",
+        "confirmed": "Confirmed by Trustline ({reference}).",
+        "reference": "Where the signed addendum is kept",
+        "referenceHelp": "A reference, never the file.",
+        "confirm": "Confirm the addendum"
+      },
+      "suggestionKinds": {
+        "triage": "Category and harm",
+        "duplicates": "Similar reports",
+        "closure_summary": "Closure summary",
+        "cause_hypotheses": "Possible causes"
       }
     },
     "contract": {

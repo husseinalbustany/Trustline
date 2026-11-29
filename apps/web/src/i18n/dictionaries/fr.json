@@ -1297,12 +1297,41 @@
         "unknown_connection": "{feature} : cette connexion n’existe plus. Choisissez-en une autre.",
         "connection_inactive": "{feature} : cette connexion est inactive. Choisissez-en une autre.",
         "invalid": "Vérifiez les champs : il manque quelque chose ou un format n’est pas correct.",
-        "generic": "Impossible d’enregistrer. Réessayez."
+        "generic": "Impossible d’enregistrer. Réessayez.",
+        "entity_recognition_not_built": "L’autorisation par reconnaissance des noms attend qu’elle soit construite.",
+        "agreement_already_confirmed": "Cet avenant est déjà confirmé.",
+        "agreement_version_changed": "Le client a signé une autre version entre-temps. Rechargez la page."
       },
       "fakeAnswers": {
         "sample": "Réponses d’exemple du fournisseur fictif, pas d’un vrai modèle.",
         "echo": "Le fournisseur fictif renvoie chaque demande telle quelle.",
         "scripted": "Réponses programmées par un test."
+      },
+      "clearance": {
+        "title": "Suggestions sur les incidents",
+        "notice": "Les suggestions sur les incidents ne sont proposées à aucun client avant d’être autorisées.",
+        "cleared": "Autorisées : elles peuvent être proposées aux clients.",
+        "notCleared": "Non autorisées : proposées à aucun client.",
+        "reference": "Sur l’acceptation juridique écrite {reference}",
+        "switch": "Autorisées sur l’acceptation écrite de la revue juridique",
+        "referenceLabel": "Référence de l’acceptation écrite",
+        "referenceHelp": "Une ligne, où elle est conservée. Obligatoire pour autoriser.",
+        "saved": "Enregistré."
+      },
+      "agreement": {
+        "title": "Option médicale : l’avenant signé",
+        "signed": "Version {version}, signée le {date}",
+        "oldVersion": "Signée sur une version antérieure : le client doit signer la version en vigueur.",
+        "confirmed": "Confirmé par Trustline ({reference}).",
+        "reference": "Où l’avenant signé est conservé",
+        "referenceHelp": "Une référence, jamais le fichier.",
+        "confirm": "Confirmer l’avenant"
+      },
+      "suggestionKinds": {
+        "triage": "Catégorie et préjudice",
+        "duplicates": "Déclarations semblables",
+        "closure_summary": "Résumé de clôture",
+        "cause_hypotheses": "Causes possibles"
       }
     },
     "contract": {
