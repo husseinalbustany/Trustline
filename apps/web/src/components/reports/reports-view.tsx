@@ -180,7 +180,11 @@ export function ReportsView({ lang, t }: { lang: string; t: ReportsText }) {
         title={t.title}
         description={t.description}
         actions={
-          manages && (
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href={`/${lang}/reports/packs`} className="text-sm text-accent hover:underline">
+              {t.packsLink}
+            </Link>
+            {manages && (
             <Link
               href={`/${lang}/reports/settings`}
               className="inline-flex items-center gap-2 text-sm text-accent hover:underline"
@@ -188,7 +192,8 @@ export function ReportsView({ lang, t }: { lang: string; t: ReportsText }) {
               <Settings className="size-4" aria-hidden />
               {t.settingsLink}
             </Link>
-          )
+            )}
+          </div>
         }
       />
       {!reach ? (

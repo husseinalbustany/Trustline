@@ -3286,7 +3286,14 @@
       "risk_assessment_completed": "Achèvement d’une évaluation des risques",
       "risk_assessment_approved": "Approbation d’une évaluation des risques",
       "risk_assessment_form_updated": "Modification d’un formulaire d’évaluation des risques",
-      "risk_defaults_reworded_by_system": "Reformulation des paramètres de départ des risques"
+      "risk_defaults_reworded_by_system": "Reformulation des paramètres de départ des risques",
+      "report_pack_created": "Préparation d’un dossier de comité",
+      "report_pack_refreshed": "Actualisation des chiffres d’un dossier de comité",
+      "report_pack_commentary_changed": "Modification du commentaire d’un dossier de comité",
+      "report_pack_sent_for_signature": "Envoi d’un dossier de comité au président pour signature",
+      "report_pack_sent_back": "Renvoi d’un dossier de comité en préparation",
+      "report_pack_issued": "Signature et publication d’un dossier de comité",
+      "report_pack_pdf_made": "Impression d’un dossier de comité en PDF"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3319,7 +3326,8 @@
       "risk_committee": "Comité",
       "action": "Action",
       "risk_assessment": "Évaluation des risques",
-      "risk_assessment_form": "Formulaire d’évaluation des risques"
+      "risk_assessment_form": "Formulaire d’évaluation des risques",
+      "report_pack": "Dossier de comité"
     },
     "actors": {
       "system": "Système",
@@ -3649,7 +3657,8 @@
         "severe": "Préjudice grave",
         "death": "Décès"
       }
-    }
+    },
+    "packsLink": "Dossiers de comité"
   },
   "ai": {
     "title": "IA",
@@ -5222,5 +5231,140 @@
       "pinLocked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau."
     },
     "cancel": "Annuler"
+  },
+  "packs": {
+    "title": "Dossiers de comité",
+    "description": "Les chiffres d’un mois pour un périmètre, avec commentaire, signés par le président du comité puis publiés aux lecteurs des rapports.",
+    "new": "Nouveau dossier",
+    "newHelp": "Préparé à partir des chiffres du mois tels qu’ils sont. Vous pouvez les actualiser tant qu’il est en brouillon.",
+    "month": "Mois",
+    "scope": "Périmètre",
+    "organization": "Tout l’établissement",
+    "preparing": "Préparation…",
+    "create": "Préparer le dossier",
+    "cancel": "Annuler",
+    "awaitingMe": "Seulement ceux qui attendent ma signature",
+    "loadError": "Impossible de charger cette page. Rechargez-la.",
+    "loading": "Chargement…",
+    "noneAwaiting": "Aucun dossier n’attend votre signature.",
+    "empty": "Aucun dossier pour l’instant.",
+    "status": {
+      "draft": "Brouillon",
+      "awaiting_signature": "En attente de la signature du président",
+      "issued": "Publié"
+    },
+    "yourSignature": "En attente de votre signature",
+    "kinds": {
+      "monthly_quality": "Rapport qualité mensuel"
+    },
+    "someUnit": "Une unité",
+    "someone": "Quelqu’un",
+    "backToReports": "Retour aux rapports",
+    "back": "Retour aux dossiers de comité",
+    "notFound": "Ce dossier n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+    "commentary": "Commentaire",
+    "noCommentary": "Aucun commentaire pour l’instant.",
+    "editCommentary": "Rédiger le commentaire",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "refresh": "Actualiser les chiffres",
+    "refreshed": "Les chiffres sont actualisés.",
+    "submit": "Envoyer au président pour signature",
+    "submitHelp": "Les chiffres et le commentaire sont figés tels quels, et leur empreinte est montrée au président.",
+    "submitted": "Envoyé au président pour signature.",
+    "chair": "Président du comité",
+    "chairHelp": "Une autre personne, active, qui consulte les rapports de ce périmètre.",
+    "choose": "Choisir…",
+    "sendBack": "Renvoyer en brouillon",
+    "sendBackReason": "Motif du renvoi",
+    "sentBack": "Renvoyé en brouillon.",
+    "sign": "Signer et publier",
+    "signTitle": "Signer et publier ce dossier",
+    "signIntro": "Votre signature publie le dossier tel quel, avec cette empreinte. Ses chiffres sont alors visibles par toutes les personnes qui consultent les rapports de son périmètre.",
+    "issuedDone": "Signé et publié.",
+    "asAt": "Chiffres au",
+    "preparedBy": "Préparé par",
+    "issued": "Publication",
+    "fingerprint": "Empreinte (SHA-256)",
+    "pdf": "Télécharger le PDF",
+    "making": "Préparation du PDF…",
+    "sections": {
+      "measures": "Indicateurs et objectifs",
+      "incidents": "Incidents",
+      "documents": "Documents",
+      "risks": "Risques"
+    },
+    "fewerThanFive": "Moins de 5",
+    "none": "Aucun ce mois-ci.",
+    "reported": "Déclarations du mois : {count}",
+    "byType": "Par type",
+    "types": {
+      "incident": "Incident",
+      "near_miss": "Presque-accident",
+      "hazard": "Danger"
+    },
+    "byHarm": "Par niveau de préjudice",
+    "harms": {
+      "none": "Aucun préjudice",
+      "mild": "Préjudice léger",
+      "moderate": "Préjudice modéré",
+      "severe": "Préjudice grave",
+      "death": "Décès"
+    },
+    "serious": "Événements graves et sentinelles",
+    "sentinel": "Événement sentinelle",
+    "overdue": "En retard à la fin du mois",
+    "overdueKind": {
+      "triage": "Tri",
+      "closure": "Clôture"
+    },
+    "topCategories": "Principales catégories sur 12 mois",
+    "restricted": "Document à accès restreint",
+    "published": "Publiés",
+    "version": "Version {version}",
+    "retired": "Retirés",
+    "dueNextMonth": "À réviser le mois prochain",
+    "stepsOverdue": "Étapes d’approbation en retard : {count}",
+    "seriousRisks": "Risques des deux niveaux les plus élevés",
+    "direction": {
+      "new": "Nouveau",
+      "up": "En hausse",
+      "down": "En baisse",
+      "same": "Inchangé"
+    },
+    "riskChanges": "Remontés : {escalated} · retirés d’une liste : {deEscalated} · acceptés : {accepted} · acceptations caduques : {lapsed}",
+    "overdueActions": "Actions en retard",
+    "signature": {
+      "password": "Votre mot de passe",
+      "passwordHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pin": "Votre code de signature",
+      "pinHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pinNeeded": "Vous signez avec un code de signature, que vous n’avez pas encore défini.",
+      "setPin": "Définir votre code de signature",
+      "signing": "Signature…",
+      "wrongPassword": "Ce mot de passe n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau.",
+      "wrongPin": "Ce code de signature n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau ; après 10 codes erronés au total, la signature par votre code est bloquée.",
+      "passwordLocked": "Trop de mots de passe erronés : votre compte est bloqué pendant 15 minutes, pour la signature comme pour la connexion. Rien n’a été signé.",
+      "pinPaused": "Trop de codes de signature erronés : la signature est suspendue pendant 15 minutes. Rien n’a été signé.",
+      "pinLocked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau."
+    },
+    "errors": {
+      "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "notFound": "Cela n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas l’autorisation de faire cela. Demandez-la à votre administrateur si vous en avez besoin.",
+      "month_not_ended": "Ce mois n’est pas terminé. Choisissez un mois écoulé.",
+      "pack_in_preparation": "Un dossier pour ce mois et ce périmètre est déjà en préparation. Ouvrez-le depuis la liste.",
+      "language_mismatch": "Écrivez uniquement dans les langues de votre établissement.",
+      "section_not_in_pack": "Cette section ne figure pas dans ce dossier.",
+      "not_draft": "Ce dossier n’est plus un brouillon. La page l’affiche maintenant tel qu’il est.",
+      "stale_pack": "Ce dossier a changé pendant que vous le consultiez. La page l’affiche maintenant tel qu’il est : vérifiez-le, puis réessayez.",
+      "chair_is_sender": "Choisissez une autre personne comme président : c’est vous qui l’envoyez.",
+      "chair_not_eligible": "Cette personne ne peut pas présider ce dossier : elle doit être active et consulter les rapports de son périmètre.",
+      "not_awaiting_signature": "Ce dossier n’attend pas de signature. La page l’affiche maintenant tel qu’il est.",
+      "not_the_chair": "Seul le président à qui il a été envoyé le signe.",
+      "not_issued": "Le PDF est préparé une fois le dossier publié.",
+      "pdf_unavailable": "Les PDF ne peuvent pas être préparés pour l’instant. Réessayez plus tard."
+    }
   }
 }

@@ -362,5 +362,12 @@ export const auditActionsByArea: Record<AuditArea, readonly string[]> = {
     "report_settings_changed",
     "measures_exported",
     "incident_figures_exported",
+    "report_pack_created",
+    "report_pack_refreshed",
+    "report_pack_commentary_changed",
+    "report_pack_sent_for_signature",
+    "report_pack_sent_back",
+    "report_pack_issued",
+    "report_pack_pdf_made",
   ],
 };

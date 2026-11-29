@@ -3286,7 +3286,14 @@
       "risk_assessment_completed": "Risk assessment completed",
       "risk_assessment_approved": "Risk assessment approved",
       "risk_assessment_form_updated": "Risk assessment form changed",
-      "risk_defaults_reworded_by_system": "Starting risk settings reworded"
+      "risk_defaults_reworded_by_system": "Starting risk settings reworded",
+      "report_pack_created": "Committee pack drafted",
+      "report_pack_refreshed": "Committee pack figures refreshed",
+      "report_pack_commentary_changed": "Committee pack commentary changed",
+      "report_pack_sent_for_signature": "Committee pack sent to the chair for signature",
+      "report_pack_sent_back": "Committee pack sent back to draft",
+      "report_pack_issued": "Committee pack signed and issued",
+      "report_pack_pdf_made": "Committee pack printed to PDF"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3319,7 +3326,8 @@
       "risk_committee": "Committee",
       "action": "Action",
       "risk_assessment": "Risk assessment",
-      "risk_assessment_form": "Risk assessment form"
+      "risk_assessment_form": "Risk assessment form",
+      "report_pack": "Committee pack"
     },
     "actors": {
       "system": "System",
@@ -3649,7 +3657,8 @@
         "severe": "Severe harm",
         "death": "Death"
       }
-    }
+    },
+    "packsLink": "Committee packs"
   },
   "ai": {
     "title": "AI",
@@ -5222,5 +5231,140 @@
       "pinLocked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one."
     },
     "cancel": "Cancel"
+  },
+  "packs": {
+    "title": "Committee packs",
+    "description": "A month's figures for one scope, with commentary, signed by the committee's chair and then issued to those who read reports.",
+    "new": "New pack",
+    "newHelp": "Made from the month's figures as they stand. You can refresh them while it is a draft.",
+    "month": "Month",
+    "scope": "Scope",
+    "organization": "Whole organization",
+    "preparing": "Preparing…",
+    "create": "Prepare the pack",
+    "cancel": "Cancel",
+    "awaitingMe": "Only those waiting for my signature",
+    "loadError": "Could not load this page. Reload it.",
+    "loading": "Loading…",
+    "noneAwaiting": "No pack is waiting for your signature.",
+    "empty": "No packs yet.",
+    "status": {
+      "draft": "Draft",
+      "awaiting_signature": "Waiting for the chair's signature",
+      "issued": "Issued"
+    },
+    "yourSignature": "Waiting for your signature",
+    "kinds": {
+      "monthly_quality": "Monthly quality report"
+    },
+    "someUnit": "A unit",
+    "someone": "Someone",
+    "backToReports": "Back to reports",
+    "back": "Back to the committee packs",
+    "notFound": "This pack does not exist, or you do not have permission to open it.",
+    "commentary": "Commentary",
+    "noCommentary": "No commentary yet.",
+    "editCommentary": "Write the commentary",
+    "save": "Save",
+    "saved": "Saved.",
+    "refresh": "Refresh the figures",
+    "refreshed": "The figures are refreshed.",
+    "submit": "Send to the chair for signature",
+    "submitHelp": "The figures and commentary are fixed as they stand, and their fingerprint is shown to the chair.",
+    "submitted": "Sent to the chair for signature.",
+    "chair": "Committee chair",
+    "chairHelp": "Someone else, active, who reads reports over this scope.",
+    "choose": "Choose…",
+    "sendBack": "Send back to draft",
+    "sendBackReason": "Why it goes back",
+    "sentBack": "Sent back to draft.",
+    "sign": "Sign and issue",
+    "signTitle": "Sign and issue this pack",
+    "signIntro": "Your signature issues the pack as it is, with this fingerprint. Its figures are then shown to everyone who reads reports over its scope.",
+    "issuedDone": "Signed and issued.",
+    "asAt": "Figures as at",
+    "preparedBy": "Prepared by",
+    "issued": "Issued",
+    "fingerprint": "Fingerprint (SHA-256)",
+    "pdf": "Download PDF",
+    "making": "Making the PDF…",
+    "sections": {
+      "measures": "Measures against targets",
+      "incidents": "Incidents",
+      "documents": "Documents",
+      "risks": "Risks"
+    },
+    "fewerThanFive": "Fewer than 5",
+    "none": "None this month.",
+    "reported": "Reports in the month: {count}",
+    "byType": "By type",
+    "types": {
+      "incident": "Incident",
+      "near_miss": "Near miss",
+      "hazard": "Hazard"
+    },
+    "byHarm": "By harm level",
+    "harms": {
+      "none": "No harm",
+      "mild": "Mild harm",
+      "moderate": "Moderate harm",
+      "severe": "Severe harm",
+      "death": "Death"
+    },
+    "serious": "Serious and sentinel events",
+    "sentinel": "Sentinel event",
+    "overdue": "Overdue at the month's end",
+    "overdueKind": {
+      "triage": "Triage",
+      "closure": "Closure"
+    },
+    "topCategories": "Top categories over 12 months",
+    "restricted": "Restricted document",
+    "published": "Published",
+    "version": "Version {version}",
+    "retired": "Retired",
+    "dueNextMonth": "Due for review next month",
+    "stepsOverdue": "Approval steps overdue: {count}",
+    "seriousRisks": "Risks in the two highest bands",
+    "direction": {
+      "new": "New",
+      "up": "Up",
+      "down": "Down",
+      "same": "No change"
+    },
+    "riskChanges": "Escalated: {escalated} · taken off a list: {deEscalated} · accepted: {accepted} · acceptances lapsed: {lapsed}",
+    "overdueActions": "Overdue actions",
+    "signature": {
+      "password": "Your password",
+      "passwordHelp": "Typed again to sign. It is checked once and not kept.",
+      "pin": "Your signing PIN",
+      "pinHelp": "Typed again to sign. It is checked once and not kept.",
+      "pinNeeded": "You sign with a signing PIN, and have not set one yet.",
+      "setPin": "Set your signing PIN",
+      "signing": "Signing…",
+      "wrongPassword": "That password is not right. Nothing was signed. Type it again.",
+      "wrongPin": "That signing PIN is not right. Nothing was signed. Type it again; after 10 wrong PINs in all, signing with your PIN is locked.",
+      "passwordLocked": "Too many wrong passwords: your account is locked for 15 minutes, for signing and for signing in. Nothing was signed.",
+      "pinPaused": "Too many wrong signing PINs: signing is paused for 15 minutes. Nothing was signed.",
+      "pinLocked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one."
+    },
+    "errors": {
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "notFound": "This no longer exists, or you do not have permission to open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "month_not_ended": "That month has not ended yet. Choose a month that has.",
+      "pack_in_preparation": "A pack for this month and scope is already being prepared. Open it from the list.",
+      "language_mismatch": "Write in your organization's languages only.",
+      "section_not_in_pack": "That section is not in this pack.",
+      "not_draft": "This pack is no longer a draft. The page now shows it as it is.",
+      "stale_pack": "This pack changed while you were looking at it. The page now shows it as it is: check it, then try again.",
+      "chair_is_sender": "Choose someone else as the chair: you sent it.",
+      "chair_not_eligible": "That person cannot chair this pack: they must be active and read reports over its scope.",
+      "not_awaiting_signature": "This pack is not waiting for a signature. The page now shows it as it is.",
+      "not_the_chair": "Only the chair it was sent to signs it.",
+      "not_issued": "A PDF is made once the pack is issued.",
+      "pdf_unavailable": "PDFs cannot be made just now. Try again later."
+    }
   }
 }
