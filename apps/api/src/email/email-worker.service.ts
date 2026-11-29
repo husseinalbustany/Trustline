@@ -903,6 +903,12 @@ export class EmailWorker implements OnModuleDestroy {
       const day = typeof data.checkedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.checkedOn) ? data.checkedOn : undefined;
       return { category: 'immediate', kind, count: seq, hash, day, href: link('/admin/audit') };
     }
+    if (kind === 'report_pack_to_sign') {
+      const number = short(data.number);
+      const packId = typeof data.packId === 'string' && UUID.test(data.packId) ? data.packId : null;
+      if (!number || !packId) return null;
+      return { category: 'immediate', kind, number, href: link(`/reports/packs/${packId}`) };
+    }
     if (kind === 'review_approval_requested') {
       const number = short(data.number);
       if (!number || !notification.documentId) return null;

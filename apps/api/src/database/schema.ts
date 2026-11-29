@@ -1183,6 +1183,12 @@ export const notificationKind = pgEnum('notification_kind', [
   // Once a week, to those who manage risks: how many reviews and actions
   // are overdue in their reach. About no one risk.
   'risks_overdue_digest',
+  // Committee packs (docs/specs/reports-and-measures.md, step 8): one waits
+  // for the recipient's signature as the committee's chair (emailed at
+  // once); and a month's pack was drafted by Trustline after its snapshot,
+  // for those who prepare packs of its scope (`data.packId`, `number`).
+  'report_pack_to_sign',
+  'report_pack_drafted',
   // The shared actions engine (docs/specs/actions.md): about an action
   // (`action_id`). Of the module of its source.
   'action_assigned',
@@ -3085,7 +3091,9 @@ export const reportPacks = pgTable(
     commentary: jsonb().$type<Record<string, Localized>>().notNull().default({}),
     // SHA-256 of the canonical JSON of what the chair signs.
     contentHash: text(),
-    preparedBy: uuid().notNull(),
+    // Who drafted it; null for a draft Trustline made after the month's
+    // snapshot, with every section the client's modules have.
+    preparedBy: uuid(),
     submittedBy: uuid(),
     submittedAt: timestamp({ withTimezone: true }),
     // The committee chair, named when it is sent for signature.

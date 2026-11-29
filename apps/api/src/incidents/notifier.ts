@@ -92,6 +92,9 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   risk_proposed: 'risks',
   risk_incident_linked: 'risks',
   risk_control_document_retired: 'risks',
+  // Committee packs: the Reports page's, core.
+  report_pack_to_sign: 'core',
+  report_pack_drafted: 'core',
 };
 
 /** The kinds a client with these modules is shown. */

@@ -53,6 +53,7 @@ export type Wording = {
     audit_chain_head: { subject: string; body: string; keep: string };
     risk_escalated: { subject: string; body: string };
     risk_step_assigned: { subject: string; body: string };
+    report_pack_to_sign: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyRisks: {

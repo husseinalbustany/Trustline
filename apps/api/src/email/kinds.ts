@@ -44,6 +44,8 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // An acceptance or closure step that becomes someone's: an approval step,
   // as for documents.
   risk_step_assigned: 'always',
+  // A committee pack waits for the chair's signature: as an approval step.
+  report_pack_to_sign: 'always',
 };
 
 export type ImmediateKind =
@@ -60,7 +62,8 @@ export type ImmediateKind =
   | 'data_export_changed'
   | 'contract_ending'
   | 'risk_escalated'
-  | 'risk_step_assigned';
+  | 'risk_step_assigned'
+  | 'report_pack_to_sign';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -136,6 +139,7 @@ export const COMPULSORY_FOR_ASSIGNEES: NotificationKind[] = [
   'document_step_assigned',
   'review_approval_requested',
   'risk_step_assigned',
+  'report_pack_to_sign',
 ];
 /**
  * Security notices about the person's own signing PIN, for everyone; and
