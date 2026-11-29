@@ -346,12 +346,12 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
       {moves.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
           {moves.includes("edit_draft") && (
-            <Button variant={course.draft ? "secondary" : "primary"} onClick={() => setEditing(!editing)} aria-expanded={editing}>
+            <Button variant={course.draft ? "secondary" : "primary"} onClick={() => { setSaid(null); setEditing(!editing); }} aria-expanded={editing}>
               {course.draft ? c.editDraft : c.startDraft}
             </Button>
           )}
           {moves.includes("publish") && course.draft && (
-            <Button onClick={() => setPublishing(!publishing)} aria-expanded={publishing}>
+            <Button onClick={() => { setSaid(null); setPublishing(!publishing); }} aria-expanded={publishing}>
               {c.publish}
             </Button>
           )}
