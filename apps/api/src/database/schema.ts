@@ -1758,6 +1758,9 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   // signature of a risk's closure (docs/specs/risk-management.md).
   'risk_accepted',
   'risk_closure_approved',
+  // The committee chair's signature of a committee pack, which issues it
+  // (docs/specs/reports-and-measures.md, "Committee packs").
+  'pack_signed',
 ]);
 
 // The ordered steps something must pass before it is approved. Generic
@@ -2013,7 +2016,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
@@ -2997,10 +3000,83 @@ export const reportSettings = pgTable(
   ],
 );
 
-/** A contract contact's written request, as Trustline's staff record it. */
 /** How sending a deletion certificate last went: sent, kept (no mail service; sent by hand), or failed (the error's code). */
 export type CertificateDelivery = { status: 'sent' | 'kept' | 'failed'; at: string; attempts: number; code: string | null };
 
+export const reportPackStatus = pgEnum('report_pack_status', [
+  // Being prepared: its figures refreshed on demand, its commentary written.
+  'draft',
+  // Its content fixed and hashed, waiting for the committee chair's signature.
+  'awaiting_signature',
+  // Signed by the chair: frozen, and readable to everyone holding
+  // `reports.view` over its scope.
+  'issued',
+]);
+
+/**
+ * A committee pack (docs/specs/reports-and-measures.md, "Committee packs"):
+ * a report for one month and one scope (the organization, or a unit and
+ * what lies beneath it), with commentary per section in the client's
+ * languages. Its content is fixed and hashed when it goes to the
+ * committee's chair, and issued by the chair's signature; issued, nothing of
+ * it changes (a trigger, migration).
+ */
+export const reportPacks = pgTable(
+  'report_packs',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `RPT-2026-00001`, from `reference_counters`.
+    number: text().notNull(),
+    kind: text().notNull().default('monthly_quality'),
+    // The first day of the month it reports on.
+    month: date({ mode: 'string' }).notNull(),
+    orgUnitId: uuid(),
+    status: reportPackStatus().notNull().default('draft'),
+    // The figures, by section, as last refreshed; fixed when sent to the chair.
+    content: jsonb().$type<Record<string, unknown>>().notNull(),
+    // When the figures were taken.
+    asAt: timestamp({ withTimezone: true }).notNull(),
+    // Per section, in the client's languages.
+    commentary: jsonb().$type<Record<string, Localized>>().notNull().default({}),
+    // SHA-256 of the canonical JSON of what the chair signs.
+    contentHash: text(),
+    preparedBy: uuid().notNull(),
+    submittedBy: uuid(),
+    submittedAt: timestamp({ withTimezone: true }),
+    // The committee chair, named when it is sent for signature.
+    chairId: uuid(),
+    issuedAt: timestamp({ withTimezone: true }),
+    signatureId: uuid(),
+    revision: integer().notNull().default(1),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('report_packs_tenant_id_id_key').on(t.tenantId, t.id),
+    uniqueIndex('report_packs_number_key').on(t.tenantId, t.number),
+    index('report_packs_month_idx').on(t.tenantId, t.month),
+    foreignKey({ name: 'report_packs_unit_fk', columns: [t.tenantId, t.orgUnitId], foreignColumns: [orgUnits.tenantId, orgUnits.id] }),
+    foreignKey({ name: 'report_packs_prepared_by_fk', columns: [t.tenantId, t.preparedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'report_packs_submitted_by_fk', columns: [t.tenantId, t.submittedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'report_packs_chair_fk', columns: [t.tenantId, t.chairId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'report_packs_signature_fk', columns: [t.tenantId, t.signatureId], foreignColumns: [signatures.tenantId, signatures.id] }),
+    check('report_packs_kind', sql`${t.kind} in ('monthly_quality')`),
+    check('report_packs_month_first', sql`extract(day from ${t.month}) = 1`),
+    check('report_packs_hash_shape', sql`${t.contentHash} is null or ${t.contentHash} ~ '^[0-9a-f]{64}$'`),
+    // Sent for signature: hashed, with its chair, who is not the one who sent it.
+    check(
+      'report_packs_sent',
+      sql`${t.status} = 'draft' or (${t.contentHash} is not null and ${t.chairId} is not null and ${t.submittedBy} is not null and ${t.submittedAt} is not null and ${t.chairId} <> ${t.submittedBy})`,
+    ),
+    check('report_packs_issued', sql`${t.status} <> 'issued' or (${t.issuedAt} is not null and ${t.signatureId} is not null)`),
+    tenantIsolation(),
+  ],
+);
+
+/** A contract contact's written request, as Trustline's staff record it. */
 export type WrittenRequest = { receivedOn: string; from: string; reference: string; note: string | null };
 
 export const dataExportReason = pgEnum('data_export_reason', ['contract_end', 'on_request']);

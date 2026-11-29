@@ -1,0 +1,230 @@
+import { sql } from 'drizzle-orm';
+import type { Transaction } from '../../database/client.js';
+import type { Localized } from '../../i18n/locales.js';
+import { startOfDay } from '../../i18n/time-zones.js';
+import type { AuthContext } from '../../identity/auth.service.js';
+import { reachOf } from '../../identity/scope.js';
+import { riskPackSection } from '../../risks/pack-section.js';
+import { incidentBreakdown } from '../breakdowns.js';
+import { firstDay } from '../reports.service.js';
+import { monthsBetween, nextMonth } from '../snapshots.service.js';
+
+/** The sections a pack may hold, in order; each with its own commentary. */
+export const PACK_SECTIONS = ['measures', 'incidents', 'documents', 'risks'] as const;
+export type PackSection = (typeof PACK_SECTIONS)[number];
+
+type Reach = 'all' | string[];
+const reaches = (r: Reach, unitId: string | null) => r === 'all' || (unitId !== null && r.includes(unitId));
+
+/** A month (`YYYY-MM-01`) this many months before. */
+const monthsBefore = (month: string, n: number) => {
+  const [y, m] = month.split('-').map(Number);
+  const total = y * 12 + (m - 1) - n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}-01`;
+};
+
+/** The sections this preparer may put in a pack of this scope: never a figure they could not see. */
+export function sectionsFor(auth: AuthContext, unitId: string | null): PackSection[] {
+  const has = (m: string) => (auth.tenant.modules as string[]).includes(m);
+  const out: PackSection[] = ['measures'];
+  if (has('incidents') && reaches(reachOf(auth, ['incidents.view', 'incidents.triage']), unitId)) out.push('incidents');
+  if (has('policies') && reaches(reachOf(auth, ['policies.manage', 'policies.view_all']), unitId)) out.push('documents');
+  if (has('risks') && reaches(reachOf(auth, ['risks.view', 'risks.manage']), unitId)) out.push('risks');
+  return out;
+}
+
+/** A unit and everything beneath it, as a subquery of ids. */
+const subtree = (unitId: string) => sql`(
+  with recursive below (id) as (
+    select o.id from org_units o where o.id = ${unitId}::uuid
+    union
+    select c.id from org_units c join below b on c.parent_id = b.id
+  ) select id from below)`;
+
+/**
+ * A pack's figures for one month and scope, as the records and snapshots
+ * stand now (docs/specs/reports-and-measures.md, "Committee packs"):
+ *
+ * - **measures:** each taken measure the preparer may see, the 12 months to
+ *   the pack's, value against target, from the snapshots; no details (how
+ *   reports arrived is in no pack, in any section);
+ * - **incidents:** the month's reports by type and harm level; its serious
+ *   and sentinel events by reference, category, unit, harm level, status,
+ *   whether triaged on time, and closing deadline; those overdue at the
+ *   month's end; the top categories over 12 months;
+ * - **documents:** published, retired and due for review next month, by
+ *   number, the title only of a document open to all staff; approval steps
+ *   overdue at the month's end;
+ * - **risks:** Hadi's section (`risks/pack-section.ts`), within the
+ *   preparer's risk reach.
+ *
+ * No free text from records: references, categories, units, levels and
+ * counts, and a document's or risk's title.
+ */
+export async function packContent(
+  tx: Transaction,
+  auth: AuthContext,
+  input: { month: string; unitId: string | null; sections: PackSection[] },
+  measures: (from: string, to: string) => Promise<MeasureSeries[]>,
+) {
+  const zone = auth.tenant.timeZone;
+  const month = input.month;
+  const untilDay = nextMonth(month);
+  const from = startOfDay(month, zone);
+  const until = startOfDay(untilDay, zone);
+  const unit = input.unitId;
+  const content: Record<string, unknown> = { month: month.slice(0, 7), unitId: unit, sections: input.sections };
+
+  if (input.sections.includes('measures')) {
+    const series = await measures(monthsBefore(month, 11).slice(0, 7), month.slice(0, 7));
+    content.measures = series.map((m) => ({
+      code: m.code,
+      module: m.module,
+      direction: m.direction,
+      valueUnit: m.valueUnit,
+      target: m.target,
+      months: m.months.map((r) => ({ month: r.month, value: r.value, target: r.target, met: r.met, status: r.status, method: r.method })),
+    }));
+  }
+
+  if (input.sections.includes('incidents')) {
+    const breakdown = (by: 'type' | 'harm' | 'category', since: string) =>
+      incidentBreakdown(tx, {
+        by,
+        from: since.slice(0, 7),
+        to: month.slice(0, 7),
+        unit,
+        zone,
+        from_: startOfDay(since, zone),
+        until,
+        currentMonth: untilDay.slice(0, 7),
+      });
+    const byType = await breakdown('type', month);
+    const byHarm = await breakdown('harm', month);
+    const top = await breakdown('category', monthsBefore(month, 11));
+    const inUnit = unit ? sql`and i.org_unit_id in ${subtree(unit)}` : sql``;
+    const { rows: serious } = await tx.execute<{
+      reference: string;
+      category_id: string;
+      org_unit_id: string;
+      harm_level: string;
+      is_sentinel: boolean;
+      status: string;
+      triaged_on_time: boolean | null;
+      close_due_at: Date | null;
+    }>(sql`
+      select i.reference, i.category_id, i.org_unit_id, i.harm_level::text as harm_level, i.is_sentinel, i.status::text as status,
+        case when i.first_triaged_at is null then null
+             else i.first_triaged_at <= coalesce(i.first_triage_due_at, i.triage_due_at, i.first_triaged_at) end as triaged_on_time,
+        i.close_due_at
+      from incidents i
+      where i.reported_at >= ${from} and i.reported_at < ${until} ${inUnit}
+        and (i.harm_level in ('severe', 'death') or i.is_sentinel)
+      order by i.reported_at, i.reference`);
+    const { rows: overdue } = await tx.execute<{ reference: string; kind: 'triage' | 'closure'; due_at: Date }>(sql`
+      select i.reference,
+        case when i.status = 'new' then 'triage' else 'closure' end as kind,
+        case when i.status = 'new' then i.triage_due_at else i.close_due_at end as due_at
+      from incidents i
+      where i.reported_at < ${until} ${inUnit}
+        and ((i.status = 'new' and i.triage_due_at < ${until})
+          or (i.status not in ('new', 'closed', 'rejected') and i.close_due_at < ${until}))
+      order by due_at, i.reference`);
+    const categoryIds = [...new Set([...serious.map((s) => s.category_id), ...top.rows.map((r) => r.key)])];
+    const unitIds = [...new Set(serious.map((s) => s.org_unit_id))];
+    const names = async (table: 'incident_categories' | 'org_units', ids: string[]) => {
+      if (ids.length === 0) return {};
+      const { rows } = await tx.execute<{ id: string; name: Localized }>(
+        sql`select id, name from ${sql.raw(table)} where id = any(${`{${ids.join(',')}}`}::uuid[])`,
+      );
+      return Object.fromEntries(rows.map((r) => [r.id, r.name]));
+    };
+    content.incidents = {
+      reported: byType.total,
+      byType: byType.rows.map((r) => ({ type: r.key, count: r.count })),
+      byHarm: byHarm.rows.map((r) => ({ level: r.key, count: r.count })),
+      serious: serious.map((s) => ({
+        reference: s.reference,
+        categoryId: s.category_id,
+        orgUnitId: s.org_unit_id,
+        harmLevel: s.harm_level,
+        sentinel: s.is_sentinel,
+        status: s.status,
+        triagedOnTime: s.triaged_on_time,
+        closeDueAt: s.close_due_at ? new Date(s.close_due_at).toISOString() : null,
+      })),
+      overdue: overdue.map((o) => ({ reference: o.reference, kind: o.kind, dueAt: new Date(o.due_at).toISOString() })),
+      topCategories: top.rows.slice(0, 10).map((r) => ({ categoryId: r.key, count: r.count, share: r.share })),
+      topCategoriesFrom: monthsBefore(month, 11).slice(0, 7),
+      categories: await names('incident_categories', categoryIds),
+      units: await names('org_units', unitIds),
+    };
+  }
+
+  if (input.sections.includes('documents')) {
+    const inUnit = unit ? sql`and d.owner_unit_id in ${subtree(unit)}` : sql``;
+    // The title of a document open to all staff; a restricted one by number only.
+    const title = sql`case when d.confidentiality = 'all_staff' then d.title else null end`;
+    const { rows: published } = await tx.execute<{ number: string; version: number; title: Localized | null }>(sql`
+      select d.number, v.version, ${title} as title from document_versions v join documents d on d.id = v.document_id
+      where v.published_at >= ${from} and v.published_at < ${until} ${inUnit} order by d.number, v.version`);
+    const { rows: retired } = await tx.execute<{ number: string; title: Localized | null }>(sql`
+      select d.number, ${title} as title from documents d
+      where d.retired_at >= ${from} and d.retired_at < ${until} ${inUnit} order by d.number`);
+    const { rows: due } = await tx.execute<{ number: string; title: Localized | null; next_review_on: string }>(sql`
+      select d.number, ${title} as title, d.next_review_on::text as next_review_on from documents d
+      where d.status = 'active' and d.next_review_on >= ${untilDay}::date and d.next_review_on < ${nextMonth(untilDay)}::date ${inUnit}
+      order by d.next_review_on, d.number`);
+    const { rows: steps } = await tx.execute<{ n: number }>(sql`
+      select count(*)::int as n from approval_run_steps s
+      join approval_runs r on r.id = s.run_id and r.subject_type = 'document_version'
+      join document_versions v on v.id = r.subject_id
+      join documents d on d.id = v.document_id
+      where s.status = 'pending' and s.due_at < ${until} ${inUnit}`);
+    content.documents = {
+      published: published.map((d) => ({ number: d.number, version: d.version, title: d.title })),
+      retired: retired.map((d) => ({ number: d.number, title: d.title })),
+      dueForReviewNextMonth: due.map((d) => ({ number: d.number, title: d.title, nextReviewOn: d.next_review_on })),
+      approvalStepsOverdue: steps[0].n,
+    };
+  }
+
+  if (input.sections.includes('risks')) {
+    content.risks = await riskPackSection(tx, {
+      month,
+      zone,
+      unitId: unit,
+      reach: reachOf(auth, ['risks.view', 'risks.manage']),
+    });
+  }
+  return content;
+}
+
+/** The months of a measure, as the Reports API gives them. */
+export type MeasureSeries = {
+  code: string;
+  module: string;
+  direction: string;
+  valueUnit: string;
+  target: number | null;
+  months: { month: string; value: number | null; target: number | null; met: boolean | null; status: string; method: string }[];
+};
+
+/**
+ * What a reader is told of a pack's incident figures (security review 16,
+ * decided): for a unit's pack, a cell of the split by harm level or by
+ * category under 5 is "fewer than 5" (`count: null, fewerThanFive: true`)
+ * for a reader without `incidents.view` over the unit.
+ */
+export function incidentsAsRead(content: Record<string, unknown>, auth: AuthContext, unitId: string | null) {
+  const incidents = content.incidents as
+    | { byHarm: { level: string; count: number | null }[]; topCategories: { categoryId: string; count: number | null; share: number | null }[] }
+    | undefined;
+  if (!incidents || unitId === null || reaches(reachOf(auth, ['incidents.view']), unitId)) return content;
+  const hide = <T extends { count: number | null }>(cell: T) =>
+    cell.count !== null && cell.count < 5 ? { ...cell, count: null, ...('share' in cell ? { share: null } : {}), fewerThanFive: true } : cell;
+  return { ...content, incidents: { ...incidents, byHarm: incidents.byHarm.map(hide), topCategories: incidents.topCategories.map(hide) } };
+}
+
+/** `YYYY-MM` as the month's first day, and the months of the last year to it. */
+export const packMonths = (month: string) => monthsBetween(monthsBefore(firstDay(month), 11), firstDay(month));
