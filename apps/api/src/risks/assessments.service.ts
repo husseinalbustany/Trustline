@@ -4,7 +4,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
+import { ActionsService, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
+import type { CreateActionInput } from '../actions/input.js';
 import { and, asc, eq, inArray, max, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Transaction } from '../database/client.js';
@@ -18,7 +21,11 @@ import { nextReference } from '../incidents/reference.js';
 import { assertLanguages, matrixInUse, notYours, todayOf } from './common.js';
 import { rankOf, rate } from './matrix.js';
 import { riskSettingsOf } from './settings.service.js';
+import { RiskNotifier } from './risk-notifier.js';
 import { reaches, riskViewerOf, visible, type RiskViewer } from './visibility.js';
+
+/** The statuses of an action whose owner reads it, as for a risk's. */
+const READING_ACTION = ['open', 'in_progress', 'completed'];
 
 const level = z.number().int().min(1).max(6);
 const hierarchy = z.enum(['elimination', 'substitution', 'engineering', 'administrative', 'protective_equipment']);
@@ -121,11 +128,91 @@ const rowColumns = {
  * anyone else, as for another client's. Every change is audited.
  */
 @Injectable()
-export class RiskAssessmentsService {
+export class RiskAssessmentsService implements OnModuleInit {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly provisioning: ProvisioningService,
+    private readonly engine: ActionsService,
+    private readonly notifier: RiskNotifier,
   ) {}
+
+  /** The risks module's rules for actions whose source is an assessment. */
+  onModuleInit() {
+    this.engine.register('assessment', {
+      module: 'risks',
+      record: async (tx, id) => {
+        const [a] = await tx
+          .select({ id: riskAssessments.id, reference: riskAssessments.reference, orgUnitId: riskAssessments.orgUnitId, ownerId: riskAssessments.assessorId })
+          .from(riskAssessments)
+          .where(eq(riskAssessments.id, id));
+        return a ? { ...a, serious: false } : null;
+      },
+      managersOf: (tx, record) => this.notifier.managersOf(tx, record.orgUnitId),
+    });
+  }
+
+  /** What the actions engine needs to know of the caller, for this assessment. */
+  callerFor(auth: AuthContext, viewer: RiskViewer, a: { orgUnitId: string; assessorId: string }): ActionCaller {
+    return {
+      tenant: auth.tenant,
+      userId: auth.user.id,
+      manages: reaches(viewer.manageReach, a.orgUnitId),
+      ownsSource: a.assessorId === auth.user.id,
+      suspended: auth.tenant.subscription.status === 'suspended',
+    };
+  }
+
+  /** An assessment as the actions engine names it. */
+  recordOf(a: { id: string; reference: string; orgUnitId: string; assessorId: string }) {
+    return { id: a.id, reference: a.reference, orgUnitId: a.orgUnitId, ownerId: a.assessorId, serious: false };
+  }
+
+  /**
+   * The assessment of an action, for someone who reads the assessment, or
+   * who owns the action while it is open, in progress or completed (as for
+   * a risk's). 404 otherwise.
+   */
+  async actionContext(tx: Transaction, auth: AuthContext, viewer: RiskViewer, action: ActionRow) {
+    const [a] = await tx
+      .select(assessmentColumns)
+      .from(riskAssessments)
+      .where(and(eq(riskAssessments.id, action.assessmentId!), this.readable(viewer)));
+    if (a) return { assessment: a, full: true };
+    if (action.ownerId !== auth.user.id || !READING_ACTION.includes(action.status)) throw new NotFoundException();
+    const [own] = await tx.select(assessmentColumns).from(riskAssessments).where(eq(riskAssessments.id, action.assessmentId!));
+    return { assessment: own, full: false };
+  }
+
+  /**
+   * An action from a row of an assessment not superseded, for its assessor
+   * or a manager of its unit, given the assessment's revision: the row's
+   * further controls made a task with an owner and a due day (risk
+   * management, "Feeding the register"). 404 for a row not of it.
+   */
+  addAction(auth: AuthContext, id: string, rowId: string, input: CreateActionInput) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const viewer = await riskViewerOf(tx, auth);
+      const a = await this.find(tx, viewer, id, true);
+      const caller = this.callerFor(auth, viewer, a);
+      if (!caller.manages && !caller.ownsSource) throw notYours();
+      if (a.revision !== input.revision) throw new ConflictException({ code: 'stale_assessment' });
+      if (a.status === 'superseded') throw new ConflictException({ code: 'assessment_superseded' });
+      const [row] = await tx
+        .select({ id: riskAssessmentRows.id })
+        .from(riskAssessmentRows)
+        .where(and(eq(riskAssessmentRows.id, rowId), eq(riskAssessmentRows.assessmentId, id)));
+      if (!row) throw new NotFoundException();
+      const { revision: _revision, ...fields } = input;
+      const created = await this.engine.create(tx, caller, { type: 'assessment', record: this.recordOf(a), rowId }, fields);
+      const assessmentRevision = await this.touch(tx, id);
+      return { ...this.engine.view(created, caller), assessmentRevision };
+    });
+  }
+
+  /** The assessments a reader reads, as SQL over `risk_assessments`. */
+  readableBy(v: RiskViewer) {
+    return this.readable(v);
+  }
 
   private readable(v: RiskViewer) {
     return sql`(${riskAssessments.assessorId} = ${v.userId} or ${
@@ -215,8 +302,9 @@ export class RiskAssessmentsService {
     return found;
   }
 
-  private async view(tx: Transaction, viewer: RiskViewer, id: string) {
+  private async view(tx: Transaction, viewer: RiskViewer, id: string, auth?: AuthContext) {
     const a = await this.find(tx, viewer, id);
+    const actionRows = await this.engine.listOf(tx, 'assessment', id);
     const rows = await tx.select(rowColumns).from(riskAssessmentRows).where(eq(riskAssessmentRows.assessmentId, id)).orderBy(asc(riskAssessmentRows.position));
     // What a row was carried to, as the reader may be told of it.
     const ids = rows.map((r) => r.riskId).filter((x): x is string => !!x);
@@ -228,6 +316,7 @@ export class RiskAssessmentsService {
     return {
       ...a,
       rows: rows.map((r) => ({ ...r, risk: r.riskId ? (named.get(r.riskId) ?? { id: r.riskId, reference: null, status: null }) : null })),
+      actions: auth ? actionRows.map((x) => ({ ...this.engine.view(x, this.callerFor(auth, viewer, a)), rowId: x.assessmentRowId })) : [],
       moves: [
         ...(a.status === 'draft' && (manager || a.assessorId === viewer.userId) ? (['edit', 'complete'] as const) : []),
         ...(a.status === 'completed' && manager && a.assessorId !== viewer.userId ? (['approve'] as const) : []),
@@ -236,7 +325,7 @@ export class RiskAssessmentsService {
   }
 
   detail(auth: AuthContext, id: string) {
-    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.view(tx, await riskViewerOf(tx, auth), id));
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.view(tx, await riskViewerOf(tx, auth), id, auth));
   }
 
   /**
@@ -303,8 +392,14 @@ export class RiskAssessmentsService {
     return { viewer, a };
   }
 
-  private touch(tx: Transaction, id: string) {
-    return tx.update(riskAssessments).set({ revision: sql`${riskAssessments.revision} + 1`, updatedAt: new Date() }).where(eq(riskAssessments.id, id));
+  /** Raises an assessment's revision for a change to what belongs to it. */
+  async touch(tx: Transaction, id: string) {
+    const [{ revision }] = await tx
+      .update(riskAssessments)
+      .set({ revision: sql`${riskAssessments.revision} + 1`, updatedAt: new Date() })
+      .where(eq(riskAssessments.id, id))
+      .returning({ revision: riskAssessments.revision });
+    return revision;
   }
 
   /** Adds a row (`rowId` null) or changes one, in a draft, given the assessment's revision. */

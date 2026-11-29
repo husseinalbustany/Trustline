@@ -35,6 +35,8 @@ export const actionColumns = {
   reference: actions.reference,
   sourceType: actions.sourceType,
   riskId: actions.riskId,
+  assessmentId: actions.assessmentId,
+  assessmentRowId: actions.assessmentRowId,
   title: actions.title,
   description: actions.description,
   ownerId: actions.ownerId,
@@ -156,7 +158,7 @@ export class ActionsService {
     return tx
       .select(actionColumns)
       .from(actions)
-      .where(and(eq(actions.sourceType, type), type === 'risk' ? eq(actions.riskId, sourceId) : sql`false`))
+      .where(and(eq(actions.sourceType, type), type === 'risk' ? eq(actions.riskId, sourceId) : eq(actions.assessmentId, sourceId)))
       .orderBy(asc(actions.createdAt), asc(actions.id));
   }
 
@@ -256,7 +258,8 @@ export class ActionsService {
   async create(
     tx: Transaction,
     who: ActionCaller,
-    source: { type: ActionSourceType; record: SourceRecord },
+    // An assessment's action names its row (`rowId`).
+    source: { type: ActionSourceType; record: SourceRecord; rowId?: string },
     input: Omit<CreateActionInput, 'revision'>,
   ) {
     if (who.suspended) throw forbidden('subscription_suspended');
@@ -275,6 +278,8 @@ export class ActionsService {
         reference,
         sourceType: source.type,
         riskId: source.type === 'risk' ? source.record.id : null,
+        assessmentId: source.type === 'assessment' ? source.record.id : null,
+        assessmentRowId: source.type === 'assessment' ? (source.rowId ?? null) : null,
         title: input.title,
         description: input.description,
         ownerId: input.ownerId,

@@ -149,7 +149,7 @@ export class DigestService {
           overdueCount: waiting.actions.filter((a) => a.overdue).length,
           items: waiting.actions.slice(0, DIGEST_ITEMS).map((a) => ({
             label: a.reference,
-            href: link(`/risks/${a.riskId}`),
+            href: link(a.riskId ? `/risks/${a.riskId}` : `/risks/assessments/${a.assessmentId}`),
             overdue: a.overdue,
           })),
         });

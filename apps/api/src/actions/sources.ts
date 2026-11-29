@@ -2,7 +2,7 @@ import type { Transaction } from '../database/client.js';
 import type { ModuleCode } from '../subscriptions/modules.js';
 
 /** What can call for an action (docs/specs/actions.md). */
-export type ActionSourceType = 'risk';
+export type ActionSourceType = 'risk' | 'assessment';
 
 /** A source record as the engine needs it. */
 export type SourceRecord = {

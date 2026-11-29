@@ -602,6 +602,13 @@ export class RiskWorkController {
     return this.assessments.link(req.auth, parseId(id), parseId(rowId), input);
   }
 
+  /** An action from a row (step 10): for its assessor or a manager of its unit. */
+  @Post('assessments/:id/rows/:rowId/actions')
+  addRowAction(@Param('id') id: string, @Param('rowId') rowId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const input = parse(createActionSchema, body);
+    return this.assessments.addAction(req.auth, parseId(id), parseId(rowId), input);
+  }
+
   @Post('assessments/:id/complete')
   @HttpCode(200)
   completeAssessment(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {

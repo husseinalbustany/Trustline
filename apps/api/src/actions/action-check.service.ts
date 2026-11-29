@@ -1,3 +1,4 @@
+import type { ActionSourceType } from './sources.js';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../database/client.js';
@@ -167,7 +168,7 @@ export class ActionCheck implements OnModuleDestroy {
   }
 
   /** Claims up to BATCH actions of a source for one reminder, and tells their people. */
-  private remind(tenantId: string, type: 'risk', reminder: Reminder, today: string) {
+  private remind(tenantId: string, type: ActionSourceType, reminder: Reminder, today: string) {
     const due =
       reminder === 'due_soon'
         ? sql`${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date`
@@ -177,7 +178,7 @@ export class ActionCheck implements OnModuleDestroy {
     const rules = this.engine.rulesOf(type);
     return this.inClient(tenantId, async (tx) => {
       const claimed = await tx
-        .select({ id: actions.id, reference: actions.reference, ownerId: actions.ownerId, dueOn: actions.dueOn, riskId: actions.riskId })
+        .select({ id: actions.id, reference: actions.reference, ownerId: actions.ownerId, dueOn: actions.dueOn, riskId: actions.riskId, assessmentId: actions.assessmentId })
         .from(actions)
         .where(
           and(
@@ -199,7 +200,7 @@ export class ActionCheck implements OnModuleDestroy {
           .onConflictDoNothing()
           .returning({ actionId: actionReminders.actionId });
         if (!added) continue;
-        const record = await rules.record(tx, action.riskId!);
+        const record = await rules.record(tx, (action.riskId ?? action.assessmentId)!);
         if (!record) continue;
         const notice: ActionNotice =
           reminder === 'due_soon'

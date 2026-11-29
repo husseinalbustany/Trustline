@@ -19,7 +19,7 @@ describe('risk management: assessments', () => {
   let d1Manager: Staff;
   let reporter: Staff;
   let otherQuality: Staff;
-  let forms: { id: string; code: string; kind: string; hazards: { key: string }[] }[];
+  let forms: { id: string; code: string; kind: string; revision: number; hazards: { key: string; label: unknown }[] }[];
   let categories: Record<string, string>;
 
   const as = (who: { cookie: string }) => ({
@@ -90,9 +90,39 @@ describe('risk management: assessments', () => {
     expect(page.assessments).toEqual([expect.objectContaining({ id: a.id, reference: a.reference, status: 'approved' })]);
   });
 
+  it('turns a row’s further controls into an action, read and done as a risk’s actions are, and counted under the unit', async () => {
+    const area = forms.find((f) => f.code === 'area_assessment')!;
+    let a = (await as(d1Manager).post('/risks/assessments').send({ formId: area.id, orgUnitId: d1, subject: { en: `Corridor ${run}` } }).expect(201)).body;
+    const row = a.rows[1];
+    a = (await as(d1Manager).patch(`/risks/assessments/${a.id}/rows/${row.id}`).send({ revision: a.revision, answer: 'controlled', furtherControls: [{ hierarchy: 'engineering', description: { en: 'Fit a handrail' } }] }).expect(200)).body;
+    const body = { revision: a.revision, title: { en: 'Fit a handrail' }, ownerId: reporter.id, dueOn: '2099-01-31', strength: 'stronger' };
+    const url = `/risks/assessments/${a.id}/rows/${row.id}/actions`;
+    await http().post(url).send(body).expect(401);
+    await as(reporter).post(url).send(body).expect(404);
+    await as(otherQuality).post(url).send(body).expect(404);
+    await as(d1Manager).post(url).send({ ...body, extra: 1 }).expect(400);
+    await as(d1Manager).post(`/risks/assessments/${a.id}/rows/${randomUUID()}/actions`).send(body).expect(404);
+    const action = (await as(d1Manager).post(url).send(body).expect(201)).body;
+    expect(action).toMatchObject({ sourceType: 'assessment', assessmentId: a.id, assessmentRowId: row.id, ownerId: reporter.id, orgUnitId: d1 });
+    expect((await as(d1Manager).get(`/risks/assessments/${a.id}`).expect(200)).body.actions).toEqual([expect.objectContaining({ id: action.id, rowId: row.id })]);
+    // Its owner reads it with the assessment's reference, and completes it.
+    const seen = (await as(reporter).get(`/risks/actions/${action.id}`).expect(200)).body;
+    expect(seen).toMatchObject({ risk: null, assessment: { id: a.id, reference: a.reference, access: 'summary' } });
+    expect((await as(reporter).get('/risks/mine').expect(200)).body.actions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: action.id, assessment: expect.objectContaining({ reference: a.reference }) })]),
+    );
+    await as(otherQuality).get(`/risks/actions/${action.id}`).expect(404);
+    // Counted under the assessment's unit in the measure while open.
+    const month = new Date().toISOString().slice(0, 7);
+    const series = (await as(quality).get(`/reports/measures?from=${month}&to=${month}&unitId=${d1}&measures=actions.overdue`).expect(200)).body;
+    expect(series.measures[0].current).toMatchObject({ numerator: 0, denominator: 1 });
+    const done = (await as(reporter).post(`/risks/actions/${action.id}/complete`).send({ revision: seen.revision, note: 'Fitted.' }).expect(200)).body;
+    expect(done).toMatchObject({ status: 'completed', assessmentRevision: expect.any(Number) });
+  });
+
   it('lets a manager for the whole organization adjust a form', async () => {
-    const area = forms.find((f) => f.code === 'area_assessment')! as { id: string; revision: number; hazards: { key: string; label: unknown }[] };
-    const hira = forms.find((f) => f.code === 'hira')! as { id: string; revision: number };
+    const area = forms.find((f) => f.code === 'area_assessment')!;
+    const hira = forms.find((f) => f.code === 'hira')!;
     const url = (id: string) => `/risks/settings/assessment-forms/${id}`;
     await http().patch(url(area.id)).send({}).expect(401);
     await as(d1Manager).patch(url(area.id)).send({ revision: area.revision, reviewMonths: 24 }).expect(403);
