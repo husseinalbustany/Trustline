@@ -37,10 +37,12 @@ import {
   assistantAnswer,
   contextText,
   figureLines,
+  figureValues,
   referencesIn,
   systemText,
   type AssistantAnswer,
   type FigureKey,
+  type FigureValues,
 } from './prompts.js';
 
 /** Messages a person may send in a clock hour (the spec, "A rate limit per user applies"). */
@@ -55,7 +57,7 @@ const MAX_DOCUMENTS = 5;
 type Source =
   | { kind: 'incident'; incidentId: string; reference: string }
   | { kind: 'document'; documentId: string; number: string }
-  | { kind: 'figure'; key: FigureKey; text: string };
+  | { [K in FigureKey]: { kind: 'figure'; key: K; values: FigureValues[K] } }[FigureKey];
 
 type Conversation = typeof assistantConversations.$inferSelect;
 
@@ -169,13 +171,30 @@ export class AssistantService {
           locale: assistantConversations.locale,
           createdAt: assistantConversations.createdAt,
           lastActivityAt: assistantConversations.lastActivityAt,
-          first: sql<string>`(select m.text from ${assistantMessages} m where m.conversation_id = ${assistantConversations.id} and m.seq = 1)`,
         })
         .from(assistantConversations)
         .where(eq(assistantConversations.userId, auth.user.id))
         .orderBy(desc(assistantConversations.lastActivityAt))
         .limit(100);
-      return rows.map((r) => ({ ...r, first: r.first ? r.first.slice(0, 120) : '' }));
+      // Each with its opening message, read on its own: the correlated
+      // subquery this replaces came back empty.
+      const firsts =
+        rows.length === 0
+          ? []
+          : await tx
+              .select({ conversationId: assistantMessages.conversationId, text: assistantMessages.text })
+              .from(assistantMessages)
+              .where(
+                and(
+                  inArray(
+                    assistantMessages.conversationId,
+                    rows.map((r) => r.id),
+                  ),
+                  eq(assistantMessages.seq, 1),
+                ),
+              );
+      const first = new Map(firsts.map((m) => [m.conversationId, m.text]));
+      return rows.map((r) => ({ ...r, first: (first.get(r.id) ?? '').slice(0, 120) }));
     });
   }
 
@@ -214,14 +233,15 @@ export class AssistantService {
       const history = conversation ? await this.historyOf(tx, conversation.id) : [];
       const said = [...history.filter((h) => h.role === 'user').map((h) => h.text), message].join('\n');
       const months = this.monthsOf(now, auth.tenant.timeZone);
-      const figures = figureLines(await this.sources.figuresFor(tx, auth, now, months), {
-        thisMonthFrom: months.thisMonthDay,
-        lastMonth: months.lastMonthName,
-      });
+      const counted = await this.sources.figuresFor(tx, auth, now, months);
+      const period = { thisMonthFrom: months.thisMonthDay, lastMonth: months.lastMonthName };
+      // Words for the model; values for the screen to word in the reader's language.
+      const figures = figureLines(counted, period);
+      const values = figureValues(counted, period);
       const incidents = await this.sources.seenFor(tx, auth, referencesIn(said), MAX_INCIDENTS);
       const documents = auth.tenant.modules.includes('policies') ? await this.drafting.readableMatching(tx, auth, said, MAX_DOCUMENTS) : [];
       const medical = (await this.insights.state(tx, tenantId)).medical?.effective ?? false;
-      return { settings, conversation, language, history, figures, incidents, documents, medical };
+      return { settings, conversation, language, history, figures, values, incidents, documents, medical };
     });
 
     const { settings, history, figures, incidents, documents, language } = prepared;
@@ -256,7 +276,7 @@ export class AssistantService {
       const figure = /^figure:([a-z_]+)$/.exec(ref)?.[1] as FigureKey | undefined;
       if (incident) sources.push({ kind: 'incident', incidentId: incident.id, reference: incident.reference });
       else if (document) sources.push({ kind: 'document', documentId: document.documentId, number: document.number });
-      else if (figure && Object.hasOwn(figures, figure)) sources.push({ kind: 'figure', key: figure, text: figures[figure] });
+      else if (figure && Object.hasOwn(figures, figure)) sources.push({ kind: 'figure', key: figure, values: prepared.values[figure] } as Source);
     }
     const unique = sources.filter((s, i) => sources.findIndex((x) => JSON.stringify(x) === JSON.stringify(s)) === i);
 

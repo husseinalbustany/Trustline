@@ -5166,6 +5166,19 @@
       "not_offered": "This is not part of what Trustline offers your organization.",
       "switched_off": "Your organization has switched the AI assistant off.",
       "module_off": "Your organization does not have the AI assistant module."
+    },
+    "figures": {
+      "open_by_status": "Open incidents you can see: new {new}, triaged {triaged}, in progress {inProgress}, awaiting sign-off {awaitingSignOff}",
+      "overdue_triage": "Incidents you can see waiting for triage past their deadline: {count}",
+      "overdue_closure": "Incidents you can see still open past their closing deadline: {count}",
+      "assigned_to_me": "Open incidents assigned to you: {count}",
+      "reported_this_month": "Incidents you can see reported since {from}, by type: {list}",
+      "reported_last_month": "Incidents you can see reported in {month}, by type: {list}",
+      "last_month_by_category": "Incidents you can see reported in {month}, by category: {list}",
+      "item": "{name} {count}",
+      "separator": ", ",
+      "none": "none",
+      "earlier": "Figures counted when this was answered"
     }
   },
   "aiSettings": {

@@ -5166,6 +5166,19 @@
       "not_offered": "Cette fonction ne fait pas partie de ce que Trustline propose à votre établissement.",
       "switched_off": "Votre établissement a désactivé l’assistant d’IA.",
       "module_off": "Votre établissement n’a pas le module d’assistant d’IA."
+    },
+    "figures": {
+      "open_by_status": "Incidents ouverts que vous pouvez consulter : nouveaux {new}, triés {triaged}, en cours {inProgress}, en attente de validation {awaitingSignOff}",
+      "overdue_triage": "Incidents que vous pouvez consulter en attente de tri après l’échéance : {count}",
+      "overdue_closure": "Incidents que vous pouvez consulter encore ouverts après l’échéance de clôture : {count}",
+      "assigned_to_me": "Incidents ouverts qui vous sont attribués : {count}",
+      "reported_this_month": "Incidents que vous pouvez consulter déclarés depuis le {from}, par type : {list}",
+      "reported_last_month": "Incidents que vous pouvez consulter déclarés en {month}, par type : {list}",
+      "last_month_by_category": "Incidents que vous pouvez consulter déclarés en {month}, par catégorie : {list}",
+      "item": "{name} {count}",
+      "separator": ", ",
+      "none": "aucun",
+      "earlier": "Chiffres calculés au moment de la réponse"
     }
   },
   "aiSettings": {

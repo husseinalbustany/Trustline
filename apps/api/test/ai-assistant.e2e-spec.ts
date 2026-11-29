@@ -227,7 +227,9 @@ describe('the chat assistant', () => {
       await as(bManager).get(`/ai/assistant/conversations/${mine.id}`).expect(404);
       await as(manager).get('/ai/assistant/conversations/not-an-id').expect(404);
       expect((await as(colleague).get('/ai/assistant/conversations').expect(200)).body).toEqual([]);
-      expect((await as(manager).get('/ai/assistant/conversations').expect(200)).body.map((c: { id: string }) => c.id)).toContain(mine.id);
+      const listed = (await as(manager).get('/ai/assistant/conversations').expect(200)).body as { id: string; first: string }[];
+      // Each with its first message, so the person can tell them apart.
+      expect(listed.find((c) => c.id === mine.id)?.first).toBe('What is open in my department?');
     });
 
     it('cannot be read by an administrator taking over the account: a new-password link goes to the person by email (security review 22, M3)', async () => {
@@ -326,7 +328,8 @@ describe('the chat assistant', () => {
       expect(said.text).toBe('Three incidents are open in your department.');
       // Only what was given: the figure, and the incident the person sees.
       expect(said.sources).toEqual([
-        { kind: 'figure', key: 'open_by_status', text: 'Open incidents you see in full, by status: new 3, triaged 0, in progress 0, awaiting sign-off 0.' },
+        // Values, not words: the screen words them in the reader's language.
+        { kind: 'figure', key: 'open_by_status', values: { new: 3, triaged: 0, inProgress: 0, awaitingSignOff: 0 } },
         { kind: 'incident', incidentId: named.id, reference: named.reference },
       ]);
       const [sent] = calls();

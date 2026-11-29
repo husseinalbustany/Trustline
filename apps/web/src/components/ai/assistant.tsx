@@ -15,9 +15,10 @@ import type {
   AssistantMessage,
   Conversation,
   ConversationHead,
+  FigureSource,
 } from "@/lib/ai";
 import { api, codeOf, detailsOf, statusOf } from "@/lib/api";
-import { dateTimeFormat, dayFormat, fill, momentFrom } from "@/lib/format";
+import { dateTimeFormat, dayFormat, fill, momentFrom, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { pick } from "@/lib/localized";
 import { AiMark } from "./ai-mark";
@@ -50,7 +51,7 @@ function useExplain(t: AssistantText, lang: string) {
  * fixed notice and its sources. What it proposes to do is shown as the
  * system's own summary, done only when the person confirms it.
  */
-export function AssistantView({ lang, t }: { lang: string; t: AssistantText }) {
+export function AssistantView({ lang, t, types }: { lang: string; t: AssistantText; types: Record<string, string> }) {
   const session = useSession();
   const allowed = hasModule(session, "ai_assistant") && session.permissions.includes("assistant.use");
   const [heads, setHeads] = useState<ConversationHead[] | null>(null);
@@ -241,6 +242,7 @@ export function AssistantView({ lang, t }: { lang: string; t: AssistantText }) {
                   key={m.id}
                   t={t}
                   lang={lang}
+                  types={types}
                   m={m}
                   notice={shown.notice}
                   optionsNotice={shown.optionsNotice}
@@ -290,9 +292,50 @@ export function AssistantView({ lang, t }: { lang: string; t: AssistantText }) {
   );
 }
 
+/**
+ * A figure in the reader's language, from the values the API counted:
+ * types named by the dictionary, categories by their own name.
+ */
+function figureText(s: FigureSource, t: AssistantText, lang: string, types: Record<string, string>) {
+  const f = t.figures;
+  if (!s.values) return f.earlier;
+  const numbers = numberFormat(lang);
+  const list = (items: { name: string; count: number }[]) =>
+    items.length === 0
+      ? f.none
+      : items.map((i) => fill(f.item, { name: i.name, count: numbers.format(i.count) })).join(f.separator);
+  const month = (m: string) =>
+    /^\d{4}-\d{2}$/.test(m)
+      ? dateTimeFormat(lang, "UTC", { month: "long", year: "numeric" }).format(new Date(`${m}-01T00:00:00Z`))
+      : m;
+  const typed = (rows: { type: string; count: number }[]) =>
+    list(rows.map((r) => ({ name: types[r.type] ?? r.type, count: r.count })));
+  switch (s.key) {
+    case "open_by_status":
+      return fill(f.open_by_status, s.values);
+    case "overdue_triage":
+    case "overdue_closure":
+    case "assigned_to_me":
+      return fill(f[s.key], s.values);
+    case "reported_this_month":
+      return fill(f.reported_this_month, {
+        from: dayFormat(lang)(s.values.from) ?? s.values.from,
+        list: typed(s.values.byType),
+      });
+    case "reported_last_month":
+      return fill(f.reported_last_month, { month: month(s.values.month), list: typed(s.values.byType) });
+    case "last_month_by_category":
+      return fill(f.last_month_by_category, {
+        month: month(s.values.month),
+        list: list(s.values.byCategory.map((c) => ({ name: pick(c.name, lang) || c.code, count: c.count }))),
+      });
+  }
+}
+
 function MessageItem({
   t,
   lang,
+  types,
   m,
   notice,
   optionsNotice,
@@ -301,6 +344,7 @@ function MessageItem({
 }: {
   t: AssistantText;
   lang: string;
+  types: Record<string, string>;
   m: AssistantMessage;
   notice: string;
   optionsNotice: string;
@@ -336,7 +380,7 @@ function MessageItem({
                         <bdi dir="ltr">{s.number}</bdi>
                       </Link>
                     ) : (
-                      <span dir="auto" className="text-muted">{s.text}</span>
+                      <span className="text-muted">{figureText(s, t, lang, types)}</span>
                     )}
                   </li>
                 ))}
