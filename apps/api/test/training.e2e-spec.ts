@@ -1,6 +1,6 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { contentHash } from '../src/approvals/signatures.js';
 import {
   auditLog,
@@ -9,6 +9,7 @@ import {
   trainingAssignments,
   userJobRoles,
 } from '../src/database/schema.js';
+import { EmailWorker } from '../src/email/email-worker.service.js';
 import { TrainingCheck } from '../src/training/training-check.service.js';
 import { versionContent } from '../src/training/catalogue.service.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -315,6 +316,38 @@ describe('training: job roles, catalogue, matrix and assignments', () => {
       await as(d1Manager).post(`/training/assignments/${open.id}/withdraw`).send({ reason: 'Left the unit', revision: current.revision }).expect(200);
       expect((await as(d1Manager).post(`/training/assignments/${open.id}/withdraw`).send({ reason: 'Again', revision: current.revision }).expect(409)).body.code).toBe('not_open');
       expect(today <= later).toBe(true);
+    });
+  });
+
+  describe('the morning digest', () => {
+    it('names the training due within 7 days or overdue, by code and count only, to its person', async () => {
+      const course = (await as(quality).get('/training/courses?q=BLS-01').expect(200)).body.items[0];
+      const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+      const later = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+      await as(quality).post('/training/assignments').send({ courseId: course.id, userIds: [porter.id], dueOn: soon, reason: 'Before the audit' }).expect(201);
+      await as(quality).post('/training/assignments').send({ courseId: course.id, userIds: [d2Person.id], dueOn: later, reason: 'Next quarter' }).expect(201);
+      const worker = bench.app.get(EmailWorker, { strict: false });
+      const hour = worker.digestHour;
+      worker.digestHour = 0;
+      try {
+        await worker.run(new Date(), [h.id]);
+      } finally {
+        worker.digestHour = hour;
+      }
+      const { rows: mails } = await bench.owner.db.execute<{ user_id: string; category: string; text_body: string; html_body: string }>(sql`
+        select q.user_id, q.category, o.text_body, o.html_body
+        from email_outbox o join email_queue q on q.id = o.queue_id
+        where o.tenant_id = ${h.id} and q.category = 'daily_digest'`);
+      const porters = mails.find((m) => m.user_id === porter.id)!;
+      expect(porters.text_body).toMatch(/Training due: 1/);
+      expect(porters.text_body).toContain('BLS-01');
+      expect(porters.text_body).toContain('/en/training');
+      // The code, never the course's name or the reason given.
+      expect(porters.text_body).not.toContain('Course BLS-01');
+      expect(porters.html_body).not.toContain('Before the audit');
+      // Due in 30 days: not yet in anyone's digest.
+      const theirs = mails.find((m) => m.user_id === d2Person.id);
+      expect(theirs?.text_body ?? '').not.toContain('Training due');
     });
   });
 
