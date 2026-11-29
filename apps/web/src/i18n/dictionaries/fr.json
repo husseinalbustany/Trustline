@@ -54,7 +54,8 @@
       "risksReviews": "Revues à faire",
       "risksSettings": "Paramètres des risques",
       "risksHeatMap": "Cartographie des risques",
-      "risksAssessments": "Évaluations des risques"
+      "risksAssessments": "Évaluations des risques",
+      "assistant": "Assistant conversationnel"
     }
   },
   "dashboard": {
@@ -687,7 +688,8 @@
       "risk_proposed": "{reference} a été proposé au registre.",
       "risk_incident_linked": "Un incident a été lié à {reference}.",
       "risk_control_document_retired": "Une procédure servant de moyen de maîtrise de {reference} a été retirée.",
-      "other": "Du nouveau concernant l’incident {reference}."
+      "other": "Du nouveau concernant l’incident {reference}.",
+      "ai_specialist_named": "Vous avez été désigné comme le spécialiste ayant examiné une suggestion de l’IA sur {reference}."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -4876,6 +4878,296 @@
       "hazard": "Danger",
       "answerLabel": "Ici",
       "behind": "Évaluations à l’origine de ce risque"
+    }
+  },
+  "insights": {
+    "title": "Suggestions de l’IA",
+    "mark": "Suggestion de l’IA",
+    "loading": "Chargement…",
+    "notUsed": {
+      "not_offered": "L’assistant d’IA n’est pas proposé ici pour les incidents.",
+      "switched_off": "Les suggestions sur les incidents sont désactivées.",
+      "medical_decision": "L’assistant d’IA n’est pas utilisé sur cet incident : il demande une décision médicale."
+    },
+    "empty": "Trop peu d’éléments : aucune suggestion.",
+    "nothing": "Aucune suggestion cette fois.",
+    "none": "Aucune suggestion pour l’instant.",
+    "askLabel": "Demander une suggestion",
+    "ask": {
+      "triage": "Catégorie et préjudice",
+      "duplicates": "Déclarations semblables",
+      "closure_summary": "Résumé de clôture",
+      "cause_hypotheses": "Causes possibles"
+    },
+    "asking": "Demande en cours…",
+    "kinds": {
+      "triage": "Catégorie et préjudice",
+      "duplicates": "Déclarations semblables",
+      "closure_summary": "Résumé de clôture",
+      "cause_hypotheses": "Causes possibles"
+    },
+    "confidence": {
+      "several_cases": "Observé dans plusieurs cas",
+      "some_signal": "Quelques indices",
+      "weak_signal": "Indices faibles"
+    },
+    "trigger": {
+      "automatic": "Suggéré automatiquement"
+    },
+    "status": {
+      "open": "Ouverte",
+      "empty": "Aucune suggestion",
+      "used": "Utilisée",
+      "dismissed": "Écartée"
+    },
+    "category": "Catégorie",
+    "harm": "Préjudice",
+    "noValue": "Aucune suggestion",
+    "factors": {
+      "task": "Tâche",
+      "equipment": "Équipement",
+      "environment": "Environnement",
+      "process": "Processus",
+      "organization": "Organisation du travail",
+      "communication": "Communication"
+    },
+    "confirmIf": "Confirmée si :",
+    "ruleOutIf": "Écartée si :",
+    "evidence": "Fondée sur",
+    "ownViewWas": "L’avis de l’équipe d’abord : {view}",
+    "decidedBy": "{name}, {date}",
+    "specialistWas": "examinée par {name}",
+    "specialistQuestion": "Quel spécialiste a examiné cette suggestion ?",
+    "choose": "Choisir…",
+    "use": "Utiliser",
+    "dismiss": "Écarter",
+    "dismissReason": "Pourquoi (facultatif)",
+    "dismissed": "Écartée.",
+    "cancel": "Annuler",
+    "usedTriage": "Reporté dans le formulaire de tri. Vérifiez-le, puis enregistrez le tri vous-même.",
+    "usedSummary": "Le résumé est ci-dessous. Vérifiez-le et reportez-le vous-même dans la clôture.",
+    "usedOther": "Marquée comme utilisée. Rien n’a été enregistré dans l’incident.",
+    "summaryDraft": "Résumé à vérifier",
+    "summaryDraftHelp": "Copiez ce que vous gardez dans la clôture. Rien n’est enregistré d’ici.",
+    "showCauses": "Afficher les causes possibles ({count})",
+    "ownViewQuestion": "L’avis de votre équipe sur les causes, d’abord",
+    "ownViewHelp": "Écrivez-le avant de voir celui de l’assistant : la réflexion de l’équipe reste la sienne.",
+    "medicalDecision": "Demande une décision médicale",
+    "medicalDecisionHelp": "L’assistant d’IA n’est alors pas utilisé sur cet incident.",
+    "clinicalCategory": "Sa catégorie demande déjà une décision médicale, quelle que soit cette mention.",
+    "errors": {
+      "outside_scope": "Vous ne voyez cet incident qu’en tant que déclarant.",
+      "ai_kind_off": "Votre établissement n’a pas activé ce type de suggestion.",
+      "ai_medical_decision": "Cet incident demande une décision médicale : l’assistant d’IA n’y est pas utilisé.",
+      "own_view_required": "Écrivez d’abord l’avis de votre équipe.",
+      "own_view_not_asked": "Un avis n’est demandé que pour les causes possibles.",
+      "specialist_required": "Nommez le spécialiste qui a examiné cette suggestion.",
+      "unknown_specialist": "Choisissez un spécialiste parmi les membres actifs du personnel.",
+      "specialist_not_asked": "Aucun spécialiste n’est demandé pour cette suggestion.",
+      "suggestion_decided": "Cette suggestion a déjà été utilisée ou écartée. Le panneau l’affiche maintenant telle qu’elle est.",
+      "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "notFound": "Cela n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas l’autorisation de faire cela. Demandez-la à votre administrateur si vous en avez besoin.",
+      "ai_not_offered": "L’assistant d’IA n’est pas proposé à votre établissement.",
+      "ai_switched_off": "Votre établissement a désactivé l’assistant d’IA.",
+      "ai_allowance_reached": "Votre établissement a utilisé l’allocation d’IA du mois. Adressez-vous à votre administrateur.",
+      "ai_allowance_reached_on": "Votre établissement a utilisé l’allocation d’IA du mois. Elle repart le {date}.",
+      "ai_spending_limit": "L’assistant d’IA a atteint sa limite de dépense pour l’instant. Réessayez plus tard.",
+      "ai_request_too_large": "C’est trop long pour l’assistant d’IA. Raccourcissez-le puis réessayez.",
+      "ai_unavailable": "L’assistant d’IA est injoignable pour l’instant. Réessayez dans quelques minutes.",
+      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur."
+    },
+    "notOffered": {
+      "not_cleared": "Trustline ne propose pas encore cette fonction à un établissement.",
+      "not_offered": "Cette fonction ne fait pas partie de ce que Trustline propose à votre établissement.",
+      "switched_off": "Votre établissement a désactivé l’assistant d’IA.",
+      "module_off": "Votre établissement n’a pas le module d’assistant d’IA."
+    },
+    "harmLevels": {
+      "none": "Aucun préjudice",
+      "mild": "Préjudice léger",
+      "moderate": "Préjudice modéré",
+      "severe": "Préjudice grave",
+      "death": "Décès"
+    }
+  },
+  "assistant": {
+    "title": "Assistant conversationnel",
+    "description": "Posez vos questions sur les dossiers que vous pouvez consulter. Il répond à partir d’eux, avec des liens, et ne fait rien sans votre confirmation.",
+    "mark": "Suggestion de l’IA",
+    "noAccess": "L’assistant conversationnel est réservé aux personnes qui ont « Utiliser l’assistant conversationnel ».",
+    "loading": "Chargement…",
+    "conversations": "Vos conversations",
+    "conversation": "Conversation",
+    "newConversation": "Nouvelle conversation",
+    "noConversations": "Aucune conversation pour l’instant.",
+    "privacy": "Personne ne lit les conversations des autres, pas même les administrateurs.",
+    "start": "Écrivez une question ci-dessous pour commencer.",
+    "message": "Votre message",
+    "messageHelp": "Écrivez dans l’une des langues de votre établissement. N’écrivez ni nom ni détail permettant d’identifier une personne.",
+    "placeholder": "Combien de chutes ont été déclarées dans le service A ce mois-ci ?",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "you": "Vous",
+    "assistantName": "Assistant d’IA",
+    "sources": "À partir de ces dossiers",
+    "deleteConversation": "Supprimer la conversation",
+    "deleteConfirm": "La conversation est supprimée définitivement. Rien de ce qu’elle a permis n’est défait.",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "expires": "Rien n’est fait sans votre confirmation. Cette proposition expire au bout de 15 minutes.",
+    "proposal": {
+      "comment_incident": "Ajouter ce commentaire à",
+      "start_draft": "Commencer la rédaction d’un document de type {type} avec l’assistant de rédaction : {request}",
+      "other": "Demande :"
+    },
+    "visibility": "Qui peut lire le commentaire",
+    "visibilities": {
+      "internal": "Interne seulement : le personnel qui traite l’incident",
+      "everyone": "Toutes les personnes qui voient l’incident, déclarant compris"
+    },
+    "status": {
+      "proposed": "En attente de votre confirmation",
+      "done": "Fait",
+      "refused": "Refusé",
+      "cancelled": "Annulé",
+      "expired": "Expiré"
+    },
+    "openScreen": "Ouvrir son écran",
+    "openDraft": "Ouvrir la conversation de rédaction",
+    "openIncident": "Ouvrir l’incident",
+    "refused": {
+      "not_through_assistant": "Cela se fait sur son propre écran, pas par l’assistant.",
+      "not_found": "Aucun dossier que vous pouvez ouvrir n’a cette référence.",
+      "missing_permission": "Vous n’avez pas le droit de faire cela.",
+      "document_type_missing": "Votre établissement n’a pas ce type de document.",
+      "actions_off": "Votre établissement n’a pas activé les actions par l’assistant.",
+      "not_asked": "L’assistant n’agit que sur un dossier que vous avez nommé vous-même : écrivez sa référence.",
+      "already_refused": "Cela a déjà été refusé dans cette conversation.",
+      "module_off": "Votre établissement n’a pas ce module.",
+      "internal_not_allowed": "Vous ne pouvez pas ajouter de commentaire interne à cet incident.",
+      "ai_not_offered": "L’assistant a été retiré entre-temps.",
+      "ai_switched_off": "L’assistant a été désactivé entre-temps.",
+      "other": "Cela n’a pas pu être fait."
+    },
+    "options": {
+      "kinds": {
+        "policy": "Politique",
+        "procedure": "Procédure",
+        "work_instruction": "Instruction de travail",
+        "training": "Formation",
+        "risk": "Risque",
+        "corrective_action": "Action corrective",
+        "report": "Rapport"
+      },
+      "effort": {
+        "low": "Effort faible",
+        "medium": "Effort moyen",
+        "high": "Effort important"
+      },
+      "strength": {
+        "strong": "Plus forte",
+        "weak": "Plus faible"
+      }
+    },
+    "errors": {
+      "language_mismatch": "Écrivez dans l’une des langues de votre établissement.",
+      "assistant_off": "Votre établissement n’a pas activé l’assistant conversationnel.",
+      "assistant_rate_limited": "Trop de messages cette heure-ci. Attendez l’heure suivante.",
+      "action_decided": "Cela a déjà été décidé.",
+      "action_expired": "Cette proposition a expiré au bout de 15 minutes. Redemandez-la.",
+      "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "notFound": "Cela n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas l’autorisation de faire cela. Demandez-la à votre administrateur si vous en avez besoin.",
+      "ai_not_offered": "L’assistant d’IA n’est pas proposé à votre établissement.",
+      "ai_switched_off": "Votre établissement a désactivé l’assistant d’IA.",
+      "ai_allowance_reached": "Votre établissement a utilisé l’allocation d’IA du mois. Adressez-vous à votre administrateur.",
+      "ai_allowance_reached_on": "Votre établissement a utilisé l’allocation d’IA du mois. Elle repart le {date}.",
+      "ai_spending_limit": "L’assistant d’IA a atteint sa limite de dépense pour l’instant. Réessayez plus tard.",
+      "ai_request_too_large": "C’est trop long pour l’assistant d’IA. Raccourcissez-le puis réessayez.",
+      "ai_unavailable": "L’assistant d’IA est injoignable pour l’instant. Réessayez dans quelques minutes.",
+      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur."
+    },
+    "notOffered": {
+      "not_cleared": "Trustline ne propose pas encore cette fonction à un établissement.",
+      "not_offered": "Cette fonction ne fait pas partie de ce que Trustline propose à votre établissement.",
+      "switched_off": "Votre établissement a désactivé l’assistant d’IA.",
+      "module_off": "Votre établissement n’a pas le module d’assistant d’IA."
+    }
+  },
+  "aiSettings": {
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger. Rechargez la page.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré.",
+    "insights": {
+      "title": "Suggestions sur les incidents",
+      "kinds": "Ce qu’il peut suggérer",
+      "kind": {
+        "triage": "Catégorie et niveau de préjudice",
+        "duplicates": "Déclarations semblables",
+        "closureSummary": "Résumé de clôture",
+        "causeHypotheses": "Causes possibles"
+      },
+      "kindHelp": {
+        "triage": "Pour les personnes qui trient, avant leur décision.",
+        "duplicates": "Des déclarations antérieures qui ressemblent à celle-ci.",
+        "closureSummary": "Un résumé à vérifier avant la clôture.",
+        "causeHypotheses": "Affichées seulement après que l’équipe a écrit son avis."
+      },
+      "runs": "Quand les suggestions sont faites",
+      "runsHelp": "Chacune doit encore être utilisée ou écartée par une personne.",
+      "run": {
+        "on_request": "Seulement sur demande",
+        "on_arrival": "À l’arrivée d’une déclaration",
+        "daily": "Une fois par jour"
+      },
+      "clinical": "Catégories qui demandent une décision médicale",
+      "clinicalHelp": "L’assistant d’IA n’est pas utilisé sur les incidents de ces catégories.",
+      "medical": "L’option médicale",
+      "medicalSwitch": "Utiliser l’assistant d’IA sur les incidents qui demandent une décision médicale",
+      "medicalHelp": "Seulement avec un avenant signé et confirmé par Trustline. Un spécialiste est nommé pour chaque suggestion utilisée.",
+      "medicalNeedsSigning": "Pas en vigueur : l’avenant doit être signé.",
+      "medicalNeedsNewVersion": "Pas en vigueur : la nouvelle version de l’avenant doit être signée.",
+      "medicalNeedsConfirmation": "Pas en vigueur : Trustline doit confirmer l’avenant signé.",
+      "medicalNotEffective": "Pas encore en vigueur.",
+      "signedBy": "Signé par {name}, {date} (version {version})",
+      "draftAgreement": "Projet soumis à revue juridique",
+      "outcomes": "Ce mois-ci ({month})",
+      "outcomeLine": "montrées {shown}, utilisées {used}, écartées {dismissed}, aucune {empty}",
+      "kindByCode": {
+        "triage": "Catégorie et préjudice",
+        "duplicates": "Déclarations semblables",
+        "closure_summary": "Résumé de clôture",
+        "cause_hypotheses": "Causes possibles"
+      }
+    },
+    "assistant": {
+      "title": "Assistant conversationnel",
+      "whoUses": "Seules les personnes qui ont « Utiliser l’assistant conversationnel » peuvent s’en servir. Aucun rôle prédéfini ne l’a.",
+      "nobodyReads": "Personne ne lit les conversations des autres, pas même les administrateurs.",
+      "answers": "Répondre aux questions à partir des dossiers que chacun peut consulter",
+      "answersHelp": "Chaque réponse renvoie aux dossiers dont elle vient.",
+      "actions": "Proposer des actions à confirmer",
+      "actionsHelp": "Ajouter un commentaire à un incident, ou commencer un brouillon : fait seulement sur confirmation de la personne.",
+      "retention": "Conserver les conversations (jours)",
+      "retentionHelp": "De 7 à 365. Les conversations plus anciennes sont supprimées."
+    },
+    "errors": {
+      "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
+      "revision_mismatch": "Cela a changé entre-temps. Rechargez la page, puis refaites votre modification.",
+      "actions_need_answers": "Les actions demandent aussi que les réponses soient activées.",
+      "unknown_category": "Cette catégorie n’existe pas.",
+      "medical_option_not_offered": "Trustline ne propose pas l’option médicale à votre établissement."
+    },
+    "notOffered": {
+      "not_cleared": "Trustline ne propose pas encore cette fonction à un établissement.",
+      "not_offered": "Cette fonction ne fait pas partie de ce que Trustline propose à votre établissement.",
+      "switched_off": "Votre établissement a désactivé l’assistant d’IA.",
+      "module_off": "Votre établissement n’a pas le module d’assistant d’IA."
     }
   }
 }

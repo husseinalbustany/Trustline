@@ -20,6 +20,7 @@ import {
   ClipboardList,
   ClipboardCheck,
   Grid3x3,
+  MessageSquare,
 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ModuleKey as ModuleOrCore } from "./modules";
@@ -50,7 +51,7 @@ export type SubItemKey =
   | "risksReviews"
   | "risksSettings";
 
-export type NavItemKey = "dashboard" | ModuleKey | SubItemKey;
+export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
@@ -82,7 +83,17 @@ export type NavItem = {
 export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
   {
     key: "overview",
-    items: [{ key: "dashboard", href: "/dashboard", icon: LayoutDashboard }],
+    items: [
+      { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+      {
+        key: "assistant",
+        href: "/assistant",
+        icon: MessageSquare,
+        module: "ai_assistant",
+        // Given to people by name: no built-in role holds it.
+        permissions: ["assistant.use"],
+      },
+    ],
   },
   {
     key: "safety",

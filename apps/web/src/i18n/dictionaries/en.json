@@ -54,7 +54,8 @@
       "risksReviews": "Reviews due",
       "risksSettings": "Risk settings",
       "risksHeatMap": "Heat map",
-      "risksAssessments": "Risk assessments"
+      "risksAssessments": "Risk assessments",
+      "assistant": "Chat assistant"
     }
   },
   "dashboard": {
@@ -687,7 +688,8 @@
       "risk_proposed": "{reference} was proposed for the register.",
       "risk_incident_linked": "An incident was linked to {reference}.",
       "risk_control_document_retired": "A procedure used as a control of {reference} was retired.",
-      "other": "There is an update on {reference}."
+      "other": "There is an update on {reference}.",
+      "ai_specialist_named": "You were named as the specialist who reviewed an AI suggestion on {reference}."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -4876,6 +4878,296 @@
       "hazard": "Hazard",
       "answerLabel": "Here",
       "behind": "Assessments behind this risk"
+    }
+  },
+  "insights": {
+    "title": "AI suggestions",
+    "mark": "AI suggestion",
+    "loading": "Loading…",
+    "notUsed": {
+      "not_offered": "The AI assistant is not offered for incidents here.",
+      "switched_off": "Suggestions on incidents are switched off.",
+      "medical_decision": "The AI assistant is not used on this incident: it needs a medical decision."
+    },
+    "empty": "Too little to go on: no suggestion.",
+    "nothing": "No suggestion this time.",
+    "none": "No suggestions yet.",
+    "askLabel": "Ask for a suggestion",
+    "ask": {
+      "triage": "Category and harm",
+      "duplicates": "Similar reports",
+      "closure_summary": "Closure summary",
+      "cause_hypotheses": "Possible causes"
+    },
+    "asking": "Asking…",
+    "kinds": {
+      "triage": "Category and harm",
+      "duplicates": "Similar reports",
+      "closure_summary": "Closure summary",
+      "cause_hypotheses": "Possible causes"
+    },
+    "confidence": {
+      "several_cases": "Seen in several cases",
+      "some_signal": "Some signs",
+      "weak_signal": "Weak signs"
+    },
+    "trigger": {
+      "automatic": "Suggested automatically"
+    },
+    "status": {
+      "open": "Open",
+      "empty": "No suggestion",
+      "used": "Used",
+      "dismissed": "Dismissed"
+    },
+    "category": "Category",
+    "harm": "Harm",
+    "noValue": "No suggestion",
+    "factors": {
+      "task": "Task",
+      "equipment": "Equipment",
+      "environment": "Environment",
+      "process": "Process",
+      "organization": "Organization",
+      "communication": "Communication"
+    },
+    "confirmIf": "Confirmed if:",
+    "ruleOutIf": "Ruled out if:",
+    "evidence": "Based on",
+    "ownViewWas": "The team's own view first: {view}",
+    "decidedBy": "{name}, {date}",
+    "specialistWas": "reviewed by {name}",
+    "specialistQuestion": "Which specialist reviewed this suggestion?",
+    "choose": "Choose…",
+    "use": "Use",
+    "dismiss": "Dismiss",
+    "dismissReason": "Why (optional)",
+    "dismissed": "Dismissed.",
+    "cancel": "Cancel",
+    "usedTriage": "Put in the triage form. Check it, then save the triage yourself.",
+    "usedSummary": "The summary is below. Check it and put it in the closure yourself.",
+    "usedOther": "Marked as used. Nothing was saved to the incident.",
+    "summaryDraft": "Summary to check",
+    "summaryDraftHelp": "Copy what you keep into the closure. Nothing is saved from here.",
+    "showCauses": "Show possible causes ({count})",
+    "ownViewQuestion": "Your team's own view of the causes, first",
+    "ownViewHelp": "Write it before you see the assistant's: it keeps the team's thinking its own.",
+    "medicalDecision": "Needs a medical decision",
+    "medicalDecisionHelp": "Then the AI assistant is not used on this incident.",
+    "clinicalCategory": "Its category already needs a medical decision, whatever this mark says.",
+    "errors": {
+      "outside_scope": "You see this incident only as its reporter.",
+      "ai_kind_off": "Your organization has not switched this kind of suggestion on.",
+      "ai_medical_decision": "This incident needs a medical decision: the AI assistant is not used on it.",
+      "own_view_required": "Write your team's own view first.",
+      "own_view_not_asked": "A view is asked only for possible causes.",
+      "specialist_required": "Name the specialist who reviewed this suggestion.",
+      "unknown_specialist": "Choose a specialist who is an active member of staff.",
+      "specialist_not_asked": "No specialist is asked for this suggestion.",
+      "suggestion_decided": "This suggestion was already used or dismissed. The panel now shows it as it is.",
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "notFound": "This no longer exists, or you do not have permission to open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "ai_not_offered": "The AI assistant is not offered to your organization.",
+      "ai_switched_off": "Your organization has switched the AI assistant off.",
+      "ai_allowance_reached": "Your organization has used this month's AI allowance. Ask your administrator.",
+      "ai_allowance_reached_on": "Your organization has used this month's AI allowance. It starts again on {date}.",
+      "ai_spending_limit": "The AI assistant has reached its spending limit for now. Try again later.",
+      "ai_request_too_large": "This is too long for the AI assistant. Shorten it and try again.",
+      "ai_unavailable": "The AI assistant cannot be reached just now. Try again in a few minutes.",
+      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator."
+    },
+    "notOffered": {
+      "not_cleared": "Trustline has not yet made this available to any organization.",
+      "not_offered": "This is not part of what Trustline offers your organization.",
+      "switched_off": "Your organization has switched the AI assistant off.",
+      "module_off": "Your organization does not have the AI assistant module."
+    },
+    "harmLevels": {
+      "none": "No harm",
+      "mild": "Mild harm",
+      "moderate": "Moderate harm",
+      "severe": "Severe harm",
+      "death": "Death"
+    }
+  },
+  "assistant": {
+    "title": "Chat assistant",
+    "description": "Ask about the records you may read. It answers from them, with links, and does nothing unless you confirm.",
+    "mark": "AI suggestion",
+    "noAccess": "The chat assistant is for those given “Use the chat assistant”.",
+    "loading": "Loading…",
+    "conversations": "Your conversations",
+    "conversation": "Conversation",
+    "newConversation": "New conversation",
+    "noConversations": "No conversations yet.",
+    "privacy": "Nobody reads anyone else's conversations, administrators included.",
+    "start": "Write a question below to start.",
+    "message": "Your message",
+    "messageHelp": "Write in any language your organization works in. Do not write names or details that identify a person.",
+    "placeholder": "How many falls were reported on Ward A this month?",
+    "send": "Send",
+    "sending": "Sending…",
+    "you": "You",
+    "assistantName": "AI assistant",
+    "sources": "From these records",
+    "deleteConversation": "Delete the conversation",
+    "deleteConfirm": "The conversation is deleted for good. Nothing it led to is undone.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "expires": "Nothing is done until you confirm. This proposal lapses after 15 minutes.",
+    "proposal": {
+      "comment_incident": "Add this comment to",
+      "start_draft": "Start drafting a {type} with the drafting assistant: {request}",
+      "other": "Asked:"
+    },
+    "visibility": "Who may read the comment",
+    "visibilities": {
+      "internal": "Internal only: staff handling the incident",
+      "everyone": "Everyone who can see the incident, the reporter included"
+    },
+    "status": {
+      "proposed": "Waiting for your confirmation",
+      "done": "Done",
+      "refused": "Refused",
+      "cancelled": "Cancelled",
+      "expired": "Lapsed"
+    },
+    "openScreen": "Open its screen",
+    "openDraft": "Open the drafting conversation",
+    "openIncident": "Open the incident",
+    "refused": {
+      "not_through_assistant": "This is done on its own screen, not through the assistant.",
+      "not_found": "No record you can open has that reference.",
+      "missing_permission": "You don't have the right to do this.",
+      "document_type_missing": "Your organization has no such document type.",
+      "actions_off": "Your organization has not switched on actions through the assistant.",
+      "not_asked": "The assistant may act only on a record you named yourself: write its reference.",
+      "already_refused": "This was refused already in this conversation.",
+      "module_off": "Your organization does not have this module.",
+      "internal_not_allowed": "You may not add an internal comment to this incident.",
+      "ai_not_offered": "The assistant was withdrawn meanwhile.",
+      "ai_switched_off": "The assistant was switched off meanwhile.",
+      "other": "This could not be done."
+    },
+    "options": {
+      "kinds": {
+        "policy": "Policy",
+        "procedure": "Procedure",
+        "work_instruction": "Work instruction",
+        "training": "Training",
+        "risk": "Risk",
+        "corrective_action": "Corrective action",
+        "report": "Report"
+      },
+      "effort": {
+        "low": "Little effort",
+        "medium": "Some effort",
+        "high": "Much effort"
+      },
+      "strength": {
+        "strong": "Stronger",
+        "weak": "Weaker"
+      }
+    },
+    "errors": {
+      "language_mismatch": "Write in one of your organization's languages.",
+      "assistant_off": "Your organization has not switched the chat assistant on.",
+      "assistant_rate_limited": "Too many messages this hour. Wait until the next hour.",
+      "action_decided": "This was already decided.",
+      "action_expired": "This proposal lapsed after 15 minutes. Ask again.",
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "notFound": "This no longer exists, or you do not have permission to open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "ai_not_offered": "The AI assistant is not offered to your organization.",
+      "ai_switched_off": "Your organization has switched the AI assistant off.",
+      "ai_allowance_reached": "Your organization has used this month's AI allowance. Ask your administrator.",
+      "ai_allowance_reached_on": "Your organization has used this month's AI allowance. It starts again on {date}.",
+      "ai_spending_limit": "The AI assistant has reached its spending limit for now. Try again later.",
+      "ai_request_too_large": "This is too long for the AI assistant. Shorten it and try again.",
+      "ai_unavailable": "The AI assistant cannot be reached just now. Try again in a few minutes.",
+      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator."
+    },
+    "notOffered": {
+      "not_cleared": "Trustline has not yet made this available to any organization.",
+      "not_offered": "This is not part of what Trustline offers your organization.",
+      "switched_off": "Your organization has switched the AI assistant off.",
+      "module_off": "Your organization does not have the AI assistant module."
+    }
+  },
+  "aiSettings": {
+    "loading": "Loading…",
+    "loadError": "Could not load this. Reload the page.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "insights": {
+      "title": "Suggestions on incidents",
+      "kinds": "What it may suggest",
+      "kind": {
+        "triage": "Category and harm level",
+        "duplicates": "Similar reports",
+        "closureSummary": "Closure summary",
+        "causeHypotheses": "Possible causes"
+      },
+      "kindHelp": {
+        "triage": "For those who triage, before they decide.",
+        "duplicates": "Earlier reports that look like this one.",
+        "closureSummary": "A summary to check before closing.",
+        "causeHypotheses": "Shown only after the team writes its own view."
+      },
+      "runs": "When suggestions are made",
+      "runsHelp": "Each one still has to be used or dismissed by a person.",
+      "run": {
+        "on_request": "Only when someone asks",
+        "on_arrival": "When a report arrives",
+        "daily": "Once a day"
+      },
+      "clinical": "Categories that need a medical decision",
+      "clinicalHelp": "The AI assistant is not used on incidents in these categories.",
+      "medical": "The medical option",
+      "medicalSwitch": "Use the AI assistant on incidents that need a medical decision",
+      "medicalHelp": "Only with a signed addendum, confirmed by Trustline. A specialist is named for each suggestion used.",
+      "medicalNeedsSigning": "Not in effect: the addendum must be signed.",
+      "medicalNeedsNewVersion": "Not in effect: the new version of the addendum must be signed.",
+      "medicalNeedsConfirmation": "Not in effect: Trustline must confirm the signed addendum.",
+      "medicalNotEffective": "Not in effect yet.",
+      "signedBy": "Signed by {name}, {date} (version {version})",
+      "draftAgreement": "Draft for legal review",
+      "outcomes": "This month ({month})",
+      "outcomeLine": "shown {shown}, used {used}, dismissed {dismissed}, none {empty}",
+      "kindByCode": {
+        "triage": "Category and harm",
+        "duplicates": "Similar reports",
+        "closure_summary": "Closure summary",
+        "cause_hypotheses": "Possible causes"
+      }
+    },
+    "assistant": {
+      "title": "Chat assistant",
+      "whoUses": "Only people given “Use the chat assistant” can use it. No built-in role has it.",
+      "nobodyReads": "Nobody reads anyone else's conversations, administrators included.",
+      "answers": "Answer questions from the records each person may read",
+      "answersHelp": "Each answer links to the records it comes from.",
+      "actions": "Propose actions to confirm",
+      "actionsHelp": "Adding a comment to an incident, or starting a draft: done only when the person confirms.",
+      "retention": "Keep conversations for (days)",
+      "retentionHelp": "From 7 to 365. Older conversations are deleted."
+    },
+    "errors": {
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "revision_mismatch": "This changed meanwhile. Reload the page, then make your change again.",
+      "actions_need_answers": "Actions need answers switched on too.",
+      "unknown_category": "That category does not exist.",
+      "medical_option_not_offered": "Trustline does not offer the medical option to your organization."
+    },
+    "notOffered": {
+      "not_cleared": "Trustline has not yet made this available to any organization.",
+      "not_offered": "This is not part of what Trustline offers your organization.",
+      "switched_off": "Your organization has switched the AI assistant off.",
+      "module_off": "Your organization does not have the AI assistant module."
     }
   }
 }

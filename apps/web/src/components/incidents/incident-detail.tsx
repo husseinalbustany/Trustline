@@ -19,6 +19,7 @@ import type {
   IncidentCategory,
 } from "@/lib/incidents";
 import { pick, readForm, type Localized } from "@/lib/localized";
+import { InsightsPanel, type InsightsText } from "@/components/ai/insights-panel";
 import { IncidentRisks } from "@/components/risks/incident-risks";
 import type { RisksText } from "@/components/risks/types";
 import { IncidentDeadlines } from "./deadlines";
@@ -42,9 +43,12 @@ export function IncidentDetail({
   lang,
   t,
   r,
+  ai,
 }: IncidentsProps & {
   /** The risks' words, for the panel of linked risks. */
   r?: RisksText;
+  /** The AI suggestions' words, for their panel. */
+  ai?: InsightsText;
 }) {
   const session = useSession();
   const reviewer = isReviewer(session);
@@ -58,6 +62,13 @@ export function IncidentDetail({
   const [categories, setCategories] = useState<IncidentCategory[]>([]);
   const [staff, setStaff] = useState<AssignableUser[]>([]);
   const [staffProblem, setStaffProblem] = useState(false);
+  // What an AI suggestion the person chose to use puts in the triage form.
+  const [aiDraft, setAiDraft] = useState<{
+    incidentId: string;
+    key: string;
+    categoryId: string | null;
+    harmLevel: string | null;
+  } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // A later fetch failed: what is shown may be behind what is stored.
   const [behind, setBehind] = useState(false);
@@ -253,6 +264,7 @@ export function IncidentDetail({
               lang={lang}
               t={t}
               incident={incident}
+              draft={aiDraft && aiDraft.incidentId === incident.id ? (aiDraft as never) : null}
               units={units}
               categories={categories}
               staff={staff}
@@ -268,6 +280,19 @@ export function IncidentDetail({
         <IncidentComments {...view}>
           {!reviewer && <CommentBox t={t} incident={incident} onAdded={refresh} />}
         </IncidentComments>
+
+        {/* AI suggestions, beside the record and never mixed into it. */}
+        {ai && incident.access === "full" && (
+          <div className="min-w-0 lg:col-start-1">
+            <InsightsPanel
+              lang={lang}
+              t={ai}
+              incidentId={incident.id}
+              people={staff.map((p) => ({ id: p.id, name: p.name }))}
+              onUseTriage={(d) => setAiDraft({ ...d, incidentId: incident.id })}
+            />
+          </div>
+        )}
 
         {/* The risks it is linked to, for whoever reads it in full. */}
         {r && incident.access === "full" && (
