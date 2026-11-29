@@ -354,16 +354,22 @@ export class IncidentAiSources {
   private async shaped(tx: Transaction, row: Awaited<ReturnType<IncidentAiSources['select']>>[number], withPeople = true): Promise<IncidentForAi> {
     let people: string[] = [];
     if (withPeople) {
-      // Those who acted on it, never its reporter: a comment written as
-      // the reporter and the report itself are not looked up.
+      // Those who acted on it, never its reporter: neither the report, nor
+      // anything a named reporter did on it (their comments' timeline
+      // entries included), nor a comment written as the reporter. So
+      // `people` is the same whether the report was named or anonymous
+      // (security review 21). Every user's name is removed anyway.
+      const reporter = sql`(select ${incidents.reportedBy} from ${incidents} where ${incidents.id} = ${row.id})`;
       const actors = await tx
         .selectDistinct({ id: incidentEvents.actorId })
         .from(incidentEvents)
-        .where(and(eq(incidentEvents.incidentId, row.id), ne(incidentEvents.kind, 'reported')));
+        .where(and(eq(incidentEvents.incidentId, row.id), ne(incidentEvents.kind, 'reported'), sql`${incidentEvents.actorId} is distinct from ${reporter}`));
       const authors = await tx
         .selectDistinct({ id: incidentComments.authorId })
         .from(incidentComments)
-        .where(and(eq(incidentComments.incidentId, row.id), eq(incidentComments.byReporter, false)));
+        .where(
+          and(eq(incidentComments.incidentId, row.id), eq(incidentComments.byReporter, false), sql`${incidentComments.authorId} is distinct from ${reporter}`),
+        );
       const ids = [
         ...new Set(
           [row.assignedTo, row.triagedBy, row.closedBy, row.closureRequestedBy, ...actors.map((a) => a.id), ...authors.map((a) => a.id)].filter(
