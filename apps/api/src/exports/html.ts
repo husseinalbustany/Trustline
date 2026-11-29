@@ -1,4 +1,4 @@
-import { pickText, type Locale, type Localized } from '../i18n/locales.js';
+import { directionOf, pickText, type Locale, type Localized } from '../i18n/locales.js';
 import type { SectionLanguageState } from '../policies/languages.js';
 import type { ExportWording } from './wording/types.js';
 
@@ -177,7 +177,7 @@ export function versionHtml(page: VersionPage, words: ExportWording): string {
       // Shown in the language that applies: its own language and direction.
       const lang =
         s.state === 'fallback'
-          ? ` lang="${escapeHtml(page.authoritative)}" dir="${page.authoritative === 'ar' ? 'rtl' : 'ltr'}"`
+          ? ` lang="${escapeHtml(page.authoritative)}" dir="${directionOf(page.authoritative)}"`
           : '';
       return `<section><h2>${escapeHtml(pick(s.name))}</h2>${note}<div${lang}>${text ? sectionHtml(text) : ''}</div></section>`;
     })

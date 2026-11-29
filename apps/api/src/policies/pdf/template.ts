@@ -1,6 +1,6 @@
 import { escapeHtml, sectionHtml } from '../../exports/html.js';
 import { wordDay } from '../../i18n/dates.js';
-import { pickText, type Locale, type Localized } from '../../i18n/locales.js';
+import { directionOf, pickText, type Locale, type Localized } from '../../i18n/locales.js';
 import type { SectionLanguageState } from '../languages.js';
 import { qrSvg } from './qr.js';
 import { PDF_WORDING } from './wording/index.js';
@@ -47,7 +47,7 @@ export type PdfPage = {
 };
 
 const FONT = `"Trustline Document", "DejaVu Sans", "Noto Sans", "Noto Naskh Arabic", sans-serif`;
-const dirOf = (locale: string) => (locale === 'ar' ? 'rtl' : 'ltr');
+const dirOf = directionOf;
 
 /** A CSS string: quotes, backslashes and line breaks escaped. */
 const cssString = (text: string) => `"${text.replace(/[\\"]/g, (c) => `\\${c}`).replace(/[\n\r\f]/g, ' ')}"`;
@@ -61,8 +61,18 @@ function pageCounter(template: string) {
     .join(' ');
 }
 
+// Values set apart from the sentence around them (language review 12): a
+// number or reference left to right, a title or a name in its own
+// direction, so that "الإصدار 3 · Title" keeps its order. Characters, not
+// elements: the page's margin boxes hold text only.
+const LRI = '\u2066';
+const FSI = '\u2068';
+const PDI = '\u2069';
+const CODES = new Set(['number', 'version', 'revision']);
+const isolate = (key: string, value: string) => (CODES.has(key) ? `${LRI}${value}${PDI}` : `${FSI}${value}${PDI}`);
+
 const fill = (template: string, values: Record<string, string>) =>
-  template.replace(/\{([A-Za-z]+)\}/g, (all, k: string) => values[k] ?? all);
+  template.replace(/\{([A-Za-z]+)\}/g, (all, k: string) => (k in values ? isolate(k, values[k]) : all));
 
 /**
  * The page of one version, in one language or side by side in two
@@ -75,7 +85,7 @@ const fill = (template: string, values: Record<string, string>) =>
  */
 export function documentPdfHtml(page: PdfPage): string {
   const w = PDF_WORDING[page.locale];
-  const dir = w.dir;
+  const dir = directionOf(page.locale);
   const start = dir === 'rtl' ? 'right' : 'left';
   const end = dir === 'rtl' ? 'left' : 'right';
   const pick = (v: Localized | null | undefined, locale: string = page.locale) =>
@@ -187,7 +197,7 @@ th { font-weight: 700; white-space: nowrap; }
     '<body>',
     mark ? `<div class="mark" aria-hidden="true"><p>${escapeHtml(mark)}</p></div>` : '',
     `<p class="uncontrolled">${escapeHtml(w.notControlled)}</p>`,
-    `<h1>${escapeHtml(`${page.number} · ${title}`)}</h1>`,
+    `<h1>${escapeHtml(`${isolate('number', page.number)} · ${isolate('title', title)}`)}</h1>`,
     page.aiDraft ? `<div class="ai"><strong>${escapeHtml(w.aiDraft)}</strong><p>${escapeHtml(w.aiNotice)}</p></div>` : '',
     `<div class="control"><h2>${escapeHtml(w.controlBlock)}</h2><table>${control}</table>${approvals}<p>${escapeHtml(w.contentHash)}: <span class="hash">${escapeHtml(page.contentHash)}</span></p></div>`,
     sections,

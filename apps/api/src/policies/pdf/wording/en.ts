@@ -24,7 +24,7 @@ export const en: PdfWording = {
   "approvedBy": "Approved by {name} on {date}",
   "notSet": "Not set",
   "unknownPerson": "A former user",
-  "notControlled": "Printed copies are not controlled. Check Trustline for the current version.",
+  "notControlled": "Printed copies are not controlled. Check Trustline for the version in force.",
   "printHeader": "{number} · Version {version} · {title}",
   "printHeaderOriginal": "{number} · Version {version} ({revision} on the original) · {title}",
   "printedOn": "Printed on {date}, valid on that day only.",

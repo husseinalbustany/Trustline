@@ -17,6 +17,16 @@ export const CERTIFICATE_FORMAT = { format: 'trustline-deletion-certificate', ve
 /** What a certificate's signature is of: this, then the certificate's exact bytes. */
 export const CERTIFICATE_PREFIX = Buffer.from('trustline-deletion-certificate-v1\n', 'utf8');
 
+/** What to do about each refusal (language review 12). */
+const REFUSAL_HELP: Record<string, string> = {
+  already_deleted: 'Nothing is left to delete.',
+  not_cancelled: 'Cancel the subscription first, in the portal.',
+  no_retention_date: 'Set the retention date on the contract page first.',
+  before_retention: 'Wait until the day after the retention date.',
+  no_export_downloaded: 'Wait for the client to download its export, or record its written instruction on the deletion.',
+  no_contract_contact: 'Set the contract contact on the contract page, who receives the certificate.',
+};
+
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
 /**
@@ -47,17 +57,17 @@ export async function deleteClient(
   keys: ExportKeys,
   storage: ExportStorage,
 ) {
-  if (!keys.signer) throw new Error('EXPORT_SIGNING_KEY must hold a valid Ed25519 private key: a certificate is signed');
+  if (!keys.signer) throw new Error('EXPORT_SIGNING_KEY must hold a valid Ed25519 private key: a certificate is signed. Set it to the deployment\'s export key and run again.');
   // A real day (security review 20, L6): today or later, checked in the
   // client's calendar below.
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.backupsExpireOn);
   const asDate = day ? new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))) : null;
   if (!day || !asDate || asDate.toISOString().slice(0, 10) !== input.backupsExpireOn) {
-    throw new Error('backupsExpireOn must be a real day (YYYY-MM-DD)');
+    throw new Error('backupsExpireOn must be a real day (YYYY-MM-DD): give the day the last backup holding the data expires.');
   }
   // Where the archives are, named: never a temporary directory by default
   // (security review 20, L3).
-  if (!storage.configured) throw new Error('EXPORT_STORAGE_DIR must name the storage of this deployment');
+  if (!storage.configured) throw new Error('EXPORT_STORAGE_DIR must name the storage of this deployment: set it as the API has it, so that the client\'s archives are removed.');
   const done = await db.transaction(async (tx) => {
     const { rows: found } = await tx.execute<{
       id: string;
@@ -77,8 +87,8 @@ export async function deleteClient(
       where d.id = ${input.deletionId}
       for update of d`);
     const deletion = found[0];
-    if (!deletion) throw new Error('no such deletion');
-    if (deletion.status !== 'approved' || !deletion.approved_by) throw new Error(`the deletion is ${deletion.status}, not approved`);
+    if (!deletion) throw new Error('no such deletion: copy its id from the client\'s contract page in the portal.');
+    if (deletion.status !== 'approved' || !deletion.approved_by) throw new Error(`the deletion is ${deletion.status}, not approved: a second member of staff approves it in the portal first.`);
     const tenantId = deletion.tenant_id;
     const { rows: clients } = await tx.execute<{
       slug: string;
@@ -98,7 +108,7 @@ export async function deleteClient(
       where t.id = ${tenantId}
       for update of t, s`);
     const client = clients[0];
-    if (!client) throw new Error('no such client, or no subscription');
+    if (!client) throw new Error('no such client, or no subscription: check the deletion in the portal.');
     const { rows: downloads } = await tx.execute<{ n: number }>(
       // Only an export downloaded since the cancellation (security review 20, M4).
       sql`select count(*)::int as n from data_exports where tenant_id = ${tenantId} and downloads > 0
@@ -120,8 +130,8 @@ export async function deleteClient(
       },
       !!deletion.written_instruction,
     );
-    if (refusal) throw new Error(`refused: ${refusal}`);
-    if (input.backupsExpireOn < today) throw new Error('backupsExpireOn is before today');
+    if (refusal) throw new Error(`refused: ${refusal}. ${REFUSAL_HELP[refusal] ?? 'See the client\'s contract page in the portal.'}`);
+    if (input.backupsExpireOn < today) throw new Error('backupsExpireOn is before today: give a day from today on.');
     // The archives first, here where the storage is (security review 20,
     // L3): what is removed is said in the certificate.
     const archivesRemoved = await storage.removeClient(tenantId);
@@ -154,7 +164,7 @@ export async function deleteClient(
         and exists (select from pg_attribute a where a.attrelid = dst.oid and a.attname = 'tenant_id' and not a.attisdropped)
         and not exists (select from pg_attribute a where a.attrelid = src.oid and a.attname = 'tenant_id' and not a.attisdropped)
         and dst.relname <> 'tenants'`);
-    if (outside.length > 0) throw new Error(`tables outside the client's point into it: ${outside.map((r) => r.name).join(', ')}`);
+    if (outside.length > 0) throw new Error(`tables outside the client's point into it: ${outside.map((r) => r.name).join(', ')}. Nothing was deleted; give those tables a tenant_id, or their rows a way to go, in a migration first.`);
     // The client's tables point at each other every way (a document and its
     // published version): their links are not checked while they all go,
     // within this transaction only.

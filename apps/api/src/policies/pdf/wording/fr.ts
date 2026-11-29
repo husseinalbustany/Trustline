@@ -32,7 +32,7 @@ export const fr: PdfWording = {
   "sectionInOther": "Cette section n’est pas rédigée en {language} : elle est affichée ici en {other}.",
   "sectionLagging": "Cette section n’a pas été mise à jour en {language} après la modification du texte en {authoritative}. En cas de différence, le texte en {authoritative} fait foi.",
   "notInForce": {
-    "retired": "Retiré, n’est plus en vigueur",
+    "retired": "Retirée, n’est plus en vigueur",
     "superseded": "Remplacée, n’est plus en vigueur",
     "withdrawn": "Abandonnée, jamais entrée en vigueur",
     "unpublished": "Non publiée, pas en vigueur"

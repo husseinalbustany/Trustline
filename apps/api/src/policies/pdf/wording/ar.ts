@@ -32,7 +32,7 @@ export const ar: PdfWording = {
   "sectionInOther": "هذا القسم غير مكتوب باللغة {language}، وهو معروض هنا باللغة {other}.",
   "sectionLagging": "لم يُحدَّث هذا القسم باللغة {language} بعد تعديل نصه باللغة {authoritative}. وحيث يختلف النصان، يُعتدّ بالنص باللغة {authoritative}.",
   "notInForce": {
-    "retired": "أُوقف العمل بها، غير سارية",
+    "retired": "أُوقف العمل به، غير سارٍ",
     "superseded": "حلّ محله إصدار أحدث، غير سارٍ",
     "withdrawn": "مسحوب، لم يدخل حيز السريان",
     "unpublished": "غير منشور، غير سارٍ"
