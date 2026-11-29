@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api } from "@/lib/api";
-import { dateTimeFormat, fill, momentFrom, numberFormat } from "@/lib/format";
+import { dateTimeFormat, durationFormat, fill, momentFrom, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import type { Localized } from "@/lib/localized";
 import {
@@ -1181,7 +1181,7 @@ function Routes({ t, lang, writes }: RisksProps & { writes: boolean }) {
                       <li key={step.position}>
                         {fill(t.steps.position, { position: numbers.format(step.position) })} · {t.steps.kind[step.kind]} ·{" "}
                         <bdi>{inLang(step.userName ?? step.roleName) || t.someone}</bdi> ·{" "}
-                        {fill(s.dueIn, { days: numbers.format(step.dueInDays) })}
+                        {fill(s.dueIn, { duration: durationFormat(lang)(step.dueInDays, "day") })}
                       </li>
                     ))}
                   </ol>

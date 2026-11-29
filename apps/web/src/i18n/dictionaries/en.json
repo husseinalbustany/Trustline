@@ -99,7 +99,7 @@
     "measureMissed": "Target not met",
     "measureNone": "Nothing to measure yet",
     "policiesLoadError": "Could not load the document figures. Reload the page.",
-    "overdueActionsHelp": "{percent} of {of} open actions",
+    "overdueActionsHelp": "{percent} of open actions ({of})",
     "risksLoadError": "Could not load the risk figures. Reload the page."
   },
   "reportIncident": {
@@ -655,7 +655,7 @@
         "failed": "A full export of your organization's data could not be made.",
         "other": "A full export of your organization's data changed."
       },
-      "contract_ending": "Your organization's contract with Trustline ends on {day}. You can export its data before then.",
+      "contract_ending": "Your organization's contract with Trustline ends on {day}. You can export its data before then, from Administration, “Data export”.",
       "data_export_granted": "{name} was given permission to export all of the organization's data.",
       "risk_owner_assigned": "You were named owner of {reference}.",
       "risk_review_due": "{reference} is due for review on {date}.",
@@ -705,7 +705,7 @@
         "assigned": "an incident assigned to you",
         "signOff": "an incident's closure waiting for a second person's sign-off, when you may give it",
         "step": "a review or approval step of a document waiting for your decision",
-        "riskExtreme": "a risk escalated to a committee you sit on with an Extreme rating",
+        "riskExtreme": "a risk in the highest band escalated to a committee you sit on",
         "riskStep": "an acceptance or closure of a risk waiting for your signature"
       },
       "digest": "Morning summary",
@@ -1365,11 +1365,11 @@
         "no_export_downloaded": "no full export of its data was downloaded."
       },
       "errors": {
-        "invalid_dates": "The data must be kept until after the exit window ends.",
+        "invalid_dates": "The data must be kept until after the exit window ends. Choose a retention date after the last day of the exit window.",
         "not_alone": "Another holder at the client can approve it: Trustline approves only when no one else can.",
-        "lapsed": "This request lapsed without approval.",
+        "lapsed": "This request lapsed without approval. Ask the client to request the export again.",
         "stale_export": "This export changed in the meantime. Reload the page.",
-        "deletion_in_progress": "A deletion is already under way.",
+        "deletion_in_progress": "A deletion is already under way. Wait for it to finish, or cancel it below.",
         "same_person": "You asked for this deletion: another member of staff must approve it.",
         "stale_deletion": "This deletion changed in the meantime. Reload the page.",
         "invalid": "Check the fields: something is missing or not in the right form.",
@@ -1377,9 +1377,9 @@
         "same_person_export": "You recorded this written request: another member of staff must approve it.",
         "already_recorded": "A written request is already recorded for this export. Another member of staff approves it.",
         "no_written_request": "Record the client's written request first; another member of staff then approves on it.",
-        "requester_not_independent": "Trustline cannot approve for this person: their account was made by the platform, or their account or password is less than 7 days old.",
+        "requester_not_independent": "Trustline cannot approve for this person: their account was made by the platform, or their account or password is less than 7 days old. Ask another holder at the client to approve it, or wait until the account and password are 7 days old.",
         "client_deleted": "This client is deleted: nothing of it can change.",
-        "exit_window_open": "The exit window is open: it cannot be made shorter."
+        "exit_window_open": "The exit window is open: it cannot be made shorter. Choose a later date."
       },
       "recordOpen": "Record the written request",
       "recordTitle": "The client's written request",
@@ -1389,7 +1389,8 @@
       "certificateTextLabel": "The certificate, exactly as signed:",
       "signedWith": "Signed with the key",
       "certificateCheck": "To check it, verify the signature over \"trustline-deletion-certificate-v1\" and a line break, followed by this text, with the key named above.",
-      "signatureFile": "Download the signature"
+      "signatureFile": "Download the signature",
+      "alreadyDeleted": "Deleted."
     }
   },
   "auth": {
@@ -2039,7 +2040,7 @@
       "reviewOpensOwner": "Confirming that it needs no change is possible from {opensOn}, as its review date ({dueOn}) approaches.",
       "authoritativeOwn": "{language} (set for this document)",
       "auditTrail": "Audit trail",
-      "risks": "Controls in {count} risks"
+      "risks": "Used as a control in risks: {count}"
     },
     "acknowledge": {
       "title": "Acknowledge this document",
@@ -3192,16 +3193,16 @@
       "risk_defaults_created_by_system": "Starting risk settings created",
       "risk_reviewed": "Risk reviewed",
       "risk_escalated": "Risk escalated to a committee",
-      "risk_de_escalated": "Risk taken off a committee’s list",
+      "risk_de_escalated": "Risk taken off a committee's list",
       "action_created": "Action added",
       "action_updated": "Action changed",
-      "action_due_changed": "Action’s due date moved",
+      "action_due_changed": "Action's due date moved",
       "action_completed": "Action completed",
-      "action_verified": "Action’s effectiveness checked",
+      "action_verified": "Action's effectiveness checked",
       "action_cancelled": "Action cancelled",
       "action_reopened": "Action reopened",
-      "risk_text_corrected": "Wording of a risk’s record corrected",
-      "action_text_corrected": "Action’s note corrected",
+      "risk_text_corrected": "Wording of a risk's record corrected",
+      "action_text_corrected": "Action's note corrected",
       "risk_acceptance_requested": "Acceptance of a risk above tolerance asked for",
       "risk_acceptance_step_approved": "Acceptance step of a risk signed",
       "risk_acceptance_returned": "Acceptance of a risk returned",
@@ -3409,7 +3410,7 @@
         "help": "Of the month's reports that were decided or are past their first triage deadline, the share decided by that deadline."
       },
       "actions.overdue": {
-        "name": "Overdue corrective actions",
+        "name": "Overdue actions",
         "help": "Open actions past their due date at the end of the month, as a share of open actions."
       },
       "policies.past_review": {
@@ -3582,11 +3583,11 @@
       "paretoHelp": "Most reported first, with the running share: the few categories that make up most reports come first.",
       "chart": "Reports by month, {first} to {last}, with the median",
       "median": "Median",
-      "medianIs": "Median of the whole months: {median}",
+      "medianIs": "Median of complete months: {median}",
       "noMedian": "No whole month yet for a median.",
       "soFar": "month so far",
       "none": "No reports in this period.",
-      "total": "{total} reports",
+      "total": "Reports: {total}",
       "type": {
         "incident": "Incident",
         "near_miss": "Near miss",
@@ -3891,18 +3892,18 @@
       "notFound": "This export no longer exists. Reload the page.",
       "invalid": "Check the fields: something is missing or too long.",
       "generic": "Could not do this. Try again.",
-      "approver_not_independent": "You cannot approve this export: your account or your permission was given by the person who asked, or less than 7 days ago. Another administrator must approve it.",
+      "approver_not_independent": "You cannot approve this export: your account or your permission was given by the person who asked, or less than 7 days ago. Another person who holds this permission must approve it. If no one else can, your organization can ask Trustline in writing to approve it.",
       "archive_unavailable": "This archive cannot be opened. Ask for a new export. This try was not counted."
     },
     "independence": {
-      "template": "You cannot approve this export: {why}. Another administrator must approve it.",
+      "template": "You cannot approve this export: {why}. Another person who holds this permission must approve it. If no one else can, your organization can ask Trustline in writing to approve it.",
       "account_new": "your account was made less than 7 days ago",
       "account_by_requester": "your account was made by the person who asked",
       "grant_new": "your permission to export was given less than 7 days ago",
       "grant_by_requester": "your permission to export was given by the person who asked",
       "password_recent": "your password was set in the last 7 days",
       "link_by_requester": "the person who asked sent you a sign-in link in the last 7 days",
-      "role_widened": "a role you hold gained data export or reporter names in the last 7 days"
+      "role_widened": "a role you hold was given the export permission, or the right to see who reported, in the last 7 days"
     }
   },
   "risks": {
@@ -3930,7 +3931,7 @@
     "wholeOrganization": "Whole organization",
     "notRated": "Not rated yet",
     "rateAgain": "Rate again",
-    "stale": "This changed while you were looking at it. The page now shows it as it is.",
+    "stale": "This changed while you were looking at it. The page now shows it as it is: check it, then make your change again.",
     "behind": "This page may not show the latest changes. Reload it.",
     "movesLabel": "What you can do",
     "inBrief": "You own an action on this risk, so you see this much of it, and your actions.",
@@ -3951,7 +3952,7 @@
       "rejected": "Not taken onto the register"
     },
     "source": {
-      "manual": "Written by a manager",
+      "manual": "Entered directly",
       "incident": "Raised from an incident",
       "assessment": "Raised from an assessment",
       "investigation": "Raised from an investigation",
@@ -4014,7 +4015,7 @@
         "substitution": "Substitution",
         "engineering": "Engineering controls",
         "administrative": "Administrative controls",
-        "protective_equipment": "Protective equipment"
+        "protective_equipment": "Personal protective equipment"
       },
       "effectiveness": {
         "not_assessed": "Not assessed",
@@ -4041,11 +4042,11 @@
       "request_acceptance": "Ask for acceptance",
       "withdraw_acceptance": "Withdraw the request",
       "approve_acceptance": "Sign the acceptance",
-      "return_acceptance": "Return the acceptance",
+      "return_acceptance": "Return the acceptance with comments",
       "close": "Close the risk",
       "request_closure": "Ask for closure",
       "approve_closure": "Sign the closure",
-      "return_closure": "Return the closure",
+      "return_closure": "Return the closure with comments",
       "reopen": "Reopen",
       "accept_proposal": "Take onto the register",
       "reject_proposal": "Do not take onto the register"
@@ -4065,13 +4066,13 @@
       "text_corrected": "Wording corrected",
       "acceptance_requested": "Acceptance asked for",
       "acceptance_step_approved": "Acceptance step signed",
-      "acceptance_returned": "Acceptance returned",
+      "acceptance_returned": "Acceptance returned with comments",
       "acceptance_withdrawn": "Acceptance withdrawn",
       "accepted": "Accepted until {day}",
       "acceptance_lapsed": "Acceptance lapsed",
       "closure_requested": "Closure asked for",
       "closure_step_approved": "Closure step signed",
-      "closure_returned": "Closure returned",
+      "closure_returned": "Closure returned with comments",
       "closed": "Closed",
       "reopened": "Reopened",
       "incident_linked": "Incident {reference} linked",
@@ -4116,8 +4117,8 @@
       "owner": "Owner: {name}",
       "target": "Target: {band}",
       "nextReview": "Next review {date}",
-      "actionsOpen": "{open} open actions",
-      "actionsOverdue": "{open} open actions, {overdue} overdue",
+      "actionsOpen": "Open actions: {open}",
+      "actionsOverdue": "Open actions: {open}, overdue: {overdue}",
       "statusLabel": "Status",
       "current": "On the register and proposed",
       "mine": "Owned by me",
@@ -4194,7 +4195,7 @@
       "add": "Add the risk",
       "propose": "Propose the risk",
       "proposedNote": "A manager of the unit is told, and decides whether it goes onto the register.",
-      "cannotRaise": "A risk cannot be raised from this incident.",
+      "cannotRaise": "This incident cannot be opened here, or you may not raise a risk from it. You can add the risk without it and link the incident later.",
       "fromIncidentNote": "The unit and the impact come from the incident. Nothing of its description is copied: describe the risk in your own words."
     },
     "rating": {
@@ -4217,11 +4218,11 @@
       "description": "What it is",
       "kindLabel": "Kind",
       "hierarchyLabel": "Hierarchy of controls",
-      "hierarchyHelp": "From the strongest, elimination, to the weakest, protective equipment",
+      "hierarchyHelp": "From the strongest, elimination, to the weakest, personal protective equipment",
       "owner": "Owner of the control",
       "effectiveness": "Effectiveness",
       "assessedOn": "Assessed on",
-      "assessedOnHelp": "Left empty with a new effectiveness: today",
+      "assessedOnHelp": "If you change the effectiveness and leave this empty, today's date is used.",
       "switchOff": "Switch this control off",
       "switchOffReason": "Why it is switched off",
       "empty": "No controls yet.",
@@ -4250,7 +4251,7 @@
       "controls": "How well each control works now",
       "treatmentHelp": "Above tolerance, a risk is not simply accepted: ask for acceptance instead.",
       "nextReviewOn": "Next review",
-      "nextReviewHelp": "Left empty: as the band allows. Earlier is allowed, never later."
+      "nextReviewHelp": "If left empty, the longest interval its band allows. You can choose an earlier date, not a later one."
     },
     "reviews": {
       "empty": "No reviews yet.",
@@ -4283,7 +4284,7 @@
       "kindLabel": "How it bears on the risk",
       "kind": {
         "raised": "Raised the risk",
-        "supports": "Supports the risk"
+        "supports": "Is evidence of the risk"
       },
       "note": "Note",
       "empty": "No incidents linked.",
@@ -4299,7 +4300,7 @@
     "acceptance": {
       "title": "Acceptance above tolerance",
       "ask": "Ask for acceptance",
-      "intro": "The risk is {band}, above the tolerance of its category ({tolerance}). Say why it is kept, on what conditions, and until when.",
+      "intro": "Its current band, {band}, is above the tolerance of its category ({tolerance}). Say why it is kept, on what conditions, and until when.",
       "rationale": "Why the risk is kept",
       "conditions": "Conditions",
       "until": "Accepted until",
@@ -4310,7 +4311,7 @@
       "status": {
         "in_approval": "In approval",
         "accepted": "Accepted",
-        "returned": "Returned",
+        "returned": "Returned with comments",
         "withdrawn": "Withdrawn",
         "lapsed": "Lapsed"
       },
@@ -4323,7 +4324,7 @@
     },
     "steps": {
       "approve": "Sign",
-      "return": "Return",
+      "return": "Return with comments",
       "approveTitle": {
         "acceptance": "Sign the acceptance of this risk",
         "closure": "Sign the closure of this risk"
@@ -4334,10 +4335,10 @@
       },
       "comment": "Comment (optional)",
       "returnTitle": {
-        "acceptance": "Return the request for acceptance",
-        "closure": "Return the request for closure"
+        "acceptance": "Return the request for acceptance with comments",
+        "closure": "Return the request for closure with comments"
       },
-      "returnComment": "Why it is returned",
+      "returnComment": "Your comments",
       "returnHelp": "Read by whoever asked. Do not write names or details that identify a person.",
       "position": "Step {position}",
       "kind": {
@@ -4348,7 +4349,7 @@
         "waiting": "Waiting",
         "pending": "Not yet reached",
         "approved": "Signed",
-        "returned": "Returned",
+        "returned": "Returned with comments",
         "skipped": "Not needed",
         "cancelled": "Cancelled",
         "other": "Changed"
@@ -4379,7 +4380,7 @@
       "close": "Close the risk",
       "request": "Ask for closure",
       "closeIntro": "The risk leaves the register. Every action on it must be finished or cancelled first.",
-      "requestIntro": "This risk was once high enough that its closure needs a second signature. It waits for it on the route of closure.",
+      "requestIntro": "This risk has at some point been rated high enough that closing it needs a second signature. Your request goes to the closure route for that signature.",
       "reason": "Why it is closed",
       "waiting": "Closure waiting for a second signature",
       "merge": "Merged into another risk",
@@ -4429,7 +4430,7 @@
       "committees": "My committees",
       "noRisks": "You own no risk on the register.",
       "noActions": "You own no open action.",
-      "committeeRisks": "{count} risks before it"
+      "committeeRisks": "Risks before it: {count}"
     },
     "approvals": {
       "title": "Approvals waiting for me",
@@ -4461,7 +4462,7 @@
       "yours": "Your actions on this risk",
       "empty": "No actions yet.",
       "overdue": "Overdue",
-      "allWeaker": "Every open action of this treatment is weaker. Consider a stronger one.",
+      "allWeaker": "Every open action for this treatment is of the weaker kind (a reminder or training alone). Consider a stronger one.",
       "reRatePrompt": "An action did not work. Rate the risk again.",
       "dueMoved": "Due day moved; first due {day}",
       "ownerDue": "{name}, due {date}",
@@ -4543,7 +4544,7 @@
       "inherentRequired": "The inherent rating is required",
       "inherentRequiredHelp": "A risk goes onto the register only with its inherent rating, the rating before any control.",
       "acceptanceMaxMonths": "Longest acceptance, in months",
-      "acceptanceMaxMonthsHelp": "From 1 to 12. An accepted risk is looked at again at the latest then.",
+      "acceptanceMaxMonthsHelp": "From 1 to 12. An accepted risk must be looked at again by the end of this period at the latest.",
       "framework": "Find the risk management policy",
       "frameworkHelp": "A document in force, by its number or title",
       "frameworkChosen": "Risk management policy or framework",
@@ -4551,7 +4552,7 @@
       "frameworkMissing": "Link the document that is your risk management policy or framework.",
       "committeeNoRole": "No role is set for this committee yet. Until one is, its notices go to whoever manages risks for the whole organization.",
       "putInUseConfirm": "{changing} risks will change band and {outOfRange} will need rating again. Put this version in use?",
-      "newVersionNeeded": "Review intervals, escalation and signatures decide how risks are banded: change them in a new version of the matrix.",
+      "newVersionNeeded": "Review intervals, escalation and signatures are part of the matrix: change them in a new version.",
       "matrix": {
         "versions": "Versions of the matrix",
         "version": "Version {version}",
@@ -4570,7 +4571,7 @@
         "reviewInterval": "Review every (days)",
         "reviewIntervalHelp": "From 1 to 730 days",
         "escalateTo": "Escalated to",
-        "signature": "Acceptance above tolerance needs a signature (always for High and Extreme)",
+        "signature": "Acceptance above tolerance needs a signature (always for the two highest bands)",
         "cells": "The band of each place",
         "cellsHelp": "Rows: likelihood, highest at the top. Columns: impact. Bands must rise with likelihood and impact.",
         "cellLabel": "Likelihood {likelihood}, impact {impact}",
@@ -4582,7 +4583,7 @@
         "putInUse": "Put in use",
         "discard": "Discard the draft",
         "saveFirst": "Save your changes before putting the draft in use.",
-        "targetAbove": "{count} risks will have their target above their current rating.",
+        "targetAbove": "Risks whose target will be above their current rating: {count}",
         "putInUseDone": "In use. {rebanded} risks changed band; {outOfRange} need rating again.",
         "discarded": "The draft was discarded."
       },
@@ -4619,7 +4620,7 @@
         },
         "none": "No route yet.",
         "add": "Set the route",
-        "dueIn": "within {days} days",
+        "dueIn": "within {duration}",
         "name": "Name of the route",
         "who": "Who decides",
         "roles": "Holders of a role",
@@ -4635,9 +4636,9 @@
       "invalid": "Something in this form cannot be accepted. Check it and try again.",
       "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
       "notFound": "This no longer exists, or you may not open it.",
-      "missing_permission": "You do not have permission to do this.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
       "tooMany": "Too many tries. Wait a moment and try again.",
-      "subscription_suspended": "Your organization's account is read-only, so this cannot be done now.",
+      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator.",
       "language_mismatch": "Write names in the organization's main language, and use only the languages it works in.",
       "unknown_document": "That document is not in force, or you may not read it.",
       "unknown_matrix": "That version of the matrix does not exist.",
@@ -4654,7 +4655,7 @@
       "level_out_of_range": "That level is beyond the size of the matrix.",
       "frequency_of_impact": "Only likelihood levels have a frequency.",
       "bands_out_of_order": "A place has a lower band than one with lower or equal likelihood and impact. Bands must rise.",
-      "signature_required": "Acceptance of High and Extreme risks is always signed.",
+      "signature_required": "Acceptance in the two highest bands is always signed.",
       "too_many_domains": "At most {max} impact domains, switched-off ones included.",
       "inherent_required": "Give the inherent rating too: the risk settings require it.",
       "target_required": "The current rating is above the tolerance of its category: give a target rating.",
@@ -4670,7 +4671,7 @@
       "same_person_requested": "You asked for this, so someone else signs it.",
       "same_person_owner": "You own this risk, so someone else signs it.",
       "same_person_decided_earlier_step": "You decided an earlier step, so someone else decides this one.",
-      "not_a_member": "Only a member of the committee records its review.",
+      "not_a_member": "Only a member of the committee records its review. Ask a member to record it.",
       "not_assignee": "This step is not yours to decide.",
       "stale_settings": "The settings changed while you were looking at them.",
       "stale_matrix": "The matrix changed while you were looking at it.",
@@ -4689,12 +4690,12 @@
       "code_taken": "That code is already used. Choose another.",
       "committee_in_use": "A band of the matrix escalates to this committee, or risks are before it. Change that first.",
       "not_editable": "A closed or rejected risk cannot change.",
-      "not_proposed": "This risk is no longer proposed.",
-      "not_on_register": "This risk is not on the register.",
-      "already_escalated": "It is already before that committee or a higher one.",
-      "not_escalated": "It is not before a committee.",
+      "not_proposed": "This risk is no longer proposed. Reload the page.",
+      "not_on_register": "This risk is not on the register. Reload the page.",
+      "already_escalated": "It is already before that committee or a higher one. Reload the page.",
+      "not_escalated": "It is not before a committee. Reload the page.",
       "still_above_threshold": "Its band still calls for this committee or a higher one.",
-      "action_not_open": "This action is no longer open.",
+      "action_not_open": "This action is no longer open. Reload the page.",
       "action_not_completed": "This action is not completed yet.",
       "action_open": "This action is still open.",
       "actions_open": "Finish or cancel every action on the risk first.",
@@ -4708,12 +4709,12 @@
       "rerate_needed": "Rate the risk on the matrix in use first.",
       "already_accepted": "The risk is already accepted.",
       "acceptance_in_progress": "A request for acceptance is in approval. Wait for it, or withdraw it.",
-      "closure_in_progress": "A request for closure is waiting for its signature.",
+      "closure_in_progress": "A request for closure is waiting for its signature. Wait until it is signed.",
       "no_route": "No route is set for this. Ask whoever manages risks for the whole organization.",
-      "no_assignee": "No one can decide a step of the route.",
-      "no_assignee_at": "No one can decide step {position} of the route.",
-      "not_in_approval": "This request is no longer in approval.",
-      "not_current_step": "This step is not the one waiting now.",
+      "no_assignee": "No one can decide a step of the route. Ask whoever manages risks for the whole organization to change the route.",
+      "no_assignee_at": "No one can decide step {position} of the route. Ask whoever manages risks for the whole organization to change the route.",
+      "not_in_approval": "This request is no longer in approval. Reload the page.",
+      "not_current_step": "This step is not the one waiting now. Reload the page.",
       "not_closed": "This risk is not closed.",
       "wrong_password": "That password is not right. Nothing was signed. Type it again.",
       "password_locked": "Too many wrong passwords: your account is locked for 15 minutes, for signing and for signing in. Nothing was signed.",

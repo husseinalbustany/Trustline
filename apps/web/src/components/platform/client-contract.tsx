@@ -407,6 +407,9 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
               )}
               {said("deletion")}
             </div>
+          ) : view.deletable === "already_deleted" ? (
+            // Deleted already: said as it is, not as something still to come.
+            <p className="text-muted">{c.alreadyDeleted}</p>
           ) : view.deletable ? (
             <p className="text-muted">
               {fill(c.notDeletable, { why: (c.deletable as Record<string, string>)[view.deletable] ?? view.deletable })}
