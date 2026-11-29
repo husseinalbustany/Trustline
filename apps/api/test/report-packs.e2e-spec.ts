@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq, sql } from 'drizzle-orm';
 import { contentHash } from '../src/approvals/signatures.js';
-import { auditLog, signatures } from '../src/database/schema.js';
+import { auditLog, emailQueue, notifications, reportPacks, signatures } from '../src/database/schema.js';
+import { MeasureSnapshotCheck } from '../src/reports/measure-snapshot.check.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { monthOf } from '../src/reports/snapshots.service.js';
@@ -175,6 +176,15 @@ describe('committee packs', () => {
       // A unit's reader cannot chair the organization's pack.
       await post(quality, url, { chairId: viewer.id, revision: orgPack.revision }).expect(400);
       await post(quality, url, { chairId: b.adminId, revision: orgPack.revision }).expect(400);
+      // Who may chair it, for one who prepares it: active staff with reports.view over its scope, the caller left out.
+      await http().get(`/reports/packs/${orgPack.id}/chairs`).expect(401);
+      await get(manager, `/reports/packs/${orgPack.id}/chairs`).expect(404);
+      const chairs = (await get(quality, `/reports/packs/${orgPack.id}/chairs`).expect(200)).body.chairs as { id: string; name: unknown }[];
+      expect(chairs).toContainEqual({ id: chair.id, name: { en: chair.name } });
+      expect(chairs.map((c) => c.id)).not.toContain(quality.id);
+      expect(chairs.map((c) => c.id)).not.toContain(reporter.id);
+      expect(chairs.map((c) => c.id)).not.toContain(viewer.id);
+      for (const c of chairs) expect(Object.keys(c).sort()).toEqual(['id', 'name']);
       const sent = (await post(quality, url, { chairId: chair.id, revision: orgPack.revision }).expect(200)).body;
       expect(sent).toMatchObject({ status: 'awaiting_signature', chair: { id: chair.id }, contentHash: expect.stringMatching(/^[0-9a-f]{64}$/) });
       expect(sent.contentHash).toBe(
@@ -189,6 +199,10 @@ describe('committee packs', () => {
       // The chair now reads it, and sees it waits for them.
       expect((await get(chair, '/reports/packs').expect(200)).body.items).toContainEqual(expect.objectContaining({ id: orgPack.id, awaitingMe: true }));
       expect((await get(chair, `/reports/packs/${orgPack.id}`).expect(200)).body.may).toEqual({ prepare: false, sendBack: true, sign: true });
+      // The chair is told, in the app and by email at once.
+      const told = await bench.owner.db.select().from(notifications).where(and(eq(notifications.userId, chair.id), eq(notifications.kind, 'report_pack_to_sign')));
+      expect(told).toEqual([expect.objectContaining({ data: expect.objectContaining({ packId: orgPack.id, number: sent.number }) })]);
+      expect(await bench.owner.db.select({ category: emailQueue.category }).from(emailQueue).where(eq(emailQueue.notificationId, told[0].id))).toEqual([{ category: 'immediate' }]);
       orgPack = sent;
     });
 
@@ -243,6 +257,48 @@ describe('committee packs', () => {
       expect(hidden.content.incidents.topCategories.every((c: { count: number | null }) => c.count === null || c.count >= 5)).toBe(true);
       expect((await get(viewer, '/reports/packs').expect(200)).body.items.map((p: { id: string }) => p.id)).toEqual([made.id]);
     }, 60_000);
+  });
+
+  describe('the draft Trustline makes after the month’s figures', () => {
+    it('drafts the organization’s pack once, with every section, tells its preparers, and holds a preparer to their reach', async () => {
+      const c = await bench.createHospital('c');
+      const cUnit = await bench.createUnit(c, 'department', 'C', null);
+      await bench.owner.db.execute(sql`update org_units set created_at = now() - interval '200 days' where tenant_id = ${c.id}`);
+      await bench.owner.db.execute(sql`
+        insert into module_starts (tenant_id, module, started_on) values (${c.id}, 'incidents', ${lastMonth}::date)
+        on conflict (tenant_id, module) do update set started_on = excluded.started_on`);
+      expect(cUnit).toBeDefined();
+      const check = bench.app.get(MeasureSnapshotCheck);
+      await check.run(new Date(), [c.id]);
+      const drafts = await bench.owner.db.select().from(reportPacks).where(eq(reportPacks.tenantId, c.id));
+      expect(drafts).toEqual([expect.objectContaining({ month: lastMonth, orgUnitId: null, status: 'draft', preparedBy: null })]);
+      const draft = drafts[0];
+      expect(draft.content.sections).toEqual(expect.arrayContaining(['measures', 'incidents', 'documents']));
+      // Once a month.
+      await check.run(new Date(), [c.id]);
+      expect(await bench.owner.db.select({ id: reportPacks.id }).from(reportPacks).where(eq(reportPacks.tenantId, c.id))).toHaveLength(1);
+      // Its preparers are told.
+      const told = await bench.owner.db.select().from(notifications).where(and(eq(notifications.userId, c.adminId), eq(notifications.kind, 'report_pack_drafted')));
+      expect(told).toEqual([expect.objectContaining({ data: expect.objectContaining({ packId: draft.id, number: draft.number }) })]);
+      const [made] = await bench.owner.db.select({ actorId: auditLog.actorId }).from(auditLog).where(and(eq(auditLog.tenantId, c.id), eq(auditLog.action, 'report_pack_created')));
+      expect(made).toEqual({ actorId: null });
+      // A preparer who sees no incidents reads it without them, and cannot send it on.
+      await bench.createRole(c, 'packsonly', ['reports.view', 'reports.manage']);
+      const narrow = await bench.createStaff(c, 'narrow', { role: 'packsonly', orgUnitId: null });
+      const read = (await get(narrow, `/reports/packs/${draft.id}`).expect(200)).body;
+      expect(read.preparedBy).toBeNull();
+      expect(read.content.sections).toEqual(['measures']);
+      expect(read.content.incidents).toBeUndefined();
+      expect(read.content.outOfReach).toEqual(expect.arrayContaining(['incidents', 'documents']));
+      const chairOfC = (await get(narrow, `/reports/packs/${draft.id}/chairs`).expect(200)).body.chairs as { id: string }[];
+      expect(chairOfC.map((x) => x.id)).toContain(c.adminId);
+      expect((await post(narrow, `/reports/packs/${draft.id}/submit`, { chairId: c.adminId, revision: read.revision }).expect(409)).body).toMatchObject({
+        code: 'section_out_of_reach',
+        sections: expect.arrayContaining(['incidents', 'documents']),
+      });
+      // The administrator sees it whole.
+      expect((await get(c, `/reports/packs/${draft.id}`).expect(200)).body.content.sections).toEqual(draft.content.sections);
+    }, 90_000);
   });
 
   describe('the PDF', () => {

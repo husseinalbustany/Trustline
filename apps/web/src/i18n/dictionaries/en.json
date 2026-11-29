@@ -39,7 +39,7 @@
       "actions": "Actions",
       "policies": "Documents",
       "risks": "Risk register",
-      "training": "Training",
+      "training": "My training",
       "reports": "Reports",
       "organization": "Organization",
       "users": "Users and roles",
@@ -55,7 +55,10 @@
       "risksSettings": "Risk settings",
       "risksHeatMap": "Heat map",
       "risksAssessments": "Risk assessments",
-      "assistant": "Chat assistant"
+      "assistant": "Chat assistant",
+      "trainingCourses": "Course catalogue",
+      "trainingMatrix": "Training matrix",
+      "trainingAssignments": "Training assignments"
     }
   },
   "dashboard": {
@@ -1791,7 +1794,8 @@
         "label": "Parts of the settings",
         "general": "General",
         "profile": "Organization profile",
-        "ai": "AI"
+        "ai": "AI",
+        "jobRoles": "Job roles"
       }
     },
     "permissions": {
@@ -5389,6 +5393,208 @@
       "not_the_chair": "Only the chair it was sent to signs it.",
       "not_issued": "A PDF is made once the pack is issued.",
       "pdf_unavailable": "PDFs cannot be made just now. Try again later."
+    }
+  },
+  "training": {
+    "loadError": "Could not load this page. Reload it.",
+    "loading": "Loading…",
+    "saved": "Saved.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "choose": "Choose…",
+    "someone": "Someone",
+    "someUnit": "A unit",
+    "jobRoles": {
+      "title": "Job roles",
+      "description": "What people do, such as nurse or cleaner. Training requirements are set by unit and job role.",
+      "code": "Code",
+      "codeHelp": "Lower-case letters, digits and _, starting with a letter. It cannot change.",
+      "name": "Name",
+      "active": "In use",
+      "inactive": "Not in use",
+      "empty": "No job roles yet.",
+      "add": "Add a job role",
+      "ofPerson": "Job roles",
+      "none": "No job role yet.",
+      "since": "since {date}",
+      "change": "Change the job roles"
+    },
+    "state": {
+      "due": "Due",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "withdrawn": "Withdrawn"
+    },
+    "delivery": {
+      "classroom": "Classroom",
+      "on_the_job": "On the job",
+      "online": "Online",
+      "blended": "Blended"
+    },
+    "courses": {
+      "title": "Course catalogue",
+      "description": "The courses of the organization, what they teach, and how long they last.",
+      "new": "New course",
+      "code": "Code",
+      "codeHelp": "Capital letters, digits and hyphens, as FIRE-01.",
+      "delivery": "How it is given",
+      "ownerUnit": "Owning unit",
+      "owner": "Owner",
+      "duration": "Duration (minutes)",
+      "renewal": "Renew every (months)",
+      "renewalHelp": "Empty: done once.",
+      "name": "Name",
+      "descriptionLabel": "What it is for",
+      "locales": "Languages it is offered in",
+      "localesHelp": "Its name and content are needed in each of them.",
+      "create": "Add the course",
+      "search": "Search",
+      "searchButton": "Search the catalogue",
+      "empty": "No courses yet.",
+      "unpublished": "Not published",
+      "inactive": "Not in use",
+      "minutes": "Minutes: {minutes}",
+      "renewEvery": "renewed every {months}",
+      "notFound": "This course does not exist, or you do not have permission to open it.",
+      "versionPublished": "Version {version} published",
+      "draftInProgress": "Draft in progress",
+      "editDraft": "Edit the draft",
+      "startDraft": "Write the content",
+      "publish": "Publish",
+      "draftHelp": "Write it in every language the course is offered in. Do not write names or details that identify a person.",
+      "part": "Part {n}",
+      "heading": "Heading",
+      "text": "Text",
+      "addPart": "Add a part",
+      "changeSummary": "What changed",
+      "publishTitle": "Publish version {version}",
+      "publishIntro": "Your signature publishes this version: people are then trained on it.",
+      "published": "Published.",
+      "retrainQuestion": "Do people trained on the earlier version need training again?",
+      "retrain": {
+        "no": "No",
+        "yes": "Yes: assign it again"
+      },
+      "about": "The course",
+      "noContent": "No content published yet.",
+      "details": "Details",
+      "noRenewal": "Done once",
+      "documents": "Documents it teaches",
+      "restricted": "A restricted document",
+      "versions": "Versions",
+      "versionLine": "Version {version}: {status}",
+      "versionStatus": {
+        "draft": "Draft",
+        "published": "Published",
+        "superseded": "Replaced"
+      },
+      "back": "Back to the catalogue"
+    },
+    "mine": {
+      "title": "My training",
+      "description": "What you are to do, overdue first, then what you have done.",
+      "empty": "Nothing assigned to you.",
+      "completedOn": "Completed on {date}",
+      "dueOn": "Due {date}",
+      "how": {
+        "classroom": "Join a session: ask your manager when the next one is.",
+        "on_the_job": "Done with your trainer at work: ask your manager.",
+        "online": "Open the course to do it online.",
+        "blended": "Online, then a session: ask your manager."
+      }
+    },
+    "reasons": {
+      "requirement": "Required for your role",
+      "manual": "Assigned to you",
+      "renewal": "Due for renewal",
+      "retraining": "The course changed"
+    },
+    "requirements": {
+      "title": "Training matrix",
+      "description": "Which course each unit and job role must take, and how soon.",
+      "add": "Add a requirement",
+      "added": "Added. It covers {covers} people; {pending} assignments were made.",
+      "course": "Course",
+      "unit": "Unit",
+      "unitHelp": "With the units beneath it",
+      "jobRole": "Job role",
+      "everyone": "Everyone in the unit",
+      "kind": "Kind",
+      "kinds": {
+        "mandatory": "Mandatory",
+        "recommended": "Recommended"
+      },
+      "dueDays": "Within (days)",
+      "dueDaysHelp": "Empty: the organization's default.",
+      "empty": "No requirements yet.",
+      "ended": "Ended",
+      "within": "within {days} days",
+      "open": "Open assignments: {count}",
+      "endReason": "Why it ends",
+      "end": "End the requirement",
+      "endedDone": "The requirement has ended."
+    },
+    "assignments": {
+      "title": "Assignments",
+      "description": "Who is to take which course, by when.",
+      "assign": "Assign a course",
+      "assigned": "Assigned: {made} of {asked}.",
+      "course": "Course",
+      "dueOn": "Due date",
+      "people": "People",
+      "reason": "Why",
+      "filter": "Show",
+      "all": "All",
+      "states": {
+        "open": "Open",
+        "due": "Due",
+        "overdue": "Overdue",
+        "completed": "Completed",
+        "withdrawn": "Withdrawn"
+      },
+      "empty": "No assignments.",
+      "firstDue": "first due {date}",
+      "newDue": "New due date",
+      "moveDue": "Move the due date",
+      "withdraw": "Withdraw",
+      "dueMoved": "The due date is moved.",
+      "withdrawn": "Withdrawn."
+    },
+    "signature": {
+      "password": "Your password",
+      "passwordHelp": "Typed again to sign. It is checked once and not kept.",
+      "pin": "Your signing PIN",
+      "pinHelp": "Typed again to sign. It is checked once and not kept.",
+      "pinNeeded": "You sign with a signing PIN, and have not set one yet.",
+      "setPin": "Set your signing PIN",
+      "signing": "Signing…",
+      "wrongPassword": "That password is not right. Nothing was signed. Type it again.",
+      "wrongPin": "That signing PIN is not right. Nothing was signed. Type it again; after 10 wrong PINs in all, signing with your PIN is locked.",
+      "passwordLocked": "Too many wrong passwords: your account is locked for 15 minutes, for signing and for signing in. Nothing was signed.",
+      "pinPaused": "Too many wrong signing PINs: signing is paused for 15 minutes. Nothing was signed.",
+      "pinLocked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one."
+    },
+    "errors": {
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "notFound": "This no longer exists, or you do not have permission to open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "code_taken": "That code is already used. Choose another.",
+      "stale_job_role": "This job role changed meanwhile. Reload the page, then try again.",
+      "unknown_job_role": "That job role does not exist, or is no longer in use.",
+      "external_reviewer": "An external reviewer has no job role.",
+      "stale_settings": "The settings changed meanwhile. Reload the page, then try again.",
+      "stale_course": "This course changed meanwhile. Reload the page, then try again.",
+      "missing_language": "The name and content are needed in every language the course is offered in.",
+      "no_content": "Write the content before publishing.",
+      "no_draft": "There is no draft to publish. Reload the page.",
+      "wrong_password": "That password is not right. Nothing was signed. Type it again.",
+      "course_not_published": "Publish the course first.",
+      "requirement_exists": "This requirement already exists.",
+      "unknown_person": "One of the people chosen cannot be assigned this course.",
+      "due_in_past": "The due date cannot be in the past.",
+      "not_open": "This assignment is no longer open. Reload the page."
     }
   }
 }

@@ -39,7 +39,7 @@
       "actions": "Actions",
       "policies": "Documents",
       "risks": "Registre des risques",
-      "training": "Formation",
+      "training": "Mes formations",
       "reports": "Rapports",
       "organization": "Organisation",
       "users": "Utilisateurs et rôles",
@@ -55,7 +55,10 @@
       "risksSettings": "Paramètres des risques",
       "risksHeatMap": "Cartographie des risques",
       "risksAssessments": "Évaluations des risques",
-      "assistant": "Assistant conversationnel"
+      "assistant": "Assistant conversationnel",
+      "trainingCourses": "Catalogue des formations",
+      "trainingMatrix": "Matrice des formations",
+      "trainingAssignments": "Affectations de formation"
     }
   },
   "dashboard": {
@@ -1791,7 +1794,8 @@
         "label": "Parties des paramètres",
         "general": "Général",
         "profile": "Profil de l’établissement",
-        "ai": "IA"
+        "ai": "IA",
+        "jobRoles": "Fonctions"
       }
     },
     "permissions": {
@@ -5389,6 +5393,208 @@
       "not_the_chair": "Seul le président à qui il a été envoyé le signe.",
       "not_issued": "Le PDF est préparé une fois le dossier publié.",
       "pdf_unavailable": "Les PDF ne peuvent pas être préparés pour l’instant. Réessayez plus tard."
+    }
+  },
+  "training": {
+    "loadError": "Impossible de charger cette page. Rechargez-la.",
+    "loading": "Chargement…",
+    "saved": "Enregistré.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "choose": "Choisir…",
+    "someone": "Quelqu’un",
+    "someUnit": "Une unité",
+    "jobRoles": {
+      "title": "Fonctions",
+      "description": "Ce que font les personnes, comme infirmier ou agent d’entretien. Les exigences de formation sont fixées par unité et par fonction.",
+      "code": "Code",
+      "codeHelp": "Lettres minuscules, chiffres et _, en commençant par une lettre. Il ne peut pas changer.",
+      "name": "Nom",
+      "active": "En service",
+      "inactive": "Hors service",
+      "empty": "Aucune fonction pour l’instant.",
+      "add": "Ajouter une fonction",
+      "ofPerson": "Fonctions",
+      "none": "Aucune fonction pour l’instant.",
+      "since": "depuis le {date}",
+      "change": "Modifier les fonctions"
+    },
+    "state": {
+      "due": "À faire",
+      "overdue": "En retard",
+      "completed": "Terminée",
+      "withdrawn": "Retirée"
+    },
+    "delivery": {
+      "classroom": "En salle",
+      "on_the_job": "Au poste de travail",
+      "online": "En ligne",
+      "blended": "Mixte"
+    },
+    "courses": {
+      "title": "Catalogue des formations",
+      "description": "Les formations de l’établissement, ce qu’elles enseignent et leur durée.",
+      "new": "Nouvelle formation",
+      "code": "Code",
+      "codeHelp": "Majuscules, chiffres et tirets, par exemple FIRE-01.",
+      "delivery": "Modalité",
+      "ownerUnit": "Unité responsable",
+      "owner": "Responsable",
+      "duration": "Durée (minutes)",
+      "renewal": "Renouveler tous les (mois)",
+      "renewalHelp": "Vide : une seule fois.",
+      "name": "Nom",
+      "descriptionLabel": "À quoi elle sert",
+      "locales": "Langues proposées",
+      "localesHelp": "Son nom et son contenu sont nécessaires dans chacune.",
+      "create": "Ajouter la formation",
+      "search": "Rechercher",
+      "searchButton": "Rechercher dans le catalogue",
+      "empty": "Aucune formation pour l’instant.",
+      "unpublished": "Non publiée",
+      "inactive": "Hors service",
+      "minutes": "Minutes : {minutes}",
+      "renewEvery": "renouvelée tous les {months}",
+      "notFound": "Cette formation n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+      "versionPublished": "Version {version} publiée",
+      "draftInProgress": "Brouillon en cours",
+      "editDraft": "Modifier le brouillon",
+      "startDraft": "Rédiger le contenu",
+      "publish": "Publier",
+      "draftHelp": "Rédigez-la dans chaque langue proposée. N’écrivez ni nom ni détail permettant d’identifier une personne.",
+      "part": "Partie {n}",
+      "heading": "Titre",
+      "text": "Texte",
+      "addPart": "Ajouter une partie",
+      "changeSummary": "Ce qui a changé",
+      "publishTitle": "Publier la version {version}",
+      "publishIntro": "Votre signature publie cette version : les personnes sont ensuite formées sur elle.",
+      "published": "Publiée.",
+      "retrainQuestion": "Les personnes formées sur la version précédente doivent-elles être reformées ?",
+      "retrain": {
+        "no": "Non",
+        "yes": "Oui : la réaffecter"
+      },
+      "about": "La formation",
+      "noContent": "Aucun contenu publié pour l’instant.",
+      "details": "Détails",
+      "noRenewal": "Une seule fois",
+      "documents": "Documents enseignés",
+      "restricted": "Un document à accès restreint",
+      "versions": "Versions",
+      "versionLine": "Version {version} : {status}",
+      "versionStatus": {
+        "draft": "Brouillon",
+        "published": "Publiée",
+        "superseded": "Remplacée"
+      },
+      "back": "Retour au catalogue"
+    },
+    "mine": {
+      "title": "Mes formations",
+      "description": "Ce que vous avez à faire, en retard d’abord, puis ce que vous avez fait.",
+      "empty": "Rien ne vous est affecté.",
+      "completedOn": "Terminée le {date}",
+      "dueOn": "À faire avant le {date}",
+      "how": {
+        "classroom": "Participez à une session : demandez à votre responsable la prochaine date.",
+        "on_the_job": "Se fait avec votre formateur au poste : demandez à votre responsable.",
+        "online": "Ouvrez la formation pour la suivre en ligne.",
+        "blended": "En ligne, puis une session : demandez à votre responsable."
+      }
+    },
+    "reasons": {
+      "requirement": "Exigée pour votre fonction",
+      "manual": "Affectée à vous",
+      "renewal": "À renouveler",
+      "retraining": "La formation a changé"
+    },
+    "requirements": {
+      "title": "Matrice des formations",
+      "description": "Quelle formation chaque unité et fonction doit suivre, et dans quel délai.",
+      "add": "Ajouter une exigence",
+      "added": "Ajoutée. Elle concerne {covers} personnes ; {pending} affectations ont été faites.",
+      "course": "Formation",
+      "unit": "Unité",
+      "unitHelp": "Avec les unités qui en dépendent",
+      "jobRole": "Fonction",
+      "everyone": "Tout le personnel de l’unité",
+      "kind": "Type",
+      "kinds": {
+        "mandatory": "Obligatoire",
+        "recommended": "Recommandée"
+      },
+      "dueDays": "Sous (jours)",
+      "dueDaysHelp": "Vide : le délai par défaut de l’établissement.",
+      "empty": "Aucune exigence pour l’instant.",
+      "ended": "Terminée",
+      "within": "sous {days} jours",
+      "open": "Affectations ouvertes : {count}",
+      "endReason": "Motif de fin",
+      "end": "Mettre fin à l’exigence",
+      "endedDone": "L’exigence a pris fin."
+    },
+    "assignments": {
+      "title": "Affectations",
+      "description": "Qui doit suivre quelle formation, et pour quand.",
+      "assign": "Affecter une formation",
+      "assigned": "Affectées : {made} sur {asked}.",
+      "course": "Formation",
+      "dueOn": "Échéance",
+      "people": "Personnes",
+      "reason": "Motif",
+      "filter": "Afficher",
+      "all": "Toutes",
+      "states": {
+        "open": "Ouvertes",
+        "due": "À faire",
+        "overdue": "En retard",
+        "completed": "Terminées",
+        "withdrawn": "Retirées"
+      },
+      "empty": "Aucune affectation.",
+      "firstDue": "échéance initiale le {date}",
+      "newDue": "Nouvelle échéance",
+      "moveDue": "Déplacer l’échéance",
+      "withdraw": "Retirer",
+      "dueMoved": "L’échéance est déplacée.",
+      "withdrawn": "Retirée."
+    },
+    "signature": {
+      "password": "Votre mot de passe",
+      "passwordHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pin": "Votre code de signature",
+      "pinHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pinNeeded": "Vous signez avec un code de signature, que vous n’avez pas encore défini.",
+      "setPin": "Définir votre code de signature",
+      "signing": "Signature…",
+      "wrongPassword": "Ce mot de passe n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau.",
+      "wrongPin": "Ce code de signature n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau ; après 10 codes erronés au total, la signature par votre code est bloquée.",
+      "passwordLocked": "Trop de mots de passe erronés : votre compte est bloqué pendant 15 minutes, pour la signature comme pour la connexion. Rien n’a été signé.",
+      "pinPaused": "Trop de codes de signature erronés : la signature est suspendue pendant 15 minutes. Rien n’a été signé.",
+      "pinLocked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau."
+    },
+    "errors": {
+      "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "notFound": "Cela n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas l’autorisation de faire cela. Demandez-la à votre administrateur si vous en avez besoin.",
+      "code_taken": "Ce code est déjà utilisé. Choisissez-en un autre.",
+      "stale_job_role": "Cette fonction a changé entre-temps. Rechargez la page, puis réessayez.",
+      "unknown_job_role": "Cette fonction n’existe pas, ou n’est plus en service.",
+      "external_reviewer": "Un évaluateur externe n’a pas de fonction.",
+      "stale_settings": "Les paramètres ont changé entre-temps. Rechargez la page, puis réessayez.",
+      "stale_course": "Cette formation a changé entre-temps. Rechargez la page, puis réessayez.",
+      "missing_language": "Le nom et le contenu sont nécessaires dans chaque langue proposée.",
+      "no_content": "Rédigez le contenu avant de publier.",
+      "no_draft": "Il n’y a pas de brouillon à publier. Rechargez la page.",
+      "wrong_password": "Ce mot de passe n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau.",
+      "course_not_published": "Publiez d’abord la formation.",
+      "requirement_exists": "Cette exigence existe déjà.",
+      "unknown_person": "L’une des personnes choisies ne peut pas recevoir cette formation.",
+      "due_in_past": "L’échéance ne peut pas être dans le passé.",
+      "not_open": "Cette affectation n’est plus ouverte. Rechargez la page."
     }
   }
 }
