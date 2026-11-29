@@ -261,6 +261,7 @@ export const fr: AuditWording = {
     units: { percent: "{value} %", seconds: "{value} s" },
     languages: { en: "anglais", ar: "arabe", fr: "français" },
     fields: {
+      byEmail: "Envoyé à la personne par courriel",
       hasReason: "Un motif a été donné",
       answers: "Réponses aux questions",
       actions: "Actions courantes",
@@ -557,6 +558,7 @@ export const fr: AuditWording = {
     },
     fieldsFor: {},
     values: {
+      password_reset_by_email: "Nouveau mot de passe, par un lien envoyé à la personne par courriel",
       done: "Effectuée",
       refused: "Refusée",
       password: "Mot de passe",

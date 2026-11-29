@@ -295,10 +295,26 @@ document was silent (**Chosen**). Every message goes through
   full data export either, which its administrators download (security
   review 22, M2). What was done through the assistant is in the audit
   trail, which is exported.
-- Nor can an administrator sign in as the person: a password reset link is
-  never handed to an administrator for a holder of `assistant.use` (409
-  `reset_by_email_only`; security review 22, M3). Emailing it to them is
-  not built yet.
+- Nor can an administrator sign in as the person (security review 22, M3;
+  security review 23, M1). For a holder of `assistant.use`, or anyone who
+  has conversations with the assistant whatever roles they hold now, a
+  new-password link is never handed to the administrator who asks for it:
+  it is emailed to the person (202 `{ byEmail: true, expiresAt }`), and the
+  audit entry says so (`byEmail`). And when a link an administrator was
+  handed is used, the person's conversations and counter are removed
+  first: whoever uses it starts with nothing of what they said. An emailed
+  link keeps them.
+  - The request itself sends it once it has committed, as the sign-in
+    codes of external reviewers are sent. The token is in the email alone,
+    in the link's fragment; only its hash is kept. A link that could not
+    be handed over is voided: 503 `link_not_sent`.
+  - **Never kept readable in production**: with `NODE_ENV=production` and
+    no mail service (the outbox), the reset is refused, 503
+    `link_not_sent`, before any link is made. Elsewhere the development
+    outbox keeps the email, as it keeps every email.
+  - A first invitation is still given to the administrator: there is
+    nothing to read yet. People without the assistant are reset as
+    before.
 
 ### Not offered until cleared, and off until switched on
 
@@ -420,8 +436,10 @@ document was silent (**Chosen**). Every message goes through
   Trustline's records of requests name nobody. The person's own
   conversation does tie a moment to them, and nobody else reads it,
   through the API or the organization's export. Their proposals are part
-  of it. The audit trail records only what they confirmed, with their
-  name and its time, as for anything they do on a screen.
+  of it. The audit trail records what they confirmed, with their name
+  and its time, as for anything they do on a screen; and that they
+  deleted a conversation, with nothing of it, not even its length
+  (security review 23, L3). Nothing else of their use is in it.
 
 ### Not built yet
 

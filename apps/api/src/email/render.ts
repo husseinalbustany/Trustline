@@ -61,6 +61,15 @@ export type MailContent =
       minutes: number;
     }
   | {
+      /**
+       * A link to set a new password, sent to the person rather than handed
+       * to the administrator who asked for it (security review 22, M3).
+       */
+      category: 'password_reset';
+      href: string;
+      hours: number;
+    }
+  | {
       category: 'weekly_digest';
       topic: 'risks';
       /** Reviews and actions overdue in the reach of the manager. */
@@ -209,6 +218,14 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     subject = say(text.subject, values);
     body.push({ kind: 'text', text: say(text.body, values) });
     body.push({ kind: 'link', text: w.open, href: content.href });
+  } else if (content.category === 'password_reset') {
+    subject = w.passwordReset.subject;
+    body.push({ kind: 'text', text: w.passwordReset.body });
+    body.push({ kind: 'link', text: w.passwordReset.open, href: content.href });
+    body.push({ kind: 'text', text: say(w.passwordReset.expires, { count: content.hours }) });
+    return finish(subject, body, [
+      { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
+    ]);
   } else if (content.category === 'sign_in_code') {
     subject = w.signInCode.subject;
     body.push({ kind: 'text', text: say(w.signInCode.body, { code: content.code }) });

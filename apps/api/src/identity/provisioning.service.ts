@@ -718,7 +718,9 @@ export class ProvisioningService {
     tx: Transaction,
     tenantId: string,
     userId: string,
-    purpose: 'invitation' | 'password_reset',
+    // `password_reset_by_email`: sent to the person themselves, not handed
+    // to the administrator who asked (security review 22, M3).
+    purpose: 'invitation' | 'password_reset' | 'password_reset_by_email',
   ) {
     await this.voidInvites(tx, userId);
     const token = randomBytes(32).toString('base64url');

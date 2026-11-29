@@ -261,6 +261,7 @@ export const ar: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} ثانية" },
     languages: { en: "الإنجليزية", ar: "العربية", fr: "الفرنسية" },
     fields: {
+      byEmail: "أُرسل إلى الشخص بالبريد الإلكتروني",
       hasReason: "ذُكر سبب",
       answers: "الإجابة عن الأسئلة",
       actions: "الإجراءات اليومية",
@@ -561,6 +562,7 @@ export const ar: AuditWording = {
       ai_draft_handed_over: { version: "النسخة" },
     },
     values: {
+      password_reset_by_email: "كلمة مرور جديدة برابط أُرسل إلى الشخص بالبريد الإلكتروني",
       done: "تم",
       refused: "مرفوض",
       password: "كلمة المرور",

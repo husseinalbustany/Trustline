@@ -13,8 +13,10 @@ import {
   Post,
   Put,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -34,6 +36,7 @@ import { OrgUnitsService } from '../organization/org-units.service.js';
 import type { Permission } from './permissions.js';
 import { ProvisioningService, type RoleGrant } from './provisioning.service.js';
 import { covers, mayGrant } from './scope.js';
+import { ResetLinks } from './reset-links.service.js';
 import { SecurityNotices } from './security-notices.service.js';
 import {
   requirePermission,
@@ -134,6 +137,7 @@ export class UsersController {
     private readonly provisioning: ProvisioningService,
     private readonly orgUnits: OrgUnitsService,
     private readonly notices: SecurityNotices,
+    private readonly resetLinks: ResetLinks,
   ) {}
 
   private async withRoles(tx: Transaction, userId?: string) {
@@ -547,12 +551,12 @@ export class UsersController {
    */
   @Post(':id/invite')
   @OpenWhileSuspended()
-  invite(@Param('id') id: string, @Req() req: AuthedRequest) {
+  async invite(@Param('id') id: string, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     requirePermission(req, 'users.manage');
     const userId = this.parseId(id);
     const { tenant, user: actor } = req.auth;
 
-    return this.tenantDb.withTenant(tenant.id, async (tx) => {
+    const made = await this.tenantDb.withTenant(tenant.id, async (tx) => {
       const [existing] = await tx
         .select()
         .from(users)
@@ -570,25 +574,38 @@ export class UsersController {
         throw new ConflictException({ code: 'signs_with_pin' });
       }
       const purpose = existing.passwordHash ? 'password_reset' : 'invitation';
-      // Nor a new password for someone who uses the chat assistant, whose
-      // conversations nobody else reads (security review 22, M3): a link an
-      // administrator holds would let them sign in as that person and read
-      // them. A first invitation is still given: there is nothing to read
-      // yet. Their link is to be emailed to them (not built yet).
+      // Someone who uses the chat assistant, whose conversations nobody else
+      // reads (security review 22, M3), is sent their new-password link by
+      // email: a link an administrator held would let them sign in as that
+      // person and read them. A first invitation is still given: there is
+      // nothing to read yet.
+      let byEmail = false;
       if (purpose === 'password_reset') {
-        const [uses] = await tx
+        const [holds] = await tx
           .select({ id: roles.id })
           .from(roleAssignments)
           .innerJoin(roles, eq(roles.id, roleAssignments.roleId))
           .where(and(eq(roleAssignments.userId, userId), sql`'assistant.use' = any(${roles.permissions})`))
           .limit(1);
-        if (uses) throw new ConflictException({ code: 'reset_by_email_only' });
+        // On what exists, not only on the roles held now: taking the role
+        // away, resetting, and giving it back would get round it otherwise
+        // (security review 23, M1).
+        const { rows } = await tx.execute<{ has: boolean }>(
+          sql`select public.assistant_has_conversations(${tenant.id}::uuid, ${userId}::uuid) as has`,
+        );
+        if (holds || rows[0].has) {
+          // Refused before any link is made where it could only be kept
+          // readable in the outbox, in production.
+          this.resetLinks.assertCanSend();
+          byEmail = true;
+        }
       }
       const invite = await this.provisioning.createInvite(
         tx,
         tenant.id,
         userId,
-        purpose,
+        // An emailed link says so: using it keeps the person's conversations.
+        byEmail ? 'password_reset_by_email' : purpose,
       );
       await this.provisioning.audit(
         tx,
@@ -597,10 +614,17 @@ export class UsersController {
         'sign_in_link_created',
         'user',
         userId,
-        { purpose },
+        { purpose, ...(byEmail && { byEmail: true }) },
       );
-      return { ...invite, org: tenant.slug };
+      if (!byEmail) return { invite: { ...invite, org: tenant.slug } };
+      return { emailed: { token: invite.token, expiresAt: invite.expiresAt, queueId: await this.resetLinks.queue(tx, tenant.id, userId), user: existing } };
     });
+    if ('invite' in made) return made.invite;
+    // After the link is committed: sent to the person, never returned.
+    const { token, expiresAt, queueId, user } = made.emailed;
+    await this.resetLinks.send(tenant, user, { token, queueId });
+    res.status(202);
+    return { byEmail: true, expiresAt };
   }
 
   /**

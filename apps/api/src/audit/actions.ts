@@ -109,7 +109,8 @@ export const AUDIT_ACTIONS = {
   user_created: code('accounts', 'user', []),
   user_updated: code('accounts', 'user', ['changed', 'orgUnitId', 'status']),
   user_roles_changed: code('accounts', 'user', ['before', 'roles']),
-  sign_in_link_created: code('accounts', 'user', ['purpose']),
+  // `byEmail`: sent to the person, not given to the administrator (security review 22, M3).
+  sign_in_link_created: code('accounts', 'user', ['purpose', 'byEmail']),
   role_created: code('accounts', 'role', ['code', 'permissions']),
   role_updated: code('accounts', 'role', ['changed', 'before', 'after']),
   role_deleted: code('accounts', 'role', ['code']),
@@ -144,7 +145,7 @@ export const AUDIT_ACTIONS = {
   // client switched on, a person removing one of their own conversations
   // (never what it said), and those removed past the retention period.
   assistant_settings_changed: code('organization', 'tenant', ['answers', 'actions', 'retentionDays']),
-  assistant_conversation_deleted: code('organization', null, ['messages']),
+  assistant_conversation_deleted: code('organization', null, []),
   assistant_conversations_removed_by_system: code('organization', 'tenant', ['conversations']),
 
   // Incidents.

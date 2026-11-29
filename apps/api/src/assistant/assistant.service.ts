@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { aiRefusalException, AiService } from '../ai/ai.service.js';
 import { monthOf, offerOf, readClientAi } from '../ai/client-ai.js';
 import type { Transaction } from '../database/client.js';
@@ -188,9 +188,9 @@ export class AssistantService {
   remove(auth: AuthContext, id: string) {
     return this.mine(auth, async (tx) => {
       const conversation = await this.own(tx, auth, id);
-      const [{ messages }] = await tx.select({ messages: count() }).from(assistantMessages).where(eq(assistantMessages.conversationId, id));
       await tx.delete(assistantConversations).where(eq(assistantConversations.id, conversation.id));
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'assistant_conversation_deleted', null, null, { messages });
+      // Nothing of it, not even how much was said (security review 23, L3).
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'assistant_conversation_deleted', null, null, null);
     });
   }
 
@@ -265,6 +265,15 @@ export class AssistantService {
       if (!conversation) {
         [conversation] = await tx.insert(assistantConversations).values({ tenantId, userId: auth.user.id, locale: language }).returning();
       } else {
+        // Locked, and still there and the person's: two messages at once
+        // take their turns, and one removed meanwhile is not found
+        // (security review 23, L5).
+        const [still] = await tx
+          .select({ id: assistantConversations.id })
+          .from(assistantConversations)
+          .where(and(eq(assistantConversations.id, conversation.id), eq(assistantConversations.userId, auth.user.id)))
+          .for('update');
+        if (!still) throw new NotFoundException();
         await tx.update(assistantConversations).set({ lastActivityAt: new Date() }).where(eq(assistantConversations.id, conversation.id));
       }
       const [{ last }] = await tx
@@ -415,7 +424,16 @@ export class AssistantService {
         result = { draftId: draft.id };
       }
     } catch (error) {
-      if (!(error instanceof HttpException)) throw error;
+      if (!(error instanceof HttpException)) {
+        // Decided even so: never left claimed for ever, with no entry
+        // (security review 23, L2). Whether the comment was written is for
+        // the incident's own timeline to say.
+        await this.mine(auth, async (tx) => {
+          await this.decide(tx, row.id, 'refused', { code: 'failed' });
+          await this.audited(tx, auth, row, 'refused', { code: 'failed' }, visibility);
+        });
+        throw error;
+      }
       const body = error.getResponse();
       status = 'refused';
       result = { code: typeof body === 'object' && body && 'code' in body ? (body as { code: string }).code : 'refused', status: error.getStatus() };
@@ -496,11 +514,11 @@ export class AssistantService {
    */
   async removeOld(tenantId: string, _now: Date) {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const { retentionDays } = await this.settingsOf(tx, tenantId);
       // Every person's: through the purge function, as no person's
-      // transaction sees another's (security review 22, L2).
+      // transaction sees another's (security review 22, L2), which reads the
+      // client's retention period itself (security review 23, L1).
       const { rows } = await tx.execute<{ removed: number }>(
-        sql`select public.assistant_remove_old(${tenantId}::uuid, ${retentionDays}::int) as removed`,
+        sql`select public.assistant_remove_old(${tenantId}::uuid) as removed`,
       );
       const removed = Number(rows[0].removed);
       if (removed > 0) {
@@ -649,8 +667,12 @@ export class AssistantService {
   }
 
   private actionView(a: typeof assistantActions.$inferSelect) {
-    // Past its time, a proposal reads as expired before anyone clicks (L6).
-    const status = this.expired(a) ? 'expired' : a.status;
-    return { id: a.id, kind: a.kind, status, summary: a.summary, result: a.result, createdAt: a.createdAt, decidedAt: a.decidedAt };
+    // Past its time, a proposal reads as expired before anyone clicks (L6);
+    // one claimed and never decided (its process died) reads as failed
+    // (security review 23, L2).
+    const stuck = a.status === 'confirming' && a.createdAt.getTime() < Date.now() - 2 * PROPOSAL_MINUTES * 60_000;
+    const status = this.expired(a) ? 'expired' : stuck ? 'refused' : a.status;
+    const result = stuck ? { code: 'failed' } : a.result;
+    return { id: a.id, kind: a.kind, status, summary: a.summary, result, createdAt: a.createdAt, decidedAt: a.decidedAt };
   }
 }

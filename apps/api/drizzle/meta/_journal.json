@@ -624,6 +624,13 @@
       "when": 1795980477698,
       "tag": "0088_report_packs_trigger_on_update_only",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795980589044,
+      "tag": "0089_assistant_review_23",
+      "breakpoints": true
     }
   ]
 }

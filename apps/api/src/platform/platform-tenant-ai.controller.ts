@@ -37,6 +37,7 @@ import {
   aiProviderConnections,
   notifications,
   tenants,
+  users,
 } from '../database/schema.js';
 import { line } from '../i18n/text.js';
 import { MEDICAL_AGREEMENT } from '../insights/agreement.js';
@@ -355,14 +356,26 @@ export class PlatformTenantAiController {
         method: aiAgreements.method,
         confirmedAt: aiAgreements.confirmedAt,
         confirmationReference: aiAgreements.confirmationReference,
+        signedBy: aiAgreements.signedBy,
       })
       .from(aiAgreements)
       .where(eq(aiAgreements.tenantId, tenantId))
       .orderBy(desc(aiAgreements.signedAt))
       .limit(1);
-    return latest
-      ? { ...latest, current: latest.version === MEDICAL_AGREEMENT.version, versionInForce: MEDICAL_AGREEMENT.version }
-      : null;
+    if (!latest) return null;
+    // Who signed it in the product, for staff to check against who signed
+    // the addendum (security review 23, L4). Read as the application, which
+    // alone reads the client's people.
+    const [signer] = await this.tenantDb.withTenant(tenantId, (tx) =>
+      tx.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, latest.signedBy)),
+    );
+    const { signedBy: _signedBy, ...shown } = latest;
+    return {
+      ...shown,
+      signer: signer ?? null,
+      current: latest.version === MEDICAL_AGREEMENT.version,
+      versionInForce: MEDICAL_AGREEMENT.version,
+    };
   }
 
   private async outcomesOf(db: Database | Transaction, tenantId: string) {
