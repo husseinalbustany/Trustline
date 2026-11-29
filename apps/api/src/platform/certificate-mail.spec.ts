@@ -26,5 +26,9 @@ describe('the deletion certificate mail', () => {
     expect(mail.html).toContain('&lt;b&gt;Contact&lt;/b&gt;');
     expect(mail.html).toContain('dir="rtl"');
     expect(mail.attachments[0].content.toString('utf8')).toBe('{"a":1}\n');
+    // Every value is filled in, and set apart in right-to-left text.
+    expect(mail.text).not.toMatch(/\{[a-zA-Z0-9]+\}/);
+    expect(mail.text).toContain('\u2066abc\u2069');
+    expect(mail.html).toContain('<span dir="ltr">https://trustline.test/api/v1/audit/keys</span>');
   });
 });

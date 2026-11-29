@@ -87,9 +87,9 @@ export function certificateMail(input: {
   const words = { name: input.contact.name, day: wordDay(input.deletedOn, locale) };
   const fill = (t: string, code: (v: string) => string, word: (v: string) => string, plain: (v: string) => string) =>
     t
-      .split(/(\{[a-zA-Z]+\})/)
+      .split(/(\{[a-zA-Z0-9]+\})/)
       .map((part) => {
-        const key = /^\{([a-zA-Z]+)\}$/.exec(part)?.[1];
+        const key = /^\{([a-zA-Z0-9]+)\}$/.exec(part)?.[1];
         if (key && key in codes) return code(codes[key as keyof typeof codes]);
         if (key && key in words) return word(words[key as keyof typeof words]);
         return plain(part);
