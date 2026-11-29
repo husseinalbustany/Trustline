@@ -1141,6 +1141,11 @@ export const notificationKind = pgEnum('notification_kind', [
   // All of it is used: the feature pauses until `data.resetsOn`. Once a
   // month per feature.
   'ai_allowance_reached',
+  // Someone used an AI suggestion on an incident that needs a medical
+  // decision, naming this person as the specialist who reviewed it
+  // (`data.suggestionId`): told, so that nobody is named without knowing
+  // (security review 21, L4).
+  'ai_specialist_named',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it

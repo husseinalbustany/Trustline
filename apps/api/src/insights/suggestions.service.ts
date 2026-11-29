@@ -9,7 +9,8 @@ import {
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { aiRefusalException, AiService, type AiCaller, type AiRefusal } from '../ai/ai.service.js';
 import type { Transaction } from '../database/client.js';
-import { aiSuggestions, users, type SuggestionEvidence } from '../database/schema.js';
+import { aiSuggestions, notifications, users, type SuggestionEvidence } from '../database/schema.js';
+import { AccessService } from '../identity/access.service.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -79,6 +80,7 @@ export class SuggestionsService {
     private readonly settings: InsightSettingsService,
     private readonly incidents: IncidentAiSources,
     private readonly provisioning: ProvisioningService,
+    private readonly access: AccessService,
   ) {}
 
   /**
@@ -181,12 +183,28 @@ export class SuggestionsService {
           .from(users)
           .where(and(eq(users.id, input.specialistId), eq(users.status, 'active')));
         if (!specialist) throw new BadRequestException({ code: 'unknown_specialist' });
+        // Someone who may triage this incident, never anyone at all
+        // (security review 21, L4).
+        const holders = await this.access.holders(tx, ['incidents.triage'], [incident.orgUnitId, incident.ownerUnitId]);
+        if (!holders.of('incidents.triage', [incident.orgUnitId, incident.ownerUnitId]).has(input.specialistId)) {
+          throw new BadRequestException({ code: 'specialist_not_entitled' });
+        }
       }
       const [updated] = await tx
         .update(aiSuggestions)
         .set({ status: 'used', decidedBy: auth.user.id, decidedAt: new Date(), specialistId: input.specialistId ?? null })
         .where(eq(aiSuggestions.id, id))
         .returning();
+      if (input.specialistId && input.specialistId !== auth.user.id) {
+        // Told they were named, in the app.
+        await tx.insert(notifications).values({
+          tenantId: auth.tenant.id,
+          userId: input.specialistId,
+          kind: 'ai_specialist_named',
+          incidentId: row.incidentId,
+          data: { suggestionId: id, serious: false },
+        });
+      }
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'ai_suggestion_used', 'incident', row.incidentId, {
         suggestionId: id,
         kind: row.kind,

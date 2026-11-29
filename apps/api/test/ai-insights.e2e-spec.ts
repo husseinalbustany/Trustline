@@ -666,8 +666,19 @@ describe('AI insights on incidents', () => {
       expect((await as(triager).post(`/ai/insights/suggestions/${s.id}/use`, { specialistId: bTriager.id }).expect(400)).body).toEqual({
         code: 'unknown_specialist',
       });
-      const used = (await as(triager).post(`/ai/insights/suggestions/${s.id}/use`, { specialistId: signer.id }).expect(200)).body;
-      expect(used.suggestion).toMatchObject({ status: 'used', specialist: { id: signer.id } });
+      // Someone who may triage the incident, never anyone at all (security review 21, L4).
+      expect((await as(triager).post(`/ai/insights/suggestions/${s.id}/use`, { specialistId: signer.id }).expect(400)).body).toEqual({
+        code: 'specialist_not_entitled',
+      });
+      expect((await as(triager).post(`/ai/insights/suggestions/${s.id}/use`, { specialistId: medTriager.id }).expect(400)).body).toEqual({
+        code: 'specialist_not_entitled',
+      });
+      const specialist = await bench.createStaff(a, 'specialist', { role: 'triager', orgUnitId: ops });
+      const used = (await as(triager).post(`/ai/insights/suggestions/${s.id}/use`, { specialistId: specialist.id }).expect(200)).body;
+      expect(used.suggestion).toMatchObject({ status: 'used', specialist: { id: specialist.id } });
+      // And told they were named.
+      const told = (await as(specialist).get('/notifications').expect(200)).body;
+      expect(JSON.stringify(told)).toContain('ai_specialist_named');
 
       // Switched off by the client: at once.
       await allOn(a, { medicalOption: false });

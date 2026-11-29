@@ -65,6 +65,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   ai_provider_changed: 'ai_assistant',
   ai_allowance_warning: 'ai_assistant',
   ai_allowance_reached: 'ai_assistant',
+  ai_specialist_named: 'ai_assistant',
 };
 
 /** The kinds a client with these modules is shown. */
