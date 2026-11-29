@@ -1641,3 +1641,34 @@ from the web contract.
   PDF, renewal before expiry and its reminders (steps 4 to 6 of the order
   of build, as the spec splits them).
 
+## Security review 25, as folded in
+
+- **H1:** `active`, `renewalMonths` and `retrainWithinDays` change only with
+  `training.manage` over the owning unit, never by the owner alone; a
+  course is not switched off while a requirement on it is out of the
+  caller's reach (409 `requirements_out_of_reach`).
+- **H2:** nobody moves or withdraws their own assignment (403
+  `same_person`); a due day is at most 365 days away (400 `due_too_far`),
+  for managers' assignments too.
+- **M1:** publishing with retraining needs `training.manage` for the whole
+  organization when a holder is out of the caller's reach (403
+  `retraining_out_of_reach`).
+- **M2:** nobody changes their own job roles (409 `cannot_change_self`).
+- **M3:** training done elsewhere on a renewed course has an expiry no later
+  than its renewal period (400 `expiry_beyond_renewal`), and is not dated
+  more than ten years back (400 `completed_too_early`).
+- **M4:** a course's languages are fixed once a version is published (409
+  `locales_fixed`; widening them waits for languages per version), always
+  include the client's default language, and the change summary must be
+  complete in them to publish.
+- **L1:** voiding a record when the course is asked again already leaves
+  that assignment as it is. **L2:** voiding needs `training.manage` over
+  the person's unit as well as managing the course (404 out of reach).
+- **L3 to L5 (0094, by hand):** a record names a version of its own course;
+  an assignment is completed only by a record of its person and course; a
+  job role held is ended once; a published version keeps its author and
+  what it published, and is retired once.
+- **Not done:** L6 (audit of drafts, of the check's dropped reasons, and
+  records audited as `training_record`), L7 (counts and job roles across
+  units), L8 (CSV files), L9 (the check's lock key).
+

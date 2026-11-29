@@ -29,6 +29,9 @@ import { addMonths, dayOf } from '../i18n/time-zones.js';
 import { recordCounts } from './records.js';
 import { managesCourse, managesUnit, readsPeopleOf } from './visibility.js';
 
+/** Training done elsewhere is recorded back to this many years. */
+const EXTERNAL_YEARS_BACK = 10;
+
 const recordFields = {
   id: trainingRecords.id,
   userId: trainingRecords.userId,
@@ -176,8 +179,13 @@ export class TrainingRecordsService {
       if (!course.active || !version) throw new ConflictException({ code: 'course_not_published' });
       const today = dayOf(new Date(), auth.tenant.timeZone);
       if (input.completedOn > today) throw new BadRequestException({ code: 'completed_in_future' });
-      const expiresOn = input.expiresOn !== undefined ? input.expiresOn : course.renewalMonths ? addMonths(input.completedOn, course.renewalMonths) : null;
+      // No earlier than ten years ago (security review 25, M3).
+      if (input.completedOn < addMonths(today, -12 * EXTERNAL_YEARS_BACK)) throw new BadRequestException({ code: 'completed_too_early' });
+      const longest = course.renewalMonths ? addMonths(input.completedOn, course.renewalMonths) : null;
+      const expiresOn = input.expiresOn !== undefined ? input.expiresOn : longest;
       if (expiresOn !== null && expiresOn < input.completedOn) throw new BadRequestException({ code: 'expires_before_completed' });
+      // A course that is renewed: an expiry, and no later than its period.
+      if (longest !== null && (expiresOn === null || expiresOn > longest)) throw new BadRequestException({ code: 'expiry_beyond_renewal' });
       return { course, version, expiresOn };
     };
     await this.tenantDb.withTenant(auth.tenant.id, check);
@@ -245,7 +253,14 @@ export class TrainingRecordsService {
           if (pgErrorCode(error) === '23505') throw new ConflictException({ code: 'already_voided' });
           throw error;
         });
-      const [closed] = await tx
+      // Not when the course is asked again already: that one stands (L1).
+      const [already] = await tx
+        .select({ id: trainingAssignments.id })
+        .from(trainingAssignments)
+        .where(and(eq(trainingAssignments.userId, record.userId), eq(trainingAssignments.courseId, record.courseId), eq(trainingAssignments.status, 'open')));
+      const [closed] = already
+        ? []
+        : await tx
         .update(trainingAssignments)
         .set({ status: 'open', completedAt: null, recordId: null, revision: sql`${trainingAssignments.revision} + 1` })
         .where(and(eq(trainingAssignments.recordId, id), eq(trainingAssignments.status, 'completed')))
@@ -273,7 +288,11 @@ export class TrainingRecordsService {
     if (!record || (record.userId !== auth.user.id && !readsPeopleOf(auth, record.personUnitId) && !managesCourse(auth, record))) {
       throw new NotFoundException();
     }
-    if (!managesCourse(auth, record)) throw new ForbiddenException({ code: 'missing_permission', permission: 'training.manage' });
+    if (record.userId !== auth.user.id && !readsPeopleOf(auth, record.personUnitId)) throw new NotFoundException();
+    // A manager of the course, and of the person's unit (L2).
+    if (!managesCourse(auth, record) || !managesUnit(auth, record.personUnitId)) {
+      throw new ForbiddenException({ code: 'missing_permission', permission: 'training.manage' });
+    }
     if (record.userId === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
     // Not locked (a void is written once, never updated): two at once are
     // kept apart by its unique key.

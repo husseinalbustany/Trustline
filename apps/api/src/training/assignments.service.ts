@@ -30,6 +30,8 @@ import { managesUnit, readsAnyTraining, readsPeopleOf, unitWithin } from './visi
 
 /** The digest names training due within this many days, as the reminder does. */
 const TRAINING_DIGEST_DAYS = 7;
+/** A due day is at most a year away (security review 25, H2). */
+export const MAX_DUE_DAYS = 365;
 
 const requirementFields = {
   id: trainingRequirements.id,
@@ -320,6 +322,7 @@ export class TrainingAssignmentsService {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = dayOf(new Date(), auth.tenant.timeZone);
       if (input.dueOn < today) throw new BadRequestException({ code: 'due_in_past' });
+      if (input.dueOn > shiftDay(today, MAX_DUE_DAYS)) throw new BadRequestException({ code: 'due_too_far' });
       const course = await this.catalogue.course(tx, input.courseId);
       if (!course) throw new BadRequestException({ code: 'unknown_course' });
       if (!course.active || !course.published) throw new ConflictException({ code: 'course_not_published' });
@@ -411,6 +414,7 @@ export class TrainingAssignmentsService {
       if (existing.dueOn === input.dueOn) return this.one(tx, auth, id);
       const today = dayOf(new Date(), auth.tenant.timeZone);
       if (input.dueOn < today) throw new BadRequestException({ code: 'due_in_past' });
+      if (input.dueOn > shiftDay(today, MAX_DUE_DAYS)) throw new BadRequestException({ code: 'due_too_far' });
       const noteId = await this.note(tx, auth, 'due_changed', input.reason);
       await tx
         .update(trainingAssignments)
@@ -494,6 +498,8 @@ export class TrainingAssignmentsService {
       .for('update', { of: trainingAssignments });
     if (!existing || (existing.userId !== auth.user.id && !readsPeopleOf(auth, existing.orgUnitId))) throw new NotFoundException();
     if (!managesUnit(auth, existing.orgUnitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'training.manage' });
+    // Nobody eases what is asked of themselves (security review 25, H2).
+    if (existing.userId === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
     if (existing.status !== 'open') throw new ConflictException({ code: 'not_open' });
     return existing;
   }
