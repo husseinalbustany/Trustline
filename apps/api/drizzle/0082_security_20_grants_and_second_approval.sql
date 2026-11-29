@@ -1,6 +1,7 @@
 -- Security review 20 (docs/specs/data-export.md): who may write what of an
 -- export, a deletion and Trustline's second approval, and the second
--- approval in two hands with its requester checked. Safe to repeat.
+-- approval in two hands with its requester checked; the delivery of the
+-- deletion certificate to the contract contact (0081). Safe to repeat.
 
 -- 1. The application changes an export's state, never Trustline's approval
 -- of it (L8): every column but the approval's, the identity and the request.
