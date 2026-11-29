@@ -135,7 +135,7 @@ describe('training: job roles, catalogue, matrix and assignments', () => {
         .where(and(eq(auditLog.action, 'user_job_roles_changed'), eq(auditLog.entityId, nurse.id)))
         .orderBy(auditLog.occurredAt)
         .limit(1);
-      expect(entry.changes).toEqual({ before: [], jobRoles: [nurseRole.id, porterRole.id].sort() });
+      expect(entry.changes).toEqual({ before: [], jobRoles: [nurseRole.id, porterRole.id].sort((a, b) => (a < b ? -1 : 1)) });
     });
   });
 

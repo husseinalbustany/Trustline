@@ -24,11 +24,14 @@ import { MailQueue } from '../email/mail-queue.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
-import { dayOf } from '../i18n/time-zones.js';
+import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { inChunks } from '../incidents/notifier.js';
 import { JobRolesService } from '../organization/job-roles.service.js';
 import { TrainingCatalogueService, trainingSettingsOf } from './catalogue.service.js';
 import { managesUnit, readsAnyTraining, readsPeopleOf, unitWithin } from './visibility.js';
+
+/** The digest names training due within this many days, as the reminder does. */
+const TRAINING_DIGEST_DAYS = 7;
 
 const requirementFields = {
   id: trainingRequirements.id,
@@ -226,6 +229,29 @@ export class TrainingAssignmentsService {
       const today = dayOf(new Date(), auth.tenant.timeZone);
       const rows = await this.listRows(tx, eq(trainingAssignments.userId, auth.user.id), 200, 0);
       return { today, items: rows.map((r) => ({ ...r, state: stateOf(r, today) })) };
+    });
+  }
+
+  /**
+   * For the morning digest: the caller's open assignments due within 7
+   * days or past, soonest first, by course code.
+   */
+  async digestFor(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      const rows = await tx
+        .select({ id: trainingAssignments.id, code: trainingCourses.code, dueOn: trainingAssignments.dueOn })
+        .from(trainingAssignments)
+        .innerJoin(trainingCourses, eq(trainingCourses.id, trainingAssignments.courseId))
+        .where(
+          and(
+            eq(trainingAssignments.userId, auth.user.id),
+            eq(trainingAssignments.status, 'open'),
+            sql`${trainingAssignments.dueOn} <= ${shiftDay(today, TRAINING_DIGEST_DAYS)}::date`,
+          ),
+        )
+        .orderBy(asc(trainingAssignments.dueOn), asc(trainingCourses.code));
+      return rows.map((r) => ({ ...r, overdue: r.dueOn < today }));
     });
   }
 

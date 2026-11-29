@@ -143,6 +143,7 @@ export const ar: Wording = {
     incidentsOverdue: 'منها متأخرة: {count}',
     riskReviews: 'مخاطر للمراجعة: {count}',
     actionsDue: 'إجراءات مستحقة: {count}',
+    trainingDue: 'تدريب مستحق: {count}',
     riskProposals: 'مخاطر مقترحة للإدراج في السجل: {count}',
     riskSteps: 'خطوات مخاطر بانتظار قرارك: {count}',
     more: 'و{count} أخرى في Trustline.',

@@ -19,6 +19,7 @@ import { TrainingController } from './training.controller.js';
   imports: [PoliciesModule, ApprovalsModule, OrganizationModule],
   controllers: [TrainingController],
   providers: [TrainingCatalogueService, TrainingAssignmentsService, TrainingCheck],
-  exports: [TrainingCheck],
+  // For the email digest: what is asked of a person, as "My training" shows it.
+  exports: [TrainingCheck, TrainingAssignmentsService],
 })
 export class TrainingModule {}

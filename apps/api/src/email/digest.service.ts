@@ -3,6 +3,7 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
 import { LibraryService } from '../policies/library.service.js';
 import { RiskWorkService } from '../risks/work.service.js';
+import { TrainingAssignmentsService } from '../training/assignments.service.js';
 import { READ_PERMISSIONS } from '../policies/visibility.js';
 import { DIGEST_ITEMS, type DigestSection } from './render.js';
 
@@ -25,6 +26,7 @@ export class DigestService {
     private readonly incidents: IncidentsService,
     private readonly library: LibraryService,
     private readonly risks: RiskWorkService,
+    private readonly training: TrainingAssignmentsService,
   ) {}
 
   async sectionsFor(
@@ -206,6 +208,24 @@ export class DigestService {
             label: i.reference,
             href: link(`/incidents/${i.id}`),
             overdue: i.overdue !== null,
+          })),
+        });
+      }
+    }
+    // Training (docs/specs/training.md, step 3): the person's own courses
+    // due within 7 days or overdue, by code. Reminders wait while
+    // suspended.
+    if (modules.includes('training') && !safetyOnly) {
+      const due = await this.training.digestFor(auth);
+      if (due.length > 0) {
+        sections.push({
+          key: 'trainingDue',
+          count: due.length,
+          overdueCount: due.filter((a) => a.overdue).length,
+          items: due.slice(0, DIGEST_ITEMS).map((a) => ({
+            label: a.code,
+            href: link('/training'),
+            overdue: a.overdue,
           })),
         });
       }
