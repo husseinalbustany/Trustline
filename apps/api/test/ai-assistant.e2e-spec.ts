@@ -1,12 +1,13 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { fakeAi } from '../src/ai/fake-provider.js';
 import type { ProviderRequest } from '../src/ai/provider.js';
 import { AssistantCheck } from '../src/assistant/assistant-check.service.js';
 import { MESSAGES_PER_HOUR } from '../src/assistant/assistant.service.js';
-import { aiRequests, assistantActions, assistantConversations, assistantMessages, assistantUsage, auditLog } from '../src/database/schema.js';
+import { aiRequests, emailOutbox, assistantActions, assistantConversations, assistantMessages, assistantUsage, auditLog } from '../src/database/schema.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
+import { ProvisioningService } from '../src/identity/provisioning.service.js';
 import { holdGate } from './support/ai-gate.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -229,11 +230,81 @@ describe('the chat assistant', () => {
       expect((await as(manager).get('/ai/assistant/conversations').expect(200)).body.map((c: { id: string }) => c.id)).toContain(mine.id);
     });
 
-    it('cannot be read by an administrator taking over the account with a password link (security review 22, M3)', async () => {
-      expect((await as(a).post(`/users/${manager.id}/invite`).expect(409)).body).toEqual({ code: 'reset_by_email_only' });
-      // Someone without the assistant is reset as before.
-      await as(a).post(`/users/${triager.id}/invite`).expect(201);
+    it('cannot be read by an administrator taking over the account: a new-password link goes to the person by email (security review 22, M3)', async () => {
+      const holder = await bench.createStaff(a, 'holder', { role: 'chat', orgUnitId: null });
+      const sent = await as(a).post(`/users/${holder.id}/invite`).expect(202);
+      // The administrator is told it was sent, and given no link.
+      expect(sent.body).toEqual({ byEmail: true, expiresAt: expect.any(String) });
+      const [mail] = await bench.owner.db
+        .select({ subject: emailOutbox.subject, text: emailOutbox.textBody })
+        .from(emailOutbox)
+        .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, holder.email)))
+        .orderBy(desc(emailOutbox.createdAt))
+        .limit(1);
+      expect(mail.subject).toBe('Set a new password for Trustline');
+      // The token in the link's fragment, never sent to a server.
+      const token = /\/en\/invite#org=[^&\s]+&token=([A-Za-z0-9_-]+)/.exec(mail.text)?.[1];
+      expect(token).toBeDefined();
+      const fresh = `new-pass-${run}-ok`;
+      await http().post('/auth/invite/accept').send({ org: a.slug, token, password: fresh }).expect(204);
+      await http().post('/auth/login').send({ org: a.slug, email: holder.email, password: fresh }).expect(200);
+      const [entry] = await bench.owner.db
+        .select({ changes: auditLog.changes })
+        .from(auditLog)
+        .where(and(eq(auditLog.entityId, holder.id), eq(auditLog.action, 'sign_in_link_created')))
+        .orderBy(desc(auditLog.occurredAt))
+        .limit(1);
+      expect(entry.changes).toEqual({ purpose: 'password_reset', byEmail: true });
+
+      // In production, never kept readable in the outbox: refused, and nothing made.
+      const before = await bench.owner.db.select({ id: emailOutbox.id }).from(emailOutbox).where(eq(emailOutbox.toAddress, holder.email));
+      const env = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        expect((await as(a).post(`/users/${holder.id}/invite`).expect(503)).body).toEqual({ code: 'link_not_sent' });
+      } finally {
+        process.env.NODE_ENV = env;
+      }
+      const after = await bench.owner.db.select({ id: emailOutbox.id }).from(emailOutbox).where(eq(emailOutbox.toAddress, holder.email));
+      expect(after).toHaveLength(before.length);
+      // Someone without the assistant is given the link as before.
+      expect((await as(a).post(`/users/${triager.id}/invite`).expect(201)).body).toMatchObject({ token: expect.any(String) });
     });
+
+    it('cannot be read by taking the role away, resetting and giving it back (security review 23, M1)', async () => {
+      const victim = await bench.createStaff(a, 'victim', { role: 'chat', orgUnitId: null });
+      await start(victim, 'My private worry about a colleague.').expect(201);
+      // The role taken away: the person still has conversations, so the link is still emailed.
+      await as(a).put(`/users/${victim.id}/roles`, { roles: [] }).expect(200);
+      const sent = await as(a).post(`/users/${victim.id}/invite`).expect(202);
+      expect(sent.body).toEqual({ byEmail: true, expiresAt: expect.any(String) });
+      expect(sent.body).not.toHaveProperty('token');
+      // Belt and braces: a new-password link an administrator was handed
+      // (made here directly, as no route gives one for such a person) wipes
+      // the conversations when used.
+      const handed = await bench.app
+        .get(TenantDb)
+        .withTenant(a.id, (tx) => bench.app.get(ProvisioningService).createInvite(tx, a.id, victim.id, 'password_reset'));
+      await http().post('/auth/invite/accept').send({ org: a.slug, token: handed.token, password: `taken-over-${run}` }).expect(204);
+      await as(a).put(`/users/${victim.id}/roles`, { roles: [{ roleId: a.roles.chat, orgUnitId: null }] }).expect(200);
+      const cookie = bench.cookieOf(await http().post('/auth/login').send({ org: a.slug, email: victim.email, password: `taken-over-${run}` }).expect(200));
+      expect((await http().get('/ai/assistant/conversations').set('Cookie', cookie).expect(200)).body).toEqual([]);
+      // An emailed link keeps them: the person's own.
+      const own = await bench.createStaff(a, 'own', { role: 'chat', orgUnitId: null });
+      await start(own, 'Something I keep.').expect(201);
+      await as(a).post(`/users/${own.id}/invite`).expect(202);
+      const [mail] = await bench.owner.db
+        .select({ text: emailOutbox.textBody })
+        .from(emailOutbox)
+        .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, own.email)))
+        .orderBy(desc(emailOutbox.createdAt))
+        .limit(1);
+      const token = /token=([A-Za-z0-9_-]+)/.exec(mail.text)![1];
+      await http().post('/auth/invite/accept').send({ org: a.slug, token, password: `own-new-${run}` }).expect(204);
+      const ownCookie = bench.cookieOf(await http().post('/auth/login').send({ org: a.slug, email: own.email, password: `own-new-${run}` }).expect(200));
+      expect((await http().get('/ai/assistant/conversations').set('Cookie', ownCookie).expect(200)).body).toHaveLength(1);
+      // Two accounts, two new passwords and two sign-ins: slow hashes.
+    }, 30_000);
 
     it('refuses what is malformed', async () => {
       await start(manager, '').expect(400);
@@ -306,7 +377,7 @@ describe('the chat assistant', () => {
         .select({ changes: auditLog.changes, actorId: auditLog.actorId })
         .from(auditLog)
         .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, 'assistant_conversation_deleted')));
-      expect(entry).toEqual({ actorId: manager.id, changes: { messages: 4 } });
+      expect(entry).toEqual({ actorId: manager.id, changes: null });
     });
   });
 

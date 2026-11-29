@@ -623,7 +623,13 @@ describe('AI insights on incidents', () => {
       await portal('post', path).send({ ...body, agreementId: randomUUID() }).expect(404);
       await portal('post', `/platform/tenants/${b.id}/ai/medical-agreement/confirm`).send(body).expect(404);
       const confirmed = await portal('post', path).send(body).expect(200);
-      expect(confirmed.body.medicalAgreement).toMatchObject({ id: agreementId, current: true, confirmationReference: body.confirmationReference });
+      expect(confirmed.body.medicalAgreement).toMatchObject({
+        id: agreementId,
+        current: true,
+        confirmationReference: body.confirmationReference,
+        // Who signed in the product, to check against the addendum (security review 23, L4).
+        signer: { email: signer.email },
+      });
       expect((await portal('post', path).send(body).expect(409)).body).toEqual({ code: 'agreement_already_confirmed' });
       const [client] = await bench.owner.db
         .select({ changes: auditLog.changes, actorId: auditLog.actorId })

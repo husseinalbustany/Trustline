@@ -186,7 +186,23 @@ export function UserForm({
 
   const newLink = () =>
     run(async () => {
-      setInvite(await api<Invite>(`/users/${id}/invite`, { method: "POST" }));
+      try {
+        const answer = await api<Invite | { byEmail: true; expiresAt: string }>(`/users/${id}/invite`, {
+          method: "POST",
+        });
+        // A holder of the chat assistant with a password: the link went by
+        // email, never shown here (security review 22).
+        if ("byEmail" in answer) {
+          setInvite(null);
+          setMessage({ kind: "ok", text: f.linkEmailed, at: "signIn" });
+        } else setInvite(answer);
+      } catch (err) {
+        if (codeOf(err) === "link_not_sent") {
+          setMessage({ kind: "error", text: f.linkNotSent, at: "signIn" });
+          return;
+        }
+        throw err;
+      }
     }, "signIn");
 
   if (problem) return <EmptyState>{problem}</EmptyState>;

@@ -14,6 +14,7 @@ import { dateTimeFormat, dayFormat, fill, numberFormat } from "@/lib/format";
 import { pick } from "@/lib/localized";
 import type { AiFeatureState, AiProvider, AiSettings } from "@/lib/ai";
 import { AiMark } from "./ai-mark";
+import { AssistantSettingsPanel, InsightSettingsPanel, type FeatureSettingsText } from "./feature-settings";
 
 export type AiText = Dictionary["ai"];
 
@@ -40,10 +41,13 @@ export function AiSettingsView({
   lang,
   t,
   tabs,
+  features,
 }: {
   lang: string;
   t: AiText;
   tabs: Dictionary["admin"]["settings"]["tabs"];
+  /** The words of the settings of each feature: suggestions and the chat assistant. */
+  features?: FeatureSettingsText;
 }) {
   const session = useSession();
   const full = session.scope?.["settings.manage"] === "all";
@@ -255,6 +259,13 @@ export function AiSettingsView({
                 </p>
               )}
             </Panel>
+
+            {full && features && settings.enabled && (
+              <>
+                <InsightSettingsPanel lang={lang} t={features} />
+                <AssistantSettingsPanel lang={lang} t={features} />
+              </>
+            )}
 
             {full && (
               <Panel title={t.medicalOption.title}>

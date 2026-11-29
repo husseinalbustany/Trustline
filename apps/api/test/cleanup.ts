@@ -60,6 +60,7 @@ import {
   incidentResponseRules,
   incidents,
   measureSnapshots,
+  reportPacks,
   dataExports,
   notifications,
   orgUnits,
@@ -215,6 +216,8 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .update(documents)
         .set({ aiDraftSessionId: null })
         .where(inArray(documents.tenantId, ids));
+      // Committee packs, before the signatures, people and units they name.
+      await tx.delete(reportPacks).where(inArray(reportPacks.tenantId, ids));
       for (const table of [
         // A drafting conversation points at its document, type, design and
         // author; its turns and versions at it, and at their AI requests.

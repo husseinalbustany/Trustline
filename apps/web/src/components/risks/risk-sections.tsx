@@ -148,7 +148,10 @@ export function RiskDetails({ c }: Props) {
     <div className="flex flex-col gap-1">
       <h3 className="text-xs text-muted">{t.form[field]}</h3>
       <Wording t={t} text={risk[field]} lang={lang} />
-      <Correct c={c} what={{ kind: "risk_text", field, value: risk[field] }} />
+      {/* On the register or proposed, the wording is changed with Edit. */}
+      {(risk.status === "closed" || risk.status === "rejected") && (
+        <Correct c={c} what={{ kind: "risk_text", field, value: risk[field] }} />
+      )}
     </div>
   );
   return (

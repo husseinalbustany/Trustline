@@ -78,6 +78,7 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   notifications: ['id', 'tenant_id', 'user_id', 'kind', 'incident_id', 'data', 'created_at', 'read_at', 'document_id', 'risk_id', 'action_id', 'training_assignment_id'],
   measure_snapshots: ['id', 'tenant_id', 'month', 'measure', 'org_unit_id', 'unit_basis', 'unit_path', 'value', 'numerator', 'denominator', 'details', 'target', 'target_source', 'status', 'method', 'revision', 'reason', 'requested_by', 'as_at', 'taken_at', 'definition_version', 'starts_at'],
   report_settings: ['tenant_id', 'targets', 'baseline_monthly_average', 'baseline_note', 'revision', 'updated_at', 'updated_by'],
+  report_packs: ['id', 'tenant_id', 'number', 'kind', 'month', 'org_unit_id', 'status', 'content', 'as_at', 'commentary', 'content_hash', 'prepared_by', 'submitted_by', 'submitted_at', 'chair_id', 'issued_at', 'signature_id', 'revision', 'created_at', 'updated_at'],
   ai_client_settings: ['tenant_id', 'offered', 'allowance_overrides', 'medical_option_allowed', 'client_enabled', 'client_switched_by', 'client_switched_at', 'created_at', 'updated_at'],
   ai_client_features: ['tenant_id', 'feature', 'model', 'quick_model', 'updated_at'],
   ai_requests: ['id', 'tenant_id', 'feature', 'model', 'user_id', 'month', 'unit_key', 'counted', 'outcome', 'reason', 'attempts', 'input_tokens', 'output_tokens', 'created_at', 'finished_at'],

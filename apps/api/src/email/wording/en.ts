@@ -106,6 +106,12 @@ export const en: Wording = {
     },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
+  passwordReset: {
+    subject: "Set a new password for Trustline",
+    body: "An administrator of your organization asked for you to set a new password for Trustline. Your password stays as it is until you set a new one with this link.",
+    open: "Set a new password",
+    expires: "The link can be used once, within {count} hours. Do not give it to anyone. If you did not expect it, tell your organization, and sign in as usual: nothing has changed.",
+  },
   signInCode: {
     subject: 'Your Trustline sign-in code',
     body: 'Your sign-in code is {code}.',

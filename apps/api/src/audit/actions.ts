@@ -56,6 +56,7 @@ export type AuditEntityType =
   | 'action'
   | 'risk_assessment'
   | 'risk_assessment_form'
+  | 'report_pack'
   | 'job_role'
   | 'training_course'
   | 'training_requirement'
@@ -115,7 +116,8 @@ export const AUDIT_ACTIONS = {
   user_roles_changed: code('accounts', 'user', ['before', 'roles']),
   // A person's job roles, before and after (training, "Job roles").
   user_job_roles_changed: code('accounts', 'user', ['before', 'jobRoles']),
-  sign_in_link_created: code('accounts', 'user', ['purpose']),
+  // `byEmail`: sent to the person, not given to the administrator (security review 22, M3).
+  sign_in_link_created: code('accounts', 'user', ['purpose', 'byEmail']),
   role_created: code('accounts', 'role', ['code', 'permissions']),
   role_updated: code('accounts', 'role', ['changed', 'before', 'after']),
   role_deleted: code('accounts', 'role', ['code']),
@@ -153,7 +155,7 @@ export const AUDIT_ACTIONS = {
   // client switched on, a person removing one of their own conversations
   // (never what it said), and those removed past the retention period.
   assistant_settings_changed: code('organization', 'tenant', ['answers', 'actions', 'retentionDays']),
-  assistant_conversation_deleted: code('organization', null, ['messages']),
+  assistant_conversation_deleted: code('organization', null, []),
   assistant_conversations_removed_by_system: code('organization', 'tenant', ['conversations']),
 
   // Incidents.
@@ -365,6 +367,16 @@ export const AUDIT_ACTIONS = {
   measures_exported: code('reports', 'tenant', ['filters', 'locale', 'rows']),
   // The reports of a period by type, harm level, category, unit or channel.
   incident_figures_exported: code('reports', 'tenant', ['filters', 'locale', 'rows']),
+  // Committee packs (step 8): drafted, refreshed, commented, sent to the
+  // committee's chair with its content hashed, sent back, and issued by
+  // the chair's signature; and each PDF made of one.
+  report_pack_created: code('reports', 'report_pack', ['number', 'month', 'unitId', 'sections']),
+  report_pack_refreshed: code('reports', 'report_pack', ['number', 'sections']),
+  report_pack_commentary_changed: code('reports', 'report_pack', ['number', 'sections']),
+  report_pack_sent_for_signature: code('reports', 'report_pack', ['number', 'contentHash', 'chairId']),
+  report_pack_sent_back: code('reports', 'report_pack', ['number', 'reason']),
+  report_pack_issued: code('reports', 'report_pack', ['number', 'contentHash', 'signatureId']),
+  report_pack_pdf_made: code('reports', 'report_pack', ['number', 'locale', 'pages', 'sha256']),
 
   // Full data export (docs/specs/data-export.md). Of the whole client's
   // data, whatever modules it has now: core.

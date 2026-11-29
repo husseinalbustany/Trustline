@@ -957,6 +957,12 @@ export class AuthService {
           updatedAt: new Date(),
         })
         .where(eq(users.id, row.user.id));
+      // A new-password link an administrator was handed: whoever uses it
+      // starts with nothing of what the person said to the chat assistant
+      // (security review 23, M1). An emailed one went to the person.
+      if (row.invite.purpose === 'password_reset') {
+        await tx.execute(sql`select public.assistant_forget_person(${tenant.id}::uuid, ${row.user.id}::uuid)`);
+      }
       // A new password ends every session that used the old one.
       await tx
         .update(sessions)

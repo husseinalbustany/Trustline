@@ -197,3 +197,56 @@ They show through the audit API's `detailLines`, so the web needs no new strings
   - en "Incident figures exported (CSV)"
   - ar "تصدير أرقام الحوادث (CSV)"
   - fr "Exportation des chiffres des incidents (CSV)"
+
+
+## Step 8: committee packs (added 29 November 2026; migrations 0086 and 0087)
+
+All routes are under `/api/v1/reports/packs`. Every route needs a session (401) and `reports.view` (403). A pack the caller may not read answers 404.
+
+- `GET /?page=&pageSize=` returns `{ total, page, pageSize, items: [{ id, number, kind, month, orgUnitId, status, issuedAt, contentHash, revision, chair, awaitingMe }] }`.
+  - Status is `draft`, `awaiting_signature` or `issued`.
+  - `awaitingMe` is true when the caller is the chair it waits for.
+- `POST /` with `{ kind: 'monthly_quality', month: 'YYYY-MM', unitId? }` returns 201 and the pack.
+  - 403 `missing_permission` with `reports.manage` when the caller doesn't hold it over the scope;
+  - 404 for a unit out of reach;
+  - 409 `month_not_ended`;
+  - 409 `pack_in_preparation` with `packId`.
+- `GET /:id` returns the pack:
+  ```
+  { id, number, kind, month, unitId, unitName, status, asAt, content, commentary, contentHash,
+    preparedBy, submittedBy, submittedAt, chair, issuedAt, signature, revision,
+    may: { prepare, sendBack, sign } }
+  ```
+  - `content.sections` lists the sections present: `measures`, `incidents`, `documents`, `risks`.
+  - `content.incidents.byHarm[]` and `topCategories[]` can hold `{ count: null, fewerThanFive: true }`. Show "Fewer than 5".
+  - Names (units, categories, titles) are Localized; show them with `pick()`.
+- `PATCH /:id` with `{ commentary: { measures?|incidents?|documents?|risks?: Localized | null }, revision }`. Commentary can run to several paragraphs.
+  - 400 `language_mismatch` with `field: 'commentary.<section>'`;
+  - 400 `section_not_in_pack`;
+  - 409 `not_draft`;
+  - 409 `stale_pack`.
+- `POST /:id/refresh` with `{ revision }`: the figures again.
+- `POST /:id/submit` with `{ chairId, revision }`.
+  - 409 `chair_is_sender`;
+  - 400 `chair_not_eligible` (the chair must be active staff with `reports.view` over the scope).
+  - The answer carries `contentHash`. Show it to the chair.
+- `POST /:id/send-back` with `{ reason, revision }`, by a preparer or the chair. 409 `not_awaiting_signature`.
+- `POST /:id/sign` with `{ password, contentHash }`, by the chair only.
+  - 403 `not_the_chair`;
+  - 401 `wrong_password` or `password_locked`;
+  - 409 `stale_pack` when the fingerprint is not the one sent.
+  - It returns the issued pack.
+- `GET /:id/pdf?locale=` (issued packs only) returns `application/pdf` with `X-Content-SHA256`.
+  - 409 `not_issued`;
+  - 400 `language_mismatch`.
+- **Audit labels the web needs:**
+  - `report_pack_created`: "Committee pack drafted"
+  - `report_pack_refreshed`: "Committee pack figures refreshed"
+  - `report_pack_commentary_changed`: "Committee pack commentary changed"
+  - `report_pack_sent_for_signature`: "Committee pack sent to the chair for signature"
+  - `report_pack_sent_back`: "Committee pack sent back to draft"
+  - `report_pack_issued`: "Committee pack signed and issued"
+  - `report_pack_pdf_made`: "Committee pack printed to PDF"
+  - entity `report_pack`: "Committee pack"
+
+  ar and fr are in `apps/api/src/audit/wording/{ar,fr}.ts`.

@@ -459,6 +459,15 @@ describe('policies: quality review 3', () => {
 
   describe('overdue approval steps by email (S2)', () => {
     it('go into the managers’ weekly email and daily digest, as counts and numbers', async () => {
+      // Its own overdue acknowledgements, so that the weekly email has both
+      // and the test holds whatever ran before it (`-t` alone included).
+      const acked = (
+        await importOne(writer.cookie, document({ number: `ACK2-${run}`, nextReviewOn: shiftDay(today, 300), lastReviewedOn: shiftDay(today, -100), acknowledgementRequired: true, acknowledgeWithinDays: 5 })).expect(201)
+      ).body as { published: { id: string } };
+      await bench.owner.db
+        .update(documentAcknowledgements)
+        .set({ dueOn: shiftDay(today, -3) })
+        .where(eq(documentAcknowledgements.versionId, acked.published.id));
       const doc = (await post(writer.cookie, '/documents', {
         typeId: types.procedure,
         categoryId: categories.SAF,
@@ -485,8 +494,9 @@ describe('policies: quality review 3', () => {
         .select({ data: notifications.data })
         .from(notifications)
         .where(and(eq(notifications.userId, owner.id), eq(notifications.kind, 'acknowledgements_overdue_digest')));
-      // With the acknowledgements left overdue above, counted as before.
+      // With the acknowledgements left overdue, counted as before.
       expect(weekly).toEqual([{ data: expect.objectContaining({ stepsOverdue: 1, overdue: expect.any(Number) }) }]);
+      expect(weekly[0].data.overdue).toBeGreaterThan(0);
       // Not to a manager of another unit: theirs (for the pharmacy's own
       // late acknowledgement) counts no step.
       const theirs = await bench.owner.db
