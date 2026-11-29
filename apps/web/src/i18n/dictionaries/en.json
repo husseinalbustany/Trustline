@@ -540,7 +540,7 @@
     "markRead": "Mark as read",
     "unreadMark": "Unread:",
     "serious": "Serious",
-    "seriousNote": "“Serious” marks severe harm, a death or a sentinel event.",
+    "seriousNote": "“Serious” marks severe harm, a death, a sentinel event, or a risk in the highest band.",
     "loading": "Loading…",
     "loadError": "Could not load your notifications. Reload the page.",
     "actionError": "Could not mark it as read. Check your connection and try again.",

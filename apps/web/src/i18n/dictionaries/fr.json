@@ -540,7 +540,7 @@
     "markRead": "Marquer comme lue",
     "unreadMark": "Non lue :",
     "serious": "Grave",
-    "seriousNote": "La mention « Grave » signale un préjudice grave, un décès ou un événement sentinelle.",
+    "seriousNote": "La mention « Grave » signale un préjudice grave, un décès, un événement sentinelle, ou un risque du niveau le plus élevé.",
     "loading": "Chargement…",
     "loadError": "Impossible de charger vos notifications. Rechargez la page.",
     "actionError": "Impossible de marquer la notification comme lue. Vérifiez votre connexion puis réessayez.",

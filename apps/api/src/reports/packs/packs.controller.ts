@@ -80,16 +80,18 @@ export class PacksController {
   }
 
   @Get(':id/pdf')
-  async pdf(@Param('id', ParseUUIDPipe) id: string, @Query() query: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
+  async pdf(@Param('id', ParseUUIDPipe) id: string, @Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
     requirePermission(req, 'reports.view');
     const { locale: asked } = parse(pdfQuery, query);
     const locale = (asked ?? req.auth.tenant.defaultLocale) as Locale;
     if (!req.auth.tenant.locales.includes(locale)) throw new BadRequestException({ code: 'language_mismatch', field: 'locale' });
     const file = await this.packs.pdf(req.auth, id, locale);
+    // The bytes as they are: no charset, no transformation.
+    res.status(200);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-SHA256', file.sha256);
-    return file.pdf;
+    res.end(file.pdf);
   }
 }

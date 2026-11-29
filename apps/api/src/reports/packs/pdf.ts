@@ -217,6 +217,8 @@ table { border-collapse: collapse; width: 100%; margin-block-end: 2mm; }
 th, td { text-align: start; vertical-align: top; padding-block: 0.8mm; padding-inline: 1.5mm; border-block-end: 0.2mm solid #999; }
 thead th { border-block-end: 0.4mm solid #000; }
 tr { break-inside: avoid; }
+/* A reference or number reads whole. */
+td:first-child { white-space: nowrap; }
 .control { width: auto; }
 .control th { white-space: nowrap; }
 .hash { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }

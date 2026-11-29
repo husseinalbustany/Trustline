@@ -276,7 +276,19 @@ describe('committee packs', () => {
       expect(all).toContain(severe);
       expect(all).toContain('Falls rose on the ward.');
       expect(all).not.toContain(`Private detail ${run}`);
-      expect(await audited('report_pack_pdf_made', orgPack.id)).toEqual([
+      // In Arabic, for a client that works in it: the page right to left, its words Arabic.
+      await bench.owner.db.execute(sql`update tenants set locales = array['en', 'ar'] where id = ${a.id}`);
+      const arabic = await get(chair, `/reports/packs/${orgPack.id}/pdf?locale=ar`).buffer(true).parse((r, done) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => done(null, Buffer.concat(chunks)));
+      }).expect(200);
+      await writeFile(join(dir, 'pack-ar.pdf'), arabic.body as Buffer);
+      const arText = execFileSync('pdftotext', ['-raw', join(dir, 'pack-ar.pdf'), '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+      for (const word of ['الجودة', 'الحوادث', 'الصفحة']) expect(arText).toContain(word);
+      expect(arText).toContain(orgPack.number);
+      expect((await audited('report_pack_pdf_made', orgPack.id)).map((e) => (e.changes as { locale: string }).locale).sort()).toEqual(['ar', 'en']);
+      expect((await audited('report_pack_pdf_made', orgPack.id)).filter((e) => (e.changes as { locale: string }).locale === 'en')).toEqual([
         { actorId: chair.id, changes: expect.objectContaining({ number: orgPack.number, locale: 'en', pages, sha256: res.headers['x-content-sha256'] }) },
       ]);
     }, 90_000);
