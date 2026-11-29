@@ -185,7 +185,7 @@ export class TrainingCatalogueService {
       const rows = await tx
         .select({
           ...courseFields,
-          publishedVersion: sql<number | null>`(select v.version from ${trainingCourseVersions} v where v.course_id = ${trainingCourses.id} and v.status = 'published')`,
+          publishedVersion: sql<number | null>`(select v.version from ${trainingCourseVersions} v where v.course_id = "training_courses"."id" and v.status = 'published')`,
         })
         .from(trainingCourses)
         .where(where)
@@ -201,7 +201,7 @@ export class TrainingCatalogueService {
 
   /** The condition for a course the caller reads. */
   private readable(auth: AuthContext): SQL {
-    const published = sql`(${trainingCourses.active} and exists (select from ${trainingCourseVersions} v where v.course_id = ${trainingCourses.id} and v.status = 'published'))`;
+    const published = sql`(${trainingCourses.active} and exists (select from ${trainingCourseVersions} v where v.course_id = "training_courses"."id" and v.status = 'published'))`;
     const managed = or(
       eq(trainingCourses.ownerId, auth.user.id),
       sql`(${trainingCourses.ownerUnitId} is null and ${covers(auth, 'training.manage', null)})`,
@@ -514,7 +514,7 @@ export class TrainingCatalogueService {
     const [course] = await tx
       .select({
         ...courseFields,
-        published: sql<boolean>`exists (select from ${trainingCourseVersions} v where v.course_id = ${trainingCourses.id} and v.status = 'published')`,
+        published: sql<boolean>`exists (select from ${trainingCourseVersions} v where v.course_id = "training_courses"."id" and v.status = 'published')`,
       })
       .from(trainingCourses)
       .where(eq(trainingCourses.id, id));

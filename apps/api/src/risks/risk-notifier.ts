@@ -12,7 +12,7 @@ import {
 import { MailQueue } from '../email/mail-queue.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { inChunks, type NotificationKind } from '../incidents/notifier.js';
-import type { BandCode } from './defaults.js';
+import { BAND_CODES, type BandCode } from './defaults.js';
 import { rankOf } from './matrix.js';
 
 export type RiskNotice = {
@@ -46,9 +46,13 @@ export type NotifiedRisk = {
   currentBand: BandCode | null;
 };
 
-/** High or Extreme, as it stands: what every notification says. */
+/**
+ * In the matrix's highest band (Extreme), as it stands: what every
+ * notification of a risk and of its actions says. Only then, so that the
+ * "Serious" mark means something on risks, as it does on incidents.
+ */
 export const isSerious = (band: BandCode | null) =>
-  band !== null && rankOf(band) >= rankOf('high');
+  band !== null && rankOf(band) === BAND_CODES.length - 1;
 
 /**
  * Writes the notifications of the risks module about a risk (`risk_id`),

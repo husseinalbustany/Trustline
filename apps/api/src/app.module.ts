@@ -16,6 +16,7 @@ import { PoliciesModule } from './policies/policies.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { ExportsModule } from './exports/exports.module.js';
 import { RisksModule } from './risks/risks.module.js';
+import { TrainingModule } from './training/training.module.js';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
 
 @Module({
@@ -28,6 +29,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
     IncidentsModule,
     PoliciesModule,
     RisksModule,
+    TrainingModule,
     EmailModule,
     PlatformModule,
     AuditModule,

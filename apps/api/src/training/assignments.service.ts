@@ -97,7 +97,7 @@ export class TrainingAssignmentsService {
         .select({
           ...requirementFields,
           course: { code: trainingCourses.code, name: trainingCourses.name },
-          openAssignments: sql<number>`(select count(*)::int from ${trainingAssignments} a where a.requirement_id = ${trainingRequirements.id} and a.status = 'open')`,
+          openAssignments: sql<number>`(select count(*)::int from ${trainingAssignments} a where a.requirement_id = "training_requirements"."id" and a.status = 'open')`,
         })
         .from(trainingRequirements)
         .innerJoin(trainingCourses, eq(trainingCourses.id, trainingRequirements.courseId))
