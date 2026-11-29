@@ -71,8 +71,8 @@ export const DEFAULT_LIKELIHOOD: DefaultLevel[] = [
     label: t('Possible', 'ممكن', 'Possible'),
     descriptor: t(
       'Might well happen; has happened here or in similar organizations.',
-      'قد يحدث فعلًا، وقد حدث هنا أو في جهات مماثلة.',
-      'Pourrait bien se produire ; s’est déjà produit ici ou dans des organisations comparables.',
+      'قد يحدث فعلًا، وقد حدث هنا أو في منشآت مماثلة.',
+      'Pourrait bien se produire ; s’est déjà produit ici ou dans des établissements comparables.',
     ),
     frequency: t('About once a year', 'مرة في السنة تقريبًا', 'Environ une fois par an'),
   },
@@ -108,7 +108,7 @@ export const DEFAULT_IMPACT: DefaultLevel[] = [
     descriptor: t(
       'Hardly noticed; dealt with in the normal course of work.',
       'بالكاد يُلاحظ، ويُعالج ضمن سير العمل المعتاد.',
-      'À peine perceptible ; traité dans le cours normal du travail.',
+      'À peine perceptible ; traité dans le cours normal du travail.',
     ),
   },
   {
@@ -122,7 +122,7 @@ export const DEFAULT_IMPACT: DefaultLevel[] = [
   },
   {
     level: 3,
-    label: t('Moderate', 'معتدل', 'Modéré'),
+    label: t('Moderate', 'ملحوظ', 'Modéré'),
     descriptor: t(
       'Needs management attention and resources beyond the unit.',
       'يتطلب اهتمام الإدارة وموارد من خارج الوحدة.',
@@ -134,8 +134,8 @@ export const DEFAULT_IMPACT: DefaultLevel[] = [
     label: t('Major', 'كبير', 'Majeur'),
     descriptor: t(
       'Serious harm to people or to the organization; leadership must act.',
-      'ضرر كبير بالأشخاص أو بالجهة، ويتطلب تدخل القيادة.',
-      'Atteinte grave aux personnes ou à l’organisation ; la direction doit agir.',
+      'ضرر كبير بالأشخاص أو بالمنشأة، ويتطلب تدخل القيادة.',
+      'Atteinte grave aux personnes ou à l’établissement ; la direction doit agir.',
     ),
   },
   {
@@ -143,8 +143,8 @@ export const DEFAULT_IMPACT: DefaultLevel[] = [
     label: t('Catastrophic', 'كارثي', 'Catastrophique'),
     descriptor: t(
       'Threatens lives or the organization’s ability to carry on.',
-      'يهدد الأرواح أو قدرة الجهة على الاستمرار.',
-      'Menace des vies ou la capacité de l’organisation à poursuivre son activité.',
+      'يهدد الأرواح أو قدرة المنشأة على الاستمرار.',
+      'Menace des vies ou la capacité de l’établissement à poursuivre son activité.',
     ),
   },
 ];
@@ -163,18 +163,18 @@ export const DEFAULT_DOMAINS: DefaultDomain[] = [
     position: 1,
     name: t('Safety of people', 'سلامة الأشخاص', 'Sécurité des personnes'),
     descriptors: [
-      t('No harm, or first aid only.', 'لا ضرر، أو إسعافات أولية فقط.', 'Aucun dommage, ou premiers soins seulement.'),
-      t('Minor harm, recovered within days.', 'ضرر طفيف يُتعافى منه خلال أيام.', 'Dommage mineur, rétabli en quelques jours.'),
+      t('No harm, or first aid only.', 'لا ضرر، أو إسعافات أولية فقط.', 'Aucun préjudice, ou premiers soins seulement.'),
+      t('Minor harm, recovered within days.', 'ضرر طفيف يُتعافى منه خلال أيام.', 'Préjudice mineur, dont on se remet en quelques jours.'),
       t(
         'Harm needing professional treatment or time off, recovered within weeks.',
         'ضرر يتطلب علاجًا متخصصًا أو انقطاعًا عن العمل، ويُتعافى منه خلال أسابيع.',
-        'Dommage nécessitant des soins professionnels ou un arrêt, rétabli en quelques semaines.',
+        'Préjudice nécessitant des soins professionnels ou un arrêt, dont on se remet en quelques semaines.',
       ),
-      t('Long-term harm or disability.', 'ضرر طويل الأمد أو إعاقة.', 'Dommage durable ou invalidité.'),
+      t('Long-term harm or disability.', 'ضرر طويل الأمد أو إعاقة.', 'Préjudice durable ou invalidité.'),
       t(
         'Death, or permanent harm to one or more people.',
         'وفاة، أو ضرر دائم لشخص أو أكثر.',
-        'Décès, ou dommage permanent pour une ou plusieurs personnes.',
+        'Décès, ou préjudice permanent pour une ou plusieurs personnes.',
       ),
     ],
   },
@@ -244,18 +244,18 @@ export const DEFAULT_DOMAINS: DefaultDomain[] = [
       ),
       t(
         'A loss that needs the organization’s budget to be revised.',
-        'خسارة تتطلب مراجعة ميزانية الجهة.',
-        'Une perte qui oblige à réviser le budget de l’organisation.',
+        'خسارة تتطلب مراجعة ميزانية المنشأة.',
+        'Une perte qui oblige à réviser le budget de l’établissement.',
       ),
       t(
         'A loss that affects the organization’s yearly results.',
         'خسارة تؤثر في النتائج السنوية للجهة.',
-        'Une perte qui pèse sur les résultats annuels de l’organisation.',
+        'Une perte qui pèse sur les résultats annuels de l’établissement.',
       ),
       t(
         'A loss that threatens the organization’s survival.',
-        'خسارة تهدد بقاء الجهة.',
-        'Une perte qui menace la pérennité de l’organisation.',
+        'خسارة تهدد بقاء المنشأة.',
+        'Une perte qui menace la pérennité de l’établissement.',
       ),
     ],
   },
@@ -355,8 +355,8 @@ export type DefaultCategory = { code: string; name: Name; position: number };
  * tolerance of Medium (business decision 6): the client sets its own.
  */
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
-  { code: 'people_safety', name: t('Safety of the people we serve', 'سلامة من نخدمهم', 'Sécurité des personnes que nous servons'), position: 1 },
-  { code: 'staff_safety', name: t('Staff health and safety', 'صحة العاملين وسلامتهم', 'Santé et sécurité du personnel'), position: 2 },
+  { code: 'people_safety', name: t('Safety of the people served', 'سلامة المستفيدين من الخدمة', 'Sécurité des personnes accueillies ou servies'), position: 1 },
+  { code: 'staff_safety', name: t('Staff health and safety', 'صحة الموظفين وسلامتهم', 'Santé et sécurité du personnel'), position: 2 },
   { code: 'operations', name: t('Service and operations', 'الخدمة والعمليات', 'Service et activités'), position: 3 },
   { code: 'compliance', name: t('Compliance and regulation', 'الامتثال والأنظمة', 'Conformité et réglementation'), position: 4 },
   { code: 'finance', name: t('Finance', 'المالية', 'Finances'), position: 5 },
@@ -440,7 +440,7 @@ export const DEFAULT_AREA_HAZARDS: { key: string; label: Name }[] = [
   { key: 'electricity', label: t("Electricity", "الكهرباء", "Électricité") },
   { key: 'equipment', label: t("Equipment and machinery", "المعدات والآلات", "Équipements et machines") },
   { key: 'working_at_height', label: t("Working at height", "العمل على ارتفاع", "Travail en hauteur") },
-  { key: 'violence', label: t("Violence and aggression", "العنف والعدوانية", "Violence et agressivité") },
+  { key: 'violence', label: t("Violence and aggression", "العنف والاعتداء", "Violence et agressivité") },
   { key: 'biological', label: t("Infection and biological agents", "العدوى والعوامل البيولوجية", "Infections et agents biologiques") },
   { key: 'environment', label: t("Noise, lighting and temperature", "الضوضاء والإضاءة ودرجة الحرارة", "Bruit, éclairage et température") },
   { key: 'workload', label: t("Workload and stress", "عبء العمل والإجهاد", "Charge de travail et stress") },
@@ -457,19 +457,19 @@ export const DEFAULT_ASSESSMENT_FORMS: { code: string; kind: 'area' | 'hira'; na
     kind: 'area',
     name: t("Area risk assessment", "تقييم مخاطر منطقة", "Évaluation des risques d’une zone"),
     description: t(
-      "For one area: each hazard to consider is not present, controlled, or a risk, rated.",
-      "لمنطقة واحدة: كل خطر يُنظر فيه إما غير موجود أو تحت السيطرة أو خطر يُقيَّم.",
-      "Pour une zone : chaque danger à examiner est absent, maîtrisé, ou un risque, évalué.",
+      "For one area: mark each hazard as not present, controlled, or a risk to rate.",
+      "لمنطقة واحدة: يُحدَّد لكل مصدر خطر أنه غير موجود، أو تحت السيطرة، أو خطر يلزم تقييمه.",
+      "Pour une zone : chaque danger est marqué absent, maîtrisé, ou risque à évaluer.",
     ),
   },
   {
     code: 'hira',
     kind: 'hira',
-    name: t("Hazard identification and risk assessment (HIRA)", "تحديد المخاطر وتقييمها (HIRA)", "Identification des dangers et évaluation des risques (HIRA)"),
+    name: t("Hazard identification and risk assessment (HIRA)", "تحديد مصادر الخطر وتقييم المخاطر (HIRA)", "Identification des dangers et évaluation des risques (HIRA)"),
     description: t(
       "For an activity or a process: one row per hazard, with the task, who could be harmed, the controls, the rating, the further controls and the rating expected after them.",
-      "لنشاط أو عملية: صف لكل خطر، مع المهمة ومن قد يتضرر والضوابط القائمة والتقييم والضوابط الإضافية والتقييم المتوقع بعدها.",
-      "Pour une activité ou un processus : une ligne par danger, avec la tâche, qui pourrait être atteint, les moyens de maîtrise, l’évaluation, les mesures supplémentaires et l’évaluation attendue après elles.",
+      "لنشاط أو عملية: صف لكل مصدر خطر، مع المهمة ومن قد يتضرر والضوابط القائمة والتقييم والضوابط الإضافية والتقييم المتوقع بعدها.",
+      "Pour une activité ou un processus : une ligne par danger, avec la tâche, qui pourrait être atteint, les moyens de maîtrise, l’évaluation, les mesures supplémentaires et l’évaluation attendue après elles.",
     ),
   },
 ];

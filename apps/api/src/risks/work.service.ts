@@ -39,6 +39,7 @@ import {
   writeRatings,
 } from './common.js';
 import { RiskApprovalsService } from './approvals.service.js';
+import { RiskAssessmentsService } from './assessments.service.js';
 import { RiskEscalation } from './escalation.js';
 import type { ActionCorrectionInput, ReviewInput } from './input.js';
 import { bandOf, matrixInUseId, rankOf } from './matrix.js';
@@ -71,6 +72,7 @@ export class RiskWorkService implements OnModuleInit {
     private readonly escalation: RiskEscalation,
     private readonly notifier: RiskNotifier,
     private readonly approvals: RiskApprovalsService,
+    private readonly assessments: RiskAssessmentsService,
   ) {}
 
   /** The risks module's rules for actions whose source is a risk. */
@@ -452,13 +454,25 @@ export class RiskWorkService implements OnModuleInit {
         : [];
       return {
         risks: owned.map((r) => summaryOf(r, today, inUse)),
-        actions: myActions.map((a) => {
-          const risk = byId.get(a.riskId!)!;
-          return {
-            ...this.engine.view(a, this.register.callerFor(auth, viewer, risk)),
-            risk: { id: risk.id, reference: risk.reference, title: risk.title, current: short(copyOf(risk, 'current')) },
-          };
-        }),
+        actions: await Promise.all(
+          myActions.map(async (a) => {
+            if (a.sourceType === 'assessment') {
+              // An assessment's: its reference and subject, nothing more.
+              const { assessment } = await this.assessments.actionContext(tx, auth, viewer, a);
+              return {
+                ...this.engine.view(a, this.assessments.callerFor(auth, viewer, assessment)),
+                risk: null,
+                assessment: { id: assessment.id, reference: assessment.reference, subject: assessment.subject },
+              };
+            }
+            const risk = byId.get(a.riskId!)!;
+            return {
+              ...this.engine.view(a, this.register.callerFor(auth, viewer, risk)),
+              risk: { id: risk.id, reference: risk.reference, title: risk.title, current: short(copyOf(risk, 'current')) },
+              assessment: null,
+            };
+          }),
+        ),
         committees,
         steps: await this.approvals.stepsFor(tx, auth, viewer),
       };
@@ -550,6 +564,7 @@ export class RiskWorkService implements OnModuleInit {
         from: startOfDay(monthOf(today), auth.tenant.timeZone),
         until: new Date(now.getTime() + 60_000),
         where: visible(viewer),
+        assessmentWhere: this.assessments.readableBy(viewer),
       })
     ).get(ORGANIZATION_KEY)!;
     const values = riskMeasures(figures);
@@ -600,7 +615,7 @@ export class RiskWorkService implements OnModuleInit {
           : [];
       return {
         reviews: reviews.map((r) => ({ id: r.id, reference: r.reference, overdue: !!r.nextReviewOn && r.nextReviewOn < today })),
-        actions: due.map((a) => ({ id: a.id, reference: a.reference, riskId: a.riskId!, overdue: a.dueOn < today })),
+        actions: due.map((a) => ({ id: a.id, reference: a.reference, riskId: a.riskId, assessmentId: a.assessmentId, overdue: a.dueOn < today })),
         proposals,
         steps: await this.approvals.stepsFor(tx, auth, viewer),
       };
@@ -646,11 +661,16 @@ export class RiskWorkService implements OnModuleInit {
   private async actionFor(tx: Transaction, auth: AuthContext, actionId: string) {
     const viewer = await riskViewerOf(tx, auth);
     const action = await this.engine.lock(tx, actionId);
-    if (!action || action.sourceType !== 'risk') throw new NotFoundException();
+    if (!action) throw new NotFoundException();
+    if (action.sourceType === 'assessment') {
+      const { assessment } = await this.assessments.actionContext(tx, auth, viewer, action);
+      const caller = this.assessments.callerFor(auth, viewer, assessment);
+      return { action, caller, record: this.assessments.recordOf(assessment), riskId: null, assessmentId: assessment.id };
+    }
     const { risk } = await this.register.actionContext(tx, auth, viewer, action);
     const caller = this.register.callerFor(auth, viewer, risk);
     const record = { id: risk.id, reference: risk.reference, orgUnitId: risk.orgUnitId, ownerId: risk.ownerId, serious: isSerious(risk.currentBand) };
-    return { action, caller, record, riskId: risk.id };
+    return { action, caller, record, riskId: risk.id as string | null, assessmentId: null as string | null };
   }
 
   /** Runs a change of an action in one transaction, and answers the action as the caller sees it. */
@@ -662,9 +682,13 @@ export class RiskWorkService implements OnModuleInit {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const found = await this.actionFor(tx, auth, actionId);
       const after = await change(tx, found);
-      // The risk's page shows its actions: its revision moves with them.
-      const riskRevision = await this.register.touch(tx, found.riskId);
-      return { ...this.engine.view(after, found.caller), riskRevision };
+      // The source's page shows its actions: its revision moves with them.
+      if (found.riskId) {
+        const riskRevision = await this.register.touch(tx, found.riskId);
+        return { ...this.engine.view(after, found.caller), riskRevision };
+      }
+      const assessmentRevision = await this.assessments.touch(tx, found.assessmentId!);
+      return { ...this.engine.view(after, found.caller), assessmentRevision };
     });
   }
 
@@ -702,7 +726,21 @@ export class RiskWorkService implements OnModuleInit {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const viewer = await riskViewerOf(tx, auth);
       const [action] = await tx.select().from(actions).where(eq(actions.id, actionId));
-      if (!action || action.sourceType !== 'risk') throw new NotFoundException();
+      if (!action) throw new NotFoundException();
+      if (action.sourceType === 'assessment') {
+        const { assessment, full } = await this.assessments.actionContext(tx, auth, viewer, action);
+        const events = await this.engine.eventsOf(tx, actionId);
+        return {
+          ...this.engine.view(action, this.assessments.callerFor(auth, viewer, assessment)),
+          risk: null,
+          assessment: { id: assessment.id, reference: assessment.reference, subject: assessment.subject, access: full ? 'full' : 'summary' },
+          events,
+          ...(await namesOf(tx, {
+            people: [action.ownerId, action.createdBy, action.completedBy, action.verifiedBy, ...events.map((e) => e.actorId)],
+            units: [action.orgUnitId],
+          })),
+        };
+      }
       const { risk, full } = await this.register.actionContext(tx, auth, viewer, action);
       const caller = this.register.callerFor(auth, viewer, risk);
       const events = await this.engine.eventsOf(tx, actionId);

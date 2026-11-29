@@ -98,13 +98,14 @@ export const en: Wording = {
     },
     risk_escalated: {
       subject: 'Extreme risk escalated: {reference}',
-      body: 'Risk {reference}, rated Extreme, has been put before a committee you sit on, or is a risk you own.',
+      body: 'Risk {reference}, in the band {band}, has been escalated to a committee. You receive this because you sit on it or own the risk. Open it in Trustline to see why.',
     },
     risk_step_assigned: {
-      subject: 'A risk step to decide: {reference}',
+      subject: 'Waiting for your decision: risk {reference}',
       body: 'A step of the acceptance or closure of risk {reference} is waiting for your decision.',
     },
   },
+  bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   signInCode: {
     subject: 'Your Trustline sign-in code',
     body: 'Your sign-in code is {code}.',

@@ -75,6 +75,7 @@ import {
 import { RiskApprovalsService } from './approvals.service.js';
 import {
   assessmentCreateSchema,
+  assessmentFormUpdateSchema,
   assessmentRevisionSchema,
   assessmentRowSchema,
   RiskAssessmentsService,
@@ -104,7 +105,16 @@ export class RiskSettingsController {
   constructor(
     private readonly settings: RiskSettingsService,
     private readonly approvals: RiskApprovalsService,
+    private readonly assessments: RiskAssessmentsService,
   ) {}
+
+  /** A form of risk assessment, adjusted (step 10). */
+  @Patch('settings/assessment-forms/:id')
+  updateAssessmentForm(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'risks.manage');
+    const input = parse(assessmentFormUpdateSchema, body);
+    return this.assessments.updateForm(req.auth, parseId(id), input);
+  }
 
   @Get('settings')
   getSettings(@Req() req: AuthedRequest) {
@@ -590,6 +600,13 @@ export class RiskWorkController {
   linkRow(@Param('id') id: string, @Param('rowId') rowId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const input = parse(rowLinkSchema, body);
     return this.assessments.link(req.auth, parseId(id), parseId(rowId), input);
+  }
+
+  /** An action from a row (step 10): for its assessor or a manager of its unit. */
+  @Post('assessments/:id/rows/:rowId/actions')
+  addRowAction(@Param('id') id: string, @Param('rowId') rowId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const input = parse(createActionSchema, body);
+    return this.assessments.addAction(req.auth, parseId(id), parseId(rowId), input);
   }
 
   @Post('assessments/:id/complete')

@@ -49,6 +49,8 @@ export type MailContent =
       /** The audit chain's head (audit_chain_head): its number, seal and day. */
       count?: number;
       hash?: string;
+      /** A risk's band, by its code: worded from `bands`. */
+      band?: 'low' | 'medium' | 'high' | 'extreme';
       day?: string;
       href: string;
     }
@@ -202,6 +204,7 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
       count: content.count ?? '',
       hash: content.hash ?? '',
       day: content.day ? formatDay(content.day, envelope.locale) : '',
+      band: content.band ? w.bands[content.band] : '',
     };
     subject = say(text.subject, values);
     body.push({ kind: 'text', text: say(text.body, values) });

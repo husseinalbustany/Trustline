@@ -53,7 +53,8 @@ export type AuditEntityType =
   | 'risk_category'
   | 'risk_committee'
   | 'action'
-  | 'risk_assessment';
+  | 'risk_assessment'
+  | 'risk_assessment_form';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
@@ -237,6 +238,7 @@ export const AUDIT_ACTIONS = {
   risk_committee_created: code('risks', 'risk_committee', ['code', 'name', 'position', 'memberRoleId', 'chairRoleId']),
   risk_committee_updated: code('risks', 'risk_committee', ['name', 'position', 'memberRoleId', 'chairRoleId', 'active']),
   // Risk assessments (step 10).
+  risk_assessment_form_updated: code('risks', 'risk_assessment_form', ['code', 'changed', 'active', 'reviewMonths']),
   risk_assessment_created: code('risks', 'risk_assessment', ['reference', 'formId', 'kind', 'orgUnitId', 'assessorId', 'supersedesId']),
   risk_assessment_row_added: code('risks', 'risk_assessment', ['rowId', 'answer', 'band']),
   risk_assessment_row_updated: code('risks', 'risk_assessment', ['rowId', 'answer', 'band']),
@@ -246,6 +248,8 @@ export const AUDIT_ACTIONS = {
   risk_assessment_approved: code('risks', 'risk_assessment', ['reviewDueOn', 'supersedesId']),
   risk_approval_route_created: code('risks', 'approval_route', ['subject', 'variant', 'name', 'steps']),
   risk_approval_route_updated: code('risks', 'approval_route', ['name', 'steps', 'active']),
+  // The starting settings reworded for existing clients (language review 12).
+  risk_defaults_reworded_by_system: migration('risks', 'tenant', ['parts']),
   risk_defaults_created_by_system: migration('risks', 'tenant', ['matrix', 'categories', 'committees', 'routes', 'forms']),
 
   // The shared actions engine (docs/specs/actions.md).

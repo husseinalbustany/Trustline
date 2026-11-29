@@ -203,7 +203,7 @@ describe('risk management: heat map, export and print', () => {
       expect(ar).toContain('"المرجع","العنوان"');
       expect(ar).toContain(`"خطر ${run}"`);
       const fr = (await file(quality, { locale: 'fr', status: 'proposed' })).text;
-      expect(fr).toContain('"Référence","Intitulé"');
+      expect(fr).toContain('"Référence","Titre"');
       expect(fr).toContain('"Proposé"');
       expect(fr.split('\r\n').filter((l) => l.length > 0)).toHaveLength(2);
     });
