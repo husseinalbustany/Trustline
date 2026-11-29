@@ -42,7 +42,7 @@ export const MODULE_RULES: Record<ModuleCode, ModuleRule> = {
   actions: { built: false, requiresAnyOf: [] },
   policies: { built: true, requiresAnyOf: [] },
   risks: { built: true, requiresAnyOf: [] },
-  training: { built: false, requiresAnyOf: [] },
+  training: { built: true, requiresAnyOf: [] },
   // Assists another module: on its own it has nothing to assist.
   ai_assistant: {
     built: false,

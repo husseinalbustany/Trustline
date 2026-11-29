@@ -1,0 +1,25 @@
+import { Module } from '@nestjs/common';
+import { ApprovalsModule } from '../approvals/approvals.module.js';
+import { OrganizationModule } from '../organization/organization.module.js';
+import { PoliciesModule } from '../policies/policies.module.js';
+import { TrainingAssignmentsService } from './assignments.service.js';
+import { TrainingCatalogueService } from './catalogue.service.js';
+import { TrainingCheck } from './training-check.service.js';
+import { TrainingController } from './training.controller.js';
+
+/**
+ * Training and awareness (docs/specs/training.md), steps 1 to 3: the
+ * module's settings, the course catalogue, the training matrix and its
+ * assignments, and the training check. All of it is the `training` module.
+ * It shows the documents a course teaches through the policies module's
+ * `LinkedDocuments`, only while the client has it, and reads job roles
+ * through the organization's `JobRolesService`.
+ */
+@Module({
+  imports: [PoliciesModule, ApprovalsModule, OrganizationModule],
+  controllers: [TrainingController],
+  providers: [TrainingCatalogueService, TrainingAssignmentsService, TrainingCheck],
+  // For the email digest: what is asked of a person, as "My training" shows it.
+  exports: [TrainingCheck, TrainingAssignmentsService],
+})
+export class TrainingModule {}

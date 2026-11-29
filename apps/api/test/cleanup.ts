@@ -93,6 +93,17 @@ import {
   riskRatings,
   risks,
   riskSettings,
+  jobRoles,
+  userJobRoles,
+  trainingAssignmentEvents,
+  trainingAssignments,
+  trainingCourseDocuments,
+  trainingCourses,
+  trainingCourseVersions,
+  trainingNotes,
+  trainingReminders,
+  trainingRequirements,
+  trainingSettings,
   roleAssignments,
   roles,
   sessions,
@@ -240,6 +251,21 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         policyImportWindows,
         notifications,
         policyReminders,
+        // Training (docs/specs/training.md): reminders and timelines before
+        // their assignments, assignments before requirements, requirements
+        // before their notes and job roles, versions before their
+        // signatures; all before users, units and documents.
+        trainingReminders,
+        trainingAssignmentEvents,
+        trainingAssignments,
+        trainingRequirements,
+        trainingNotes,
+        trainingCourseDocuments,
+        trainingCourseVersions,
+        trainingCourses,
+        trainingSettings,
+        userJobRoles,
+        jobRoles,
         // The risks module and the actions engine, after the notifications
         // that point at them: what points at an action or a risk before
         // it, ratings before reviews, risks before their categories,

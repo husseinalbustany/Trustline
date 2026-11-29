@@ -1,0 +1,163 @@
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  requireEverywhere,
+  requirePermission,
+  SessionGuard,
+  type AuthedRequest,
+} from '../identity/session.guard.js';
+import { ForModule } from '../subscriptions/module.decorator.js';
+import { TrainingAssignmentsService } from './assignments.service.js';
+import { TrainingCatalogueService } from './catalogue.service.js';
+import {
+  assignmentListQuery,
+  assignSchema,
+  courseCreateSchema,
+  courseListQuery,
+  courseUpdateSchema,
+  draftSchema,
+  dueSchema,
+  parse,
+  parseId,
+  publishSchema,
+  requirementCreateSchema,
+  requirementEndSchema,
+  requirementListQuery,
+  requirementUpdateSchema,
+  settingsSchema,
+  withdrawSchema,
+} from './input.js';
+
+/**
+ * The training module (docs/specs/training.md), steps 2 and 3: the
+ * module's settings, the course catalogue, the training matrix and
+ * assignments, and "My training". Every route is the `training` module's;
+ * each checks its permission here and its place (the unit) in the
+ * services, through `training/visibility.ts`.
+ */
+@Controller('training')
+@UseGuards(SessionGuard)
+@ForModule('training')
+export class TrainingController {
+  constructor(
+    private readonly catalogue: TrainingCatalogueService,
+    private readonly assignments: TrainingAssignmentsService,
+  ) {}
+
+  // The module's settings: read by anyone signed in, since the due days of
+  // the matrix come from them; changed for the whole organization only.
+  @Get('settings')
+  settings(@Req() req: AuthedRequest) {
+    return this.catalogue.settings(req.auth);
+  }
+
+  @Patch('settings')
+  updateSettings(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'training.manage');
+    return this.catalogue.updateSettings(req.auth, parse(settingsSchema, body));
+  }
+
+  /** What is asked of the caller: open to every member of staff. */
+  @Get('me')
+  me(@Req() req: AuthedRequest) {
+    return this.assignments.me(req.auth);
+  }
+
+  // The catalogue: published courses for everyone; the rest for managers.
+
+  @Get('courses')
+  courses(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.catalogue.list(req.auth, parse(courseListQuery, query));
+  }
+
+  @Post('courses')
+  createCourse(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    return this.catalogue.create(req.auth, parse(courseCreateSchema, body));
+  }
+
+  @Get('courses/:id')
+  course(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.catalogue.get(req.auth, parseId(id));
+  }
+
+  /** For its managers and its owner; the service says which. */
+  @Patch('courses/:id')
+  updateCourse(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const courseId = parseId(id);
+    return this.catalogue.update(req.auth, courseId, parse(courseUpdateSchema, body));
+  }
+
+  @Put('courses/:id/versions/draft')
+  putDraft(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const courseId = parseId(id);
+    return this.catalogue.putDraft(req.auth, courseId, parse(draftSchema, body));
+  }
+
+  @Post('courses/:id/versions/draft/publish')
+  @HttpCode(200)
+  publish(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const courseId = parseId(id);
+    return this.catalogue.publish(req.auth, courseId, parse(publishSchema, body), req.ip ?? null);
+  }
+
+  // The matrix.
+
+  @Get('requirements')
+  requirements(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.assignments.requirements(req.auth, parse(requirementListQuery, query));
+  }
+
+  @Post('requirements')
+  createRequirement(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    return this.assignments.createRequirement(req.auth, parse(requirementCreateSchema, body));
+  }
+
+  @Patch('requirements/:id')
+  updateRequirement(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    const requirementId = parseId(id);
+    return this.assignments.updateRequirement(req.auth, requirementId, parse(requirementUpdateSchema, body));
+  }
+
+  @Post('requirements/:id/end')
+  @HttpCode(200)
+  endRequirement(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    const requirementId = parseId(id);
+    return this.assignments.endRequirement(req.auth, requirementId, parse(requirementEndSchema, body));
+  }
+
+  // Assignments.
+
+  @Get('assignments')
+  assignmentList(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.assignments.list(req.auth, parse(assignmentListQuery, query));
+  }
+
+  @Post('assignments')
+  assign(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    return this.assignments.assign(req.auth, parse(assignSchema, body));
+  }
+
+  /** Its person, and readers of their training. */
+  @Get('assignments/:id')
+  assignment(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.assignments.get(req.auth, parseId(id));
+  }
+
+  @Post('assignments/:id/due')
+  @HttpCode(200)
+  changeDue(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const assignmentId = parseId(id);
+    return this.assignments.changeDue(req.auth, assignmentId, parse(dueSchema, body));
+  }
+
+  @Post('assignments/:id/withdraw')
+  @HttpCode(200)
+  withdraw(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const assignmentId = parseId(id);
+    return this.assignments.withdraw(req.auth, assignmentId, parse(withdrawSchema, body));
+  }
+}

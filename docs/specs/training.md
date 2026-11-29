@@ -1527,3 +1527,84 @@ department, and what are you doing about it.
 The business asked for work to continue without stopping for questions:
 every recommendation above is taken as decided. Any of them can be revisited
 before the pilot.
+
+## Built: steps 1 to 3, API
+
+The API side of "Order of build" steps 1 (job roles and permissions), 2
+(the catalogue) and 3 (the matrix, assignments and the training check).
+`built: true` is set in `apps/api/src/subscriptions/modules.ts`; the
+screens, the menu without `phase: 2` and the web's `built: true` come next,
+from the web contract.
+
+- **Migrations:** 0090 (generated: the tables, enums and the widened
+  checks of notifications and signatures) and 0091 (custom:
+  `0091_training_grants_rules_and_existing_clients`, the grants, the two
+  triggers, and the built-in roles of existing clients, audited once each;
+  `risks-migration.e2e-spec.ts` applies its section 4 after 0075).
+- **Job roles (core, `apps/api/src/organization/`):** `job_roles` and
+  `user_job_roles` (each holding from and until, nothing deleted).
+  `GET /job-roles` (anyone signed in; `includeInactive` with
+  `organization.manage` for the whole organization), `POST /job-roles`,
+  `PATCH /job-roles/:id` (`organization.manage` for the whole
+  organization; 409 `code_taken`, `stale_job_role`); `GET` and
+  `PUT /users/:id/job-roles` (`users.manage`, the PUT within its reach over
+  the person's unit; 400 `unknown_job_role`; 409 `external_reviewer`).
+  Audited as `job_role_created`, `job_role_updated`,
+  `user_job_roles_changed` (before and after).
+- **Permissions:** `training.view` and `training.manage` (module
+  `training`), on the Administrator, the Quality officer and the Department
+  manager, and `training.view` on the External reviewer and in
+  `READ_ONLY_PERMISSIONS`; the three descriptions reworded in three
+  languages; existing clients by the held migration, audited once each.
+- **Settings:** `GET /training/settings` (anyone), `PATCH` (a manager for
+  the whole organization; 409 `stale_settings`).
+- **The catalogue:** `GET /training/courses` and `/:id` (an active,
+  published course for everyone; drafts, unpublished and switched-off
+  courses for their managers: `training.manage` over the owning unit, and
+  the owner; 404 otherwise), `POST` (400 `unsupported_language`,
+  `missing_language`, `unknown_owner`, `unknown_unit`, `unknown_document`;
+  409 `code_taken`), `PATCH /:id` (moving it needs `training.manage` over
+  both units; the owner is named by a manager), `PUT /:id/versions/draft`
+  (the draft there is, or a new one from the published version; 409
+  `stale_course`), `POST /:id/versions/draft/publish` (password or signing
+  PIN; complete in every language of the course, 400 `missing_language`;
+  an online or blended course needs content, 400 `no_content`; the version
+  before is retired; the signature, `training_version_published` on
+  `training_course_version`, hashes `versionContent()`). A published
+  version never changes, and its status goes one way (a trigger).
+- **The matrix:** `GET /training/requirements` (any reader of training),
+  `POST` (`training.manage` over its unit; 409 `course_not_published`,
+  `requirement_exists`; 400 `unknown_course`, `unknown_unit`,
+  `unknown_job_role`; answers how many it covers now and `pending`),
+  `PATCH /:id`, `POST /:id/end` (a reason, kept as a note).
+- **Assignments:** `GET /training/me`, `GET /training/assignments`
+  (readers of the people's units), `GET /:id` (its person and readers),
+  `POST` (named people within `training.manage`, a reason; 400
+  `unknown_person` for anyone unknown, out of reach or of another client;
+  one held open keeps the earlier due day and gains the reason),
+  `POST /:id/due` and `/:id/withdraw` (a reason; the first due day is kept;
+  409 `not_open`). A trigger keeps an assignment's person, course and first
+  due day, and a completed or withdrawn one as it is.
+- **The training check** (`TrainingCheck`, started by `main.ts`): assigns
+  from the matrix, adds the matrix's reason to one held for another,
+  withdraws (`left_requirement`, `left_organization`), and reminds 7 days
+  before and the day after the due day (`training_due_soon`,
+  `training_overdue`, claimed in `training_reminders`); one audit entry per
+  run and client (`training_assigned_by_system`, counts), under a
+  transaction lock per client.
+- **Notifications** carry `trainingAssignmentId` and `data: { code,
+  dueOn }`; the morning digest has a `trainingDue` section (due within 7
+  days or overdue, by code).
+- **Export coverage:** every new table, `job_roles` under `structure/`,
+  `user_job_roles` under `people/`, the rest under `training/`.
+
+### Not done, for the merge
+
+- `GET /training/matrix` (the grid with shares) waits for compliance
+  (step 9); requirements are listed meanwhile.
+- The CSV of people has no job role column: there is no CSV of people yet.
+- Retraining after a version asks nobody again until training records
+  exist (steps 4 and 5): `askedAgain` is 0.
+- `coverage.spec.ts` names `report_packs`, a table from the report packs
+  checkpoint on main, not of this branch.
+

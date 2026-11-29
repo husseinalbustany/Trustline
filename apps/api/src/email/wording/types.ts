@@ -98,6 +98,7 @@ export type Wording = {
     actionsDue: string;
     riskProposals: string;
     riskSteps: string;
+    trainingDue: string;
     more: string;
     open: string;
   };

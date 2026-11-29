@@ -2349,3 +2349,10 @@ organization or are given it for their departments.
 - **Not done:** reminders of an assessment due for review; the JHA form;
   a row's raised risk taking the row's rating as a suggestion.
 
+## Changed after step 10: what `serious` says
+
+Risk and action notifications carry `serious: true` only when the risk's
+current rating is in the matrix's highest band (Extreme), no longer for
+High as well, so that the "Serious" mark means something on risks. This
+replaces "band High or Extreme" under "Notifications and email".
+

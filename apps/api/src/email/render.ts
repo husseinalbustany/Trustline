@@ -15,7 +15,8 @@ export type DigestSectionKey =
   | 'riskReviews'
   | 'actionsDue'
   | 'riskProposals'
-  | 'riskSteps';
+  | 'riskSteps'
+  | 'trainingDue';
 
 export type DigestSection = {
   key: DigestSectionKey;

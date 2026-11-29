@@ -631,6 +631,20 @@
       "when": 1795980589044,
       "tag": "0089_assistant_review_23",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795981472728,
+      "tag": "0090_training",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795981489566,
+      "tag": "0091_training_grants_rules_and_existing_clients",
+      "breakpoints": true
     }
   ]
 }

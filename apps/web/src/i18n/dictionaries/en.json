@@ -689,7 +689,10 @@
       "risk_incident_linked": "An incident was linked to {reference}.",
       "risk_control_document_retired": "A procedure used as a control of {reference} was retired.",
       "other": "There is an update on {reference}.",
-      "ai_specialist_named": "You were named as the specialist who reviewed an AI suggestion on {reference}."
+      "ai_specialist_named": "You were named as the specialist who reviewed an AI suggestion on {reference}.",
+      "training_assigned": "Training {code} was asked of you, due on {date}.",
+      "training_due_soon": "Training {code} is due on {date}.",
+      "training_overdue": "Training {code} was due on {date}."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1815,7 +1818,9 @@
       "data.export": "Ask for, approve and download a full export of the organization's data",
       "risks.view": "View the risk register",
       "risks.manage": "Manage risks, and for the whole organization the risk settings",
-      "risks.approve": "Sign the acceptance or closure of risks when named in a step of a route"
+      "risks.approve": "Sign the acceptance or closure of risks when named in a step of a route",
+      "training.view": "View the training records and compliance of people",
+      "training.manage": "Manage training: the catalogue, the matrix and assignments, and for the whole organization the training settings"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -3293,7 +3298,21 @@
       "report_pack_sent_for_signature": "Committee pack sent to the chair for signature",
       "report_pack_sent_back": "Committee pack sent back to draft",
       "report_pack_issued": "Committee pack signed and issued",
-      "report_pack_pdf_made": "Committee pack printed to PDF"
+      "report_pack_pdf_made": "Committee pack printed to PDF",
+      "job_role_created": "Job role added",
+      "job_role_updated": "Job role changed",
+      "user_job_roles_changed": "Job roles of a person changed",
+      "training_settings_changed": "Training settings changed",
+      "training_course_created": "Course added",
+      "training_course_updated": "Course changed",
+      "training_course_version_published": "Course version published",
+      "training_requirement_created": "Training requirement added",
+      "training_requirement_updated": "Training requirement changed",
+      "training_requirement_ended": "Training requirement ended",
+      "training_assigned": "Training assigned",
+      "training_assigned_by_system": "Training assigned from the matrix",
+      "training_due_changed": "Training due date moved",
+      "training_assignment_withdrawn": "Training assignment withdrawn"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3306,7 +3325,8 @@
       "audit": "Audit trail",
       "reports": "Reports",
       "risks": "Risks",
-      "actions": "Actions"
+      "actions": "Actions",
+      "training": "Training"
     },
     "entities": {
       "user": "Person",
@@ -3327,7 +3347,11 @@
       "action": "Action",
       "risk_assessment": "Risk assessment",
       "risk_assessment_form": "Risk assessment form",
-      "report_pack": "Committee pack"
+      "report_pack": "Committee pack",
+      "job_role": "Job role",
+      "training_course": "Course",
+      "training_requirement": "Training requirement",
+      "training_assignment": "Training assignment"
     },
     "actors": {
       "system": "System",

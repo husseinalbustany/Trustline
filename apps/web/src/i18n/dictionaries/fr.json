@@ -689,7 +689,10 @@
       "risk_incident_linked": "Un incident a été lié à {reference}.",
       "risk_control_document_retired": "Une procédure servant de moyen de maîtrise de {reference} a été retirée.",
       "other": "Du nouveau concernant l’incident {reference}.",
-      "ai_specialist_named": "Vous avez été désigné comme le spécialiste ayant examiné une suggestion de l’IA sur {reference}."
+      "ai_specialist_named": "Vous avez été désigné comme le spécialiste ayant examiné une suggestion de l’IA sur {reference}.",
+      "training_assigned": "La formation {code} vous a été demandée, à suivre avant le {date}.",
+      "training_due_soon": "La formation {code} est à suivre avant le {date}.",
+      "training_overdue": "La formation {code} était à suivre avant le {date}."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1815,7 +1818,9 @@
       "data.export": "Demander, approuver et télécharger une exportation complète des données de l’établissement",
       "risks.view": "Consulter le registre des risques",
       "risks.manage": "Gérer les risques et, pour tout l’établissement, les paramètres des risques",
-      "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit"
+      "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit",
+      "training.view": "Consulter les dossiers de formation et la conformité des personnes",
+      "training.manage": "Gérer la formation : le catalogue, la matrice et les inscriptions et, pour tout l’établissement, les paramètres de formation"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3293,7 +3298,21 @@
       "report_pack_sent_for_signature": "Envoi d’un dossier de comité au président pour signature",
       "report_pack_sent_back": "Renvoi d’un dossier de comité en préparation",
       "report_pack_issued": "Signature et publication d’un dossier de comité",
-      "report_pack_pdf_made": "Impression d’un dossier de comité en PDF"
+      "report_pack_pdf_made": "Impression d’un dossier de comité en PDF",
+      "job_role_created": "Ajout d’une fonction",
+      "job_role_updated": "Modification d’une fonction",
+      "user_job_roles_changed": "Modification des fonctions d’une personne",
+      "training_settings_changed": "Modification des paramètres de formation",
+      "training_course_created": "Ajout d’une formation",
+      "training_course_updated": "Modification d’une formation",
+      "training_course_version_published": "Publication d’une version de formation",
+      "training_requirement_created": "Ajout d’une exigence de formation",
+      "training_requirement_updated": "Modification d’une exigence de formation",
+      "training_requirement_ended": "Fin d’une exigence de formation",
+      "training_assigned": "Inscription à une formation",
+      "training_assigned_by_system": "Inscriptions selon la matrice des formations",
+      "training_due_changed": "Report de l’échéance d’une formation",
+      "training_assignment_withdrawn": "Retrait d’une inscription à une formation"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3306,7 +3325,8 @@
       "audit": "Journal d’audit",
       "reports": "Rapports",
       "risks": "Risques",
-      "actions": "Actions"
+      "actions": "Actions",
+      "training": "Formation"
     },
     "entities": {
       "user": "Personne",
@@ -3327,7 +3347,11 @@
       "action": "Action",
       "risk_assessment": "Évaluation des risques",
       "risk_assessment_form": "Formulaire d’évaluation des risques",
-      "report_pack": "Dossier de comité"
+      "report_pack": "Dossier de comité",
+      "job_role": "Fonction",
+      "training_course": "Formation",
+      "training_requirement": "Exigence de formation",
+      "training_assignment": "Inscription à une formation"
     },
     "actors": {
       "system": "Système",

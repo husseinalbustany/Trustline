@@ -153,6 +153,7 @@ export const en: Wording = {
     incidentsOverdue: 'Of these, overdue: {count}',
     riskReviews: 'Risks to review: {count}',
     actionsDue: 'Actions due: {count}',
+    trainingDue: 'Training due: {count}',
     riskProposals: 'Risks proposed for the register: {count}',
     riskSteps: 'Risk steps to decide: {count}',
     more: 'And {count} more in Trustline.',

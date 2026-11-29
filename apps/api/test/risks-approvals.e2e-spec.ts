@@ -280,7 +280,8 @@ describe('risk management: approvals and links', () => {
       expect(asked.body.moves).toContain('withdraw_acceptance');
       expect(asked.body.moves).not.toContain('review');
       const [told] = await noticesOf(authority.id, 'risk_step_assigned', risk.id);
-      expect(told.data).toEqual({ subject: 'acceptance', position: 1, step: 'approve', reference: risk.reference, serious: true });
+      // A High risk: serious only in the highest band.
+      expect(told.data).toEqual({ subject: 'acceptance', position: 1, step: 'approve', reference: risk.reference, serious: false });
       const { rows: mail } = await bench.owner.db.execute<{ category: string }>(sql`
         select q.category from email_queue q where q.notification_id = ${told.id}`);
       expect(mail).toEqual([{ category: 'immediate' }]);
@@ -658,7 +659,8 @@ describe('risk management: approvals and links', () => {
       // The owner is told, by the risk's reference only.
       const told = await noticesOf(owner.id, 'risk_incident_linked', risk.id);
       expect(told).toHaveLength(3);
-      for (const n of told) expect(n.data).toEqual({ reference: risk.reference, serious: true });
+      // High (12): serious only in the matrix's highest band.
+      for (const n of told) expect(n.data).toEqual({ reference: risk.reference, serious: false });
     });
 
     it('show on the risk only the incidents the reader sees in full, never who reported them or how', async () => {

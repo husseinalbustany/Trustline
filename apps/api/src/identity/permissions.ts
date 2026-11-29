@@ -63,6 +63,14 @@ export const PERMISSIONS = [
   // route. Being assigned a step gives the right to read that risk and
   // decide that step, nothing else, as `policies.approve` does.
   'risks.approve',
+  // Training and awareness (docs/specs/training.md). Read the training of
+  // the people of the units a grant covers: assignments, records,
+  // compliance.
+  'training.view',
+  // Keep the training of the units a grant covers: the matrix, the courses
+  // kept there, assignments. For the whole organization, also the
+  // module's settings and the requirements for everyone.
+  'training.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -81,6 +89,9 @@ export const READ_ONLY_PERMISSIONS: readonly Permission[] = [
   // The risk register (risk management, decision 17): risks, ratings,
   // controls and reviews, read only.
   'risks.view',
+  // Training records and compliance, as evidence for a survey (training,
+  // decision 19).
+  'training.view',
 ];
 
 /**
@@ -116,6 +127,8 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'risks.view': 'risks',
   'risks.manage': 'risks',
   'risks.approve': 'risks',
+  'training.view': 'training',
+  'training.manage': 'training',
 };
 
 /** Whether a permission does anything for a client with these modules. */
@@ -168,9 +181,9 @@ export const SYSTEM_ROLES: {
       fr: 'Responsable qualité',
     },
     description: {
-      en: 'Triages incidents, manages actions, policies and risks, and views reports.',
-      ar: 'يفرز الحوادث ويدير الإجراءات التصحيحية والسياسات والمخاطر ويطّلع على التقارير.',
-      fr: 'Trie les incidents, gère les actions, les politiques et les risques, et consulte les rapports.',
+      en: 'Triages incidents, manages actions, policies, risks and training, and views reports.',
+      ar: 'يفرز الحوادث ويدير الإجراءات التصحيحية والسياسات والمخاطر والتدريب ويطّلع على التقارير.',
+      fr: 'Trie les incidents, gère les actions, les politiques, les risques et la formation, et consulte les rapports.',
     },
     permissions: [
       'incidents.report',
@@ -190,15 +203,17 @@ export const SYSTEM_ROLES: {
       'risks.view',
       'risks.manage',
       'risks.approve',
+      'training.view',
+      'training.manage',
     ],
   },
   {
     code: 'department_manager',
     name: { en: 'Department manager', ar: 'مدير القسم', fr: 'Chef de service' },
     description: {
-      en: 'Sees incidents, manages actions and risks, and reads and approves documents for a department.',
-      ar: 'يطّلع على الحوادث ويدير الإجراءات التصحيحية والمخاطر ويقرأ الوثائق ويعتمدها في قسمه.',
-      fr: 'Consulte les incidents, gère les actions et les risques, et lit et approuve les documents de son service.',
+      en: 'Sees incidents, manages actions, risks and training, and reads and approves documents for a department.',
+      ar: 'يطّلع على الحوادث ويدير الإجراءات التصحيحية والمخاطر والتدريب ويقرأ الوثائق ويعتمدها في قسمه.',
+      fr: 'Consulte les incidents, gère les actions, les risques et la formation, et lit et approuve les documents de son service.',
     },
     permissions: [
       'incidents.report',
@@ -210,6 +225,8 @@ export const SYSTEM_ROLES: {
       'reports.view',
       'risks.view',
       'risks.manage',
+      'training.view',
+      'training.manage',
     ],
   },
   {
@@ -259,11 +276,12 @@ export const SYSTEM_ROLES: {
     code: 'external_reviewer',
     name: { en: 'External reviewer', ar: 'مقيّم خارجي', fr: 'Évaluateur externe' },
     description: {
-      en: "Reads, for a limited time, the audit trail, all documents, reports, the risk register, and incidents without the reporters' names. For surveyors and auditors from outside.",
-      ar: 'يطّلع لمدة محدودة على سجل التدقيق وجميع الوثائق والتقارير وسجل المخاطر، وعلى الحوادث دون أسماء المبلّغين. للمقيّمين والمدققين من خارج المنشأة.',
-      fr: 'Consulte pour une durée limitée le journal d’audit, tous les documents, les rapports, le registre des risques et les incidents sans le nom des déclarants. Pour les évaluateurs et auditeurs extérieurs.',
+      en: "Reads, for a limited time, the audit trail, all documents, reports, the risk register, training records, and incidents without the reporters' names. For surveyors and auditors from outside.",
+      ar: 'يطّلع لمدة محدودة على سجل التدقيق وجميع الوثائق والتقارير وسجل المخاطر وسجلات التدريب، وعلى الحوادث دون أسماء المبلّغين. للمقيّمين والمدققين من خارج المنشأة.',
+      fr: 'Consulte pour une durée limitée le journal d’audit, tous les documents, les rapports, le registre des risques, les dossiers de formation et les incidents sans le nom des déclarants. Pour les évaluateurs et auditeurs extérieurs.',
     },
     // `risks.view` from migration 0075 (risk management, decision 17).
-    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view'],
+    // `training.view` from the training module's migration (decision 19).
+    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view'],
   },
 ];
