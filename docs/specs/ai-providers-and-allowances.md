@@ -139,7 +139,8 @@ A change of provider for a client tells its administrators in the app.
    "Built" section.
 4. Insights on incidents. Built in the API behind the gate below: see
    `ai-insights.md`, "Built: the first release".
-5. The assistant.
+5. The assistant. Chat is built in the API behind the same gate: see
+   `ai-conversational-assistant.md`, "Built: chat".
 
 Steps 4 and 5 may be built, but not offered to any client, until a
 recogniser of named entities is added or the legal review accepts the
@@ -576,7 +577,7 @@ name abroad. So:
   Policy drafting (step 3), which sends no record about a person, is not
   held back by this.
 - **The gate, built** (`ai-insights.md`, "Not offered until cleared"):
-  insights are offered to no client while
+  insights and the chat assistant are offered to no client while
   `ai_platform_settings.insights_cleared` is off, which it is by default.
   The foundation then refuses them as `ai_not_offered` with `reason:
   "not_cleared"`. Trustline's staff clear them with
