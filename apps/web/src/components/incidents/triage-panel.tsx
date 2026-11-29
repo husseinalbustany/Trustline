@@ -70,6 +70,11 @@ type Shared = IncidentsProps & {
   onChange: (incident: Incident) => void;
   /** The incident is no longer as shown here: fetch it again. */
   onStale: () => void;
+  /**
+   * What an AI suggestion the person chose to use puts in the form: they
+   * check it and save it under their own name. Nothing is saved by using it.
+   */
+  draft?: { key: string; categoryId: string | null; harmLevel: HarmLevel | null } | null;
 };
 
 type Lists = {
@@ -117,7 +122,7 @@ export function TriagePanel({
           // triaged or changes status, here or by someone else. A comment
           // does not raise the revision, so it leaves unsaved choices alone.
           // (The two keys differ: these are children of the same element.)
-          key={`triage:${incident.revision}`}
+          key={`triage:${incident.revision}:${shared.draft?.key ?? ""}`}
           {...shared}
           units={units}
           categories={categories}
@@ -156,11 +161,12 @@ function TriageForm({
   staffProblem,
   message,
   say,
+  draft,
 }: Part & Lists) {
   const session = useSession();
   const router = useRouter();
   const [ownerUnitId, setOwnerUnitId] = useState(incident.ownerUnit?.id ?? "");
-  const [harmLevel, setHarmLevel] = useState<HarmLevel>(incident.harmLevel);
+  const [harmLevel, setHarmLevel] = useState<HarmLevel>(draft?.harmLevel ?? incident.harmLevel);
   const [busy, setBusy] = useState(false);
   const inLang = (text: Localized) =>
     pick(text, lang, session.tenant.defaultLocale);
@@ -321,7 +327,7 @@ function TriageForm({
           <select
             name="categoryId"
             required
-            defaultValue={incident.category.id}
+            defaultValue={draft?.categoryId ?? incident.category.id}
             className={inputClass}
           >
             {options.map((c) => (

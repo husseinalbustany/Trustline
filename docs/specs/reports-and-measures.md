@@ -923,3 +923,69 @@ reviewed: `security-reviewer` is due after steps 2 and 3.
   is built as `riskPackSection` in `apps/api/src/risks/pack-section.ts`,
   for step 8 to freeze into a pack.
 
+
+## Built: committee packs (step 8, 29 November 2026)
+
+- **Tables:** `report_packs` (migration 0086), with its grants (SELECT,
+  INSERT, UPDATE; no DELETE) and a trigger (0087). The trigger fixes the
+  number, month and scope. Once a pack is sent for signature, its content,
+  commentary and hash are fixed. Issued, nothing of it changes. Status moves
+  only draft → awaiting_signature → draft or issued. The signature meaning
+  `pack_signed` and the subject `report_pack` are new.
+- **Decision 8, as the business decided:** the committee chair signs, with
+  their password, and the signature issues the pack. So the spec's single
+  `issue` route is two steps:
+  - `POST /reports/packs/:id/submit {chairId, revision}`: by a preparer.
+    The content and commentary are fixed and hashed. The chair is active
+    staff holding `reports.view` over the scope, and is not the person who
+    submits it.
+  - `POST /reports/packs/:id/sign {password, contentHash}`: by the chair
+    alone, on the fingerprint they were shown.
+  - `POST /reports/packs/:id/send-back {reason, revision}`: by a preparer
+    or the chair, back to draft.
+- **Routes:** `GET /reports/packs`, `POST /reports/packs`,
+  `GET /reports/packs/:id`, `PATCH /reports/packs/:id` (commentary),
+  `POST /reports/packs/:id/refresh`, and `GET /reports/packs/:id/pdf?locale=`
+  (issued packs only).
+  - Code: `apps/api/src/reports/packs/`.
+  - One pack in preparation per month and scope (409
+    `pack_in_preparation`), and only for a month that has ended (409
+    `month_not_ended`).
+- **Content** (`packs/content.ts`):
+  - measures against targets over 12 months, from the snapshots, without
+    details;
+  - incidents by type and harm level, the serious and sentinel events, those
+    overdue at month end, and the top categories over 12 months;
+  - documents published, retired and due for review next month (the title
+    only for all-staff documents), and approval steps overdue;
+  - the risks section, Hadi's `riskPackSection`.
+
+  Only sections whose figures the preparer can see are included. No free
+  text from records goes in, and nothing about how reports arrived. For a
+  unit's pack, harm and category cells under 5 are hidden when read by
+  someone without `incidents.view` over the unit.
+- **PDF** (`packs/pdf.ts`, through the shared renderer):
+  - the cover gives the number, scope, month, preparer, chair, day issued,
+    "figures as at" and the fingerprint;
+  - every page's head carries the number and month;
+  - every page's foot carries the number, the fingerprint, "figures as at"
+    and page x of y.
+
+  It is audited as `report_pack_pdf_made`.
+- **Audit:** `report_pack_created`, `report_pack_refreshed`,
+  `report_pack_commentary_changed`, `report_pack_sent_for_signature`,
+  `report_pack_sent_back`, `report_pack_issued` and
+  `report_pack_pdf_made`, in the `reports` area, worded in all three
+  languages. Packs are part of the full export (`reports/packs`).
+- **Tests:** `test/report-packs.e2e-spec.ts`, and
+  `packs/wording.spec.ts` for the wording.
+- **Not built yet:**
+  - packs drafted automatically the morning after the snapshot, with the
+    preparers told;
+  - a notification telling the chair a pack waits for them. The list's
+    `awaitingMe` flag marks it for now.
+
+  Both need a new notification kind, which takes a migration.
+  - A migration (0088) is also wanted so that the trigger guards updates
+    only, as `measure_snapshots` does. Until then, test cleanup pauses
+    triggers for the one statement that removes packs.

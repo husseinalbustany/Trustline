@@ -149,6 +149,10 @@ export const COVERAGE: Record<string, Coverage> = {
   notifications: exported('notifications/notifications'),
   measure_snapshots: exported('reports/measure_snapshots'),
   report_settings: exported('reports/settings'),
+  // Committee packs, as issued or in preparation, with their commentary and hash.
+  report_packs: exported('reports/packs', {
+    keep: { content_hash: 'The SHA-256 of what the committee chair signed, to check the pack against: not a secret.' },
+  }),
 
   // AI (docs/specs/ai-providers-and-allowances.md, ai-policy-drafting.md).
   // A request is recorded without its text, so its record goes whole.

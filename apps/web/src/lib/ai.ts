@@ -97,3 +97,136 @@ export type DraftSummary = Pick<
 /** The marks the assistant leaves in its text, in each language. */
 export const gapMark = /\[(To be decided|À décider|لم يُحدَّد بعد)\s?:[^\]]*\]/g;
 export const assumptionMark = /\[(Assumed|Hypothèse|افتراض)\s?:[^\]]*\]/g;
+
+// Insights on incidents (docs/specs/ai-insights.md).
+
+export const suggestionKinds = ["triage", "duplicates", "closure_summary", "cause_hypotheses"] as const;
+export type SuggestionKind = (typeof suggestionKinds)[number];
+
+export type Evidence =
+  | { kind: "passage"; text: string }
+  | { kind: "incident"; incidentId: string; reference: string };
+
+export type Suggestion = {
+  id: string;
+  kind: SuggestionKind;
+  status: "open" | "empty" | "used" | "dismissed";
+  trigger: "request" | "arrival" | "daily";
+  createdAt: string;
+  locale: string;
+  medical: boolean;
+  confidence: "several_cases" | "some_signal" | "weak_signal" | null;
+  content:
+    | null
+    | { categoryId: string | null; categoryCode: string | null; categoryName: Record<string, string | undefined> | null; harmLevel: string | null; reason: string }
+    | { matches: { incidentId: string; reference: string; reason: string; passages: string[] }[] }
+    | { summary: string }
+    | { hypotheses: { cause: string; factor: string; confirmIf: string; ruleOutIf: string; passages: string[] }[] };
+  evidence: Evidence[];
+  ownView: string | null;
+  requestedBy: { id: string; name: Record<string, string | undefined> } | null;
+  decidedBy: { id: string; name: Record<string, string | undefined> } | null;
+  decidedAt: string | null;
+  dismissReason: string | null;
+  specialist: { id: string; name: Record<string, string | undefined> } | null;
+  notice: string;
+  medicalNotice: string | null;
+};
+
+export type InsightPanel = {
+  used: boolean;
+  reason: null | "not_offered" | "switched_off" | "medical_decision";
+  kinds: Record<SuggestionKind, boolean>;
+  medical: boolean;
+  notice: string;
+  medicalNotice: string | null;
+  suggestions: Suggestion[];
+  hiddenCauses: number;
+};
+
+export type InsightSettings = {
+  offered: boolean;
+  reason: string | null;
+  active: boolean;
+  kinds: { triage: boolean; duplicates: boolean; closureSummary: boolean; causeHypotheses: boolean };
+  runs: "on_request" | "on_arrival" | "daily";
+  revision: number;
+  categories: { id: string; code: string; name: Record<string, string | undefined>; active: boolean; clinical: boolean }[];
+  medicalOption: null | {
+    switchedOn: boolean;
+    effective: boolean;
+    agreement: {
+      version: string;
+      draft: boolean;
+      signed: null | {
+        id: string;
+        version: string;
+        current: boolean;
+        signedBy: { id: string; name: Record<string, string | undefined> };
+        signedAt: string;
+        method: "password" | "pin";
+        confirmedByTrustline: boolean;
+        confirmedAt: string | null;
+      };
+    };
+  };
+  outcomes: { month: string; byKind: Record<string, { shown: number; used: number; dismissed: number; empty: number }> };
+};
+
+// The chat assistant (docs/specs/ai-conversational-assistant.md).
+
+export type AssistantSettings = {
+  offered: boolean;
+  reason: string | null;
+  answers: boolean;
+  actions: boolean;
+  retentionDays: number;
+  revision: number;
+};
+
+export type AssistantAction = {
+  id: string;
+  kind: "comment_incident" | "start_draft" | "other";
+  status: "proposed" | "done" | "refused" | "cancelled" | "expired";
+  summary:
+    | { incident?: { id: string; reference: string }; comment?: string }
+    | { documentType?: { id: string; code: string; name: Record<string, string | undefined> }; request?: string }
+    | { what?: string }
+    | null;
+  result: null | { commentId: string } | { draftId: string } | { code: string; status?: number };
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+export type AssistantMessage = {
+  id: string;
+  seq: number;
+  role: "user" | "assistant";
+  text: string;
+  createdAt: string;
+  sources: (
+    | { kind: "incident"; incidentId: string; reference: string }
+    | { kind: "document"; documentId: string; number: string }
+    | { kind: "figure"; key: string; text: string }
+  )[];
+  options: { kind: string; title: string; change: string; why: string; effort: "low" | "medium" | "high"; strength: "strong" | "weak" }[];
+  action: AssistantAction | null;
+};
+
+export type Conversation = {
+  id: string;
+  locale: string;
+  createdAt: string;
+  lastActivityAt: string;
+  notice: string;
+  optionsNotice: string;
+  messages: AssistantMessage[];
+};
+
+export type ConversationHead = {
+  id: string;
+  locale: string;
+  createdAt: string;
+  lastActivityAt: string;
+  first: string;
+};

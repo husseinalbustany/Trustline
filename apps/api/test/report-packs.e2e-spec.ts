@@ -285,7 +285,7 @@ describe('committee packs', () => {
       }).expect(200);
       await writeFile(join(dir, 'pack-ar.pdf'), arabic.body as Buffer);
       const arText = execFileSync('pdftotext', ['-raw', join(dir, 'pack-ar.pdf'), '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
-      for (const word of ['الجودة', 'الحوادث', 'الصفحة']) expect(arText).toContain(word);
+      for (const word of ['الشهري', 'الحوادث', 'الصفحة']) expect(arText).toContain(word);
       expect(arText).toContain(orgPack.number);
       expect((await audited('report_pack_pdf_made', orgPack.id)).map((e) => (e.changes as { locale: string }).locale).sort()).toEqual(['ar', 'en']);
       expect((await audited('report_pack_pdf_made', orgPack.id)).filter((e) => (e.changes as { locale: string }).locale === 'en')).toEqual([
