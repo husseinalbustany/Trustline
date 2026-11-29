@@ -16,6 +16,7 @@ import { unitOptions } from "@/lib/org-units";
 import { todayIn } from "@/lib/policies";
 import { coursePath, type Assignment, type Course, type JobRole, type Requirement } from "@/lib/training";
 import { loadProblem, problemText, StatePill, useExplain, type TrainingText } from "./common";
+import { CompleteOnline, TrainingRecords } from "./records";
 
 const order = { overdue: 0, due: 1, completed: 2, withdrawn: 3 } as const;
 
@@ -24,9 +25,12 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
   const session = useSession();
   const [items, setItems] = useState<Assignment[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const [said, setSaid] = useState<string | null>(null);
   const day = dayFormat(lang);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const m = t.mine;
+  useLayoutEffect(() => () => setSaid(null), []);
 
   useEffect(() => {
     let current = true;
@@ -36,13 +40,18 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
     return () => {
       current = false;
     };
-  }, []);
+  }, [round]);
 
   const sorted = [...(items ?? [])].sort((a, b) => order[a.state] - order[b.state] || a.dueOn.localeCompare(b.dueOn));
   return (
     <>
       <PageHeader title={m.title} description={m.description} />
-      <div className="mt-6">
+      {said && (
+        <p role="status" className="mt-4 rounded-md border border-accent bg-accent-soft px-3 py-2 text-sm">
+          {said}
+        </p>
+      )}
+      <div className="mt-6 flex flex-col gap-4">
         <Panel>
           {failed ? (
             <EmptyState>{problemText(t, failed)}</EmptyState>
@@ -75,11 +84,23 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                   {(a.state === "due" || a.state === "overdue") && (
                     <p className="mt-0.5 text-xs text-muted">{m.how[a.course.delivery]}</p>
                   )}
+                  {(a.state === "due" || a.state === "overdue") &&
+                    (a.course.delivery === "online" || a.course.delivery === "blended") && (
+                      <CompleteOnline
+                        t={t}
+                        assignment={a}
+                        onDone={() => {
+                          setSaid(t.records.completed);
+                          setRound((n) => n + 1);
+                        }}
+                      />
+                    )}
                 </li>
               ))}
             </ul>
           )}
         </Panel>
+        <TrainingRecords lang={lang} t={t} userId={session.user.id} round={round} title={t.records.mine} />
       </div>
     </>
   );

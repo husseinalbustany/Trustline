@@ -5599,7 +5599,52 @@
       "requirement_exists": "Cette exigence existe déjà.",
       "unknown_person": "L’une des personnes choisies ne peut pas recevoir cette formation.",
       "due_in_past": "L’échéance ne peut pas être dans le passé.",
-      "not_open": "Cette affectation n’est plus ouverte. Rechargez la page."
+      "not_open": "Cette affectation n’est plus ouverte. Rechargez la page.",
+      "nothing_to_complete": "Rien de cette formation ne vous est demandé pour l’instant. Rechargez la page.",
+      "not_online": "Cette formation ne se termine pas en ligne : demandez à votre responsable.",
+      "same_person": "Une autre personne doit le faire : jamais pour votre propre formation.",
+      "unknown_course": "Cette formation n’existe pas, ou n’est pas publiée.",
+      "completed_in_future": "La date de fin ne peut pas être dans le futur.",
+      "expires_before_completed": "Elle ne peut pas cesser d’être valable avant d’avoir été terminée.",
+      "already_voided": "Cette attestation est déjà annulée. Rechargez la page."
+    },
+    "records": {
+      "complete": "Terminer",
+      "completeIntro": "Votre signature atteste que vous avez terminé cette formation.",
+      "completed": "Enregistrée comme terminée.",
+      "mine": "Mes attestations de formation",
+      "ofPerson": "Attestations de formation",
+      "empty": "Aucune attestation de formation pour l’instant.",
+      "standing": {
+        "valid": "Valide",
+        "expired": "Expirée",
+        "superseded": "Version antérieure : ne compte plus",
+        "voided": "Annulée"
+      },
+      "line": "Terminée le {date}, version {version}, {how}",
+      "how": {
+        "online": "en ligne",
+        "external": "suivie ailleurs",
+        "session": "en session",
+        "imported": "importée",
+        "other": "enregistrée"
+      },
+      "expires": "valable jusqu’au {date}",
+      "certificate": "Attestation",
+      "void": "Annuler l’attestation",
+      "voidIntro": "L’annulation conserve l’attestation, barrée, et redemande la formation si cette attestation l’avait terminée. Votre signature le confirme.",
+      "voidReason": "Motif de l’annulation",
+      "voided": "L’attestation est annulée.",
+      "external": "Enregistrer une formation suivie ailleurs",
+      "externalIntro": "Pour une formation suivie par cette personne auprès d’un autre organisme. Votre signature confirme que vous avez vu l’attestation.",
+      "record": "Enregistrer",
+      "recorded": "La formation est enregistrée.",
+      "course": "Formation",
+      "completedOn": "Terminée le",
+      "expiresOn": "Valable jusqu’au",
+      "expiresHelp": "Vide : selon le renouvellement de la formation.",
+      "issuer": "Délivrée par",
+      "number": "Numéro d’attestation"
     }
   }
 }

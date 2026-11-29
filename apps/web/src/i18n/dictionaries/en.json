@@ -5599,7 +5599,52 @@
       "requirement_exists": "This requirement already exists.",
       "unknown_person": "One of the people chosen cannot be assigned this course.",
       "due_in_past": "The due date cannot be in the past.",
-      "not_open": "This assignment is no longer open. Reload the page."
+      "not_open": "This assignment is no longer open. Reload the page.",
+      "nothing_to_complete": "Nothing of this course is asked of you now. Reload the page.",
+      "not_online": "This course is not completed online: ask your manager.",
+      "same_person": "Someone else must do this: never for your own training.",
+      "unknown_course": "That course does not exist, or is not published.",
+      "completed_in_future": "The completion date cannot be in the future.",
+      "expires_before_completed": "It cannot stop being valid before it was completed.",
+      "already_voided": "This record is already voided. Reload the page."
+    },
+    "records": {
+      "complete": "Complete",
+      "completeIntro": "Your signature records that you have completed this course.",
+      "completed": "Recorded as completed.",
+      "mine": "My training records",
+      "ofPerson": "Training records",
+      "empty": "No training records yet.",
+      "standing": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "superseded": "Earlier version: no longer counts",
+        "voided": "Voided"
+      },
+      "line": "Completed on {date}, version {version}, {how}",
+      "how": {
+        "online": "online",
+        "external": "done elsewhere",
+        "session": "in a session",
+        "imported": "imported",
+        "other": "recorded"
+      },
+      "expires": "valid until {date}",
+      "certificate": "Certificate",
+      "void": "Void the record",
+      "voidIntro": "Voiding keeps the record, struck through, and asks the course again if this record completed it. Your signature confirms it.",
+      "voidReason": "Why it is voided",
+      "voided": "The record is voided.",
+      "external": "Record training done elsewhere",
+      "externalIntro": "For a course this person took with another organization. Your signature confirms that you have seen the certificate.",
+      "record": "Record it",
+      "recorded": "The training is recorded.",
+      "course": "Course",
+      "completedOn": "Completed on",
+      "expiresOn": "Valid until",
+      "expiresHelp": "Empty: as the course's renewal says.",
+      "issuer": "Given by",
+      "number": "Certificate number"
     }
   }
 }

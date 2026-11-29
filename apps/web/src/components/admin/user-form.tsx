@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { InviteLink } from "@/components/ui/invite-link";
 import { PersonJobRoles } from "@/components/training/job-roles";
+import { PersonTrainingRecords } from "@/components/training/records";
 import type { TrainingText } from "@/components/training/common";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -540,6 +541,7 @@ export function UserForm({
             </Panel>
             <SigningPinReset t={t} userId={user.id} />
             {training && <PersonJobRoles lang={lang} t={training} userId={user.id} />}
+            {training && <PersonTrainingRecords lang={lang} t={training} userId={user.id} />}
             <Panel title={f.access}>
               <div className="flex flex-col items-start gap-3 p-4">
                 <p className="text-sm text-muted">

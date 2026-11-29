@@ -96,3 +96,26 @@ export type Assignment = {
 };
 
 export const coursePath = (lang: string, id: string) => `/${lang}/training/courses/${id}`;
+
+/** A training record (step 4): as `/api/v1/training/records` answers. */
+export type TrainingRecord = {
+  id: string;
+  userId: string;
+  courseId: string;
+  versionId: string;
+  how: string;
+  completedOn: string;
+  expiresOn: string | null;
+  certificateNumber: string;
+  externalIssuer: string | null;
+  externalNumber: string | null;
+  createdAt: string;
+  course: { code: string; name: Localized };
+  version: number;
+  voided: boolean;
+  counts: boolean;
+};
+
+/** Where a record stands: what the reader is told about it. */
+export const recordStanding = (r: TrainingRecord, today: string) =>
+  r.voided ? "voided" : r.counts ? "valid" : r.expiresOn && r.expiresOn < today ? "expired" : "superseded";
