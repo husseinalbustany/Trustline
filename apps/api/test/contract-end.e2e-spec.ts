@@ -20,6 +20,9 @@ import { testBench, type Hospital, type TestBench } from './support/hospital.js'
  * retention date by two members of Trustline's staff, with its signed
  * certificate.
  */
+/** For a test that sets and checks several passwords: each hash takes up to a second under load. */
+const HASHES_TIMEOUT_MS = 20_000;
+
 describe('the end of a contract', () => {
   const run = randomBytes(4).toString('hex');
   const password = `hospital-pass-${run}`;
@@ -125,7 +128,9 @@ describe('the end of a contract', () => {
     const unit = await bench.createUnit(a, 'department', 'D', null);
     await bench.createStaff(a, 'unitexporter', { role: 'exporter', orgUnitId: unit });
     expect(await told(other.id, 'data_export_granted')).toHaveLength(1);
-  });
+    // Five or six password hashes (scrypt, N=2^17): genuinely slow on a
+    // loaded machine, where each takes about 0.7 s (with nothing waiting).
+  }, HASHES_TIMEOUT_MS);
 
   describe('Trustline’s second approval', () => {
     let asked: { id: string; revision: number };
@@ -231,7 +236,9 @@ describe('the end of a contract', () => {
       await bench.owner.db.execute(sql`update subscriptions set exit_until = ${shiftDay(today, -1)}::date, retain_until = ${shiftDay(today, -1)}::date where tenant_id = ${a.id}`);
       await http().get('/auth/me').set('Cookie', cookie).expect(401);
       await bench.login(a.slug, adminRow.email).expect(401);
-    });
+      // Five or six password hashes (scrypt, N=2^17): genuinely slow on a
+      // loaded machine, where each takes about 0.7 s (with nothing waiting).
+    }, HASHES_TIMEOUT_MS);
   });
 
   describe('an external reviewer of a cancelled client (security review 20, L1 and L9)', () => {
@@ -270,7 +277,9 @@ describe('the end of a contract', () => {
       expect(await codesSent()).toBe(1);
       const failed = await clientLog(e, 'sign_in_failed');
       expect(failed.map((f) => f.changes)).toContainEqual(expect.objectContaining({ reason: 'subscription_cancelled' }));
-    });
+      // Five or six password hashes (scrypt, N=2^17): genuinely slow on a
+      // loaded machine, where each takes about 0.7 s (with nothing waiting).
+    }, HASHES_TIMEOUT_MS);
   });
 
   describe('cancelling again', () => {

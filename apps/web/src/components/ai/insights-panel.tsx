@@ -77,6 +77,9 @@ export function InsightsPanel({
   const [used, setUsed] = useState<{ id: string; text: string } | null>(null);
   const explain = useExplain(t, lang);
   const readOnly = isReviewer(session);
+  // The notices and what the assistant writes in the screen's language,
+  // when the organization works in it; the API's choice otherwise.
+  const reader = session.tenant.locales.includes(lang) ? lang : undefined;
   useLayoutEffect(
     () => () => {
       setSaid(null);
@@ -89,7 +92,9 @@ export function InsightsPanel({
   useEffect(() => {
     if (!on) return;
     let current = true;
-    api<InsightPanel>(`/ai/insights/incidents/${incidentId}/suggestions?causes=${causes ? "shown" : "hidden"}`)
+    api<InsightPanel>(
+      `/ai/insights/incidents/${incidentId}/suggestions?causes=${causes ? "shown" : "hidden"}${reader ? `&locale=${reader}` : ""}`,
+    )
       .then((next) => {
         if (!current) return;
         setPanel(next);
@@ -115,7 +120,7 @@ export function InsightsPanel({
     try {
       const answer = await api<InsightPanel & { suggestion: Suggestion | null }>(
         `/ai/insights/incidents/${incidentId}/suggestions`,
-        { method: "POST", body: { kind, ...(ownView ? { ownView } : {}) } },
+        { method: "POST", body: { kind, ...(ownView ? { ownView } : {}), ...(reader ? { locale: reader } : {}) } },
       );
       setPanel(answer);
       setAsking(null);
@@ -133,7 +138,7 @@ export function InsightsPanel({
     try {
       const answer = await api<{ suggestion: Suggestion; draft: Suggestion["content"] }>(
         `/ai/insights/suggestions/${s.id}/${how}`,
-        { method: "POST", body: extra },
+        { method: "POST", body: { ...extra, ...(reader ? { locale: reader } : {}) } },
       );
       if (how === "use" && answer.draft) {
         if (s.kind === "triage" && "harmLevel" in answer.draft) {

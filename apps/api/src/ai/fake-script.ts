@@ -71,7 +71,9 @@ const WORDS: Record<
 
 /** The language the request asks the answer in. */
 function langOf(request: ProviderRequest): Lang {
-  const said = /Write in (English|Arabic|French)\./.exec(request.system ?? '')?.[1];
+  // Drafting and insights say "Write in …"; the assistant, the language to
+  // answer in when it cannot tell the person's.
+  const said = /(?:Write|answer) in (English|Arabic|French)\./.exec(request.system ?? '')?.[1];
   return said === 'Arabic' ? 'ar' : said === 'French' ? 'fr' : 'en';
 }
 
@@ -142,5 +144,115 @@ export function sampleAnswer(request: ProviderRequest): string | null {
       sources: source ? [source] : [],
     });
   }
+  return insightsAnswer(properties, lang, message) ?? assistantAnswer(properties, lang, request);
+}
+
+// ---------------------------------------------------------------------------
+// Insights on incidents and the chat assistant: sample answers too, so that
+// their screens can be tried locally. Every text says it is a sample from
+// the fake provider; the passages are taken from the records given, as the
+// server checks.
+// ---------------------------------------------------------------------------
+
+const SAMPLE: Record<Lang, {
+  reason: string;
+  duplicate: string;
+  summary: string;
+  causes: { cause: string; confirmIf: string; ruleOutIf: string }[];
+  answer: string;
+  comment: string;
+  option: { title: string; change: string; why: string };
+}> = {
+  en: {
+    reason: 'Sample reason from the fake provider: the words of the report point to this.',
+    duplicate: 'Sample reason from the fake provider: the same place and the same kind of event.',
+    summary: 'Sample closure summary from the fake provider, not a real model. What was reported was looked into, and what was done is recorded in the incident.',
+    causes: [
+      { cause: 'Sample cause from the fake provider: a step of the process is not clear.', confirmIf: 'Sample: the procedure leaves the step out.', ruleOutIf: 'Sample: the procedure covers the step.' },
+      { cause: 'Sample cause from the fake provider: the equipment was not checked.', confirmIf: 'Sample: no check is recorded.', ruleOutIf: 'Sample: a recent check is recorded.' },
+    ],
+    answer: 'Sample answer from the fake provider, not a real model: here is what the figures say.',
+    comment: 'Sample comment proposed by the fake provider.',
+    option: { title: 'Sample option: a short procedure', change: 'Says who does the step, and when.', why: 'Sample: the same event recurs.' },
+  },
+  ar: {
+    reason: 'سبب تجريبي من المزوّد الوهمي: كلمات البلاغ تشير إلى ذلك.',
+    duplicate: 'سبب تجريبي من المزوّد الوهمي: المكان نفسه ونوع الحدث نفسه.',
+    summary: 'ملخص إغلاق تجريبي من المزوّد الوهمي، لا من نموذج حقيقي. جرى النظر فيما أُبلغ عنه، وما اتُّخذ مسجّل في الحادثة.',
+    causes: [
+      { cause: 'سبب تجريبي من المزوّد الوهمي: إحدى خطوات العمل غير واضحة.', confirmIf: 'تجريبي: الإجراء لا يذكر الخطوة.', ruleOutIf: 'تجريبي: الإجراء يغطي الخطوة.' },
+      { cause: 'سبب تجريبي من المزوّد الوهمي: لم يُفحص الجهاز.', confirmIf: 'تجريبي: لا فحص مسجّل.', ruleOutIf: 'تجريبي: فحص حديث مسجّل.' },
+    ],
+    answer: 'إجابة تجريبية من المزوّد الوهمي، لا من نموذج حقيقي: هذا ما تقوله الأرقام.',
+    comment: 'تعليق تجريبي اقترحه المزوّد الوهمي.',
+    option: { title: 'خيار تجريبي: إجراء قصير', change: 'يحدد من يقوم بالخطوة ومتى.', why: 'تجريبي: يتكرر الحدث نفسه.' },
+  },
+  fr: {
+    reason: 'Raison d’exemple du fournisseur fictif : les mots du signalement l’indiquent.',
+    duplicate: 'Raison d’exemple du fournisseur fictif : le même lieu et le même type d’événement.',
+    summary: 'Résumé de clôture d’exemple du fournisseur fictif, pas d’un vrai modèle. Le signalement a été examiné, et ce qui a été fait est consigné dans l’incident.',
+    causes: [
+      { cause: 'Cause d’exemple du fournisseur fictif : une étape du processus n’est pas claire.', confirmIf: 'Exemple : la procédure omet l’étape.', ruleOutIf: 'Exemple : la procédure couvre l’étape.' },
+      { cause: 'Cause d’exemple du fournisseur fictif : l’équipement n’a pas été vérifié.', confirmIf: 'Exemple : aucune vérification n’est consignée.', ruleOutIf: 'Exemple : une vérification récente est consignée.' },
+    ],
+    answer: 'Réponse d’exemple du fournisseur fictif, pas d’un vrai modèle : voici ce que disent les chiffres.',
+    comment: 'Commentaire d’exemple proposé par le fournisseur fictif.',
+    option: { title: 'Option d’exemple : une procédure courte', change: 'Dit qui fait l’étape, et quand.', why: 'Exemple : le même événement se répète.' },
+  },
+};
+
+/** The records of a label, as the request holds them. */
+const records = (text: string, label: string) =>
+  [...text.matchAll(new RegExp(`<record label="${label}">\\n([\\s\\S]*?)\\n</record>`, 'g'))].map((m) => m[1]);
+
+/** A passage of a record's description that the server will find in it: its start. */
+function passageOf(record: string | undefined): string[] {
+  const description = /\nDescription:\n([\s\S]*?)(?:\nImmediate action taken:|$)/.exec(record ?? '')?.[1]?.trim() ?? '';
+  const passage = description.slice(0, 60).trim();
+  return passage.length >= 12 ? [passage] : [];
+}
+
+function insightsAnswer(properties: string[], lang: Lang, message: string): string | null {
+  const s = SAMPLE[lang];
+  const [incident] = records(message, 'incident');
+  const passages = passageOf(incident);
+  if (properties.includes('harmLevel') && properties.includes('category')) {
+    // The incident's own category, as the sample's suggestion.
+    const own = /\nCategory: [^\n]*\(([a-z0-9_]+)\)/.exec(incident ?? '')?.[1];
+    const first = /^([a-z0-9_]+): /m.exec(records(message, 'categories')[0] ?? '')?.[1];
+    return JSON.stringify({ category: own ?? first ?? null, harmLevel: 'mild', reason: s.reason, passages, confidence: 'weak_signal' });
+  }
+  if (properties.includes('matches')) {
+    const [candidate] = records(message, 'open report');
+    const reference = /^Reference: (\S+)/.exec(candidate ?? '')?.[1];
+    return JSON.stringify({
+      matches: reference ? [{ reference, reason: s.duplicate, passages: passageOf(candidate) }] : [],
+      confidence: 'weak_signal',
+    });
+  }
+  if (properties.includes('summary')) {
+    return JSON.stringify({ summary: s.summary, passages, confidence: 'weak_signal' });
+  }
+  if (properties.includes('hypotheses')) {
+    return JSON.stringify({
+      hypotheses: s.causes.map((c, i) => ({ ...c, factor: i === 0 ? 'process' : 'equipment', passages })),
+      confidence: 'weak_signal',
+    });
+  }
   return null;
+}
+
+function assistantAnswer(properties: string[], lang: Lang, request: ProviderRequest): string | null {
+  if (!(properties.includes('answer') && properties.includes('action') && properties.includes('options'))) return null;
+  const s = SAMPLE[lang];
+  const last = request.messages.at(-1)?.content ?? '';
+  const said = /The person writes:\n([\s\S]*)$/.exec(last)?.[1] ?? '';
+  // A comment proposed on an incident the person named, as the server asks.
+  const reference = /\bINC-\d{4}-\d{5}\b/i.exec(said)?.[0]?.toUpperCase();
+  return JSON.stringify({
+    answer: s.answer,
+    sources: ['figure:open_by_status', ...(reference ? [reference] : [])],
+    options: [{ kind: 'procedure', ...s.option, effort: 'medium', strength: 'strong' }],
+    action: reference ? { kind: 'comment_incident', reference, text: s.comment, visibility: 'internal' } : null,
+  });
 }
