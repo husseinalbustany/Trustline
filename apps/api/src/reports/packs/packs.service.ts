@@ -403,6 +403,7 @@ export class PacksService {
   private withinReach(pack: Pack, auth: AuthContext) {
     if (pack.status === 'issued' || pack.chairId === auth.user.id) return pack.content;
     const mine = sectionsFor(auth, pack.orgUnitId);
+    if ((pack.content.sections as PackSection[]).every((sec) => mine.includes(sec))) return pack.content;
     const kept = Object.fromEntries(Object.entries(pack.content).filter(([k]) => !(PACK_SECTIONS as readonly string[]).includes(k) || mine.includes(k as PackSection)));
     return { ...kept, sections: (pack.content.sections as PackSection[]).filter((sec) => mine.includes(sec)), outOfReach: (pack.content.sections as PackSection[]).filter((sec) => !mine.includes(sec)) };
   }
