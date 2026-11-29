@@ -102,6 +102,8 @@ import {
   trainingCourseVersions,
   trainingNotes,
   trainingReminders,
+  trainingRecords,
+  trainingRecordVoids,
   trainingRequirements,
   trainingSettings,
   roleAssignments,
@@ -258,6 +260,9 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         trainingReminders,
         trainingAssignmentEvents,
         trainingAssignments,
+        // A void names its record; a record its version and signatures.
+        trainingRecordVoids,
+        trainingRecords,
         trainingRequirements,
         trainingNotes,
         trainingCourseDocuments,

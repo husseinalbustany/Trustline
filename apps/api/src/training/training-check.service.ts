@@ -9,6 +9,7 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { TrainingAssignmentsService } from './assignments.service.js';
+import { holdsCountingRecord } from './records.js';
 
 /** Every fifteen minutes: a day starts at a different moment for each client. */
 export const TRAINING_CHECK_EVERY_MS = 15 * 60_000;
@@ -227,7 +228,8 @@ export class TrainingCheck implements OnModuleDestroy {
         from wanted w
         where not exists (
           select from training_assignments a
-          where a.user_id = w.user_id and a.course_id = w.course_id and a.status in ('open', 'completed'))
+          where a.user_id = w.user_id and a.course_id = w.course_id and a.status = 'open')
+          and not ${holdsCountingRecord(sql`w.user_id`, sql`w.course_id`, today)}
         on conflict do nothing
         returning id, user_id, course_id, due_on
       ),

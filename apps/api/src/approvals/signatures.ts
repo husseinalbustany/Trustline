@@ -5,7 +5,7 @@ import type { Transaction } from '../database/client.js';
 import { signatures } from '../database/schema.js';
 
 export type SignatureMeaning = (typeof signatures.meaning.enumValues)[number];
-export type SignedSubject = 'document_version' | 'document' | 'risk_acceptance' | 'risk' | 'report_pack' | 'training_course_version';
+export type SignedSubject = 'document_version' | 'document' | 'risk_acceptance' | 'risk' | 'report_pack' | 'training_course_version' | 'training_record';
 
 /**
  * JSON with every object's keys in order, so that the same content always

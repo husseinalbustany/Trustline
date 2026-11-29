@@ -190,3 +190,17 @@ export const assignmentListQuery = z.preprocess(
     pageSize,
   }),
 );
+
+// Training records (step 4).
+const password = z.string().min(1).max(200);
+export const completeSchema = z.strictObject({ password });
+export const externalRecordSchema = z.strictObject({
+  userId: z.uuid(),
+  courseId: z.uuid(),
+  completedOn: day,
+  expiresOn: day.nullable().optional(),
+  issuer: line(1, 200),
+  number: line(1, 100),
+  password,
+});
+export const voidSchema = z.strictObject({ reason, password });

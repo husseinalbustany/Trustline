@@ -1826,6 +1826,12 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   // Training (docs/specs/training.md, decision 7): a course version
   // published by a manager of the course, signed.
   'training_version_published',
+  // A person's statement that they completed a course and understood it
+  // (online); a manager's that they saw proof of training done elsewhere.
+  'training_completed',
+  'training_recorded',
+  // A manager's voiding of a training record made in error.
+  'training_record_voided',
 ]);
 
 // The ordered steps something must pass before it is approved. Generic
@@ -2081,7 +2087,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
@@ -6052,7 +6058,7 @@ export const trainingCourseDocuments = pgTable(
 // A reason given (a moved due day, a withdrawal, a requirement ended),
 // named by id in the timeline and the trail, never copied there. Written
 // once.
-export const trainingNoteKind = pgEnum('training_note_kind', ['assigned', 'due_changed', 'withdrawn', 'requirement_ended']);
+export const trainingNoteKind = pgEnum('training_note_kind', ['assigned', 'due_changed', 'withdrawn', 'requirement_ended', 'voided']);
 export const trainingNotes = pgTable(
   'training_notes',
   {
@@ -6182,6 +6188,8 @@ export const trainingAssignments = pgTable(
     completedAt: timestamp({ withTimezone: true }),
     withdrawnAt: timestamp({ withTimezone: true }),
     withdrawnWhy: text(),
+    // The training record that completed it (docs/specs/training.md, step 4).
+    recordId: uuid(),
     revision: integer().notNull().default(1),
   },
   (t) => [
@@ -6206,6 +6214,11 @@ export const trainingAssignments = pgTable(
       columns: [t.tenantId, t.assignedBy],
       foreignColumns: [users.tenantId, users.id],
     }),
+    foreignKey({
+      name: 'training_assignments_record_fk',
+      columns: [t.tenantId, t.recordId],
+      foreignColumns: [trainingRecords.tenantId, trainingRecords.id],
+    }),
     uniqueIndex('training_assignments_one_open')
       .on(t.tenantId, t.userId, t.courseId)
       .where(sql`${t.status} = 'open'`),
@@ -6217,7 +6230,7 @@ export const trainingAssignments = pgTable(
       'training_assignments_reasons',
       sql`cardinality(${t.reasons}) >= 1 and ${t.reasons} <@ array['requirement', 'renewal', 'retraining', 'action', 'document_revised', 'manager']::text[]`,
     ),
-    check('training_assignments_completed', sql`(${t.status} = 'completed') = (${t.completedAt} is not null)`),
+    check('training_assignments_completed', sql`(${t.status} = 'completed') = (${t.completedAt} is not null) and (${t.status} = 'completed') = (${t.recordId} is not null)`),
     check(
       'training_assignments_withdrawn',
       sql`(${t.status} = 'withdrawn') = (${t.withdrawnAt} is not null) and (${t.withdrawnAt} is null) = (${t.withdrawnWhy} is null) and (${t.withdrawnWhy} is null or ${t.withdrawnWhy} in ('left_requirement', 'left_organization', 'manager'))`,
@@ -6296,6 +6309,124 @@ export const trainingReminders = pgTable(
     }),
     unique('training_reminders_once_key').on(t.tenantId, t.kind, t.assignmentId, t.dueOn),
     check('training_reminders_kind', sql`${t.kind} in ('due_soon', 'overdue')`),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingRecordHow = pgEnum('training_record_how', ['online', 'session', 'external', 'imported']);
+
+// The proof that a person completed a course version (docs/specs/training.md,
+// "Training records", step 4): how, when, the signatures, and when it
+// expires. Written once, never changed or deleted; one made in error is
+// voided by a record of its own.
+export const trainingRecords = pgTable(
+  'training_records',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    courseId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    how: trainingRecordHow().notNull(),
+    // Days on the client's calendar. No expiry: it never expires.
+    completedOn: date({ mode: 'string' }).notNull(),
+    expiresOn: date({ mode: 'string' }),
+    // `CRT-2027-00031`, never reused.
+    certificateNumber: text().notNull(),
+    // The person's signature (online); the manager's who recorded it
+    // (external, imported).
+    signatureId: uuid(),
+    recordedSignatureId: uuid(),
+    recordedBy: uuid(),
+    externalIssuer: text(),
+    externalNumber: text(),
+    // SHA-256, hex, of what was signed.
+    contentHash: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_records_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_records_certificate_key').on(t.tenantId, t.certificateNumber),
+    foreignKey({
+      name: 'training_records_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_records_course_fk',
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
+    }),
+    foreignKey({
+      name: 'training_records_version_fk',
+      columns: [t.tenantId, t.versionId],
+      foreignColumns: [trainingCourseVersions.tenantId, trainingCourseVersions.id],
+    }),
+    foreignKey({
+      name: 'training_records_signature_fk',
+      columns: [t.tenantId, t.signatureId],
+      foreignColumns: [signatures.tenantId, signatures.id],
+    }),
+    foreignKey({
+      name: 'training_records_recorded_signature_fk',
+      columns: [t.tenantId, t.recordedSignatureId],
+      foreignColumns: [signatures.tenantId, signatures.id],
+    }),
+    foreignKey({
+      name: 'training_records_recorded_by_fk',
+      columns: [t.tenantId, t.recordedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('training_records_person_idx').on(t.tenantId, t.userId, t.courseId),
+    check('training_records_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
+    check('training_records_expiry', sql`${t.expiresOn} is null or ${t.expiresOn} >= ${t.completedOn}`),
+    check(
+      'training_records_signed',
+      sql`(${t.how} = 'online') = (${t.signatureId} is not null) and (${t.how} in ('external', 'imported')) = (${t.recordedSignatureId} is not null and ${t.recordedBy} is not null) and (${t.how} = 'external') = (${t.externalIssuer} is not null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+// A training record made in error, voided: by a manager of the course,
+// never by the person it is about, with a reason. Written once.
+export const trainingRecordVoids = pgTable(
+  'training_record_voids',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    recordId: uuid().notNull(),
+    noteId: uuid().notNull(),
+    voidedBy: uuid().notNull(),
+    signatureId: uuid().notNull(),
+    voidedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_record_voids_once_key').on(t.tenantId, t.recordId),
+    foreignKey({
+      name: 'training_record_voids_record_fk',
+      columns: [t.tenantId, t.recordId],
+      foreignColumns: [trainingRecords.tenantId, trainingRecords.id],
+    }),
+    foreignKey({
+      name: 'training_record_voids_note_fk',
+      columns: [t.tenantId, t.noteId],
+      foreignColumns: [trainingNotes.tenantId, trainingNotes.id],
+    }),
+    foreignKey({
+      name: 'training_record_voids_by_fk',
+      columns: [t.tenantId, t.voidedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_record_voids_signature_fk',
+      columns: [t.tenantId, t.signatureId],
+      foreignColumns: [signatures.tenantId, signatures.id],
+    }),
     tenantIsolation(),
   ],
 );

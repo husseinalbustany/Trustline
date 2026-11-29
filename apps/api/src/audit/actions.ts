@@ -304,6 +304,11 @@ export const AUDIT_ACTIONS = {
   training_assigned_by_system: code('training', 'tenant', ['assigned', 'reasonsAdded', 'withdrawn']),
   training_due_changed: code('training', 'training_assignment', ['from', 'to', 'noteId', 'originalDueOn']),
   training_assignment_withdrawn: code('training', 'training_assignment', ['why', 'noteId']),
+  // Training records (step 4): completed online and signed by the person;
+  // recorded by a manager from proof of training done elsewhere; voided.
+  training_completed: code('training', 'training_course', ['recordId', 'version', 'signatureId', 'certificateNumber', 'expiresOn']),
+  training_recorded_external: code('training', 'training_course', ['recordId', 'userId', 'version', 'signatureId', 'certificateNumber', 'completedOn', 'expiresOn']),
+  training_record_voided: code('training', 'training_course', ['recordId', 'noteId', 'signatureId', 'reopened']),
 
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),

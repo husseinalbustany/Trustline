@@ -210,6 +210,9 @@ export const ar: AuditWording = {
     training_assigned_by_system: "التكليف بالتدريب وفق المصفوفة",
     training_due_changed: "تغيير موعد إتمام التدريب",
     training_assignment_withdrawn: "سحب تكليف بتدريب",
+    training_completed: "إتمام تدريب",
+    training_recorded_external: "تسجيل تدريب تم خارج المنشأة",
+    training_record_voided: "إلغاء سجل تدريب",
   },
   areas: {
     sign_in: 'تسجيل الدخول',
@@ -280,6 +283,10 @@ export const ar: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} ثانية" },
     languages: { en: "الإنجليزية", ar: "العربية", fr: "الفرنسية" },
     fields: {
+      certificateNumber: "رقم الشهادة",
+      expiresOn: "تاريخ انتهاء الصلاحية",
+      completedOn: "تاريخ الإتمام",
+      reopened: "إعادة فتح التكليف",
       jobRoles: "الفئات الوظيفية",
       defaultDueDays: "أيام الإتمام الافتراضية",
       renewBeforeDays: "أيام التجديد قبل انتهاء الصلاحية",

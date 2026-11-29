@@ -28,6 +28,7 @@ import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { inChunks } from '../incidents/notifier.js';
 import { JobRolesService } from '../organization/job-roles.service.js';
 import { TrainingCatalogueService, trainingSettingsOf } from './catalogue.service.js';
+import { tellTraining, type TrainingNotice } from './records.js';
 import { managesUnit, readsAnyTraining, readsPeopleOf, unitWithin } from './visibility.js';
 
 /** The digest names training due within this many days, as the reminder does. */
@@ -508,30 +509,11 @@ export class TrainingAssignmentsService {
     return note.id;
   }
 
-  /**
-   * The notifications of the module, about an assignment, to its person
-   * (never to whoever caused it): the course's code and the due day only.
-   */
-  async tell(
-    tx: Transaction,
-    tenantId: string,
-    actorId: string | null,
-    notices: { kind: 'training_assigned' | 'training_due_soon' | 'training_overdue'; userId: string; assignmentId: string; code: string; dueOn: string }[],
-  ) {
-    const rows = notices
-      .filter((n) => n.userId !== actorId)
-      .map((n) => ({
-        id: randomUUID(),
-        tenantId,
-        userId: n.userId,
-        kind: n.kind,
-        trainingAssignmentId: n.assignmentId,
-        data: { code: n.code, dueOn: n.dueOn, serious: false },
-      }));
-    for (const chunk of inChunks(rows)) await tx.insert(notifications).values(chunk);
-    await this.mail.enqueue(tx, tenantId, rows);
-    return rows.length;
+  /** The notifications of the module about assignments (records.ts). */
+  tell(tx: Transaction, tenantId: string, actorId: string | null, notices: TrainingNotice[]) {
+    return tellTraining(tx, this.mail, tenantId, actorId, notices);
   }
+
 }
 
 /**
