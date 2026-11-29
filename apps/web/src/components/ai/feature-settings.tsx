@@ -11,6 +11,7 @@ import type { AssistantSettings, InsightSettings } from "@/lib/ai";
 import { api, codeOf } from "@/lib/api";
 import { dateTimeFormat, fill, momentFrom, numberFormat } from "@/lib/format";
 import { pick } from "@/lib/localized";
+import { SignaturePrompt } from "@/components/signing/signature-prompt";
 
 export type FeatureSettingsText = Dictionary["aiSettings"];
 
@@ -23,6 +24,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
   const [failed, setFailed] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [round, setRound] = useState(0);
   const inLang = (x: Record<string, string | undefined>) => pick(x, lang, session.tenant.defaultLocale);
   const numbers = numberFormat(lang);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
@@ -37,7 +39,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
     return () => {
       current = false;
     };
-  }, []);
+  }, [round]);
 
   if (failed) return <Panel title={k.title}><p className="p-4 text-sm text-muted">{t.loadError}</p></Panel>;
   if (!s) return <Panel title={k.title}><p className="p-4 text-sm text-muted">{t.loading}</p></Panel>;
@@ -137,6 +139,10 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
                 </p>
               )}
               {m.agreement.draft && <Pill tone="warn">{k.draftAgreement}</Pill>}
+              {session.scope?.["ai.medical_agreement"] === "all" &&
+                (!m.agreement.signed || !m.agreement.signed.current) && (
+                  <AgreementSigning lang={lang} t={t} onSigned={() => setRound((n) => n + 1)} />
+                )}
             </fieldset>
           )}
           {said && (
@@ -278,5 +284,72 @@ export function AssistantSettingsPanel({ lang, t }: { lang: string; t: FeatureSe
         </form>
       )}
     </Panel>
+  );
+}
+
+
+type AgreementText = {
+  version: string;
+  draft: boolean;
+  locale: string;
+  text: string;
+  textSha256: string;
+  signed: null | { id: string; version: string; current: boolean; signedAt: string; confirmedByTrustline: boolean };
+};
+
+/**
+ * The medical option's addendum, read whole and signed with the person's
+ * password or signing PIN, for whoever may commit the organization.
+ */
+function AgreementSigning({ lang, t, onSigned }: { lang: string; t: FeatureSettingsText; onSigned: () => void }) {
+  const session = useSession();
+  const [open, setOpen] = useState(false);
+  const [doc, setDoc] = useState<AgreementText | null>(null);
+  const [failed, setFailed] = useState(false);
+  const k = t.insights;
+  const locale = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    api<AgreementText>(`/ai/insights/medical-agreement?locale=${locale}`)
+      .then((next) => current && setDoc(next))
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [open, locale]);
+  if (!open) {
+    return (
+      <div>
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          {k.readAndSign}
+        </Button>
+      </div>
+    );
+  }
+  if (failed) return <p className="text-muted">{t.loadError}</p>;
+  if (!doc) return <p className="text-muted">{t.loading}</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      {doc.draft && <Pill tone="warn">{k.draftAgreement}</Pill>}
+      <pre dir="auto" className="max-h-96 overflow-auto rounded-md border border-line bg-surface p-3 text-start font-sans text-sm whitespace-pre-wrap">
+        {doc.text}
+      </pre>
+      <SignaturePrompt
+        words={{ ...t.signature, cancel: t.cancel }}
+        intro={k.signIntro}
+        confirm={k.sign}
+        explainError={(err) => (t.errors as Record<string, string>)[codeOf(err) ?? ""] ?? t.errors.generic}
+        onCancel={() => setOpen(false)}
+        submit={async (password) => {
+          await api("/ai/insights/medical-agreement", {
+            method: "POST",
+            body: { version: doc.version, locale: doc.locale, textSha256: doc.textSha256, password },
+          });
+          setOpen(false);
+          onSigned();
+        }}
+      />
+    </div>
   );
 }

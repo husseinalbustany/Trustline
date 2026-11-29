@@ -617,6 +617,13 @@
       "when": 1795979077348,
       "tag": "0087_report_packs_grants_and_frozen_content",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795980477698,
+      "tag": "0088_report_packs_trigger_on_update_only",
+      "breakpoints": true
     }
   ]
 }

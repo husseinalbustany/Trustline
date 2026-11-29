@@ -1561,7 +1561,9 @@
         "pinResetFailed": "Impossible de réinitialiser le code. Réessayez.",
         "signsWithPin": "Cette personne signe avec un code de signature : aucun mot de passe ne lui est donné par un lien. Réinitialisez plutôt son code de signature.",
         "externalReviewer": "Cette personne est un évaluateur externe : gérez son accès dans Évaluateurs externes.",
-        "auditTrail": "Journal d’audit"
+        "auditTrail": "Journal d’audit",
+        "linkEmailed": "Un lien pour définir un nouveau mot de passe lui a été envoyé par e-⁠mail. Il ne fonctionne qu’une fois, dans les 72 heures.",
+        "linkNotSent": "L’e-⁠mail n’a pas pu être envoyé. Réessayez plus tard, ou adressez-vous à Trustline."
       }
     },
     "roles": {
@@ -5172,7 +5174,10 @@
         "duplicates": "Déclarations semblables",
         "closure_summary": "Résumé de clôture",
         "cause_hypotheses": "Causes possibles"
-      }
+      },
+      "readAndSign": "Lire et signer l’avenant",
+      "signIntro": "Votre signature engage votre établissement sur l’avenant ci-dessus, dans cette version.",
+      "sign": "Signer l’avenant"
     },
     "assistant": {
       "title": "Assistant conversationnel",
@@ -5190,13 +5195,32 @@
       "revision_mismatch": "Cela a changé entre-temps. Rechargez la page, puis refaites votre modification.",
       "actions_need_answers": "Les actions demandent aussi que les réponses soient activées.",
       "unknown_category": "Cette catégorie n’existe pas.",
-      "medical_option_not_offered": "Trustline ne propose pas l’option médicale à votre établissement."
+      "medical_option_not_offered": "Trustline ne propose pas l’option médicale à votre établissement.",
+      "agreement_version_changed": "L’avenant a changé entre-temps. Lisez la nouvelle version, puis signez.",
+      "agreement_already_signed": "Cette version est déjà signée.",
+      "signing_pin_required": "Vous signez avec un code de signature. Définissez-en un d’abord.",
+      "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau."
     },
     "notOffered": {
       "not_cleared": "Trustline ne propose pas encore cette fonction à un établissement.",
       "not_offered": "Cette fonction ne fait pas partie de ce que Trustline propose à votre établissement.",
       "switched_off": "Votre établissement a désactivé l’assistant d’IA.",
       "module_off": "Votre établissement n’a pas le module d’assistant d’IA."
-    }
+    },
+    "signature": {
+      "password": "Votre mot de passe",
+      "passwordHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pin": "Votre code de signature",
+      "pinHelp": "Saisi de nouveau pour signer. Il est vérifié une fois et n’est pas conservé.",
+      "pinNeeded": "Vous signez avec un code de signature, que vous n’avez pas encore défini.",
+      "setPin": "Définir votre code de signature",
+      "signing": "Signature…",
+      "wrongPin": "Ce code de signature n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau ; après 10 codes erronés au total, la signature par votre code est bloquée.",
+      "pinPaused": "Trop de codes de signature erronés : la signature est suspendue pendant 15 minutes. Rien n’a été signé.",
+      "wrongPassword": "Ce mot de passe n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau.",
+      "passwordLocked": "Trop de mots de passe erronés : votre compte est bloqué pendant 15 minutes, pour la signature comme pour la connexion. Rien n’a été signé.",
+      "pinLocked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau."
+    },
+    "cancel": "Annuler"
   }
 }
