@@ -9,21 +9,28 @@ export const DEFAULT_INCIDENT_CATEGORIES: {
   code: string;
   name: Record<Locale, string>;
   position: number;
+  // Its incidents need a medical decision (docs/specs/ai-insights.md,
+  // decision 5): those of a patient's care, and equipment, which includes
+  // medical devices. When in doubt, an incident is treated as needing one.
+  clinical: boolean;
 }[] = [
   {
     code: 'medication',
     name: { en: 'Medication', ar: 'الأدوية', fr: 'Médicaments' },
     position: 1,
+    clinical: true,
   },
   {
     code: 'fall',
     name: { en: 'Fall', ar: 'السقوط', fr: 'Chute' },
     position: 2,
+    clinical: true,
   },
   {
     code: 'infection',
     name: { en: 'Infection', ar: 'العدوى', fr: 'Infection' },
     position: 3,
+    clinical: true,
   },
   {
     code: 'equipment',
@@ -33,6 +40,7 @@ export const DEFAULT_INCIDENT_CATEGORIES: {
       fr: 'Équipements et dispositifs médicaux',
     },
     position: 4,
+    clinical: true,
   },
   {
     code: 'identification',
@@ -42,6 +50,7 @@ export const DEFAULT_INCIDENT_CATEGORIES: {
       fr: 'Identification du patient',
     },
     position: 5,
+    clinical: true,
   },
   {
     code: 'clinical_care',
@@ -51,11 +60,13 @@ export const DEFAULT_INCIDENT_CATEGORIES: {
       fr: 'Soins et prise en charge clinique',
     },
     position: 6,
+    clinical: true,
   },
   {
     code: 'laboratory',
     name: { en: 'Laboratory', ar: 'المختبر', fr: 'Laboratoire' },
     position: 7,
+    clinical: true,
   },
   {
     code: 'facility',
@@ -65,6 +76,7 @@ export const DEFAULT_INCIDENT_CATEGORIES: {
       fr: 'Locaux et environnement',
     },
     position: 8,
+    clinical: false,
   },
   {
     code: 'security',
@@ -74,10 +86,12 @@ export const DEFAULT_INCIDENT_CATEGORIES: {
       fr: 'Sécurité des personnes et des biens',
     },
     position: 9,
+    clinical: false,
   },
   {
     code: 'other',
     name: { en: 'Other', ar: 'أخرى', fr: 'Autre' },
     position: 10,
+    clinical: false,
   },
 ];

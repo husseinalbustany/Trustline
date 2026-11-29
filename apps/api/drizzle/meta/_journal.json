@@ -589,6 +589,20 @@
       "when": 1795977165834,
       "tag": "0083_risk_wording_language_review_12",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795978187420,
+      "tag": "0084_ai_insights_and_assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795978217061,
+      "tag": "0085_ai_insights_and_assistant_grants_and_safeguards",
+      "breakpoints": true
     }
   ]
 }

@@ -68,6 +68,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   ai_provider_changed: 'ai_assistant',
   ai_allowance_warning: 'ai_assistant',
   ai_allowance_reached: 'ai_assistant',
+  ai_specialist_named: 'ai_assistant',
   risk_owner_assigned: 'risks',
   risk_review_due: 'risks',
   risk_review_overdue: 'risks',

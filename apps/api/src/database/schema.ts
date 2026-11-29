@@ -26,6 +26,17 @@ import {
   type AiAllowances,
 } from '../ai/features.js';
 import { AI_PROVIDER_KINDS, INFERENCE_TYPES } from '../ai/provider.js';
+import {
+  ASSISTANT_ACTION_KINDS,
+  ASSISTANT_ACTION_STATUSES,
+  ASSISTANT_ROLES,
+} from '../assistant/kinds.js';
+import {
+  INSIGHT_RUNS,
+  SUGGESTION_KINDS,
+  SUGGESTION_STATUSES,
+  SUGGESTION_TRIGGERS,
+} from '../insights/kinds.js';
 import type { Localized } from '../i18n/locales.js';
 import {
   SUBSCRIPTION_STATUSES,
@@ -44,6 +55,20 @@ export const platformRole = pgRole('trustline_platform').existing();
 // The tenant the current transaction acts for, set by TenantDb.withTenant().
 // Unset means no tenant, so every policy below matches no rows.
 const currentTenant = sql`nullif(current_setting('app.tenant_id', true), '')::uuid`;
+
+// The person the transaction acts for, set by TenantDb.withTenant() when it
+// is asked to (`userId`). Unset means nobody, so a policy on it matches no
+// rows.
+const currentUser = sql`nullif(current_setting('app.user_id', true), '')::uuid`;
+
+/**
+ * Rows kept to one person within a client, whoever else of the client
+ * asks, its administrators included (the chat assistant's conversations,
+ * decision 4; security review 22, L2): restrictive, on top of the client's
+ * isolation.
+ */
+const ownOnly = (name: string, using: ReturnType<typeof sql>) =>
+  pgPolicy(name, { as: 'restrictive', for: 'all', to: appRole, using, withCheck: using });
 
 const tenantIsolation = () =>
   pgPolicy('tenant_isolation', {
@@ -687,6 +712,11 @@ export const incidentCategories = pgTable(
     name: jsonb().$type<Localized>().notNull(),
     position: integer().notNull().default(0),
     active: boolean().notNull().default(true),
+    // Its incidents need a medical decision (docs/specs/ai-insights.md,
+    // decision 5): the AI assistant makes no suggestion on them unless the
+    // client has the medical option. Set by the client; the defaults of a
+    // patient's care start set.
+    clinical: boolean().notNull().default(false),
   },
   (t) => [
     unique('incident_categories_tenant_id_id_key').on(t.tenantId, t.id),
@@ -745,6 +775,10 @@ export const incidents = pgTable(
     closedAt: timestamp({ withTimezone: true }),
     closureSummary: text(),
     rejectionReason: text(),
+    // Marked by whoever triages it (docs/specs/ai-insights.md, decision 5):
+    // it needs a medical decision, whatever its category. The AI assistant
+    // makes no suggestion on it unless the client has the medical option.
+    needsMedicalDecision: boolean().notNull().default(false),
     // Who asked for a sentinel event or a death to be closed, and when. Set
     // while it awaits sign-off and kept once signed off; cleared when the
     // request is sent back or withdrawn, or the incident reopened. The person
@@ -1171,6 +1205,11 @@ export const notificationKind = pgEnum('notification_kind', [
   'risk_proposed',
   'risk_incident_linked',
   'risk_control_document_retired',
+  // Someone used an AI suggestion on an incident that needs a medical
+  // decision, naming this person as the specialist who reviewed it
+  // (`data.suggestionId`): told, so that nobody is named without knowing
+  // (security review 21, L4).
+  'ai_specialist_named',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1461,7 +1500,10 @@ export const documents = pgTable(
     source: documentVersionSource().notNull().default('written'),
     // An AI draft (docs/specs/ai-policy-drafting.md): the conversation it
     // came from, and the person who took ownership of it. Until someone
-    // does, it is marked "AI draft" and cannot be sent for review.
+    // does, it is marked "AI draft" and cannot be sent for review. Their
+    // keys, of the same client only, are added by a migration, as this
+    // table and drafting_sessions point at each other:
+    // documents_ai_draft_session_fk and documents_ai_draft_owned_by_fk.
     aiDraftSessionId: uuid(),
     aiDraftOwnedBy: uuid(),
     aiDraftOwnedAt: timestamp({ withTimezone: true }),
@@ -3298,9 +3340,23 @@ export const aiPlatformSettings = pgTable(
     monthlySpendingLimitMicroUsd: bigint({ mode: 'number' }),
     updatedBy: uuid().references(() => platformAdmins.id),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Whether insights on incidents may be offered to any client
+    // (docs/specs/ai-providers-and-allowances.md, "Limits of name removal"):
+    // off until a recogniser of named entities is added, or the legal
+    // review accepts the remaining risk in writing. On what basis, the
+    // reference of the written acceptance, and who set it.
+    insightsCleared: boolean().notNull().default(false),
+    insightsClearedBasis: text(),
+    insightsClearanceReference: text(),
+    insightsClearedBy: uuid().references(() => platformAdmins.id),
+    insightsClearedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     check('ai_platform_settings_one_row', sql`${t.id}`),
+    check(
+      'ai_platform_settings_insights_cleared',
+      sql`not ${t.insightsCleared} or (${t.insightsClearedBasis} in ('legal_review', 'entity_recognition') and length(${t.insightsClearanceReference}) between 1 and 500 and ${t.insightsClearedBy} is not null and ${t.insightsClearedAt} is not null)`,
+    ),
     check(
       'ai_platform_settings_spending_limit',
       sql`${t.monthlySpendingLimitMicroUsd} is null or ${t.monthlySpendingLimitMicroUsd} >= 0`,
@@ -3431,6 +3487,8 @@ export const aiRequests = pgTable(
     finishedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
+    // For the composite keys that point here (drafting): a request of the same client only.
+    unique('ai_requests_tenant_id_id_key').on(t.tenantId, t.id),
     foreignKey({
       name: 'ai_requests_user_fk',
       columns: [t.tenantId, t.userId],
@@ -3682,6 +3740,17 @@ export const draftingMessages = pgTable(
       columns: [t.tenantId, t.sessionId],
       foreignColumns: [draftingSessions.tenantId, draftingSessions.id],
     }).onDelete('cascade'),
+    // Of the same client only (security review 18, L2).
+    foreignKey({
+      name: 'drafting_messages_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'drafting_messages_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
     tenantIsolation(),
   ],
 );
@@ -3721,6 +3790,18 @@ export const draftingVersions = pgTable(
       columns: [t.tenantId, t.sessionId],
       foreignColumns: [draftingSessions.tenantId, draftingSessions.id],
     }).onDelete('cascade'),
+    // Of the same client only (security review 18, L2).
+    foreignKey({
+      name: 'drafting_versions_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'drafting_versions_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
+
     check('drafting_versions_number', sql`${t.number} >= 1`),
     tenantIsolation(),
   ],
@@ -5278,4 +5359,377 @@ export const riskAssessmentRows = pgTable(
     tenantIsolation(),
   ],
 );
+// ---------------------------------------------------------------------------
+// AI insights on incidents (docs/specs/ai-insights.md).
+// ---------------------------------------------------------------------------
 
+export const aiInsightRuns = pgEnum('ai_insight_runs', INSIGHT_RUNS);
+export const aiSuggestionKind = pgEnum('ai_suggestion_kind', SUGGESTION_KINDS);
+export const aiSuggestionTrigger = pgEnum('ai_suggestion_trigger', SUGGESTION_TRIGGERS);
+export const aiSuggestionStatus = pgEnum('ai_suggestion_status', SUGGESTION_STATUSES);
+
+// What a client has switched on of the insights, and when they run. No
+// row: everything off. Every kind is off until the client switches it on.
+export const aiInsightSettings = pgTable(
+  'ai_insight_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    triage: boolean().notNull().default(false),
+    duplicates: boolean().notNull().default(false),
+    closureSummary: boolean().notNull().default(false),
+    causeHypotheses: boolean().notNull().default(false),
+    runs: aiInsightRuns().notNull().default('on_request'),
+    // When the triage suggestions last started to run on their own: a
+    // report that arrived before is not taken up "on arrival".
+    runsSince: timestamp({ withTimezone: true }),
+    // The client's day the daily run last went over its reports.
+    dailyRunOn: date(),
+    // The client's switch "AI suggestions on clinical incidents"
+    // (decision 5). It does nothing until the agreement is signed and
+    // Trustline has confirmed the signed addendum is on file.
+    medicalOption: boolean().notNull().default(false),
+    medicalOptionBy: uuid(),
+    medicalOptionAt: timestamp({ withTimezone: true }),
+    // Raised by every change, so that a change made on an out-of-date
+    // screen is refused.
+    revision: integer().notNull().default(0),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'ai_insight_settings_medical_option_by_fk',
+      columns: [t.tenantId, t.medicalOptionBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'ai_insight_settings_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    tenantIsolation(),
+  ],
+);
+
+// The medical option's agreement as a person of the client signed it
+// (docs/specs/ai-providers-and-allowances.md, decision 8): the version and
+// the very text they were shown, with its hash, who signed, when, and how
+// (their password, or their signing PIN). Trustline's staff then confirm
+// that the signed contract addendum is on file. Never changed otherwise,
+// never deleted.
+export const aiAgreements = pgTable(
+  'ai_agreements',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: text().notNull().default('medical_option'),
+    version: text().notNull(),
+    locale: text().notNull(),
+    text: text().notNull(),
+    textSha256: text().notNull(),
+    signedBy: uuid().notNull(),
+    signedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    method: text().notNull(),
+    confirmedBy: uuid().references(() => platformAdmins.id),
+    confirmedAt: timestamp({ withTimezone: true }),
+    // Where Trustline keeps the signed addendum: a reference, never the file.
+    confirmationReference: text(),
+  },
+  (t) => [
+    unique('ai_agreements_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'ai_agreements_signed_by_fk',
+      columns: [t.tenantId, t.signedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('ai_agreements_tenant_idx').on(t.tenantId, t.kind, t.signedAt),
+    check('ai_agreements_kind', sql`${t.kind} = 'medical_option'`),
+    check('ai_agreements_method', sql`${t.method} in ('password', 'pin')`),
+    check('ai_agreements_text', sql`length(${t.text}) between 1 and 20000 and ${t.textSha256} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'ai_agreements_confirmed',
+      sql`(${t.confirmedAt} is null) = (${t.confirmedBy} is null) and (${t.confirmedAt} is null) = (${t.confirmationReference} is null) and (${t.confirmationReference} is null or length(${t.confirmationReference}) between 1 and 300)`,
+    ),
+    tenantIsolation(),
+    // Trustline's staff read whether it is signed and confirm the
+    // addendum; their grants allow nothing else (migration).
+    pgPolicy('ai_agreements_platform', {
+      as: 'permissive',
+      for: 'all',
+      to: platformRole,
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+  ],
+);
+
+// What the AI assistant suggested on an incident, and what a person did
+// with it (docs/specs/ai-insights.md, "Safeguards": recorded). The content
+// and its evidence are the assistant's, names put back: never changed
+// once written. Kept with the incident.
+export const aiSuggestions = pgTable(
+  'ai_suggestions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    incidentId: uuid().notNull(),
+    kind: aiSuggestionKind().notNull(),
+    trigger: aiSuggestionTrigger().notNull(),
+    status: aiSuggestionStatus().notNull(),
+    // The language it was written in.
+    locale: text().notNull(),
+    // Made under the medical option, on an incident that needs a medical
+    // decision: it carries the second notice, and using it asks who the
+    // specialist was who reviewed it.
+    medical: boolean().notNull().default(false),
+    // For possible causes: the team's own first view, recorded before
+    // they are shown (the spec, "How a suggestion appears").
+    ownView: text(),
+    content: jsonb(),
+    // What it rests on: passages of the incident, and other incidents.
+    evidence: jsonb().$type<SuggestionEvidence[]>(),
+    confidence: text(),
+    aiRequestId: uuid(),
+    model: text(),
+    // Who asked. Null for what ran on its own.
+    requestedBy: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    decidedBy: uuid(),
+    decidedAt: timestamp({ withTimezone: true }),
+    dismissReason: text(),
+    // Using a medical suggestion: the specialist who reviewed it.
+    specialistId: uuid(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'ai_suggestions_incident_fk',
+      columns: [t.tenantId, t.incidentId],
+      foreignColumns: [incidents.tenantId, incidents.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_requested_by_fk',
+      columns: [t.tenantId, t.requestedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_decided_by_fk',
+      columns: [t.tenantId, t.decidedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'ai_suggestions_specialist_fk',
+      columns: [t.tenantId, t.specialistId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('ai_suggestions_incident_idx').on(t.tenantId, t.incidentId, t.createdAt),
+    index('ai_suggestions_outcome_idx').on(t.tenantId, t.createdAt, t.kind),
+    // What ran on its own ran once per incident and kind: the row is the
+    // claim, taken before the assistant is asked.
+    uniqueIndex('ai_suggestions_automatic_once')
+      .on(t.tenantId, t.incidentId, t.kind)
+      .where(sql`${t.trigger} <> 'request'`),
+    check('ai_suggestions_own_view', sql`${t.ownView} is null or length(${t.ownView}) between 1 and 4000`),
+    check('ai_suggestions_dismiss_reason', sql`${t.dismissReason} is null or length(${t.dismissReason}) between 1 and 500`),
+    check(
+      'ai_suggestions_decided',
+      sql`(${t.status} in ('used', 'dismissed')) = (${t.decidedBy} is not null and ${t.decidedAt} is not null)`,
+    ),
+    check('ai_suggestions_requested', sql`(${t.trigger} = 'request') = (${t.requestedBy} is not null)`),
+    tenantIsolation(),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// The chat assistant (docs/specs/ai-conversational-assistant.md).
+// ---------------------------------------------------------------------------
+
+export const assistantRole = pgEnum('assistant_role', ASSISTANT_ROLES);
+export const assistantActionKind = pgEnum('assistant_action_kind', ASSISTANT_ACTION_KINDS);
+export const assistantActionStatus = pgEnum('assistant_action_status', ASSISTANT_ACTION_STATUSES);
+
+// What a client has switched on of the assistant: answering questions,
+// and everyday actions apart (each client chooses); and how long a
+// conversation is kept. No row: everything off.
+export const assistantSettings = pgTable(
+  'assistant_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    answers: boolean().notNull().default(false),
+    actions: boolean().notNull().default(false),
+    // Days after its last message.
+    retentionDays: integer().notNull().default(90),
+    revision: integer().notNull().default(0),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'assistant_settings_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('assistant_settings_retention', sql`${t.retentionDays} between 7 and 365`),
+    tenantIsolation(),
+  ],
+);
+
+// A person's conversation with the assistant: theirs alone to read, an
+// administrator's included (decision 4). Removed by its owner, or after the
+// client's retention period.
+export const assistantConversations = pgTable(
+  'assistant_conversations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    // The person's language when it started; each answer is in the
+    // language they write in.
+    locale: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastActivityAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('assistant_conversations_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'assistant_conversations_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('assistant_conversations_user_idx').on(t.tenantId, t.userId, t.lastActivityAt),
+    tenantIsolation(),
+    ownOnly('assistant_conversations_own', sql`${t.userId} = ${currentUser}`),
+  ],
+);
+
+// What was said, in order: the person's words, and the assistant's answers
+// with what they rest on (the sources shown, and what was looked up).
+export const assistantMessages = pgTable(
+  'assistant_messages',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    conversationId: uuid().notNull(),
+    seq: integer().notNull(),
+    role: assistantRole().notNull(),
+    text: text().notNull(),
+    sources: jsonb(),
+    options: jsonb(),
+    lookedUp: jsonb(),
+    aiRequestId: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('assistant_messages_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('assistant_messages_seq_key').on(t.tenantId, t.conversationId, t.seq),
+    foreignKey({
+      name: 'assistant_messages_conversation_fk',
+      columns: [t.tenantId, t.conversationId],
+      foreignColumns: [assistantConversations.tenantId, assistantConversations.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'assistant_messages_ai_request_fk',
+      columns: [t.tenantId, t.aiRequestId],
+      foreignColumns: [aiRequests.tenantId, aiRequests.id],
+    }),
+    index('assistant_messages_created_idx').on(t.tenantId, t.createdAt),
+    check('assistant_messages_text', sql`length(${t.text}) between 1 and 8000`),
+    tenantIsolation(),
+    ownOnly(
+      'assistant_messages_own',
+      sql`exists (select 1 from assistant_conversations c where c.tenant_id = ${t.tenantId} and c.id = ${t.conversationId} and c.user_id = ${currentUser})`,
+    ),
+  ],
+);
+
+// An action the assistant proposed: what the system will do, as the system
+// renders it (`summary`), never the assistant's wording; and what came of
+// it once the person confirmed. Done actions are in the audit trail too.
+export const assistantActions = pgTable(
+  'assistant_actions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    conversationId: uuid().notNull(),
+    messageId: uuid().notNull(),
+    userId: uuid().notNull(),
+    kind: assistantActionKind().notNull(),
+    params: jsonb().notNull(),
+    summary: jsonb().notNull(),
+    status: assistantActionStatus().notNull(),
+    result: jsonb(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'assistant_actions_conversation_fk',
+      columns: [t.tenantId, t.conversationId],
+      foreignColumns: [assistantConversations.tenantId, assistantConversations.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'assistant_actions_message_fk',
+      columns: [t.tenantId, t.messageId],
+      foreignColumns: [assistantMessages.tenantId, assistantMessages.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'assistant_actions_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('assistant_actions_conversation_idx').on(t.tenantId, t.conversationId),
+    check('assistant_actions_decided', sql`(${t.status}::text in ('proposed', 'confirming')) = (${t.decidedAt} is null)`),
+    tenantIsolation(),
+    ownOnly('assistant_actions_own', sql`${t.userId} = ${currentUser}`),
+  ],
+);
+
+// How many messages a person sent the assistant in an hour (the hour
+// only: security review 13, L6), for the hourly limit (security review 22,
+// L1). Counted as they are sent, so that removing a conversation does not
+// give its messages back; the hours past are removed by the check.
+export const assistantUsage = pgTable(
+  'assistant_usage',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    hour: timestamp({ withTimezone: true }).notNull(),
+    messages: integer().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.userId, t.hour] }),
+    foreignKey({
+      name: 'assistant_usage_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('assistant_usage_messages', sql`${t.messages} >= 0`),
+    tenantIsolation(),
+    ownOnly('assistant_usage_own', sql`${t.userId} = ${currentUser}`),
+  ],
+);
+
+/** What a suggestion rests on: a passage of the incident, or another incident. */
+export type SuggestionEvidence =
+  | { kind: 'passage'; text: string }
+  | { kind: 'incident'; incidentId: string; reference: string };

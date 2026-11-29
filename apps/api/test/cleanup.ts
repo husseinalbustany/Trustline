@@ -4,6 +4,14 @@ import { join, resolve } from 'node:path';
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import { createDatabase } from '../src/database/client.js';
 import {
+  assistantUsage,
+  assistantActions,
+  assistantConversations,
+  assistantMessages,
+  assistantSettings,
+  aiAgreements,
+  aiInsightSettings,
+  aiSuggestions,
   aiClientFeatures,
   aiClientSettings,
   aiPlatformSettings,
@@ -188,16 +196,36 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .update(aiPlatformSettings)
         .set({ updatedBy: null })
         .where(inArray(aiPlatformSettings.updatedBy, admins));
+      // Who cleared insights is never erased (security review 21, M1): the
+      // tests clear it as a member of staff of their own, who is kept
+      // (test/support/ai-gate.ts).
+      // An AI draft and its conversation point at each other.
+      await tx
+        .update(documents)
+        .set({ aiDraftSessionId: null })
+        .where(inArray(documents.tenantId, ids));
       for (const table of [
+        // A drafting conversation points at its document, type, design and
+        // author; its turns and versions at it, and at their AI requests.
+        draftingMessages,
+        draftingVersions,
+        draftingSessions,
+        // Suggestions point at their incident, AI request and people; an
+        // agreement at its signer.
+        aiSuggestions,
+        aiAgreements,
+        aiInsightSettings,
+        // A conversation's proposals point at its messages, both at it and
+        // at their person.
+        assistantActions,
+        assistantMessages,
+        assistantConversations,
+        assistantSettings,
+        assistantUsage,
         aiRequests,
         aiUsageNotices,
         aiClientFeatures,
         aiClientSettings,
-        // A drafting conversation points at its document, type, design and
-        // author; its turns and versions at it.
-        draftingMessages,
-        draftingVersions,
-        draftingSessions,
         documentDesigns,
         organizationProfiles,
         subscriptions,

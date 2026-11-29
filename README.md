@@ -301,7 +301,8 @@ throws.
 - **No test or development run calls a real provider.** Unless
   `AI_PROVIDERS=real` and `NODE_ENV=production`, every request is answered
   by a deterministic fake provider, and tests fail if a real adapter is
-  built.
+  built. In development the fake answers drafting with built-in sample
+  text, marked as sample text in every answer and in the portal.
 
 The rules and what was decided are in
 `docs/specs/ai-providers-and-allowances.md`.

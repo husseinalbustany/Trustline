@@ -128,6 +128,41 @@ export class DesignService {
         type,
       };
     }
+    return this.defaults(tx, tenantId, type);
+  }
+
+  /**
+   * The design a conversation recorded when it started (security review 18,
+   * L5): the version it was, whatever was saved since; or the starting
+   * design, made from the profile, when there was none of the client's.
+   */
+  async recorded(tx: Transaction, tenantId: string, designId: string | null, typeId: string): Promise<EffectiveDesign> {
+    const type = await this.typeOf(tx, typeId).catch(() => null);
+    if (!designId) return this.defaults(tx, tenantId, type);
+    const [row] = await tx
+      .select({
+        id: documentDesigns.id,
+        documentTypeId: documentDesigns.documentTypeId,
+        version: documentDesigns.version,
+        template: documentDesigns.template,
+        writing: documentDesigns.writing,
+        sectionGuidance: documentDesigns.sectionGuidance,
+      })
+      .from(documentDesigns)
+      .where(eq(documentDesigns.id, designId));
+    if (!row) return this.defaults(tx, tenantId, type);
+    return {
+      id: row.id,
+      source: row.documentTypeId ? 'type' : 'organization',
+      version: row.version,
+      template: row.template as Template,
+      writing: row.writing as Writing,
+      sectionGuidance: row.sectionGuidance,
+      type,
+    };
+  }
+
+  private async defaults(tx: Transaction, tenantId: string, type: EffectiveDesign['type']): Promise<EffectiveDesign> {
     const { profile } = await this.profiles.read(tx, tenantId);
     const [languages] = await tx
       .select({ locales: tenants.locales, defaultLocale: tenants.defaultLocale })
@@ -159,5 +194,14 @@ export class DesignService {
       .where(and(eq(documentTypes.id, typeId), eq(documentTypes.active, true)));
     if (!type) throw new NotFoundException({ code: 'unknown_type' });
     return type;
+  }
+
+  /** The client's active document type of a code (`policy`, `procedure`, `work_instruction`), or null. */
+  async typeByCode(tx: Transaction, code: string) {
+    const [type] = await tx
+      .select({ id: documentTypes.id, code: documentTypes.code, name: documentTypes.name })
+      .from(documentTypes)
+      .where(and(eq(documentTypes.code, code), eq(documentTypes.active, true)));
+    return type ?? null;
   }
 }

@@ -11,6 +11,8 @@ import { PolicyCheck } from './policies/policy-check.service.js';
 import { MeasureSnapshotCheck } from './reports/measure-snapshot.check.js';
 import { EXPORT_SIGNING_KEY_VARIABLE, ExportKeys } from './exports/export-keys.js';
 import { ExportWorker } from './exports/export-worker.service.js';
+import { InsightsCheck } from './insights/check.service.js';
+import { AssistantCheck } from './assistant/assistant-check.service.js';
 import { ContractNotices } from './exports/contract-notices.check.js';
 import { PdfRenderer } from './policies/pdf/renderer.js';
 import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exports/storage.js';
@@ -79,6 +81,15 @@ async function bootstrap() {
   // Full data exports (docs/specs/data-export.md): makes the approved ones,
   // lapses and expires the others, every 30 seconds. Safe in every process.
   app.get(ExportWorker, { strict: false }).start();
+  // AI insights on incidents (docs/specs/ai-insights.md): the triage
+  // suggestions of the clients that opted in to running them on arrival or
+  // daily, every five minutes. Safe in every process: a report is claimed
+  // once per kind.
+  app.get(InsightsCheck, { strict: false }).start();
+  // The chat assistant's conversations past each client's retention period
+  // (docs/specs/ai-conversational-assistant.md), every hour. Safe in every
+  // process.
+  app.get(AssistantCheck, { strict: false }).start();
   // The notices 90, 30 and 7 days before a contract ends, every hour.
   app.get(ContractNotices, { strict: false }).start();
   // What the PDFs lack here, said once (docs/specs/document-pdf.md).

@@ -3,6 +3,7 @@ import type { Database, Transaction } from '../database/client.js';
 import {
   aiClientFeatures,
   aiClientSettings,
+  aiPlatformSettings,
   aiProviderConnections,
   aiRequests,
   plans,
@@ -40,6 +41,13 @@ export type ClientAi = {
     updatedAt: Date;
   } | null;
   features: Record<AiFeature, FeatureChoice | null>;
+  /**
+   * Whether Trustline may offer insights on incidents to any client
+   * (`ai_platform_settings.insights_cleared`): off until a recogniser of
+   * named entities is added, or the legal review accepts the remaining
+   * risk of name removal in writing.
+   */
+  insightsCleared: boolean;
   planAllowances: AiAllowances;
   allowances: AiAllowances;
 };
@@ -106,9 +114,11 @@ export async function readClientAi(db: Database | Transaction, tenantId: string)
     features[row.feature] = { connection: row.connection, model: row.model, quickModel: row.quickModel };
   }
   const planAllowances = effectiveAllowances(plan?.aiAllowances, null);
+  const [platform] = await db.select({ insightsCleared: aiPlatformSettings.insightsCleared }).from(aiPlatformSettings);
   return {
     settings: settings ?? null,
     features,
+    insightsCleared: platform?.insightsCleared ?? false,
     planAllowances,
     allowances: effectiveAllowances(plan?.aiAllowances, settings?.allowanceOverrides),
   };
@@ -125,7 +135,21 @@ export type NotOfferedReason =
   /** The connection chosen was deactivated. */
   | 'connection_inactive'
   /** The plan includes none of it (an allowance of zero). */
-  | 'plan';
+  | 'plan'
+  /**
+   * Insights on incidents and the chat assistant, while Trustline may offer them to no client
+   * (docs/specs/ai-providers-and-allowances.md, "Limits of name removal").
+   */
+  | 'not_cleared';
+
+/**
+ * The features that send records about people, held back from every
+ * client until Trustline clears them (docs/specs/ai-providers-and-
+ * allowances.md, "Limits of name removal"): insights on incidents, and the
+ * chat assistant, whose conversations can carry personal details. One
+ * clearance for both.
+ */
+export const GATED_FEATURES: readonly AiFeature[] = ['insights', 'assistant'];
 
 /** Whether Trustline offers this feature to the client, as things stand. */
 export function offerOf(
@@ -142,6 +166,9 @@ export function offerOf(
   if (!choice) return { offered: false, reason: 'not_configured' };
   if (!choice.connection.active) return { offered: false, reason: 'connection_inactive' };
   if (client.allowances[feature] === 0) return { offered: false, reason: 'plan' };
+  // Last, so that every other reason reads as before: the features that
+  // send records about people, until cleared.
+  if (GATED_FEATURES.includes(feature) && !client.insightsCleared) return { offered: false, reason: 'not_cleared' };
   return { offered: true };
 }
 

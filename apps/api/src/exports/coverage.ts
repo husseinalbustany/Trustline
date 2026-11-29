@@ -177,6 +177,23 @@ export const COVERAGE: Record<string, Coverage> = {
   drafting_sessions: exported('ai/drafting_sessions'),
   drafting_messages: exported('ai/drafting_messages'),
   drafting_versions: exported('ai/drafting_versions'),
+  // Insights on incidents (docs/specs/ai-insights.md): what the client
+  // switched on, the medical option's agreement as signed, and every
+  // suggestion with what was done with it.
+  ai_insight_settings: exported('ai/insight_settings'),
+  ai_agreements: exported('ai/agreements'),
+  ai_suggestions: exported('ai/suggestions'),
+  // The chat assistant (docs/specs/ai-conversational-assistant.md): what the
+  // client switched on. A person's conversations are theirs alone
+  // (decision 4): the organization's export, which its administrators
+  // download, holds none of them, nor what the assistant proposed in them
+  // (security review 22, M2). What was done through it is in the audit
+  // trail.
+  assistant_settings: exported('ai/assistant_settings'),
+  assistant_actions: excluded('What the chat assistant proposed in a person’s own conversation, done or not: part of the conversation, which nobody else reads (decision 4). What was done through it is in the audit trail.'),
+  assistant_conversations: excluded('A person’s own conversations with the chat assistant, which nobody else at the organization reads, its administrators included (decision 4).'),
+  assistant_usage: excluded('How many messages a person sent the chat assistant in an hour, for its hourly limit: part of their own use, which nobody else reads (decision 4), removed after two hours.'),
+  assistant_messages: excluded('The messages of a person’s own conversations with the chat assistant, which nobody else at the organization reads (decision 4).'),
 
   // The audit trail.
   audit_log: exported('audit/audit_log', {
