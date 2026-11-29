@@ -603,6 +603,20 @@
       "when": 1795978217061,
       "tag": "0085_ai_insights_and_assistant_grants_and_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795979069722,
+      "tag": "0086_report_packs",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795979077348,
+      "tag": "0087_report_packs_grants_and_frozen_content",
+      "breakpoints": true
     }
   ]
 }
