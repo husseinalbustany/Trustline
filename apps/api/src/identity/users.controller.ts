@@ -570,6 +570,20 @@ export class UsersController {
         throw new ConflictException({ code: 'signs_with_pin' });
       }
       const purpose = existing.passwordHash ? 'password_reset' : 'invitation';
+      // Nor a new password for someone who uses the chat assistant, whose
+      // conversations nobody else reads (security review 22, M3): a link an
+      // administrator holds would let them sign in as that person and read
+      // them. A first invitation is still given: there is nothing to read
+      // yet. Their link is to be emailed to them (not built yet).
+      if (purpose === 'password_reset') {
+        const [uses] = await tx
+          .select({ id: roles.id })
+          .from(roleAssignments)
+          .innerJoin(roles, eq(roles.id, roleAssignments.roleId))
+          .where(and(eq(roleAssignments.userId, userId), sql`'assistant.use' = any(${roles.permissions})`))
+          .limit(1);
+        if (uses) throw new ConflictException({ code: 'reset_by_email_only' });
+      }
       const invite = await this.provisioning.createInvite(
         tx,
         tenant.id,

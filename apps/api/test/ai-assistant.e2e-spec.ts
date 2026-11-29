@@ -228,6 +228,12 @@ describe('the chat assistant', () => {
       expect((await as(manager).get('/ai/assistant/conversations').expect(200)).body.map((c: { id: string }) => c.id)).toContain(mine.id);
     });
 
+    it('cannot be read by an administrator taking over the account with a password link (security review 22, M3)', async () => {
+      expect((await as(a).post(`/users/${manager.id}/invite`).expect(409)).body).toEqual({ code: 'reset_by_email_only' });
+      // Someone without the assistant is reset as before.
+      await as(a).post(`/users/${triager.id}/invite`).expect(201);
+    });
+
     it('refuses what is malformed', async () => {
       await start(manager, '').expect(400);
       await start(manager, 'Hi', { extra: 1 }).expect(400);
