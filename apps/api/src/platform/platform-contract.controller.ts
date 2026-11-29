@@ -441,17 +441,36 @@ export class PlatformContractController {
       .where(eq(dataExports.tenantId, tenantId))
       .orderBy(desc(dataExports.requestedAt))
       .limit(50);
+    // The written request recorded for each, if any, and by whom: the
+    // portal offers "record" or "approve" accordingly.
+    const recorded = exports.length
+      ? await tx
+          .select({
+            exportId: exportSecondApprovals.exportId,
+            writtenRequest: exportSecondApprovals.writtenRequest,
+            recordedBy: exportSecondApprovals.recordedBy,
+            recordedAt: exportSecondApprovals.recordedAt,
+            approvedBy: exportSecondApprovals.approvedBy,
+            approvedAt: exportSecondApprovals.approvedAt,
+          })
+          .from(exportSecondApprovals)
+          .where(and(eq(exportSecondApprovals.targetTenantId, tenantId), inArray(exportSecondApprovals.exportId, exports.map((e) => e.id))))
+      : [];
     const [deletion] = await tx
       .select()
       .from(clientDeletions)
       .where(eq(clientDeletions.targetTenantId, tenantId))
       .orderBy(desc(clientDeletions.requestedAt))
       .limit(1);
-    const staff = deletion
+    const staffIds = [
+      ...(deletion ? [deletion.requestedBy, deletion.approvedBy] : []),
+      ...recorded.flatMap((r) => [r.recordedBy, r.approvedBy]),
+    ].filter((x): x is string => !!x);
+    const staff = staffIds.length
       ? await tx
           .select({ id: platformAdmins.id, name: platformAdmins.name })
           .from(platformAdmins)
-          .where(inArray(platformAdmins.id, [deletion.requestedBy, deletion.approvedBy].filter((x): x is string => !!x)))
+          .where(inArray(platformAdmins.id, [...new Set(staffIds)]))
       : [];
     const nameOf = (staffId: string | null) => (staffId ? { id: staffId, name: staff.find((s) => s.id === staffId)?.name ?? null } : null);
     return {
@@ -465,7 +484,23 @@ export class PlatformContractController {
       exitWindowOpen: !!exitWindowOf({ status: state.subscription, exitUntil: state.exitUntil }, state.today),
       exportDownloaded: state.downloaded,
       deletable: refusalOf(state, false),
-      exports,
+      exports: exports.map((e) => {
+        const r = recorded.find((x) => x.exportId === e.id);
+        return {
+          ...e,
+          writtenRequest: r
+            ? {
+                receivedOn: r.writtenRequest.receivedOn,
+                from: r.writtenRequest.from,
+                reference: r.writtenRequest.reference,
+                recordedAt: r.recordedAt,
+                recordedBy: nameOf(r.recordedBy),
+                approvedAt: r.approvedAt,
+                approvedBy: nameOf(r.approvedBy),
+              }
+            : null,
+        };
+      }),
       deletion: deletion
         ? {
             id: deletion.id,
