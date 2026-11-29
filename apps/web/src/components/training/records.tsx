@@ -267,7 +267,7 @@ export function PersonTrainingRecords({ lang, t, userId }: { lang: string; t: Tr
                 setRound((n) => n + 1);
               }}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-3">
                 <Field label={r.course}>
                   <select required value={fields.courseId} onChange={set("courseId")} className={inputClass}>
                     <option value="" disabled>
