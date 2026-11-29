@@ -127,6 +127,7 @@ export const fr: AuditWording = {
     risk_reopened: 'Réouverture d’un risque',
     risk_incident_linked: 'Liaison d’un incident à un risque',
     risk_incident_unlinked: 'Suppression du lien entre un incident et un risque',
+    risk_assessment_form_updated: "Modification d’un formulaire d’évaluation des risques",
     risk_assessment_created: "Ouverture d’une évaluation des risques",
     risk_assessment_row_added: "Ajout d’une ligne à une évaluation des risques",
     risk_assessment_row_updated: "Modification d’une ligne d’une évaluation des risques",
@@ -189,6 +190,7 @@ export const fr: AuditWording = {
     actions: 'Actions',
   },
   entities: {
+    risk_assessment_form: "Formulaire d’évaluation des risques",
     risk_assessment: "Évaluation des risques",
     user: 'Personne',
     role: 'Rôle',

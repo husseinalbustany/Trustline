@@ -3238,7 +3238,8 @@
       "risk_assessment_row_raised": "إدراج صف من تقييم مخاطر في السجل",
       "risk_assessment_row_linked": "ربط صف من تقييم مخاطر بخطر",
       "risk_assessment_completed": "إكمال تقييم مخاطر",
-      "risk_assessment_approved": "اعتماد تقييم مخاطر"
+      "risk_assessment_approved": "اعتماد تقييم مخاطر",
+      "risk_assessment_form_updated": "تعديل نموذج تقييم المخاطر"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -3270,7 +3271,8 @@
       "risk_category": "فئة مخاطر",
       "risk_committee": "لجنة",
       "action": "إجراء",
-      "risk_assessment": "تقييم مخاطر"
+      "risk_assessment": "تقييم مخاطر",
+      "risk_assessment_form": "نموذج تقييم المخاطر"
     },
     "actors": {
       "system": "النظام",

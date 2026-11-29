@@ -127,6 +127,7 @@ export const en: AuditWording = {
     risk_reopened: 'Risk reopened',
     risk_incident_linked: 'Incident linked to a risk',
     risk_incident_unlinked: 'Incident unlinked from a risk',
+    risk_assessment_form_updated: "Risk assessment form changed",
     risk_assessment_created: "Risk assessment started",
     risk_assessment_row_added: "Row added to a risk assessment",
     risk_assessment_row_updated: "Row of a risk assessment changed",
@@ -189,6 +190,7 @@ export const en: AuditWording = {
     actions: 'Actions',
   },
   entities: {
+    risk_assessment_form: "Risk assessment form",
     risk_assessment: "Risk assessment",
     user: 'Person',
     role: 'Role',

@@ -31,6 +31,7 @@ import { shiftDay } from '../i18n/time-zones.js';
 import { LinkedIncidents } from '../incidents/linked-incidents.js';
 import { nextReference } from '../incidents/reference.js';
 import { LinkedDocuments } from '../policies/linked-documents.js';
+import { RiskAssessmentsService } from './assessments.service.js';
 import { acceptanceColumns, assertNotInApproval, lapse, openAcceptance } from './acceptance.js';
 import {
   aboveTolerance,
@@ -154,6 +155,7 @@ export class RiskRegisterService {
     private readonly approvals: ApprovalEngine,
     private readonly signatures: SignatureService,
     private readonly incidents: LinkedIncidents,
+    private readonly assessments: RiskAssessmentsService,
   ) {}
 
   // Checks on what a body names, each 400 with a code.
@@ -647,6 +649,8 @@ export class RiskRegisterService {
       acceptances: approvals.acceptances,
       closure: approvals.closure,
       incidents: incidentPanel,
+      // The assessments whose rows raised or are linked to it, that the reader reads (step 10).
+      assessments: await this.assessments.behind(tx, viewer, id),
       notes,
       events,
       ...(await namesOf(tx, {

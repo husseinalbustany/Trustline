@@ -85,5 +85,24 @@ describe('risk management: assessments', () => {
     expect((await as(d1Manager).post(`/risks/assessments/${a.id}/approve`).send({ revision: a.revision }).expect(403)).body.code).toBe('same_person');
     a = (await as(quality).post(`/risks/assessments/${a.id}/approve`).send({ revision: a.revision }).expect(200)).body;
     expect(a).toMatchObject({ status: 'approved', approvedBy: quality.id, reviewDueOn: expect.any(String) });
+    // The risk's page names the assessment behind it, to those who read it.
+    const page = (await as(quality).get(`/risks/${a.rows[0].riskId}`).expect(200)).body;
+    expect(page.assessments).toEqual([expect.objectContaining({ id: a.id, reference: a.reference, status: 'approved' })]);
+  });
+
+  it('lets a manager for the whole organization adjust a form', async () => {
+    const area = forms.find((f) => f.code === 'area_assessment')! as { id: string; revision: number; hazards: { key: string; label: unknown }[] };
+    const hira = forms.find((f) => f.code === 'hira')! as { id: string; revision: number };
+    const url = (id: string) => `/risks/settings/assessment-forms/${id}`;
+    await http().patch(url(area.id)).send({}).expect(401);
+    await as(d1Manager).patch(url(area.id)).send({ revision: area.revision, reviewMonths: 24 }).expect(403);
+    await as(quality).patch(url(area.id)).send({ revision: area.revision, reviewMonths: 99 }).expect(400);
+    await as(otherQuality).patch(url(area.id)).send({ revision: 1, reviewMonths: 24 }).expect(404);
+    expect((await as(quality).patch(url(hira.id)).send({ revision: hira.revision, hazards: [] }).expect(400)).body.code).toBe('hazards_not_taken');
+    const hazards = [...area.hazards.map((h) => ({ key: h.key, label: { en: (h.label as { en: string }).en } })), { key: 'lone_working', label: { en: 'Working alone' } }];
+    const changed = (await as(quality).patch(url(area.id)).send({ revision: area.revision, reviewMonths: 24, hazards }).expect(200)).body;
+    expect(changed).toMatchObject({ reviewMonths: 24, revision: area.revision + 1 });
+    expect(changed.hazards).toHaveLength(hazards.length);
+    expect((await as(quality).patch(url(area.id)).send({ revision: area.revision, active: false }).expect(409)).body.code).toBe('stale_form');
   });
 });

@@ -127,6 +127,7 @@ export const ar: AuditWording = {
     risk_reopened: 'إعادة فتح خطر',
     risk_incident_linked: 'ربط حادث بخطر',
     risk_incident_unlinked: 'فك ربط حادث بخطر',
+    risk_assessment_form_updated: "تعديل نموذج تقييم المخاطر",
     risk_assessment_created: "بدء تقييم مخاطر",
     risk_assessment_row_added: "إضافة صف إلى تقييم مخاطر",
     risk_assessment_row_updated: "تعديل صف في تقييم مخاطر",
@@ -189,6 +190,7 @@ export const ar: AuditWording = {
     actions: 'الإجراءات',
   },
   entities: {
+    risk_assessment_form: "نموذج تقييم المخاطر",
     risk_assessment: "تقييم مخاطر",
     user: 'شخص',
     role: 'دور',

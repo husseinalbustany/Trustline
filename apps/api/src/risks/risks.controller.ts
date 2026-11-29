@@ -75,6 +75,7 @@ import {
 import { RiskApprovalsService } from './approvals.service.js';
 import {
   assessmentCreateSchema,
+  assessmentFormUpdateSchema,
   assessmentRevisionSchema,
   assessmentRowSchema,
   RiskAssessmentsService,
@@ -104,7 +105,16 @@ export class RiskSettingsController {
   constructor(
     private readonly settings: RiskSettingsService,
     private readonly approvals: RiskApprovalsService,
+    private readonly assessments: RiskAssessmentsService,
   ) {}
+
+  /** A form of risk assessment, adjusted (step 10). */
+  @Patch('settings/assessment-forms/:id')
+  updateAssessmentForm(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'risks.manage');
+    const input = parse(assessmentFormUpdateSchema, body);
+    return this.assessments.updateForm(req.auth, parseId(id), input);
+  }
 
   @Get('settings')
   getSettings(@Req() req: AuthedRequest) {

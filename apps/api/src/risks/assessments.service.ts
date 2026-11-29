@@ -51,6 +51,18 @@ export const rowRaiseSchema = z.strictObject({
 });
 export const rowLinkSchema = z.strictObject({ revision: z.number().int().min(1), riskId: z.uuid() });
 export const assessmentRevisionSchema = z.strictObject({ revision: z.number().int().min(1) });
+/** A form, adjusted in the risk settings: its wording, hazards, review period, or switched off. */
+export const assessmentFormUpdateSchema = z.strictObject({
+  revision: z.number().int().min(1),
+  name: localizedText(200).optional(),
+  description: optionalLocalizedText(1000).optional(),
+  hazards: z
+    .array(z.strictObject({ key: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/), label: localizedText(300) }))
+    .max(60)
+    .optional(),
+  reviewMonths: z.number().int().min(1).max(60).optional(),
+  active: z.boolean().optional(),
+});
 export type AssessmentRowInput = z.infer<typeof assessmentRowSchema>;
 
 const assessmentColumns = {
@@ -142,6 +154,43 @@ export class RiskAssessmentsService {
         .from(riskAssessmentForms)
         .orderBy(asc(riskAssessmentForms.code)),
     }));
+  }
+
+  /**
+   * Adjusts a form, for a manager of risks for the whole organization,
+   * given its revision (409 `stale_form`): assessments already made keep
+   * their rows; hazards only on an area form (400 `hazards_not_taken`), each
+   * key once (400 `duplicate_hazard`). Audited with what changed.
+   */
+  updateForm(auth: AuthContext, id: string, input: z.infer<typeof assessmentFormUpdateSchema>) {
+    assertLanguages(auth, [input.name, ...(input.hazards ?? []).map((h) => h.label)], [input.description]);
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const [before] = await tx.select().from(riskAssessmentForms).where(eq(riskAssessmentForms.id, id)).for('update');
+      if (!before) throw new NotFoundException();
+      if (before.revision !== input.revision) throw new ConflictException({ code: 'stale_form' });
+      if (input.hazards && before.kind !== 'area') throw new BadRequestException({ code: 'hazards_not_taken' });
+      if (input.hazards && new Set(input.hazards.map((h) => h.key)).size !== input.hazards.length) {
+        throw new BadRequestException({ code: 'duplicate_hazard' });
+      }
+      const { revision: _revision, ...fields } = input;
+      const changed = Object.fromEntries(
+        Object.entries(fields).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((before as Record<string, unknown>)[k])),
+      );
+      if (Object.keys(changed).length) {
+        await tx
+          .update(riskAssessmentForms)
+          .set({ ...changed, revision: sql`${riskAssessmentForms.revision} + 1`, updatedAt: new Date() })
+          .where(eq(riskAssessmentForms.id, id));
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'risk_assessment_form_updated', 'risk_assessment_form', id, {
+          code: before.code,
+          changed: Object.keys(changed),
+          ...(changed.active !== undefined && { active: changed.active }),
+          ...(changed.reviewMonths !== undefined && { reviewMonths: { from: before.reviewMonths, to: changed.reviewMonths } }),
+        });
+      }
+      const [after] = await tx.select().from(riskAssessmentForms).where(eq(riskAssessmentForms.id, id));
+      return after;
+    });
   }
 
   /** The assessments the caller reads, newest first. */

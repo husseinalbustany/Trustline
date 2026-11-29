@@ -3238,7 +3238,8 @@
       "risk_assessment_row_raised": "Row of a risk assessment raised to the register",
       "risk_assessment_row_linked": "Row of a risk assessment linked to a risk",
       "risk_assessment_completed": "Risk assessment completed",
-      "risk_assessment_approved": "Risk assessment approved"
+      "risk_assessment_approved": "Risk assessment approved",
+      "risk_assessment_form_updated": "Risk assessment form changed"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3270,7 +3271,8 @@
       "risk_category": "Risk category",
       "risk_committee": "Committee",
       "action": "Action",
-      "risk_assessment": "Risk assessment"
+      "risk_assessment": "Risk assessment",
+      "risk_assessment_form": "Risk assessment form"
     },
     "actors": {
       "system": "System",
