@@ -678,6 +678,7 @@ describe('notifications', () => {
         'person',
         'readAt',
         'risk',
+        'trainingAssignment',
       ]);
       const everything = JSON.stringify(theirs);
       expect(everything).not.toContain(reporter.id);
@@ -1312,6 +1313,7 @@ describe('notifications', () => {
           'person',
           'readAt',
           'risk',
+          'trainingAssignment',
         ]);
         expect(Object.keys(item.incident).sort()).toEqual([
           'canOpen',

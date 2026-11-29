@@ -809,6 +809,8 @@ describe('incident reporting after the second quality review', () => {
           // About a risk or an action of the risks module: none.
           risk: null,
           action: null,
+          // About a training assignment: none.
+          trainingAssignment: null,
           data: { limit: PUBLIC_REPORTS_PER_HOSPITAL_PER_HOUR, serious: false },
         });
         const count = await http()

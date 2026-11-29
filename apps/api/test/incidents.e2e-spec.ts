@@ -379,6 +379,8 @@ describe('incident reporting', () => {
         'reports.view',
         'risks.manage',
         'risks.view',
+        'training.manage',
+        'training.view',
       ]);
       // The department and the unit beneath it, not its sibling or parent.
       expect(scoped.body.scope['incidents.view']).toEqual(
