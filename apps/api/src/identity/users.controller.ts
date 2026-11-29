@@ -581,13 +581,19 @@ export class UsersController {
       // nothing to read yet.
       let byEmail = false;
       if (purpose === 'password_reset') {
-        const [uses] = await tx
+        const [holds] = await tx
           .select({ id: roles.id })
           .from(roleAssignments)
           .innerJoin(roles, eq(roles.id, roleAssignments.roleId))
           .where(and(eq(roleAssignments.userId, userId), sql`'assistant.use' = any(${roles.permissions})`))
           .limit(1);
-        if (uses) {
+        // On what exists, not only on the roles held now: taking the role
+        // away, resetting, and giving it back would get round it otherwise
+        // (security review 23, M1).
+        const { rows } = await tx.execute<{ has: boolean }>(
+          sql`select public.assistant_has_conversations(${tenant.id}::uuid, ${userId}::uuid) as has`,
+        );
+        if (holds || rows[0].has) {
           // Refused before any link is made where it could only be kept
           // readable in the outbox, in production.
           this.resetLinks.assertCanSend();
@@ -598,7 +604,8 @@ export class UsersController {
         tx,
         tenant.id,
         userId,
-        purpose,
+        // An emailed link says so: using it keeps the person's conversations.
+        byEmail ? 'password_reset_by_email' : purpose,
       );
       await this.provisioning.audit(
         tx,

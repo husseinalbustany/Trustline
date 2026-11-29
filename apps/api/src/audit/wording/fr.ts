@@ -550,6 +550,7 @@ export const fr: AuditWording = {
     },
     fieldsFor: {},
     values: {
+      password_reset_by_email: "Nouveau mot de passe, par un lien envoyé à la personne par courriel",
       done: "Effectuée",
       refused: "Refusée",
       password: "Mot de passe",

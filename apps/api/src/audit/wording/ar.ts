@@ -554,6 +554,7 @@ export const ar: AuditWording = {
       ai_draft_handed_over: { version: "النسخة" },
     },
     values: {
+      password_reset_by_email: "كلمة مرور جديدة برابط أُرسل إلى الشخص بالبريد الإلكتروني",
       done: "تم",
       refused: "مرفوض",
       password: "كلمة المرور",

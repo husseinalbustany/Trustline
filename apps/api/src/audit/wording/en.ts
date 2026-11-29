@@ -550,6 +550,7 @@ export const en: AuditWording = {
     },
     fieldsFor: {},
     values: {
+      password_reset_by_email: "New password, by a link emailed to the person",
       done: "Done",
       refused: "Refused",
       password: "Password",

@@ -7,6 +7,7 @@ import { AssistantCheck } from '../src/assistant/assistant-check.service.js';
 import { MESSAGES_PER_HOUR } from '../src/assistant/assistant.service.js';
 import { aiRequests, emailOutbox, assistantActions, assistantConversations, assistantMessages, assistantUsage, auditLog } from '../src/database/schema.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
+import { ProvisioningService } from '../src/identity/provisioning.service.js';
 import { holdGate } from './support/ai-gate.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -268,6 +269,40 @@ describe('the chat assistant', () => {
       expect(after).toHaveLength(before.length);
       // Someone without the assistant is given the link as before.
       expect((await as(a).post(`/users/${triager.id}/invite`).expect(201)).body).toMatchObject({ token: expect.any(String) });
+    });
+
+    it('cannot be read by taking the role away, resetting and giving it back (security review 23, M1)', async () => {
+      const victim = await bench.createStaff(a, 'victim', { role: 'chat', orgUnitId: null });
+      await start(victim, 'My private worry about a colleague.').expect(201);
+      // The role taken away: the person still has conversations, so the link is still emailed.
+      await as(a).put(`/users/${victim.id}/roles`, { roles: [] }).expect(200);
+      const sent = await as(a).post(`/users/${victim.id}/invite`).expect(202);
+      expect(sent.body).toEqual({ byEmail: true, expiresAt: expect.any(String) });
+      expect(sent.body).not.toHaveProperty('token');
+      // Belt and braces: a new-password link an administrator was handed
+      // (made here directly, as no route gives one for such a person) wipes
+      // the conversations when used.
+      const handed = await bench.app
+        .get(TenantDb)
+        .withTenant(a.id, (tx) => bench.app.get(ProvisioningService).createInvite(tx, a.id, victim.id, 'password_reset'));
+      await http().post('/auth/invite/accept').send({ org: a.slug, token: handed.token, password: `taken-over-${run}` }).expect(204);
+      await as(a).put(`/users/${victim.id}/roles`, { roles: [{ roleId: a.roles.chat, orgUnitId: null }] }).expect(200);
+      const cookie = bench.cookieOf(await http().post('/auth/login').send({ org: a.slug, email: victim.email, password: `taken-over-${run}` }).expect(200));
+      expect((await http().get('/ai/assistant/conversations').set('Cookie', cookie).expect(200)).body).toEqual([]);
+      // An emailed link keeps them: the person's own.
+      const own = await bench.createStaff(a, 'own', { role: 'chat', orgUnitId: null });
+      await start(own, 'Something I keep.').expect(201);
+      await as(a).post(`/users/${own.id}/invite`).expect(202);
+      const [mail] = await bench.owner.db
+        .select({ text: emailOutbox.textBody })
+        .from(emailOutbox)
+        .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, own.email)))
+        .orderBy(desc(emailOutbox.createdAt))
+        .limit(1);
+      const token = /token=([A-Za-z0-9_-]+)/.exec(mail.text)![1];
+      await http().post('/auth/invite/accept').send({ org: a.slug, token, password: `own-new-${run}` }).expect(204);
+      const ownCookie = bench.cookieOf(await http().post('/auth/login').send({ org: a.slug, email: own.email, password: `own-new-${run}` }).expect(200));
+      expect((await http().get('/ai/assistant/conversations').set('Cookie', ownCookie).expect(200)).body).toHaveLength(1);
     });
 
     it('refuses what is malformed', async () => {

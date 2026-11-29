@@ -496,11 +496,11 @@ export class AssistantService {
    */
   async removeOld(tenantId: string, _now: Date) {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const { retentionDays } = await this.settingsOf(tx, tenantId);
       // Every person's: through the purge function, as no person's
-      // transaction sees another's (security review 22, L2).
+      // transaction sees another's (security review 22, L2), which reads the
+      // client's retention period itself (security review 23, L1).
       const { rows } = await tx.execute<{ removed: number }>(
-        sql`select public.assistant_remove_old(${tenantId}::uuid, ${retentionDays}::int) as removed`,
+        sql`select public.assistant_remove_old(${tenantId}::uuid) as removed`,
       );
       const removed = Number(rows[0].removed);
       if (removed > 0) {
