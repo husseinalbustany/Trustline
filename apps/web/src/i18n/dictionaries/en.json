@@ -1817,7 +1817,7 @@
       "policies.import": "Import existing documents",
       "audit.view": "View the audit trail",
       "reports.manage": "Correct report figures, and set targets and the baseline",
-      "ai.medical_agreement": "Sign the agreement for AI suggestions on incidents that need a medical decision",
+      "ai.medical_agreement": "Sign the addendum for AI suggestions on incidents that need a medical decision",
       "assistant.use": "Use the chat assistant",
       "data.export": "Ask for, approve and download a full export of the organization's data",
       "risks.view": "View the risk register",
@@ -5025,7 +5025,7 @@
     "ownViewHelp": "Write it before you see the assistant's: it keeps the team's thinking its own.",
     "medicalDecision": "Needs a medical decision",
     "medicalDecisionHelp": "Then the AI assistant is not used on this incident.",
-    "clinicalCategory": "Its category already needs a medical decision, whatever this mark says.",
+    "clinicalCategory": "This incident's category always needs a medical decision, whether or not this box is ticked.",
     "errors": {
       "outside_scope": "You see this incident only as its reporter.",
       "ai_kind_off": "Your organization has not switched this kind of suggestion on.",
@@ -5066,7 +5066,7 @@
   "assistant": {
     "title": "Chat assistant",
     "description": "Ask about the records you may read. It answers from them, with links, and does nothing unless you confirm.",
-    "mark": "AI suggestion",
+    "mark": "AI assistant",
     "noAccess": "The chat assistant is for those given “Use the chat assistant”.",
     "loading": "Loading…",
     "conversations": "Your conversations",
@@ -5111,7 +5111,7 @@
     "refused": {
       "not_through_assistant": "This is done on its own screen, not through the assistant.",
       "not_found": "No record you can open has that reference.",
-      "missing_permission": "You don't have the right to do this.",
+      "missing_permission": "You do not have permission to do this.",
       "document_type_missing": "Your organization has no such document type.",
       "actions_off": "Your organization has not switched on actions through the assistant.",
       "not_asked": "The assistant may act only on a record you named yourself: write its reference.",
@@ -5166,6 +5166,19 @@
       "not_offered": "This is not part of what Trustline offers your organization.",
       "switched_off": "Your organization has switched the AI assistant off.",
       "module_off": "Your organization does not have the AI assistant module."
+    },
+    "figures": {
+      "open_by_status": "Open incidents you can see: new {new}, triaged {triaged}, in progress {inProgress}, awaiting sign-off {awaitingSignOff}",
+      "overdue_triage": "Incidents you can see waiting for triage past their deadline: {count}",
+      "overdue_closure": "Incidents you can see still open past their closing deadline: {count}",
+      "assigned_to_me": "Open incidents assigned to you: {count}",
+      "reported_this_month": "Incidents you can see reported since {from}, by type: {list}",
+      "reported_last_month": "Incidents you can see reported in {month}, by type: {list}",
+      "last_month_by_category": "Incidents you can see reported in {month}, by category: {list}",
+      "item": "{name} {count}",
+      "separator": ", ",
+      "none": "none",
+      "earlier": "Figures counted when this was answered"
     }
   },
   "aiSettings": {
@@ -5208,7 +5221,7 @@
       "signedBy": "Signed by {name}, {date} (version {version})",
       "draftAgreement": "Draft for legal review",
       "outcomes": "This month ({month})",
-      "outcomeLine": "shown {shown}, used {used}, dismissed {dismissed}, none {empty}",
+      "outcomeLine": "shown {shown}, used {used}, dismissed {dismissed}, nothing to suggest {empty}",
       "kindByCode": {
         "triage": "Category and harm",
         "duplicates": "Similar reports",
@@ -5304,7 +5317,7 @@
     "submitHelp": "The figures and commentary are fixed as they stand, and their fingerprint is shown to the chair.",
     "submitted": "Sent to the chair for signature.",
     "chair": "Committee chair",
-    "chairHelp": "Someone else, active, who reads reports over this scope.",
+    "chairHelp": "Another active person who can read reports for this scope.",
     "choose": "Choose…",
     "sendBack": "Send back to draft",
     "sendBackReason": "Why it goes back",
@@ -5390,13 +5403,16 @@
       "section_not_in_pack": "That section is not in this pack.",
       "not_draft": "This pack is no longer a draft. The page now shows it as it is.",
       "stale_pack": "This pack changed while you were looking at it. The page now shows it as it is: check it, then try again.",
-      "chair_is_sender": "Choose someone else as the chair: you sent it.",
+      "chair_is_sender": "Choose someone else as the chair: you cannot sign a pack you send.",
       "chair_not_eligible": "That person cannot chair this pack: they must be active and read reports over its scope.",
       "not_awaiting_signature": "This pack is not waiting for a signature. The page now shows it as it is.",
       "not_the_chair": "Only the chair it was sent to signs it.",
       "not_issued": "A PDF is made once the pack is issued.",
       "pdf_unavailable": "PDFs cannot be made just now. Try again later."
-    }
+    },
+    "noneTopCategories": "No incidents in these 12 months.",
+    "noneDueNextMonth": "Nothing is due for review next month.",
+    "overdueRow": "{kind} was due {date}"
   },
   "training": {
     "loadError": "Could not load this page. Reload it.",

@@ -89,6 +89,7 @@ export type Figures = {
   reportedThisMonth: Record<string, number>;
   reportedLastMonth: Record<string, number>;
   lastMonthByCategory: Record<string, number>;
+  categoryNames: Record<string, Localized>;
 };
 
 /** Each figure, by its key, with what it counts: the same words go to the model and to the screen. */
@@ -107,6 +108,29 @@ export function figureLines(f: Figures, period: { thisMonthFrom: string; lastMon
 }
 
 export type FigureKey = keyof ReturnType<typeof figureLines>;
+
+/**
+ * The same figures as values, for the screen to word in the reader's
+ * language (assistant.figures.* in the web dictionaries): numbers, months
+ * as YYYY-MM, incident types by their key, categories by their name.
+ */
+export function figureValues(f: Figures, period: { thisMonthFrom: string; lastMonth: string }) {
+  const byType = (r: Record<string, number>) => Object.entries(r).map(([type, count]) => ({ type, count }));
+  return {
+    open_by_status: { new: f.counts.new, triaged: f.counts.triaged, inProgress: f.counts.inProgress, awaitingSignOff: f.counts.awaitingSignOff },
+    overdue_triage: { count: f.counts.overdueTriage },
+    overdue_closure: { count: f.counts.overdueClosure },
+    assigned_to_me: { count: f.counts.assignedToMe },
+    reported_this_month: { from: period.thisMonthFrom, byType: byType(f.reportedThisMonth) },
+    reported_last_month: { month: period.lastMonth, byType: byType(f.reportedLastMonth) },
+    last_month_by_category: {
+      month: period.lastMonth,
+      byCategory: Object.entries(f.lastMonthByCategory).map(([code, count]) => ({ code, name: f.categoryNames[code] ?? { en: code }, count })),
+    },
+  } satisfies Record<FigureKey, unknown>;
+}
+
+export type FigureValues = ReturnType<typeof figureValues>;
 
 const clamp = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
 
@@ -172,7 +196,7 @@ export const referencesIn = (text: string) => [...new Set([...text.matchAll(/\bI
  * the language reviewers.
  */
 export const ASSISTANT_NOTICE: Record<Locale, string> = {
-  en: 'Answered by the AI assistant from the records linked below. It can be wrong or incomplete: check it against the records before you rely on it.',
-  ar: 'أجاب المساعد الذكي استنادًا إلى السجلات المرتبطة أدناه. قد تكون الإجابة خاطئة أو ناقصة، فتحقّق منها في السجلات قبل الاعتماد عليها.',
-  fr: 'Réponse de l’assistant d’IA, fondée sur les enregistrements liés ci-dessous. Elle peut être fausse ou incomplète : vérifiez-la dans les enregistrements avant de vous y fier.',
+  en: 'Answered by the AI assistant from the records it links to. It can be wrong or incomplete: check it against those records before you rely on it.',
+  ar: 'إجابة من المساعد الذكي مستندة إلى السجلات المرتبطة بها. قد تكون خاطئة أو ناقصة، فتحقّق منها في تلك السجلات قبل الاعتماد عليها.',
+  fr: 'Réponse de l’assistant d’IA, fondée sur les dossiers qui y sont liés. Elle peut être fausse ou incomplète : vérifiez-la dans ces dossiers avant de vous y fier.',
 };

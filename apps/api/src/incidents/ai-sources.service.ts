@@ -293,11 +293,11 @@ export class IncidentAiSources {
         .where(and(seen, gte(incidents.reportedAt, from), lt(incidents.reportedAt, to)))
         .groupBy(incidents.type);
     const lastByCategory = await tx
-      .select({ code: incidentCategories.code, count: sql<number>`count(*)::int` })
+      .select({ code: incidentCategories.code, name: incidentCategories.name, count: sql<number>`count(*)::int` })
       .from(incidents)
       .innerJoin(incidentCategories, eq(incidentCategories.id, incidents.categoryId))
       .where(and(seen, gte(incidents.reportedAt, months.lastMonth), lt(incidents.reportedAt, months.thisMonth)))
-      .groupBy(incidentCategories.code);
+      .groupBy(incidentCategories.id, incidentCategories.code, incidentCategories.name);
     const asRecord = (rows: { type?: string; code?: string; count: number }[]) =>
       Object.fromEntries(rows.map((r) => [r.type ?? r.code!, r.count]));
     return {
@@ -305,6 +305,8 @@ export class IncidentAiSources {
       reportedThisMonth: asRecord(await byType(months.thisMonth, now)),
       reportedLastMonth: asRecord(await byType(months.lastMonth, months.thisMonth)),
       lastMonthByCategory: asRecord(lastByCategory),
+      // The screen names each category in the reader's language.
+      categoryNames: Object.fromEntries(lastByCategory.map((r) => [r.code, r.name])),
     };
   }
 

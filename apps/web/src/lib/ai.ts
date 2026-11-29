@@ -198,6 +198,22 @@ export type AssistantAction = {
   decidedAt: string | null;
 };
 
+/**
+ * A figure the assistant answered from, as values the screen words from
+ * assistant.figures.*. Answers kept from before carry no values.
+ */
+type ByType = { type: string; count: number }[];
+export type FigureSource =
+  | { kind: "figure"; key: "open_by_status"; values?: { new: number; triaged: number; inProgress: number; awaitingSignOff: number } }
+  | { kind: "figure"; key: "overdue_triage" | "overdue_closure" | "assigned_to_me"; values?: { count: number } }
+  | { kind: "figure"; key: "reported_this_month"; values?: { from: string; byType: ByType } }
+  | { kind: "figure"; key: "reported_last_month"; values?: { month: string; byType: ByType } }
+  | {
+      kind: "figure";
+      key: "last_month_by_category";
+      values?: { month: string; byCategory: { code: string; name: Localized; count: number }[] };
+    };
+
 export type AssistantMessage = {
   id: string;
   seq: number;
@@ -207,7 +223,7 @@ export type AssistantMessage = {
   sources: (
     | { kind: "incident"; incidentId: string; reference: string }
     | { kind: "document"; documentId: string; number: string }
-    | { kind: "figure"; key: string; text: string }
+    | FigureSource
   )[];
   options: { kind: string; title: string; change: string; why: string; effort: "low" | "medium" | "high"; strength: "strong" | "weak" }[];
   action: AssistantAction | null;

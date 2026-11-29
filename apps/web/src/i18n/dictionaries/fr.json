@@ -692,7 +692,7 @@
       "risk_incident_linked": "Un incident a été lié à {reference}.",
       "risk_control_document_retired": "Une procédure servant de moyen de maîtrise de {reference} a été retirée.",
       "other": "Du nouveau concernant l’incident {reference}.",
-      "ai_specialist_named": "Vous avez été désigné comme le spécialiste ayant examiné une suggestion de l’IA sur {reference}.",
+      "ai_specialist_named": "Votre nom a été indiqué comme spécialiste ayant examiné une suggestion de l’IA sur {reference}.",
       "training_assigned": "La formation {code} vous a été demandée, à suivre avant le {date}.",
       "training_due_soon": "La formation {code} est à suivre avant le {date}.",
       "training_overdue": "La formation {code} était à suivre avant le {date}."
@@ -1817,7 +1817,7 @@
       "policies.import": "Importer les documents existants",
       "audit.view": "Consulter le journal d’audit",
       "reports.manage": "Corriger les chiffres des rapports et fixer les objectifs et la référence",
-      "ai.medical_agreement": "Signer l’accord sur les suggestions de l’IA pour les incidents nécessitant une décision médicale",
+      "ai.medical_agreement": "Signer l’avenant sur les suggestions de l’IA pour les incidents nécessitant une décision médicale",
       "assistant.use": "Utiliser l’assistant conversationnel",
       "data.export": "Demander, approuver et télécharger une exportation complète des données de l’établissement",
       "risks.view": "Consulter le registre des risques",
@@ -5025,7 +5025,7 @@
     "ownViewHelp": "Écrivez-le avant de voir celui de l’assistant : la réflexion de l’équipe reste la sienne.",
     "medicalDecision": "Demande une décision médicale",
     "medicalDecisionHelp": "L’assistant d’IA n’est alors pas utilisé sur cet incident.",
-    "clinicalCategory": "Sa catégorie demande déjà une décision médicale, quelle que soit cette mention.",
+    "clinicalCategory": "La catégorie de cet incident demande toujours une décision médicale, que cette case soit cochée ou non.",
     "errors": {
       "outside_scope": "Vous ne voyez cet incident qu’en tant que déclarant.",
       "ai_kind_off": "Votre établissement n’a pas activé ce type de suggestion.",
@@ -5066,7 +5066,7 @@
   "assistant": {
     "title": "Assistant conversationnel",
     "description": "Posez vos questions sur les dossiers que vous pouvez consulter. Il répond à partir d’eux, avec des liens, et ne fait rien sans votre confirmation.",
-    "mark": "Suggestion de l’IA",
+    "mark": "Assistant d’IA",
     "noAccess": "L’assistant conversationnel est réservé aux personnes qui ont « Utiliser l’assistant conversationnel ».",
     "loading": "Chargement…",
     "conversations": "Vos conversations",
@@ -5111,7 +5111,7 @@
     "refused": {
       "not_through_assistant": "Cela se fait sur son propre écran, pas par l’assistant.",
       "not_found": "Aucun dossier que vous pouvez ouvrir n’a cette référence.",
-      "missing_permission": "Vous n’avez pas le droit de faire cela.",
+      "missing_permission": "Vous n’avez pas l’autorisation de faire cela.",
       "document_type_missing": "Votre établissement n’a pas ce type de document.",
       "actions_off": "Votre établissement n’a pas activé les actions par l’assistant.",
       "not_asked": "L’assistant n’agit que sur un dossier que vous avez nommé vous-même : écrivez sa référence.",
@@ -5166,6 +5166,19 @@
       "not_offered": "Cette fonction ne fait pas partie de ce que Trustline propose à votre établissement.",
       "switched_off": "Votre établissement a désactivé l’assistant d’IA.",
       "module_off": "Votre établissement n’a pas le module d’assistant d’IA."
+    },
+    "figures": {
+      "open_by_status": "Incidents ouverts que vous pouvez consulter : nouveaux {new}, triés {triaged}, en cours {inProgress}, en attente de validation {awaitingSignOff}",
+      "overdue_triage": "Incidents que vous pouvez consulter en attente de tri après l’échéance : {count}",
+      "overdue_closure": "Incidents que vous pouvez consulter encore ouverts après l’échéance de clôture : {count}",
+      "assigned_to_me": "Incidents ouverts qui vous sont attribués : {count}",
+      "reported_this_month": "Incidents que vous pouvez consulter déclarés depuis le {from}, par type : {list}",
+      "reported_last_month": "Incidents que vous pouvez consulter déclarés en {month}, par type : {list}",
+      "last_month_by_category": "Incidents que vous pouvez consulter déclarés en {month}, par catégorie : {list}",
+      "item": "{name} {count}",
+      "separator": ", ",
+      "none": "aucun",
+      "earlier": "Chiffres calculés au moment de la réponse"
     }
   },
   "aiSettings": {
@@ -5208,7 +5221,7 @@
       "signedBy": "Signé par {name}, {date} (version {version})",
       "draftAgreement": "Projet soumis à revue juridique",
       "outcomes": "Ce mois-ci ({month})",
-      "outcomeLine": "montrées {shown}, utilisées {used}, écartées {dismissed}, aucune {empty}",
+      "outcomeLine": "montrées {shown}, utilisées {used}, écartées {dismissed}, aucune suggestion possible {empty}",
       "kindByCode": {
         "triage": "Catégorie et préjudice",
         "duplicates": "Déclarations semblables",
@@ -5265,7 +5278,7 @@
   },
   "packs": {
     "title": "Dossiers de comité",
-    "description": "Les chiffres d’un mois pour un périmètre, avec commentaire, signés par le président du comité puis publiés aux lecteurs des rapports.",
+    "description": "Les chiffres d’un mois pour un périmètre, avec commentaire, signés par le président du comité puis diffusés aux personnes qui consultent les rapports.",
     "new": "Nouveau dossier",
     "newHelp": "Préparé à partir des chiffres du mois tels qu’ils sont. Vous pouvez les actualiser tant qu’il est en brouillon.",
     "month": "Mois",
@@ -5303,8 +5316,8 @@
     "submit": "Envoyer au président pour signature",
     "submitHelp": "Les chiffres et le commentaire sont figés tels quels, et leur empreinte est montrée au président.",
     "submitted": "Envoyé au président pour signature.",
-    "chair": "Président du comité",
-    "chairHelp": "Une autre personne, active, qui consulte les rapports de ce périmètre.",
+    "chair": "Présidence du comité",
+    "chairHelp": "Une autre personne active qui peut consulter les rapports de ce périmètre.",
     "choose": "Choisir…",
     "sendBack": "Renvoyer en brouillon",
     "sendBackReason": "Motif du renvoi",
@@ -5390,13 +5403,16 @@
       "section_not_in_pack": "Cette section ne figure pas dans ce dossier.",
       "not_draft": "Ce dossier n’est plus un brouillon. La page l’affiche maintenant tel qu’il est.",
       "stale_pack": "Ce dossier a changé pendant que vous le consultiez. La page l’affiche maintenant tel qu’il est : vérifiez-le, puis réessayez.",
-      "chair_is_sender": "Choisissez une autre personne comme président : c’est vous qui l’envoyez.",
+      "chair_is_sender": "Choisissez une autre personne comme président : vous ne pouvez pas signer un dossier que vous envoyez.",
       "chair_not_eligible": "Cette personne ne peut pas présider ce dossier : elle doit être active et consulter les rapports de son périmètre.",
       "not_awaiting_signature": "Ce dossier n’attend pas de signature. La page l’affiche maintenant tel qu’il est.",
       "not_the_chair": "Seul le président à qui il a été envoyé le signe.",
       "not_issued": "Le PDF est préparé une fois le dossier publié.",
       "pdf_unavailable": "Les PDF ne peuvent pas être préparés pour l’instant. Réessayez plus tard."
-    }
+    },
+    "noneTopCategories": "Aucun incident sur ces 12 mois.",
+    "noneDueNextMonth": "Rien à réviser le mois prochain.",
+    "overdueRow": "{kind} : échéance {date}"
   },
   "training": {
     "loadError": "Impossible de charger cette page. Rechargez-la.",
