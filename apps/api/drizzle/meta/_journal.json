@@ -568,6 +568,20 @@
       "when": 1795975530068,
       "tag": "0080_ai_specialist_named",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1795976998343,
+      "tag": "0081_assistant_confirming",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1795976999269,
+      "tag": "0082_assistant_confirming_once",
+      "breakpoints": true
     }
   ]
 }

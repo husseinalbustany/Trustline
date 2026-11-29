@@ -21,12 +21,14 @@ export type AssistantActionKind = (typeof ASSISTANT_ACTION_KINDS)[number];
 
 /**
  * - `proposed`: waiting for the person to confirm or cancel;
+ * - `confirming`: confirmed, and claimed by the one request that does it,
+ *   so that it is done once (security review 22, M1);
  * - `done`: confirmed and done, under their name and rights;
  * - `refused`: not done, and final: refused by the system's own rules, not
  *   through the assistant at all, or switched off;
  * - `cancelled`, `expired`: the person did not go on with it.
  */
-export const ASSISTANT_ACTION_STATUSES = ['proposed', 'done', 'refused', 'cancelled', 'expired'] as const;
+export const ASSISTANT_ACTION_STATUSES = ['proposed', 'done', 'refused', 'cancelled', 'expired', 'confirming'] as const;
 export type AssistantActionStatus = (typeof ASSISTANT_ACTION_STATUSES)[number];
 
 export const ASSISTANT_ROLES = ['user', 'assistant'] as const;

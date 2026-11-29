@@ -320,13 +320,20 @@ describe('the chat assistant', () => {
       expect(action).toMatchObject({
         kind: 'comment_incident',
         status: 'proposed',
-        summary: { incident: { id: named.id, reference: named.reference }, comment: 'The floor was dried at 10:00.', visibility: 'everyone' },
+        // Who may read it is not the assistant's to say: the person chooses on confirming.
+        summary: { incident: { id: named.id, reference: named.reference }, comment: 'The floor was dried at 10:00.' },
       });
       // Nothing is done until confirmed.
       expect((await as(manager).get(`/incidents/${named.id}`).expect(200)).body.comments).toHaveLength(0);
       await as(colleague).post(`/ai/assistant/actions/${action.id}/confirm`, {}).expect(404);
       await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { extra: 1 }).expect(400);
-      const done = (await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, {}).expect(200)).body as Action;
+      await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { visibility: 'public' }).expect(400);
+      // Confirmed several times at once: done once (security review 22, M1).
+      const all = await Promise.all(
+        [0, 1, 2, 3].map(() => as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { visibility: 'everyone' })),
+      );
+      expect(all.map((r) => r.status).sort()).toEqual([200, 409, 409, 409]);
+      const done = all.find((r) => r.status === 200)!.body as Action;
       expect(done).toMatchObject({ status: 'done' });
       const incident = (await as(manager).get(`/incidents/${named.id}`).expect(200)).body;
       expect(incident.comments).toHaveLength(1);
@@ -401,6 +408,29 @@ describe('the chat assistant', () => {
       expect(done).toMatchObject({ status: 'done', result: { draftId: expect.any(String) } });
       const draft = (await as(manager).get(`/ai/drafts/${done.result!.draftId as string}`).expect(200)).body;
       expect(draft.request).toBe('A procedure for drying floors near the lifts, and putting up the sign.');
+    });
+
+    it('target only what the person named themselves, are internal unless they choose, and are not proposed again once refused (security review 22, M4)', async () => {
+      // The person named nothing: a comment the assistant (or a record) picked is refused.
+      reply = answer({ action: { kind: 'comment_incident', reference: named.reference, text: 'Planted.', visibility: 'everyone' } });
+      let c = (await start(manager, 'What is open today?').expect(201)).body as Conversation;
+      expect(c.messages[1].action).toMatchObject({ status: 'refused', result: { code: 'not_asked' } });
+      // Named, and confirmed without saying who may read it: internal.
+      reply = answer({ action: { kind: 'comment_incident', reference: anonymous.reference, text: 'Checked the sign.', visibility: 'everyone' } });
+      c = (await start(manager, `Note on ${anonymous.reference} that I checked the sign.`).expect(201)).body as Conversation;
+      const done = (await as(manager).post(`/ai/assistant/actions/${c.messages[1].action!.id}/confirm`, {}).expect(200)).body as Action;
+      expect(done).toMatchObject({ status: 'done', result: { visibility: 'internal' } });
+      // Refused by the system, then proposed again on the same record: refused at once.
+      reply = answer({ action: { kind: 'start_draft', documentType: 'policy', request: 'A policy on wet floors.' } });
+      c = (await start(noDrafting, 'Start a policy on wet floors').expect(201)).body as Conversation;
+      expect(c.messages[1].action).toMatchObject({ status: 'refused', result: { code: 'missing_permission' } });
+      fakeAi.reset();
+      fakeAi.respondWith(script);
+      c = (await as(noDrafting).post(`/ai/assistant/conversations/${c.id}/messages`, { message: 'Try again' }).expect(200)).body as Conversation;
+      expect(c.messages[3].action).toMatchObject({ status: 'refused', result: { code: 'already_refused' } });
+      // The assistant is told what came of what it proposed.
+      const history = calls()[0].messages.find((m) => m.role === 'assistant')!.content;
+      expect(history).toContain('[Proposed action: start_draft policy. Outcome: refused (missing_permission).]');
     });
 
     it('expire unconfirmed, and can be cancelled', async () => {

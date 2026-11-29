@@ -95,8 +95,9 @@ export class AssistantController {
   confirm(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     requirePermission(req, 'assistant.use');
     const actionId = parseId(id);
-    parse(z.strictObject({}), body ?? {});
-    return this.assistant.confirm(req.auth, actionId);
+    // For a comment, who may read it: the person's choice, internal unless they say (security review 22, M4).
+    const input = parse(z.strictObject({ visibility: z.enum(['everyone', 'internal']).optional() }), body ?? {});
+    return this.assistant.confirm(req.auth, actionId, input);
   }
 
   @Post('actions/:id/cancel')

@@ -3920,7 +3920,7 @@ export const assistantActions = pgTable(
       foreignColumns: [users.tenantId, users.id],
     }),
     index('assistant_actions_conversation_idx').on(t.tenantId, t.conversationId),
-    check('assistant_actions_decided', sql`(${t.status} = 'proposed') = (${t.decidedAt} is null)`),
+    check('assistant_actions_decided', sql`(${t.status}::text in ('proposed', 'confirming')) = (${t.decidedAt} is null)`),
     tenantIsolation(),
   ],
 );
