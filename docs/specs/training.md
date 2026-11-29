@@ -1521,3 +1521,9 @@ department, and what are you doing about it.
     due days not yet reached left out.
 25. **Plans:** training in Professional and above, and in Learning, as the
     business document and the illustrative plans say.
+
+## Decided by the business (29 November 2026)
+
+The business asked for work to continue without stopping for questions:
+every recommendation above is taken as decided. Any of them can be revisited
+before the pilot.
