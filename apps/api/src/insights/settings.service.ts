@@ -304,7 +304,7 @@ export class InsightSettingsService {
     // Cheap refusals before the slow check of the password.
     const before = await this.tenantDb.withTenant(tenantId, (tx) => this.state(tx, tenantId));
     if (!before.medical) throw new ConflictException({ code: 'medical_option_not_offered' });
-    if (before.medical.signed?.version === MEDICAL_AGREEMENT.version) throw new ConflictException({ code: 'agreement_already_signed' });
+    if (this.signedStill(before, await this.switchedOffAt(tenantId))) throw new ConflictException({ code: 'agreement_already_signed' });
     const method = await this.auth.signingMethodOf(auth);
     await this.auth.confirmPassword(auth, input.password, 'ai_medical_agreement', ip);
     return this.tenantDb.withTenant(tenantId, async (tx) => {
@@ -312,7 +312,7 @@ export class InsightSettingsService {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`trustline.ai.agreement.${tenantId}`}, 0))`);
       const state = await this.state(tx, tenantId);
       if (!state.medical) throw new ConflictException({ code: 'medical_option_not_offered' });
-      if (state.medical.signed?.version === MEDICAL_AGREEMENT.version) throw new ConflictException({ code: 'agreement_already_signed' });
+      if (this.signedStill(state, await this.switchedOffAtIn(tx, tenantId))) throw new ConflictException({ code: 'agreement_already_signed' });
       const textSha256 = sha256(text);
       // Naming only the columns the application may write: Trustline's
       // confirmation is not one of them (security review 21, M2).
@@ -333,6 +333,31 @@ export class InsightSettingsService {
       );
       return { id: signed.id, version: MEDICAL_AGREEMENT.version, signedAt: signed.signedAt, confirmedByTrustline: false };
     });
+  }
+
+  /**
+   * Signed in the version in force, and since the option was last switched
+   * off: signing again is then refused. After a switch-off the same version
+   * is signed again, which switching it back on asks (security review 22,
+   * L7).
+   */
+  private signedStill(state: InsightState, switchedOffAt: Date | null) {
+    const signed = state.medical?.signed;
+    if (!signed || signed.version !== MEDICAL_AGREEMENT.version) return false;
+    return !switchedOffAt || signed.signedAt >= switchedOffAt;
+  }
+
+  /** When the client last switched the option off, if it is off. */
+  private switchedOffAt(tenantId: string) {
+    return this.tenantDb.withTenant(tenantId, (tx) => this.switchedOffAtIn(tx, tenantId));
+  }
+
+  private async switchedOffAtIn(tx: Transaction, tenantId: string) {
+    const [row] = await tx
+      .select({ on: aiInsightSettings.medicalOption, at: aiInsightSettings.medicalOptionAt })
+      .from(aiInsightSettings)
+      .where(eq(aiInsightSettings.tenantId, tenantId));
+    return row && !row.on && row.at ? row.at : null;
   }
 
   private languageOf(auth: AuthContext, locale: Locale | undefined): Locale {

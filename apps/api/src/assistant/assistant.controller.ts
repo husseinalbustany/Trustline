@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { requireEverywhere, requirePermission, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
-import { ForModule } from '../subscriptions/module.decorator.js';
+import { ForModule, OpenWhileSuspended } from '../subscriptions/module.decorator.js';
 import { AssistantService } from './assistant.service.js';
 import { assistantSettingsSchema, saySchema, startSchema } from './input.js';
 
@@ -83,7 +83,10 @@ export class AssistantController {
     return this.assistant.say(req.auth, conversationId, parse(saySchema, body).message);
   }
 
+  // A person can always remove what they said, and not go on with a
+  // proposal, the subscription suspended or not (security review 22, L5).
   @Delete('conversations/:id')
+  @OpenWhileSuspended()
   @HttpCode(204)
   async remove(@Param('id') id: string, @Req() req: AuthedRequest) {
     requirePermission(req, 'assistant.use');
@@ -101,6 +104,7 @@ export class AssistantController {
   }
 
   @Post('actions/:id/cancel')
+  @OpenWhileSuspended()
   @HttpCode(200)
   cancel(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     requirePermission(req, 'assistant.use');

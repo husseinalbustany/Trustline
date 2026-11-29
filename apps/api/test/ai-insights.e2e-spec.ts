@@ -694,6 +694,17 @@ describe('AI insights on incidents', () => {
       });
       expect(again.status).toBe(409);
       expect(again.body).toEqual({ code: 'agreement_signature_required' });
+      // Signed again, in the same version, and confirmed again: it comes back (security review 22, L7).
+      const resigned = await as(signer)
+        .post('/ai/insights/medical-agreement', { version: shown.version, locale: shown.locale, textSha256: shown.textSha256, password })
+        .expect(201);
+      await allOn(a, { medicalOption: true });
+      expect((await settingsOf(a)).medicalOption).toMatchObject({ switchedOn: true, effective: false });
+      await portal('post', `/platform/tenants/${a.id}/ai/medical-agreement/confirm`)
+        .send({ agreementId: resigned.body.id, confirmationReference: `Addendum ${run} renewed` })
+        .expect(200);
+      expect((await settingsOf(a)).medicalOption).toMatchObject({ switchedOn: true, effective: true });
+      await allOn(a, { medicalOption: false });
       // Trustline sees how suggestions fare, as counts.
       const portalView = (await portal('get', `/platform/tenants/${a.id}/ai`).expect(200)).body;
       expect(portalView.insightOutcomes.triage.used).toBeGreaterThanOrEqual(2);

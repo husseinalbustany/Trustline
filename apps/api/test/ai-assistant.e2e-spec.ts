@@ -501,6 +501,18 @@ describe('the chat assistant', () => {
       ).toEqual([]);
     });
 
+    it('let a person remove what they said and drop a proposal while the subscription is suspended (security review 22, L5)', async () => {
+      reply = answer({ action: { kind: 'comment_incident', reference: named.reference, text: 'Later.', visibility: 'internal' } });
+      const c = (await start(manager, `Comment on ${named.reference}`).expect(201)).body as Conversation;
+      await portal('patch', `/platform/tenants/${a.id}/subscription`).send({ status: 'suspended' }).expect(200);
+      try {
+        expect((await as(manager).post(`/ai/assistant/actions/${c.messages[1].action!.id}/cancel`, {}).expect(200)).body).toMatchObject({ status: 'cancelled' });
+        await as(manager).delete(`/ai/assistant/conversations/${c.id}`).expect(204);
+      } finally {
+        await portal('patch', `/platform/tenants/${a.id}/subscription`).send({ status: 'active' }).expect(200);
+      }
+    });
+
     it('remove conversations past the client’s retention period, in its audit trail', async () => {
       const [old] = await bench.owner.db
         .insert(assistantConversations)

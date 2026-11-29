@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { aiRefusalException, AiService } from '../ai/ai.service.js';
 import { monthOf, offerOf, readClientAi } from '../ai/client-ai.js';
 import type { Transaction } from '../database/client.js';
@@ -375,7 +375,6 @@ export class AssistantService {
    * the assistant (`assistant_comment_added`, `assistant_draft_started`).
    */
   async confirm(auth: AuthContext, id: string, input: { visibility?: 'everyone' | 'internal' } = {}) {
-    const tenantId = auth.tenant.id;
     const claimed = await this.mine(auth, async (tx) => {
       const row = await this.ownAction(tx, auth, id);
       if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
