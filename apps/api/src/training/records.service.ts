@@ -1,0 +1,417 @@
+import { randomUUID } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { contentHash, SignatureService } from '../approvals/signatures.js';
+import type { Transaction } from '../database/client.js';
+import { pgErrorCode } from '../database/errors.js';
+import {
+  trainingAssignmentEvents,
+  trainingAssignments,
+  trainingCourses,
+  trainingCourseVersions,
+  trainingNotes,
+  trainingRecords,
+  trainingRecordVoids,
+  users,
+} from '../database/schema.js';
+import { TenantDb } from '../database/tenant-db.service.js';
+import { AuthService, type AuthContext } from '../identity/auth.service.js';
+import { ProvisioningService } from '../identity/provisioning.service.js';
+import { nextReference } from '../incidents/reference.js';
+import { addMonths, dayOf } from '../i18n/time-zones.js';
+import { recordCounts } from './records.js';
+import { managesCourse, managesUnit, readsPeopleOf } from './visibility.js';
+
+const recordFields = {
+  id: trainingRecords.id,
+  userId: trainingRecords.userId,
+  courseId: trainingRecords.courseId,
+  versionId: trainingRecords.versionId,
+  how: trainingRecords.how,
+  completedOn: trainingRecords.completedOn,
+  expiresOn: trainingRecords.expiresOn,
+  certificateNumber: trainingRecords.certificateNumber,
+  signatureId: trainingRecords.signatureId,
+  recordedSignatureId: trainingRecords.recordedSignatureId,
+  recordedBy: trainingRecords.recordedBy,
+  externalIssuer: trainingRecords.externalIssuer,
+  externalNumber: trainingRecords.externalNumber,
+  contentHash: trainingRecords.contentHash,
+  createdAt: trainingRecords.createdAt,
+};
+
+/** What a training record's signature covers (docs/specs/training.md, "Training records"). */
+export function recordContent(r: {
+  id: string;
+  userId: string;
+  courseId: string;
+  code: string;
+  versionId: string;
+  version: number;
+  versionHash: string;
+  how: string;
+  completedOn: string;
+  expiresOn: string | null;
+  certificateNumber: string;
+  externalIssuer?: string | null;
+  externalNumber?: string | null;
+}) {
+  return {
+    recordId: r.id,
+    userId: r.userId,
+    courseId: r.courseId,
+    code: r.code,
+    versionId: r.versionId,
+    version: r.version,
+    versionHash: r.versionHash,
+    how: r.how,
+    completedOn: r.completedOn,
+    expiresOn: r.expiresOn,
+    certificateNumber: r.certificateNumber,
+    externalIssuer: r.externalIssuer ?? null,
+    externalNumber: r.externalNumber ?? null,
+  };
+}
+
+/**
+ * Training records (docs/specs/training.md, "Training records", step 4):
+ * the proof that a person completed a course version. Made when a person
+ * completes an online course and signs (password or signing PIN), or when
+ * a manager records training done elsewhere and signs that they saw the
+ * proof. Each completes the person's open assignment of the course.
+ * Never changed or deleted: one made in error is voided, with a reason
+ * and a signature, by a manager of the course who is not its person, and
+ * the assignment it completed is open again.
+ */
+@Injectable()
+export class TrainingRecordsService {
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly provisioning: ProvisioningService,
+    private readonly auth: AuthService,
+    private readonly signatures: SignatureService,
+  ) {}
+
+  /**
+   * The caller completes an online (or blended) course asked of them, and
+   * signs "I completed it and understood it". 409 `nothing_to_complete`
+   * without an open assignment of it; 400 `not_online` for a course taught
+   * in sessions.
+   */
+  async completeOnline(auth: AuthContext, courseId: string, password: string, ip: string | null) {
+    await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.onlineFor(tx, auth, courseId, false));
+    await this.auth.confirmPassword(auth, password, 'training_completion', ip);
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const { course, version, assignment } = await this.onlineFor(tx, auth, courseId, true);
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      const record = await this.write(tx, auth, {
+        userId: auth.user.id,
+        course,
+        version,
+        how: 'online',
+        completedOn: today,
+        expiresOn: course.renewalMonths ? addMonths(today, course.renewalMonths) : null,
+        meaning: 'training_completed',
+      });
+      await this.complete(tx, auth, assignment.id, record.id);
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_completed', 'training_course', course.id, {
+        recordId: record.id,
+        version: version.version,
+        signatureId: record.signatureId,
+        certificateNumber: record.certificateNumber,
+        expiresOn: record.expiresOn,
+      });
+      return record;
+    });
+  }
+
+  private async onlineFor(tx: Transaction, auth: AuthContext, courseId: string, lock: boolean) {
+    const [course] = await tx
+      .select({ id: trainingCourses.id, code: trainingCourses.code, delivery: trainingCourses.delivery, renewalMonths: trainingCourses.renewalMonths, active: trainingCourses.active })
+      .from(trainingCourses)
+      .where(eq(trainingCourses.id, courseId));
+    const version = course ? await this.published(tx, course.id) : null;
+    if (!course || !course.active || !version) throw new NotFoundException();
+    if (course.delivery !== 'online' && course.delivery !== 'blended') throw new BadRequestException({ code: 'not_online' });
+    const query = tx
+      .select({ id: trainingAssignments.id })
+      .from(trainingAssignments)
+      .where(and(eq(trainingAssignments.userId, auth.user.id), eq(trainingAssignments.courseId, courseId), eq(trainingAssignments.status, 'open')));
+    const [assignment] = lock ? await query.for('update') : await query;
+    if (!assignment) throw new ConflictException({ code: 'nothing_to_complete' });
+    return { course, version, assignment };
+  }
+
+  /**
+   * A manager (`training.manage` over the person's unit) records training
+   * done elsewhere, signing that they saw the proof: the issuer, its
+   * number, the day, and its expiry (else the course's renewal period).
+   * Never for themselves (403 `same_person`).
+   */
+  async recordExternal(
+    auth: AuthContext,
+    input: { userId: string; courseId: string; completedOn: string; expiresOn?: string | null; issuer: string; number: string; password: string },
+    ip: string | null,
+  ) {
+    const check = async (tx: Transaction) => {
+      if (input.userId === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
+      const [person] = await tx
+        .select({ id: users.id, orgUnitId: users.orgUnitId })
+        .from(users)
+        .where(and(eq(users.id, input.userId), eq(users.status, 'active'), eq(users.kind, 'staff')));
+      if (!person || !managesUnit(auth, person.orgUnitId)) throw new BadRequestException({ code: 'unknown_person' });
+      const [course] = await tx
+        .select({ id: trainingCourses.id, code: trainingCourses.code, renewalMonths: trainingCourses.renewalMonths, active: trainingCourses.active })
+        .from(trainingCourses)
+        .where(eq(trainingCourses.id, input.courseId));
+      if (!course) throw new BadRequestException({ code: 'unknown_course' });
+      const version = await this.published(tx, course.id);
+      if (!course.active || !version) throw new ConflictException({ code: 'course_not_published' });
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      if (input.completedOn > today) throw new BadRequestException({ code: 'completed_in_future' });
+      const expiresOn = input.expiresOn !== undefined ? input.expiresOn : course.renewalMonths ? addMonths(input.completedOn, course.renewalMonths) : null;
+      if (expiresOn !== null && expiresOn < input.completedOn) throw new BadRequestException({ code: 'expires_before_completed' });
+      return { course, version, expiresOn };
+    };
+    await this.tenantDb.withTenant(auth.tenant.id, check);
+    await this.auth.confirmPassword(auth, input.password, 'training_record', ip);
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const { course, version, expiresOn } = await check(tx);
+      const record = await this.write(tx, auth, {
+        userId: input.userId,
+        course,
+        version,
+        how: 'external',
+        completedOn: input.completedOn,
+        expiresOn,
+        meaning: 'training_recorded',
+        externalIssuer: input.issuer,
+        externalNumber: input.number,
+      });
+      const [open] = await tx
+        .select({ id: trainingAssignments.id })
+        .from(trainingAssignments)
+        .where(and(eq(trainingAssignments.userId, input.userId), eq(trainingAssignments.courseId, course.id), eq(trainingAssignments.status, 'open')))
+        .for('update');
+      // Only a record that counts today completes what is asked.
+      const counts = expiresOn === null || expiresOn >= dayOf(new Date(), auth.tenant.timeZone);
+      if (open && counts) await this.complete(tx, auth, open.id, record.id);
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_recorded_external', 'training_course', course.id, {
+        recordId: record.id,
+        userId: input.userId,
+        version: version.version,
+        signatureId: record.recordedSignatureId,
+        certificateNumber: record.certificateNumber,
+        completedOn: input.completedOn,
+        expiresOn,
+      });
+      return record;
+    });
+  }
+
+  /**
+   * Voids a record made in error, with a reason and the manager's
+   * signature: a manager of its course, never its person (403
+   * `same_person`); once (409 `already_voided`). The assignment it
+   * completed is open again.
+   */
+  async void(auth: AuthContext, id: string, input: { reason: string; password: string }, ip: string | null) {
+    await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.voidable(tx, auth, id));
+    await this.auth.confirmPassword(auth, input.password, 'training_record', ip);
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const record = await this.voidable(tx, auth, id);
+      const [note] = await tx
+        .insert(trainingNotes)
+        .values({ tenantId: auth.tenant.id, kind: 'voided', text: input.reason, writtenBy: auth.user.id })
+        .returning({ id: trainingNotes.id });
+      const signature = await this.signatures.sign(tx, auth.tenant.id, {
+        userId: auth.user.id,
+        meaning: 'training_record_voided',
+        subjectType: 'training_record',
+        subjectId: id,
+        content: { recordId: id, contentHash: record.contentHash, voided: true, noteId: note.id },
+      });
+      await tx
+        .insert(trainingRecordVoids)
+        .values({ tenantId: auth.tenant.id, recordId: id, noteId: note.id, voidedBy: auth.user.id, signatureId: signature.id })
+        .catch((error: unknown) => {
+          if (pgErrorCode(error) === '23505') throw new ConflictException({ code: 'already_voided' });
+          throw error;
+        });
+      const [closed] = await tx
+        .update(trainingAssignments)
+        .set({ status: 'open', completedAt: null, recordId: null, revision: sql`${trainingAssignments.revision} + 1` })
+        .where(and(eq(trainingAssignments.recordId, id), eq(trainingAssignments.status, 'completed')))
+        .returning({ id: trainingAssignments.id });
+      if (closed) {
+        await tx.insert(trainingAssignmentEvents).values({ tenantId: auth.tenant.id, assignmentId: closed.id, kind: 'reopened', noteId: note.id, actorId: auth.user.id });
+      }
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_record_voided', 'training_course', record.courseId, {
+        recordId: id,
+        noteId: note.id,
+        signatureId: signature.id,
+        reopened: !!closed,
+      });
+      return this.one(tx, auth, id);
+    });
+  }
+
+  private async voidable(tx: Transaction, auth: AuthContext, id: string) {
+    const [record] = await tx
+      .select({ ...recordFields, ownerId: trainingCourses.ownerId, ownerUnitId: trainingCourses.ownerUnitId, personUnitId: users.orgUnitId })
+      .from(trainingRecords)
+      .innerJoin(trainingCourses, eq(trainingCourses.id, trainingRecords.courseId))
+      .innerJoin(users, eq(users.id, trainingRecords.userId))
+      .where(eq(trainingRecords.id, id));
+    if (!record || (record.userId !== auth.user.id && !readsPeopleOf(auth, record.personUnitId) && !managesCourse(auth, record))) {
+      throw new NotFoundException();
+    }
+    if (!managesCourse(auth, record)) throw new ForbiddenException({ code: 'missing_permission', permission: 'training.manage' });
+    if (record.userId === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
+    // Not locked (a void is written once, never updated): two at once are
+    // kept apart by its unique key.
+    const [voided] = await tx.select({ id: trainingRecordVoids.id }).from(trainingRecordVoids).where(eq(trainingRecordVoids.recordId, id));
+    if (voided) throw new ConflictException({ code: 'already_voided' });
+    return record;
+  }
+
+  /** A record, for its person and the readers of their training. */
+  get(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, (tx) => this.one(tx, auth, id));
+  }
+
+  /** A person's records, newest first: for the person and the readers of their training. */
+  async ofPerson(auth: AuthContext, userId: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const [person] = await tx.select({ id: users.id, orgUnitId: users.orgUnitId }).from(users).where(eq(users.id, userId));
+      if (!person || (userId !== auth.user.id && !readsPeopleOf(auth, person.orgUnitId))) throw new NotFoundException();
+      return { items: await this.rows(tx, auth, { userId }) };
+    });
+  }
+
+  private async one(tx: Transaction, auth: AuthContext, id: string) {
+    const [row] = await this.rows(tx, auth, { id });
+    if (!row) throw new NotFoundException();
+    const [person] = await tx.select({ orgUnitId: users.orgUnitId }).from(users).where(eq(users.id, row.userId));
+    if (row.userId !== auth.user.id && !readsPeopleOf(auth, person?.orgUnitId ?? null)) throw new NotFoundException();
+    return row;
+  }
+
+  private async rows(tx: Transaction, auth: AuthContext, by: { id?: string; userId?: string }) {
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const r = alias(trainingRecords, 'r');
+    return tx
+      .select({
+        id: r.id,
+        userId: r.userId,
+        courseId: r.courseId,
+        versionId: r.versionId,
+        how: r.how,
+        completedOn: r.completedOn,
+        expiresOn: r.expiresOn,
+        certificateNumber: r.certificateNumber,
+        signatureId: r.signatureId,
+        recordedSignatureId: r.recordedSignatureId,
+        recordedBy: r.recordedBy,
+        externalIssuer: r.externalIssuer,
+        externalNumber: r.externalNumber,
+        contentHash: r.contentHash,
+        createdAt: r.createdAt,
+        course: { code: trainingCourses.code, name: trainingCourseVersions.name },
+        version: trainingCourseVersions.version,
+        voided: sql<boolean>`exists (select from training_record_voids x where x.record_id = r.id)`,
+        counts: sql<boolean>`${recordCounts(today)}`,
+      })
+      .from(r)
+      .innerJoin(trainingCourses, eq(trainingCourses.id, r.courseId))
+      .innerJoin(trainingCourseVersions, eq(trainingCourseVersions.id, r.versionId))
+      .where(and(by.id ? eq(r.id, by.id) : undefined, by.userId ? eq(r.userId, by.userId) : undefined))
+      .orderBy(desc(r.completedOn), desc(r.createdAt));
+  }
+
+  private async published(tx: Transaction, courseId: string) {
+    const [version] = await tx
+      .select({ id: trainingCourseVersions.id, version: trainingCourseVersions.version, contentHash: trainingCourseVersions.contentHash })
+      .from(trainingCourseVersions)
+      .where(and(eq(trainingCourseVersions.courseId, courseId), eq(trainingCourseVersions.status, 'published')));
+    return version ?? null;
+  }
+
+  /** Writes a record and its signature, in the caller's transaction. */
+  private async write(
+    tx: Transaction,
+    auth: AuthContext,
+    input: {
+      userId: string;
+      course: { id: string; code: string };
+      version: { id: string; version: number; contentHash: string | null };
+      how: 'online' | 'external';
+      completedOn: string;
+      expiresOn: string | null;
+      meaning: 'training_completed' | 'training_recorded';
+      externalIssuer?: string;
+      externalNumber?: string;
+    },
+  ) {
+    const id = randomUUID();
+    const certificateNumber = await nextReference(tx, auth.tenant.id, 'CRT', Number(input.completedOn.slice(0, 4)));
+    const content = recordContent({
+      id,
+      userId: input.userId,
+      courseId: input.course.id,
+      code: input.course.code,
+      versionId: input.version.id,
+      version: input.version.version,
+      versionHash: input.version.contentHash!,
+      how: input.how,
+      completedOn: input.completedOn,
+      expiresOn: input.expiresOn,
+      certificateNumber,
+      externalIssuer: input.externalIssuer,
+      externalNumber: input.externalNumber,
+    });
+    const signature = await this.signatures.sign(tx, auth.tenant.id, {
+      userId: auth.user.id,
+      meaning: input.meaning,
+      subjectType: 'training_record',
+      subjectId: id,
+      content,
+    });
+    const [record] = await tx
+      .insert(trainingRecords)
+      .values({
+        id,
+        tenantId: auth.tenant.id,
+        userId: input.userId,
+        courseId: input.course.id,
+        versionId: input.version.id,
+        how: input.how,
+        completedOn: input.completedOn,
+        expiresOn: input.expiresOn,
+        certificateNumber,
+        signatureId: input.how === 'online' ? signature.id : null,
+        recordedSignatureId: input.how === 'online' ? null : signature.id,
+        recordedBy: input.how === 'online' ? null : auth.user.id,
+        externalIssuer: input.externalIssuer ?? null,
+        externalNumber: input.externalNumber ?? null,
+        contentHash: contentHash(content),
+      })
+      .returning(recordFields);
+    return record;
+  }
+
+  private async complete(tx: Transaction, auth: AuthContext, assignmentId: string, recordId: string) {
+    await tx
+      .update(trainingAssignments)
+      .set({ status: 'completed', completedAt: new Date(), recordId, revision: sql`${trainingAssignments.revision} + 1` })
+      .where(eq(trainingAssignments.id, assignmentId));
+    await tx.insert(trainingAssignmentEvents).values({ tenantId: auth.tenant.id, assignmentId, kind: 'completed', toValue: recordId, actorId: auth.user.id });
+  }
+}

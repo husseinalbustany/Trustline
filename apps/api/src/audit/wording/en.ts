@@ -210,6 +210,9 @@ export const en: AuditWording = {
     training_assigned_by_system: "Training assigned from the matrix",
     training_due_changed: "Training due date moved",
     training_assignment_withdrawn: "Training assignment withdrawn",
+    training_completed: "Training completed",
+    training_recorded_external: "Training done elsewhere recorded",
+    training_record_voided: "Training record voided",
   },
   areas: {
     sign_in: 'Sign-in',
@@ -280,6 +283,10 @@ export const en: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} s" },
     languages: { en: "English", ar: "Arabic", fr: "French" },
     fields: {
+      certificateNumber: "Certificate number",
+      expiresOn: "Expires on",
+      completedOn: "Completed on",
+      reopened: "Assignment open again",
       jobRoles: "Job roles",
       defaultDueDays: "Days to complete, by default",
       renewBeforeDays: "Days before expiry to renew",

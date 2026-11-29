@@ -152,6 +152,8 @@ export const COVERAGE: Record<string, Coverage> = {
   training_assignments: exported('training/assignments'),
   training_assignment_events: exported('training/assignment_events'),
   training_reminders: exported('training/reminders'),
+  training_records: exported('training/records', { keep: { content_hash: SIGNED } }),
+  training_record_voids: exported('training/record_voids'),
   actions: exported('actions/actions'),
   action_events: exported('actions/events'),
   action_notes: exported('actions/notes'),

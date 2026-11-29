@@ -4,6 +4,7 @@ import { OrganizationModule } from '../organization/organization.module.js';
 import { PoliciesModule } from '../policies/policies.module.js';
 import { TrainingAssignmentsService } from './assignments.service.js';
 import { TrainingCatalogueService } from './catalogue.service.js';
+import { TrainingRecordsService } from './records.service.js';
 import { TrainingCheck } from './training-check.service.js';
 import { TrainingController } from './training.controller.js';
 
@@ -18,7 +19,7 @@ import { TrainingController } from './training.controller.js';
 @Module({
   imports: [PoliciesModule, ApprovalsModule, OrganizationModule],
   controllers: [TrainingController],
-  providers: [TrainingCatalogueService, TrainingAssignmentsService, TrainingCheck],
+  providers: [TrainingCatalogueService, TrainingAssignmentsService, TrainingRecordsService, TrainingCheck],
   // For the email digest: what is asked of a person, as "My training" shows it.
   exports: [TrainingCheck, TrainingAssignmentsService],
 })

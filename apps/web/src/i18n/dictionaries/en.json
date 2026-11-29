@@ -3316,7 +3316,10 @@
       "training_assigned": "Training assigned",
       "training_assigned_by_system": "Training assigned from the matrix",
       "training_due_changed": "Training due date moved",
-      "training_assignment_withdrawn": "Training assignment withdrawn"
+      "training_assignment_withdrawn": "Training assignment withdrawn",
+      "training_completed": "Training completed",
+      "training_recorded_external": "Training done elsewhere recorded",
+      "training_record_voided": "Training record voided"
     },
     "areas": {
       "sign_in": "Sign-in",

@@ -25,6 +25,9 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
 import { fitsLanguages, sameText, type Localized } from '../i18n/locales.js';
 import { LinkedDocuments } from '../policies/linked-documents.js';
+import { MailQueue } from '../email/mail-queue.service.js';
+import { dayOf } from '../i18n/time-zones.js';
+import { retrainAfter, tellTraining } from './records.js';
 import type { CourseCreateInput, CourseUpdateInput, DraftInput } from './input.js';
 import { managesCourse, unitWithin } from './visibility.js';
 
@@ -132,6 +135,7 @@ export class TrainingCatalogueService {
     private readonly auth: AuthService,
     private readonly signatures: SignatureService,
     private readonly documents: LinkedDocuments,
+    private readonly mail: MailQueue,
   ) {}
 
   // The settings.
@@ -443,16 +447,18 @@ export class TrainingCatalogueService {
         })
         .where(eq(trainingCourseVersions.id, draft.id));
       await tx.update(trainingCourses).set({ revision: course.revision + 1, updatedAt: now }).where(eq(trainingCourses.id, id));
+      const again = retrainingNeeded
+        ? await retrainAfter(tx, auth.tenant.id, auth.user.id, course, draft.id, dayOf(now, auth.tenant.timeZone))
+        : { asked: 0, notices: [] };
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_course_version_published', 'training_course', id, {
         version: draft.version,
         retrainingNeeded,
         contentHash: hash,
         signatureId: signature.id,
-        // Training records come with sessions and online courses (steps 4
-        // and 5): until then nobody holds an earlier version to be asked
-        // again.
-        askedAgain: 0,
+        // Those holding a record of an earlier version, asked again.
+        askedAgain: again.asked,
       });
+      await tellTraining(tx, this.mail, auth.tenant.id, auth.user.id, again.notices);
       return this.view(tx, auth, id);
     });
   }

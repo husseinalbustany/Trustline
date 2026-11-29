@@ -1608,3 +1608,36 @@ from the web contract.
 - `coverage.spec.ts` names `report_packs`, a table from the report packs
   checkpoint on main, not of this branch.
 
+## Built: step 4 (training records) and retraining, API
+
+- **Migration 0093** (`training_records`), written by hand from the schema
+  and not in the journal yet, to be generated at the merge: the
+  `training_records` and `training_record_voids` tables (insert-only), the
+  assignment's `record_id`, three signature meanings
+  (`training_completed`, `training_recorded`, `training_record_voided`),
+  the note kind `voided`, and the assignment trigger allowing a completed
+  assignment back to open only when its record is voided.
+- **Routes:** `POST /training/courses/:id/complete` (the person, an open
+  assignment of an online or blended course; password or signing PIN; 409
+  `nothing_to_complete`, 400 `not_online`); `POST /training/records/external`
+  (`training.manage` over the person's unit, signed; 403 `same_person`,
+  400 `unknown_person`, `completed_in_future`, `expires_before_completed`;
+  completes the open assignment only when the record counts today);
+  `GET /training/records/:id`, `GET /training/people/:userId/records` (the
+  person and readers of their training; each with `voided` and `counts`);
+  `POST /training/records/:id/void` (a manager of the course who is not the
+  person, a reason and a signature; 409 `already_voided`; the assignment it
+  completed is open again).
+- **What counts** (`records.ts`, `recordCounts`): not voided, not expired,
+  not of a version before one published with retraining needed. The
+  training check no longer asks someone who holds a record that counts.
+- **Retraining:** publishing a version with "retraining needed" asks the
+  course again (`retraining`, due within `retrainWithinDays`) of every
+  active member of staff whose latest record is of an earlier version;
+  `askedAgain` in the audit entry says how many.
+- **Each record** has a certificate number (`CRT-YYYY-NNNNN`) and the hash
+  of what was signed (`recordContent`), which names the version's own hash.
+- **Not done:** sessions and signed attendance, quizzes, certificates as
+  PDF, renewal before expiry and its reminders (steps 4 to 6 of the order
+  of build, as the spec splits them).
+

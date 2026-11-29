@@ -8,8 +8,12 @@ import {
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { TrainingAssignmentsService } from './assignments.service.js';
 import { TrainingCatalogueService } from './catalogue.service.js';
+import { TrainingRecordsService } from './records.service.js';
 import {
   assignmentListQuery,
+  completeSchema,
+  externalRecordSchema,
+  voidSchema,
   assignSchema,
   courseCreateSchema,
   courseListQuery,
@@ -41,6 +45,7 @@ export class TrainingController {
   constructor(
     private readonly catalogue: TrainingCatalogueService,
     private readonly assignments: TrainingAssignmentsService,
+    private readonly records: TrainingRecordsService,
   ) {}
 
   // The module's settings: read by anyone signed in, since the due days of
@@ -159,5 +164,40 @@ export class TrainingController {
   withdraw(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const assignmentId = parseId(id);
     return this.assignments.withdraw(req.auth, assignmentId, parse(withdrawSchema, body));
+  }
+
+  // Training records (step 4).
+
+  /** The caller completes an online course asked of them, and signs. */
+  @Post('courses/:id/complete')
+  complete(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const courseId = parseId(id);
+    return this.records.completeOnline(req.auth, courseId, parse(completeSchema, body).password, req.ip ?? null);
+  }
+
+  @Post('records/external')
+  recordExternal(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    return this.records.recordExternal(req.auth, parse(externalRecordSchema, body), req.ip ?? null);
+  }
+
+  /** Its person, and readers of their training. */
+  @Get('records/:id')
+  record(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.records.get(req.auth, parseId(id));
+  }
+
+  @Post('records/:id/void')
+  @HttpCode(200)
+  voidRecord(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    const recordId = parseId(id);
+    return this.records.void(req.auth, recordId, parse(voidSchema, body), req.ip ?? null);
+  }
+
+  /** A person's training records: the person, and readers of their training. */
+  @Get('people/:userId/records')
+  personRecords(@Param('userId') userId: string, @Req() req: AuthedRequest) {
+    return this.records.ofPerson(req.auth, parseId(userId));
   }
 }

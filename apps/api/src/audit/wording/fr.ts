@@ -210,6 +210,9 @@ export const fr: AuditWording = {
     training_assigned_by_system: "Inscriptions selon la matrice des formations",
     training_due_changed: "Report de l’échéance d’une formation",
     training_assignment_withdrawn: "Retrait d’une inscription à une formation",
+    training_completed: "Formation suivie",
+    training_recorded_external: "Enregistrement d’une formation suivie ailleurs",
+    training_record_voided: "Annulation d’une attestation de suivi",
   },
   areas: {
     sign_in: 'Connexion',
@@ -280,6 +283,10 @@ export const fr: AuditWording = {
     units: { percent: "{value} %", seconds: "{value} s" },
     languages: { en: "anglais", ar: "arabe", fr: "français" },
     fields: {
+      certificateNumber: "Numéro d’attestation",
+      expiresOn: "Expire le",
+      completedOn: "Suivie le",
+      reopened: "Inscription rouverte",
       jobRoles: "Fonctions",
       defaultDueDays: "Jours pour la suivre, par défaut",
       renewBeforeDays: "Jours de renouvellement avant l’expiration",
