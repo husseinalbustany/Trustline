@@ -206,12 +206,7 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .set({ aiDraftSessionId: null })
         .where(inArray(documents.tenantId, ids));
       // Committee packs, before the signatures, people and units they name.
-      // Their trigger refuses the owner's delete too until migration 0088
-      // (asked for) makes it guard updates only: paused for this statement,
-      // as platform:delete-client does.
-      await tx.execute(sql`set local session_replication_role = replica`);
       await tx.delete(reportPacks).where(inArray(reportPacks.tenantId, ids));
-      await tx.execute(sql`set local session_replication_role = origin`);
       for (const table of [
         // A drafting conversation points at its document, type, design and
         // author; its turns and versions at it, and at their AI requests.

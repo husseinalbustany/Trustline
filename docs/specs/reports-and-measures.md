@@ -927,7 +927,8 @@ reviewed: `security-reviewer` is due after steps 2 and 3.
 ## Built: committee packs (step 8, 29 November 2026)
 
 - **Tables:** `report_packs` (migration 0086), with its grants (SELECT,
-  INSERT, UPDATE; no DELETE) and a trigger (0087). The trigger fixes the
+  INSERT, UPDATE; no DELETE) and a trigger (0087, on updates only from
+  0088). The trigger fixes the
   number, month and scope. Once a pack is sent for signature, its content,
   commentary and hash are fixed. Issued, nothing of it changes. Status moves
   only draft → awaiting_signature → draft or issued. The signature meaning
@@ -986,6 +987,7 @@ reviewed: `security-reviewer` is due after steps 2 and 3.
     `awaitingMe` flag marks it for now.
 
   Both need a new notification kind, which takes a migration.
-  - A migration (0088) is also wanted so that the trigger guards updates
-    only, as `measure_snapshots` does. Until then, test cleanup pauses
-    triggers for the one statement that removes packs.
+- **Migration 0088:** the trigger guards updates only, as for
+  `measure_snapshots`. The missing app DELETE grant is what keeps a pack
+  from being deleted, so the owner (deleting a client, test cleanup) is not
+  refused.
