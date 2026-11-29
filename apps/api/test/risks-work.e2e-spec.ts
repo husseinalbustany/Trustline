@@ -503,7 +503,8 @@ describe('risk management: reviews, actions, escalation', () => {
       expect(high.body.events.at(-1)).toMatchObject({ kind: 'escalated', details: { committeeId: committees.risk_committee, automatic: true, band: 'high' } });
       // The committee's member is told, in the app; not emailed, as it is not Extreme.
       const [toMember] = await noticesOf(member.id, 'risk_escalated', { riskId: r.id });
-      expect(toMember.data).toMatchObject({ reference: r.reference, serious: true, automatic: true, band: 'high' });
+      // Serious only in the matrix's highest band: High is not.
+      expect(toMember.data).toMatchObject({ reference: r.reference, serious: false, automatic: true, band: 'high' });
       expect(await bench.owner.db.select().from(emailQueue).where(eq(emailQueue.notificationId, toMember.id))).toEqual([]);
       // No repeat at the same level.
       const again = await as(owner).post(`/risks/${r.id}/ratings`).send({ revision: high.body.revision, kind: 'current', likelihood: 4, impact: 3 }).expect(200);
@@ -513,7 +514,8 @@ describe('risk management: reviews, actions, escalation', () => {
       const extreme = await as(owner).post(`/risks/${r.id}/ratings`).send({ revision: again.body.revision, kind: 'current', likelihood: 4, impact: 4 }).expect(200);
       expect(extreme.body.escalatedToCommitteeId).toBe(committees.governing_body);
       const [toQuality] = await noticesOf(quality.id, 'risk_escalated', { riskId: r.id });
-      expect(toQuality.data).toMatchObject({ band: 'extreme' });
+      // Extreme is the matrix's highest band: serious, as High is not.
+      expect(toQuality.data).toMatchObject({ band: 'extreme', serious: true });
       expect(
         (await bench.owner.db.select({ category: emailQueue.category }).from(emailQueue).where(eq(emailQueue.notificationId, toQuality.id))),
       ).toEqual([{ category: 'immediate' }]);
