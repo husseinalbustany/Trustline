@@ -721,7 +721,7 @@ function RowCard({
             </Link>
           </p>
         )}
-        {(edits || mayAct) && open === null && (
+        {(edits || (mayAct && (row.band || (row.furtherControls?.length ?? 0) > 0))) && open === null && (
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {edits && !row.riskId && (
               <button type="button" className={tool} onClick={() => onOpen("edit")}>
@@ -738,7 +738,7 @@ function RowCard({
                 {k.link}
               </button>
             )}
-            {mayAct && (
+            {mayAct && (row.band || (row.furtherControls?.length ?? 0) > 0) && (
               <button type="button" className={tool} onClick={() => onOpen("action")}>
                 {k.addAction}
               </button>

@@ -334,6 +334,8 @@ function Matrices({
   const [round, setRound] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  useLayoutEffect(() => () => setSaid(null), []);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
   const numbers = numberFormat(lang);
   const s = t.settings.matrix;
@@ -398,6 +400,11 @@ function Matrices({
 
   return (
     <div className="flex flex-col gap-6">
+      {said && (
+        <p role="status" className="rounded-md border border-accent bg-accent-soft px-3 py-2 text-sm">
+          {said}
+        </p>
+      )}
       <Panel title={s.versions}>
         <ul>
           {heads.map((h) => (
@@ -471,6 +478,7 @@ function Matrices({
           committees={settings.committees}
           writes={writes}
           onChanged={refresh}
+          onSaid={setSaid}
           onReplaced={(next) => {
             setMatrix(next);
             refresh();
@@ -545,12 +553,15 @@ function MatrixEditor({
   writes,
   onChanged,
   onReplaced,
+  onSaid,
 }: RisksProps & {
   matrix: Matrix;
   committees: Committee[];
   writes: boolean;
   onChanged: () => void;
   onReplaced: (m: Matrix) => void;
+  /** What was done, said above the version: the editor is replaced after. */
+  onSaid: (text: string) => void;
 }) {
   const session = useSession();
   const locales = session.tenant.locales;
@@ -562,7 +573,6 @@ function MatrixEditor({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const s = t.settings.matrix;
   const draft = matrix.status === "draft";
   const editable = writes && matrix.status !== "retired";
@@ -577,7 +587,7 @@ function MatrixEditor({
         { method: "POST", body: { revision: matrix.revision } },
       );
       setConfirming(false);
-      setDone(
+      onSaid(
         path === "put-in-use"
           ? fill(s.putInUseDone, {
               rebanded: numbers.format(answer.risksRebanded ?? 0),
@@ -596,7 +606,6 @@ function MatrixEditor({
   return (
     <Panel title={fill(s.version, { version: numbers.format(matrix.version) })}>
       <div className="flex flex-col gap-6 p-4">
-        {done && <p role="status" className="text-sm text-accent">{done}</p>}
         <p className="text-sm text-muted">
           {draft ? s.draftHelp : matrix.status === "in_use" ? s.inUseHelp : s.retiredHelp}
         </p>
@@ -674,7 +683,9 @@ function MatrixEditor({
             {!draft && <p className="text-xs text-muted">{t.settings.newVersionNeeded}</p>}
             {matrix.bands.map((b) => (
               <div key={b.code} className="flex flex-col gap-3 rounded-md border border-line p-3">
-                <BandPill band={b.code} word={word} lang={lang} />
+                <p>
+                  <BandPill band={b.code} word={word} lang={lang} />
+                </p>
                 <LocalizedField label={s.bandName} name={`band-${b.code}-name`} locales={locales} required={session.tenant.defaultLocale} value={b.name} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label={s.reviewInterval} help={s.reviewIntervalHelp}>
@@ -889,8 +900,11 @@ function Categories({
 
   if (failed) return <EmptyState>{t.loadError}</EmptyState>;
   if (!list) return <EmptyState>{t.loading}</EmptyState>;
+  const [saved, setSaved] = useState(false);
+  useLayoutEffect(() => () => setSaved(false), []);
   const done = () => {
     setEditing(null);
+    setSaved(true);
     setRound((n) => n + 1);
     onChanged();
   };
@@ -961,6 +975,7 @@ function Categories({
   );
   return (
     <Panel title={t.settings.tabs.categories}>
+      {saved && <p role="status" className="px-4 pt-3 text-sm text-accent">{t.saved}</p>}
       <ul>
         {list.map((c) => (
           <li key={c.id} className="border-b border-line px-4 py-3">
@@ -971,7 +986,10 @@ function Categories({
               <BandPill band={c.toleranceBand} word={word} lang={lang} label={s.tolerance} />
             </div>
             {writes && editing !== c && (
-              <button type="button" onClick={() => setEditing(c)} className="mt-1 text-xs font-medium text-accent hover:underline">
+              <button type="button" onClick={() => {
+                  setEditing(c);
+                  setSaved(false);
+                }} className="mt-1 text-xs font-medium text-accent hover:underline">
                 {t.moves.edit}
               </button>
             )}
@@ -1028,8 +1046,11 @@ function Committees({
   if (failed) return <EmptyState>{t.loadError}</EmptyState>;
   if (!list) return <EmptyState>{t.loading}</EmptyState>;
   const roleName = (id: string | null) => (id ? inLang(roles.find((r) => r.id === id)?.name) || t.someone : null);
+  const [saved, setSaved] = useState(false);
+  useLayoutEffect(() => () => setSaved(false), []);
   const done = () => {
     setEditing(null);
+    setSaved(true);
     setRound((n) => n + 1);
     onChanged();
   };
@@ -1095,6 +1116,7 @@ function Committees({
   );
   return (
     <Panel title={t.settings.tabs.committees}>
+      {saved && <p role="status" className="px-4 pt-3 text-sm text-accent">{t.saved}</p>}
       <ul>
         {list.map((c) => (
           <li key={c.id} className="border-b border-line px-4 py-3">
@@ -1113,7 +1135,10 @@ function Committees({
               <p className="mt-1 text-sm text-warn">{t.settings.committeeNoRole}</p>
             )}
             {writes && editing !== c && (
-              <button type="button" onClick={() => setEditing(c)} className="mt-1 text-xs font-medium text-accent hover:underline">
+              <button type="button" onClick={() => {
+                  setEditing(c);
+                  setSaved(false);
+                }} className="mt-1 text-xs font-medium text-accent hover:underline">
                 {t.moves.edit}
               </button>
             )}

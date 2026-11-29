@@ -308,7 +308,8 @@ export function RiskRow({
         {risk.status !== "open" && <StatusPill t={t} status={risk.status} />}
         <StandingPill
           t={t}
-          standing={risk.standing}
+          // Where it stands against tolerance matters while it is on the register.
+          standing={risk.status === "open" ? risk.standing : null}
           acceptedUntil={risk.acceptedUntil}
           lang={lang}
         />

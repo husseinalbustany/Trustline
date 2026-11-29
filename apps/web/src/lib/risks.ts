@@ -71,8 +71,10 @@ export const bandTone = {
 /** The tint of a band's cell in a matrix: the same tones, lighter. */
 export const bandCell: Record<Band, string> = {
   low: "bg-surface",
-  medium: "bg-warn-soft",
-  high: "bg-danger-soft",
+  medium: "bg-warn-soft ring-1 ring-inset ring-warn/40",
+  // Told apart from medium by a stronger edge, not by colour alone: the
+  // name is said beside it and in each cell's accessible name.
+  high: "bg-danger-soft ring-2 ring-inset ring-danger/60",
   extreme: "bg-danger text-background",
 };
 
