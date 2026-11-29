@@ -122,7 +122,10 @@ export function InsightsPanel({
         `/ai/insights/incidents/${incidentId}/suggestions`,
         { method: "POST", body: { kind, ...(ownView ? { ownView } : {}), ...(reader ? { locale: reader } : {}) } },
       );
-      setPanel(answer);
+      // The answer holds the new suggestion, not the list: the panel's own
+      // fields at once, then the list read again, as after using one.
+      setPanel((before) => (before ? { ...before, ...answer, suggestions: before.suggestions } : before));
+      setRound((n) => n + 1);
       setAsking(null);
       if (!answer.suggestion) setSaid({ ok: true, text: t.nothing });
       if (kind === "cause_hypotheses") setCauses(true);
