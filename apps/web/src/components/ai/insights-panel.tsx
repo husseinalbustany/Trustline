@@ -321,7 +321,8 @@ function SuggestionCard({
         {s.trigger !== "request" && <Pill tone="neutral">{t.trigger.automatic}</Pill>}
         {s.status !== "open" && <Pill tone={s.status === "used" ? "ok" : "neutral"}>{t.status[s.status]}</Pill>}
       </div>
-      <p className="text-xs text-muted">{s.notice}</p>
+      {/* On screen the panel's notice covers every card; printed, each card carries its own. */}
+      <p className="hidden text-xs text-muted print:block">{s.notice}</p>
       {s.medicalNotice && <p className="text-xs text-warn">{s.medicalNotice}</p>}
       {s.status === "empty" || !c ? (
         <p className="text-muted">{t.empty}</p>

@@ -355,7 +355,7 @@ describe('the chat assistant', () => {
       reply = answer({ answer: 'لديكم ثلاث حوادث مفتوحة في قسمكم.', sources: ['figure:open_by_status'] });
       const c = (await start(manager, 'شو في حوادث مفتوحة عنا بالقسم؟ بدي جواب سريع', { locale: 'ar' }).expect(201)).body as Conversation;
       expect(c.locale).toBe('ar');
-      expect(c.notice).toMatch(/^أجاب المساعد الذكي/);
+      expect(c.notice).toMatch(/^إجابة من المساعد الذكي/);
       expect(c.messages[1].text).toBe('لديكم ثلاث حوادث مفتوحة في قسمكم.');
       const [sent] = calls();
       expect(sent.system).toContain('Lebanon, Saudi Arabia, Kuwait or the United Arab Emirates');

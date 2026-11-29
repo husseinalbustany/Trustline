@@ -717,11 +717,20 @@ function SectionBody({
         {i.overdue.length === 0 ? (
           none
         ) : (
-          <ul>{i.overdue.map((o) => row(<bdi dir="ltr">{o.reference}</bdi>, `${t.overdueKind[o.kind]} · ${moments.format(new Date(o.dueAt))}`, o.reference + o.kind))}</ul>
+          <ul>
+            {i.overdue.map((o) => {
+              const due = momentFrom(o.dueAt);
+              return row(
+                <bdi dir="ltr">{o.reference}</bdi>,
+                fill(t.overdueRow, { kind: t.overdueKind[o.kind], date: due ? moments.format(due) : "—" }),
+                o.reference + o.kind,
+              );
+            })}
+          </ul>
         )}
         {sub(t.topCategories)}
         {i.topCategories.length === 0 ? (
-          none
+          <p className="text-sm text-muted">{t.noneTopCategories}</p>
         ) : (
           <ul>{i.topCategories.map((x) => row(<bdi>{inLang(i.categories[x.categoryId])}</bdi>, <>{count(x)}{x.share !== null && <span className="ms-2 text-xs text-muted">{f.share(x.share)}</span>}</>, x.categoryId))}</ul>
         )}
@@ -742,7 +751,7 @@ function SectionBody({
         {sub(t.retired)}
         {d.retired.length === 0 ? none : <ul>{d.retired.map((x) => row(doc(x), "", x.number))}</ul>}
         {sub(t.dueNextMonth)}
-        {d.dueForReviewNextMonth.length === 0 ? none : <ul>{d.dueForReviewNextMonth.map((x) => row(doc(x), day(x.nextReviewOn), x.number))}</ul>}
+        {d.dueForReviewNextMonth.length === 0 ? <p className="text-sm text-muted">{t.noneDueNextMonth}</p> :<ul>{d.dueForReviewNextMonth.map((x) => row(doc(x), day(x.nextReviewOn), x.number))}</ul>}
         <p className="text-sm">{fill(t.stepsOverdue, { count: numbers.format(d.approvalStepsOverdue) })}</p>
       </div>
     );

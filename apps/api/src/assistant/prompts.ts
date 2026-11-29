@@ -196,7 +196,7 @@ export const referencesIn = (text: string) => [...new Set([...text.matchAll(/\bI
  * the language reviewers.
  */
 export const ASSISTANT_NOTICE: Record<Locale, string> = {
-  en: 'Answered by the AI assistant from the records linked below. It can be wrong or incomplete: check it against the records before you rely on it.',
-  ar: 'أجاب المساعد الذكي استنادًا إلى السجلات المرتبطة أدناه. قد تكون الإجابة خاطئة أو ناقصة، فتحقّق منها في السجلات قبل الاعتماد عليها.',
-  fr: 'Réponse de l’assistant d’IA, fondée sur les enregistrements liés ci-dessous. Elle peut être fausse ou incomplète : vérifiez-la dans les enregistrements avant de vous y fier.',
+  en: 'Answered by the AI assistant from the records it links to. It can be wrong or incomplete: check it against those records before you rely on it.',
+  ar: 'إجابة من المساعد الذكي مستندة إلى السجلات المرتبطة بها. قد تكون خاطئة أو ناقصة، فتحقّق منها في تلك السجلات قبل الاعتماد عليها.',
+  fr: 'Réponse de l’assistant d’IA, fondée sur les dossiers qui y sont liés. Elle peut être fausse ou incomplète : vérifiez-la dans ces dossiers avant de vous y fier.',
 };
