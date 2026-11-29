@@ -2224,3 +2224,73 @@ organization or are given it for their departments.
   `COMPULSORY_FOR_ASSIGNEES`, and the preferences screen counts a holder
   of `risks.approve` among those who decide approval steps.
 
+## Built: step 8, API (heat map, export and print)
+
+- **One set of filters** (`filterFields` in `risks/input.ts`) for the
+  list, the heat map, the CSV and the print, and one function that applies
+  them (`RiskRegisterService.filters`). The list gains a cell filter:
+  `rating` (`inherent`, `current` by default, `target`) with `likelihood`
+  and `impact`, for the rating of that kind on the matrix in use.
+- **`GET /risks/heat-map`** (`risks/views.service.ts`): every cell of the
+  matrix in use with its band and count, likelihood from the highest; the
+  levels' labels and the bands' names; `total` (the list's total),
+  `unrated` (no rating of that kind) and `otherVersion` (rated on an
+  earlier version). A test checks, for several readers and filters, that
+  each cell's count is the list's total for that cell, and that the cells
+  and the two others add up to the total.
+- **`GET /risks/exports/register`**: the register as filtered and sorted,
+  through `policies/csv.ts` (byte-order mark, every cell quoted, CRLF,
+  formula starts neutralised), at most 50,000 rows, in the language asked
+  for (one of the client's), the caller's or the client's, headings and
+  values from `risks/export-wording.ts` and band names from the matrix in
+  use. The columns are the spec's; linked incidents is a count, empty while
+  the incidents module is off. Audited as `risks_exported` (area
+  `exports`, module `risks`) with the filters, `search: { used, length }`
+  and never the search text.
+- **`GET /risks/print`** and **`GET /risks/:id/print`**: what the printed
+  register shows (organization, the day, the filters, the heat map of the
+  same filters, at most 1,000 risks with `truncated`, the names), and one
+  risk as its page shows it to its reader, without `moves`.
+- Every route is a reader's: filtered by `visibility.ts`, 404 for a risk
+  out of reach, gone while the module is off.
+
+## Built: step 9, API (measures)
+
+- **Definitions** in `reports/measures.ts`, with the targets of decision
+  23: `risks.past_review` (open risks past their next review at the end of
+  the month, as a share of open risks; under 5%) and `risks.not_addressed`
+  (open risks above tolerance with nothing addressing them; at most 0, a
+  new direction `at_most`). `actions.overdue` is taken now. All three are
+  the `risks` module's, with the unit basis `risk_unit`: an action counts
+  under its risk's unit, and a risk of the whole organization in the
+  organization's row only.
+- **Figures** (`reports/risk-measures.ts`, `riskFigures`): as the records
+  stand, or as they stood at a moment, worked out from the insert-only
+  history (timelines, ratings, acceptances, actions' timelines), as the
+  file says field by field. The tolerance is the category's as it is now.
+  To make that exact from now on, a risk's `created` and `rebanded`
+  timeline entries now carry the next review day. The supporting figures
+  (open risks by band, by category and per cell of the heat map; risks
+  opened, closed and escalated in the month; acceptances made and lapsed;
+  actions completed and on time; due days moved) are in the measures'
+  `details`.
+- **Snapshots:** the month-end check takes the `risks` module beside
+  incidents and documents, from its `module_starts` day, reconstructed
+  when late; corrections work it out again the same way.
+- **Who sees them** (`/reports/measures`): `reports.view` over the unit
+  and `risks.view` or `risks.manage` over it; none while the module is off.
+- **Dashboard:** `GET /risks/summary` gains `measures`, the three measures
+  as they stand over the risks the caller reads, with their targets and
+  whether met: the same figures as the Reports page's month so far, which a
+  test checks.
+- **Committee pack:** `risks/pack-section.ts` (`riskPackSection`) builds
+  the "Risks" section for the pack mechanism (reports step 8): the high and
+  extreme risks with their titles, bands, direction since last month,
+  standing and review state; escalations and de-escalations, acceptances
+  made and lapsed in the month; the overdue actions on those risks. No
+  cause, consequence, note, reason or name; only what the preparer's reach
+  covers.
+- **Tests:** `test/risks-measures.e2e-spec.ts`; one test of the reports
+  module changed, as the Approving authority (who holds `risks.view`) now
+  sees the risk measures too.
+

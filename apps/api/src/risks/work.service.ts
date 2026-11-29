@@ -10,6 +10,9 @@ import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { ActionsService, type ActionRow } from '../actions/actions.service.js';
 import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
 import { overdueActions } from '../actions/measures.js';
+import { MEASURE_DEFINITIONS, metOf, ORGANIZATION_KEY, riskMeasures } from '../reports/measures.js';
+import { riskFigures } from '../reports/risk-measures.js';
+import { MeasureSnapshots, monthOf } from '../reports/snapshots.service.js';
 import type { Transaction } from '../database/client.js';
 import { actions, riskCategories, riskCommittees, riskControls, riskRatings, riskReviews, risks } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -41,7 +44,7 @@ import type { ActionCorrectionInput, ReviewInput } from './input.js';
 import { bandOf, matrixInUseId, rankOf } from './matrix.js';
 import { RiskRegisterService, unitAndBelow } from './register.service.js';
 import { isSerious, RiskNotifier } from './risk-notifier.js';
-import { manages, riskViewerOf, roleOf, visible } from './visibility.js';
+import { manages, riskViewerOf, roleOf, visible, type RiskViewer } from './visibility.js';
 
 /** How far ahead "my risks" and the digest count a review as due. */
 export const REVIEW_DUE_DAYS = 14;
@@ -501,6 +504,10 @@ export class RiskWorkService implements OnModuleInit {
    * The counts of the dashboard's tiles, over the risks the caller reads in
    * full: high and extreme risks, risks above tolerance not addressed,
    * reviews overdue, and `actions.overdue` over the actions of those risks.
+   * `measures`: the three risk measures of `reports/measures.ts` as they
+   * stand, worked out as the Reports page works out the month so far, over
+   * the same risks, with their targets (the client's own, else the
+   * business's) and whether they are met.
    */
   summary(auth: AuthContext) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -526,8 +533,38 @@ export class RiskWorkService implements OnModuleInit {
           today,
           sql`exists (select from ${risks} where ${risks.id} = ${actions.riskId} and ${visible(viewer)})`,
         ),
+        measures: await this.measuresNow(tx, auth, viewer),
       };
     });
+  }
+
+  /** The risk measures as they stand, over the risks the caller reads. */
+  private async measuresNow(tx: Transaction, auth: AuthContext, viewer: RiskViewer) {
+    const now = new Date();
+    const today = todayOf(auth);
+    const figures = (
+      await riskFigures(tx, {
+        units: null,
+        day: today,
+        at: null,
+        from: startOfDay(monthOf(today), auth.tenant.timeZone),
+        until: new Date(now.getTime() + 60_000),
+        where: visible(viewer),
+      })
+    ).get(ORGANIZATION_KEY)!;
+    const values = riskMeasures(figures);
+    const targets = await new MeasureSnapshots().targetsOf(tx);
+    return Object.fromEntries(
+      (Object.keys(values) as (keyof typeof values)[]).map((code) => {
+        const def = MEASURE_DEFINITIONS[code];
+        const v = values[code];
+        const target = targets[code].value;
+        return [
+          code,
+          { value: v.value, numerator: v.numerator, denominator: v.denominator, target, direction: def.direction, met: metOf(def.direction, v.value, target) },
+        ];
+      }),
+    );
   }
 
   /**

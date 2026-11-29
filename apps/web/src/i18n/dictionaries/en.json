@@ -3229,7 +3229,15 @@
       "data_export_approved_by_trustline": "Full data export approved by Trustline, on a written request",
       "contract_end_set": "Contract end dates set by Trustline",
       "incident_figures_exported": "Incident figures exported (CSV)",
-      "document_pdf_made": "Document printed to PDF"
+      "document_pdf_made": "Document printed to PDF",
+      "risks_exported": "Risk register exported",
+      "risk_assessment_created": "Risk assessment started",
+      "risk_assessment_row_added": "Row added to a risk assessment",
+      "risk_assessment_row_updated": "Row of a risk assessment changed",
+      "risk_assessment_row_raised": "Row of a risk assessment raised to the register",
+      "risk_assessment_row_linked": "Row of a risk assessment linked to a risk",
+      "risk_assessment_completed": "Risk assessment completed",
+      "risk_assessment_approved": "Risk assessment approved"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3260,7 +3268,8 @@
       "risk_matrix": "Risk matrix",
       "risk_category": "Risk category",
       "risk_committee": "Committee",
-      "action": "Action"
+      "action": "Action",
+      "risk_assessment": "Risk assessment"
     },
     "actors": {
       "system": "System",
@@ -3410,6 +3419,14 @@
       "policies.acknowledged": {
         "name": "Acknowledgement completion",
         "help": "At the end of the month, of the acknowledgements due on documents in force, the share given."
+      },
+      "risks.past_review": {
+        "name": "Risks past their review date",
+        "help": "At the end of the month, the share of open risks whose next review date had passed."
+      },
+      "risks.not_addressed": {
+        "name": "Risks above tolerance, not addressed",
+        "help": "At the end of the month, open risks above their tolerance with no acceptance in force and no reduction under way to a target within it."
       }
     },
     "current": {
@@ -3426,7 +3443,8 @@
       "none": "No target yet",
       "met": "Met",
       "notMet": "Not met",
-      "unknown": "Not judged"
+      "unknown": "Not judged",
+      "at_most": "Target: {target} or fewer"
     },
     "targetSource": {
       "business": "the default target",

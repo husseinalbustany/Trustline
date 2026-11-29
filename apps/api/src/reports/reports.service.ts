@@ -24,11 +24,13 @@ import {
   MEASURE_CODES,
   MEASURE_DEFINITIONS,
   metOf,
+  riskMeasures,
   ORGANIZATION_KEY,
   type MeasureCode,
   type MeasureValue,
 } from './measures.js';
-import { MeasureSnapshots, MODULE_MEASURES, monthLock, monthOf, rowKey, type SnapshotModule } from './snapshots.service.js';
+import { riskFigures } from './risk-measures.js';
+import { MeasureSnapshots, MODULE_MEASURES, monthLock, monthOf, rowKey, SNAPSHOT_MODULES } from './snapshots.service.js';
 import type { ReportsWording } from './wording/types.js';
 import { REPORTS_WORDING } from './wording/index.js';
 
@@ -87,6 +89,9 @@ export class ReportsService {
       if (!def.taken || !has(def.module)) return false;
       if (def.module === 'incidents') return reaches(reachOf(auth, ['incidents.view', 'incidents.triage']), unit);
       if (def.module === 'policies') return reaches(reachOf(auth, ['policies.manage', 'policies.view_all']), unit);
+      // Risks and the actions on them: reading the register over the unit
+      // (risk management, "Who sees the figures").
+      if (def.module === 'risks') return reaches(reachOf(auth, ['risks.view', 'risks.manage']), unit);
       return false;
     });
     return { unit, visible, toldReporters: reaches(reachOf(auth, ['incidents.see_reporter']), unit) };
@@ -166,6 +171,10 @@ export class ReportsService {
     if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'policies')) {
       const f = (await documentFigures(tx, { ...scope, day: today, asAt: null })).get(key)!;
       Object.assign(out, documentMeasures(f));
+    }
+    if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'risks')) {
+      const f = (await riskFigures(tx, { ...scope, day: today, at: null, from: startOfDay(monthOf(today), zone), until: new Date(now.getTime() + 60_000) })).get(key)!;
+      Object.assign(out, riskMeasures(f));
     }
     return out;
   }
@@ -481,7 +490,7 @@ export class ReportsService {
         throw new ConflictException({ code: 'no_snapshot' });
       }
       const revisions: { measure: MeasureCode; unitId: string | null; revision: number; from: unknown; to: unknown }[] = [];
-      for (const module of ['incidents', 'policies'] as SnapshotModule[]) {
+      for (const module of SNAPSHOT_MODULES) {
         const mine = measures.filter((m) => MODULE_MEASURES[module].includes(m));
         if (mine.length === 0) continue;
         // On what the month was taken on: its targets, boundaries and

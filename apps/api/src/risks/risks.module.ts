@@ -4,6 +4,7 @@ import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { IncidentsModule } from '../incidents/incidents.module.js';
 import { PoliciesModule } from '../policies/policies.module.js';
 import { RiskApprovalsService } from './approvals.service.js';
+import { RiskAssessmentsService } from './assessments.service.js';
 import { RiskEscalation } from './escalation.js';
 import { RiskLinksService } from './links.service.js';
 import { RiskCheck } from './risk-check.service.js';
@@ -15,6 +16,7 @@ import {
   RiskWorkController,
 } from './risks.controller.js';
 import { RiskSettingsService } from './settings.service.js';
+import { RiskViewsService } from './views.service.js';
 import { RiskWorkService } from './work.service.js';
 
 /**
@@ -33,11 +35,13 @@ import { RiskWorkService } from './work.service.js';
   controllers: [RiskSettingsController, RiskWorkController, RisksController],
   providers: [
     RiskApprovalsService,
+    RiskAssessmentsService,
     RiskEscalation,
     RiskLinksService,
     RiskNotifier,
     RiskRegisterService,
     RiskSettingsService,
+    RiskViewsService,
     RiskWorkService,
     RiskCheck,
   ],

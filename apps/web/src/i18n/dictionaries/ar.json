@@ -3229,7 +3229,15 @@
       "data_export_approved_by_trustline": "اعتماد Trustline طلب التصدير الكامل للبيانات بناءً على طلب مكتوب",
       "contract_end_set": "تحديد Trustline تواريخ انتهاء العقد",
       "incident_figures_exported": "تصدير أرقام الحوادث (CSV)",
-      "document_pdf_made": "إعداد ملف PDF لوثيقة"
+      "document_pdf_made": "إعداد ملف PDF لوثيقة",
+      "risks_exported": "تصدير سجل المخاطر",
+      "risk_assessment_created": "بدء تقييم مخاطر",
+      "risk_assessment_row_added": "إضافة صف إلى تقييم مخاطر",
+      "risk_assessment_row_updated": "تعديل صف في تقييم مخاطر",
+      "risk_assessment_row_raised": "إدراج صف من تقييم مخاطر في السجل",
+      "risk_assessment_row_linked": "ربط صف من تقييم مخاطر بخطر",
+      "risk_assessment_completed": "إكمال تقييم مخاطر",
+      "risk_assessment_approved": "اعتماد تقييم مخاطر"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -3260,7 +3268,8 @@
       "risk_matrix": "مصفوفة المخاطر",
       "risk_category": "فئة مخاطر",
       "risk_committee": "لجنة",
-      "action": "إجراء"
+      "action": "إجراء",
+      "risk_assessment": "تقييم مخاطر"
     },
     "actors": {
       "system": "النظام",
@@ -3410,6 +3419,14 @@
       "policies.acknowledged": {
         "name": "نسبة الإقرار بالاطلاع",
         "help": "نسبة الإقرارات المقدَّمة في نهاية الشهر من الإقرارات المستحقة على الوثائق السارية."
+      },
+      "risks.past_review": {
+        "name": "مخاطر فات موعد مراجعتها",
+        "help": "في نهاية الشهر، نسبة المخاطر المفتوحة التي فات موعد مراجعتها التالية."
+      },
+      "risks.not_addressed": {
+        "name": "مخاطر فوق حدّ التحمّل دون معالجة",
+        "help": "في نهاية الشهر، المخاطر المفتوحة فوق حدّ تحمّلها دون قبول سارٍ ولا تخفيف جارٍ نحو هدف ضمن الحدّ."
       }
     },
     "current": {
@@ -3426,7 +3443,8 @@
       "none": "لا يوجد هدف بعد",
       "met": "متحقق",
       "notMet": "غير متحقق",
-      "unknown": "لم يُقيَّم"
+      "unknown": "لم يُقيَّم",
+      "at_most": "الهدف: {target} أو أقل"
     },
     "targetSource": {
       "business": "القيمة الافتراضية",

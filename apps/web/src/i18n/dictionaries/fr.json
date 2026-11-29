@@ -3229,7 +3229,15 @@
       "risk_approval_route_updated": "Modification d’un circuit d’approbation des risques",
       "contract_end_set": "Dates de fin de contrat fixées par Trustline",
       "incident_figures_exported": "Exportation des chiffres des incidents (CSV)",
-      "document_pdf_made": "Impression d’un document en PDF"
+      "document_pdf_made": "Impression d’un document en PDF",
+      "risks_exported": "Exportation du registre des risques",
+      "risk_assessment_created": "Ouverture d’une évaluation des risques",
+      "risk_assessment_row_added": "Ajout d’une ligne à une évaluation des risques",
+      "risk_assessment_row_updated": "Modification d’une ligne d’une évaluation des risques",
+      "risk_assessment_row_raised": "Inscription au registre d’une ligne d’une évaluation des risques",
+      "risk_assessment_row_linked": "Liaison d’une ligne d’une évaluation des risques à un risque",
+      "risk_assessment_completed": "Achèvement d’une évaluation des risques",
+      "risk_assessment_approved": "Approbation d’une évaluation des risques"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3260,7 +3268,8 @@
       "risk_matrix": "Matrice des risques",
       "risk_category": "Catégorie de risques",
       "risk_committee": "Comité",
-      "action": "Action"
+      "action": "Action",
+      "risk_assessment": "Évaluation des risques"
     },
     "actors": {
       "system": "Système",
@@ -3410,6 +3419,14 @@
       "policies.acknowledged": {
         "name": "Taux de prise de connaissance",
         "help": "En fin de mois, parmi les prises de connaissance dues sur les documents en vigueur, la part donnée."
+      },
+      "risks.past_review": {
+        "name": "Risques dont la revue est dépassée",
+        "help": "À la fin du mois, la part des risques ouverts dont la date de prochaine revue était passée."
+      },
+      "risks.not_addressed": {
+        "name": "Risques au-delà de la tolérance, non traités",
+        "help": "À la fin du mois, les risques ouverts au-delà de leur tolérance, sans acceptation en vigueur ni réduction en cours vers une cible dans la tolérance."
       }
     },
     "current": {
@@ -3426,7 +3443,8 @@
       "none": "Pas encore d’objectif",
       "met": "Atteint",
       "notMet": "Non atteint",
-      "unknown": "Non évalué"
+      "unknown": "Non évalué",
+      "at_most": "Objectif : {target} ou moins"
     },
     "targetSource": {
       "business": "l’objectif par défaut",

@@ -52,7 +52,8 @@ export type AuditEntityType =
   | 'risk_matrix'
   | 'risk_category'
   | 'risk_committee'
-  | 'action';
+  | 'action'
+  | 'risk_assessment';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
@@ -235,9 +236,17 @@ export const AUDIT_ACTIONS = {
   risk_category_updated: code('risks', 'risk_category', ['name', 'position', 'active', 'appetite', 'appetiteStatement', 'toleranceBand']),
   risk_committee_created: code('risks', 'risk_committee', ['code', 'name', 'position', 'memberRoleId', 'chairRoleId']),
   risk_committee_updated: code('risks', 'risk_committee', ['name', 'position', 'memberRoleId', 'chairRoleId', 'active']),
+  // Risk assessments (step 10).
+  risk_assessment_created: code('risks', 'risk_assessment', ['reference', 'formId', 'kind', 'orgUnitId', 'assessorId', 'supersedesId']),
+  risk_assessment_row_added: code('risks', 'risk_assessment', ['rowId', 'answer', 'band']),
+  risk_assessment_row_updated: code('risks', 'risk_assessment', ['rowId', 'answer', 'band']),
+  risk_assessment_row_raised: code('risks', 'risk_assessment', ['rowId', 'riskId']),
+  risk_assessment_row_linked: code('risks', 'risk_assessment', ['rowId', 'riskId']),
+  risk_assessment_completed: code('risks', 'risk_assessment', ['rows']),
+  risk_assessment_approved: code('risks', 'risk_assessment', ['reviewDueOn', 'supersedesId']),
   risk_approval_route_created: code('risks', 'approval_route', ['subject', 'variant', 'name', 'steps']),
   risk_approval_route_updated: code('risks', 'approval_route', ['name', 'steps', 'active']),
-  risk_defaults_created_by_system: migration('risks', 'tenant', ['matrix', 'categories', 'committees', 'routes']),
+  risk_defaults_created_by_system: migration('risks', 'tenant', ['matrix', 'categories', 'committees', 'routes', 'forms']),
 
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
@@ -252,6 +261,9 @@ export const AUDIT_ACTIONS = {
 
   // Exports: what was downloaded, in which language, how many rows.
   documents_exported: code('exports', 'tenant', ['filters', 'locale', 'rows']),
+  // The risk register as a CSV file (risk management, step 8): the risks
+  // module's, as the register is.
+  risks_exported: code('exports', 'tenant', ['filters', 'locale', 'rows'], { module: 'risks' }),
   acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'locale', 'rows']),
   imports_exported: code('exports', 'tenant', ['locale', 'rows']),
   overdue_acknowledgements_exported: code('exports', 'tenant', ['locale', 'rows']),

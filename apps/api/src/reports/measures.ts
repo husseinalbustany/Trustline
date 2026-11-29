@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { documentAcknowledgements, documents, incidents, users } from '../database/schema.js';
+import type { RiskFigures } from './risk-measures.js';
 
 /**
  * The business's success measures (docs/business-requirements.md, "Success
@@ -18,15 +19,16 @@ import { documentAcknowledgements, documents, incidents, users } from '../databa
  */
 export type MeasureDefinition = {
   code: MeasureCode;
-  module: 'incidents' | 'policies' | 'actions';
+  /** The module whose client sees it; `actions.overdue` is the risks module's while every action is a risk's. */
+  module: 'incidents' | 'policies' | 'risks';
   /** The business's target; null: the client's baseline (reporting volume). */
   target: number | null;
-  /** Met when the value is `below`, `at_least` or `above` the target. */
-  direction: 'below' | 'at_least' | 'above';
+  /** Met when the value is `below`, `at_least`, `above` or `at_most` the target. */
+  direction: 'below' | 'at_least' | 'above' | 'at_most';
   /** What the value is counted in. */
   valueUnit: 'seconds' | 'percent' | 'count';
-  /** Which unit a record counts for. */
-  unitBasis: 'occurred_in' | 'owner' | 'person';
+  /** Which unit a record counts for: for risks and their actions, the risk's. */
+  unitBasis: 'occurred_in' | 'owner' | 'person' | 'risk_unit';
   definitionVersion: number;
   /** Not taken yet: its module does not exist. */
   taken: boolean;
@@ -39,6 +41,8 @@ export const MEASURE_CODES = [
   'actions.overdue',
   'policies.past_review',
   'policies.acknowledged',
+  'risks.past_review',
+  'risks.not_addressed',
 ] as const;
 export type MeasureCode = (typeof MEASURE_CODES)[number];
 
@@ -78,16 +82,19 @@ export const MEASURE_DEFINITIONS: Record<MeasureCode, MeasureDefinition> = {
     definitionVersion: 1,
     taken: true,
   },
-  // Defined now, taken once the actions module exists.
+  // At the end of the month, open actions (open or in progress) past their
+  // due day, as a share of open actions: under 10%. Counted under their
+  // risk's unit, and the risks module's while every action is a risk's
+  // (risk management, decision 1).
   'actions.overdue': {
     code: 'actions.overdue',
-    module: 'actions',
+    module: 'risks',
     target: 10,
     direction: 'below',
     valueUnit: 'percent',
-    unitBasis: 'owner',
+    unitBasis: 'risk_unit',
     definitionVersion: 1,
-    taken: false,
+    taken: true,
   },
   // At the end of the month, active documents whose next review was before
   // it ended, as a share of active documents: under 5%.
@@ -114,6 +121,32 @@ export const MEASURE_DEFINITIONS: Record<MeasureCode, MeasureDefinition> = {
     definitionVersion: 1,
     taken: true,
   },
+  // At the end of the month, open risks whose next review was before it
+  // ended, as a share of open risks: under 5%, as for documents (risk
+  // management, decision 23).
+  'risks.past_review': {
+    code: 'risks.past_review',
+    module: 'risks',
+    target: 5,
+    direction: 'below',
+    valueUnit: 'percent',
+    unitBasis: 'risk_unit',
+    definitionVersion: 1,
+    taken: true,
+  },
+  // At the end of the month, open risks above their tolerance with nothing
+  // addressing them (no acceptance in force, no reduction under way to a
+  // target within it): none (decision 23).
+  'risks.not_addressed': {
+    code: 'risks.not_addressed',
+    module: 'risks',
+    target: 0,
+    direction: 'at_most',
+    valueUnit: 'count',
+    unitBasis: 'risk_unit',
+    definitionVersion: 1,
+    taken: true,
+  },
 };
 
 /** The two document targets, as the dashboard has always named them. */
@@ -135,7 +168,10 @@ export const tenthPercent = (part: number, whole: number) =>
 /** Whether a value meets its target. Null when either is missing. */
 export function metOf(direction: MeasureDefinition['direction'], value: number | null, target: number | null) {
   if (value === null || target === null) return null;
-  return direction === 'below' ? value < target : direction === 'above' ? value > target : value >= target;
+  if (direction === 'below') return value < target;
+  if (direction === 'above') return value > target;
+  if (direction === 'at_most') return value <= target;
+  return value >= target;
 }
 
 /**
@@ -160,7 +196,7 @@ export function subtreesOf(units: string[], structure: string[][]) {
 }
 
 /** The subtree of each unit asked for, as `tree(ancestor, unit)`. */
-const treeOf = (scope: { units: string[]; structure?: string[][] }) =>
+export const treeOf = (scope: { units: string[]; structure?: string[][] }) =>
   scope.structure
     ? sql`
   with tree (ancestor, unit) as (
@@ -473,3 +509,41 @@ export function documentMeasures(f: DocumentFigures): Record<'policies.past_revi
 }
 
 export const ORGANIZATION_KEY = ORGANIZATION;
+
+/** The risk measures' figures (`risk-measures.ts`), with what supports them. */
+export function riskMeasures(f: RiskFigures): Record<'actions.overdue' | 'risks.past_review' | 'risks.not_addressed', MeasureValue> {
+  return {
+    'actions.overdue': {
+      value: tenthPercent(f.actionsOverdue, f.actionsOpen),
+      numerator: f.actionsOverdue,
+      denominator: f.actionsOpen,
+      details: { dueDaysMoved: f.dueDaysMoved, completed: f.actionsCompleted, completedOnTime: f.actionsCompletedOnTime },
+      provisional: false,
+    },
+    'risks.past_review': {
+      value: tenthPercent(f.pastReview, f.open),
+      numerator: f.pastReview,
+      denominator: f.open,
+      details: {},
+      provisional: false,
+    },
+    'risks.not_addressed': {
+      value: f.notAddressed,
+      numerator: f.notAddressed,
+      denominator: f.open,
+      // The supporting figures (spec, "Measures and reports"): no target.
+      details: {
+        byBand: f.byBand,
+        byCategory: f.byCategory,
+        cells: f.cells,
+        opened: f.opened,
+        closed: f.closed,
+        escalated: f.escalated,
+        acceptancesMade: f.acceptancesMade,
+        acceptancesLapsed: f.acceptancesLapsed,
+      },
+      provisional: false,
+    },
+  };
+}
+

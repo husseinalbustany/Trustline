@@ -69,6 +69,7 @@ import type {
   CorrectionInput,
   CreateInput,
   ListInput,
+  RiskFilters,
   RateInput,
   RatingInput,
   UpdateInput,
@@ -304,22 +305,14 @@ export class RiskRegisterService {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const viewer = await riskViewerOf(tx, auth);
       const today = todayOf(auth);
-      const where = this.filters(viewer, input, today);
+      const inUse = await matrixInUseId(tx);
+      const where = this.filters(viewer, input, today, inUse);
       const [{ total }] = await tx
         .select({ total: count() })
         .from(risks)
         .innerJoin(riskCategories, eq(riskCategories.id, risks.categoryId))
         .where(where);
-      const order: SQL[] =
-        input.sort === 'next_review'
-          ? [sql`${risks.nextReviewOn} asc nulls last`, asc(risks.reference)]
-          : input.sort === 'reference'
-            ? [asc(risks.reference)]
-            : input.sort === 'updated'
-              ? [desc(risks.updatedAt), asc(risks.reference)]
-              : [sql`${risks.currentScore} desc nulls last`, asc(risks.reference)];
-      const rows = await this.rows(tx, today, where, order, input.pageSize, (input.page - 1) * input.pageSize);
-      const inUse = await matrixInUseId(tx);
+      const rows = await this.rows(tx, today, where, orderOf(input.sort), input.pageSize, (input.page - 1) * input.pageSize);
       return {
         items: rows.map((r) => summaryOf(r, today, inUse)),
         total,
@@ -345,8 +338,20 @@ export class RiskRegisterService {
       .offset(offset);
   }
 
-  private filters(v: RiskViewer, input: ListInput, today: string): SQL {
+  /**
+   * What the register's filters pick, among the risks the caller sees: the
+   * same for the list, the heat map and the CSV (step 8). A cell of the heat
+   * map (`likelihood`, `impact`) is of the rating `rating` on the matrix in
+   * use (`inUseId`).
+   */
+  filters(v: RiskViewer, input: RiskFilters, today: string, inUseId: string | null): SQL {
     const conditions: (SQL | undefined)[] = [visible(v)];
+    if (input.likelihood !== undefined || input.impact !== undefined) {
+      const copy = copyColumnsOf(input.rating);
+      conditions.push(inUseId ? eq(copy.matrixId, inUseId) : sql`false`);
+      if (input.likelihood !== undefined) conditions.push(eq(copy.likelihood, input.likelihood));
+      if (input.impact !== undefined) conditions.push(eq(copy.impact, input.impact));
+    }
     conditions.push(input.status ? eq(risks.status, input.status) : inArray(risks.status, ['open', 'proposed']));
     if (input.unitId === 'whole') conditions.push(isNull(risks.orgUnitId));
     else if (input.unitId) conditions.push(unitAndBelow(input.unitId));
@@ -823,7 +828,8 @@ export class RiskRegisterService {
         .returning(riskColumns);
       await writeRatings(tx, auth, created.id, rated);
       const ratings = Object.fromEntries(KINDS.filter((k) => rated[k]).map((k) => [k, short(rated[k]!)]));
-      await addEvent(tx, auth, created.id, 'created', { status, source, ratings });
+      // The next review is kept with it, for the measures' history (step 9).
+      await addEvent(tx, auth, created.id, 'created', { status, source, ratings, nextReviewOn });
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'risk_created', 'risk', created.id, {
         reference,
         source,
@@ -1362,3 +1368,23 @@ export const unitAndBelow = (unitId: string): SQL => sql`${risks.orgUnitId} in (
     union
     select c.id from ${orgUnits} c join below b on c.parent_id = b.id
   ) select id from below)`;
+
+/** The order of the register (`sort`), the reference last. */
+export function orderOf(sort: ListInput['sort']): SQL[] {
+  return sort === 'next_review'
+    ? [sql`${risks.nextReviewOn} asc nulls last`, asc(risks.reference)]
+    : sort === 'reference'
+      ? [asc(risks.reference)]
+      : sort === 'updated'
+        ? [desc(risks.updatedAt), asc(risks.reference)]
+        : [sql`${risks.currentScore} desc nulls last`, asc(risks.reference)];
+}
+
+/** The columns of one rating copy of a risk (inherent, current, target). */
+export function copyColumnsOf(kind: Kind) {
+  return kind === 'inherent'
+    ? { likelihood: risks.inherentLikelihood, impact: risks.inherentImpact, band: risks.inherentBand, matrixId: risks.inherentMatrixId }
+    : kind === 'target'
+      ? { likelihood: risks.targetLikelihood, impact: risks.targetImpact, band: risks.targetBand, matrixId: risks.targetMatrixId }
+      : { likelihood: risks.currentLikelihood, impact: risks.currentImpact, band: risks.currentBand, matrixId: risks.currentMatrixId };
+}
