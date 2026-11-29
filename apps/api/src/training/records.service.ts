@@ -10,6 +10,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { contentHash, SignatureService } from '../approvals/signatures.js';
 import type { Transaction } from '../database/client.js';
+import { pgErrorCode } from '../database/errors.js';
 import {
   trainingAssignmentEvents,
   trainingAssignments,
@@ -237,7 +238,13 @@ export class TrainingRecordsService {
         subjectId: id,
         content: { recordId: id, contentHash: record.contentHash, voided: true, noteId: note.id },
       });
-      await tx.insert(trainingRecordVoids).values({ tenantId: auth.tenant.id, recordId: id, noteId: note.id, voidedBy: auth.user.id, signatureId: signature.id });
+      await tx
+        .insert(trainingRecordVoids)
+        .values({ tenantId: auth.tenant.id, recordId: id, noteId: note.id, voidedBy: auth.user.id, signatureId: signature.id })
+        .catch((error: unknown) => {
+          if (pgErrorCode(error) === '23505') throw new ConflictException({ code: 'already_voided' });
+          throw error;
+        });
       const [closed] = await tx
         .update(trainingAssignments)
         .set({ status: 'open', completedAt: null, recordId: null, revision: sql`${trainingAssignments.revision} + 1` })
@@ -268,7 +275,9 @@ export class TrainingRecordsService {
     }
     if (!managesCourse(auth, record)) throw new ForbiddenException({ code: 'missing_permission', permission: 'training.manage' });
     if (record.userId === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
-    const [voided] = await tx.select({ id: trainingRecordVoids.id }).from(trainingRecordVoids).where(eq(trainingRecordVoids.recordId, id)).for('update');
+    // Not locked (a void is written once, never updated): two at once are
+    // kept apart by its unique key.
+    const [voided] = await tx.select({ id: trainingRecordVoids.id }).from(trainingRecordVoids).where(eq(trainingRecordVoids.recordId, id));
     if (voided) throw new ConflictException({ code: 'already_voided' });
     return record;
   }

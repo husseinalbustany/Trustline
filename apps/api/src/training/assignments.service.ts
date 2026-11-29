@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -10,7 +9,6 @@ import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { pgErrorCode } from '../database/errors.js';
 import {
-  notifications,
   orgUnits,
   trainingAssignmentEvents,
   trainingAssignments,
@@ -25,7 +23,6 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
-import { inChunks } from '../incidents/notifier.js';
 import { JobRolesService } from '../organization/job-roles.service.js';
 import { TrainingCatalogueService, trainingSettingsOf } from './catalogue.service.js';
 import { tellTraining, type TrainingNotice } from './records.js';
