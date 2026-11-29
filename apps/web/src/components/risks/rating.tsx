@@ -230,22 +230,7 @@ export function MatrixGrid({
       <div className="overflow-x-auto">
         <table className="border-collapse text-xs">
           <caption className="sr-only">{t.matrix.caption}</caption>
-          <thead>
-            <tr>
-              <td />
-              {matrix.impact.map((level) => (
-                <th
-                  key={level.level}
-                  scope="col"
-                  title={inLang(level.label)}
-                  className="w-12 p-1 text-center font-normal text-muted"
-                >
-                  <span className="tabular-nums">{numbers.format(level.level)}</span>
-                  <span className="sr-only"> {inLang(level.label)}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
+
           <tbody>
             {rows.map((row) => (
               <tr key={row.level}>
@@ -292,6 +277,22 @@ export function MatrixGrid({
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <td />
+              {matrix.impact.map((level) => (
+                <th
+                  key={level.level}
+                  scope="col"
+                  title={inLang(level.label)}
+                  className="w-12 p-1 text-center font-normal text-muted"
+                >
+                  <span className="tabular-nums">{numbers.format(level.level)}</span>
+                  <span className="sr-only"> {inLang(level.label)}</span>
+                </th>
+              ))}
+            </tr>
+          </tfoot>
         </table>
       </div>
       <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">

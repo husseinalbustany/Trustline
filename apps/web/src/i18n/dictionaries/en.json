@@ -3946,7 +3946,7 @@
     "someCommittee": "A committee",
     "wholeOrganization": "Whole organization",
     "notRated": "Not rated yet",
-    "rateAgain": "Rate again",
+    "rateAgain": "Needs rating again",
     "stale": "This changed while you were looking at it. The page now shows it as it is: check it, then make your change again.",
     "behind": "This page may not show the latest changes. Reload it.",
     "movesLabel": "What you can do",
@@ -4169,7 +4169,7 @@
       "previous": "Previous",
       "next": "Next",
       "cell": "{rating}: likelihood {likelihood}, impact {impact}",
-      "clearCell": "Every place of the matrix"
+      "clearCell": "Every cell of the matrix"
     },
     "sections": {
       "risk": "The risk",
@@ -4482,7 +4482,7 @@
       "overdue": "Overdue",
       "allWeaker": "Every open action for this treatment is of the weaker kind (a reminder or training alone). Consider a stronger one.",
       "reRatePrompt": "An action did not work. Rate the risk again.",
-      "dueMoved": "Due day moved; first due {day}",
+      "dueMoved": "Due date moved; first due {day}",
       "ownerDue": "{name}, due {date}",
       "strength": {
         "stronger": "Stronger: changes the system or the equipment",
@@ -4515,7 +4515,7 @@
       "events": {
         "created": "Action added",
         "updated": "Details changed",
-        "due_changed": "Due day moved from {from} to {to}",
+        "due_changed": "Due date moved from {from} to {to}",
         "completed": "Marked complete",
         "verified": "Effectiveness checked",
         "cancelled": "Cancelled",
@@ -4527,13 +4527,13 @@
         "title": "What is to be done",
         "description": "More detail",
         "owner": "Owner of the action",
-        "dueOn": "Due day",
+        "dueOn": "Due date",
         "strength": "Strength",
         "strengthHelp": "Stronger actions change the system; weaker ones rely on people remembering.",
         "status": "Progress"
       },
-      "dueReason": "Why the due day moves",
-      "dueReasonHelp": "Required when the due day changes. The first due day is kept.",
+      "dueReason": "Why the due date moves",
+      "dueReasonHelp": "Required when the due date changes. The first due date is kept.",
       "completionNote": "What was done",
       "completionHelp": "The evidence: what changed, where it can be seen.",
       "verifyIntro": "Did the action do what it was meant to? Someone other than whoever completed it checks.",
@@ -4545,7 +4545,7 @@
       "completedByOn": "Completed by {name}, {date}",
       "verifiedByOn": "Checked by {name}, {date}",
       "cancelReason": "Why it was cancelled",
-      "late": "Completed after its due day",
+      "late": "Completed after its due date",
       "assessment": "Assessment"
     },
     "settings": {
@@ -4592,7 +4592,7 @@
         "reviewIntervalHelp": "From 1 to 730 days",
         "escalateTo": "Escalated to",
         "signature": "Acceptance above tolerance needs a signature (always for the two highest bands)",
-        "cells": "The band of each place",
+        "cells": "The band of each cell",
         "cellsHelp": "Rows: likelihood, highest at the top. Columns: impact. Bands must rise with likelihood and impact.",
         "cellLabel": "Likelihood {likelihood}, impact {impact}",
         "domains": "Impact domains",
@@ -4690,10 +4690,10 @@
       "unknown_control": "That control is not one of this risk's.",
       "unknown_risk": "That risk does not exist, or you may not open it.",
       "unknown_incident": "That incident does not exist, or you may not open it in full.",
-      "matrix_incomplete": "Every level and every place of the matrix needs its wording and band.",
+      "matrix_incomplete": "Every level and every cell of the matrix needs its wording and band.",
       "level_out_of_range": "That level is beyond the size of the matrix.",
       "frequency_of_impact": "Only likelihood levels have a frequency.",
-      "bands_out_of_order": "A place has a lower band than one with lower or equal likelihood and impact. Bands must rise.",
+      "bands_out_of_order": "A cell has a lower band than one with lower or equal likelihood and impact. Bands must rise.",
       "signature_required": "Acceptance in the two highest bands is always signed.",
       "too_many_domains": "At most {max} impact domains, switched-off ones included.",
       "inherent_required": "Give the inherent rating too: the risk settings require it.",
@@ -4705,7 +4705,7 @@
       "review_interval_too_long": "The next review is later than the band allows.",
       "review_interval_too_long_by": "The next review can be {date} at the latest.",
       "review_day_past": "The next review cannot be in the past.",
-      "due_in_past": "The due day cannot be in the past.",
+      "due_in_past": "The due date cannot be in the past.",
       "same_person": "Someone else must do this.",
       "same_person_requested": "You asked for this, so someone else signs it.",
       "same_person_owner": "You own this risk, so someone else signs it.",
@@ -4782,7 +4782,7 @@
     },
     "heatMap": {
       "title": "Heat map",
-      "description": "How many risks fall in each place of the matrix in use, under the register's filters. Open a place to list its risks.",
+      "description": "How many risks fall in each cell of the matrix in use, under the register's filters. Open a cell to list its risks.",
       "toRegister": "Back to the register",
       "ratingLabel": "Which rating",
       "rating": {
@@ -4791,7 +4791,7 @@
         "target": "Target rating"
       },
       "caption": "Risks by likelihood and impact: {rating}",
-      "cell": "{band}: risks: {count}, likelihood {likelihood}, impact {impact}",
+      "cell": "{band}, {count} risks, likelihood {likelihood}, impact {impact}",
       "likelihood": "Likelihood",
       "impact": "Impact",
       "legend": "Bands",

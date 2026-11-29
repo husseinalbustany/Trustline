@@ -79,7 +79,7 @@ export function RiskSettingsPage({ lang, t }: RisksProps) {
     <>
       <PageHeader title={s.title} description={s.description} />
       {!writes && <p className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">{s.wholeOnly}</p>}
-      <nav aria-label={s.tabsLabel} className="mt-4 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label={s.tabsLabel} className="mt-4 flex flex-wrap gap-x-1 border-b border-line">
         {tabs.map((x) => (
           <Link
             key={x}

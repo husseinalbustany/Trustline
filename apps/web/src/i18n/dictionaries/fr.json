@@ -3924,7 +3924,7 @@
   },
   "risks": {
     "title": "Registre des risques",
-    "description": "Les risques de l’établissement et de ses unités : leur vraisemblance, leur gravité et ce qui est fait pour les maîtriser.",
+    "description": "Les risques de l’établissement et de ses unités : leur vraisemblance, leur impact et ce qui est fait pour les maîtriser.",
     "loading": "Chargement…",
     "loadError": "Impossible de charger cette page. Rechargez-la.",
     "notFound": "Ce risque n’existe pas, ou vous ne pouvez pas l’ouvrir.",
@@ -4145,7 +4145,7 @@
       "searchButton": "Rechercher dans le registre",
       "sortLabel": "Ordre",
       "sort": {
-        "score": "Score le plus élevé d’abord",
+        "score": "Score décroissant",
         "next_review": "Prochaine revue d’abord",
         "reference": "Référence",
         "updated": "Modifiés récemment"
@@ -4173,7 +4173,7 @@
     },
     "sections": {
       "risk": "Le risque",
-      "ratings": "Évaluations",
+      "ratings": "Niveaux de risque",
       "controls": "Moyens de maîtrise",
       "treatment": "Traitement et actions",
       "reviews": "Revues",
@@ -4225,10 +4225,10 @@
       "result": "Vraisemblance {likelihood} × impact {impact} :",
       "pick": "Choisissez une vraisemblance et un impact.",
       "rationale": "Justification",
-      "save": "Enregistrer l’évaluation",
-      "which": "Quelle évaluation",
+      "save": "Enregistrer le niveau",
+      "which": "Quel niveau",
       "levels": "Vraisemblance {likelihood}, impact {impact}",
-      "history": "Toutes les évaluations ({count})"
+      "history": "Tous les niveaux ({count})"
     },
     "controls": {
       "edit": "Modifier le moyen de maîtrise",
@@ -4373,7 +4373,7 @@
         "other": "Modifiée"
       },
       "byRole": "Toute personne ayant le rôle",
-      "due": "à faire avant le {date}",
+      "due": "échéance le {date}",
       "signed": "Signée : {meaning}, {date}",
       "meaning": {
         "reviewed": "Vérifié",
@@ -4784,14 +4784,14 @@
       "title": "Cartographie des risques",
       "description": "Le nombre de risques dans chaque case de la matrice en service, selon les filtres du registre. Ouvrez une case pour en lister les risques.",
       "toRegister": "Retour au registre",
-      "ratingLabel": "Quelle évaluation",
+      "ratingLabel": "Quel niveau",
       "rating": {
         "current": "Niveau actuel",
         "inherent": "Niveau brut",
         "target": "Niveau cible"
       },
       "caption": "Risques par vraisemblance et impact : {rating}",
-      "cell": "{band} : risques : {count}, vraisemblance {likelihood}, impact {impact}",
+      "cell": "{band}, {count} risques, vraisemblance {likelihood}, impact {impact}",
       "likelihood": "Vraisemblance",
       "impact": "Impact",
       "legend": "Niveaux",
@@ -4853,7 +4853,7 @@
       "raised": "Inscrit au registre",
       "linked": "Lié à",
       "mustCarry": "À inscrire ou lier avant de terminer",
-      "rating": "Évaluation",
+      "rating": "Niveau",
       "task": "Tâche ou activité",
       "whoHarmed": "Qui pourrait subir un préjudice, et comment",
       "existingControls": "Moyens de maîtrise déjà en place",
@@ -4861,7 +4861,7 @@
       "furtherControl": "Ce qui doit être fait",
       "removeControl": "Supprimer",
       "addControl": "Ajouter un moyen de maîtrise",
-      "expected": "Évaluation attendue ensuite",
+      "expected": "Niveau attendu ensuite",
       "ownerIs": "Responsable : {name}",
       "owner": "Responsable des moyens supplémentaires",
       "openRisk": "Ouvrir le risque",

@@ -328,21 +328,18 @@ export function RiskRow({
           <bdi>{inLang(risk.title)}</bdi>
         </Link>
       </p>
-      <p className="mt-1 text-sm text-muted">
-        <bdi>{name.unit(risk.orgUnitId)}</bdi>
-        {category && (
-          <>
-            {" "}
-            <span className="inline-block">
-              {"· "}
-              <bdi>{category}</bdi>
-            </span>
-          </>
-        )}{" "}
-        <span className="inline-block">
-          {"· "}
-          {fill(t.list.owner, { name: name.person(risk.ownerId) })}
-        </span>
+      {/* The parts wrap whole, each ending with its separator, so no line starts with one. */}
+      <p className="mt-1 flex flex-wrap gap-x-1 text-sm text-muted">
+        {[
+          <bdi key="u">{name.unit(risk.orgUnitId)}</bdi>,
+          ...(category ? [<bdi key="c">{category}</bdi>] : []),
+          <span key="o">{fill(t.list.owner, { name: name.person(risk.ownerId) })}</span>,
+        ].map((part, i, all) => (
+          <span key={i} className="inline-block">
+            {part}
+            {i < all.length - 1 && " ·"}
+          </span>
+        ))}
       </p>
       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {risk.target && (
