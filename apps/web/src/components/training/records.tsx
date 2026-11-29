@@ -139,7 +139,7 @@ export function TrainingRecords({
                   {x.expiresOn && <> · {fill(r.expires, { date: day(x.expiresOn) ?? "" })}</>}
                 </p>
                 <p className="text-xs text-muted">
-                  {r.certificate} <bdi dir="ltr">{x.certificateNumber}</bdi>
+                  {r.certificate} <bdi dir="ltr" className="whitespace-nowrap">{x.certificateNumber}</bdi>
                   {x.externalIssuer && (
                     <>
                       {" · "}
@@ -147,7 +147,7 @@ export function TrainingRecords({
                       {x.externalNumber && (
                         <>
                           {" "}
-                          <bdi dir="ltr">{x.externalNumber}</bdi>
+                          <bdi dir="ltr" className="whitespace-nowrap">{x.externalNumber}</bdi>
                         </>
                       )}
                     </>
