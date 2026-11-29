@@ -151,6 +151,7 @@ export const COVERAGE: Record<string, Coverage> = {
   assistant_settings: exported('ai/assistant_settings'),
   assistant_actions: excluded('What the chat assistant proposed in a person’s own conversation, done or not: part of the conversation, which nobody else reads (decision 4). What was done through it is in the audit trail.'),
   assistant_conversations: excluded('A person’s own conversations with the chat assistant, which nobody else at the organization reads, its administrators included (decision 4).'),
+  assistant_usage: excluded('How many messages a person sent the chat assistant in an hour, for its hourly limit: part of their own use, which nobody else reads (decision 4), removed after two hours.'),
   assistant_messages: excluded('The messages of a person’s own conversations with the chat assistant, which nobody else at the organization reads (decision 4).'),
 
   // The audit trail.

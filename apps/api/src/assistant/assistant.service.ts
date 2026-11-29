@@ -15,6 +15,7 @@ import {
   assistantConversations,
   assistantMessages,
   assistantSettings,
+  assistantUsage,
   users,
 } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -42,7 +43,7 @@ import {
   type FigureKey,
 } from './prompts.js';
 
-/** Messages a person may send in an hour (the spec, "A rate limit per user applies"). */
+/** Messages a person may send in a clock hour (the spec, "A rate limit per user applies"). */
 export const MESSAGES_PER_HOUR = 30;
 /** How long a proposal waits for the person's confirmation. */
 export const PROPOSAL_MINUTES = 15;
@@ -161,7 +162,7 @@ export class AssistantService {
 
   /** The person's own conversations, newest first. */
   list(auth: AuthContext) {
-    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+    return this.mine(auth, async (tx) => {
       const rows = await tx
         .select({
           id: assistantConversations.id,
@@ -180,12 +181,12 @@ export class AssistantService {
 
   /** One of the person's own: 404 for anyone else's, an administrator's asking included. */
   get(auth: AuthContext, id: string) {
-    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.view(tx, auth, await this.own(tx, auth, id)));
+    return this.mine(auth, async (tx) => this.view(tx, auth, await this.own(tx, auth, id)));
   }
 
   /** Removes one of the person's own, with its messages and proposals. Audited, without its content. */
   remove(auth: AuthContext, id: string) {
-    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+    return this.mine(auth, async (tx) => {
       const conversation = await this.own(tx, auth, id);
       const [{ messages }] = await tx.select({ messages: count() }).from(assistantMessages).where(eq(assistantMessages.conversationId, id));
       await tx.delete(assistantConversations).where(eq(assistantConversations.id, conversation.id));
@@ -204,7 +205,7 @@ export class AssistantService {
   async say(auth: AuthContext, conversationId: string | null, message: string, locale?: Locale) {
     const tenantId = auth.tenant.id;
     const now = new Date();
-    const prepared = await this.tenantDb.withTenant(tenantId, async (tx) => {
+    const prepared = await this.mine(auth, async (tx) => {
       const settings = await this.settingsOf(tx, tenantId);
       if (!settings.answers) throw new ConflictException({ code: 'assistant_off' });
       await this.assertRate(tx, auth, now);
@@ -259,7 +260,7 @@ export class AssistantService {
     }
     const unique = sources.filter((s, i) => sources.findIndex((x) => JSON.stringify(x) === JSON.stringify(s)) === i);
 
-    return this.tenantDb.withTenant(tenantId, async (tx) => {
+    return this.mine(auth, async (tx) => {
       let conversation = prepared.conversation;
       if (!conversation) {
         [conversation] = await tx.insert(assistantConversations).values({ tenantId, userId: auth.user.id, locale: language }).returning();
@@ -375,7 +376,7 @@ export class AssistantService {
    */
   async confirm(auth: AuthContext, id: string, input: { visibility?: 'everyone' | 'internal' } = {}) {
     const tenantId = auth.tenant.id;
-    const claimed = await this.tenantDb.withTenant(tenantId, async (tx) => {
+    const claimed = await this.mine(auth, async (tx) => {
       const row = await this.ownAction(tx, auth, id);
       if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
       if (input.visibility && row.kind !== 'comment_incident') throw new BadRequestException({ code: 'visibility_not_asked' });
@@ -420,7 +421,7 @@ export class AssistantService {
       status = 'refused';
       result = { code: typeof body === 'object' && body && 'code' in body ? (body as { code: string }).code : 'refused', status: error.getStatus() };
     }
-    return this.tenantDb.withTenant(tenantId, async (tx) => {
+    return this.mine(auth, async (tx) => {
       await this.decide(tx, row.id, status, result);
       await this.audited(tx, auth, row, status, result, visibility);
       return this.viewOf(tx, row.id);
@@ -481,7 +482,7 @@ export class AssistantService {
 
   /** The person does not go on with a proposal; one past its time is recorded as expired (L6). */
   cancel(auth: AuthContext, id: string) {
-    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+    return this.mine(auth, async (tx) => {
       const row = await this.ownAction(tx, auth, id);
       if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
       await this.decide(tx, row.id, this.expired(row) ? 'expired' : 'cancelled', null);
@@ -494,19 +495,21 @@ export class AssistantService {
    * their last message: for the daily check, client by client. Returns how
    * many were removed. Each client's removal is in its audit trail.
    */
-  async removeOld(tenantId: string, now: Date) {
+  async removeOld(tenantId: string, _now: Date) {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
       const { retentionDays } = await this.settingsOf(tx, tenantId);
-      const removed = await tx
-        .delete(assistantConversations)
-        .where(lt(assistantConversations.lastActivityAt, new Date(now.getTime() - retentionDays * 86_400_000)))
-        .returning({ id: assistantConversations.id });
-      if (removed.length > 0) {
+      // Every person's: through the purge function, as no person's
+      // transaction sees another's (security review 22, L2).
+      const { rows } = await tx.execute<{ removed: number }>(
+        sql`select public.assistant_remove_old(${tenantId}::uuid, ${retentionDays}::int) as removed`,
+      );
+      const removed = Number(rows[0].removed);
+      if (removed > 0) {
         await this.provisioning.audit(tx, tenantId, null, 'assistant_conversations_removed_by_system', 'tenant', tenantId, {
-          conversations: removed.length,
+          conversations: removed,
         });
       }
-      return removed.length;
+      return removed;
     });
   }
 
@@ -539,6 +542,11 @@ export class AssistantService {
     });
   }
 
+  /** A transaction of the person's: they see only their own conversations (security review 22, L2). */
+  private mine<T>(auth: AuthContext, fn: (tx: Transaction) => Promise<T>) {
+    return this.tenantDb.withTenant(auth.tenant.id, fn, { userId: auth.user.id });
+  }
+
   private async own(tx: Transaction, auth: AuthContext, id: string): Promise<Conversation> {
     const [row] = await tx
       .select()
@@ -562,22 +570,30 @@ export class AssistantService {
     return tx.update(assistantActions).set({ status, result, decidedAt: new Date() }).where(eq(assistantActions.id, id));
   }
 
-  /** At most MESSAGES_PER_HOUR messages of the person's in an hour, over all their conversations. */
+  /**
+   * At most MESSAGES_PER_HOUR messages of the person's in an hour, counted
+   * as they are sent (security review 22, L1): checked and counted under a
+   * lock of the person's, so that messages sent at once are counted one by
+   * one, and in a counter that removing a conversation does not touch.
+   */
   private async assertRate(tx: Transaction, auth: AuthContext, now: Date) {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`trustline.assistant.rate.${auth.user.id}`}, 0))`);
+    const hour = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
+    // In the clock hour: the counter keeps hours, not moments (L6 of review 13).
     const [{ sent }] = await tx
-      .select({ sent: count() })
-      .from(assistantMessages)
-      .innerJoin(assistantConversations, eq(assistantConversations.id, assistantMessages.conversationId))
-      .where(
-        and(
-          eq(assistantConversations.userId, auth.user.id),
-          eq(assistantMessages.role, 'user'),
-          gte(assistantMessages.createdAt, new Date(now.getTime() - 3_600_000)),
-        ),
-      );
+      .select({ sent: sql<number>`coalesce(sum(${assistantUsage.messages}), 0)::int` })
+      .from(assistantUsage)
+      .where(and(eq(assistantUsage.userId, auth.user.id), eq(assistantUsage.hour, hour)));
     if (sent >= MESSAGES_PER_HOUR) {
       throw new HttpException({ code: 'assistant_rate_limited', limit: MESSAGES_PER_HOUR }, HttpStatus.TOO_MANY_REQUESTS);
     }
+    await tx
+      .insert(assistantUsage)
+      .values({ tenantId: auth.tenant.id, userId: auth.user.id, hour, messages: 1 })
+      .onConflictDoUpdate({
+        target: [assistantUsage.tenantId, assistantUsage.userId, assistantUsage.hour],
+        set: { messages: sql`${assistantUsage.messages} + 1` },
+      });
   }
 
   private async languageOf(tx: Transaction, auth: AuthContext, locale?: Locale) {

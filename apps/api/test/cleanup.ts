@@ -1,6 +1,7 @@
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import { createDatabase } from '../src/database/client.js';
 import {
+  assistantUsage,
   assistantActions,
   assistantConversations,
   assistantMessages,
@@ -183,6 +184,7 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         assistantMessages,
         assistantConversations,
         assistantSettings,
+        assistantUsage,
         aiRequests,
         aiUsageNotices,
         aiClientFeatures,

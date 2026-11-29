@@ -5,7 +5,8 @@ import { fakeAi } from '../src/ai/fake-provider.js';
 import type { ProviderRequest } from '../src/ai/provider.js';
 import { AssistantCheck } from '../src/assistant/assistant-check.service.js';
 import { MESSAGES_PER_HOUR } from '../src/assistant/assistant.service.js';
-import { aiRequests, assistantActions, assistantConversations, assistantMessages, auditLog } from '../src/database/schema.js';
+import { aiRequests, assistantActions, assistantConversations, assistantMessages, assistantUsage, auditLog } from '../src/database/schema.js';
+import { TenantDb } from '../src/database/tenant-db.service.js';
 import { holdGate } from './support/ai-gate.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -332,7 +333,7 @@ describe('the chat assistant', () => {
       const all = await Promise.all(
         [0, 1, 2, 3].map(() => as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { visibility: 'everyone' })),
       );
-      expect(all.map((r) => r.status).sort()).toEqual([200, 409, 409, 409]);
+      expect(all.map((r) => r.status).sort((x, y) => x - y)).toEqual([200, 409, 409, 409]);
       const done = all.find((r) => r.status === 200)!.body as Action;
       expect(done).toMatchObject({ status: 'done' });
       const incident = (await as(manager).get(`/incidents/${named.id}`).expect(200)).body;
@@ -468,17 +469,36 @@ describe('the chat assistant', () => {
       }
     });
 
-    it('stop each person at their hourly limit', async () => {
+    it('stop each person at their hourly limit, counted as sent, at once or after deleting (security review 22, L1)', async () => {
       const c = (await start(colleague, 'Hello').expect(201)).body as Conversation;
-      await bench.owner.db.insert(assistantMessages).values(
-        Array.from({ length: MESSAGES_PER_HOUR }, (_, i) => ({ tenantId: a.id, conversationId: c.id, seq: 100 + i, role: 'user' as const, text: 'More.' })),
-      );
-      expect((await as(colleague).post(`/ai/assistant/conversations/${c.id}/messages`, { message: 'Again' }).expect(429)).body).toEqual({
-        code: 'assistant_rate_limited',
-        limit: MESSAGES_PER_HOUR,
-      });
+      const hour = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000);
+      // Two short of the limit, then five at once: two get through.
+      await bench.owner.db
+        .update(assistantUsage)
+        .set({ messages: MESSAGES_PER_HOUR - 2 })
+        .where(and(eq(assistantUsage.userId, colleague.id), eq(assistantUsage.hour, hour)));
+      const all = await Promise.all([0, 1, 2, 3, 4].map((i) => start(colleague, `At once ${i}`)));
+      expect(all.map((r) => r.status).sort((x, y) => x - y)).toEqual([201, 201, 429, 429, 429]);
+      expect(all.find((r) => r.status === 429)!.body).toEqual({ code: 'assistant_rate_limited', limit: MESSAGES_PER_HOUR });
+      // Deleting a conversation gives nothing back.
+      await as(colleague).delete(`/ai/assistant/conversations/${c.id}`).expect(204);
+      await start(colleague, 'Again').expect(429);
       // Not the others.
       await start(manager, 'Still fine?').expect(201);
+    });
+
+    it('keep each person to their own conversations in the database itself (security review 22, L2)', async () => {
+      const tenantDb = bench.app.get(TenantDb);
+      const read = (userId?: string) =>
+        tenantDb.withTenant(a.id, (tx) => tx.select({ userId: assistantConversations.userId }).from(assistantConversations), userId ? { userId } : {});
+      // Without a person: nobody's; as a person: theirs alone.
+      expect(await read()).toEqual([]);
+      const mine = await read(manager.id);
+      expect(mine.length).toBeGreaterThan(0);
+      expect(mine.every((r) => r.userId === manager.id)).toBe(true);
+      expect(
+        await tenantDb.withTenant(a.id, (tx) => tx.select({ id: assistantMessages.id }).from(assistantMessages), { userId: otherAdmin.id }),
+      ).toEqual([]);
     });
 
     it('remove conversations past the client’s retention period, in its audit trail', async () => {

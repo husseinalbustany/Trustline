@@ -582,6 +582,20 @@
       "when": 1795976999269,
       "tag": "0082_assistant_confirming_once",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1795977222985,
+      "tag": "0083_assistant_own",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795977223953,
+      "tag": "0084_assistant_own_grants_and_purge",
+      "breakpoints": true
     }
   ]
 }

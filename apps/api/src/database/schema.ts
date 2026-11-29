@@ -56,6 +56,20 @@ export const platformRole = pgRole('trustline_platform').existing();
 // Unset means no tenant, so every policy below matches no rows.
 const currentTenant = sql`nullif(current_setting('app.tenant_id', true), '')::uuid`;
 
+// The person the transaction acts for, set by TenantDb.withTenant() when it
+// is asked to (`userId`). Unset means nobody, so a policy on it matches no
+// rows.
+const currentUser = sql`nullif(current_setting('app.user_id', true), '')::uuid`;
+
+/**
+ * Rows kept to one person within a client, whoever else of the client
+ * asks, its administrators included (the chat assistant's conversations,
+ * decision 4; security review 22, L2): restrictive, on top of the client's
+ * isolation.
+ */
+const ownOnly = (name: string, using: ReturnType<typeof sql>) =>
+  pgPolicy(name, { as: 'restrictive', for: 'all', to: appRole, using, withCheck: using });
+
 const tenantIsolation = () =>
   pgPolicy('tenant_isolation', {
     as: 'permissive',
@@ -3841,6 +3855,7 @@ export const assistantConversations = pgTable(
     }),
     index('assistant_conversations_user_idx').on(t.tenantId, t.userId, t.lastActivityAt),
     tenantIsolation(),
+    ownOnly('assistant_conversations_own', sql`${t.userId} = ${currentUser}`),
   ],
 );
 
@@ -3879,6 +3894,10 @@ export const assistantMessages = pgTable(
     index('assistant_messages_created_idx').on(t.tenantId, t.createdAt),
     check('assistant_messages_text', sql`length(${t.text}) between 1 and 8000`),
     tenantIsolation(),
+    ownOnly(
+      'assistant_messages_own',
+      sql`exists (select 1 from assistant_conversations c where c.tenant_id = ${t.tenantId} and c.id = ${t.conversationId} and c.user_id = ${currentUser})`,
+    ),
   ],
 );
 
@@ -3922,6 +3941,34 @@ export const assistantActions = pgTable(
     index('assistant_actions_conversation_idx').on(t.tenantId, t.conversationId),
     check('assistant_actions_decided', sql`(${t.status}::text in ('proposed', 'confirming')) = (${t.decidedAt} is null)`),
     tenantIsolation(),
+    ownOnly('assistant_actions_own', sql`${t.userId} = ${currentUser}`),
+  ],
+);
+
+// How many messages a person sent the assistant in an hour (the hour
+// only: security review 13, L6), for the hourly limit (security review 22,
+// L1). Counted as they are sent, so that removing a conversation does not
+// give its messages back; the hours past are removed by the check.
+export const assistantUsage = pgTable(
+  'assistant_usage',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    hour: timestamp({ withTimezone: true }).notNull(),
+    messages: integer().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.userId, t.hour] }),
+    foreignKey({
+      name: 'assistant_usage_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('assistant_usage_messages', sql`${t.messages} >= 0`),
+    tenantIsolation(),
+    ownOnly('assistant_usage_own', sql`${t.userId} = ${currentUser}`),
   ],
 );
 
