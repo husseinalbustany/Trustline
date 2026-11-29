@@ -52,6 +52,15 @@ describe('the risks migration, for clients that existed before it', () => {
   const reworded = readFileSync(resolve(import.meta.dirname, '../drizzle/0083_risk_wording_language_review_12.sql'), 'utf8')
     .split('--> statement-breakpoint')
     .filter((s) => s.trim().length > 0);
+  // And the training module's built-in roles (0091, section 4), which
+  // reword three of the descriptions 0075 set: a client that existed before
+  // both ends with the words of a new client.
+  const training = readFileSync(resolve(import.meta.dirname, '../drizzle/0091_training_grants_rules_and_existing_clients.sql'), 'utf8');
+  const trained = training
+    .slice(training.indexOf('-- 4. '))
+    .split('--> statement-breakpoint')
+    .filter((s) => !/^\s*(GRANT|CREATE)/m.test(s.replace(/--.*$/gm, '')))
+    .filter((s) => s.trim().length > 0);
   const ours = `"tenant_id" in (select id from public.tenants where ${startsWith('slug', prefix)})`;
 
   afterAll(() => owner.pool.end());
@@ -135,7 +144,7 @@ describe('the risks migration, for clients that existed before it', () => {
         // own under a starting code keeps it as it is.
         const kept = await legacy(tx, 'kept');
         await tx.insert(riskCommittees).values({ tenantId: kept, code: 'risk_committee', name: { en: 'Our own' }, position: 7 });
-        await applyToOwnRows(tx, [...statements, ...reworded], {
+        await applyToOwnRows(tx, [...statements, ...reworded, ...trained], {
           tenants: startsWith('slug', prefix),
           roles: ours,
           risk_committees: ours,

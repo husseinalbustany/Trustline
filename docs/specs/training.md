@@ -1536,12 +1536,11 @@ The API side of "Order of build" steps 1 (job roles and permissions), 2
 screens, the menu without `phase: 2` and the web's `built: true` come next,
 from the web contract.
 
-- **Migration held.** The tables are in `schema.ts`; the migration is
-  generated after the merges before it, from 0090: a generated one (0090), and a
-  custom one (`0091_training_grants_rules_and_existing_clients` is the name
-  its audit entries use) with the grants, two triggers and the built-in
-  roles of existing clients. Until then the tests run against SQL applied
-  by hand.
+- **Migrations:** 0090 (generated: the tables, enums and the widened
+  checks of notifications and signatures) and 0091 (custom:
+  `0091_training_grants_rules_and_existing_clients`, the grants, the two
+  triggers, and the built-in roles of existing clients, audited once each;
+  `risks-migration.e2e-spec.ts` applies its section 4 after 0075).
 - **Job roles (core, `apps/api/src/organization/`):** `job_roles` and
   `user_job_roles` (each holding from and until, nothing deleted).
   `GET /job-roles` (anyone signed in; `includeInactive` with
