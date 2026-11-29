@@ -166,9 +166,15 @@ export function InsightsPanel({
       ) : !panel ? (
         <p className="text-sm text-muted">{t.loading}</p>
       ) : !panel.used ? (
-        <p className="text-sm text-muted">
-          {panel.reason ? t.notUsed[panel.reason] : t.notUsed.not_offered}
-        </p>
+        <>
+          <p className="text-sm text-muted">
+            {panel.reason ? t.notUsed[panel.reason] : t.notUsed.not_offered}
+          </p>
+          {/* Marked as needing a medical decision: the mark can be taken off again. */}
+          {panel.reason === "medical_decision" && (
+            <MedicalDecision t={t} incidentId={incidentId} medical onChanged={() => setRound((n) => n + 1)} />
+          )}
+        </>
       ) : (
         <>
           {/* The fixed notice, always shown, with the medical one beside it. */}

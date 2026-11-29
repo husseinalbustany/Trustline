@@ -156,7 +156,13 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
             </Button>
           </div>
           <div className="border-t border-line pt-3">
-            <p className="font-medium">{fill(k.outcomes, { month: s.outcomes.month })}</p>
+            <p className="font-medium">
+              {fill(k.outcomes, {
+                month: dateTimeFormat(lang, "UTC", { month: "long", year: "numeric" }).format(
+                  new Date(`${s.outcomes.month}-01T00:00:00Z`),
+                ),
+              })}
+            </p>
             <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted">
               {Object.entries(s.outcomes.byKind).map(([kind, o]) => (
                 <li key={kind}>
