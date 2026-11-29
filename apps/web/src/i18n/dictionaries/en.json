@@ -5454,13 +5454,12 @@
       "empty": "No courses yet.",
       "unpublished": "Not published",
       "inactive": "Not in use",
-      "minutes": "Minutes: {minutes}",
       "renewEvery": "renewed every {months}",
       "notFound": "This course does not exist, or you do not have permission to open it.",
       "versionPublished": "Version {version} published",
       "draftInProgress": "Draft in progress",
       "editDraft": "Edit the draft",
-      "startDraft": "Write the content",
+      "startDraft": "Start a new version",
       "publish": "Publish",
       "draftHelp": "Write it in every language the course is offered in. Do not write names or details that identify a person.",
       "part": "Part {n}",
@@ -5489,7 +5488,8 @@
         "published": "Published",
         "superseded": "Replaced"
       },
-      "back": "Back to the catalogue"
+      "back": "Back to the catalogue",
+      "length": "Duration"
     },
     "mine": {
       "title": "My training",
@@ -5506,15 +5506,17 @@
     },
     "reasons": {
       "requirement": "Required for your role",
-      "manual": "Assigned to you",
       "renewal": "Due for renewal",
-      "retraining": "The course changed"
+      "retraining": "The course changed",
+      "manager": "Assigned by a manager",
+      "action": "From an improvement action",
+      "document_revised": "A document it teaches changed"
     },
     "requirements": {
       "title": "Training matrix",
       "description": "Which course each unit and job role must take, and how soon.",
       "add": "Add a requirement",
-      "added": "Added. It covers {covers} people; {pending} assignments were made.",
+      "added": "Added. People it covers now: {covers}. They are assigned the course within 15 minutes.",
       "course": "Course",
       "unit": "Unit",
       "unitHelp": "With the units beneath it",

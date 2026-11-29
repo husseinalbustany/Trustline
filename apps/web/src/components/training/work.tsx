@@ -68,8 +68,8 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                     {a.state === "completed" && a.completedAt
                       ? fill(m.completedOn, { date: day(a.completedAt.slice(0, 10)) ?? "" })
                       : fill(m.dueOn, { date: day(a.dueOn) ?? "" })}
-                    {a.reasons.length > 0 && (
-                      <> · {a.reasons.map((r) => (t.reasons as Record<string, string>)[r] ?? r).join(", ")}</>
+                    {a.reasons.some((r) => r in t.reasons) && (
+                      <> · {a.reasons.flatMap((r) => (r in t.reasons ? [t.reasons[r as keyof typeof t.reasons]] : [])).join(", ")}</>
                     )}
                   </p>
                   {(a.state === "due" || a.state === "overdue") && (
@@ -141,7 +141,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
     const due = Number(data.get("dueDays"));
     const role = String(data.get("jobRoleId") ?? "");
     try {
-      const made = await api<Requirement & { covers: number; pending: number }>("/training/requirements", {
+      const made = await api<Requirement & { covers: number; pending: boolean }>("/training/requirements", {
         method: "POST",
         body: {
           courseId: String(data.get("courseId")),
@@ -152,7 +152,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
         },
       });
       setAdding(false);
-      setSaid({ ok: true, text: fill(r.added, { covers: numbers.format(made.covers ?? 0), pending: numbers.format(made.pending ?? 0) }) });
+      setSaid({ ok: true, text: fill(r.added, { covers: numbers.format(made.covers ?? 0) }) });
       setRound((n) => n + 1);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });

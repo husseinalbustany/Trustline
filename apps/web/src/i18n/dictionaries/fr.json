@@ -5454,13 +5454,12 @@
       "empty": "Aucune formation pour l’instant.",
       "unpublished": "Non publiée",
       "inactive": "Hors service",
-      "minutes": "Minutes : {minutes}",
       "renewEvery": "renouvelée tous les {months}",
       "notFound": "Cette formation n’existe pas, ou vous ne pouvez pas l’ouvrir.",
       "versionPublished": "Version {version} publiée",
       "draftInProgress": "Brouillon en cours",
       "editDraft": "Modifier le brouillon",
-      "startDraft": "Rédiger le contenu",
+      "startDraft": "Commencer une nouvelle version",
       "publish": "Publier",
       "draftHelp": "Rédigez-la dans chaque langue proposée. N’écrivez ni nom ni détail permettant d’identifier une personne.",
       "part": "Partie {n}",
@@ -5489,7 +5488,8 @@
         "published": "Publiée",
         "superseded": "Remplacée"
       },
-      "back": "Retour au catalogue"
+      "back": "Retour au catalogue",
+      "length": "Durée"
     },
     "mine": {
       "title": "Mes formations",
@@ -5506,15 +5506,17 @@
     },
     "reasons": {
       "requirement": "Exigée pour votre fonction",
-      "manual": "Affectée à vous",
       "renewal": "À renouveler",
-      "retraining": "La formation a changé"
+      "retraining": "La formation a changé",
+      "manager": "Affectée par un responsable",
+      "action": "Issue d’une action d’amélioration",
+      "document_revised": "Un document enseigné a changé"
     },
     "requirements": {
       "title": "Matrice des formations",
       "description": "Quelle formation chaque unité et fonction doit suivre, et dans quel délai.",
       "add": "Ajouter une exigence",
-      "added": "Ajoutée. Elle concerne {covers} personnes ; {pending} affectations ont été faites.",
+      "added": "Ajoutée. Personnes concernées à ce jour : {covers}. La formation leur est affectée sous 15 minutes.",
       "course": "Formation",
       "unit": "Unité",
       "unitHelp": "Avec les unités qui en dépendent",
@@ -5539,7 +5541,7 @@
       "title": "Affectations",
       "description": "Qui doit suivre quelle formation, et pour quand.",
       "assign": "Affecter une formation",
-      "assigned": "Affectées : {made} sur {asked}.",
+      "assigned": "Affectée : {made} sur {asked}.",
       "course": "Formation",
       "dueOn": "Échéance",
       "people": "Personnes",

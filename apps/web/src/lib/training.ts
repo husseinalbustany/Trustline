@@ -53,7 +53,7 @@ export type Course = {
   draft?: CourseVersion | null;
   versions?: Pick<CourseVersion, "id" | "version" | "status" | "publishedAt" | "publishedBy">[];
   documents?: { id: string; restricted: boolean; number: string | null; title: Localized | null }[];
-  people?: Record<string, Localized>;
+  people?: Record<string, { name: Localized }>;
   moves?: ("edit" | "edit_draft" | "publish")[];
 };
 

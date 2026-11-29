@@ -46,6 +46,11 @@ export const numberFormat = (lang: string) =>
  */
 export function durationFormat(lang: string) {
   const formats = {
+    minute: new Intl.NumberFormat(withWesternDigits(lang), {
+      style: "unit",
+      unit: "minute",
+      unitDisplay: "long",
+    }),
     day: new Intl.NumberFormat(withWesternDigits(lang), {
       style: "unit",
       unit: "day",

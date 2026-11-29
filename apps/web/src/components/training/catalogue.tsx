@@ -128,7 +128,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
           <h2 className="text-base font-semibold">{c.new}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={c.code} help={c.codeHelp}>
-              <input name="code" required pattern="[A-Z0-9][A-Z0-9-]{1,19}" maxLength={20} dir="ltr" className={inputClass} />
+              <input name="code" required pattern="[A-Z0-9][A-Z0-9\-]{1,19}" maxLength={20} dir="ltr" className={inputClass} />
             </Field>
             <Field label={c.delivery}>
               <select name="delivery" required defaultValue="classroom" className={inputClass}>
@@ -235,7 +235,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
                     <bdi>{inLang(x.name)}</bdi>
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    {fill(c.minutes, { minutes: numberFormat(lang).format(x.durationMinutes) })}
+                    {durationFormat(lang)(x.durationMinutes, "minute")}
                     {x.renewalMonths && <> · {fill(c.renewEvery, { months: durationFormat(lang)(x.renewalMonths, "month") })}</>}
                   </p>
                 </li>
@@ -278,7 +278,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
       .then((next) => {
         if (!current) return;
         setCourse(next);
-        setBlocks(Math.max(1, next.draft?.content.length ?? 1));
+        setBlocks(Math.max(1, (next.draft ?? next.published)?.content.length ?? 1));
       })
       .catch((err) => current && setProblem(statusOf(err) === 404 ? c.notFound : t.loadError));
     return () => {
@@ -290,7 +290,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   const moves = isReviewer(session) ? [] : (course.moves ?? []);
   const shown = course.published ?? course.draft ?? null;
   const locales = course.locales;
-  const person = (pid: string | null) => (pid && inLang(course.people?.[pid])) || t.someone;
+  const person = (pid: string | null) => (pid && inLang(course.people?.[pid]?.name)) || t.someone;
 
   async function saveDraft(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -361,12 +361,12 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
         <form onSubmit={saveDraft} className="mt-4 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
           <h2 className="text-base font-semibold">{course.draft ? c.editDraft : c.startDraft}</h2>
           <p className="text-sm text-muted">{c.draftHelp}</p>
-          <LocalizedField label={c.name} name="name" locales={locales} required maxLength={200} value={course.draft?.name ?? course.name} />
+          <LocalizedField label={c.name} name="name" locales={locales} required maxLength={200} value={(course.draft ?? course.published)?.name ?? course.name} />
           {Array.from({ length: blocks }, (_, i) => (
             <fieldset key={i} className="flex flex-col gap-3 rounded-md border border-line bg-background p-3">
               <legend className="px-1 text-sm font-medium">{fill(c.part, { n: numberFormat(lang).format(i + 1) })}</legend>
-              <LocalizedField label={c.heading} name={`heading${i}`} locales={locales} maxLength={200} value={course.draft?.content[i]?.heading ?? null} />
-              <LocalizedField label={c.text} name={`text${i}`} locales={locales} multiline maxLength={8000} value={course.draft?.content[i]?.text ?? null} />
+              <LocalizedField label={c.heading} name={`heading${i}`} locales={locales} maxLength={200} value={(course.draft ?? course.published)?.content[i]?.heading ?? null} />
+              <LocalizedField label={c.text} name={`text${i}`} locales={locales} multiline maxLength={8000} value={(course.draft ?? course.published)?.content[i]?.text ?? null} />
             </fieldset>
           ))}
           <div>
@@ -453,8 +453,8 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
                 <dd><bdi>{person(course.ownerId)}</bdi></dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{c.duration}</dt>
-                <dd>{fill(c.minutes, { minutes: numberFormat(lang).format(course.durationMinutes) })}</dd>
+                <dt className="text-xs text-muted">{c.length}</dt>
+                <dd>{durationFormat(lang)(course.durationMinutes, "minute")}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">{c.renewal}</dt>
