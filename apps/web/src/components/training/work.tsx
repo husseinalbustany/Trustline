@@ -15,7 +15,7 @@ import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import { todayIn } from "@/lib/policies";
 import { coursePath, type Assignment, type Course, type JobRole, type Requirement } from "@/lib/training";
-import { StatePill, useExplain, type TrainingText } from "./common";
+import { loadProblem, problemText, StatePill, useExplain, type TrainingText } from "./common";
 
 const order = { overdue: 0, due: 1, completed: 2, withdrawn: 3 } as const;
 
@@ -23,7 +23,7 @@ const order = { overdue: 0, due: 1, completed: 2, withdrawn: 3 } as const;
 export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
   const session = useSession();
   const [items, setItems] = useState<Assignment[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const day = dayFormat(lang);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const m = t.mine;
@@ -32,7 +32,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
     let current = true;
     api<{ items: Assignment[] }>("/training/me")
       .then((next) => current && setItems(next.items))
-      .catch(() => current && setFailed(true));
+      .catch((err) => current && setFailed(loadProblem(err)));
     return () => {
       current = false;
     };
@@ -45,7 +45,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-6">
         <Panel>
           {failed ? (
-            <EmptyState>{t.loadError}</EmptyState>
+            <EmptyState>{problemText(t, failed)}</EmptyState>
           ) : !items ? (
             <EmptyState>{t.loading}</EmptyState>
           ) : sorted.length === 0 ? (
@@ -89,7 +89,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
 export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
   const session = useSession();
   const [items, setItems] = useState<Requirement[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [units, setUnits] = useState<OrgUnit[]>([]);
   const [roles, setRoles] = useState<JobRole[]>([]);
@@ -116,7 +116,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
     let current = true;
     api<{ items: Requirement[] }>("/training/requirements")
       .then((next) => current && setItems(next.items))
-      .catch(() => current && setFailed(true));
+      .catch((err) => current && setFailed(loadProblem(err)));
     return () => {
       current = false;
     };
@@ -234,7 +234,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-6">
         <Panel>
           {failed ? (
-            <EmptyState>{t.loadError}</EmptyState>
+            <EmptyState>{problemText(t, failed)}</EmptyState>
           ) : !items ? (
             <EmptyState>{t.loading}</EmptyState>
           ) : items.length === 0 ? (
@@ -305,7 +305,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
   const session = useSession();
   const [state, setState] = useState("");
   const [items, setItems] = useState<Assignment[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [assigning, setAssigning] = useState(false);
   const [open, setOpen] = useState<{ id: string; what: "due" | "withdraw" } | null>(null);
@@ -334,9 +334,9 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
       .then((next) => {
         if (!current) return;
         setItems(next.items);
-        setFailed(false);
+        setFailed(null);
       })
-      .catch(() => current && setFailed(true));
+      .catch((err) => current && setFailed(loadProblem(err)));
     return () => {
       current = false;
     };
@@ -463,7 +463,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-4">
         <Panel>
           {failed ? (
-            <EmptyState>{t.loadError}</EmptyState>
+            <EmptyState>{problemText(t, failed)}</EmptyState>
           ) : !items ? (
             <EmptyState>{t.loading}</EmptyState>
           ) : items.length === 0 ? (

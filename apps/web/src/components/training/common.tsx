@@ -29,3 +29,9 @@ const stateTone = { due: "warn", overdue: "danger", completed: "ok", withdrawn: 
 export function StatePill({ t, state }: { t: TrainingText; state: AssignmentState }) {
   return <Pill tone={stateTone[state] ?? "neutral"}>{t.state[state] ?? state}</Pill>;
 }
+
+/** Why a list could not be read: a refusal, or anything else. */
+export const loadProblem = (err: unknown) => (statusOf(err) === 403 ? "denied" : "error");
+
+/** The words for it: a refusal says so, anything else asks for a reload. */
+export const problemText = (t: TrainingText, why: string) => (why === "denied" ? t.errors.missing_permission : t.loadError);

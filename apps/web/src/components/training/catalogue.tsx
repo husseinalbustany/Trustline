@@ -19,7 +19,7 @@ import { isReviewer, type OrgUnit } from "@/lib/identity";
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import { coursePath, deliveries, type Course } from "@/lib/training";
-import { useExplain, type TrainingText } from "./common";
+import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 
 const localizedOf = (data: FormData, name: string, locales: string[]): Localized | null => {
   const out: Localized = {};
@@ -36,7 +36,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Course[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [units, setUnits] = useState<OrgUnit[]>([]);
   const [people, setPeople] = useState<{ id: string; name: Localized }[]>([]);
@@ -56,9 +56,9 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
       .then((next) => {
         if (!current) return;
         setItems(next.items);
-        setFailed(false);
+        setFailed(null);
       })
-      .catch(() => current && setFailed(true));
+      .catch((err) => current && setFailed(loadProblem(err)));
     return () => {
       current = false;
     };
@@ -214,7 +214,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-4">
         <Panel>
           {failed ? (
-            <EmptyState>{t.loadError}</EmptyState>
+            <EmptyState>{problemText(t, failed)}</EmptyState>
           ) : !items ? (
             <EmptyState>{t.loading}</EmptyState>
           ) : items.length === 0 ? (

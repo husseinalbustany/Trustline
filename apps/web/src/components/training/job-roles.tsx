@@ -15,7 +15,7 @@ import { dayFormat, fill } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { pick, readForm } from "@/lib/localized";
 import type { JobRole, PersonJobRole } from "@/lib/training";
-import { useExplain, type TrainingText } from "./common";
+import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 
 /**
  * Settings, "Job roles": what people do (a nurse, a cleaner), which the
@@ -34,7 +34,7 @@ export function JobRoleSettings({
   const session = useSession();
   const writes = session.scope?.["organization.manage"] === "all" && !isReviewer(session);
   const [items, setItems] = useState<JobRole[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
@@ -53,7 +53,7 @@ export function JobRoleSettings({
     let current = true;
     api<{ items: JobRole[] }>(`/job-roles${writes ? "?includeInactive=true" : ""}`)
       .then((next) => current && setItems(next.items))
-      .catch(() => current && setFailed(true));
+      .catch((err) => current && setFailed(loadProblem(err)));
     return () => {
       current = false;
     };
@@ -114,8 +114,10 @@ export function JobRoleSettings({
           </p>
         )}
         <Panel title={j.title}>
-          {failed ? (
-            <EmptyState>{t.loadError}</EmptyState>
+          {!writes && !isReviewer(session) ? (
+            <EmptyState>{t.errors.missing_permission}</EmptyState>
+          ) : failed ? (
+            <EmptyState>{problemText(t, failed)}</EmptyState>
           ) : !items ? (
             <EmptyState>{t.loading}</EmptyState>
           ) : items.length === 0 ? (
@@ -159,7 +161,7 @@ export function PersonJobRoles({ lang, t, userId }: { lang: string; t: TrainingT
   const session = useSession();
   const [mine, setMine] = useState<PersonJobRole[] | null>(null);
   const [all, setAll] = useState<JobRole[]>([]);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const explain = useExplain(t);
@@ -172,7 +174,7 @@ export function PersonJobRoles({ lang, t, userId }: { lang: string; t: TrainingT
     let current = true;
     api<{ items: PersonJobRole[] }>(`/users/${userId}/job-roles`)
       .then((next) => current && setMine(next.items))
-      .catch(() => current && setFailed(true));
+      .catch((err) => current && setFailed(loadProblem(err)));
     api<{ items: JobRole[] }>("/job-roles")
       .then((next) => current && setAll(next.items))
       .catch(() => {});
