@@ -52,7 +52,9 @@
       "dataExport": "Data export",
       "risksMine": "My risks and actions",
       "risksReviews": "Reviews due",
-      "risksSettings": "Risk settings"
+      "risksSettings": "Risk settings",
+      "risksHeatMap": "Heat map",
+      "risksAssessments": "Risk assessments"
     }
   },
   "dashboard": {
@@ -71,7 +73,10 @@
       "documentsPastReview": "Documents past their review date",
       "awaitingMyApproval": "Awaiting my review or approval",
       "awaitingMyAcknowledgement": "Awaiting my acknowledgement",
-      "acknowledgementCompletion": "Acknowledgement completion"
+      "acknowledgementCompletion": "Acknowledgement completion",
+      "highAndExtremeRisks": "Risks in the two highest bands",
+      "risksNotAddressed": "Risks above tolerance, not addressed",
+      "risksPastReview": "Risks past their review date"
     },
     "seriousHelp": "Severe harm, death or sentinel event",
     "overdueHelp": "Past the deadline for triage or closure",
@@ -100,7 +105,11 @@
     "measureNone": "Nothing to measure yet",
     "policiesLoadError": "Could not load the document figures. Reload the page.",
     "overdueActionsHelp": "{percent} of open actions ({of})",
-    "risksLoadError": "Could not load the risk figures. Reload the page."
+    "risksLoadError": "Could not load the risk figures. Reload the page.",
+    "highAndExtremeHelp": "Open risks you read, by their current rating",
+    "risksNotAddressedHelp": "No acceptance in force and no reduction under way to within tolerance",
+    "risksPastReviewHelp": "{count} of the open risks ({of})",
+    "atMostTarget": "Target: {target} or fewer"
   },
   "reportIncident": {
     "title": "Report an incident",
@@ -4154,7 +4163,9 @@
       "page": "Page {page} of {pages}",
       "total": "{total} in all",
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "cell": "{rating}: likelihood {likelihood}, impact {impact}",
+      "clearCell": "Every place of the matrix"
     },
     "sections": {
       "risk": "The risk",
@@ -4530,7 +4541,8 @@
       "completedByOn": "Completed by {name}, {date}",
       "verifiedByOn": "Checked by {name}, {date}",
       "cancelReason": "Why it was cancelled",
-      "late": "Completed after its due day"
+      "late": "Completed after its due day",
+      "assessment": "Assessment"
     },
     "settings": {
       "title": "Risk settings",
@@ -4542,7 +4554,8 @@
         "matrix": "Matrix",
         "categories": "Categories",
         "committees": "Committees",
-        "routes": "Acceptance and closure routes"
+        "routes": "Acceptance and closure routes",
+        "forms": "Assessment forms"
       },
       "inherentRequired": "The inherent rating is required",
       "inherentRequiredHelp": "A risk goes onto the register only with its inherent rating, the rating before any control.",
@@ -4632,6 +4645,25 @@
         "removeStep": "Remove",
         "addStep": "Add a step",
         "lastApproves": "The last step must be an approval. No one may decide two steps."
+      },
+      "threshold": "Rows to carry to the register",
+      "thresholdHelp": "Rows of an assessment rated at this band or above are raised or linked before it is completed.",
+      "forms": {
+        "description": "The forms units use to assess their risks. Assessments already made keep their rows.",
+        "kind": {
+          "area": "Area assessment: a list of hazards",
+          "hira": "Hazard identification and risk assessment"
+        },
+        "reviewEvery": "Review every {months}",
+        "hazardsCount": "Hazards listed: {count}",
+        "descriptionLabel": "How to use it",
+        "reviewMonths": "Review every (months)",
+        "reviewMonthsHelp": "From 1 to 60. An approved assessment is due for review that long after.",
+        "hazards": "Hazards",
+        "hazardLabel": "Hazard",
+        "removeHazard": "Remove",
+        "newHazardKey": "Code of a new hazard",
+        "addHazard": "Add the hazard"
       }
     },
     "errors": {
@@ -4728,7 +4760,118 @@
       "role_cannot_approve": "Holders of that role may not sign acceptances or closures of risks.",
       "user_cannot_approve": "That person may not sign acceptances or closures of risks.",
       "route_exists": "There is already a route for this.",
-      "already_linked": "That incident is already linked to this risk."
+      "already_linked": "That incident is already linked to this risk.",
+      "stale_assessment": "The assessment changed while you were looking at it.",
+      "stale_form": "The form changed while you were looking at it.",
+      "assessment_superseded": "This assessment was replaced by a later one. Open that one.",
+      "unknown_form": "That form does not exist, or is no longer in use.",
+      "unknown_assessment": "That assessment cannot be replaced: choose an approved one of the same form and unit.",
+      "expected_above_rating": "The expected rating cannot be above the rating. Lower it, or leave it empty.",
+      "hazard_required": "Name the hazard of the row.",
+      "row_carried": "This row is already on the register. Reload the page.",
+      "row_not_rated": "Rate the row first.",
+      "rows_not_answered": "Answer every row, and rate every row that is a risk, before completing. The rows left are marked.",
+      "rows_not_carried": "Rows at the threshold band or above must be raised or linked first. They are marked.",
+      "not_completed": "This assessment is not completed. Reload the page.",
+      "hazards_not_taken": "Only an area form has a list of hazards.",
+      "duplicate_hazard": "Each hazard's code is used once."
+    },
+    "heatMap": {
+      "title": "Heat map",
+      "description": "How many risks fall in each place of the matrix in use, under the register's filters. Open a place to list its risks.",
+      "toRegister": "Back to the register",
+      "ratingLabel": "Which rating",
+      "rating": {
+        "current": "Current rating",
+        "inherent": "Inherent rating",
+        "target": "Target rating"
+      },
+      "caption": "Risks by likelihood and impact: {rating}",
+      "cell": "{band}: risks: {count}, likelihood {likelihood}, impact {impact}",
+      "likelihood": "Likelihood",
+      "impact": "Impact",
+      "legend": "Bands",
+      "total": "Risks: {count}",
+      "unrated": "Not rated: {count}",
+      "otherVersion": "Rated on an earlier version of the matrix: {count}",
+      "table": "The same figures as a table",
+      "likelihoodByImpact": "Likelihood, by impact"
+    },
+    "export": {
+      "csv": "Download CSV",
+      "preparing": "Preparing the file…",
+      "failed": "The file could not be downloaded. Try again."
+    },
+    "print": {
+      "register": "Print the register",
+      "risk": "Print this risk",
+      "now": "Print",
+      "printedOn": "Printed on {day}",
+      "truncated": "The first {shown} of {total} risks",
+      "searched": "Search: {q}",
+      "allRisks": "Every risk on the register and proposed"
+    },
+    "backToRisk": "Back to the risk",
+    "assessments": {
+      "title": "Risk assessments",
+      "description": "Area assessments and hazard identification of each unit: each row rated on the matrix in use, the serious ones raised or linked to the register.",
+      "new": "New assessment",
+      "empty": "No assessments yet.",
+      "reviewOn": "Review on {day}",
+      "form": "Form",
+      "assessor": "Assessor",
+      "assessorHelp": "Who fills in the rows. Someone else approves it.",
+      "me": "Me",
+      "supersedes": "Replaces the approved assessment",
+      "subject": "What is assessed",
+      "start": "Start the assessment",
+      "status": {
+        "draft": "Draft",
+        "completed": "Completed",
+        "approved": "Approved",
+        "superseded": "Replaced"
+      },
+      "dueForReview": "Due for review on {day}",
+      "notFound": "This assessment does not exist, or you do not have permission to open it.",
+      "completed": "Completed. A manager of the unit other than the assessor approves it.",
+      "approved": "Approved.",
+      "complete": "Complete the assessment",
+      "approve": "Approve the assessment",
+      "thresholdHelp": "Rows rated {band} or above must be raised to the register or linked to a risk before the assessment is completed.",
+      "noRows": "No rows yet. Add one for each hazard.",
+      "addRow": "Add a row",
+      "back": "Back to the assessments",
+      "answer": {
+        "not_present": "Not present",
+        "controlled": "Controlled",
+        "risk": "A risk"
+      },
+      "raised": "Raised to the register",
+      "linked": "Linked to",
+      "mustCarry": "Raise or link before completing",
+      "rating": "Rating",
+      "task": "Task or activity",
+      "whoHarmed": "Who could be harmed, and how",
+      "existingControls": "Controls already in place",
+      "furtherControls": "Further controls",
+      "furtherControl": "What is to be done",
+      "removeControl": "Remove",
+      "addControl": "Add a further control",
+      "expected": "Rating expected after them",
+      "ownerIs": "Responsible: {name}",
+      "owner": "Responsible for the further controls",
+      "openRisk": "Open the risk",
+      "editRow": "Change the row",
+      "raise": "Raise to the register",
+      "raiseHelp": "It goes onto the register as a proposed risk of the unit: its cause and event are the hazard, its consequence who could be harmed.",
+      "raisedDone": "Raised to the register as a proposed risk.",
+      "link": "Link to a risk",
+      "linkedDone": "Linked to the risk.",
+      "addAction": "Add an action",
+      "actionAdded": "The action is added.",
+      "hazard": "Hazard",
+      "answerLabel": "Here",
+      "behind": "Assessments behind this risk"
     }
   }
 }

@@ -52,7 +52,9 @@
       "dataExport": "Exportation des données",
       "risksMine": "Mes risques et actions",
       "risksReviews": "Revues à faire",
-      "risksSettings": "Paramètres des risques"
+      "risksSettings": "Paramètres des risques",
+      "risksHeatMap": "Cartographie des risques",
+      "risksAssessments": "Évaluations des risques"
     }
   },
   "dashboard": {
@@ -71,7 +73,10 @@
       "documentsPastReview": "Documents dont la révision est dépassée",
       "awaitingMyApproval": "En attente de ma vérification ou de mon approbation",
       "awaitingMyAcknowledgement": "En attente de ma prise de connaissance",
-      "acknowledgementCompletion": "Taux de prise de connaissance"
+      "acknowledgementCompletion": "Taux de prise de connaissance",
+      "highAndExtremeRisks": "Risques des deux niveaux les plus élevés",
+      "risksNotAddressed": "Risques au-delà de la tolérance, non traités",
+      "risksPastReview": "Risques dont la revue est dépassée"
     },
     "seriousHelp": "Préjudice grave, décès ou événement sentinelle",
     "overdueHelp": "Échéance de tri ou de clôture dépassée",
@@ -100,7 +105,11 @@
     "measureNone": "Rien à mesurer pour l’instant",
     "policiesLoadError": "Impossible de charger les chiffres des documents. Rechargez la page.",
     "overdueActionsHelp": "{percent} des actions en cours ({of})",
-    "risksLoadError": "Impossible de charger les chiffres des risques. Rechargez la page."
+    "risksLoadError": "Impossible de charger les chiffres des risques. Rechargez la page.",
+    "highAndExtremeHelp": "Risques ouverts que vous consultez, selon leur niveau actuel",
+    "risksNotAddressedHelp": "Ni acceptation en vigueur ni réduction en cours vers la tolérance",
+    "risksPastReviewHelp": "{count} des risques ouverts ({of})",
+    "atMostTarget": "Objectif : {target} ou moins"
   },
   "reportIncident": {
     "title": "Déclarer un incident",
@@ -4154,7 +4163,9 @@
       "page": "Page {page} sur {pages}",
       "total": "{total} au total",
       "previous": "Précédente",
-      "next": "Suivante"
+      "next": "Suivante",
+      "cell": "{rating} : vraisemblance {likelihood}, impact {impact}",
+      "clearCell": "Toutes les cases de la matrice"
     },
     "sections": {
       "risk": "Le risque",
@@ -4530,7 +4541,8 @@
       "completedByOn": "Terminée par {name}, {date}",
       "verifiedByOn": "Vérifiée par {name}, {date}",
       "cancelReason": "Motif de l’annulation",
-      "late": "Terminée après l’échéance"
+      "late": "Terminée après l’échéance",
+      "assessment": "Évaluation"
     },
     "settings": {
       "title": "Paramètres des risques",
@@ -4542,7 +4554,8 @@
         "matrix": "Matrice",
         "categories": "Catégories",
         "committees": "Comités",
-        "routes": "Circuits d’acceptation et de clôture"
+        "routes": "Circuits d’acceptation et de clôture",
+        "forms": "Formulaires d’évaluation"
       },
       "inherentRequired": "Le niveau brut est obligatoire",
       "inherentRequiredHelp": "Un risque n’est inscrit au registre qu’avec son niveau brut, celui d’avant tout moyen de maîtrise.",
@@ -4632,6 +4645,25 @@
         "removeStep": "Supprimer",
         "addStep": "Ajouter une étape",
         "lastApproves": "La dernière étape doit être une approbation. Personne ne peut décider de deux étapes."
+      },
+      "threshold": "Lignes à porter au registre",
+      "thresholdHelp": "Les lignes d’une évaluation à ce niveau ou plus sont inscrites ou liées avant de la terminer.",
+      "forms": {
+        "description": "Les formulaires utilisés par les unités pour évaluer leurs risques. Les évaluations déjà faites gardent leurs lignes.",
+        "kind": {
+          "area": "Évaluation de zone : une liste de dangers",
+          "hira": "Identification des dangers et évaluation des risques"
+        },
+        "reviewEvery": "Revue tous les {months}",
+        "hazardsCount": "Dangers listés : {count}",
+        "descriptionLabel": "Mode d’emploi",
+        "reviewMonths": "Revue tous les (mois)",
+        "reviewMonthsHelp": "De 1 à 60. Une évaluation approuvée est à revoir au terme de cette durée.",
+        "hazards": "Dangers",
+        "hazardLabel": "Danger",
+        "removeHazard": "Supprimer",
+        "newHazardKey": "Code d’un nouveau danger",
+        "addHazard": "Ajouter le danger"
       }
     },
     "errors": {
@@ -4728,7 +4760,118 @@
       "role_cannot_approve": "Les titulaires de ce rôle ne peuvent pas signer l’acceptation ni la clôture de risques.",
       "user_cannot_approve": "Cette personne ne peut pas signer l’acceptation ni la clôture de risques.",
       "route_exists": "Il existe déjà un circuit pour cela.",
-      "already_linked": "Cet incident est déjà lié à ce risque."
+      "already_linked": "Cet incident est déjà lié à ce risque.",
+      "stale_assessment": "L’évaluation a changé pendant que vous la consultiez.",
+      "stale_form": "Le formulaire a changé pendant que vous le consultiez.",
+      "assessment_superseded": "Cette évaluation a été remplacée par une plus récente. Ouvrez celle-ci.",
+      "unknown_form": "Ce formulaire n’existe pas, ou n’est plus en service.",
+      "unknown_assessment": "Cette évaluation ne peut pas être remplacée : choisissez-en une approuvée du même formulaire et de la même unité.",
+      "expected_above_rating": "L’évaluation attendue ne peut pas dépasser l’évaluation. Abaissez-la, ou laissez-la vide.",
+      "hazard_required": "Nommez le danger de la ligne.",
+      "row_carried": "Cette ligne est déjà au registre. Rechargez la page.",
+      "row_not_rated": "Évaluez d’abord la ligne.",
+      "rows_not_answered": "Répondez à chaque ligne, et évaluez chaque ligne qui est un risque, avant de terminer. Les lignes restantes sont signalées.",
+      "rows_not_carried": "Les lignes au niveau seuil ou au-dessus doivent d’abord être inscrites ou liées. Elles sont signalées.",
+      "not_completed": "Cette évaluation n’est pas terminée. Rechargez la page.",
+      "hazards_not_taken": "Seul un formulaire de zone a une liste de dangers.",
+      "duplicate_hazard": "Chaque code de danger n’est utilisé qu’une fois."
+    },
+    "heatMap": {
+      "title": "Cartographie des risques",
+      "description": "Le nombre de risques dans chaque case de la matrice en service, selon les filtres du registre. Ouvrez une case pour en lister les risques.",
+      "toRegister": "Retour au registre",
+      "ratingLabel": "Quelle évaluation",
+      "rating": {
+        "current": "Niveau actuel",
+        "inherent": "Niveau brut",
+        "target": "Niveau cible"
+      },
+      "caption": "Risques par vraisemblance et impact : {rating}",
+      "cell": "{band} : risques : {count}, vraisemblance {likelihood}, impact {impact}",
+      "likelihood": "Vraisemblance",
+      "impact": "Impact",
+      "legend": "Niveaux",
+      "total": "Risques : {count}",
+      "unrated": "Non évalués : {count}",
+      "otherVersion": "Évalués sur une version antérieure de la matrice : {count}",
+      "table": "Les mêmes chiffres sous forme de tableau",
+      "likelihoodByImpact": "Vraisemblance, par impact"
+    },
+    "export": {
+      "csv": "Télécharger le CSV",
+      "preparing": "Préparation du fichier…",
+      "failed": "Le fichier n’a pas pu être téléchargé. Réessayez."
+    },
+    "print": {
+      "register": "Imprimer le registre",
+      "risk": "Imprimer ce risque",
+      "now": "Imprimer",
+      "printedOn": "Imprimé le {day}",
+      "truncated": "Les {shown} premiers risques sur {total}",
+      "searched": "Recherche : {q}",
+      "allRisks": "Tous les risques inscrits et proposés"
+    },
+    "backToRisk": "Retour au risque",
+    "assessments": {
+      "title": "Évaluations des risques",
+      "description": "Évaluations de zone et identification des dangers de chaque unité : chaque ligne évaluée sur la matrice en service, les plus sérieuses inscrites ou liées au registre.",
+      "new": "Nouvelle évaluation",
+      "empty": "Aucune évaluation pour l’instant.",
+      "reviewOn": "Revue le {day}",
+      "form": "Formulaire",
+      "assessor": "Évaluateur",
+      "assessorHelp": "La personne qui remplit les lignes. Une autre personne l’approuve.",
+      "me": "Moi",
+      "supersedes": "Remplace l’évaluation approuvée",
+      "subject": "Objet de l’évaluation",
+      "start": "Commencer l’évaluation",
+      "status": {
+        "draft": "Brouillon",
+        "completed": "Terminée",
+        "approved": "Approuvée",
+        "superseded": "Remplacée"
+      },
+      "dueForReview": "Revue à faire le {day}",
+      "notFound": "Cette évaluation n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+      "completed": "Terminée. Un responsable de l’unité autre que l’évaluateur l’approuve.",
+      "approved": "Approuvée.",
+      "complete": "Terminer l’évaluation",
+      "approve": "Approuver l’évaluation",
+      "thresholdHelp": "Les lignes évaluées {band} ou plus doivent être inscrites au registre ou liées à un risque avant de terminer l’évaluation.",
+      "noRows": "Aucune ligne pour l’instant. Ajoutez-en une par danger.",
+      "addRow": "Ajouter une ligne",
+      "back": "Retour aux évaluations",
+      "answer": {
+        "not_present": "Absent",
+        "controlled": "Maîtrisé",
+        "risk": "Un risque"
+      },
+      "raised": "Inscrit au registre",
+      "linked": "Lié à",
+      "mustCarry": "À inscrire ou lier avant de terminer",
+      "rating": "Évaluation",
+      "task": "Tâche ou activité",
+      "whoHarmed": "Qui pourrait subir un préjudice, et comment",
+      "existingControls": "Moyens de maîtrise déjà en place",
+      "furtherControls": "Moyens de maîtrise supplémentaires",
+      "furtherControl": "Ce qui doit être fait",
+      "removeControl": "Supprimer",
+      "addControl": "Ajouter un moyen de maîtrise",
+      "expected": "Évaluation attendue ensuite",
+      "ownerIs": "Responsable : {name}",
+      "owner": "Responsable des moyens supplémentaires",
+      "openRisk": "Ouvrir le risque",
+      "editRow": "Modifier la ligne",
+      "raise": "Inscrire au registre",
+      "raiseHelp": "Il est inscrit au registre comme risque proposé de l’unité : sa cause et son événement sont le danger, sa conséquence qui pourrait subir un préjudice.",
+      "raisedDone": "Inscrit au registre comme risque proposé.",
+      "link": "Lier à un risque",
+      "linkedDone": "Lié au risque.",
+      "addAction": "Ajouter une action",
+      "actionAdded": "L’action est ajoutée.",
+      "hazard": "Danger",
+      "answerLabel": "Ici",
+      "behind": "Évaluations à l’origine de ce risque"
     }
   }
 }

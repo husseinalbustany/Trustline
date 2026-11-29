@@ -27,7 +27,7 @@ import {
 import { incidentsPath } from "@/lib/incident-filters";
 import type { IncidentList, IncidentSummary } from "@/lib/incidents";
 import { libraryPath, type PolicySummary } from "@/lib/policies";
-import type { RiskSummaryFigures } from "@/lib/risks";
+import { registerPath, type RiskSummaryFigures } from "@/lib/risks";
 import { pick } from "@/lib/localized";
 
 type Loaded = { summary: IncidentSummary; recent: IncidentList };
@@ -247,6 +247,55 @@ export function DashboardView({
             : undefined,
         }
       : { key: "overdueActions" as const },
+    // The risk figures, over the risks the reader reads.
+    ...(risksOn
+      ? (() => {
+          const notAddressed = risks?.measures?.["risks.not_addressed"];
+          const pastReview = risks?.measures?.["risks.past_review"];
+          return [
+            {
+              key: "highAndExtremeRisks" as const,
+              live: true,
+              figure: count(risks?.highAndExtreme),
+              help: t.highAndExtremeHelp,
+              href: registerPath(lang, {}),
+            },
+            {
+              key: "risksNotAddressed" as const,
+              live: true,
+              figure: notAddressed ? count(notAddressed.value ?? 0) : count(risks?.aboveToleranceNotAddressed),
+              help: t.risksNotAddressedHelp,
+              href: registerPath(lang, { notAddressed: true }),
+              alert: !!notAddressed && notAddressed.met === false,
+              measure: notAddressed
+                ? {
+                    met: notAddressed.met,
+                    text: fill(t.atMostTarget, { target: numbers.format(notAddressed.target ?? 0) }),
+                  }
+                : undefined,
+            },
+            {
+              key: "risksPastReview" as const,
+              live: true,
+              figure: pastReview ? (pastReview.value === null ? null : share(pastReview.value)) : count(risks?.reviewsOverdue),
+              help: pastReview
+                ? fill(t.risksPastReviewHelp, {
+                    count: numbers.format(pastReview.numerator ?? 0),
+                    of: numbers.format(pastReview.denominator ?? 0),
+                  })
+                : undefined,
+              href: registerPath(lang, { review: "overdue", sort: "next_review" }),
+              alert: !!pastReview && pastReview.met === false,
+              measure: pastReview
+                ? {
+                    met: pastReview.met,
+                    text: fill(t.pastReviewTarget, { target: share(pastReview.target ?? 0) }),
+                  }
+                : undefined,
+            },
+          ];
+        })()
+      : []),
     // Review dates are for those who look after documents; what awaits a
     // person is for everyone.
     ...(looksAfterDocuments
@@ -385,7 +434,7 @@ export function DashboardView({
                       {live && figure === undefined
                         ? dashboardTiles.find((x) => x.key === key)?.module === "policies"
                           ? policiesPending
-                          : key === "overdueActions"
+                          : key === "overdueActions" || dashboardTiles.find((x) => x.key === key)?.module === "risks"
                             ? risksProblem
                               ? t.risksLoadError
                               : i.loading

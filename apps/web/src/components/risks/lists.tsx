@@ -14,6 +14,7 @@ import type { OrgUnit } from "@/lib/identity";
 import type { Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import {
+  assessmentPath,
   committeePath,
   riskPath,
   type Mine,
@@ -121,9 +122,15 @@ export function MyRisks({ lang, t }: RisksProps) {
                   day={day}
                   inLang={inLang}
                   extra={
-                    <Link href={riskPath(lang, action.risk.id)} className="text-xs text-accent hover:underline">
-                      <bdi dir="ltr">{action.risk.reference}</bdi>
-                    </Link>
+                    action.risk ? (
+                      <Link href={riskPath(lang, action.risk.id)} className="text-xs text-accent hover:underline">
+                        <bdi dir="ltr">{action.risk.reference}</bdi>
+                      </Link>
+                    ) : action.assessment ? (
+                      <Link href={assessmentPath(lang, action.assessment.id)} className="text-xs text-accent hover:underline">
+                        <bdi dir="ltr">{action.assessment.reference}</bdi>
+                      </Link>
+                    ) : null
                   }
                 />
               ))}

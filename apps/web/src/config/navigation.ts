@@ -18,6 +18,8 @@ import {
   ScrollText,
   Archive,
   ClipboardList,
+  ClipboardCheck,
+  Grid3x3,
 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ModuleKey as ModuleOrCore } from "./modules";
@@ -43,6 +45,8 @@ export type SubItemKey =
   | "policiesStepsOverdue"
   | "policiesSettings"
   | "risksMine"
+  | "risksHeatMap"
+  | "risksAssessments"
   | "risksReviews"
   | "risksSettings";
 
@@ -168,6 +172,12 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         module: "risks",
       },
       {
+        key: "risksHeatMap",
+        href: "/risks/heat-map",
+        icon: Grid3x3,
+        module: "risks",
+      },
+      {
         key: "risksMine",
         href: "/risks/mine",
         icon: ClipboardList,
@@ -179,6 +189,13 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         icon: CalendarClock,
         module: "risks",
         permissions: ["risks.manage"],
+      },
+      {
+        key: "risksAssessments",
+        href: "/risks/assessments",
+        icon: ClipboardCheck,
+        module: "risks",
+        // Readers of a unit's risks and assessors; the list says what each may read.
       },
       {
         key: "risksSettings",
@@ -275,6 +292,9 @@ export const dashboardTiles: {
   { key: "timeToReport", module: "incidents" },
   // Actions on risks count too (risk management, decision 1).
   { key: "overdueActions", module: ["actions", "risks"] },
+  { key: "highAndExtremeRisks", module: "risks" },
+  { key: "risksNotAddressed", module: "risks" },
+  { key: "risksPastReview", module: "risks" },
   { key: "documentsPastReview", module: "policies" },
   { key: "policiesDue", module: "policies" },
   { key: "awaitingMyApproval", module: "policies" },

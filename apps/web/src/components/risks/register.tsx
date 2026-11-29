@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
+import { FileDown, Grid3x3, Plus, Printer, Search, SlidersHorizontal, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { can, useSession } from "@/components/shell/session";
@@ -9,12 +9,14 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
-import { api } from "@/lib/api";
+import { api, download } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
 import { isReviewer, type OrgUnit } from "@/lib/identity";
 import { unitOptions } from "@/lib/org-units";
 import {
   bands,
+  filterQuery,
+  heatMapPath,
   noRegisterFilters,
   readRegisterFilters,
   registerPath,
@@ -113,6 +115,22 @@ export function Register({ lang, t }: RisksProps) {
     ask({ q: (searchInput.current?.value ?? "").trim() });
   }
 
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState<string | null>(null);
+  const fileLocale = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
+  async function exportList() {
+    setExporting(true);
+    setExportFailed(null);
+    try {
+      const q = new URLSearchParams(filterQuery(filters, ["sort", "cell"]));
+      q.set("locale", fileLocale);
+      await download(`/risks/exports/register?${q}`);
+    } catch {
+      setExportFailed(t.export.failed);
+    }
+    setExporting(false);
+  }
+
   const inUse = [
     filters.unitId,
     filters.categoryId,
@@ -148,12 +166,18 @@ export function Register({ lang, t }: RisksProps) {
         title={t.title}
         description={t.description}
         actions={
-          manages && (
-            <ButtonLink href={`/${lang}/risks/new`}>
-              <Plus className="size-4" aria-hidden />
-              {t.newRisk}
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink variant="secondary" href={heatMapPath(lang, filters)}>
+              <Grid3x3 className="size-4" aria-hidden />
+              {t.heatMap.title}
             </ButtonLink>
-          )
+            {manages && (
+              <ButtonLink href={`/${lang}/risks/new`}>
+                <Plus className="size-4" aria-hidden />
+                {t.newRisk}
+              </ButtonLink>
+            )}
+          </div>
         }
       />
 
@@ -267,6 +291,26 @@ export function Register({ lang, t }: RisksProps) {
             </button>
           )}
         </div>
+
+        {filters.likelihood > 0 && filters.impact > 0 && (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="rounded-full border border-accent bg-accent-soft px-3 py-1 font-medium text-accent">
+              {fill(l.cell, {
+                rating: t.heatMap.rating[filters.rating],
+                likelihood: numbers.format(filters.likelihood),
+                impact: numbers.format(filters.impact),
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={() => ask({ likelihood: 0, impact: 0 })}
+              className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-accent hover:bg-surface"
+            >
+              <X className="size-4" aria-hidden />
+              {l.clearCell}
+            </button>
+          </p>
+        )}
 
         {showMore && (
           <div className="grid grid-cols-1 gap-3 rounded-lg border border-line bg-surface p-3 min-[30rem]:grid-cols-2 sm:p-4 lg:grid-cols-3">
@@ -382,6 +426,30 @@ export function Register({ lang, t }: RisksProps) {
           )}
         </Panel>
       </div>
+
+      {data && data.total > 0 && (
+        <div className="mt-4 flex flex-wrap items-start gap-2 print:hidden">
+          <Button variant="secondary" disabled={exporting} onClick={() => void exportList()}>
+            <FileDown className="size-4" aria-hidden />
+            {exporting ? t.export.preparing : t.export.csv}
+          </Button>
+          <ButtonLink
+            variant="secondary"
+            href={`/${lang}/risks/print${(() => {
+              const q = filterQuery(filters, ["sort", "cell"]);
+              return q ? `?${q}` : "";
+            })()}`}
+          >
+            <Printer className="size-4" aria-hidden />
+            {t.print.register}
+          </ButtonLink>
+          {exportFailed && (
+            <p role="alert" className="basis-full text-sm text-danger">
+              {exportFailed}
+            </p>
+          )}
+        </div>
+      )}
 
       {data && data.total > 0 && !pastTheEnd && (
         <nav

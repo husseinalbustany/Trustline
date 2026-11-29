@@ -277,8 +277,9 @@ export type ActionStatus =
 export type Action = {
   id: string;
   reference: string;
-  sourceType: "risk";
-  riskId: string;
+  sourceType: "risk" | "assessment";
+  riskId: string | null;
+  assessmentId?: string | null;
   title: Localized;
   description: Localized | null;
   ownerId: string;
@@ -315,13 +316,15 @@ export type TimelineEvent = {
 };
 
 export type ActionPage = Action & {
+  /** Null for an action from an assessment. */
   risk: {
     id: string;
     reference: string;
     title: Localized | null;
     current: Rating | null;
     access?: string;
-  };
+  } | null;
+  assessment?: { id: string; reference: string; subject: Localized | null; access?: string } | null;
   events: TimelineEvent[];
   people: NameMap;
   units: NameMap;
@@ -492,6 +495,7 @@ export type Risk = RiskSummary &
       categories: NameMap;
     } | null;
     notes?: Note[];
+    assessments?: { id: string; reference: string; subject: Localized; status: AssessmentStatus }[];
   };
 
 /** One of its actions' owner, who reads only that much of the risk. */
@@ -520,7 +524,8 @@ export type RiskAnswer = Risk | RiskInBrief | RiskGone;
 export type Mine = {
   risks: RiskSummary[];
   actions: (Action & {
-    risk: { id: string; reference: string; title: Localized | null; current: Rating | null };
+    risk: { id: string; reference: string; title: Localized | null; current: Rating | null } | null;
+    assessment?: { id: string; reference: string; subject: Localized | null } | null;
   })[];
   committees: { id: string; name: Localized; risks: number }[];
   steps: ApprovalItem[];
@@ -546,7 +551,17 @@ export type ApprovalItem = {
   requestedAt: string;
 };
 
+export type MeasureNow = {
+  value: number | null;
+  numerator: number | null;
+  denominator: number | null;
+  target: number | null;
+  direction: string;
+  met: boolean | null;
+};
+
 export type RiskSummaryFigures = {
+  measures?: Partial<Record<"actions.overdue" | "risks.past_review" | "risks.not_addressed", MeasureNow>>;
   openRisks: number;
   highAndExtreme: number;
   aboveToleranceNotAddressed: number;
@@ -599,6 +614,10 @@ export type RegisterFilters = {
   aboveTolerance: boolean;
   notAddressed: boolean;
   review: "" | "due" | "overdue";
+  /** A heat-map cell: which rating, and its place. */
+  rating: RatingKind;
+  likelihood: number;
+  impact: number;
   sort: (typeof registerSorts)[number];
   page: number;
 };
@@ -615,6 +634,9 @@ export const noRegisterFilters: RegisterFilters = {
   aboveTolerance: false,
   notAddressed: false,
   review: "",
+  rating: "current",
+  likelihood: 0,
+  impact: 0,
   sort: "score",
   page: 1,
 };
@@ -626,6 +648,11 @@ const oneOf = <T extends string>(list: readonly T[], value: string | null) =>
 
 const uuid = (value: string | null) =>
   value && /^[0-9a-f-]{36}$/i.test(value) ? value : "";
+
+const level = (value: string | null) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 6 ? n : 0;
+};
 
 /** The register's filters, from its address. Anything unreadable is left out. */
 export function readRegisterFilters(params: {
@@ -645,6 +672,9 @@ export function readRegisterFilters(params: {
     aboveTolerance: params.get("aboveTolerance") === "true",
     notAddressed: params.get("notAddressed") === "true",
     review: oneOf(["due", "overdue"] as const, params.get("review")) ?? "",
+    rating: oneOf(ratingKinds, params.get("rating")) ?? "current",
+    likelihood: level(params.get("likelihood")),
+    impact: level(params.get("impact")),
     sort: oneOf(registerSorts, params.get("sort")) ?? "score",
     page: Number.isInteger(page) && page >= 1 && page <= 100_000 ? page : 1,
   };
@@ -673,6 +703,117 @@ export function registerPath(
 }
 
 export const riskPath = (lang: string, id: string) => `/${lang}/risks/${id}`;
+
+/** The filters alone, as the heat map, the file and the print take them. */
+export function filterQuery(filters: RegisterFilters, keep: ("sort" | "cell")[] = []): string {
+  const { sort, likelihood, impact, ...rest } = filters;
+  return registerQuery({
+    ...noRegisterFilters,
+    ...rest,
+    page: 1,
+    ...(keep.includes("sort") ? { sort } : {}),
+    ...(keep.includes("cell") ? { likelihood, impact } : {}),
+  });
+}
+
+export const heatMapPath = (lang: string, filters: Partial<RegisterFilters> = {}) => {
+  const query = filterQuery({ ...noRegisterFilters, ...filters });
+  return `/${lang}/risks/heat-map${query ? `?${query}` : ""}`;
+};
+
+export type HeatMap = {
+  rating: RatingKind;
+  matrix: {
+    id: string;
+    version: number;
+    likelihood: { level: number; label: Localized }[];
+    impact: { level: number; label: Localized }[];
+    bands: { code: Band; name: Localized }[];
+  };
+  cells: { likelihood: number; impact: number; band: Band; count: number }[];
+  total: number;
+  unrated: number;
+  otherVersion: number;
+};
+
+export type RegisterPrint = Names & {
+  organization: Localized;
+  printedOn: string;
+  filters: Record<string, unknown>;
+  heatMap: HeatMap;
+  items: RiskSummary[];
+  total: number;
+  truncated: boolean;
+};
+
+// Step 10: assessments.
+
+export type AssessmentForm = {
+  id: string;
+  code: string;
+  kind: "area" | "hira";
+  name: Localized;
+  description: Localized | null;
+  hazards: { key: string; label: Localized }[];
+  reviewMonths: number;
+  active: boolean;
+  revision: number;
+};
+
+export type AssessmentStatus = "draft" | "completed" | "approved" | "superseded";
+export type AssessmentAnswer = "not_present" | "controlled" | "risk";
+
+export type AssessmentRow = {
+  id: string;
+  position: number;
+  hazardKey: string | null;
+  hazard: Localized;
+  task: Localized | null;
+  whoHarmed: Localized | null;
+  existingControls: Localized | null;
+  answer: AssessmentAnswer | null;
+  likelihood: number | null;
+  impact: number | null;
+  score: number | null;
+  band: Band | null;
+  furtherControls: { hierarchy: Hierarchy; description: Localized }[] | null;
+  expectedLikelihood: number | null;
+  expectedImpact: number | null;
+  expectedScore: number | null;
+  expectedBand: Band | null;
+  ownerId: string | null;
+  riskId: string | null;
+  carried: "raised" | "linked" | null;
+  risk: { id: string; reference: string | null; status: RiskStatus | null } | null;
+  revision: number;
+};
+
+export type AssessmentHead = {
+  id: string;
+  reference: string;
+  formId: string;
+  kind: "area" | "hira";
+  orgUnitId: string;
+  subject: Localized;
+  assessorId: string;
+  status: AssessmentStatus;
+  supersedesId: string | null;
+  completedBy: string | null;
+  completedAt: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  reviewDueOn: string | null;
+  createdAt: string;
+  revision: number;
+};
+
+export type Assessment = AssessmentHead & {
+  rows: AssessmentRow[];
+  actions: (Action & { rowId: string | null })[];
+  moves: ("edit" | "complete" | "approve")[];
+};
+
+export const assessmentPath = (lang: string, id: string) => `/${lang}/risks/assessments/${id}`;
 export const actionPath = (lang: string, id: string) =>
   `/${lang}/risks/actions/${id}`;
 export const committeePath = (lang: string, id: string) =>
@@ -710,4 +851,8 @@ export const isStale = (err: unknown) =>
     "not_closed",
     "action_not_open",
     "action_not_completed",
+    "stale_assessment",
+    "stale_form",
+    "not_completed",
+    "assessment_superseded",
   ].includes(codeOf(err) ?? "");

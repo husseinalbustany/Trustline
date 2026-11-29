@@ -13,7 +13,7 @@ import { api, statusOf } from "@/lib/api";
 import { dateTimeFormat, dayFormat, fill, momentFrom } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { pick } from "@/lib/localized";
-import { riskPath, type ActionMove, type ActionPage as Loaded } from "@/lib/risks";
+import { assessmentPath, riskPath, type ActionMove, type ActionPage as Loaded } from "@/lib/risks";
 import { RatingPill, Wording, useBandWord, useNamer, usePick, useRiskSettings } from "./bits";
 import { usePeople } from "./context";
 import { MoveForm, TextBox, localizedOf, textOf } from "./move-form";
@@ -252,21 +252,40 @@ export function ActionPage({ lang, t }: RisksProps) {
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title={a.details}>
           <dl className="grid gap-4 p-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-muted">{a.risk}</dt>
-              <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-sm">
-                <Link href={riskPath(lang, action.risk.id)} className="text-accent hover:underline">
-                  <bdi dir="ltr">{action.risk.reference}</bdi>
-                  {action.risk.title && (
-                    <>
-                      {" "}
-                      <bdi>{pick(action.risk.title, lang, session.tenant.defaultLocale)}</bdi>
-                    </>
-                  )}
-                </Link>
-                <RatingPill rating={action.risk.current} word={word} lang={lang} />
-              </dd>
-            </div>
+            {action.risk ? (
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted">{a.risk}</dt>
+                <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-sm">
+                  <Link href={riskPath(lang, action.risk.id)} className="text-accent hover:underline">
+                    <bdi dir="ltr">{action.risk.reference}</bdi>
+                    {action.risk.title && (
+                      <>
+                        {" "}
+                        <bdi>{pick(action.risk.title, lang, session.tenant.defaultLocale)}</bdi>
+                      </>
+                    )}
+                  </Link>
+                  <RatingPill rating={action.risk.current} word={word} lang={lang} />
+                </dd>
+              </div>
+            ) : (
+              action.assessment && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted">{a.assessment}</dt>
+                  <dd className="mt-0.5 text-sm">
+                    <Link href={assessmentPath(lang, action.assessment.id)} className="text-accent hover:underline">
+                      <bdi dir="ltr">{action.assessment.reference}</bdi>
+                      {action.assessment.subject && (
+                        <>
+                          {" "}
+                          <bdi>{pick(action.assessment.subject, lang, session.tenant.defaultLocale)}</bdi>
+                        </>
+                      )}
+                    </Link>
+                  </dd>
+                </div>
+              )
+            )}
             <div>
               <dt className="text-xs text-muted">{a.fields.owner}</dt>
               <dd className="mt-0.5 text-sm"><bdi>{name.person(action.ownerId)}</bdi></dd>

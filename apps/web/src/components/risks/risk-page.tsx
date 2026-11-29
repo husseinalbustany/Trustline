@@ -1,5 +1,6 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -37,6 +38,7 @@ import {
   usePick,
   useRiskSettings,
 } from "./bits";
+import { RiskAssessments } from "./assessments";
 import type { RiskContext } from "./context";
 import { ControlForm, LinkIncidentForm, AddActionForm, MoveFormFor, type FormMove } from "./risk-moves";
 import {
@@ -229,12 +231,17 @@ export function RiskPage({ lang, t }: RisksProps) {
           </span>
         }
         actions={
-          !c.readOnly &&
-          risk.moves.includes("edit") && (
-            <ButtonLink variant="secondary" href={`/${lang}/risks/${risk.id}/edit`}>
-              {t.moves.edit}
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink variant="secondary" href={`/${lang}/risks/${risk.id}/print`}>
+              <Printer className="size-4" aria-hidden />
+              {t.print.risk}
             </ButtonLink>
-          )
+            {!c.readOnly && risk.moves.includes("edit") && (
+              <ButtonLink variant="secondary" href={`/${lang}/risks/${risk.id}/edit`}>
+                {t.moves.edit}
+              </ButtonLink>
+            )}
+          </div>
         }
       />
 
@@ -301,6 +308,7 @@ export function RiskPage({ lang, t }: RisksProps) {
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <ApprovalsSection c={c} />
+          <RiskAssessments t={t} lang={lang} items={risk.assessments} />
           <IncidentsSection
             c={c}
             linking={open === "link_incident" ? <LinkIncidentForm c={c} onClose={close} /> : null}

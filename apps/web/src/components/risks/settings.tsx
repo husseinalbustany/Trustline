@@ -34,9 +34,10 @@ import { BandPill, Notice, useBandWord, usePick } from "./bits";
 import { localizedOf, textOf } from "./move-form";
 import { MatrixGrid } from "./rating";
 import type { RisksProps, RisksText } from "./types";
+import { AssessmentFormsSettings } from "./assessments";
 import { useExplain } from "./use-explain";
 
-const tabs = ["general", "matrix", "categories", "committees", "routes"] as const;
+const tabs = ["general", "matrix", "categories", "committees", "routes", "forms"] as const;
 type Tab = (typeof tabs)[number];
 
 /**
@@ -105,8 +106,10 @@ export function RiskSettingsPage({ lang, t }: RisksProps) {
           <Categories t={t} lang={lang} settings={settings} writes={writes} onChanged={reload} />
         ) : tab === "committees" ? (
           <Committees t={t} lang={lang} writes={writes} onChanged={reload} />
-        ) : (
+        ) : tab === "routes" ? (
           <Routes t={t} lang={lang} writes={writes} />
+        ) : (
+          <AssessmentFormsSettings t={t} lang={lang} writes={writes} />
         )}
       </div>
     </>
@@ -191,6 +194,7 @@ function General({
   const session = useSession();
   const s = t.settings;
   const inLang = usePick(lang);
+  const bandWord = useBandWord(t, lang, settings.matrix);
   const policiesOn = hasModule(session, "policies");
   const doc = settings.frameworkDocument;
   const [found, setFound] = useState<{ id: string; label: string }[] | null>(null);
@@ -227,6 +231,7 @@ function General({
                 revision: settings.revision,
                 inherentRequired: data.get("inherentRequired") === "on",
                 acceptanceMaxMonths: months,
+                assessmentThresholdBand: textOf(data, "assessmentThresholdBand"),
                 ...(policiesOn ? { frameworkDocumentId: chosen || null } : {}),
               },
             });
@@ -256,6 +261,15 @@ function General({
               defaultValue={settings.acceptanceMaxMonths}
               className={`${inputClass} sm:max-w-32`}
             />
+          </Field>
+          <Field label={s.threshold} help={s.thresholdHelp}>
+            <select name="assessmentThresholdBand" defaultValue={settings.assessmentThresholdBand} className={`${inputClass} sm:max-w-64`}>
+              {bands.map((b) => (
+                <option key={b} value={b}>
+                  {bandWord(b)}
+                </option>
+              ))}
+            </select>
           </Field>
           {policiesOn && (
             <div className="flex flex-col gap-2">
