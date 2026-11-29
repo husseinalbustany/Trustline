@@ -864,10 +864,13 @@ export class EmailWorker implements OnModuleDestroy {
     if (kind === 'risk_escalated' || kind === 'risk_step_assigned') {
       const reference = short(data.reference);
       if (!reference || !notification.riskId) return null;
+      const bands = ['low', 'medium', 'high', 'extreme'] as const;
+      const band = bands.find((b) => b === data.band);
       return {
         category: 'immediate',
         kind,
         reference,
+        band,
         href: link(`/risks/${notification.riskId}`),
       };
     }

@@ -98,13 +98,14 @@ export const ar: Wording = {
     },
     risk_escalated: {
       subject: 'تصعيد خطر بالغ الخطورة: {reference}',
-      body: 'صُعِّد الخطر {reference}، المقيّم بالغ الخطورة، إلى لجنة أنت عضو فيها، أو هو خطر تملكه.',
+      body: 'صُعِّد الخطر {reference}، ومستواه {band}، إلى لجنة؛ وصلك هذا لأنك عضو فيها أو مالك الخطر. افتحه في Trustline لمعرفة السبب.',
     },
     risk_step_assigned: {
-      subject: 'خطوة خطر بانتظار قرارك: {reference}',
+      subject: 'الخطر {reference}: خطوة بانتظار قرارك',
       body: 'خطوة من قبول الخطر {reference} أو إغلاقه بانتظار قرارك.',
     },
   },
+  bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'بالغ الخطورة' },
   signInCode: {
     subject: 'رمز تسجيل الدخول إلى Trustline',
     body: 'رمز تسجيل الدخول الخاص بك: {code}',

@@ -64,6 +64,8 @@ export type Wording = {
     open: string;
   };
   /** An external reviewer's one-time code: {code}, valid {count} minutes. */
+  /** A risk's bands, as a risk email names one (language review 12). */
+  bands: { low: string; medium: string; high: string; extreme: string };
   signInCode: { subject: string; body: string; expires: string; footer: string };
   weekly: {
     subject: string;

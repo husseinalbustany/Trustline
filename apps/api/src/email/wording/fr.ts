@@ -100,13 +100,14 @@ export const fr: Wording = {
     },
     risk_escalated: {
       subject: 'Risque extrême remonté : {reference}',
-      body: 'Le risque {reference}, évalué Extrême, a été remonté à un comité dont vous êtes membre, ou c’est un risque dont vous êtes propriétaire.',
+      body: 'Le risque {reference}, de niveau {band}, a été remonté à un comité. Vous recevez ce message parce que vous en êtes membre ou propriétaire du risque. Ouvrez-le dans Trustline pour en voir le motif.',
     },
     risk_step_assigned: {
       subject: 'Une étape de risque à décider : {reference}',
       body: 'Une étape de l’acceptation ou de la clôture du risque {reference} attend votre décision.',
     },
   },
+  bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   signInCode: {
     subject: 'Votre code de connexion à Trustline',
     body: 'Votre code de connexion est {code}.',
