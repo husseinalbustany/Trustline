@@ -189,9 +189,16 @@ describe('committee packs', () => {
       for (const c of chairs) expect(Object.keys(c).sort()).toEqual(['id', 'name']);
       const sent = (await post(quality, url, { chairId: chair.id, revision: orgPack.revision }).expect(200)).body;
       expect(sent).toMatchObject({ status: 'awaiting_signature', chair: { id: chair.id }, contentHash: expect.stringMatching(/^[0-9a-f]{64}$/) });
-      expect(sent.contentHash).toBe(
-        contentHash({ number: sent.number, kind: 'monthly_quality', month: lastMonth, unitId: null, content: sent.content, commentary: sent.commentary, asAt: new Date(sent.asAt).toISOString() }),
-      );
+      // Salted with a secret of the pack's (security review 24, H1): never
+      // given out, so no reader can rebuild the fingerprint from what they
+      // see; the server can.
+      const shown = { number: sent.number, kind: 'monthly_quality', month: lastMonth, unitId: null, content: sent.content, commentary: sent.commentary, asAt: new Date(sent.asAt).toISOString() };
+      expect(JSON.stringify(sent)).not.toMatch(/salt/i);
+      expect(contentHash(shown)).not.toBe(sent.contentHash);
+      const [{ salt }] = (await bench.owner.db.execute<{ salt: string }>(sql`select content_salt as salt from report_packs where id = ${orgPack.id}`)).rows;
+      expect(salt).toMatch(/^[0-9a-f]{64}$/);
+      expect(contentHash({ ...shown, salt })).toBe(sent.contentHash);
+      expect(JSON.stringify((await get(quality, '/reports/packs').expect(200)).body)).not.toContain(salt);
       await patch(quality, `/reports/packs/${orgPack.id}`, { commentary: { measures: { en: 'late' } }, revision: sent.revision }).expect(409);
       await post(quality, `/reports/packs/${orgPack.id}/refresh`, { revision: sent.revision }).expect(409);
       // The database keeps what was sent, whoever writes.
@@ -267,6 +274,13 @@ describe('committee packs', () => {
         expect(hiddenCells === 0 || hiddenCells >= 2 || split.filter((c) => (c.count ?? 1) > 0).length === 1).toBe(true);
       }
       expect(JSON.stringify(hidden.content)).not.toContain(severe);
+      // Nor can a reader of hidden cells try values against the fingerprint:
+      // whatever they put in, without the salt it never matches.
+      for (const severeCount of [0, 1, 2, 3, 4]) {
+        const tried = { ...told.content, incidents: { ...told.content.incidents, byHarm: told.content.incidents.byHarm.map((c: { level: string; count: number }) => (c.level === 'severe' ? { ...c, count: severeCount } : c)) } };
+        expect(contentHash({ number: told.number, kind: 'monthly_quality', month: lastMonth, unitId: dept, content: tried, commentary: told.commentary, asAt: new Date(told.asAt).toISOString() })).not.toBe(hidden.contentHash);
+      }
+      expect(JSON.stringify(hidden)).not.toMatch(/salt/i);
       expect((await get(viewer, '/reports/packs').expect(200)).body.items.map((p: { id: string }) => p.id)).toEqual([made.id]);
     }, 60_000);
   });

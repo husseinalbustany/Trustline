@@ -1,5 +1,5 @@
 {
-  "id": "435fee7c-0eea-4d80-a20b-1a05f64e603c",
+  "id": "9ec6596a-70b2-4288-a012-c6203f753bc5",
   "prevId": "bb5e828a-f94b-45e5-a04b-d37b32c9832b",
   "version": "7",
   "dialect": "postgresql",
@@ -12162,6 +12162,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "content_salt": {
+          "name": "content_salt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "prepared_by": {
           "name": "prepared_by",
           "type": "uuid",
@@ -12259,6 +12265,34 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "report_packs_one_in_preparation": {
+          "name": "report_packs_one_in_preparation",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"org_unit_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"report_packs\".\"status\" <> 'issued'",
           "concurrently": false,
           "method": "btree",
           "with": {}

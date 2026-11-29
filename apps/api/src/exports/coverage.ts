@@ -163,7 +163,10 @@ export const COVERAGE: Record<string, Coverage> = {
   report_settings: exported('reports/settings'),
   // Committee packs, as issued or in preparation, with their commentary and hash.
   report_packs: exported('reports/packs', {
-    keep: { content_hash: 'The SHA-256 of what the committee chair signed, to check the pack against: not a secret.' },
+    keep: {
+      content_hash: 'The SHA-256 of what the committee chair signed, to check the pack against: not a secret.',
+      content_salt: 'The pack’s salt, hidden from readers in Trustline: with the full figures in this archive, it lets the organization recompute the fingerprint the chair signed.',
+    },
   }),
 
   // AI (docs/specs/ai-providers-and-allowances.md, ai-policy-drafting.md).

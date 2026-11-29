@@ -3106,8 +3106,12 @@ export const reportPacks = pgTable(
     asAt: timestamp({ withTimezone: true }).notNull(),
     // Per section, in the client's languages.
     commentary: jsonb().$type<Record<string, Localized>>().notNull().default({}),
-    // SHA-256 of the canonical JSON of what the chair signs.
+    // SHA-256 of the canonical JSON of what the chair signs, with
+    // `content_salt`: a random secret of the pack's, set when it is sent and
+    // never returned or printed, so that no reader can work a hidden cell
+    // out by trying values against the fingerprint (security review 24, H1).
     contentHash: text(),
+    contentSalt: text(),
     // Who drafted it; null for a draft Trustline made after the month's
     // snapshot, with every section the client's modules have.
     preparedBy: uuid(),
@@ -3125,6 +3129,10 @@ export const reportPacks = pgTable(
     unique('report_packs_tenant_id_id_key').on(t.tenantId, t.id),
     uniqueIndex('report_packs_number_key').on(t.tenantId, t.number),
     index('report_packs_month_idx').on(t.tenantId, t.month),
+    // One pack in preparation per month and scope (security review 24, L2).
+    uniqueIndex('report_packs_one_in_preparation')
+      .on(t.tenantId, t.month, sql`coalesce(${t.orgUnitId}, '00000000-0000-0000-0000-000000000000'::uuid)`)
+      .where(sql`${t.status} <> 'issued'`),
     foreignKey({ name: 'report_packs_unit_fk', columns: [t.tenantId, t.orgUnitId], foreignColumns: [orgUnits.tenantId, orgUnits.id] }),
     foreignKey({ name: 'report_packs_prepared_by_fk', columns: [t.tenantId, t.preparedBy], foreignColumns: [users.tenantId, users.id] }),
     foreignKey({ name: 'report_packs_submitted_by_fk', columns: [t.tenantId, t.submittedBy], foreignColumns: [users.tenantId, users.id] }),

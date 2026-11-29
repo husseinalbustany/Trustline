@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { contentHash, SignatureService } from '../../approvals/signatures.js';
@@ -26,8 +26,12 @@ const reaches = (r: Reach, unitId: string | null) => r === 'all' || (unitId !== 
 type Pack = typeof reportPacks.$inferSelect;
 export type Commentary = Partial<Record<PackSection, Localized | null>>;
 
-/** What the chair signs, and its hash: the pack as it went to them. */
-const signed = (p: Pick<Pack, 'number' | 'kind' | 'month' | 'orgUnitId' | 'content' | 'commentary' | 'asAt'>) => ({
+/**
+ * What the chair signs, and its hash: the pack as it went to them, with its
+ * secret salt (security review 24, H1), which only the server holds.
+ */
+const signed = (p: Pick<Pack, 'number' | 'kind' | 'month' | 'orgUnitId' | 'content' | 'commentary' | 'asAt'>, salt: string) => ({
+  salt,
   number: p.number,
   kind: p.kind,
   month: p.month,
@@ -258,12 +262,14 @@ export class PacksService {
       const mine = sectionsFor(auth, pack.orgUnitId);
       const beyond = (pack.content.sections as PackSection[]).filter((sec) => !mine.includes(sec));
       if (beyond.length > 0) throw new ConflictException({ code: 'section_out_of_reach', sections: beyond });
-      const hash = contentHash(signed(pack));
+      const salt = randomBytes(32).toString('hex');
+      const hash = contentHash(signed(pack, salt));
       const [saved] = await tx
         .update(reportPacks)
         .set({
           status: 'awaiting_signature',
           contentHash: hash,
+          contentSalt: salt,
           chairId: input.chairId,
           submittedBy: auth.user.id,
           submittedAt: new Date(),
@@ -328,7 +334,7 @@ export class PacksService {
       if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
       const [saved] = await tx
         .update(reportPacks)
-        .set({ status: 'draft', contentHash: null, chairId: null, submittedBy: null, submittedAt: null, revision: pack.revision + 1, updatedAt: new Date() })
+        .set({ status: 'draft', contentHash: null, contentSalt: null, chairId: null, submittedBy: null, submittedAt: null, revision: pack.revision + 1, updatedAt: new Date() })
         .where(eq(reportPacks.id, id))
         .returning();
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_sent_back', 'report_pack', id, {
@@ -358,14 +364,14 @@ export class PacksService {
       // Still one who may chair it (security review 24, M2).
       if (!(await this.mayChair(tx, auth.user.id, pack.orgUnitId))) throw new ForbiddenException({ code: 'chair_not_eligible' });
       // What was hashed, recomputed: the content is as it was sent.
-      const hash = contentHash(signed(pack));
-      if (hash !== pack.contentHash || input.contentHash !== pack.contentHash) throw new ConflictException({ code: 'stale_pack' });
+      const hash = contentHash(signed(pack, pack.contentSalt ?? ''));
+      if (!pack.contentSalt || hash !== pack.contentHash || input.contentHash !== pack.contentHash) throw new ConflictException({ code: 'stale_pack' });
       const signature = await this.signatures.sign(tx, auth.tenant.id, {
         userId: auth.user.id,
         meaning: 'pack_signed',
         subjectType: 'report_pack',
         subjectId: id,
-        content: signed(pack),
+        content: signed(pack, pack.contentSalt!),
       });
       const [saved] = await tx
         .update(reportPacks)
