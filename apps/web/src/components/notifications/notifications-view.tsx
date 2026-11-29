@@ -308,7 +308,9 @@ export function NotificationsView({
                                 n.person &&
                                 can(session, "users.manage")
                               ? `/${lang}/admin/users/${n.person.id}`
-                              : null;
+                              : n.kind.startsWith("training_")
+                                ? `/${lang}/training`
+                                : null;
     const title = doc?.canOpen && doc.title
       ? pick(doc.title, lang, session.tenant.defaultLocale)
       : n.risk?.canOpen && n.risk.title
@@ -338,6 +340,7 @@ export function NotificationsView({
         .filter(Boolean)
         .map((f) => aiFeatureNames[f] ?? f)
         .join(", "),
+      code: n.data?.code ?? "",
       used: numbers.format(n.data?.used ?? 0),
       allowance: numbers.format(n.data?.allowance ?? 0),
       resetsOn: day(n.data?.resetsOn) ?? "",

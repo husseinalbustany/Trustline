@@ -56,6 +56,8 @@ export type Notification = {
   person?: { id: string; name: Localized | null } | null;
   data: {
     reference?: string;
+    /** With the training ones: the course's code. */
+    code?: string;
     /** With a document's: its number, the version and the day it is about. */
     number?: string;
     version?: number;
