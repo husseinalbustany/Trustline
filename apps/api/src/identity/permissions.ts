@@ -42,6 +42,15 @@ export const PERMISSIONS = [
   // restricted documents included. Only a grant for the whole organization
   // counts. Built-in: the Administrator.
   'data.export',
+  // Sign the agreement that lets the AI assistant make suggestions on
+  // incidents that need a medical decision (docs/specs/ai-insights.md,
+  // decision 5), committing the client. For the whole organization only.
+  // Held by nobody, the Administrator included, until a client grants it.
+  'ai.medical_agreement',
+  // Use the chat assistant (docs/specs/ai-conversational-assistant.md,
+  // decision 3): for the managers and quality staff each client grants it
+  // to. In no built-in role.
+  'assistant.use',
   // Risk management (docs/specs/risk-management.md). Read the risks of the
   // units a grant covers; risks of the whole organization need a grant for
   // the whole organization.
@@ -113,6 +122,8 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'audit.view': 'core',
   'reports.manage': 'core',
   'data.export': 'core',
+  'ai.medical_agreement': 'ai_assistant',
+  'assistant.use': 'ai_assistant',
   'risks.view': 'risks',
   'risks.manage': 'risks',
   'risks.approve': 'risks',
@@ -157,8 +168,10 @@ export const SYSTEM_ROLES: {
       fr: 'Accès complet, y compris les utilisateurs, les rôles et les paramètres.',
     },
     // Everything but importing documents, which is the Quality officer's
-    // (business decision 1): the Administrator is often IT.
-    permissions: PERMISSIONS.filter((p) => p !== 'policies.import'),
+    // (business decision 1): the Administrator is often IT. And signing the
+    // medical option's agreement, which nobody holds until it is granted.
+    // Nor the chat assistant, which each client gives its managers.
+    permissions: PERMISSIONS.filter((p) => p !== 'policies.import' && p !== 'ai.medical_agreement' && p !== 'assistant.use'),
   },
   {
     code: 'quality_officer',

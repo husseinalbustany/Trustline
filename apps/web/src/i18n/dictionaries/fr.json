@@ -1780,6 +1780,8 @@
       "policies.import": "Importer les documents existants",
       "audit.view": "Consulter le journal d’audit",
       "reports.manage": "Corriger les chiffres des rapports et fixer les objectifs et la référence",
+      "ai.medical_agreement": "Signer l’accord sur les suggestions de l’IA pour les incidents nécessitant une décision médicale",
+      "assistant.use": "Utiliser l’assistant conversationnel",
       "data.export": "Demander, approuver et télécharger une exportation complète des données de l’établissement",
       "risks.view": "Consulter le registre des risques",
       "risks.manage": "Gérer les risques et, pour tout l’établissement, les paramètres des risques",
@@ -1790,7 +1792,9 @@
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
       "audit.view": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
-      "reports.manage": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien."
+      "reports.manage": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
+      "ai.medical_agreement": "Engage l’établissement. Ne compte que si elle est donnée pour tout l’établissement, et personne ne la détient tant qu’elle n’est pas donnée.",
+      "assistant.use": "Pour les responsables et l’équipe qualité. L’assistant ne voit et ne fait que ce que la personne peut voir et faire, et personne d’autre ne lit ses conversations."
     },
     "external": {
       "tab": "Évaluateurs externes",

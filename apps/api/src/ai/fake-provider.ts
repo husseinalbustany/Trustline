@@ -5,6 +5,7 @@ import {
   type ProviderRequest,
   type ProviderResult,
 } from './provider.js';
+import { sampleAnswer } from './fake-script.js';
 
 /**
  * What the fake provider answers. Given the request as it would have been
@@ -53,6 +54,25 @@ export const fakeAi = {
 };
 
 /**
+ * What the fake answers with, as the portal shows it beside the mode:
+ * - `scripted`: a test's own answers (`respondWith`);
+ * - `sample`: the built-in sample answers for development
+ *   (`fake-script.ts`), outside tests and outside production only, each
+ *   saying it is sample text from the fake provider;
+ * - `echo`: the request said back, in tests not scripted and in production.
+ */
+export type FakeAnswers = 'scripted' | 'sample' | 'echo';
+
+export function fakeAnswers(env: NodeJS.ProcessEnv = process.env): FakeAnswers {
+  if (fakeAi.handler) return 'scripted';
+  return !underTest(env) && env.NODE_ENV !== 'production' ? 'sample' : 'echo';
+}
+
+/** The default answer: the sample where it applies, else the echo. */
+const byDefault: FakeHandler = (request) =>
+  (fakeAnswers() === 'sample' ? sampleAnswer(request) : null) ?? echo(request);
+
+/**
  * A provider for tests and development: scripted answers, never the
  * network. The default whenever real providers are not switched on
  * (`AiProviders`), and the only one a test can reach.
@@ -66,7 +86,7 @@ export class FakeAiProvider implements AiProvider {
     // keeping what it was sent would hold record text in memory for ever
     // (security review 13, M6).
     if (underTest()) fakeAi.calls.push({ request: structuredClone(request), attempt: this.attempt });
-    const handler = fakeAi.handler ?? echo;
+    const handler = fakeAi.handler ?? byDefault;
     const answer = await Promise.race([
       Promise.resolve(handler(request, this.attempt)),
       new Promise<never>((_, reject) => {

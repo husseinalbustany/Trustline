@@ -1,16 +1,19 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Get,
+  HttpCode,
   Inject,
   NotFoundException,
   Param,
   Patch,
+  Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { clientAiSchema } from '../ai/ai-input.js';
 import {
@@ -27,12 +30,17 @@ import { AI_FEATURES, type AiFeature } from '../ai/features.js';
 import type { Database, Transaction } from '../database/client.js';
 import { PLATFORM_DATABASE } from '../database/database.constants.js';
 import {
+  aiAgreements,
+  aiPlatformSettings,
   aiClientFeatures,
   aiClientSettings,
   aiProviderConnections,
   notifications,
   tenants,
 } from '../database/schema.js';
+import { line } from '../i18n/text.js';
+import { MEDICAL_AGREEMENT } from '../insights/agreement.js';
+import { SUGGESTION_KINDS } from '../insights/kinds.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -45,6 +53,12 @@ import {
 import { PlatformAuthService } from './platform-auth.service.js';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+const confirmSchema = z.strictObject({
+  agreementId: z.uuid(),
+  // Where Trustline keeps the signed addendum: a reference, never the file.
+  confirmationReference: line(1, 300),
+});
 
 /** What is stored of a feature's choice, for the platform log. */
 const choiceOf = (ai: ClientAi, feature: AiFeature) => {
@@ -215,6 +229,55 @@ export class PlatformTenantAiController {
   }
 
   /** To the holders of `settings.manage` for the whole organization. */
+  /**
+   * Trustline's staff confirm that the client's signed contract addendum
+   * for the medical option is on file (docs/specs/ai-insights.md, decision
+   * 5): the second of the two steps, without which the option does
+   * nothing. Once per agreement, for the version in force only (409
+   * `agreement_version_changed`, `agreement_already_confirmed`). In the
+   * platform log and the client's own, together.
+   */
+  @Post('medical-agreement/confirm')
+  @HttpCode(200)
+  async confirmAgreement(@Param('id') id: string, @Body() body: unknown, @Req() req: PlatformRequest) {
+    const parsed = confirmSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    const { agreementId, confirmationReference } = parsed.data;
+    const tenant = await this.tenantOf(this.db, id);
+    const admin = req.platformAdmin;
+    return this.tenantDb.withTenant(tenant.id, (appTx) =>
+      this.db.transaction(async (tx) => {
+        const [agreement] = await tx
+          .select({ id: aiAgreements.id, version: aiAgreements.version, confirmedAt: aiAgreements.confirmedAt })
+          .from(aiAgreements)
+          .where(and(eq(aiAgreements.id, agreementId), eq(aiAgreements.tenantId, tenant.id)))
+          .for('update');
+        if (!agreement) throw new NotFoundException();
+        // Not before a lawyer has reviewed the text, nor while insights
+        // are not cleared (security review 21, M3).
+        if (MEDICAL_AGREEMENT.draft) throw new ConflictException({ code: 'agreement_draft' });
+        const [gate] = await tx.select({ cleared: aiPlatformSettings.insightsCleared }).from(aiPlatformSettings);
+        if (!gate?.cleared) throw new ConflictException({ code: 'insights_not_cleared' });
+        if (agreement.confirmedAt) throw new ConflictException({ code: 'agreement_already_confirmed' });
+        if (agreement.version !== MEDICAL_AGREEMENT.version) {
+          throw new ConflictException({ code: 'agreement_version_changed', version: MEDICAL_AGREEMENT.version });
+        }
+        await tx
+          .update(aiAgreements)
+          .set({ confirmedBy: admin.id, confirmedAt: new Date(), confirmationReference })
+          .where(and(eq(aiAgreements.id, agreementId), isNull(aiAgreements.confirmedAt)));
+        const details = { agreementId, version: agreement.version, confirmationReference };
+        await this.auth.audit(admin.id, 'ai_medical_agreement_confirmed', tenant.id, details, tx);
+        await this.provisioning.audit(appTx, tenant.id, null, 'ai_medical_agreement_confirmed', 'tenant', tenant.id, {
+          ...details,
+          platformAdminId: admin.id,
+          platformAdminName: admin.name,
+        });
+        return this.view(tx, tenant);
+      }),
+    );
+  }
+
   private async tellAdministrators(appTx: Transaction, tenantId: string, features: AiFeature[]) {
     const holders = await this.access.holders(appTx, ['settings.manage'], []);
     const to = [...holders.everywhere('settings.manage')];
@@ -271,7 +334,48 @@ export class PlatformTenantAiController {
         ]),
       ),
       costUsd: usd(usage.costMicroUsd),
+      // Insights on incidents: whether Trustline may offer them to any
+      // client, the medical option's agreement as last signed, and how the
+      // month's suggestions fared, as counts (the spec, "Checked for
+      // quality"): never what was suggested, nor on what.
+      insightsCleared: ai.insightsCleared,
+      medicalAgreement: await this.agreementOf(db, tenant.id),
+      insightOutcomes: await this.outcomesOf(db, tenant.id),
     };
+  }
+
+  private async agreementOf(db: Database | Transaction, tenantId: string) {
+    const [latest] = await db
+      .select({
+        id: aiAgreements.id,
+        version: aiAgreements.version,
+        locale: aiAgreements.locale,
+        textSha256: aiAgreements.textSha256,
+        signedAt: aiAgreements.signedAt,
+        method: aiAgreements.method,
+        confirmedAt: aiAgreements.confirmedAt,
+        confirmationReference: aiAgreements.confirmationReference,
+      })
+      .from(aiAgreements)
+      .where(eq(aiAgreements.tenantId, tenantId))
+      .orderBy(desc(aiAgreements.signedAt))
+      .limit(1);
+    return latest
+      ? { ...latest, current: latest.version === MEDICAL_AGREEMENT.version, versionInForce: MEDICAL_AGREEMENT.version }
+      : null;
+  }
+
+  private async outcomesOf(db: Database | Transaction, tenantId: string) {
+    const { rows } = await db.execute<{ kind: string; status: string; count: number }>(
+      // The client's own month, worked out by the function (security review 21, L6).
+      sql`select kind, status, count from public.ai_suggestion_outcomes(${tenantId}::uuid)`,
+    );
+    return Object.fromEntries(
+      SUGGESTION_KINDS.map((k) => {
+        const of = (s: string) => rows.find((r) => r.kind === k && r.status === s)?.count ?? 0;
+        return [k, { shown: of('open') + of('used') + of('dismissed'), used: of('used'), dismissed: of('dismissed'), empty: of('empty') }];
+      }),
+    );
   }
 
   private async tenantOf(db: Database | Transaction, id: string) {

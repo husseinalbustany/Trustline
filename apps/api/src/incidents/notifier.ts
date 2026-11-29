@@ -72,6 +72,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   training_assigned: 'training',
   training_due_soon: 'training',
   training_overdue: 'training',
+  ai_specialist_named: 'ai_assistant',
   risk_owner_assigned: 'risks',
   risk_review_due: 'risks',
   risk_review_overdue: 'risks',

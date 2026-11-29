@@ -223,7 +223,7 @@ export function RiskPage({ lang, t }: RisksProps) {
               <span>{t.notRated}</span>
             )}
             {risk.target && <RatingPill rating={risk.target} word={word} lang={lang} label={t.ratingKind.target} />}
-            <StandingPill t={t} standing={risk.standing} acceptedUntil={risk.acceptedUntil} lang={lang} />
+            <StandingPill t={t} standing={risk.status === "open" ? risk.standing : null} acceptedUntil={risk.acceptedUntil} lang={lang} />
             <ReviewPill t={t} review={risk.review} />
             {risk.escalatedToCommitteeId && (
               <CommitteeMark name={name.committee(risk.escalatedToCommitteeId)} />

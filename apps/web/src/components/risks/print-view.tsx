@@ -177,7 +177,7 @@ export function RiskPrintView({ lang, t }: RisksProps) {
           <StatusPill t={t} status={risk.status} />
           <RatingPill rating={risk.current} word={word} lang={lang} label={t.ratingKind.current} />
           {full && <RatingPill rating={full.target} word={word} lang={lang} label={t.ratingKind.target} />}
-          {full && <StandingPill t={t} standing={full.standing} acceptedUntil={full.acceptedUntil} lang={lang} />}
+          {full && <StandingPill t={t} standing={full.status === "open" ? full.standing : null} acceptedUntil={full.acceptedUntil} lang={lang} />}
         </p>
         <p className="text-xs text-muted">{fill(t.print.printedOn, { day: day(risk.printedOn) ?? "" })}</p>
       </header>

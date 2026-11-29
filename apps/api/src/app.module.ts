@@ -8,6 +8,8 @@ import { MailModule } from './email/mail.module.js';
 import { HealthController } from './health/health.controller.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { IncidentsModule } from './incidents/incidents.module.js';
+import { InsightsModule } from './insights/insights.module.js';
+import { AssistantModule } from './assistant/assistant.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { PoliciesModule } from './policies/policies.module.js';
@@ -33,6 +35,8 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
     ExportsModule,
     AiModule,
     DraftingModule,
+    InsightsModule,
+    AssistantModule,
   ],
   controllers: [HealthController],
 })

@@ -1,6 +1,9 @@
 # Conversational and voice assistant: preparation
 
-Status: preparation only. Nothing here is built. It adds a third job for the
+Status: chat is built in the API, behind the gate of
+`ai-providers-and-allowances.md` ("Limits of name removal"): it is offered
+to no client until Trustline's staff clear it (see "Built: chat"). Voice and
+the screens are not built. It adds a third job for the
 AI assistant beside drafting documents (`ai-policy-drafting.md`) and offering
 suggestions (`ai-insights.md`): a conversation, typed or spoken, in which a
 user asks about their own environment and carries out some decisions. How it
@@ -273,11 +276,166 @@ Suggested order:
    voice is, like the rest of the assistant, for managers only at first.
    Opening it to every member of staff is left for later.
 
+## Built: chat
+
+What the API does now, for decisions 1 to 7, and what was chosen where this
+document was silent (**Chosen**). Every message goes through
+`AiService.run(…, 'assistant', …)`.
+
+### Who, and whose
+
+- **Managers only** (decision 3): a new permission, `assistant.use`. It is in
+  no built-in role, the Administrator's included. Whoever manages the whole
+  organization's settings gives it.
+- **A person's conversations are theirs alone** (decision 4). Every route
+  answers 404 for anyone else's conversation, an administrator's request
+  included. Administrators see the audit trail of what was done through the
+  assistant, never what was said. **Chosen:** conversations, their messages
+  and what the assistant proposed in them are not in the organization's
+  full data export either, which its administrators download (security
+  review 22, M2). What was done through the assistant is in the audit
+  trail, which is exported.
+- Nor can an administrator sign in as the person: a password reset link is
+  never handed to an administrator for a holder of `assistant.use` (409
+  `reset_by_email_only`; security review 22, M3). Emailing it to them is
+  not built yet.
+
+### Not offered until cleared, and off until switched on
+
+- **Gate.** The assistant waits for the same clearance as insights
+  (`ai_platform_settings.insights_cleared`), off by default. Until then, the
+  foundation refuses every message as `ai_not_offered`, `reason:
+  "not_cleared"`. That reason is checked last, so every other reason reads as
+  before.
+- **Settings** (`GET/PUT /ai/assistant/settings`, `settings.manage` for the
+  whole organization):
+  - answering questions, and everyday actions, each off until switched on.
+    Actions need answers;
+  - how long a conversation is kept after its last message: 7 to 365 days,
+    90 by default (**Chosen**).
+
+  Each change is audited (`assistant_settings_changed`).
+
+### Answering (`/ai/assistant/conversations`)
+
+- **From what the person may see, and nothing else.** With each message the
+  assistant is given, as data (`asData`):
+  - **Figures counted by the database** on the incidents the person sees in
+    full, with what they count: open by status, overdue for triage or
+    closing as the list screens count them, assigned to them, reported this
+    month and last month by type, and last month by category. It may only
+    quote them.
+  - **Incidents.** Those the person's words name by reference, then the
+    open ones, at most 15. Each comes with who is handling it and its
+    deadlines, never who reported it or how. An incident that needs a
+    medical decision gets facts only, unless the medical option is in force.
+  - **Documents.** Those in force that the person may read and that share a
+    word with what they wrote, at most 5, with their review dates.
+- **Sources.** Each answer lists the incidents, documents and figures it
+  rests on. Any that were not given are dropped. Every answer carries a
+  notice that it can be wrong. The options for a problem also carry the
+  notice of every suggestion.
+- **Problems.** The assistant asks first, then offers options, never one
+  answer. Each option has a kind (policy, procedure, work instruction,
+  training, risk, corrective action, report), what it would change, why, the
+  effort, and whether it is strong or weak.
+- **Languages** (decision 5). It understands Arabic as spoken in Lebanon,
+  Saudi Arabia, Kuwait and the United Arab Emirates, mixed with English or
+  French, and answers in the language the person writes in. **Chosen:**
+  Arabic of any kind is answered in clear Modern Standard Arabic. The quality
+  of the answers still needs native testers before it is offered in each
+  country.
+- **What is kept.** Each message keeps:
+  - its text;
+  - its sources and options;
+  - what was looked up (`lookedUp`);
+  - the AI request.
+
+  A person can delete their own conversation. That is audited without its
+  content (`assistant_conversation_deleted`). The hourly check removes those
+  past the client's period, also audited.
+- **Limits.**
+  - Each message counts against the assistant's allowance, and nothing is
+    kept when it is refused.
+  - **Chosen:** at most 30 messages per person per clock hour, 429
+    `assistant_rate_limited`. They are counted as sent, under a lock of the
+    person's, in a counter that removing a conversation does not touch
+    (security review 22, L1).
+- **Kept apart in the database too** (security review 22, L2). Each
+  person's transaction sees only their own conversations, messages,
+  proposals and counter: restrictive policies on `app.user_id`. Old ones
+  are removed through a definer function, for the client of the
+  transaction only.
+
+### Actions (decisions 1 and 2)
+
+- **Everyday only.** The assistant can propose two actions:
+  - `comment_incident`: a comment on an incident the person may see;
+  - `start_draft`: start a policy, procedure or work instruction through the
+    drafting assistant, from the conversation.
+
+  Anything else it proposes is refused at once, as `not_through_assistant`.
+  That includes triage, statuses, closing, assigning, approving, signing,
+  acknowledging, settings and deleting. **No signature, approval or
+  acceptance is ever done through it.** Assigning is part of triage here, so
+  it is not offered (**Chosen**).
+- **One at a time.** The summary shown is rendered by the system from the
+  action itself, never in the assistant's words.
+- **Only on what the person named** (security review 22, M4). A comment is
+  proposed only on an incident whose reference the person wrote in this
+  conversation (`not_asked` otherwise). Who may read it is the person's
+  choice on the confirmation screen, internal unless they say otherwise. A
+  proposal refused is not offered again in the conversation
+  (`already_refused`). The assistant is told what came of what it
+  proposed.
+- **Confirmed on screen** (`POST /ai/assistant/actions/:id/confirm`), within
+  15 minutes (**Chosen**), or cancelled. Nothing is done before.
+- **Done once** (security review 22, M1). Confirming claims the proposal
+  (`confirming`) before anything is done; a second confirm or a cancel
+  meanwhile is refused.
+- **Only while it may be done** (L3, L4): the assistant still offered, the
+  client's AI, answers and actions on, a draft only with the policies
+  module.
+- **Done through the same service and checks as its screen**, under the
+  person's own rights.
+- **A refusal is final.** The proposal becomes `refused` with the code, and
+  the assistant does not try another way. That covers:
+  - a record the person may not see, said as `not_found`;
+  - no right to draft;
+  - actions switched off;
+  - any refusal of the system.
+- Each confirmation is audited as done through the assistant
+  (`assistant_comment_added` on the incident, `assistant_draft_started`),
+  done or refused. A trigger lets a proposal be decided once, by any role.
+- **Text in records is data.** Actions come only from the person's own words.
+  An instruction written into a record is read as content, and could at most
+  become a proposal the person must confirm.
+
+### Anonymity (security review 13, L6)
+
+- The assistant never reads who reported an incident or how, and never says
+  or guesses it.
+- It does not help write a report: it points to the report form.
+- **Its requests are recorded with no person** (`ai_requests.user_id` null).
+  Trustline's records of requests name nobody. The person's own
+  conversation does tie a moment to them, and nobody else reads it,
+  through the API or the organization's export. Their proposals are part
+  of it. The audit trail records only what they confirmed, with their
+  name and its time, as for anything they do on a screen.
+
+### Not built yet
+
+- Voice, in and out, and reporting by voice (decision 7: not now).
+- Consequential actions; reminders, which do not exist yet.
+- Other modules' questions, as those modules are built.
+- The screens.
+
 ## Still to decide
 
 - **Spoken answers** off by default on shared devices, as proposed, or left
   to each client.
-- **How long conversations are kept.**
+- **How long conversations are kept.** Built for now: as the client sets,
+  90 days by default.
 - **The AI and speech services, and where they run.**
 - **Anonymous reports written with the assistant** (security review 13,
   L6). Every AI request is recorded with who made it and when

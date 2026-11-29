@@ -126,6 +126,13 @@ export type AiSuccess<T = unknown> = {
   text: string;
   /** The answer as data, checked against `output`, names put back. */
   data?: T;
+  /**
+   * The answer as data as the model wrote it, placeholders and all
+   * (`[PERSON_1]`): never a name of anyone's, so that a feature can tell
+   * where the model named a person (ai-insights.md, "People are not the
+   * subject"). Untrusted, and not checked against `output`.
+   */
+  unrestored?: unknown;
   /** The provider's id of the model that answered. */
   model: string;
   usage: { inputTokens: number; outputTokens: number };
@@ -296,12 +303,14 @@ export class AiService {
     const attempts: Attempt[] = [];
     let result: ProviderResult | null = null;
     let data: T | undefined;
+    let unrestored: unknown;
     let failure: ProviderFailure | null = null;
     try {
       const provider = this.providers.for(admitted.connection);
       result = await this.call(provider, sent, request.timeoutMs ?? DEFAULT_TIMEOUT_MS, attempts);
       if (request.output) {
-        const checked = request.output.safeParse(redaction.restoreDeep(parseStructured(result.text)));
+        unrestored = parseStructured(result.text);
+        const checked = request.output.safeParse(redaction.restoreDeep(unrestored));
         if (!checked.success) throw new AiProviderError('invalid_output');
         data = checked.data;
       }
@@ -332,7 +341,7 @@ export class AiService {
       ok: true,
       requestId: admitted.requestId,
       text: redaction.restore(result.text),
-      ...(request.output && { data }),
+      ...(request.output && { data, unrestored }),
       model: admitted.model,
       usage,
     };

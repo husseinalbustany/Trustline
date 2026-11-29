@@ -1,6 +1,9 @@
 # AI insights and suggestions: preparation
 
-Status: preparation only. Nothing here is built. It adds a second job for the
+Status: the first release (decisions 1 to 5) is built in the API, behind
+the gate of `ai-providers-and-allowances.md` ("Limits of name removal"):
+it is offered to no client until Trustline's staff clear it (see "Built:
+the first release"). The screens are not built. It adds a second job for the
 AI assistant beside drafting documents (`ai-policy-drafting.md`): reading what
 is already in the system and offering suggestions to the people who review,
 investigate and decide. Limits on use and how it is sold are in
@@ -246,8 +249,226 @@ said plainly at onboarding and in sales.
    suggestion, and a text that began as a suggestion says so in its history
    after a person has taken it over.
 
+## Built: the first release
+
+What the API does now, for decisions 1 to 5, and what was chosen where this
+document was silent (**Chosen**). Every request goes through
+`AiService.run(…, 'insights', …)` (`ai-providers-and-allowances.md`).
+
+### Not offered until cleared
+
+- Trustline's staff clear insights for every client at once:
+  `PUT /platform/ai/insights-clearance`. The clearance is
+  `ai_platform_settings.insights_cleared`, and it is **off by default**.
+- It is cleared on the legal review's written acceptance (`basis:
+  "legal_review"`), with that acceptance's reference. Clearing on a
+  recogniser of named entities is refused until one is built (400
+  `entity_recognition_not_built`). Each change goes in the platform log
+  (`ai_insights_clearance_changed`).
+- While it is off, the foundation refuses every insights request as
+  `ai_not_offered` with `reason: "not_cleared"`, however the client is
+  configured. The client's AI settings show insights as not offered.
+- The assistant feature (step 5) is not built, and has no such gate yet.
+
+### Settings (`GET/PUT /ai/insights/settings`)
+
+- For `settings.manage` over the whole organization.
+- **Every kind is off until the client switches it on.** The kinds are:
+  - `triage`: a category and a harm level to consider;
+  - `duplicates`: possible duplicates among the open reports;
+  - `closure_summary`: a draft closure summary;
+  - `cause_hypotheses`: possible causes as hypotheses.
+- **When they run** (decision 3): `on_request` (the default), `on_arrival`,
+  or `daily`. Only `triage` and `duplicates` ever run on their own; the
+  others run only when someone asks.
+- **Clinical categories:** each of the client's incident categories can be
+  marked as needing a medical decision. Of the starting categories, those
+  of a patient's care start marked, and so does equipment, which includes
+  medical devices (**Chosen**: when in doubt, it needs one). These are
+  medication, fall, infection, equipment, identification, clinical care and
+  laboratory. Migration 0085 marks them for the clients that already exist,
+  and tells each in its audit trail.
+- The client's switch of the medical option is saved here too.
+- Each change raises a revision; a change saved from an out-of-date screen
+  is refused. Every change is audited (`ai_insight_settings_changed`).
+- The page also shows how the month's suggestions fared, per kind: shown,
+  used, dismissed, too little to go on.
+
+### Suggestions on an incident (`/ai/insights/incidents/:id/suggestions`)
+
+- **Chosen: who sees them** is whoever may triage the incident
+  (`incidents.triage` covering its place or its department).
+  - Someone who cannot see the incident gets 404.
+  - Someone who sees it only as its reporter gets 403 `outside_scope`.
+- **What the assistant reads.** The incidents area serves it
+  (`incidents/ai-sources.service.ts`), so the insights never touch the
+  incident tables.
+  - It reads what happened, where, when, how badly, and the reporter's own
+    words.
+  - **It never reads who reported, how the report arrived, or anything
+    that would tell whether it was anonymous.** A named report and an
+    anonymous one are sent alike.
+  - `people` holds the users the record names: whoever triaged, handled,
+    closed or commented. The reporter is never looked up.
+  - Every text of a record goes in through `asData()`.
+- **Triage:** a category among the client's active ones, and a harm level.
+- **Duplicates** are looked for among the client's open reports of the
+  last 30 days, eight at most.
+  - For a person, these are only the reports they see in full.
+  - For what runs on its own, only those of the same place or department.
+  - Never one that needs a medical decision, unless the medical option is
+    in force.
+  - A reference the assistant gives that was not among those sent is
+    dropped.
+- **Closure summary:** written from the moves of the timeline that the
+  reporter is shown, and the comments everyone may read. No actor, nothing
+  internal.
+- **Possible causes** (decision 2):
+  - They are asked for only with the team's own first view (`ownView`,
+    400 `own_view_required`).
+  - Each hypothesis has its factor (task, equipment, environment, process,
+    organization, communication: never a person), what would confirm it,
+    and what would rule it out.
+  - **Never one alone:** fewer than two that hold up means "too little to
+    go on".
+  - They are hidden from the panel until asked to be shown
+    (`?causes=shown`); until then only their number is said.
+- **Evidence.** Every passage the assistant quotes must be found word for
+  word (spaces and case aside) in the records sent; any other is dropped.
+  - A suggestion with no evidence the person can open is not shown.
+  - A duplicate the viewer cannot open is left out.
+- **A person is never the subject.** A suggestion is withheld, and never
+  shown, when the model's own words name a person, that is, hold a
+  placeholder of name removal. This covers a triage reason, a duplicate's
+  reason, a summary, or a cause; a withheld hypothesis is dropped and the
+  others are kept.
+- **Statuses:**
+  - `open`;
+  - `empty` ("too little to go on", shown as such);
+  - `withheld` and `failed`, never shown;
+  - `used` and `dismissed`.
+- **Notices.** The panel and every suggestion carry the fixed notice of
+  decision 7, in the reader's language. On an incident that needs a
+  medical decision, under the medical option, they also carry the second
+  notice of decision 5. Both come from one source (`insights/notices.ts`).
+  The Arabic and French are to be checked by the language reviewers.
+- **Use and dismiss:**
+  - `POST /ai/insights/suggestions/:id/use` returns the suggestion's
+    content as the person's draft, which they edit and save under their
+    own name through the incident's own routes. Nothing of the incident
+    changes.
+  - `POST /ai/insights/suggestions/:id/dismiss` takes an optional reason.
+  - Each is once only (409 `suggestion_decided`) and is audited on the
+    incident (`ai_suggestion_used`, `ai_suggestion_dismissed`), so the
+    incident's history shows that a text started from the assistant.
+  - Leaving a suggestion alone changes nothing.
+- **Recorded.** `ai_suggestions` keeps each suggestion:
+  - its kind, what made it, its language;
+  - its content and evidence, its confidence;
+  - the AI request and the model;
+  - who asked, and the team's view;
+  - who used or dismissed it, why, and the specialist.
+
+  Making one is audited on the incident (`ai_suggestion_made`, with its
+  outcome). A trigger (`ai_suggestions_written_once`) lets the content be
+  written once and the decision added once, by any role.
+
+### Incidents that need a medical decision (decision 5)
+
+- An incident needs one when its category is marked clinical, or when
+  whoever triages it marks it: `POST /incidents/:id/medical-decision
+  {needed}` (`incidents.triage` over it). Marking is audited
+  (`incident_medical_decision_marked`).
+- Without the medical option in force, there is no suggestion of any kind
+  on such an incident.
+  - Asking is refused with 409 `ai_medical_decision`, before anything is
+    sent.
+  - The panel says `used: false, reason: "medical_decision"`, so the
+    absence is not taken for "nothing to suggest".
+  - Existing suggestions are hidden, and cannot be used or dismissed.
+  - Such incidents are left out of the duplicates the assistant reads.
+- **The option is in force** only when every one of these holds:
+  - Trustline's staff allow it for the client (`medicalOptionAllowed`,
+    which also suspends it);
+  - the plan includes it (the `clinicalAiSuggestions` extra);
+  - the client has switched it on;
+  - the agreement of the version in force is signed;
+  - Trustline has confirmed the signed addendum.
+
+  While Trustline does not offer it, the client is not shown the switch at
+  all (`medicalOption: null`).
+- Under the option, a suggestion is marked `medical`. Using it requires
+  the specialist who reviewed it, an active user of the client (400
+  `specialist_required`, `unknown_specialist`), who is recorded.
+
+### The medical option's agreement
+
+- **The text is a draft for legal review, and says so in its first line.**
+  It is in `insights/agreement.ts`, in English, Arabic and French, with a
+  version (`2026-11-draft-1`).
+- It is read with `GET /ai/insights/medical-agreement` and signed with
+  `POST` of the same path. Both need **`ai.medical_agreement`, a new
+  permission held by nobody**, not even the Administrator. Whoever manages
+  the whole organization's settings may give it to someone else.
+- The signer sends the version and the hash of the text they were shown,
+  and their password, or their signing PIN if they have no password. It is
+  checked and counted as any signature.
+  - The text actually signed is kept, with its hash and how it was signed
+    (`ai_agreements`), and audited (`ai_medical_agreement_signed`).
+  - A text that is no longer the one in force is refused (409
+    `agreement_version_changed`).
+- Trustline's staff then confirm that the signed addendum is on file:
+  `POST /platform/tenants/:id/ai/medical-agreement/confirm`, with its
+  reference.
+  - It is once per agreement, for the version in force only.
+  - It goes in the platform log and in the client's own log
+    (`ai_medical_agreement_confirmed`).
+  - A signed agreement never changes otherwise (trigger
+    `ai_agreements_signed_once`).
+- A change of the text is a new version: the option pauses until the new
+  version is signed and confirmed.
+
+### Runs on their own (`InsightsCheck`, every five minutes)
+
+- **On arrival:** once for each report that arrived since the client
+  switched it on, while it waits for triage.
+- **Daily:** once a day per client, over the reports of the last two days
+  that still wait for triage.
+- They run by nobody. Each report gets each kind once, whatever the
+  process: the suggestion's row is the claim, taken before the assistant
+  is asked.
+- They are never run on an incident that needs a medical decision without
+  the option. They notify nobody.
+- **They stop first when 80% of the month's allowance is used,** so that
+  what people ask for remains.
+
+### Trustline's view
+
+`GET /platform/tenants/:id/ai` adds:
+
+- `insightsCleared`;
+- the agreement as last signed (version, hash, when, how, confirmation),
+  never the signer's name;
+- the month's outcomes per kind, as counts only.
+
+The counts come from the definer function `ai_suggestion_outcomes()`. The
+portal reaches no suggestion.
+
+### Not built yet
+
+- The screens.
+- The other suggestions: those of investigations, actions, links, clusters
+  and trends, and the digest. Their modules are not built.
+- A search index for similar cases: duplicates are found among recent open
+  reports by place and category.
+- A suggestion used and then changed is recorded as `used` only. The
+  incident's own routes do not yet say that a saved text began as a
+  suggestion; the audit entry says it.
+- A notice in exports and prints of a suggestion: suggestions are exported
+  as data (`ai/suggestions`), not printed.
+
 ## Still to decide
 
 - **Who sees suggestions:** everyone who handles a record, or the quality
-  office first.
+  office first. Built for now: whoever may triage the incident.
 - **The AI service and where it runs**, as for drafting.

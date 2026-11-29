@@ -1780,6 +1780,8 @@
       "policies.import": "Import existing documents",
       "audit.view": "View the audit trail",
       "reports.manage": "Correct report figures, and set targets and the baseline",
+      "ai.medical_agreement": "Sign the agreement for AI suggestions on incidents that need a medical decision",
+      "assistant.use": "Use the chat assistant",
       "data.export": "Ask for, approve and download a full export of the organization's data",
       "risks.view": "View the risk register",
       "risks.manage": "Manage risks, and for the whole organization the risk settings",
@@ -1790,7 +1792,9 @@
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
       "audit.view": "Counts only when given for the whole organization: a grant for one unit opens nothing.",
-      "reports.manage": "Counts only when given for the whole organization: a grant for one unit opens nothing."
+      "reports.manage": "Counts only when given for the whole organization: a grant for one unit opens nothing.",
+      "ai.medical_agreement": "Commits the organization. Counts only when given for the whole organization, and nobody holds it until it is given.",
+      "assistant.use": "For managers and quality staff. The assistant sees and does only what the person may, and nobody else reads their conversations."
     },
     "external": {
       "tab": "External reviewers",

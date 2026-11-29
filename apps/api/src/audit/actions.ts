@@ -142,6 +142,19 @@ export const AUDIT_ACTIONS = {
   organization_profile_updated: code('organization', 'tenant', ['changed']),
   // The organization switched AI on or off (docs/specs/ai-providers-and-allowances.md).
   ai_use_changed: code('organization', 'tenant', ['from', 'to']),
+  // The client's insights on incidents (docs/specs/ai-insights.md): which
+  // kinds are on, when they run, which categories need a medical decision,
+  // and the client's switch of the medical option. Each a change.
+  ai_insight_settings_changed: code('organization', 'tenant', ['kinds', 'runs', 'clinicalCategories', 'medicalOption']),
+  // The medical option's agreement, signed with a password or a signing
+  // PIN: the version and the hash of the very text signed.
+  ai_medical_agreement_signed: code('organization', 'tenant', ['agreementId', 'version', 'locale', 'textSha256', 'method']),
+  // The chat assistant (docs/specs/ai-conversational-assistant.md): what the
+  // client switched on, a person removing one of their own conversations
+  // (never what it said), and those removed past the retention period.
+  assistant_settings_changed: code('organization', 'tenant', ['answers', 'actions', 'retentionDays']),
+  assistant_conversation_deleted: code('organization', null, ['messages']),
+  assistant_conversations_removed_by_system: code('organization', 'tenant', ['conversations']),
 
   // Incidents.
   incident_reported: code('incidents', 'incident', ['reference', 'type', 'anonymous', 'channel'], { maskActor: true }),
@@ -187,6 +200,18 @@ export const AUDIT_ACTIONS = {
   // Drafting with the assistant (docs/specs/ai-policy-drafting.md). The
   // conversation's text is kept with the draft, never in the trail.
   ai_draft_started: code('documents', 'ai_draft', ['typeId', 'locale']),
+  // Insights on an incident (docs/specs/ai-insights.md), in its history: a
+  // suggestion made (its outcome: shown, too little to go on, withheld, or
+  // the assistant unavailable), and what a person did with it. By nobody
+  // for what ran on its own.
+  incident_medical_decision_marked: code('incidents', 'incident', ['needsMedicalDecision']),
+  ai_suggestion_made: code('incidents', 'incident', ['suggestionId', 'kind', 'trigger', 'outcome', 'medical', 'model', 'aiRequestId']),
+  ai_suggestion_used: code('incidents', 'incident', ['suggestionId', 'kind', 'specialistId']),
+  ai_suggestion_dismissed: code('incidents', 'incident', ['suggestionId', 'kind', 'hasReason']),
+  // An everyday action confirmed by the person and done through the chat
+  // assistant, under their name: done, or refused by the system's rules.
+  assistant_comment_added: code('incidents', 'incident', ['actionId', 'visibility', 'outcome', 'reason']),
+  assistant_draft_started: code('documents', 'ai_draft', ['actionId', 'typeId', 'outcome', 'reason']),
   ai_draft_questions_asked: code('documents', 'ai_draft', ['round', 'questions', 'aiRequestId']),
   ai_draft_answered: code('documents', 'ai_draft', ['round', 'answered', 'notDecided']),
   ai_draft_version_created: code('documents', 'ai_draft', ['version', 'author', 'gaps', 'assumptions', 'sources', 'model', 'aiRequestId']),
@@ -311,6 +336,8 @@ export const AUDIT_ACTIONS = {
   client_settings_changed_by_platform: code('trustline', 'tenant', ['changes', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
   // How Trustline offers the client AI: on or off, each feature's provider
   // (where it processes) and model, the allowances, the medical option.
+  // Trustline's staff have the signed contract addendum on file.
+  ai_medical_agreement_confirmed: code('trustline', 'tenant', ['agreementId', 'version', 'confirmationReference', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
   ai_settings_changed: code('trustline', 'tenant', ['offered', 'features', 'allowances', 'medicalOptionAllowed', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
 
   // The audit trail itself.
@@ -331,6 +358,9 @@ export const AUDIT_ACTIONS = {
   // A correction asked for: recomputed by Trustline, never typed in.
   measure_correction_requested: code('reports', 'tenant', ['month', 'measures', 'unitId', 'reason', 'values']),
   measures_recomputed_by_system: migration('reports', 'tenant', ['reason', 'months']),
+  // The starting categories of a patient's care marked as needing a
+  // medical decision (migration 0085).
+  incident_categories_marked_clinical_by_system: migration('incidents', 'tenant', ['categories']),
   report_settings_changed: code('reports', 'tenant', ['targets', 'baseline']),
   measures_exported: code('reports', 'tenant', ['filters', 'locale', 'rows']),
   // The reports of a period by type, harm level, category, unit or channel.

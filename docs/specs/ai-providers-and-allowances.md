@@ -137,8 +137,10 @@ A change of provider for a client tells its administrators in the app.
 2. Name removal and restoration, with tests.
 3. Policy drafting (`ai-policy-drafting.md`). Built in the API: see its
    "Built" section.
-4. Insights on incidents.
-5. The assistant.
+4. Insights on incidents. Built in the API behind the gate below: see
+   `ai-insights.md`, "Built: the first release".
+5. The assistant. Chat is built in the API behind the same gate: see
+   `ai-conversational-assistant.md`, "Built: chat".
 
 Steps 4 and 5 may be built, but not offered to any client, until a
 recogniser of named entities is added or the legal review accepts the
@@ -225,6 +227,19 @@ codes, notification kinds and wording keys) was handed over with the work.
   - The fake keeps what it was sent, and can be scripted, only under test.
     Elsewhere it is the default, and keeping requests would hold record
     text in memory (security review 13, M6).
+  - **Sample answers for development.** Outside tests and outside
+    production, the fake answers the drafting steps from a small built-in
+    script (`ai/fake-script.ts`), in the request's language (en, ar, fr):
+    - one round of three questions, each with its reason, then "ready";
+    - a short draft of the type's sections, with one assumption, and as
+      its source one of the documents it was given;
+    - a revision that keeps the text, gaps included.
+
+    Every title, question, reason and section says it is sample text from
+    the fake provider. The portal shows it beside the mode
+    (`fakeAnswers: "sample"`), so nobody takes it for a real model's text.
+    Under test, and in production, the fake says the request back when it
+    is not scripted (`echo`). Tests script their own answers (`scripted`).
 
 ### Connections, in the portal
 
@@ -561,6 +576,15 @@ name abroad. So:
 
   Policy drafting (step 3), which sends no record about a person, is not
   held back by this.
+- **The gate, built** (`ai-insights.md`, "Not offered until cleared"):
+  insights and the chat assistant are offered to no client while
+  `ai_platform_settings.insights_cleared` is off, which it is by default.
+  The foundation then refuses them as `ai_not_offered` with `reason:
+  "not_cleared"`. Trustline's staff clear them with
+  `PUT /platform/ai/insights-clearance`, on the legal review's written
+  acceptance and its reference only, until a recogniser is built. The
+  signed medical-option agreement (`ai_agreements`, decision 8) is built
+  with insights.
 
 ### Prompt injection
 
@@ -588,8 +612,6 @@ trusted to tell data from instructions, so:
 
 ### Not built yet
 
-- `ai_agreements` and the signed medical-option agreement: only "may be
-  offered" is stored.
 - A recogniser of named entities (see "Limits of name removal").
 - Vertex AI and compatible endpoints.
 - Extra packs.
