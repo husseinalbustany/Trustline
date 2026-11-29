@@ -87,7 +87,8 @@ export class InsightsController {
   list(@Param('id') id: string, @Query() query: unknown, @Req() req: AuthedRequest) {
     requirePermission(req, 'incidents.triage');
     const incidentId = parseId(id);
-    return this.suggestions.list(req.auth, incidentId, parse(listQuerySchema, query).causes ?? 'hidden');
+    const input = parse(listQuerySchema, query);
+    return this.suggestions.list(req.auth, incidentId, input.causes ?? 'hidden', input.locale);
   }
 
   @Post('incidents/:id/suggestions')

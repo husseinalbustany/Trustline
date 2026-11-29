@@ -90,9 +90,9 @@ export class SuggestionsService {
    * unless asked to be shown (`causes: 'shown'`); only how many there are
    * is said. Whoever may triage the incident.
    */
-  list(auth: AuthContext, incidentId: string, causes: 'hidden' | 'shown') {
+  list(auth: AuthContext, incidentId: string, causes: 'hidden' | 'shown', asked?: Locale) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const { incident, state, locale } = await this.open(tx, auth, incidentId);
+      const { incident, state, locale } = await this.open(tx, auth, incidentId, asked);
       const base = this.panel(state, incident, locale);
       if (base.reason) return { ...base, suggestions: [], hiddenCauses: 0 };
       const rows = await tx
@@ -120,12 +120,12 @@ export class SuggestionsService {
    * `own_view_required` for possible causes without the team's first
    * view, `own_view_not_asked` with one for anything else.
    */
-  async ask(auth: AuthContext, incidentId: string, input: { kind: SuggestionKind; ownView?: string }) {
+  async ask(auth: AuthContext, incidentId: string, input: { kind: SuggestionKind; ownView?: string; locale?: Locale }) {
     if (input.kind === 'cause_hypotheses' && !input.ownView) throw new BadRequestException({ code: 'own_view_required' });
     if (input.kind !== 'cause_hypotheses' && input.ownView) throw new BadRequestException({ code: 'own_view_not_asked' });
     const tenantId = auth.tenant.id;
     const prepared = await this.tenantDb.withTenant(tenantId, async (tx) => {
-      const { incident, state, locale } = await this.open(tx, auth, incidentId);
+      const { incident, state, locale } = await this.open(tx, auth, incidentId, input.locale);
       const refusal = this.refusalOf(state, incident, input.kind);
       if (refusal) throw new ConflictException(refusal);
       return { incident, state, locale, request: await this.requestFor(tx, input.kind, incident, auth, state, locale, input.ownView ?? null) };
@@ -172,8 +172,8 @@ export class SuggestionsService {
    * is named (400 `specialist_required`, `unknown_specialist`). 409
    * `suggestion_decided` once used or dismissed.
    */
-  use(auth: AuthContext, id: string, input: { specialistId?: string }) {
-    return this.decide(auth, id, async (tx, row, incident) => {
+  use(auth: AuthContext, id: string, input: { specialistId?: string; locale?: Locale }) {
+    return this.decide(auth, id, input.locale, async (tx, row, incident) => {
       const medical = row.medical || incident.needsMedicalDecision;
       if (medical && !input.specialistId) throw new BadRequestException({ code: 'specialist_required' });
       if (input.specialistId) {
@@ -215,8 +215,8 @@ export class SuggestionsService {
   }
 
   /** Dismisses a suggestion, with a reason if the person gives one: the feedback on the kind. */
-  dismiss(auth: AuthContext, id: string, input: { reason?: string }) {
-    return this.decide(auth, id, async (tx, row) => {
+  dismiss(auth: AuthContext, id: string, input: { reason?: string; locale?: Locale }) {
+    return this.decide(auth, id, input.locale, async (tx, row) => {
       const [updated] = await tx
         .update(aiSuggestions)
         .set({ status: 'dismissed', decidedBy: auth.user.id, decidedAt: new Date(), dismissReason: input.reason ?? null })
@@ -286,14 +286,26 @@ export class SuggestionsService {
   // -------------------------------------------------------------------------
 
   /** The incident, for a person who may triage it: 404 if they cannot see it, 403 if they may not triage it. */
-  private async open(tx: Transaction, auth: AuthContext, incidentId: string) {
+  private async open(tx: Transaction, auth: AuthContext, incidentId: string, asked?: Locale) {
     const found = await this.incidents.forPerson(tx, auth, incidentId);
     if (!found) throw new NotFoundException();
     if (!found.mayTriage) throw new ForbiddenException({ code: 'outside_scope' });
     const state = await this.settings.state(tx, auth.tenant.id);
+    return { incident: found.incident, state, locale: await this.readerLocale(tx, auth, asked) };
+  }
+
+  /**
+   * The reader's language: the one the screen asks for, if the client works
+   * in it (400 `language_mismatch` otherwise); else the person's own; else
+   * the client's. As the audit trail's files are.
+   */
+  private async readerLocale(tx: Transaction, auth: AuthContext, asked?: Locale): Promise<string> {
+    if (asked) {
+      if (!auth.tenant.locales.includes(asked)) throw new BadRequestException({ code: 'language_mismatch' });
+      return asked;
+    }
     const [me] = await tx.select({ locale: users.preferredLocale }).from(users).where(eq(users.id, auth.user.id));
-    const locale = me?.locale && auth.tenant.locales.includes(me.locale) ? me.locale : auth.tenant.defaultLocale;
-    return { incident: found.incident, state, locale };
+    return me?.locale && auth.tenant.locales.includes(me.locale) ? me.locale : auth.tenant.defaultLocale;
   }
 
   /** What the panel says before any suggestion: whether the assistant is used here, and the notices. */
@@ -493,11 +505,16 @@ export class SuggestionsService {
   }
 
   /** Use or dismiss: the suggestion, open, on an incident the person may triage, and not held back. */
-  private decide(auth: AuthContext, id: string, act: (tx: Transaction, row: Row, incident: IncidentForAi) => Promise<Row>) {
+  private decide(
+    auth: AuthContext,
+    id: string,
+    asked: Locale | undefined,
+    act: (tx: Transaction, row: Row, incident: IncidentForAi) => Promise<Row>,
+  ) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const [row] = await tx.select().from(aiSuggestions).where(eq(aiSuggestions.id, id)).for('update');
       if (!row || !['open', 'empty', 'used', 'dismissed'].includes(row.status)) throw new NotFoundException();
-      const { incident, state, locale } = await this.open(tx, auth, row.incidentId);
+      const { incident, state, locale } = await this.open(tx, auth, row.incidentId, asked);
       // Not while the panel hides it (security review 21, L7).
       const panel = this.panel(state, incident, locale);
       if (panel.reason === 'medical_decision') throw new ConflictException({ code: 'ai_medical_decision' });

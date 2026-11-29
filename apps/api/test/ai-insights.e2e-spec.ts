@@ -367,6 +367,24 @@ describe('AI insights on incidents', () => {
       expect(made).toMatchObject({ actorId: triager.id, changes: { suggestionId: s.id, kind: 'triage', trigger: 'request', outcome: 'open' } });
     });
 
+    it('answer in the reader’s language: the notices, and what the assistant writes', async () => {
+      const path = `/ai/insights/incidents/${named.id}/suggestions`;
+      const arabic = (await as(triager).get(`${path}?locale=ar`).expect(200)).body;
+      expect(arabic.notice).toMatch(/^هذا اقتراح من المساعد الذكي/);
+      // A language the organization does not work in is refused.
+      expect((await as(triager).get(`${path}?locale=fr`).expect(400)).body).toEqual({ code: 'language_mismatch' });
+      replies.triage = { category: 'facility', harmLevel: 'mild', reason: 'سبب.', passages: ['wet floor near the lift'], confidence: 'weak_signal' };
+      const asked = (await ask(triager, named.id, { kind: 'triage', locale: 'ar' }).expect(201)).body;
+      expect(asked.notice).toMatch(/^هذا اقتراح/);
+      expect(asked.suggestion.notice).toBe(asked.notice);
+      expect(calls()[0].system).toContain('Write in Arabic.');
+      // Used and dismissed alike.
+      const used = (await as(triager).post(`/ai/insights/suggestions/${asked.suggestion.id}/use`, { locale: 'ar' }).expect(200)).body;
+      expect(used.suggestion.notice).toBe(asked.notice);
+      // Without one: the person's own language, else the organization's.
+      expect((await as(triager).get(path).expect(200)).body.notice).toMatch(/^This is a suggestion/);
+    });
+
     it('send the reporter to the assistant never, and an anonymous report exactly as a named one', async () => {
       replies.triage = { category: 'facility', harmLevel: 'mild', reason: 'Water on the floor.', passages: ['near the lift on level 2'], confidence: 'weak_signal' };
       await ask(triager, named.id, { kind: 'triage' }).expect(201);
