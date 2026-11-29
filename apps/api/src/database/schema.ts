@@ -2785,11 +2785,20 @@ export const subscriptions = pgTable(
     endsOn: date({ mode: 'string' }),
     exitUntil: date({ mode: 'string' }),
     retainUntil: date({ mode: 'string' }),
+    // The client's contract contact, set by Trustline's staff: who receives
+    // the deletion certificate (data-export.md, "After the exit window").
+    // Both or neither. The application role cannot read them.
+    contractContactName: text(),
+    contractContactEmail: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('subscriptions_plan_idx').on(t.planId),
+    check(
+      'subscriptions_contract_contact',
+      sql`(${t.contractContactName} is null) = (${t.contractContactEmail} is null) and (${t.contractContactEmail} is null or (length(${t.contractContactEmail}) between 3 and 254 and length(${t.contractContactName}) between 1 and 200))`,
+    ),
     check('subscriptions_retain_after_exit', sql`${t.retainUntil} is null or ${t.exitUntil} is null or ${t.retainUntil} >= ${t.exitUntil}`),
     tenantIsolation(),
     pgPolicy('subscriptions_platform', {
@@ -2989,6 +2998,9 @@ export const reportSettings = pgTable(
 );
 
 /** A contract contact's written request, as Trustline's staff record it. */
+/** How sending a deletion certificate last went: sent, kept (no mail service; sent by hand), or failed (the error's code). */
+export type CertificateDelivery = { status: 'sent' | 'kept' | 'failed'; at: string; attempts: number; code: string | null };
+
 export type WrittenRequest = { receivedOn: string; from: string; reference: string; note: string | null };
 
 export const dataExportReason = pgEnum('data_export_reason', ['contract_end', 'on_request']);
@@ -3676,6 +3688,11 @@ export const clientDeletions = pgTable(
     certificateText: text(),
     certificateSha256: text(),
     signature: jsonb().$type<{ algorithm: 'Ed25519'; keyId: string; signature: string }>(),
+    // Where the certificate goes: the contract contact as it stood when the
+    // client was deleted (its subscription goes with the rest), and how
+    // sending it last went.
+    certificateTo: jsonb().$type<{ name: string; email: string }>(),
+    certificateDelivery: jsonb().$type<CertificateDelivery>(),
   },
   (t) => [
     uniqueIndex('client_deletions_one_open')

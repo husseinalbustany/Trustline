@@ -7,6 +7,9 @@ import { createDatabase, type Database } from '../database/client.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { ExportKeys } from '../exports/export-keys.js';
 import { ExportStorage } from '../exports/storage.js';
+import { mailConfig } from '../email/config.js';
+import { SmtpSender } from '../email/sender.js';
+import { certificateFile, deliverCertificate } from './certificate-mail.js';
 import { refusalOf } from './platform-contract.controller.js';
 
 /** The certificate's format, as it says itself. */
@@ -85,9 +88,12 @@ export async function deleteClient(
       exit_until: string | null;
       retain_until: string | null;
       cancelled_at: Date | null;
+      contact_name: string | null;
+      contact_email: string | null;
     }>(sql`
       select t.slug, t.status::text as status, t.time_zone, s.status::text as subscription,
-             s.exit_until::text as exit_until, s.retain_until::text as retain_until, s.access_reset_at as cancelled_at
+             s.exit_until::text as exit_until, s.retain_until::text as retain_until, s.access_reset_at as cancelled_at,
+             s.contract_contact_name as contact_name, s.contract_contact_email as contact_email
       from tenants t join subscriptions s on s.tenant_id = t.id
       where t.id = ${tenantId}
       for update of t, s`);
@@ -99,6 +105,9 @@ export async function deleteClient(
         and last_downloaded_at >= ${client.cancelled_at ?? new Date(0)}`,
     );
     const today = dayOf(new Date(), client.time_zone);
+    // Whom the certificate goes to, kept on the deletion: the subscription
+    // goes with the rest.
+    const contact = client.contact_name && client.contact_email ? { name: client.contact_name, email: client.contact_email } : null;
     const refusal = refusalOf(
       {
         status: client.status,
@@ -107,6 +116,7 @@ export async function deleteClient(
         retainUntil: client.retain_until,
         today,
         downloaded: downloads[0].n > 0,
+        contractContact: contact,
       },
       !!deletion.written_instruction,
     );
@@ -195,7 +205,8 @@ export async function deleteClient(
     await tx.execute(sql`
       update client_deletions set status = 'done', executed_at = now(), certificate = ${bytes.toString('utf8')}::jsonb,
         certificate_text = ${bytes.toString('utf8')},
-        certificate_sha256 = ${sha256}, signature = ${JSON.stringify(signature)}::jsonb
+        certificate_sha256 = ${sha256}, signature = ${JSON.stringify(signature)}::jsonb,
+        certificate_to = ${JSON.stringify(contact)}::jsonb
       where id = ${deletion.id}`);
     await tx.execute(sql`
       insert into platform_audit_log (admin_id, action, target_tenant_id, details)
@@ -221,10 +232,25 @@ if (import.meta.main) {
   const { pool, db } = createDatabase(requireEnv('DATABASE_URL'));
   try {
     const done = await deleteClient(db, { deletionId: values.deletion, backupsExpireOn: values['backups-expire-on'] }, new ExportKeys(), new ExportStorage());
-    const out = values.out ?? `deletion-certificate-${done.tenantId}.json`;
+    const out = values.out ?? certificateFile(done.tenantId);
     await writeFile(out, done.certificate);
     await writeFile(`${out}.sig`, `${JSON.stringify(done.signature, null, 2)}\n`);
     console.log(`Client ${done.tenantId} deleted. Certificate: ${out} (SHA-256 ${done.sha256}), signature: ${out}.sig`);
+    // Then to the contract contact, once the deletion has committed.
+    const config = mailConfig();
+    const sender = config.mode === 'smtp' ? new SmtpSender(config) : null;
+    try {
+      const delivery = await deliverCertificate(db, values.deletion, sender, config);
+      console.log(
+        delivery.status === 'sent'
+          ? 'Certificate sent to the contract contact.'
+          : delivery.status === 'kept'
+            ? 'No mail service is configured: send the certificate and its signature to the contract contact by hand.'
+            : `Sending the certificate failed (${delivery.code}): send it again from the portal.`,
+      );
+    } finally {
+      await sender?.close();
+    }
   } finally {
     await pool.end();
   }

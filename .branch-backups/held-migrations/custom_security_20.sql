@@ -16,16 +16,22 @@ GRANT SELECT, INSERT ON "export_second_approvals" TO trustline_platform;--> stat
 GRANT UPDATE ("approved_by", "approved_at") ON "export_second_approvals" TO trustline_platform;--> statement-breakpoint
 
 -- 3. A deletion's record (L4): the portal writes its status and approval
--- only, and only the moves the portal makes; its certificate is the
+-- (and its certificate's delivery) only, and only the moves the portal makes; its certificate is the
 -- command line's, as the owner.
 REVOKE UPDATE ON "client_deletions" FROM trustline_platform;--> statement-breakpoint
-GRANT UPDATE ("status", "approved_by", "approved_at", "cancelled_at") ON "client_deletions" TO trustline_platform;--> statement-breakpoint
+-- And how sending its certificate last went: the portal's "send again".
+GRANT UPDATE ("status", "approved_by", "approved_at", "cancelled_at", "certificate_delivery") ON "client_deletions" TO trustline_platform;--> statement-breakpoint
 CREATE OR REPLACE FUNCTION "client_deletions_moves"() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   IF current_user = 'trustline_platform' AND NOT (
     (OLD.status = 'requested' AND NEW.status IN ('requested', 'approved', 'cancelled'))
     OR (OLD.status = 'approved' AND NEW.status IN ('approved', 'cancelled'))
+    -- A done deletion: only its certificate's delivery is recorded again.
+    OR (OLD.status = 'done' AND NEW.status = 'done'
+        AND NEW.approved_by IS NOT DISTINCT FROM OLD.approved_by
+        AND NEW.approved_at IS NOT DISTINCT FROM OLD.approved_at
+        AND NEW.cancelled_at IS NOT DISTINCT FROM OLD.cancelled_at)
   ) THEN
     RAISE EXCEPTION 'a deletion moves from requested to approved or cancelled, and from approved to cancelled'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'client_deletions_moves', TABLE = 'client_deletions';

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -11,11 +11,14 @@ import { platformApi } from "@/lib/platform-api";
 import { deviceTime } from "@/lib/time-zone";
 import type { PlatformProps, PlatformText } from "./types";
 
+/** A client's written request or instruction, as staff record it. */
+type WrittenRequest = { receivedOn: string; from: string; reference: string; note?: string | null };
+
 type Deletion = {
   id: string;
   status: "requested" | "approved" | "done" | "cancelled" | (string & {});
   reason: string;
-  writtenInstruction: string | null;
+  writtenInstruction: WrittenRequest | null;
   requestedBy: { id: string; name: string } | null;
   requestedAt: string;
   approvedBy: { id: string; name: string } | null;
@@ -23,8 +26,13 @@ type Deletion = {
   cancelledAt: string | null;
   executedAt: string | null;
   certificate: unknown;
+  /**
+   * The certificate's exact text: its fingerprint and Trustline's signature
+   * are of these bytes (after "trustline-deletion-certificate-v1\n").
+   */
+  certificateText?: string | null;
   certificateSha256: string | null;
-  signature: unknown;
+  signature: { algorithm?: string; keyId?: string; signature?: string } | null;
 };
 
 type Contract = {
@@ -57,11 +65,25 @@ type Contract = {
   deletion: Deletion | null;
 };
 
-/** A refusal of the contract routes, in words. */
-function explain(t: PlatformText, err: unknown): string {
+/** Saves exactly these bytes as a file. */
+function saveFile(text: string, type: string, name: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** A refusal of the contract routes, in words; `about` says what was being done. */
+function explain(t: PlatformText, err: unknown, about = ""): string {
   const c = t.contract;
   const code = codeOf(err);
   const e = c.errors as Record<string, string>;
+  // The same refusal means another thing on an export than on a deletion.
+  if (code === "same_person" && about.startsWith("export:")) return c.errors.same_person_export;
   const why = c.deletable as Record<string, string>;
   if (code && Object.hasOwn(e, code)) return e[code];
   if (code && Object.hasOwn(why, code)) return why[code];
@@ -83,7 +105,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string; at: string } | null>(null);
-  const [approving, setApproving] = useState<string | null>(null);
+  const [recording, setRecording] = useState<string | null>(null);
   useLayoutEffect(() => () => setMessage(null), []);
 
   useEffect(() => {
@@ -107,10 +129,10 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
     try {
       setView(await platformApi<Contract>(`/tenants/${tenantId}${path}`, { method, body }));
       form?.reset();
-      setApproving(null);
+      setRecording(null);
       setMessage({ ok: true, text: done, at });
     } catch (err) {
-      setMessage({ ok: false, text: explain(t, err), at });
+      setMessage({ ok: false, text: explain(t, err, at), at });
     }
     setBusy(false);
   }
@@ -131,6 +153,37 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
   }
 
   const read = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? "").trim();
+  // A written request from its four fields; null when none was filled in.
+  const writtenOf = (form: HTMLFormElement): WrittenRequest | null => {
+    const request = {
+      receivedOn: read(form, "receivedOn"),
+      from: read(form, "from"),
+      reference: read(form, "reference"),
+    };
+    const note = read(form, "note");
+    if (!request.receivedOn && !request.from && !request.reference && !note) return null;
+    return { ...request, ...(note ? { note } : {}) };
+  };
+  const writtenText = (w: WrittenRequest) =>
+    fill(c.writtenRequestLine, { from: w.from, reference: w.reference, day: day(w.receivedOn) ?? w.receivedOn });
+  const requestFields = (required: boolean) => (
+    <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={c.receivedOn}>
+          <input type="date" name="receivedOn" required={required} dir="ltr" className={inputClass} />
+        </Field>
+        <Field label={c.from}>
+          <input name="from" required={required} maxLength={200} dir="auto" className={inputClass} />
+        </Field>
+        <Field label={c.reference}>
+          <input name="reference" required={required} maxLength={200} dir="auto" className={inputClass} />
+        </Field>
+      </div>
+      <Field label={c.note}>
+        <input name="note" maxLength={1000} dir="auto" className={inputClass} />
+      </Field>
+    </>
+  );
   const statuses = c.exportStatus as Record<string, string>;
   const d = view.deletion;
 
@@ -197,62 +250,54 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                       })}
                     </p>
                   )}
-                  {x.status === "requested" &&
-                    (approving === x.id ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const form = e.currentTarget;
-                          const note = read(form, "note");
-                          void send(
-                            `export:${x.id}`,
-                            "POST",
-                            `/exports/${x.id}/approve`,
-                            {
-                              writtenRequest: {
-                                receivedOn: read(form, "receivedOn"),
-                                from: read(form, "from"),
-                                reference: read(form, "reference"),
-                                ...(note ? { note } : {}),
-                              },
-                            },
-                            c.approved,
-                            form,
-                          );
-                        }}
-                        className="mt-2 flex flex-col gap-3 rounded-md bg-surface p-3"
-                      >
-                        <p className="text-muted">{c.approveHelp}</p>
-                        <div className="grid gap-3 sm:grid-cols-3">
-                          <Field label={c.receivedOn}>
-                            <input type="date" name="receivedOn" required dir="ltr" className={inputClass} />
-                          </Field>
-                          <Field label={c.from}>
-                            <input name="from" required maxLength={200} dir="auto" className={inputClass} />
-                          </Field>
-                          <Field label={c.reference}>
-                            <input name="reference" required maxLength={200} dir="auto" className={inputClass} />
-                          </Field>
-                        </div>
-                        <Field label={c.note}>
-                          <input name="note" maxLength={1000} dir="auto" className={inputClass} />
-                        </Field>
+                  {/* Two members of staff: one records the client's written
+                      request, a different one approves on it. */}
+                  {x.status === "requested" && (
+                    <div className="mt-2 flex flex-col gap-2">
+                      <p className="text-muted">{c.approveHelp}</p>
+                      {recording === x.id ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const form = e.currentTarget;
+                            void send(
+                              `export:${x.id}`,
+                              "POST",
+                              `/exports/${x.id}/written-request`,
+                              { writtenRequest: writtenOf(form) },
+                              c.recorded,
+                              form,
+                            );
+                          }}
+                          className="flex flex-col gap-3 rounded-md bg-surface p-3"
+                        >
+                          <p className="font-medium">{c.recordTitle}</p>
+                          {requestFields(true)}
+                          <div className="flex flex-wrap gap-2">
+                            <Button type="submit" disabled={busy}>
+                              {c.record}
+                            </Button>
+                            <Button variant="secondary" onClick={() => setRecording(null)}>
+                              {c.cancel}
+                            </Button>
+                          </div>
+                        </form>
+                      ) : (
                         <div className="flex flex-wrap gap-2">
-                          <Button type="submit" disabled={busy}>
+                          <Button variant="secondary" onClick={() => setRecording(x.id)}>
+                            {c.recordOpen}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => void send(`export:${x.id}`, "POST", `/exports/${x.id}/approve`, undefined, c.approved)}
+                          >
                             {c.approve}
                           </Button>
-                          <Button variant="secondary" onClick={() => setApproving(null)}>
-                            {c.cancel}
-                          </Button>
                         </div>
-                      </form>
-                    ) : (
-                      <div>
-                        <Button variant="secondary" onClick={() => setApproving(x.id)}>
-                          {c.approveOpen}
-                        </Button>
-                      </div>
-                    ))}
+                      )}
+                    </div>
+                  )}
                   {said(`export:${x.id}`)}
                 </li>
               ))}
@@ -268,7 +313,9 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                 <Pill tone={d.status === "done" ? "ok" : "warn"}>{(c.deletionStatus as Record<string, string>)[d.status] ?? d.status}</Pill>
               </p>
               <p dir="auto">{fill(c.deletionReason, { reason: d.reason })}</p>
-              {d.writtenInstruction && <p dir="auto" className="text-muted">{fill(c.writtenInstruction, { text: d.writtenInstruction })}</p>}
+              {d.writtenInstruction && (
+                <p className="text-muted">{fill(c.writtenInstruction, { text: writtenText(d.writtenInstruction) })}</p>
+              )}
               <p className="text-muted">
                 {fill(c.deletionRequested, { name: d.requestedBy?.name ?? "", time: moment.format(new Date(d.requestedAt)) })}
               </p>
@@ -309,28 +356,52 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                       </code>
                     </>
                   )}
-                  {d.certificate != null && (
-                    <div>
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          const url = URL.createObjectURL(
-                            new Blob([JSON.stringify({ certificate: d.certificate, signature: d.signature }, null, 2)], {
-                              type: "application/json",
-                            }),
-                          );
-                          const link = document.createElement("a");
-                          link.href = url;
-                          link.download = `deletion-certificate-${d.id}.json`;
-                          document.body.append(link);
-                          link.click();
-                          link.remove();
-                          setTimeout(() => URL.revokeObjectURL(url), 1000);
-                        }}
-                      >
-                        {c.certificate}
-                      </Button>
-                    </div>
+                  {d.certificateText ? (
+                    <>
+                      <p className="text-muted">{c.certificateTextLabel}</p>
+                      <pre dir="ltr" className="max-h-80 overflow-auto rounded-md bg-surface p-2 text-start text-xs whitespace-pre-wrap">
+                        {d.certificateText}
+                      </pre>
+                      {d.signature?.keyId && (
+                        <p className="text-muted">
+                          {c.signedWith}{" "}
+                          <code dir="ltr" className="break-all">{d.signature.keyId}</code>
+                        </p>
+                      )}
+                      <p className="text-xs text-muted">{c.certificateCheck}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" onClick={() => saveFile(d.certificateText!, "text/plain", `deletion-certificate-${d.id}.txt`)}>
+                          {c.certificate}
+                        </Button>
+                        {d.signature && (
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              saveFile(JSON.stringify(d.signature, null, 2), "application/json", `deletion-certificate-${d.id}.signature.json`)
+                            }
+                          >
+                            {c.signatureFile}
+                          </Button>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    d.certificate != null && (
+                      <div>
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            saveFile(
+                              JSON.stringify({ certificate: d.certificate, signature: d.signature }, null, 2),
+                              "application/json",
+                              `deletion-certificate-${d.id}.json`,
+                            )
+                          }
+                        >
+                          {c.certificate}
+                        </Button>
+                      </div>
+                    )
                   )}
                 </>
               )}
@@ -346,7 +417,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
               onSubmit={(e) => {
                 e.preventDefault();
                 const form = e.currentTarget;
-                const instruction = read(form, "writtenInstruction");
+                const instruction = writtenOf(form);
                 void send(
                   "deletion",
                   "POST",
@@ -362,9 +433,11 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
               <Field label={c.reason}>
                 <textarea name="reason" required maxLength={1000} rows={2} dir="auto" className={`${inputClass} h-auto py-2`} />
               </Field>
-              <Field label={c.instruction} help={c.instructionHelp}>
-                <input name="writtenInstruction" maxLength={1000} dir="auto" className={inputClass} />
-              </Field>
+              <fieldset className="flex flex-col gap-3">
+                <legend className="mb-1 font-medium">{c.instruction}</legend>
+                <p className="text-xs text-muted">{c.instructionHelp}</p>
+                {requestFields(false)}
+              </fieldset>
               {said("deletion")}
               <div>
                 <Button type="submit" disabled={busy}>

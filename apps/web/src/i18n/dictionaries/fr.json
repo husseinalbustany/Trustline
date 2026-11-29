@@ -930,7 +930,8 @@
         "unknown_plan": "Cette offre n’existe plus. Rechargez la page et choisissez-en une autre.",
         "plan_retired": "Cette offre a été retirée : elle ne peut plus être attribuée à un nouveau client. Choisissez-en une autre.",
         "plan_required": "Choisissez une offre pour ce client."
-      }
+      },
+      "clientDeleted": "Ce client est supprimé : plus rien ne peut être modifié."
     },
     "status": {
       "title": "Statut",
@@ -956,7 +957,17 @@
         "client_updated": "Client modifié",
         "client_administrator_created": "Administrateur créé",
         "subscription_updated": "Abonnement modifié",
-        "import_window_set": "Période d’importation modifiée"
+        "import_window_set": "Période d’importation modifiée",
+        "second_approval_request_recorded": "Demande écrite d’exportation enregistrée",
+        "second_approval_recorded": "Exportation approuvée par Trustline",
+        "client_deletion_requested": "Suppression demandée",
+        "client_deletion_approved": "Suppression approuvée",
+        "client_deletion_cancelled": "Suppression annulée",
+        "deletion_certificate_sent": "Certificat de suppression envoyé",
+        "exit_window_set": "Période de sortie fixée",
+        "retention_set": "Date de conservation fixée",
+        "contract_contact_set": "Fin de contrat fixée",
+        "ai_client_settings_updated": "Paramètres d’IA modifiés"
       }
     },
     "inviteLink": {
@@ -1311,20 +1322,19 @@
         "failed": "Échec",
         "expired": "Expirée"
       },
-      "approveOpen": "Approuver sur demande écrite",
-      "approveHelp": "Uniquement quand aucun second titulaire chez le client ne peut l’approuver. Indiquez la demande écrite sur laquelle elle repose.",
+      "approveHelp": "Seulement si aucun autre titulaire chez le client ne peut l’approuver. Deux membres de l’équipe Trustline : l’un enregistre la demande écrite du client, un autre approuve sur cette base.",
       "receivedOn": "Reçue le",
       "from": "De",
       "reference": "Sa référence",
       "note": "Remarque",
-      "approve": "Approuver l’exportation",
+      "approve": "Approuver sur la demande enregistrée",
       "approved": "Approuvée. Le client est prévenu.",
       "cancel": "Annuler",
       "deletion": "Suppression du client",
       "deletionHelp": "Deux membres de l’équipe : l’un demande, l’autre approuve. La suppression elle-même s’exécute en ligne de commande et produit un certificat signé.",
       "reason": "Motif",
       "instruction": "Instruction écrite du client",
-      "instructionHelp": "Facultatif : sa référence, si le client l’a demandé par écrit.",
+      "instructionHelp": "Facultatif : si le client l’a demandé par écrit, qui a écrit, sa référence et le jour de réception.",
       "askDeletion": "Demander la suppression",
       "deletionAsked": "Demandée. Un autre membre de l’équipe doit l’approuver.",
       "deletionStatus": {
@@ -1344,7 +1354,7 @@
       "runIt": "Exécutez-la en ligne de commande, avec la date d’expiration des sauvegardes :",
       "executed": "Supprimé le {time}.",
       "certificateSha": "Empreinte SHA-256 du certificat :",
-      "certificate": "Télécharger le certificat signé",
+      "certificate": "Télécharger le certificat",
       "notDeletable": "Il ne peut pas encore être supprimé : {why}",
       "retainedUntil": "Ses données sont conservées jusqu’au {day}.",
       "deletable": {
@@ -1363,8 +1373,23 @@
         "same_person": "Vous avez demandé cette suppression : un autre membre de l’équipe doit l’approuver.",
         "stale_deletion": "Cette suppression a changé entre-temps. Rechargez la page.",
         "invalid": "Vérifiez les champs : il manque quelque chose ou un format n’est pas correct.",
-        "generic": "Impossible d’effectuer cette action. Réessayez."
-      }
+        "generic": "Impossible d’effectuer cette action. Réessayez.",
+        "same_person_export": "Vous avez enregistré cette demande écrite : un autre membre de l’équipe doit l’approuver.",
+        "already_recorded": "Une demande écrite est déjà enregistrée pour cette exportation. Un autre membre de l’équipe l’approuve.",
+        "no_written_request": "Enregistrez d’abord la demande écrite du client ; un autre membre de l’équipe l’approuve ensuite.",
+        "requester_not_independent": "Trustline ne peut pas approuver pour cette personne : son compte a été créé par la plateforme, ou son compte ou son mot de passe a moins de 7 jours.",
+        "client_deleted": "Ce client est supprimé : plus rien ne peut être modifié.",
+        "exit_window_open": "La période de sortie est ouverte : elle ne peut pas être raccourcie."
+      },
+      "recordOpen": "Enregistrer la demande écrite",
+      "recordTitle": "La demande écrite du client",
+      "record": "L’enregistrer",
+      "recorded": "Enregistrée. Un autre membre de l’équipe l’approuve maintenant.",
+      "writtenRequestLine": "{from} ({reference}, reçue le {day})",
+      "certificateTextLabel": "Le certificat, exactement tel que signé :",
+      "signedWith": "Signé avec la clé",
+      "certificateCheck": "Pour le contrôler, vérifiez la signature portant sur « trustline-deletion-certificate-v1 », un saut de ligne, puis ce texte, avec la clé nommée ci-dessus.",
+      "signatureFile": "Télécharger la signature"
     }
   },
   "auth": {
@@ -2552,7 +2577,11 @@
       "not_ai_draft": "Ce document n’a pas été rédigé avec l’assistant.",
       "already_owned": "Quelqu’un a déjà pris en charge ce brouillon. Rechargez la page pour voir qui.",
       "ai_draft_not_owned": "Ce brouillon IA ne peut pas être soumis à vérification tant qu’une personne ne l’a pas pris en charge.",
-      "ai_draft_gaps": "Une marque « À décider » figure encore dans : {sections}. Tranchez chaque point, puis soumettez de nouveau."
+      "ai_draft_gaps": "Une marque « À décider » figure encore dans : {sections}. Tranchez chaque point, puis soumettez de nouveau.",
+      "pdf_unavailable": "Les PDF ne peuvent pas être préparés pour l’instant. Réessayez plus tard, ou utilisez « Imprimer ».",
+      "pdf_busy": "Beaucoup de PDF sont en préparation. Réessayez dans une minute.",
+      "pdf_timeout": "La préparation du PDF a pris trop de temps. Réessayez.",
+      "pdf_failed": "Le PDF n’a pas pu être préparé. Réessayez, ou utilisez « Imprimer »."
     },
     "importing": {
       "open": "Importer des documents",
@@ -3037,6 +3066,12 @@
       "notOwned": "Rédigé avec l’assistant. Il ne peut pas être soumis à vérification tant qu’une personne ne l’a pas pris en charge et ne répond pas de son contenu.",
       "takeOwnership": "Prendre en charge",
       "ownedBy": "Rédigé avec l’assistant ; pris en charge par {name}, {time}."
+    },
+    "pdf": {
+      "download": "Télécharger le PDF",
+      "making": "Préparation du PDF…",
+      "language": "Langue du PDF",
+      "sideBySide": "{first} et {second}, côte à côte"
     }
   },
   "audit": {
@@ -3192,7 +3227,9 @@
       "risk_incident_unlinked": "Suppression du lien entre un incident et un risque",
       "risk_approval_route_created": "Création d’un circuit d’approbation des risques",
       "risk_approval_route_updated": "Modification d’un circuit d’approbation des risques",
-      "contract_end_set": "Dates de fin de contrat fixées par Trustline"
+      "contract_end_set": "Dates de fin de contrat fixées par Trustline",
+      "incident_figures_exported": "Exportation des chiffres des incidents (CSV)",
+      "document_pdf_made": "Impression d’un document en PDF"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3501,6 +3538,49 @@
         "notFound": "Un des indicateurs ou des unités choisis ne fait pas partie de ce que vous pouvez voir.",
         "error": "Impossible de recalculer. Réessayez."
       }
+    },
+    "incidents": {
+      "title": "Les incidents derrière les chiffres",
+      "description": "Comptés à partir des dossiers tels qu’ils sont aujourd’hui : classement après tri, structure actuelle, et le mois en cours jusqu’à ce jour.",
+      "typeLabel": "Type",
+      "harmLabel": "Préjudice",
+      "all": "Tous",
+      "filtered": "Filtrés par type ou préjudice",
+      "by": {
+        "month": "Par mois",
+        "type": "Par type",
+        "harm": "Par préjudice",
+        "category": "Par catégorie, les plus fréquentes d’abord",
+        "unit": "Par unité",
+        "channel": "Par canal"
+      },
+      "channel": {
+        "public": "Lien public",
+        "anonymous": "Dans l’application, sans nom",
+        "named": "Dans l’application, avec nom"
+      },
+      "here": "Dans l’unité elle-même",
+      "running": "cumul {share}",
+      "paretoHelp": "Les plus déclarées d’abord, avec le cumul : les quelques catégories qui font la plupart des déclarations viennent en tête.",
+      "chart": "Déclarations par mois, de {first} à {last}, avec la médiane",
+      "median": "Médiane",
+      "medianIs": "Médiane des mois complets : {median}",
+      "noMedian": "Pas encore de mois complet pour une médiane.",
+      "soFar": "mois en cours",
+      "none": "Aucune déclaration sur cette période.",
+      "total": "{total} déclarations",
+      "type": {
+        "incident": "Incident",
+        "near_miss": "Presque-accident",
+        "hazard": "Danger"
+      },
+      "harm": {
+        "none": "Aucun préjudice",
+        "mild": "Préjudice léger",
+        "moderate": "Préjudice modéré",
+        "severe": "Préjudice grave",
+        "death": "Décès"
+      }
     }
   },
   "ai": {
@@ -3795,6 +3875,16 @@
       "generic": "Impossible d’effectuer cette action. Réessayez.",
       "approver_not_independent": "Vous ne pouvez pas approuver cette exportation : votre compte ou votre permission a été donné par la personne qui l’a demandée, ou il y a moins de 7 jours. Un autre administrateur doit l’approuver.",
       "archive_unavailable": "Cette archive ne peut pas être ouverte. Demandez une nouvelle exportation. Cette tentative n’a pas été comptée."
+    },
+    "independence": {
+      "template": "Vous ne pouvez pas approuver cette exportation : {why}. Un autre administrateur doit l’approuver.",
+      "account_new": "votre compte a été créé il y a moins de 7 jours",
+      "account_by_requester": "votre compte a été créé par la personne qui a demandé",
+      "grant_new": "votre permission d’exporter a été donnée il y a moins de 7 jours",
+      "grant_by_requester": "votre permission d’exporter a été donnée par la personne qui a demandé",
+      "password_recent": "votre mot de passe a été défini au cours des 7 derniers jours",
+      "link_by_requester": "la personne qui a demandé vous a envoyé un lien de connexion au cours des 7 derniers jours",
+      "role_widened": "un rôle que vous détenez a reçu l’exportation des données ou le nom des déclarants au cours des 7 derniers jours"
     }
   },
   "risks": {

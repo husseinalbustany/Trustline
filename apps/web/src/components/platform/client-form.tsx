@@ -154,7 +154,9 @@ export function ClientForm({
               ? f.planErrors[code]
               : code === "unknown_time_zone"
                 ? f.timeZone.unknown
-                : status === 409
+                : code === "client_deleted"
+                  ? f.clientDeleted
+                  : status === 409
                   ? f.slugTaken
                   : status === 400
                     ? f.invalid

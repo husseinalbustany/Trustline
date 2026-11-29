@@ -25,13 +25,34 @@ import { dayOf } from '../i18n/time-zones.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { exitWindowOf } from '../subscriptions/entitlements.service.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
+import type { MailConfig } from '../email/config.js';
+import { MAIL_CONFIG, MAIL_SENDER, type MailSender } from '../email/sender.js';
+import { deliverCertificate } from './certificate-mail.js';
 import { PlatformAuthGuard, type PlatformRequest } from './platform-auth.guard.js';
 import { PlatformAuthService } from './platform-auth.service.js';
 
 const day = z.iso.date();
 
+/** Whom the contract names, to receive the deletion certificate. */
+const contactSchema = z.strictObject({
+  name: line(1, 200),
+  email: z
+    .string()
+    .trim()
+    .max(254)
+    .pipe(z.email())
+    .transform((e) => e.toLowerCase()),
+});
+
+const contactLine = (c: { name: string; email: string } | null) => (c ? `${c.name} <${c.email}>` : null);
+
 const contractSchema = z
-  .strictObject({ endsOn: day.nullable(), exitUntil: day.nullable(), retainUntil: day.nullable() })
+  .strictObject({
+    endsOn: day.nullable(),
+    exitUntil: day.nullable(),
+    retainUntil: day.nullable(),
+    contractContact: contactSchema.nullable(),
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0);
 
@@ -93,6 +114,8 @@ export class PlatformContractController {
     @Inject(PLATFORM_DATABASE) private readonly db: Database,
     private readonly auth: PlatformAuthService,
     private readonly provisioning: ProvisioningService,
+    @Inject(MAIL_SENDER) private readonly sender: MailSender,
+    @Inject(MAIL_CONFIG) private readonly mail: MailConfig,
   ) {}
 
   @Get('contract')
@@ -116,13 +139,16 @@ export class PlatformContractController {
           endsOn: subscriptions.endsOn,
           exitUntil: subscriptions.exitUntil,
           retainUntil: subscriptions.retainUntil,
+          contactName: subscriptions.contractContactName,
+          contactEmail: subscriptions.contractContactEmail,
         })
         .from(subscriptions)
         .where(eq(subscriptions.tenantId, id))
         .for('update');
       if (!row) throw new NotFoundException();
-      const { status, ...current } = row;
-      const next = { ...current, ...input };
+      const { status, contactName, contactEmail, ...current } = row;
+      const { contractContact, ...dates } = input;
+      const next = { ...current, ...dates };
       if (next.retainUntil && next.exitUntil && next.retainUntil < next.exitUntil) {
         throw new BadRequestException({ code: 'invalid_dates' });
       }
@@ -138,18 +164,33 @@ export class PlatformContractController {
       ) {
         throw new ConflictException({ code: 'exit_window_open' });
       }
-      const changed = (['endsOn', 'exitUntil', 'retainUntil'] as const).filter((k) => input[k] !== undefined && input[k] !== current[k]);
-      if (changed.length > 0) {
+      const changed = (['endsOn', 'exitUntil', 'retainUntil'] as const).filter((k) => dates[k] !== undefined && dates[k] !== current[k]);
+      const contactBefore = contactName !== null && contactEmail !== null ? { name: contactName, email: contactEmail } : null;
+      const contactChanged =
+        contractContact !== undefined && JSON.stringify(contractContact) !== JSON.stringify(contactBefore);
+      if (changed.length > 0 || contactChanged) {
         await tx
           .update(subscriptions)
-          .set({ ...Object.fromEntries(changed.map((k) => [k, next[k]])), updatedAt: new Date() })
+          .set({
+            ...Object.fromEntries(changed.map((k) => [k, next[k]])),
+            ...(contactChanged && {
+              contractContactName: contractContact?.name ?? null,
+              contractContactEmail: contractContact?.email ?? null,
+            }),
+            updatedAt: new Date(),
+          })
           .where(eq(subscriptions.tenantId, id));
         const action = { endsOn: 'contract_end_set', exitUntil: 'exit_window_set', retainUntil: 'retention_set' } as const;
         for (const k of changed) {
           await this.auth.audit(admin.id, action[k], id, { from: current[k], to: next[k] }, tx);
         }
+        if (contactChanged) {
+          await this.auth.audit(admin.id, 'contract_contact_set', id, { from: contactBefore, to: contractContact }, tx);
+        }
         await this.auditContract(tx, id, {
           ...Object.fromEntries(changed.map((k) => [k, { from: current[k], to: next[k] }])),
+          // As words in the client's log: "name <email>".
+          ...(contactChanged && { contractContact: { from: contactLine(contactBefore), to: contactLine(contractContact ?? null) } }),
           platformAdminId: admin.id,
           platformAdminName: admin.name,
         });
@@ -301,6 +342,34 @@ export class PlatformContractController {
     });
   }
 
+  /**
+   * Sends a done deletion's certificate again, to the contact it was made
+   * for: after a failure, or once a mail service is configured. 409
+   * `mail_not_configured` without one: staff send it by hand.
+   */
+  @Post('deletion/:deletionId/certificate/send')
+  @HttpCode(200)
+  async sendCertificate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('deletionId', ParseUUIDPipe) deletionId: string,
+    @Req() req: PlatformRequest,
+  ) {
+    const admin = req.platformAdmin;
+    const [deletion] = await this.db
+      .select({ status: clientDeletions.status, to: clientDeletions.certificateTo })
+      .from(clientDeletions)
+      .where(and(eq(clientDeletions.id, deletionId), eq(clientDeletions.targetTenantId, id)));
+    if (!deletion) throw new NotFoundException();
+    if (deletion.status !== 'done' || !deletion.to) throw new ConflictException({ code: 'stale_deletion' });
+    if (this.sender.mode !== 'smtp') throw new ConflictException({ code: 'mail_not_configured' });
+    // Sent outside any transaction, then recorded: a mail cannot be taken back.
+    const delivery = await deliverCertificate(this.db, deletionId, this.sender, this.mail);
+    await this.db.transaction(async (tx) => {
+      await this.auth.audit(admin.id, 'deletion_certificate_sent', id, { deletionId, to: deletion.to!.email, status: delivery.status, code: delivery.code }, tx);
+    });
+    return this.db.transaction((tx) => this.view(tx, id));
+  }
+
   private async deletionOf(tx: Transaction, tenantId: string, deletionId: string) {
     const [row] = await tx
       .select()
@@ -324,6 +393,8 @@ export class PlatformContractController {
         exitUntil: subscriptions.exitUntil,
         retainUntil: subscriptions.retainUntil,
         cancelledAt: subscriptions.accessResetAt,
+        contactName: subscriptions.contractContactName,
+        contactEmail: subscriptions.contractContactEmail,
       })
       .from(tenants)
       .leftJoin(subscriptions, eq(subscriptions.tenantId, tenants.id))
@@ -337,7 +408,14 @@ export class PlatformContractController {
       select count(*)::int as n from ${dataExports}
       where ${dataExports.tenantId} = ${tenantId} and ${dataExports.downloads} > 0
         and ${dataExports.lastDownloadedAt} >= ${row.cancelledAt ?? new Date(0)}`);
-    return { ...row, subscription: row.subscription ?? 'cancelled', today: dayOf(new Date(), row.timeZone), downloaded: downloaded[0].n > 0 };
+    const { contactName, contactEmail, ...rest } = row;
+    return {
+      ...rest,
+      subscription: row.subscription ?? 'cancelled',
+      today: dayOf(new Date(), row.timeZone),
+      downloaded: downloaded[0].n > 0,
+      contractContact: contactName !== null && contactEmail !== null ? { name: contactName, email: contactEmail } : null,
+    };
   }
 
   private async view(tx: Transaction, tenantId: string) {
@@ -383,6 +461,7 @@ export class PlatformContractController {
       endsOn: state.endsOn,
       exitUntil: state.exitUntil,
       retainUntil: state.retainUntil,
+      contractContact: state.contractContact,
       exitWindowOpen: !!exitWindowOf({ status: state.subscription, exitUntil: state.exitUntil }, state.today),
       exportDownloaded: state.downloaded,
       deletable: refusalOf(state, false),
@@ -404,6 +483,9 @@ export class PlatformContractController {
             certificateText: deletion.certificateText,
             certificateSha256: deletion.certificateSha256,
             signature: deletion.signature,
+            // Whom it went to, and how sending it last went.
+            certificateTo: deletion.certificateTo,
+            certificateDelivery: deletion.certificateDelivery,
           }
         : null,
     };
@@ -425,7 +507,15 @@ export class PlatformContractController {
  * recorded.
  */
 export function refusalOf(
-  state: { status: string; subscription: string; exitUntil: string | null; retainUntil: string | null; today: string; downloaded: boolean },
+  state: {
+    status: string;
+    subscription: string;
+    exitUntil: string | null;
+    retainUntil: string | null;
+    today: string;
+    downloaded: boolean;
+    contractContact: { name: string; email: string } | null;
+  },
   instructed: boolean,
 ): string | null {
   if (state.status === 'deleted') return 'already_deleted';
@@ -434,5 +524,7 @@ export function refusalOf(
   if (!until) return 'no_retention_date';
   if (state.today <= until) return 'before_retention';
   if (!state.downloaded && !instructed) return 'no_export_downloaded';
+  // Someone to send the certificate to.
+  if (!state.contractContact) return 'no_contract_contact';
   return null;
 }

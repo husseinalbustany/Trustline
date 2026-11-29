@@ -233,6 +233,7 @@ export const fr: AuditWording = {
       sha256: "Empreinte (SHA-256)",
       endsOn: "Fin du contrat",
       exitUntil: "Dernier jour de la période de sortie",
+      contractContact: "Contact désigné au contrat",
       retainUntil: "Données conservées jusqu’au",
       writtenRequest: "Demande écrite",
       receivedOn: "Reçue le",

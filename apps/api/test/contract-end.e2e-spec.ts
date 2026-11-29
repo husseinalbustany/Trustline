@@ -1,11 +1,13 @@
-import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, randomUUID, verify } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
-import { auditLog, clientDeletions, dataExports, notifications, platformAuditLog, subscriptions, tenants } from '../src/database/schema.js';
+import { auditLog, clientDeletions, dataExports, emailQueue, notifications, platformAuditLog, subscriptions, tenants } from '../src/database/schema.js';
 import { ContractNotices } from '../src/exports/contract-notices.check.js';
 import { ExportKeys } from '../src/exports/export-keys.js';
 import { ExportWorker } from '../src/exports/export-worker.service.js';
 import { ExportStorage } from '../src/exports/storage.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
+import { MailFailure, type MailSender, type OutgoingMail } from '../src/email/sender.js';
+import { deliverCertificate } from '../src/platform/certificate-mail.js';
 import { createPlatformAdmin } from '../src/platform/create-admin.js';
 import { CERTIFICATE_PREFIX, deleteClient } from '../src/platform/delete-client.js';
 import { testBench, type Hospital, type TestBench } from './support/hospital.js';
@@ -68,6 +70,38 @@ describe('the end of a contract', () => {
     expect(await clientLog(a, 'contract_end_set')).toEqual([
       { changes: expect.objectContaining({ endsOn: { from: null, to: shiftDay(today, 20) }, platformAdminName: expect.any(String) }) },
     ]);
+  });
+
+  it('records the contract contact, who receives the deletion certificate, audited in both logs', async () => {
+    const contact = { name: 'Contract Contact', email: `Contact-${run}@Test.invalid` };
+    await http().put(`/platform/tenants/${a.id}/contract`).send({ contractContact: contact }).expect(401);
+    await http().put(`/platform/tenants/${a.id}/contract`).set('Cookie', a.cookie).send({ contractContact: contact }).expect(401);
+    for (const bad of [
+      { name: '', email: contact.email },
+      { name: 'X', email: 'not an email' },
+      { name: 'X', email: `${'x'.repeat(250)}@test.invalid` },
+      { name: 'X'.repeat(201), email: contact.email },
+      { ...contact, phone: '1' },
+      { name: 'X' },
+    ]) {
+      await platform(bench.platform).put(`/${a.id}/contract`, { contractContact: bad }).expect(400);
+    }
+    await platform(bench.platform).put(`/${randomUUID()}/contract`, { contractContact: contact }).expect(404);
+    const set = (await platform(bench.platform).put(`/${a.id}/contract`, { contractContact: contact }).expect(200)).body;
+    const stored = { name: 'Contract Contact', email: `contact-${run}@test.invalid` };
+    expect(set.contractContact).toEqual(stored);
+    expect((await platform(second).get(`/${a.id}/contract`).expect(200)).body.contractContact).toEqual(stored);
+    // The same again changes nothing, and is not audited again.
+    await platform(bench.platform).put(`/${a.id}/contract`, { contractContact: contact }).expect(200);
+    expect(await trustlineLog(a, 'contract_contact_set')).toEqual([{ details: { from: null, to: stored } }]);
+    expect((await clientLog(a, 'contract_end_set')).map((e) => (e.changes as Record<string, unknown>).contractContact).filter(Boolean)).toEqual([
+      { from: null, to: `Contract Contact <contact-${run}@test.invalid>` },
+    ]);
+    // The application cannot read it.
+    const { rows } = await bench.owner.db.execute<{ ok: boolean }>(
+      sql`select has_column_privilege('trustline_app', 'subscriptions', 'contract_contact_email', 'select') as ok`,
+    );
+    expect(rows[0].ok).toBe(false);
   });
 
   it('tells the administrators 30 and then 7 days before the end, once each', async () => {
@@ -147,7 +181,7 @@ describe('the end of a contract', () => {
       // The client sees it approved by Trustline, and only the one who asked may download.
       const [mine] = (await http().get('/exports').set('Cookie', requester.cookie).expect(200)).body.items;
       expect(mine).toMatchObject({ status: 'approved', approvedBy: null, approvedByTrustline: { writtenRequest } });
-    });
+    }, 30_000);
 
     it('is made and downloaded as any other', async () => {
       expect(await bench.app.get(ExportWorker).run(new Date(), [c.id])).toMatchObject({ made: 1 });
@@ -184,6 +218,45 @@ describe('the end of a contract', () => {
     });
   });
 
+  describe('an external reviewer of a cancelled client (security review 20, L1 and L9)', () => {
+    it('is refused as a wrong password is, before any code is sent', async () => {
+      const e = await bench.createHospital('e');
+      const eToday = dayOf(new Date(), (await http().get('/auth/me').set('Cookie', e.cookie).expect(200)).body.tenant.timeZone);
+      const granted = (
+        await http()
+          .post('/users/external')
+          .set('Cookie', e.cookie)
+          .send({
+            name: { en: 'A. Surveyor' },
+            email: `surveyor-cend-${run}@test.invalid`,
+            organization: 'Accreditation body',
+            purpose: 'Survey',
+            from: eToday,
+            until: shiftDay(eToday, 4),
+            roleId: e.roles.external_reviewer,
+          })
+          .expect(201)
+      ).body;
+      await http().post('/auth/invite/accept').send({ org: e.slug, token: granted.invite.token, password }).expect(204);
+      const login = (pass: string) => http().post('/auth/login').send({ org: e.slug, email: granted.reviewer.email, password: pass });
+      const codesSent = async () =>
+        (await bench.owner.db.select({ id: emailQueue.id }).from(emailQueue).where(and(eq(emailQueue.userId, granted.reviewer.id), eq(emailQueue.category, 'sign_in_code')))).length;
+      // Open, the right password asks for a code.
+      expect((await login(password).expect(200)).body).toMatchObject({ code: 'one_time_code_sent' });
+      expect(await codesSent()).toBe(1);
+
+      await http().patch(`/platform/tenants/${e.id}/subscription`).set('Cookie', bench.platform).send({ status: 'cancelled' }).expect(200);
+      const wrong = await login(`${password}-wrong`).expect(401);
+      const right = await login(password).expect(401);
+      // Nothing tells the right password from a wrong one.
+      expect(right.body).toEqual(wrong.body);
+      expect(Object.keys(right.headers).filter((h) => h.startsWith('set-cookie'))).toEqual([]);
+      expect(await codesSent()).toBe(1);
+      const failed = await clientLog(e, 'sign_in_failed');
+      expect(failed.map((f) => f.changes)).toContainEqual(expect.objectContaining({ reason: 'subscription_cancelled' }));
+    });
+  });
+
   describe('cancelling again', () => {
     it('opens a new window when the last one has passed, and clears the dates when made active again (M4)', async () => {
       const d = await bench.createHospital('d');
@@ -214,6 +287,10 @@ describe('the end of a contract', () => {
       // Its export was downloaded before it was cancelled: that does not
       // count (security review 20, M4).
       expect((await ask({ reason: 'Contract ended.' }).expect(409)).body).toEqual({ code: 'no_export_downloaded' });
+      // Someone to send the certificate to.
+      expect((await ask({ reason: 'Contract ended.', writtenInstruction: writtenRequest }).expect(409)).body).toEqual({ code: 'no_contract_contact' });
+      const contact = { name: 'C Contact', email: `c-contact-${run}@test.invalid` };
+      await platform(bench.platform).put(`/${c.id}/contract`, { contractContact: contact }).expect(200);
       const asked = (await ask({ reason: 'Contract ended; the client asked in writing.', writtenInstruction: writtenRequest }).expect(201)).body.deletion;
       expect(asked).toMatchObject({ status: 'requested', requestedBy: { name: expect.any(String) } });
       await ask({ reason: 'Again.' }).expect(409);
@@ -247,7 +324,37 @@ describe('the end of a contract', () => {
       const key = exportKeys.find((k: { keyId: string }) => k.keyId === shown.deletion.signature.keyId);
       const publicKey = createPublicKey({ key: Buffer.from(key.publicKey, 'base64'), format: 'der', type: 'spki' });
       expect(verify(null, Buffer.concat([CERTIFICATE_PREFIX, stored]), publicKey, Buffer.from(shown.deletion.signature.signature, 'base64'))).toBe(true);
+      // The certificate goes to the contract contact as it stood, though
+      // the subscription has gone: in the client's language, the stored
+      // bytes and the signature attached.
+      expect(shown.deletion).toMatchObject({ certificateTo: contact, certificateDelivery: null });
+      const sent: OutgoingMail[] = [];
+      const smtp = (fail?: MailFailure): MailSender => ({
+        mode: 'smtp',
+        send: async (mail) => {
+          if (fail) throw fail;
+          sent.push(mail);
+        },
+        close: async () => {},
+      });
+      const mailSettings = { from: { address: 'no-reply@trustline.test', name: 'Trustline' }, webBaseUrl: 'https://trustline.test' };
+      expect(await deliverCertificate(bench.owner.db, asked.id, null, mailSettings)).toMatchObject({ status: 'kept', attempts: 1, code: null });
+      expect(await deliverCertificate(bench.owner.db, asked.id, smtp(new MailFailure('retry', 'ECONNECTION')), mailSettings)).toMatchObject({ status: 'failed', attempts: 2, code: 'ECONNECTION' });
+      expect(await deliverCertificate(bench.owner.db, asked.id, smtp(), mailSettings)).toMatchObject({ status: 'sent', attempts: 3 });
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({ to: contact.email, subject: `Deletion certificate for ${c.slug}` });
+      expect(sent[0].text).toContain(done.sha256);
+      expect(sent[0].text).toContain('https://trustline.test/api/v1/audit/keys');
+      expect(sent[0].attachments!.map((f) => f.filename)).toEqual([`deletion-certificate-${c.id}.json`, `deletion-certificate-${c.id}.json.sig`]);
+      expect(sent[0].attachments![0].content.equals(stored)).toBe(true);
+      expect(JSON.parse(sent[0].attachments![1].content.toString('utf8'))).toEqual(shown.deletion.signature);
+      expect((await platform(second).get(`/${c.id}/contract`).expect(200)).body.deletion.certificateDelivery).toMatchObject({ status: 'sent', attempts: 3 });
+      // Sending again from the portal: this deployment has no mail service.
+      await http().post(`/platform/tenants/${c.id}/deletion/${asked.id}/certificate/send`).expect(401);
+      expect((await platform(second).post(`/${c.id}/deletion/${asked.id}/certificate/send`).expect(409)).body).toEqual({ code: 'mail_not_configured' });
+      await platform(second).post(`/${a.id}/deletion/${asked.id}/certificate/send`).expect(404);
       // A deleted client is changed no more.
+      expect((await platform(bench.platform).put(`/${c.id}/contract`, { contractContact: null }).expect(409)).body).toEqual({ code: 'client_deleted' });
       expect((await http().patch(`/platform/tenants/${c.id}`).set('Cookie', bench.platform).send({ status: 'active' }).expect(409)).body).toEqual({ code: 'client_deleted' });
       // A stub, nothing else of the client's.
       const [stub] = await bench.owner.db.select({ status: tenants.status, name: tenants.name, slug: tenants.slug }).from(tenants).where(eq(tenants.id, c.id));

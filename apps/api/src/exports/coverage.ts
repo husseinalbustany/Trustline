@@ -69,7 +69,11 @@ export const COVERAGE: Record<string, Coverage> = {
   module_starts: exported('organization/module_starts'),
   reference_counters: exported('organization/reference_counters'),
   subscriptions: exported('organization/subscription', {
-    omit: { note: 'Trustline’s own note about the client, which the application cannot read.' },
+    omit: {
+      note: 'Trustline’s own note about the client, which the application cannot read.',
+      contract_contact_name: 'Trustline’s record of whom the contract names, which the application cannot read; the client knows its own contact.',
+      contract_contact_email: 'Trustline’s record of whom the contract names, which the application cannot read; the client knows its own contact.',
+    },
   }),
   data_exports: exported('organization/data_exports', {
     omit: {

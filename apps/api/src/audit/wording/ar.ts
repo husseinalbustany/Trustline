@@ -233,6 +233,7 @@ export const ar: AuditWording = {
       sha256: "البصمة (SHA-256)",
       endsOn: "انتهاء العقد",
       exitUntil: "آخر يوم في فترة الخروج",
+      contractContact: "جهة الاتصال المحددة في العقد",
       retainUntil: "حفظ البيانات حتى",
       writtenRequest: "الطلب المكتوب",
       receivedOn: "تاريخ الاستلام",

@@ -28,6 +28,8 @@ import {
   type MeasureMonth,
   type MeasureSeries,
 } from "@/lib/reports";
+import { hasModule } from "@/components/shell/subscription";
+import { IncidentBreakdowns } from "./incident-breakdowns";
 import { TrendChart, type Point } from "./trend-chart";
 
 export type ReportsText = Dictionary["reports"];
@@ -277,6 +279,12 @@ export function ReportsView({ lang, t }: { lang: string; t: ReportsText }) {
               ))}
             </div>
           )}
+          {/* The incidents behind the figures, for those who read incidents. */}
+          {!waiting &&
+            hasModule(session, "incidents") &&
+            (session.permissions.includes("incidents.view") || session.permissions.includes("incidents.triage")) && (
+              <IncidentBreakdowns lang={lang} t={t} unitId={unitId} from={from} to={thisMonth} />
+            )}
         </div>
       )}
     </>

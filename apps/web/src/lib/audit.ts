@@ -248,6 +248,7 @@ export const auditActionsByArea: Record<AuditArea, readonly string[]> = {
     "document_review_approved",
     "document_review_returned",
     "document_acknowledged",
+    "document_pdf_made",
     "document_imported",
     "document_import_signed",
     "import_confirmed",
@@ -360,5 +361,6 @@ export const auditActionsByArea: Record<AuditArea, readonly string[]> = {
     "measures_recomputed_by_system",
     "report_settings_changed",
     "measures_exported",
+    "incident_figures_exported",
   ],
 };

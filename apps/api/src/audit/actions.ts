@@ -313,7 +313,7 @@ export const AUDIT_ACTIONS = {
   data_export_approved_by_trustline: code('exports', 'tenant', ['exportId', 'writtenRequest', 'platformAdminId', 'platformAdminName'], { module: 'core', by: 'platform' }),
   // The contract's end, its exit window and its retention, set by
   // Trustline's staff (docs/specs/data-export.md).
-  contract_end_set: code('trustline', 'tenant', ['endsOn', 'exitUntil', 'retainUntil', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
+  contract_end_set: code('trustline', 'tenant', ['endsOn', 'exitUntil', 'retainUntil', 'contractContact', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
 } as const satisfies Record<string, ActionInfo>;
 
 /** The module each area belongs to, unless its action says otherwise. */

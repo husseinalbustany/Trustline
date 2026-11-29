@@ -368,7 +368,7 @@ function Matrices({
       const body =
         size.likelihood === inUse.likelihoodLevels && size.impact === inUse.impactLevels
           ? { copyOf: inUse.id }
-          : resized(inUse, size.likelihood, size.impact);
+          : resized(inUse, size.likelihood, size.impact, session.tenant.defaultLocale);
       const draft = await api<Matrix>("/risks/settings/matrices", { method: "POST", body });
       setChosen(draft.id);
       refresh();
@@ -468,13 +468,21 @@ function Matrices({
 }
 
 /** A whole new matrix of another size, filled from the version in use. */
-function resized(from: Matrix, likelihoodLevels: number, impactLevels: number) {
+function resized(
+  from: Matrix,
+  likelihoodLevels: number,
+  impactLevels: number,
+  /** The organization's own language, which every name must be in. */
+  defaultLocale: string,
+) {
   const level = (axis: "likelihood" | "impact", n: number) => {
     const known = from[axis].find((l) => l.level === n);
     return {
       axis,
       level: n,
-      label: known?.label ?? { [Object.keys(from[axis][0]?.label ?? { en: "" })[0] ?? "en"]: String(n) },
+      // A new level is named by its number, in the organization's language,
+      // until someone words it.
+      label: known?.label ?? { [defaultLocale]: String(n) },
       descriptor: known?.descriptor ?? null,
       frequency: axis === "likelihood" ? (known?.frequency ?? null) : null,
     };

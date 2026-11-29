@@ -47,6 +47,7 @@ import { ConfirmationPill, useConfirmationLine } from "./import-confirmation";
 import { AiMark } from "@/components/ai/ai-mark";
 import { PasswordPrompt } from "./password-prompt";
 import { DocumentRisks } from "@/components/risks/document-risks";
+import { PdfDownload } from "./pdf-download";
 import {
   DocumentStatusPill,
   ImportedPill,
@@ -392,6 +393,15 @@ function DocumentView({
                   <Printer className="size-4" aria-hidden />
                   {d.print}
                 </ButtonLink>
+                <PdfDownload
+                  lang={lang}
+                  t={t}
+                  documentId={doc.id}
+                  versionId={published.id}
+                  languages={published.languages}
+                  applies={published.authoritativeLocale}
+                  shown={shownIn}
+                />
               </div>
               <ControlledDocument
                 lang={lang}

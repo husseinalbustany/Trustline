@@ -233,6 +233,7 @@ export const en: AuditWording = {
       sha256: "Fingerprint (SHA-256)",
       endsOn: "Contract ends",
       exitUntil: "Last day of the exit window",
+      contractContact: "Contract contact",
       retainUntil: "Data kept until",
       writtenRequest: "Written request",
       receivedOn: "Received on",

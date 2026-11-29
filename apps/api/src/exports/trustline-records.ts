@@ -72,6 +72,8 @@ export const TRUSTLINE_RECORD_DETAILS: Record<string, (d: Details) => unknown> =
   retention_set: keys('from', 'to'),
   second_approval_recorded: keys('exportId', 'writtenRequest'),
   second_approval_request_recorded: keys('exportId', 'writtenRequest'),
+  // Whom the contract names, as the client's own log mirrors it.
+  contract_contact_set: keys('from', 'to'),
   client_deletion_requested: keys('deletionId', 'reason', 'writtenInstruction'),
   client_deletion_approved: keys('deletionId'),
   client_deletion_cancelled: keys('deletionId'),

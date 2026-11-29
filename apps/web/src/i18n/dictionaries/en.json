@@ -930,7 +930,8 @@
         "unknown_plan": "This plan no longer exists. Reload the page and choose another.",
         "plan_retired": "This plan has been retired, so no new client can be given it. Choose another.",
         "plan_required": "Choose a plan for this client."
-      }
+      },
+      "clientDeleted": "This client is deleted: nothing of it can change."
     },
     "status": {
       "title": "Status",
@@ -956,7 +957,17 @@
         "client_updated": "Client updated",
         "client_administrator_created": "Administrator created",
         "subscription_updated": "Subscription changed",
-        "import_window_set": "Import window changed"
+        "import_window_set": "Import window changed",
+        "second_approval_request_recorded": "Written request for an export recorded",
+        "second_approval_recorded": "Export approved by Trustline",
+        "client_deletion_requested": "Deletion asked for",
+        "client_deletion_approved": "Deletion approved",
+        "client_deletion_cancelled": "Deletion cancelled",
+        "deletion_certificate_sent": "Deletion certificate sent",
+        "exit_window_set": "Exit window set",
+        "retention_set": "Retention date set",
+        "contract_contact_set": "Contract end set",
+        "ai_client_settings_updated": "AI settings changed"
       }
     },
     "inviteLink": {
@@ -1311,20 +1322,19 @@
         "failed": "Could not be made",
         "expired": "Expired"
       },
-      "approveOpen": "Approve on a written request",
-      "approveHelp": "Only when no second holder at the client can approve it. Record the written request it rests on.",
+      "approveHelp": "Only when no second holder at the client can approve it. Two members of Trustline's staff: one records the client's written request, a different one approves on it.",
       "receivedOn": "Received on",
       "from": "From",
       "reference": "Its reference",
       "note": "Note",
-      "approve": "Approve the export",
+      "approve": "Approve on the recorded request",
       "approved": "Approved. The client is told.",
       "cancel": "Cancel",
       "deletion": "Deleting the client",
       "deletionHelp": "Two members of staff: one asks, another approves. The deletion itself runs from the command line and writes a signed certificate.",
       "reason": "Reason",
       "instruction": "The client's written instruction",
-      "instructionHelp": "Optional: its reference, if the client asked in writing.",
+      "instructionHelp": "Optional: if the client asked in writing, who wrote, its reference and the day it came.",
       "askDeletion": "Ask for the deletion",
       "deletionAsked": "Asked for. Another member of staff must approve it.",
       "deletionStatus": {
@@ -1344,7 +1354,7 @@
       "runIt": "Run it from the command line, with the day the backups expire:",
       "executed": "Deleted {time}.",
       "certificateSha": "The certificate's SHA-256 fingerprint:",
-      "certificate": "Download the signed certificate",
+      "certificate": "Download the certificate",
       "notDeletable": "It cannot be deleted yet: {why}",
       "retainedUntil": "Its data is kept until {day}.",
       "deletable": {
@@ -1363,8 +1373,23 @@
         "same_person": "You asked for this deletion: another member of staff must approve it.",
         "stale_deletion": "This deletion changed in the meantime. Reload the page.",
         "invalid": "Check the fields: something is missing or not in the right form.",
-        "generic": "Could not do this. Try again."
-      }
+        "generic": "Could not do this. Try again.",
+        "same_person_export": "You recorded this written request: another member of staff must approve it.",
+        "already_recorded": "A written request is already recorded for this export. Another member of staff approves it.",
+        "no_written_request": "Record the client's written request first; another member of staff then approves on it.",
+        "requester_not_independent": "Trustline cannot approve for this person: their account was made by the platform, or their account or password is less than 7 days old.",
+        "client_deleted": "This client is deleted: nothing of it can change.",
+        "exit_window_open": "The exit window is open: it cannot be made shorter."
+      },
+      "recordOpen": "Record the written request",
+      "recordTitle": "The client's written request",
+      "record": "Record it",
+      "recorded": "Recorded. Another member of staff now approves it.",
+      "writtenRequestLine": "{from} ({reference}, received {day})",
+      "certificateTextLabel": "The certificate, exactly as signed:",
+      "signedWith": "Signed with the key",
+      "certificateCheck": "To check it, verify the signature over \"trustline-deletion-certificate-v1\" and a line break, followed by this text, with the key named above.",
+      "signatureFile": "Download the signature"
     }
   },
   "auth": {
@@ -2552,7 +2577,11 @@
       "not_ai_draft": "This document was not drafted with the assistant.",
       "already_owned": "Someone has already taken ownership of this draft. Reload the page to see who.",
       "ai_draft_not_owned": "This AI draft cannot be sent for review until a person takes ownership of it.",
-      "ai_draft_gaps": "A “To be decided” mark is still in the text of: {sections}. Decide each point, then send it again."
+      "ai_draft_gaps": "A “To be decided” mark is still in the text of: {sections}. Decide each point, then send it again.",
+      "pdf_unavailable": "PDFs cannot be made just now. Try again later, or use Print.",
+      "pdf_busy": "Many PDFs are being made. Try again in a minute.",
+      "pdf_timeout": "The PDF took too long to make. Try again.",
+      "pdf_failed": "The PDF could not be made. Try again, or use Print."
     },
     "importing": {
       "open": "Import documents",
@@ -3037,6 +3066,12 @@
       "notOwned": "Drafted with the assistant. It cannot be sent for review until a person takes ownership of it, and answers for what it says.",
       "takeOwnership": "Take ownership",
       "ownedBy": "Drafted with the assistant; ownership taken by {name}, {time}."
+    },
+    "pdf": {
+      "download": "Download PDF",
+      "making": "Making the PDF…",
+      "language": "Language of the PDF",
+      "sideBySide": "{first} and {second}, side by side"
     }
   },
   "audit": {
@@ -3192,7 +3227,9 @@
       "data_export_downloaded": "Full data export downloaded",
       "data_export_expired": "Full data export expired",
       "data_export_approved_by_trustline": "Full data export approved by Trustline, on a written request",
-      "contract_end_set": "Contract end dates set by Trustline"
+      "contract_end_set": "Contract end dates set by Trustline",
+      "incident_figures_exported": "Incident figures exported (CSV)",
+      "document_pdf_made": "Document printed to PDF"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3501,6 +3538,49 @@
         "notFound": "A measure or unit chosen is not one you may see.",
         "error": "Could not recompute. Try again."
       }
+    },
+    "incidents": {
+      "title": "Incidents behind the figures",
+      "description": "Counted from the records as they are now: classification after triage, today's structure, and the month so far.",
+      "typeLabel": "Type",
+      "harmLabel": "Harm",
+      "all": "All",
+      "filtered": "Narrowed by type or harm",
+      "by": {
+        "month": "By month",
+        "type": "By type",
+        "harm": "By harm",
+        "category": "By category, most first",
+        "unit": "By unit",
+        "channel": "By channel"
+      },
+      "channel": {
+        "public": "Public link",
+        "anonymous": "In the app, without a name",
+        "named": "In the app, named"
+      },
+      "here": "At the unit itself",
+      "running": "running {share}",
+      "paretoHelp": "Most reported first, with the running share: the few categories that make up most reports come first.",
+      "chart": "Reports by month, {first} to {last}, with the median",
+      "median": "Median",
+      "medianIs": "Median of the whole months: {median}",
+      "noMedian": "No whole month yet for a median.",
+      "soFar": "month so far",
+      "none": "No reports in this period.",
+      "total": "{total} reports",
+      "type": {
+        "incident": "Incident",
+        "near_miss": "Near miss",
+        "hazard": "Hazard"
+      },
+      "harm": {
+        "none": "No harm",
+        "mild": "Mild harm",
+        "moderate": "Moderate harm",
+        "severe": "Severe harm",
+        "death": "Death"
+      }
     }
   },
   "ai": {
@@ -3795,6 +3875,16 @@
       "generic": "Could not do this. Try again.",
       "approver_not_independent": "You cannot approve this export: your account or your permission was given by the person who asked, or less than 7 days ago. Another administrator must approve it.",
       "archive_unavailable": "This archive cannot be opened. Ask for a new export. This try was not counted."
+    },
+    "independence": {
+      "template": "You cannot approve this export: {why}. Another administrator must approve it.",
+      "account_new": "your account was made less than 7 days ago",
+      "account_by_requester": "your account was made by the person who asked",
+      "grant_new": "your permission to export was given less than 7 days ago",
+      "grant_by_requester": "your permission to export was given by the person who asked",
+      "password_recent": "your password was set in the last 7 days",
+      "link_by_requester": "the person who asked sent you a sign-in link in the last 7 days",
+      "role_widened": "a role you hold gained data export or reporter names in the last 7 days"
     }
   },
   "risks": {

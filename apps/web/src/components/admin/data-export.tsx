@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { api, ApiError, codeOf, statusOf } from "@/lib/api";
+import { api, ApiError, codeOf, detailsOf, statusOf } from "@/lib/api";
 import { dateTimeFormat, dayFormat, fill, languageNameIn, numberFormat } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 
@@ -67,6 +67,12 @@ const tones: Record<string, "ok" | "warn" | "danger" | "neutral"> = {
 function explain(t: Text, err: unknown): string {
   const code = codeOf(err);
   const e = t.errors as Record<string, string>;
+  // Why the approver is not independent of the person who asked, when said.
+  const reason = String(detailsOf(err).reason ?? "");
+  const why = t.independence as Record<string, string>;
+  if (code === "approver_not_independent" && reason !== "template" && Object.hasOwn(why, reason)) {
+    return fill(t.independence.template, { why: why[reason] });
+  }
   if (code && Object.hasOwn(e, code)) return e[code];
   const status = statusOf(err);
   return status === 403 ? t.noAccess : status === 404 ? t.errors.notFound : status === 400 ? t.errors.invalid : t.errors.generic;
