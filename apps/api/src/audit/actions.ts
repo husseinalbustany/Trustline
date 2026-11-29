@@ -33,6 +33,7 @@ export const AUDIT_AREAS = [
   'trustline',
   'audit',
   'reports',
+  'training',
 ] as const;
 export type AuditArea = (typeof AUDIT_AREAS)[number];
 
@@ -54,14 +55,18 @@ export type AuditEntityType =
   | 'risk_committee'
   | 'action'
   | 'risk_assessment'
-  | 'risk_assessment_form';
+  | 'risk_assessment_form'
+  | 'job_role'
+  | 'training_course'
+  | 'training_requirement'
+  | 'training_assignment';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
  * is not shown in the viewer, as the module's routes answer as if they did
  * not exist. It stays in the chain, and in the chain file as a seal only.
  */
-export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks';
+export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training';
 
 type ActionInfo = {
   area: AuditArea;
@@ -108,6 +113,8 @@ export const AUDIT_ACTIONS = {
   user_created: code('accounts', 'user', []),
   user_updated: code('accounts', 'user', ['changed', 'orgUnitId', 'status']),
   user_roles_changed: code('accounts', 'user', ['before', 'roles']),
+  // A person's job roles, before and after (training, "Job roles").
+  user_job_roles_changed: code('accounts', 'user', ['before', 'jobRoles']),
   sign_in_link_created: code('accounts', 'user', ['purpose']),
   role_created: code('accounts', 'role', ['code', 'permissions']),
   role_updated: code('accounts', 'role', ['changed', 'before', 'after']),
@@ -123,6 +130,9 @@ export const AUDIT_ACTIONS = {
   org_unit_created: code('organization', 'org_unit', ['type', 'parentId']),
   org_unit_updated: code('organization', 'org_unit', ['changed', 'active']),
   org_unit_moved: code('organization', 'org_unit', ['from', 'to']),
+  // Job roles (docs/specs/training.md, "Job roles"): core.
+  job_role_created: code('organization', 'job_role', ['code', 'name']),
+  job_role_updated: code('organization', 'job_role', ['name', 'active']),
   public_reporting_changed: code('organization', 'tenant', ['from', 'to']),
   response_rules_changed: code('organization', 'tenant', ['none', 'mild', 'moderate', 'severe', 'death']),
   email_setting_changed: code('organization', 'tenant', ['enabled']),
@@ -252,6 +262,22 @@ export const AUDIT_ACTIONS = {
   risk_defaults_reworded_by_system: migration('risks', 'tenant', ['parts']),
   risk_defaults_created_by_system: migration('risks', 'tenant', ['matrix', 'categories', 'committees', 'routes', 'forms']),
 
+  // Training and awareness (docs/specs/training.md).
+  training_settings_changed: code('training', 'tenant', ['defaultDueDays', 'renewBeforeDays', 'escalateAfterDays', 'complianceTarget']),
+  training_course_created: code('training', 'training_course', ['code', 'delivery', 'ownerId', 'ownerUnitId', 'renewalMonths', 'locales', 'documentIds']),
+  training_course_updated: code('training', 'training_course', ['changed', 'active', 'ownerUnitId', 'ownerId', 'renewalMonths']),
+  // Signed by its publisher (decision 7): the hash of what was published.
+  training_course_version_published: code('training', 'training_course', ['version', 'retrainingNeeded', 'contentHash', 'signatureId', 'askedAgain']),
+  training_requirement_created: code('training', 'training_requirement', ['courseId', 'orgUnitId', 'jobRoleId', 'kind', 'dueDays']),
+  training_requirement_updated: code('training', 'training_requirement', ['kind', 'dueDays']),
+  training_requirement_ended: code('training', 'training_requirement', ['noteId']),
+  // A course asked of a person by a manager; and, once a run per client,
+  // what the training check assigned and withdrew from the matrix.
+  training_assigned: code('training', 'training_assignment', ['courseId', 'userId', 'dueOn', 'reason', 'noteId']),
+  training_assigned_by_system: code('training', 'tenant', ['assigned', 'reasonsAdded', 'withdrawn']),
+  training_due_changed: code('training', 'training_assignment', ['from', 'to', 'noteId', 'originalDueOn']),
+  training_assignment_withdrawn: code('training', 'training_assignment', ['why', 'noteId']),
+
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
   action_updated: code('actions', 'action', ['title', 'description', 'ownerId', 'orgUnitId', 'strength', 'hierarchy', 'status']),
@@ -347,6 +373,7 @@ const AREA_MODULE: Record<AuditArea, AuditModule> = {
   trustline: 'core',
   audit: 'core',
   reports: 'core',
+  training: 'training',
 };
 
 /** The module an action's entries belong to. */

@@ -30,6 +30,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { pgErrorCode } from '../database/errors.js';
 import { fitsLanguages, localizedText, sameText } from '../i18n/locales.js';
 import { optionalLine } from '../i18n/text.js';
+import { JobRolesService } from '../organization/job-roles.service.js';
 import { OrgUnitsService } from '../organization/org-units.service.js';
 import type { Permission } from './permissions.js';
 import { ProvisioningService, type RoleGrant } from './provisioning.service.js';
@@ -73,6 +74,10 @@ const grantsSchema = z
   .transform((list) => [
     ...new Map(list.map((g) => [`${g.roleId}:${g.orgUnitId}`, g])).values(),
   ]);
+
+const jobRolesSchema = z.strictObject({
+  jobRoleIds: z.array(z.uuid()).max(20),
+});
 
 const createSchema = z.strictObject({
   ...profile,
@@ -134,7 +139,46 @@ export class UsersController {
     private readonly provisioning: ProvisioningService,
     private readonly orgUnits: OrgUnitsService,
     private readonly notices: SecurityNotices,
+    private readonly jobRoles: JobRolesService,
   ) {}
+
+  /** The job roles a person holds now (docs/specs/training.md, "Job roles"). */
+  @Get(':id/job-roles')
+  jobRolesOf(@Param('id') id: string, @Req() req: AuthedRequest) {
+    requirePermission(req, 'users.manage');
+    const userId = this.parseId(id);
+    return this.tenantDb.withTenant(req.auth.tenant.id, async (tx) => {
+      const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId));
+      if (!existing) throw new NotFoundException();
+      return { items: await this.jobRoles.heldBy(tx, userId) };
+    });
+  }
+
+  /**
+   * Gives a member of staff exactly these job roles, which decide the
+   * training asked of them. Within the reach of `users.manage` over their
+   * unit; never to an external reviewer. A job role is not access, so the
+   * caller may give it to themselves.
+   */
+  @Put(':id/job-roles')
+  setJobRoles(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'users.manage');
+    const userId = this.parseId(id);
+    const parsed = jobRolesSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.tenantDb.withTenant(req.auth.tenant.id, async (tx) => {
+      const [existing] = await tx
+        .select({ id: users.id, orgUnitId: users.orgUnitId, kind: users.kind })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update');
+      if (!existing) throw new NotFoundException();
+      this.assertInReach(req, existing.orgUnitId);
+      assertStaff(existing);
+      await this.jobRoles.setFor(tx, req.auth, userId, parsed.data.jobRoleIds);
+      return { items: await this.jobRoles.heldBy(tx, userId) };
+    });
+  }
 
   private async withRoles(tx: Transaction, userId?: string) {
     const list = await tx

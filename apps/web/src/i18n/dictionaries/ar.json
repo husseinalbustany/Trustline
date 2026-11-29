@@ -687,7 +687,10 @@
       "risk_proposed": "الخطر {reference}: اقتُرح للإدراج في السجل.",
       "risk_incident_linked": "الخطر {reference}: رُبط به حادث.",
       "risk_control_document_retired": "الخطر {reference}: أُوقف العمل بإجراء موثّق يُستخدم ضابطًا رقابيًا فيه.",
-      "other": "الحادث {reference}: هناك جديد بشأنه."
+      "other": "الحادث {reference}: هناك جديد بشأنه.",
+      "training_assigned": "التدريب {code}: كُلّفتَ به، وموعد إتمامه {date}.",
+      "training_due_soon": "التدريب {code}: موعد إتمامه {date}.",
+      "training_overdue": "التدريب {code}: كان موعد إتمامه {date}."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -1780,7 +1783,9 @@
       "data.export": "طلب التصدير الكامل لبيانات المنشأة واعتماده وتنزيله",
       "risks.view": "الاطلاع على سجل المخاطر",
       "risks.manage": "إدارة المخاطر، وإعدادات المخاطر على مستوى المنشأة كلها",
-      "risks.approve": "التوقيع على قبول المخاطر أو إغلاقها لمن يُسمّى في إحدى خطوات مسار الاعتماد"
+      "risks.approve": "التوقيع على قبول المخاطر أو إغلاقها لمن يُسمّى في إحدى خطوات مسار الاعتماد",
+      "training.view": "الاطلاع على سجلات تدريب الموظفين ونسبة الالتزام",
+      "training.manage": "إدارة التدريب: دليل الدورات والمصفوفة والتكليفات، وإعدادات التدريب على مستوى المنشأة كلها"
     },
     "permissionHints": {
       "policies.import": "يحملها مسؤول الجودة. ويمكن لمسؤول النظام منحها لأحد دون أن يحملها.",
@@ -3249,7 +3254,21 @@
       "risk_assessment_completed": "إكمال تقييم مخاطر",
       "risk_assessment_approved": "اعتماد تقييم مخاطر",
       "risk_assessment_form_updated": "تعديل نموذج تقييم المخاطر",
-      "risk_defaults_reworded_by_system": "إعادة صياغة إعدادات المخاطر الأولية"
+      "risk_defaults_reworded_by_system": "إعادة صياغة إعدادات المخاطر الأولية",
+      "job_role_created": "إضافة فئة وظيفية",
+      "job_role_updated": "تعديل فئة وظيفية",
+      "user_job_roles_changed": "تعديل الفئات الوظيفية لشخص",
+      "training_settings_changed": "تعديل إعدادات التدريب",
+      "training_course_created": "إضافة دورة تدريبية",
+      "training_course_updated": "تعديل دورة تدريبية",
+      "training_course_version_published": "نشر إصدار من دورة تدريبية",
+      "training_requirement_created": "إضافة متطلب تدريبي",
+      "training_requirement_updated": "تعديل متطلب تدريبي",
+      "training_requirement_ended": "إنهاء متطلب تدريبي",
+      "training_assigned": "تكليف بتدريب",
+      "training_assigned_by_system": "التكليف بالتدريب وفق المصفوفة",
+      "training_due_changed": "تغيير موعد إتمام التدريب",
+      "training_assignment_withdrawn": "سحب تكليف بتدريب"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -3262,7 +3281,8 @@
       "audit": "سجل التدقيق",
       "reports": "التقارير",
       "risks": "المخاطر",
-      "actions": "الإجراءات"
+      "actions": "الإجراءات",
+      "training": "التدريب"
     },
     "entities": {
       "user": "شخص",
@@ -3282,7 +3302,11 @@
       "risk_committee": "لجنة",
       "action": "إجراء",
       "risk_assessment": "تقييم مخاطر",
-      "risk_assessment_form": "نموذج تقييم المخاطر"
+      "risk_assessment_form": "نموذج تقييم المخاطر",
+      "job_role": "الفئة الوظيفية",
+      "training_course": "الدورة التدريبية",
+      "training_requirement": "المتطلب التدريبي",
+      "training_assignment": "التكليف بالتدريب"
     },
     "actors": {
       "system": "النظام",

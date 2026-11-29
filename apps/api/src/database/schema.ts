@@ -1171,6 +1171,12 @@ export const notificationKind = pgEnum('notification_kind', [
   'risk_proposed',
   'risk_incident_linked',
   'risk_control_document_retired',
+  // Training and awareness (docs/specs/training.md): about an assignment
+  // (`training_assignment_id`), to its person. A course was asked of them;
+  // its due day is in 7 days; it has passed.
+  'training_assigned',
+  'training_due_soon',
+  'training_overdue',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1197,6 +1203,9 @@ export const notifications = pgTable(
     // The risk or the action a notification of the risks module is about.
     riskId: uuid(),
     actionId: uuid(),
+    // The training assignment a notification of the training module is
+    // about.
+    trainingAssignmentId: uuid(),
     // The incident's reference, whether it is serious and, for some kinds,
     // which deadline or which outcome. Never a name, a description or the
     // text of a comment: nothing a patient, a reporter or a member of staff
@@ -1231,6 +1240,11 @@ export const notifications = pgTable(
       columns: [t.tenantId, t.actionId],
       foreignColumns: [actions.tenantId, actions.id],
     }),
+    foreignKey({
+      name: 'notifications_training_assignment_fk',
+      columns: [t.tenantId, t.trainingAssignmentId],
+      foreignColumns: [trainingAssignments.tenantId, trainingAssignments.id],
+    }),
     // A user's own, newest first; and the count of those not yet read.
     index('notifications_user_idx').on(t.tenantId, t.userId, t.createdAt),
     // For the composite keys that point here (email_queue): a notification
@@ -1246,7 +1260,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest'))`,
     ),
     tenantIsolation(),
   ],
@@ -1758,6 +1772,9 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   // signature of a risk's closure (docs/specs/risk-management.md).
   'risk_accepted',
   'risk_closure_approved',
+  // Training (docs/specs/training.md, decision 7): a course version
+  // published by a manager of the course, signed.
+  'training_version_published',
 ]);
 
 // The ordered steps something must pass before it is approved. Generic
@@ -2013,7 +2030,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'training_course_version')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
@@ -5203,3 +5220,543 @@ export const riskAssessmentRows = pgTable(
   ],
 );
 
+// ---------------------------------------------------------------------------
+// Job roles (docs/specs/training.md, "Job roles", decision 1): what a person
+// does at work ("Registered nurse", "Porter", "Forklift driver"), from the
+// client's own list. Core: not the training module's, and not permission
+// roles. Switched off, never deleted.
+export const jobRoles = pgTable(
+  'job_roles',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // Lowercase, fixed once created.
+    code: text().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    active: boolean().notNull().default(true),
+    // Raised by every change (409 `stale_job_role`).
+    revision: integer().notNull().default(1),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('job_roles_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('job_roles_tenant_id_code_key').on(t.tenantId, t.code),
+    check('job_roles_code_shape', sql`${t.code} ~ '^[a-z][a-z0-9_]{1,39}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// Who holds which job role, and since when. A change ends the row held
+// (`until_at`) and adds a new one; nothing is deleted, so that "assigned
+// when someone changes role" works and a past month can be worked out.
+export const userJobRoles = pgTable(
+  'user_job_roles',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    jobRoleId: uuid().notNull(),
+    fromAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    untilAt: timestamp({ withTimezone: true }),
+    // Null: by the system (a directory, later).
+    setBy: uuid(),
+    endedBy: uuid(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'user_job_roles_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'user_job_roles_job_role_fk',
+      columns: [t.tenantId, t.jobRoleId],
+      foreignColumns: [jobRoles.tenantId, jobRoles.id],
+    }),
+    foreignKey({
+      name: 'user_job_roles_set_by_fk',
+      columns: [t.tenantId, t.setBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'user_job_roles_ended_by_fk',
+      columns: [t.tenantId, t.endedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    // A person holds a job role once at a time.
+    uniqueIndex('user_job_roles_held_key')
+      .on(t.tenantId, t.userId, t.jobRoleId)
+      .where(sql`${t.untilAt} is null`),
+    index('user_job_roles_job_role_idx')
+      .on(t.tenantId, t.jobRoleId)
+      .where(sql`${t.untilAt} is null`),
+    check('user_job_roles_period', sql`${t.untilAt} is null or ${t.untilAt} >= ${t.fromAt}`),
+    tenantIsolation(),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Training and awareness (docs/specs/training.md).
+
+// The module's settings. No row: the starting values.
+export const trainingSettings = pgTable(
+  'training_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    // A requirement's due days when it names none.
+    defaultDueDays: integer().notNull().default(30),
+    renewBeforeDays: integer().notNull().default(60),
+    escalateAfterDays: integer().notNull().default(14),
+    // The client's target for `training.compliance`, in percent.
+    complianceTarget: integer().notNull().default(90),
+    // Raised by every change (409 `stale_settings`).
+    revision: integer().notNull().default(1),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_settings_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('training_settings_due_days', sql`${t.defaultDueDays} between 1 and 365`),
+    check('training_settings_renew_days', sql`${t.renewBeforeDays} between 1 and 365`),
+    check('training_settings_escalate_days', sql`${t.escalateAfterDays} between 1 and 365`),
+    check('training_settings_target', sql`${t.complianceTarget} between 1 and 100`),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingDelivery = pgEnum('training_delivery', ['classroom', 'on_the_job', 'online', 'blended']);
+
+/** A section of an online course's content: a heading and its text, per language. */
+export type TrainingSection = { heading: Localized | null; text: Localized };
+/** A link to video or slides held elsewhere: `https://` only. */
+export type TrainingLink = { url: string; label: Localized };
+
+// A course of the catalogue. Switched off, never deleted: its records stay.
+export const trainingCourses = pgTable(
+  'training_courses',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // Chosen by the client, upper case (`FIRE-01`); named in emails.
+    code: text().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    description: jsonb().$type<Localized>(),
+    delivery: trainingDelivery().notNull(),
+    ownerId: uuid().notNull(),
+    // The unit that keeps it; null: the whole organization.
+    ownerUnitId: uuid(),
+    durationMinutes: integer().notNull(),
+    // Null: it never expires.
+    renewalMonths: integer(),
+    renewBeforeDays: integer().notNull().default(60),
+    retrainWithinDays: integer().notNull().default(30),
+    // The client's languages it is offered in.
+    locales: text().array().notNull(),
+    references: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    active: boolean().notNull().default(true),
+    // Raised by every change (409 `stale_course`), its draft's included.
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_courses_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_courses_tenant_id_code_key').on(t.tenantId, t.code),
+    foreignKey({
+      name: 'training_courses_owner_fk',
+      columns: [t.tenantId, t.ownerId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_courses_owner_unit_fk',
+      columns: [t.tenantId, t.ownerUnitId],
+      foreignColumns: [orgUnits.tenantId, orgUnits.id],
+    }),
+    foreignKey({
+      name: 'training_courses_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('training_courses_code_shape', sql`${t.code} ~ '^[A-Z0-9][A-Z0-9-]{1,19}$'`),
+    check('training_courses_duration', sql`${t.durationMinutes} between 1 and 10000`),
+    check('training_courses_renewal', sql`${t.renewalMonths} is null or ${t.renewalMonths} between 1 and 120`),
+    check('training_courses_renew_before', sql`${t.renewBeforeDays} between 1 and 365`),
+    check('training_courses_retrain_within', sql`${t.retrainWithinDays} between 1 and 365`),
+    check('training_courses_locales', sql`cardinality(${t.locales}) >= 1`),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingVersionStatus = pgEnum('training_version_status', ['draft', 'published', 'retired']);
+
+// The content of a course as taught at one time. A draft, then published,
+// then retired when the next one is. One draft and one published at a time.
+// What was published, and its hash, never change.
+export const trainingCourseVersions = pgTable(
+  'training_course_versions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    courseId: uuid().notNull(),
+    version: integer().notNull(),
+    status: trainingVersionStatus().notNull().default('draft'),
+    // The course's name as published in it, for the certificate.
+    name: jsonb().$type<Localized>().notNull(),
+    content: jsonb()
+      .$type<TrainingSection[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    links: jsonb()
+      .$type<TrainingLink[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    changeSummary: jsonb().$type<Localized>(),
+    // Whether earlier versions' records stop counting.
+    retrainingNeeded: boolean().notNull().default(false),
+    // SHA-256, hex, of what was published; and its signature.
+    contentHash: text(),
+    signatureId: uuid(),
+    publishedAt: timestamp({ withTimezone: true }),
+    publishedBy: uuid(),
+    retiredAt: timestamp({ withTimezone: true }),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_course_versions_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_course_versions_number_key').on(t.tenantId, t.courseId, t.version),
+    foreignKey({
+      name: 'training_course_versions_course_fk',
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
+    }),
+    foreignKey({
+      name: 'training_course_versions_signature_fk',
+      columns: [t.tenantId, t.signatureId],
+      foreignColumns: [signatures.tenantId, signatures.id],
+    }),
+    foreignKey({
+      name: 'training_course_versions_published_by_fk',
+      columns: [t.tenantId, t.publishedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_course_versions_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    uniqueIndex('training_course_versions_one_draft')
+      .on(t.tenantId, t.courseId)
+      .where(sql`${t.status} = 'draft'`),
+    uniqueIndex('training_course_versions_one_published')
+      .on(t.tenantId, t.courseId)
+      .where(sql`${t.status} = 'published'`),
+    check('training_course_versions_version', sql`${t.version} >= 1`),
+    check(
+      'training_course_versions_published',
+      sql`(${t.status} = 'draft') = (${t.publishedAt} is null) and (${t.publishedAt} is null) = (${t.contentHash} is null) and (${t.publishedAt} is null) = (${t.signatureId} is null) and (${t.publishedAt} is null) = (${t.publishedBy} is null)`,
+    ),
+    check('training_course_versions_hash_shape', sql`${t.contentHash} is null or ${t.contentHash} ~ '^[0-9a-f]{64}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// The controlled documents a course teaches (policies module). Replaced as
+// a whole when the course is edited.
+export const trainingCourseDocuments = pgTable(
+  'training_course_documents',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    courseId: uuid().notNull(),
+    documentId: uuid().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_course_documents_course_fk',
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
+    }),
+    foreignKey({
+      name: 'training_course_documents_document_fk',
+      columns: [t.tenantId, t.documentId],
+      foreignColumns: [documents.tenantId, documents.id],
+    }),
+    unique('training_course_documents_once_key').on(t.tenantId, t.courseId, t.documentId),
+    index('training_course_documents_document_idx').on(t.tenantId, t.documentId),
+    tenantIsolation(),
+  ],
+);
+
+// A reason given (a moved due day, a withdrawal, a requirement ended),
+// named by id in the timeline and the trail, never copied there. Written
+// once.
+export const trainingNoteKind = pgEnum('training_note_kind', ['assigned', 'due_changed', 'withdrawn', 'requirement_ended']);
+export const trainingNotes = pgTable(
+  'training_notes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: trainingNoteKind().notNull(),
+    text: text().notNull(),
+    writtenBy: uuid().notNull(),
+    writtenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_notes_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'training_notes_written_by_fk',
+      columns: [t.tenantId, t.writtenBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('training_notes_text', sql`length(${t.text}) between 1 and 2000`),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingRequirementKind = pgEnum('training_requirement_kind', ['mandatory', 'recommended']);
+
+// One line of the training matrix: a course required (or recommended) of
+// the people of a unit (null: everyone; a unit covers everything beneath
+// it), optionally of one job role. Ended, never deleted.
+export const trainingRequirements = pgTable(
+  'training_requirements',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    courseId: uuid().notNull(),
+    orgUnitId: uuid(),
+    jobRoleId: uuid(),
+    kind: trainingRequirementKind().notNull(),
+    dueDays: integer().notNull(),
+    active: boolean().notNull().default(true),
+    endedAt: timestamp({ withTimezone: true }),
+    endedBy: uuid(),
+    endedNoteId: uuid(),
+    // Raised by every change (409 `stale_requirement`).
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_requirements_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'training_requirements_course_fk',
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
+    }),
+    foreignKey({
+      name: 'training_requirements_org_unit_fk',
+      columns: [t.tenantId, t.orgUnitId],
+      foreignColumns: [orgUnits.tenantId, orgUnits.id],
+    }),
+    foreignKey({
+      name: 'training_requirements_job_role_fk',
+      columns: [t.tenantId, t.jobRoleId],
+      foreignColumns: [jobRoles.tenantId, jobRoles.id],
+    }),
+    foreignKey({
+      name: 'training_requirements_ended_by_fk',
+      columns: [t.tenantId, t.endedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_requirements_ended_note_fk',
+      columns: [t.tenantId, t.endedNoteId],
+      foreignColumns: [trainingNotes.tenantId, trainingNotes.id],
+    }),
+    foreignKey({
+      name: 'training_requirements_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    // One active line per course, unit and job role (409 `requirement_exists`).
+    uniqueIndex('training_requirements_once_key')
+      .on(
+        t.tenantId,
+        t.courseId,
+        sql`coalesce(${t.orgUnitId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+        sql`coalesce(${t.jobRoleId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      )
+      .where(sql`${t.active}`),
+    index('training_requirements_course_idx').on(t.tenantId, t.courseId),
+    check('training_requirements_due_days', sql`${t.dueDays} between 1 and 365`),
+    check('training_requirements_ended', sql`${t.active} = (${t.endedAt} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingAssignmentStatus = pgEnum('training_assignment_status', ['open', 'completed', 'withdrawn']);
+
+/** Why a course was asked of someone (docs/specs/training.md, "Assignments"). */
+export const TRAINING_ASSIGNMENT_REASONS = ['requirement', 'renewal', 'retraining', 'action', 'document_revised', 'manager'] as const;
+export type TrainingAssignmentReason = (typeof TRAINING_ASSIGNMENT_REASONS)[number];
+
+// A course asked of one person, with a due day on the client's calendar.
+// One open per person and course. Kept when completed or withdrawn.
+export const trainingAssignments = pgTable(
+  'training_assignments',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    courseId: uuid().notNull(),
+    status: trainingAssignmentStatus().notNull().default('open'),
+    reasons: text().array().notNull(),
+    // The requirement it was first made for, if any.
+    requirementId: uuid(),
+    dueOn: date({ mode: 'string' }).notNull(),
+    // The first due day it was given: never changes.
+    originalDueOn: date({ mode: 'string' }).notNull(),
+    assignedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Null: by the training check.
+    assignedBy: uuid(),
+    completedAt: timestamp({ withTimezone: true }),
+    withdrawnAt: timestamp({ withTimezone: true }),
+    withdrawnWhy: text(),
+    revision: integer().notNull().default(1),
+  },
+  (t) => [
+    unique('training_assignments_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'training_assignments_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_assignments_course_fk',
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
+    }),
+    foreignKey({
+      name: 'training_assignments_requirement_fk',
+      columns: [t.tenantId, t.requirementId],
+      foreignColumns: [trainingRequirements.tenantId, trainingRequirements.id],
+    }),
+    foreignKey({
+      name: 'training_assignments_assigned_by_fk',
+      columns: [t.tenantId, t.assignedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    uniqueIndex('training_assignments_one_open')
+      .on(t.tenantId, t.userId, t.courseId)
+      .where(sql`${t.status} = 'open'`),
+    index('training_assignments_course_idx').on(t.tenantId, t.courseId, t.status),
+    index('training_assignments_due_idx')
+      .on(t.tenantId, t.dueOn)
+      .where(sql`${t.status} = 'open'`),
+    check(
+      'training_assignments_reasons',
+      sql`cardinality(${t.reasons}) >= 1 and ${t.reasons} <@ array['requirement', 'renewal', 'retraining', 'action', 'document_revised', 'manager']::text[]`,
+    ),
+    check('training_assignments_completed', sql`(${t.status} = 'completed') = (${t.completedAt} is not null)`),
+    check(
+      'training_assignments_withdrawn',
+      sql`(${t.status} = 'withdrawn') = (${t.withdrawnAt} is not null) and (${t.withdrawnAt} is null) = (${t.withdrawnWhy} is null) and (${t.withdrawnWhy} is null or ${t.withdrawnWhy} in ('left_requirement', 'left_organization', 'manager'))`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingAssignmentEventKind = pgEnum('training_assignment_event_kind', [
+  'assigned',
+  'reason_added',
+  'due_changed',
+  'completed',
+  'withdrawn',
+  'reopened',
+]);
+
+// An assignment's timeline: written once, never changed. The figures at a
+// past month end are worked out from it.
+export const trainingAssignmentEvents = pgTable(
+  'training_assignment_events',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    assignmentId: uuid().notNull(),
+    kind: trainingAssignmentEventKind().notNull(),
+    fromValue: text(),
+    toValue: text(),
+    noteId: uuid(),
+    // Null: the training check.
+    actorId: uuid(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_assignment_events_assignment_fk',
+      columns: [t.tenantId, t.assignmentId],
+      foreignColumns: [trainingAssignments.tenantId, trainingAssignments.id],
+    }),
+    foreignKey({
+      name: 'training_assignment_events_note_fk',
+      columns: [t.tenantId, t.noteId],
+      foreignColumns: [trainingNotes.tenantId, trainingNotes.id],
+    }),
+    foreignKey({
+      name: 'training_assignment_events_actor_fk',
+      columns: [t.tenantId, t.actorId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('training_assignment_events_assignment_idx').on(t.tenantId, t.assignmentId, t.at),
+    tenantIsolation(),
+  ],
+);
+
+// Each reminder of the training check, claimed once: by kind, assignment
+// and due day, so that a new due day gives new reminders.
+export const trainingReminders = pgTable(
+  'training_reminders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: text().notNull(),
+    assignmentId: uuid().notNull(),
+    dueOn: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_reminders_assignment_fk',
+      columns: [t.tenantId, t.assignmentId],
+      foreignColumns: [trainingAssignments.tenantId, trainingAssignments.id],
+    }),
+    unique('training_reminders_once_key').on(t.tenantId, t.kind, t.assignmentId, t.dueOn),
+    check('training_reminders_kind', sql`${t.kind} in ('due_soon', 'overdue')`),
+    tenantIsolation(),
+  ],
+);

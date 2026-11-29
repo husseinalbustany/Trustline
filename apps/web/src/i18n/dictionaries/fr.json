@@ -687,7 +687,10 @@
       "risk_proposed": "{reference} a été proposé au registre.",
       "risk_incident_linked": "Un incident a été lié à {reference}.",
       "risk_control_document_retired": "Une procédure servant de moyen de maîtrise de {reference} a été retirée.",
-      "other": "Du nouveau concernant l’incident {reference}."
+      "other": "Du nouveau concernant l’incident {reference}.",
+      "training_assigned": "La formation {code} vous a été demandée, à suivre avant le {date}.",
+      "training_due_soon": "La formation {code} est à suivre avant le {date}.",
+      "training_overdue": "La formation {code} était à suivre avant le {date}."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1780,7 +1783,9 @@
       "data.export": "Demander, approuver et télécharger une exportation complète des données de l’établissement",
       "risks.view": "Consulter le registre des risques",
       "risks.manage": "Gérer les risques et, pour tout l’établissement, les paramètres des risques",
-      "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit"
+      "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit",
+      "training.view": "Consulter les dossiers de formation et la conformité des personnes",
+      "training.manage": "Gérer la formation : le catalogue, la matrice et les inscriptions et, pour tout l’établissement, les paramètres de formation"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3249,7 +3254,21 @@
       "risk_assessment_completed": "Achèvement d’une évaluation des risques",
       "risk_assessment_approved": "Approbation d’une évaluation des risques",
       "risk_assessment_form_updated": "Modification d’un formulaire d’évaluation des risques",
-      "risk_defaults_reworded_by_system": "Reformulation des paramètres de départ des risques"
+      "risk_defaults_reworded_by_system": "Reformulation des paramètres de départ des risques",
+      "job_role_created": "Ajout d’une fonction",
+      "job_role_updated": "Modification d’une fonction",
+      "user_job_roles_changed": "Modification des fonctions d’une personne",
+      "training_settings_changed": "Modification des paramètres de formation",
+      "training_course_created": "Ajout d’une formation",
+      "training_course_updated": "Modification d’une formation",
+      "training_course_version_published": "Publication d’une version de formation",
+      "training_requirement_created": "Ajout d’une exigence de formation",
+      "training_requirement_updated": "Modification d’une exigence de formation",
+      "training_requirement_ended": "Fin d’une exigence de formation",
+      "training_assigned": "Inscription à une formation",
+      "training_assigned_by_system": "Inscriptions selon la matrice des formations",
+      "training_due_changed": "Report de l’échéance d’une formation",
+      "training_assignment_withdrawn": "Retrait d’une inscription à une formation"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3262,7 +3281,8 @@
       "audit": "Journal d’audit",
       "reports": "Rapports",
       "risks": "Risques",
-      "actions": "Actions"
+      "actions": "Actions",
+      "training": "Formation"
     },
     "entities": {
       "user": "Personne",
@@ -3282,7 +3302,11 @@
       "risk_committee": "Comité",
       "action": "Action",
       "risk_assessment": "Évaluation des risques",
-      "risk_assessment_form": "Formulaire d’évaluation des risques"
+      "risk_assessment_form": "Formulaire d’évaluation des risques",
+      "job_role": "Fonction",
+      "training_course": "Formation",
+      "training_requirement": "Exigence de formation",
+      "training_assignment": "Inscription à une formation"
     },
     "actors": {
       "system": "Système",
