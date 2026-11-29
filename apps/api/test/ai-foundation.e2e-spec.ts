@@ -17,6 +17,7 @@ import {
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { AccessService } from '../src/identity/access.service.js';
 import { EntitlementsService } from '../src/subscriptions/entitlements.service.js';
+import { holdGate } from './support/ai-gate.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 const NO_LIMITS = { users: null, sites: null, storageMb: null, aiCreditsPerMonth: null };
@@ -76,15 +77,16 @@ describe('the AI foundation', () => {
     assistant: { connectionId, model },
   });
 
+  let gate: Awaited<ReturnType<typeof holdGate>> | undefined;
+
   beforeAll(async () => {
     bench = await testBench('aif', run);
     ai = bench.app.get(AiService);
     // The foundation is tried through the insights feature, which Trustline
-    // offers to no client until it is cleared. Cleared for the run, and
-    // never set back: the AI test files share it (insights.e2e-spec.ts).
-    await portal('put', '/platform/ai/insights-clearance')
-      .send({ cleared: true, basis: 'legal_review', reference: 'Test run: written acceptance on file' })
-      .expect(200);
+    // offers to no client until it is cleared.
+    // Held cleared while this file runs, and set back by the last AI test
+    // file out (test/support/ai-gate.ts).
+    gate = await holdGate();
     const plan = await portal('post', '/platform/plans')
       .send({
         code: `${bench.prefix}-ai`,
@@ -108,7 +110,8 @@ describe('the AI foundation', () => {
       await portal('patch', `/platform/tenants/${h.id}/subscription`).send({ planId: id }).expect(200);
     }
     reporter = await bench.createStaff(a, 'reporter', { role: 'reporter', orgUnitId: null });
-  });
+    // Long enough to wait while a test elsewhere has the gate off.
+  }, 600_000);
 
   afterEach(() => fakeAi.reset());
 
@@ -116,6 +119,7 @@ describe('the AI foundation', () => {
     await bench.owner.db.execute(sql`update ai_platform_settings set monthly_spending_limit_micro_usd = null`);
     delete process.env[credentialEnv];
     delete process.env[bedrockEnv];
+    await gate?.release();
     await bench.close();
   });
 

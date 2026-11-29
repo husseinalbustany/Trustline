@@ -734,7 +734,7 @@
         },
         "ai_platform_settings_insights_cleared": {
           "name": "ai_platform_settings_insights_cleared",
-          "value": "not \"ai_platform_settings\".\"insights_cleared\" or (\"ai_platform_settings\".\"insights_cleared_basis\" in ('legal_review', 'entity_recognition') and length(\"ai_platform_settings\".\"insights_clearance_reference\") between 1 and 500 and \"ai_platform_settings\".\"insights_cleared_at\" is not null)"
+          "value": "not \"ai_platform_settings\".\"insights_cleared\" or (\"ai_platform_settings\".\"insights_cleared_basis\" in ('legal_review', 'entity_recognition') and length(\"ai_platform_settings\".\"insights_clearance_reference\") between 1 and 500 and \"ai_platform_settings\".\"insights_cleared_by\" is not null and \"ai_platform_settings\".\"insights_cleared_at\" is not null)"
         },
         "ai_platform_settings_spending_limit": {
           "name": "ai_platform_settings_spending_limit",

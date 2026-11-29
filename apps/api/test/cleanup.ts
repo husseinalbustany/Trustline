@@ -158,11 +158,9 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .update(aiPlatformSettings)
         .set({ updatedBy: null })
         .where(inArray(aiPlatformSettings.updatedBy, admins));
-      // Nor of who cleared insights: the clearance stays, for every run.
-      await tx
-        .update(aiPlatformSettings)
-        .set({ insightsClearedBy: null })
-        .where(inArray(aiPlatformSettings.insightsClearedBy, admins));
+      // Who cleared insights is never erased (security review 21, M1): the
+      // tests clear it as a member of staff of their own, who is kept
+      // (test/support/ai-gate.ts).
       // An AI draft and its conversation point at each other.
       await tx
         .update(documents)

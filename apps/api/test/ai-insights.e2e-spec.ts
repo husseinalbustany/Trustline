@@ -6,6 +6,7 @@ import type { ProviderRequest } from '../src/ai/provider.js';
 import { aiAgreements, aiSuggestions, auditLog, platformAuditLog } from '../src/database/schema.js';
 import { MEDICAL_AGREEMENT } from '../src/insights/agreement.js';
 import { InsightsCheck } from '../src/insights/check.service.js';
+import { holdGate, TEST_REFERENCE, withGateOff } from './support/ai-gate.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 const NO_LIMITS = { users: null, sites: null, storageMb: null, aiCreditsPerMonth: null };
@@ -111,12 +112,15 @@ describe('AI insights on incidents', () => {
   // The agreement is a draft until a lawyer has reviewed it, and nothing of
   // the option works meanwhile: made final for the run, as it will be.
   const draft = { version: MEDICAL_AGREEMENT.version, draft: MEDICAL_AGREEMENT.draft };
+  let gate: Awaited<ReturnType<typeof holdGate>> | undefined;
 
   beforeAll(async () => {
     MEDICAL_AGREEMENT.version = '2026-11-test-final';
     MEDICAL_AGREEMENT.draft = false;
     bench = await testBench('aiin', run);
     process.env[credentialEnv] = 'never-sent';
+    // Held cleared while this file runs (test/support/ai-gate.ts).
+    gate = await holdGate();
     const plan = await portal('post', '/platform/plans')
       .send({
         code: `${bench.prefix}-ai`,
@@ -188,7 +192,8 @@ describe('AI insights on incidents', () => {
         })
         .expect(201)
     ).body;
-  }, 240_000);
+    // Long enough to wait while a test elsewhere has the gate off.
+  }, 600_000);
 
   beforeEach(() => fakeAi.respondWith(script));
   afterEach(() => fakeAi.reset());
@@ -197,6 +202,7 @@ describe('AI insights on incidents', () => {
     Object.assign(MEDICAL_AGREEMENT, draft);
     delete process.env[credentialEnv];
     await bench.app.get(InsightsCheck, { strict: false }).stop();
+    await gate?.release();
     await bench.close();
   });
 
@@ -209,8 +215,16 @@ describe('AI insights on incidents', () => {
       expect((await portal('put', '/platform/ai/insights-clearance').send({ ...body, basis: 'entity_recognition' }).expect(400)).body).toEqual({
         code: 'entity_recognition_not_built',
       });
-      const set = await portal('put', '/platform/ai/insights-clearance').send(body).expect(200);
-      expect(set.body.insights).toMatchObject({ cleared: true, basis: 'legal_review', reference: body.reference });
+      try {
+        const set = await portal('put', '/platform/ai/insights-clearance').send(body).expect(200);
+        expect(set.body.insights).toMatchObject({ cleared: true, basis: 'legal_review', reference: body.reference });
+      } finally {
+        // Back to the tests' own clearance: this run's member of staff is
+        // removed at its end, and who cleared it is never erased.
+        await gate!.reclaim();
+      }
+      const shown = (await portal('get', '/platform/ai/settings').expect(200)).body.insights;
+      expect(shown).toMatchObject({ cleared: true, reference: TEST_REFERENCE, clearedBy: expect.any(String) });
       const [entry] = await bench.owner.db
         .select({ details: platformAuditLog.details })
         .from(platformAuditLog)
@@ -736,5 +750,32 @@ describe('AI insights on incidents', () => {
       await ask(triager, waiting.id, { kind: 'triage' }).expect(201);
       await portal('patch', `/platform/tenants/${a.id}/ai`).send({ allowanceOverrides: { insights: null } }).expect(200);
     });
+  });
+
+  describe('while the gate is off (security review 21, M1)', () => {
+    it('refuses a client fully configured for insights, asked or on their own, and sends nothing', async () => {
+      await allOn(a, { runs: 'on_arrival' });
+      const waiting = await report(reporter, { description: 'A trolley left across the fire exit on level 3.' });
+      await gate!.release();
+      try {
+        await withGateOff(async () => {
+          const refused = (await ask(triager, waiting.id, { kind: 'triage' }).expect(409)).body;
+          expect(refused).toEqual({ code: 'ai_not_offered', feature: 'insights', reason: 'not_cleared' });
+          expect((await as(triager).get(`/ai/insights/incidents/${waiting.id}/suggestions`).expect(200)).body).toMatchObject({
+            used: false,
+            reason: 'not_offered',
+          });
+          expect((await bench.app.get(InsightsCheck, { strict: false }).run(new Date(), [a.id])).made).toBe(0);
+          await allOn(a, { runs: 'daily' });
+          expect((await bench.app.get(InsightsCheck, { strict: false }).run(new Date(), [a.id])).made).toBe(0);
+          expect((await settingsOf(a)).reason).toBe('not_cleared');
+          expect(calls()).toEqual([]);
+        });
+      } finally {
+        gate = await holdGate();
+      }
+      const rows = await bench.owner.db.select({ id: aiSuggestions.id }).from(aiSuggestions).where(eq(aiSuggestions.incidentId, waiting.id));
+      expect(rows).toEqual([]);
+    }, 600_000);
   });
 });

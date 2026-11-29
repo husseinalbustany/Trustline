@@ -3132,7 +3132,7 @@ export const aiPlatformSettings = pgTable(
     check('ai_platform_settings_one_row', sql`${t.id}`),
     check(
       'ai_platform_settings_insights_cleared',
-      sql`not ${t.insightsCleared} or (${t.insightsClearedBasis} in ('legal_review', 'entity_recognition') and length(${t.insightsClearanceReference}) between 1 and 500 and ${t.insightsClearedAt} is not null)`,
+      sql`not ${t.insightsCleared} or (${t.insightsClearedBasis} in ('legal_review', 'entity_recognition') and length(${t.insightsClearanceReference}) between 1 and 500 and ${t.insightsClearedBy} is not null and ${t.insightsClearedAt} is not null)`,
     ),
     check(
       'ai_platform_settings_spending_limit',
