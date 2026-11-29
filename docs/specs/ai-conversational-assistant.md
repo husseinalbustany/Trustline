@@ -357,8 +357,15 @@ document was silent (**Chosen**). Every message goes through
 - **Limits.**
   - Each message counts against the assistant's allowance, and nothing is
     kept when it is refused.
-  - **Chosen:** at most 30 messages per person per hour, 429
-    `assistant_rate_limited`.
+  - **Chosen:** at most 30 messages per person per clock hour, 429
+    `assistant_rate_limited`. They are counted as sent, under a lock of the
+    person's, in a counter that removing a conversation does not touch
+    (security review 22, L1).
+- **Kept apart in the database too** (security review 22, L2). Each
+  person's transaction sees only their own conversations, messages,
+  proposals and counter: restrictive policies on `app.user_id`. Old ones
+  are removed through a definer function, for the client of the
+  transaction only.
 
 ### Actions (decisions 1 and 2)
 
@@ -374,8 +381,21 @@ document was silent (**Chosen**). Every message goes through
   it is not offered (**Chosen**).
 - **One at a time.** The summary shown is rendered by the system from the
   action itself, never in the assistant's words.
+- **Only on what the person named** (security review 22, M4). A comment is
+  proposed only on an incident whose reference the person wrote in this
+  conversation (`not_asked` otherwise). Who may read it is the person's
+  choice on the confirmation screen, internal unless they say otherwise. A
+  proposal refused is not offered again in the conversation
+  (`already_refused`). The assistant is told what came of what it
+  proposed.
 - **Confirmed on screen** (`POST /ai/assistant/actions/:id/confirm`), within
   15 minutes (**Chosen**), or cancelled. Nothing is done before.
+- **Done once** (security review 22, M1). Confirming claims the proposal
+  (`confirming`) before anything is done; a second confirm or a cancel
+  meanwhile is refused.
+- **Only while it may be done** (L3, L4): the assistant still offered, the
+  client's AI, answers and actions on, a draft only with the policies
+  module.
 - **Done through the same service and checks as its screen**, under the
   person's own rights.
 - **A refusal is final.** The proposal becomes `refused` with the code, and
