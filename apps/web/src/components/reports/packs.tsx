@@ -26,8 +26,7 @@ import { useFigures, type ReportsText } from "./reports-view";
 export type PacksText = Dictionary["packs"];
 
 type PackStatus = "draft" | "awaiting_signature" | "issued";
-const sections = ["measures", "incidents", "documents", "risks"] as const;
-type Section = (typeof sections)[number];
+type Section = "measures" | "incidents" | "documents" | "risks";
 
 type PackItem = {
   id: string;

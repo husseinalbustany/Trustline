@@ -34,6 +34,9 @@ export const auditEntityTypes = [
   "risk_category",
   "risk_committee",
   "action",
+  "risk_assessment",
+  "risk_assessment_form",
+  "report_pack",
 ] as const;
 
 /** Who acted. A person's name is theirs now; the reporter may be masked. */
