@@ -4739,7 +4739,7 @@
       "action_open": "This action is still open.",
       "actions_open": "Finish or cancel every action on the risk first.",
       "nothing_to_correct": "The wording is the same as before.",
-      "use_edit": "While the risk is on the register, change its title with Edit.",
+      "use_edit": "While the risk is on the register or proposed, change its wording with Edit.",
       "until_past": "The last day of the acceptance cannot be in the past.",
       "acceptance_too_long": "That is longer than an acceptance may last.",
       "acceptance_too_long_by": "The acceptance can last until {date} at the latest.",

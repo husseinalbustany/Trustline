@@ -882,6 +882,8 @@ function Categories({
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   const [editing, setEditing] = useState<Category | "new" | null>(null);
+  const [saved, setSaved] = useState(false);
+  useLayoutEffect(() => () => setSaved(false), []);
   const s = t.settings.categories;
 
   useEffect(() => {
@@ -900,8 +902,6 @@ function Categories({
 
   if (failed) return <EmptyState>{t.loadError}</EmptyState>;
   if (!list) return <EmptyState>{t.loading}</EmptyState>;
-  const [saved, setSaved] = useState(false);
-  useLayoutEffect(() => () => setSaved(false), []);
   const done = () => {
     setEditing(null);
     setSaved(true);
@@ -1024,6 +1024,8 @@ function Committees({
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   const [editing, setEditing] = useState<Committee | "new" | null>(null);
+  const [saved, setSaved] = useState(false);
+  useLayoutEffect(() => () => setSaved(false), []);
   const s = t.settings.committees;
 
   useEffect(() => {
@@ -1046,8 +1048,6 @@ function Committees({
   if (failed) return <EmptyState>{t.loadError}</EmptyState>;
   if (!list) return <EmptyState>{t.loading}</EmptyState>;
   const roleName = (id: string | null) => (id ? inLang(roles.find((r) => r.id === id)?.name) || t.someone : null);
-  const [saved, setSaved] = useState(false);
-  useLayoutEffect(() => () => setSaved(false), []);
   const done = () => {
     setEditing(null);
     setSaved(true);

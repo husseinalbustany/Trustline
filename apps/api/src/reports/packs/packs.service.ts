@@ -1,0 +1,414 @@
+import { createHash } from 'node:crypto';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { contentHash, SignatureService } from '../../approvals/signatures.js';
+import type { Transaction } from '../../database/client.js';
+import { orgUnits, reportPacks, roleAssignments, roles, users } from '../../database/schema.js';
+import { TenantDb } from '../../database/tenant-db.service.js';
+import { nextReference } from '../../incidents/reference.js';
+import { fitsLanguages, SUPPORTED_LOCALES, type Locale, type Localized } from '../../i18n/locales.js';
+import { dayOf } from '../../i18n/time-zones.js';
+import { AuthService, type AuthContext } from '../../identity/auth.service.js';
+import { ProvisioningService } from '../../identity/provisioning.service.js';
+import { reachOf } from '../../identity/scope.js';
+import { PdfRenderer } from '../../policies/pdf/renderer.js';
+import { firstDay, ReportsService } from '../reports.service.js';
+import { monthOf } from '../snapshots.service.js';
+import { incidentsAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
+import { packPdfHtml } from './pdf.js';
+
+type Reach = 'all' | string[];
+const reaches = (r: Reach, unitId: string | null) => r === 'all' || (unitId !== null && r.includes(unitId));
+
+type Pack = typeof reportPacks.$inferSelect;
+export type Commentary = Partial<Record<PackSection, Localized | null>>;
+
+/** What the chair signs, and its hash: the pack as it went to them. */
+const signed = (p: Pick<Pack, 'number' | 'kind' | 'month' | 'orgUnitId' | 'content' | 'commentary' | 'asAt'>) => ({
+  number: p.number,
+  kind: p.kind,
+  month: p.month,
+  unitId: p.orgUnitId,
+  content: p.content,
+  commentary: p.commentary,
+  asAt: new Date(p.asAt).toISOString(),
+});
+
+/**
+ * Committee packs (docs/specs/reports-and-measures.md, "Committee packs",
+ * step 8): a monthly quality report for one month and one scope, drafted by
+ * a holder of `reports.manage` over the scope, refreshed on demand, with
+ * commentary per section in the client's languages; sent to the committee's
+ * chair with its content fixed and hashed; issued by the chair's signature
+ * (business decision 8), and readable from then on to everyone holding
+ * `reports.view` over its scope.
+ *
+ * - **Preparers:** `reports.manage` over the scope (the organization: for
+ *   the whole of it). A pack holds only the sections whose figures its
+ *   preparer could see (`sectionsFor`).
+ * - **Readers:** a draft or a pack awaiting signature, its preparers and
+ *   its chair; an issued pack, `reports.view` over its scope. Anyone else:
+ *   404, as if it were not there.
+ * - **The chair:** an active member of staff holding `reports.view` over the
+ *   scope, not the one who sends it; signs with their password.
+ */
+@Injectable()
+export class PacksService {
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly provisioning: ProvisioningService,
+    private readonly reports: ReportsService,
+    private readonly authService: AuthService,
+    private readonly signatures: SignatureService,
+    private readonly renderer: PdfRenderer,
+  ) {}
+
+  private prepares(auth: AuthContext, unitId: string | null) {
+    return reaches(reachOf(auth, ['reports.manage']), unitId);
+  }
+
+  private reads(auth: AuthContext, pack: Pick<Pack, 'status' | 'orgUnitId' | 'chairId'>) {
+    if (pack.status === 'issued') return reaches(reachOf(auth, ['reports.view']), pack.orgUnitId);
+    return this.prepares(auth, pack.orgUnitId) || pack.chairId === auth.user.id;
+  }
+
+  /** The pack, if this caller may read it; 404 otherwise. */
+  private async readable(tx: Transaction, auth: AuthContext, id: string, lock = false) {
+    const query = tx.select().from(reportPacks).where(eq(reportPacks.id, id));
+    const [pack] = lock ? await query.for('update') : await query;
+    if (!pack || !this.reads(auth, pack)) throw new NotFoundException();
+    return pack;
+  }
+
+  /** The pack, for one who prepares it: 404 to anyone who may not read it, 403 to a reader who may not prepare it. */
+  private async prepared(tx: Transaction, auth: AuthContext, id: string, revision: number) {
+    const pack = await this.readable(tx, auth, id, true);
+    if (!this.prepares(auth, pack.orgUnitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.manage' });
+    if (pack.revision !== revision) throw new ConflictException({ code: 'stale_pack' });
+    return pack;
+  }
+
+  private async figures(tx: Transaction, auth: AuthContext, month: string, unitId: string | null) {
+    const sections = sectionsFor(auth, unitId);
+    const asAt = new Date();
+    const content = await packContent(tx, auth, { month, unitId, sections }, async (from, to) =>
+      (await this.reports.measures(auth, { from, to, ...(unitId ? { unitId } : {}) })).measures,
+    );
+    return { content, asAt };
+  }
+
+  /** A new draft, from the figures as they stand. */
+  create(auth: AuthContext, input: { kind: 'monthly_quality'; month: string; unitId?: string }) {
+    const unitId = input.unitId ?? null;
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      if (unitId) {
+        const [unit] = await tx.select({ id: orgUnits.id }).from(orgUnits).where(eq(orgUnits.id, unitId));
+        if (!unit || !reaches(reachOf(auth, ['reports.view']), unitId)) throw new NotFoundException();
+      }
+      if (!this.prepares(auth, unitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.manage' });
+      const month = firstDay(input.month);
+      // A month that has ended, on the client's calendar.
+      if (month >= monthOf(dayOf(new Date(), auth.tenant.timeZone))) throw new ConflictException({ code: 'month_not_ended' });
+      // One pack in preparation per month and scope.
+      const [open] = await tx
+        .select({ id: reportPacks.id })
+        .from(reportPacks)
+        .where(
+          and(
+            eq(reportPacks.month, month),
+            unitId ? eq(reportPacks.orgUnitId, unitId) : sql`${reportPacks.orgUnitId} is null`,
+            ne(reportPacks.status, 'issued'),
+          ),
+        );
+      if (open) throw new ConflictException({ code: 'pack_in_preparation', packId: open.id });
+      const { content, asAt } = await this.figures(tx, auth, month, unitId);
+      const number = await nextReference(tx, auth.tenant.id, 'RPT', Number(month.slice(0, 4)));
+      const [pack] = await tx
+        .insert(reportPacks)
+        .values({ tenantId: auth.tenant.id, number, kind: input.kind, month, orgUnitId: unitId, content, asAt, preparedBy: auth.user.id })
+        .returning();
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_created', 'report_pack', pack.id, {
+        number,
+        month: input.month,
+        unitId,
+        sections: content.sections,
+      });
+      return this.view(tx, auth, pack);
+    });
+  }
+
+  /** The packs this caller may read, newest month first. */
+  list(auth: AuthContext, input: { page: number; pageSize: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const rows = await tx
+        .select({
+          id: reportPacks.id,
+          number: reportPacks.number,
+          kind: reportPacks.kind,
+          month: reportPacks.month,
+          orgUnitId: reportPacks.orgUnitId,
+          status: reportPacks.status,
+          chairId: reportPacks.chairId,
+          issuedAt: reportPacks.issuedAt,
+          contentHash: reportPacks.contentHash,
+          revision: reportPacks.revision,
+        })
+        .from(reportPacks)
+        .orderBy(desc(reportPacks.month), desc(reportPacks.createdAt));
+      const mine = rows.filter((r) => this.reads(auth, r));
+      const items = mine.slice((input.page - 1) * input.pageSize, input.page * input.pageSize);
+      return {
+        total: mine.length,
+        page: input.page,
+        pageSize: input.pageSize,
+        items: items.map(({ chairId, ...r }) => ({ ...r, month: r.month.slice(0, 7), chair: chairId, awaitingMe: r.status === 'awaiting_signature' && chairId === auth.user.id })),
+      };
+    });
+  }
+
+  get(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.view(tx, auth, await this.readable(tx, auth, id)));
+  }
+
+  /** The commentary of a draft's sections: each in the client's languages, or cleared. */
+  comment(auth: AuthContext, id: string, input: { commentary: Commentary; revision: number }) {
+    for (const [section, text] of Object.entries(input.commentary)) {
+      if (text && !fitsLanguages(text, auth.tenant)) {
+        throw new BadRequestException({ code: 'language_mismatch', field: `commentary.${section}` });
+      }
+    }
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.prepared(tx, auth, id, input.revision);
+      if (pack.status !== 'draft') throw new ConflictException({ code: 'not_draft' });
+      const commentary: Record<string, Localized> = { ...pack.commentary };
+      const changed: string[] = [];
+      for (const [section, text] of Object.entries(input.commentary)) {
+        if (!(pack.content.sections as string[]).includes(section)) throw new BadRequestException({ code: 'section_not_in_pack', field: `commentary.${section}` });
+        if (JSON.stringify(commentary[section] ?? null) === JSON.stringify(text ?? null)) continue;
+        if (text) commentary[section] = text;
+        else delete commentary[section];
+        changed.push(section);
+      }
+      if (changed.length === 0) return this.view(tx, auth, pack);
+      const [saved] = await tx
+        .update(reportPacks)
+        .set({ commentary, revision: pack.revision + 1, updatedAt: new Date() })
+        .where(eq(reportPacks.id, id))
+        .returning();
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_commentary_changed', 'report_pack', id, {
+        number: pack.number,
+        sections: changed,
+      });
+      return this.view(tx, auth, saved);
+    });
+  }
+
+  /** A draft's figures taken again, as they stand now. */
+  refresh(auth: AuthContext, id: string, input: { revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.prepared(tx, auth, id, input.revision);
+      if (pack.status !== 'draft') throw new ConflictException({ code: 'not_draft' });
+      const { content, asAt } = await this.figures(tx, auth, pack.month, pack.orgUnitId);
+      // Commentary of a section this preparer may no longer include goes with it.
+      const commentary = Object.fromEntries(
+        Object.entries(pack.commentary).filter(([s]) => (content.sections as string[]).includes(s)),
+      );
+      const [saved] = await tx
+        .update(reportPacks)
+        .set({ content, asAt, commentary, revision: pack.revision + 1, updatedAt: new Date() })
+        .where(eq(reportPacks.id, id))
+        .returning();
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_refreshed', 'report_pack', id, {
+        number: pack.number,
+        sections: content.sections,
+      });
+      return this.view(tx, auth, saved);
+    });
+  }
+
+  /**
+   * Sends a draft to the committee's chair: its content and commentary as
+   * they stand are fixed and hashed. The chair holds `reports.view` over
+   * the scope, is active staff, and is not the one sending it.
+   */
+  submit(auth: AuthContext, id: string, input: { chairId: string; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.prepared(tx, auth, id, input.revision);
+      if (pack.status !== 'draft') throw new ConflictException({ code: 'not_draft' });
+      if (input.chairId === auth.user.id) throw new ConflictException({ code: 'chair_is_sender' });
+      if (!(await this.mayChair(tx, input.chairId, pack.orgUnitId))) throw new BadRequestException({ code: 'chair_not_eligible', field: 'chairId' });
+      const hash = contentHash(signed(pack));
+      const [saved] = await tx
+        .update(reportPacks)
+        .set({
+          status: 'awaiting_signature',
+          contentHash: hash,
+          chairId: input.chairId,
+          submittedBy: auth.user.id,
+          submittedAt: new Date(),
+          revision: pack.revision + 1,
+          updatedAt: new Date(),
+        })
+        .where(eq(reportPacks.id, id))
+        .returning();
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_sent_for_signature', 'report_pack', id, {
+        number: pack.number,
+        contentHash: hash,
+        chairId: input.chairId,
+      });
+      return this.view(tx, auth, saved);
+    });
+  }
+
+  /** Whether this person may chair a pack of this scope: active staff with `reports.view` over it. */
+  private async mayChair(tx: Transaction, userId: string, unitId: string | null) {
+    const { rows } = await tx.execute<{ ok: boolean }>(sql`
+      select exists (
+        select from ${users} u
+        join ${roleAssignments} ra on ra.user_id = u.id
+        join ${roles} r on r.id = ra.role_id
+        where u.id = ${userId}::uuid and u.status = 'active' and u.kind = 'staff'
+          and 'reports.view' = any (r.permissions)
+          and (ra.org_unit_id is null ${
+            unitId
+              ? sql`or ra.org_unit_id in (
+            with recursive up (id, parent_id) as (
+              select o.id, o.parent_id from org_units o where o.id = ${unitId}::uuid
+              union
+              select p.id, p.parent_id from org_units p join up on p.id = up.parent_id
+            ) select id from up)`
+              : sql``
+          })
+      ) as ok`);
+    return rows[0].ok;
+  }
+
+  /** Back to draft, by its preparer or its chair, with why. The hash and the chair are cleared. */
+  sendBack(auth: AuthContext, id: string, input: { reason: string; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.readable(tx, auth, id, true);
+      if (!this.prepares(auth, pack.orgUnitId) && pack.chairId !== auth.user.id) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.manage' });
+      }
+      if (pack.revision !== input.revision) throw new ConflictException({ code: 'stale_pack' });
+      if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
+      const [saved] = await tx
+        .update(reportPacks)
+        .set({ status: 'draft', contentHash: null, chairId: null, submittedBy: null, submittedAt: null, revision: pack.revision + 1, updatedAt: new Date() })
+        .where(eq(reportPacks.id, id))
+        .returning();
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_sent_back', 'report_pack', id, {
+        number: pack.number,
+        reason: input.reason,
+      });
+      return this.view(tx, auth, saved);
+    });
+  }
+
+  /**
+   * The chair's signature, which issues the pack: with their password
+   * (checked first, outside the transaction), of the content hash they
+   * were shown, which must still be the pack's.
+   */
+  async sign(auth: AuthContext, id: string, input: { password: string; contentHash: string }, ip: string | null) {
+    // Who may sign, before the password is tried: anyone else is told nothing.
+    await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.readable(tx, auth, id);
+      if (pack.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
+    });
+    await this.authService.confirmPassword(auth, input.password, 'report_pack', ip);
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.readable(tx, auth, id, true);
+      if (pack.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
+      if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
+      // What was hashed, recomputed: the content is as it was sent.
+      const hash = contentHash(signed(pack));
+      if (hash !== pack.contentHash || input.contentHash !== pack.contentHash) throw new ConflictException({ code: 'stale_pack' });
+      const signature = await this.signatures.sign(tx, auth.tenant.id, {
+        userId: auth.user.id,
+        meaning: 'pack_signed',
+        subjectType: 'report_pack',
+        subjectId: id,
+        content: signed(pack),
+      });
+      const [saved] = await tx
+        .update(reportPacks)
+        .set({ status: 'issued', issuedAt: signature.signedAt, signatureId: signature.id, revision: pack.revision + 1, updatedAt: new Date() })
+        .where(eq(reportPacks.id, id))
+        .returning();
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_issued', 'report_pack', id, {
+        number: pack.number,
+        contentHash: hash,
+        signatureId: signature.id,
+      });
+      return this.view(tx, auth, saved);
+    });
+  }
+
+  /** An issued pack as a PDF, in one of the client's languages. Audited. */
+  pdf(auth: AuthContext, id: string, locale: Locale) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.readable(tx, auth, id);
+      if (pack.status !== 'issued') throw new ConflictException({ code: 'not_issued' });
+      const view = await this.view(tx, auth, pack);
+      const html = packPdfHtml({
+        locale,
+        defaultLocale: auth.tenant.defaultLocale,
+        organization: auth.tenant.name as Localized,
+        zone: auth.tenant.timeZone,
+        view,
+        fontFaces: this.renderer.fontFaces,
+      });
+      const pdf = await this.renderer.render(html);
+      const sha256 = createHash('sha256').update(pdf).digest('hex');
+      const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_pdf_made', 'report_pack', id, {
+        number: pack.number,
+        locale,
+        pages,
+        sha256,
+      });
+      return { pdf, sha256, fileName: `${pack.number}-${locale}.pdf` };
+    });
+  }
+
+  /** A pack as this caller may read it: names of the people, and the incident cells a reader is not told. */
+  private async view(tx: Transaction, auth: AuthContext, pack: Pack) {
+    const people = [pack.preparedBy, pack.submittedBy, pack.chairId].filter((x): x is string => !!x);
+    const named = people.length
+      ? await tx.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, [...new Set(people)]))
+      : [];
+    const person = (userId: string | null) => (userId ? { id: userId, name: named.find((n) => n.id === userId)?.name ?? null } : null);
+    const [unit] = pack.orgUnitId ? await tx.select({ name: orgUnits.name }).from(orgUnits).where(eq(orgUnits.id, pack.orgUnitId)) : [];
+    const signature = pack.signatureId ? (await this.signatures.of(tx, 'report_pack', [pack.id]))[0] ?? null : null;
+    return {
+      id: pack.id,
+      number: pack.number,
+      kind: pack.kind,
+      month: pack.month.slice(0, 7),
+      unitId: pack.orgUnitId,
+      unitName: unit?.name ?? null,
+      status: pack.status,
+      asAt: pack.asAt,
+      content: incidentsAsRead(pack.content, auth, pack.orgUnitId),
+      commentary: pack.commentary,
+      contentHash: pack.contentHash,
+      preparedBy: person(pack.preparedBy),
+      submittedBy: person(pack.submittedBy),
+      submittedAt: pack.submittedAt,
+      chair: person(pack.chairId),
+      issuedAt: pack.issuedAt,
+      signature: signature ? { id: signature.id, signedAt: signature.signedAt, contentHash: signature.contentHash, meaning: signature.meaning } : null,
+      revision: pack.revision,
+      may: {
+        prepare: pack.status === 'draft' && this.prepares(auth, pack.orgUnitId),
+        sendBack: pack.status === 'awaiting_signature' && (this.prepares(auth, pack.orgUnitId) || pack.chairId === auth.user.id),
+        sign: pack.status === 'awaiting_signature' && pack.chairId === auth.user.id,
+      },
+    };
+  }
+}
+
+export type PackView = Awaited<ReturnType<PacksService['get']>>;
+export const PACK_LOCALES = SUPPORTED_LOCALES;
+export { PACK_SECTIONS };

@@ -4739,7 +4739,7 @@
       "action_open": "Cette action est encore en cours.",
       "actions_open": "Terminez ou annulez d’abord toutes les actions du risque.",
       "nothing_to_correct": "La formulation est identique à la précédente.",
-      "use_edit": "Tant que le risque est inscrit au registre, modifiez son titre avec « Modifier ».",
+      "use_edit": "Tant que le risque est inscrit au registre ou proposé, modifiez sa formulation avec « Modifier ».",
       "until_past": "Le dernier jour de l’acceptation ne peut pas être dans le passé.",
       "acceptance_too_long": "C’est plus long que ce que peut durer une acceptation.",
       "acceptance_too_long_by": "L’acceptation peut durer au plus tard jusqu’au {date}.",

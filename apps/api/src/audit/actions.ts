@@ -54,7 +54,8 @@ export type AuditEntityType =
   | 'risk_committee'
   | 'action'
   | 'risk_assessment'
-  | 'risk_assessment_form';
+  | 'risk_assessment_form'
+  | 'report_pack';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
@@ -339,6 +340,16 @@ export const AUDIT_ACTIONS = {
   measures_exported: code('reports', 'tenant', ['filters', 'locale', 'rows']),
   // The reports of a period by type, harm level, category, unit or channel.
   incident_figures_exported: code('reports', 'tenant', ['filters', 'locale', 'rows']),
+  // Committee packs (step 8): drafted, refreshed, commented, sent to the
+  // committee's chair with its content hashed, sent back, and issued by
+  // the chair's signature; and each PDF made of one.
+  report_pack_created: code('reports', 'report_pack', ['number', 'month', 'unitId', 'sections']),
+  report_pack_refreshed: code('reports', 'report_pack', ['number', 'sections']),
+  report_pack_commentary_changed: code('reports', 'report_pack', ['number', 'sections']),
+  report_pack_sent_for_signature: code('reports', 'report_pack', ['number', 'contentHash', 'chairId']),
+  report_pack_sent_back: code('reports', 'report_pack', ['number', 'reason']),
+  report_pack_issued: code('reports', 'report_pack', ['number', 'contentHash', 'signatureId']),
+  report_pack_pdf_made: code('reports', 'report_pack', ['number', 'locale', 'pages', 'sha256']),
 
   // Full data export (docs/specs/data-export.md). Of the whole client's
   // data, whatever modules it has now: core.

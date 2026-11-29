@@ -1,0 +1,296 @@
+import type { Locale } from '../../i18n/locales.js';
+
+/**
+ * What a committee pack's PDF says, in one language. Every language has
+ * exactly these keys (packs.spec.ts). Measure names, incident types and
+ * harm levels are the Reports wording's (`reports/wording/`); the standing
+ * of a risk is the register's (`risks/export-wording.ts`).
+ */
+export type PackWording = {
+  title: string;
+  organization: string;
+  /** `{number}` `{month}`: the head of every page. */
+  head: string;
+  /** The foot of every page: `{number}`, `{hash}`, `{asAt}`. */
+  foot: string;
+  pageOf: string;
+  cover: { scope: string; month: string; preparedBy: string; chair: string; signedOn: string; number: string; contentHash: string; asAt: string };
+  signedBy: string;
+  sections: { measures: string; incidents: string; documents: string; risks: string; commentary: string };
+  measures: { measure: string; latest: string; target: string; met: string; trend: string; noFigure: string };
+  incidents: {
+    reported: string;
+    byType: string;
+    byHarm: string;
+    count: string;
+    serious: string;
+    none: string;
+    reference: string;
+    category: string;
+    unit: string;
+    harm: string;
+    status: string;
+    triagedOnTime: string;
+    closeBy: string;
+    sentinel: string;
+    overdue: string;
+    overdueKind: { triage: string; closure: string };
+    due: string;
+    topCategories: string;
+    share: string;
+    fewerThanFive: string;
+    statuses: Record<'new' | 'triaged' | 'in_progress' | 'awaiting_sign_off' | 'closed' | 'rejected', string>;
+  };
+  documents: { published: string; retired: string; dueForReview: string; number: string; titleCol: string; version: string; reviewOn: string; restricted: string; stepsOverdue: string; none: string };
+  risks: {
+    serious: string;
+    reference: string;
+    titleCol: string;
+    unit: string;
+    current: string;
+    target: string;
+    direction: string;
+    standing: string;
+    review: string;
+    escalated: string;
+    deEscalated: string;
+    acceptancesMade: string;
+    acceptancesLapsed: string;
+    overdueActions: string;
+    action: string;
+    risk: string;
+    dueOn: string;
+    until: string;
+    none: string;
+    bands: Record<'low' | 'medium' | 'high' | 'extreme', string>;
+    directions: Record<'new' | 'up' | 'down' | 'same', string>;
+    reviews: Record<'overdue' | 'due', string>;
+  };
+  yes: string;
+  no: string;
+  notSet: string;
+};
+
+const en: PackWording = {
+  title: 'Monthly quality report',
+  organization: 'Whole organization',
+  head: '{number} · {month}',
+  foot: '{number} · Fingerprint {hash} · Figures as at {asAt}',
+  pageOf: 'Page {page} of {pages}',
+  cover: { scope: 'Scope', month: 'Month', preparedBy: 'Prepared by', chair: 'Committee chair', signedOn: 'Signed and issued', number: 'Number', contentHash: 'Fingerprint (SHA-256)', asAt: 'Figures as at' },
+  signedBy: 'Signed by {name} on {date}.',
+  sections: { measures: 'Measures against targets', incidents: 'Incidents', documents: 'Documents', risks: 'Risks', commentary: 'Commentary' },
+  measures: { measure: 'Measure', latest: 'This month', target: 'Target', met: 'Target met', trend: 'Last 12 months', noFigure: 'No figure' },
+  incidents: {
+    reported: 'Reports submitted in the month: {count}',
+    byType: 'By type',
+    byHarm: 'By harm level',
+    count: 'Reports',
+    serious: 'Serious and sentinel events of the month',
+    none: 'None.',
+    reference: 'Reference',
+    category: 'Category',
+    unit: 'Unit',
+    harm: 'Harm level',
+    status: 'Status',
+    triagedOnTime: 'Triaged on time',
+    closeBy: 'Close by',
+    sentinel: 'Sentinel event',
+    overdue: 'Overdue at the end of the month',
+    overdueKind: { triage: 'Triage', closure: 'Closure' },
+    due: 'Was due',
+    topCategories: 'Top categories since {from}',
+    share: 'Share',
+    fewerThanFive: 'Fewer than 5',
+    statuses: { new: 'New', triaged: 'Triaged', in_progress: 'In progress', awaiting_sign_off: 'Awaiting sign-off', closed: 'Closed', rejected: 'Not taken forward' },
+  },
+  documents: {
+    published: 'Published in the month',
+    retired: 'Retired in the month',
+    dueForReview: 'Due for review next month',
+    number: 'Number',
+    titleCol: 'Title',
+    version: 'Version',
+    reviewOn: 'Review by',
+    restricted: 'Restricted: by number only',
+    stepsOverdue: 'Approval steps overdue at the end of the month: {count}',
+    none: 'None.',
+  },
+  risks: {
+    serious: 'High and extreme risks',
+    reference: 'Reference',
+    titleCol: 'Title',
+    unit: 'Unit',
+    current: 'Current',
+    target: 'Target',
+    direction: 'Since last month',
+    standing: 'Against tolerance',
+    review: 'Review',
+    escalated: 'Escalated in the month',
+    deEscalated: 'Taken off a committee’s list in the month',
+    acceptancesMade: 'Accepted above tolerance in the month',
+    acceptancesLapsed: 'Acceptances lapsed in the month',
+    overdueActions: 'Overdue actions on high and extreme risks',
+    action: 'Action',
+    risk: 'Risk',
+    dueOn: 'Due',
+    until: 'Until',
+    none: 'None.',
+    bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
+    directions: { new: 'New', up: 'Up', down: 'Down', same: 'No change' },
+    reviews: { overdue: 'Overdue', due: 'Due within 30 days' },
+  },
+  yes: 'Yes',
+  no: 'No',
+  notSet: 'Not set',
+};
+
+const ar: PackWording = {
+  title: 'التقرير الشهري للجودة',
+  organization: 'المنشأة كلها',
+  head: '{number} · {month}',
+  foot: '{number} · البصمة {hash} · الأرقام كما كانت في {asAt}',
+  pageOf: 'الصفحة {page} من {pages}',
+  cover: { scope: 'النطاق', month: 'الشهر', preparedBy: 'أعدّه', chair: 'رئيس اللجنة', signedOn: 'وُقّع وأُصدر', number: 'الرقم', contentHash: 'البصمة (SHA-256)', asAt: 'الأرقام كما كانت في' },
+  signedBy: 'وقّعه {name} بتاريخ {date}.',
+  sections: { measures: 'المؤشرات مقارنةً بالمستهدفات', incidents: 'الحوادث', documents: 'الوثائق', risks: 'المخاطر', commentary: 'تعليق' },
+  measures: { measure: 'المؤشر', latest: 'هذا الشهر', target: 'المستهدف', met: 'تحقّق المستهدف', trend: 'آخر 12 شهرًا', noFigure: 'لا رقم' },
+  incidents: {
+    reported: 'البلاغات المرسلة في الشهر: {count}',
+    byType: 'حسب النوع',
+    byHarm: 'حسب مستوى الضرر',
+    count: 'البلاغات',
+    serious: 'الأحداث الجسيمة والأحداث الجسيمة الحرجة في الشهر',
+    none: 'لا يوجد.',
+    reference: 'المرجع',
+    category: 'الفئة',
+    unit: 'الوحدة',
+    harm: 'مستوى الضرر',
+    status: 'الحالة',
+    triagedOnTime: 'فُرز في الوقت المحدد',
+    closeBy: 'يُغلق قبل',
+    sentinel: 'حدث جسيم حرج',
+    overdue: 'المتأخر في نهاية الشهر',
+    overdueKind: { triage: 'الفرز', closure: 'الإغلاق' },
+    due: 'كان موعده',
+    topCategories: 'أكثر الفئات منذ {from}',
+    share: 'النسبة',
+    fewerThanFive: 'أقل من 5',
+    statuses: { new: 'جديد', triaged: 'مفروز', in_progress: 'قيد المعالجة', awaiting_sign_off: 'بانتظار الاعتماد', closed: 'مغلق', rejected: 'مستبعد' },
+  },
+  documents: {
+    published: 'المنشور في الشهر',
+    retired: 'ما أُوقف العمل به في الشهر',
+    dueForReview: 'المستحق المراجعة في الشهر القادم',
+    number: 'الرقم',
+    titleCol: 'العنوان',
+    version: 'الإصدار',
+    reviewOn: 'يُراجع قبل',
+    restricted: 'مقيّدة: بالرقم فقط',
+    stepsOverdue: 'خطوات الاعتماد المتأخرة في نهاية الشهر: {count}',
+    none: 'لا يوجد.',
+  },
+  risks: {
+    serious: 'المخاطر المرتفعة والمرتفعة جدًا',
+    reference: 'المرجع',
+    titleCol: 'العنوان',
+    unit: 'الوحدة',
+    current: 'الحالي',
+    target: 'المستهدف',
+    direction: 'منذ الشهر الماضي',
+    standing: 'مقارنةً بحدّ التحمّل',
+    review: 'المراجعة',
+    escalated: 'ما صُعّد في الشهر',
+    deEscalated: 'ما أُزيل من قائمة لجنة في الشهر',
+    acceptancesMade: 'ما قُبل فوق حدّ التحمّل في الشهر',
+    acceptancesLapsed: 'القبول المنقضي في الشهر',
+    overdueActions: 'الإجراءات المتأخرة على المخاطر المرتفعة والمرتفعة جدًا',
+    action: 'الإجراء',
+    risk: 'الخطر',
+    dueOn: 'الموعد',
+    until: 'حتى',
+    none: 'لا يوجد.',
+    bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'مرتفع جدًا' },
+    directions: { new: 'جديد', up: 'ارتفع', down: 'انخفض', same: 'دون تغيير' },
+    reviews: { overdue: 'متأخرة', due: 'مستحقة خلال 30 يومًا' },
+  },
+  yes: 'نعم',
+  no: 'لا',
+  notSet: 'غير محدد',
+};
+
+const fr: PackWording = {
+  title: 'Rapport qualité mensuel',
+  organization: 'Tout l’établissement',
+  head: '{number} · {month}',
+  foot: '{number} · Empreinte {hash} · Chiffres au {asAt}',
+  pageOf: 'Page {page} sur {pages}',
+  cover: { scope: 'Périmètre', month: 'Mois', preparedBy: 'Préparé par', chair: 'Président du comité', signedOn: 'Signé et publié', number: 'Numéro', contentHash: 'Empreinte (SHA-256)', asAt: 'Chiffres au' },
+  signedBy: 'Signé par {name} le {date}.',
+  sections: { measures: 'Indicateurs et objectifs', incidents: 'Incidents', documents: 'Documents', risks: 'Risques', commentary: 'Commentaire' },
+  measures: { measure: 'Indicateur', latest: 'Ce mois-ci', target: 'Objectif', met: 'Objectif atteint', trend: '12 derniers mois', noFigure: 'Aucun chiffre' },
+  incidents: {
+    reported: 'Signalements envoyés dans le mois : {count}',
+    byType: 'Par type',
+    byHarm: 'Par niveau de préjudice',
+    count: 'Signalements',
+    serious: 'Événements graves et événements sentinelles du mois',
+    none: 'Aucun.',
+    reference: 'Référence',
+    category: 'Catégorie',
+    unit: 'Unité',
+    harm: 'Niveau de préjudice',
+    status: 'Statut',
+    triagedOnTime: 'Trié dans les délais',
+    closeBy: 'À clore avant',
+    sentinel: 'Événement sentinelle',
+    overdue: 'En retard à la fin du mois',
+    overdueKind: { triage: 'Tri', closure: 'Clôture' },
+    due: 'Échéance',
+    topCategories: 'Principales catégories depuis {from}',
+    share: 'Part',
+    fewerThanFive: 'Moins de 5',
+    statuses: { new: 'Nouveau', triaged: 'Trié', in_progress: 'En cours', awaiting_sign_off: 'En attente de validation', closed: 'Clos', rejected: 'Classé sans suite' },
+  },
+  documents: {
+    published: 'Publiés dans le mois',
+    retired: 'Retirés dans le mois',
+    dueForReview: 'À réviser le mois prochain',
+    number: 'Numéro',
+    titleCol: 'Titre',
+    version: 'Version',
+    reviewOn: 'À réviser avant',
+    restricted: 'Restreint : numéro seulement',
+    stepsOverdue: 'Étapes d’approbation en retard à la fin du mois : {count}',
+    none: 'Aucun.',
+  },
+  risks: {
+    serious: 'Risques élevés et extrêmes',
+    reference: 'Référence',
+    titleCol: 'Titre',
+    unit: 'Unité',
+    current: 'Actuel',
+    target: 'Cible',
+    direction: 'Depuis le mois dernier',
+    standing: 'Par rapport à la tolérance',
+    review: 'Revue',
+    escalated: 'Remontés dans le mois',
+    deEscalated: 'Retirés de la liste d’un comité dans le mois',
+    acceptancesMade: 'Acceptés au-delà de la tolérance dans le mois',
+    acceptancesLapsed: 'Acceptations échues dans le mois',
+    overdueActions: 'Actions en retard sur les risques élevés et extrêmes',
+    action: 'Action',
+    risk: 'Risque',
+    dueOn: 'Échéance',
+    until: 'Jusqu’au',
+    none: 'Aucun.',
+    bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
+    directions: { new: 'Nouveau', up: 'En hausse', down: 'En baisse', same: 'Inchangé' },
+    reviews: { overdue: 'En retard', due: 'Dans les 30 jours' },
+  },
+  yes: 'Oui',
+  no: 'Non',
+  notSet: 'Non défini',
+};
+
+export const PACK_WORDING: Record<Locale, PackWording> = { en, ar, fr };
