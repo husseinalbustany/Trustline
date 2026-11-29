@@ -284,9 +284,11 @@ export function PackList({ lang, t }: { lang: string; t: PacksText }) {
 }
 
 /** Active people the chair may be chosen from: the API says whether each is eligible. */
-function useChairs() {
+function useChairs(wanted: boolean) {
   const [people, setPeople] = useState<{ id: string; name: Localized }[]>([]);
   useEffect(() => {
+    // Only a preparer chooses a chair: nobody else is asked for the list.
+    if (!wanted) return;
     let current = true;
     api<{ id: string; name: Localized; status: string }[]>("/users")
       .then((list) => current && setPeople(list.filter((u) => u.status === "active")))
@@ -298,7 +300,7 @@ function useChairs() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [wanted]);
   return people;
 }
 
@@ -312,7 +314,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
   const [open, setOpen] = useState<"submit" | "sendBack" | "sign" | Section | null>(null);
   const [busy, setBusy] = useState(false);
   const explain = useExplain(t);
-  const chairs = useChairs();
+  const chairs = useChairs(!!pack?.may.prepare);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
   const monthName = dateTimeFormat(lang, "UTC", { month: "long", year: "numeric" });
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
