@@ -67,6 +67,8 @@ export type Wording = {
   /** A risk's bands, as a risk email names one (language review 12). */
   bands: { low: string; medium: string; high: string; extreme: string };
   signInCode: { subject: string; body: string; expires: string; footer: string };
+  /** A link to set a new password, asked for by an administrator; {count} hours. */
+  passwordReset: { subject: string; body: string; open: string; expires: string };
   weekly: {
     subject: string;
     body: string;

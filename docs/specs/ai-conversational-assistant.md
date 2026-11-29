@@ -295,10 +295,21 @@ document was silent (**Chosen**). Every message goes through
   full data export either, which its administrators download (security
   review 22, M2). What was done through the assistant is in the audit
   trail, which is exported.
-- Nor can an administrator sign in as the person: a password reset link is
-  never handed to an administrator for a holder of `assistant.use` (409
-  `reset_by_email_only`; security review 22, M3). Emailing it to them is
-  not built yet.
+- Nor can an administrator sign in as the person (security review 22, M3).
+  For a holder of `assistant.use`, a new-password link is never handed to
+  the administrator who asks for it: it is emailed to the person (202
+  `{ byEmail: true, expiresAt }`), and the audit entry says so (`byEmail`).
+  - The request itself sends it once it has committed, as the sign-in
+    codes of external reviewers are sent. The token is in the email alone,
+    in the link's fragment; only its hash is kept. A link that could not
+    be handed over is voided: 503 `link_not_sent`.
+  - **Never kept readable in production**: with `NODE_ENV=production` and
+    no mail service (the outbox), the reset is refused, 503
+    `link_not_sent`, before any link is made. Elsewhere the development
+    outbox keeps the email, as it keeps every email.
+  - A first invitation is still given to the administrator: there is
+    nothing to read yet. People without the assistant are reset as
+    before.
 
 ### Not offered until cleared, and off until switched on
 

@@ -7,6 +7,7 @@ import { ExternalAccessController } from './external-access.controller.js';
 import { ExternalAccessService } from './external-access.service.js';
 import { ProvisioningService } from './provisioning.service.js';
 import { SecurityNotices } from './security-notices.service.js';
+import { ResetLinks } from './reset-links.service.js';
 import { SignInCodes } from './sign-in-codes.service.js';
 import { RolesController } from './roles.controller.js';
 import { SessionGuard } from './session.guard.js';
@@ -29,6 +30,7 @@ import { UsersController } from './users.controller.js';
     SecurityNotices,
     SessionGuard,
     SignInCodes,
+    ResetLinks,
     TenantSettingsService,
   ],
   // Global so any module can protect its routes with SessionGuard.

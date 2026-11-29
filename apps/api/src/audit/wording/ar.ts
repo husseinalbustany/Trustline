@@ -253,6 +253,7 @@ export const ar: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} ثانية" },
     languages: { en: "الإنجليزية", ar: "العربية", fr: "الفرنسية" },
     fields: {
+      byEmail: "أُرسل إلى الشخص بالبريد الإلكتروني",
       hasReason: "ذُكر سبب",
       answers: "الإجابة عن الأسئلة",
       actions: "الإجراءات اليومية",

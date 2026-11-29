@@ -253,6 +253,7 @@ export const fr: AuditWording = {
     units: { percent: "{value} %", seconds: "{value} s" },
     languages: { en: "anglais", ar: "arabe", fr: "français" },
     fields: {
+      byEmail: "Envoyé à la personne par courriel",
       hasReason: "Un motif a été donné",
       answers: "Réponses aux questions",
       actions: "Actions courantes",
