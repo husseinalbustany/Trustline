@@ -1,5 +1,5 @@
 -- The chat assistant, security review 23 (M1, L1). Safe to repeat. Written
--- by hand as 0088 (0086 and 0087 are Ziad's): to be numbered again when it
+-- by hand as 0089 (0086 to 0088 are Ziad's): to be numbered again when it
 -- is merged.
 
 -- 1. Whether a person has conversations with the assistant (M1): what

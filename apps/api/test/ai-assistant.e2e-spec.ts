@@ -303,7 +303,8 @@ describe('the chat assistant', () => {
       await http().post('/auth/invite/accept').send({ org: a.slug, token, password: `own-new-${run}` }).expect(204);
       const ownCookie = bench.cookieOf(await http().post('/auth/login').send({ org: a.slug, email: own.email, password: `own-new-${run}` }).expect(200));
       expect((await http().get('/ai/assistant/conversations').set('Cookie', ownCookie).expect(200)).body).toHaveLength(1);
-    });
+      // Two accounts, two new passwords and two sign-ins: slow hashes.
+    }, 30_000);
 
     it('refuses what is malformed', async () => {
       await start(manager, '').expect(400);
