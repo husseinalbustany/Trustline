@@ -1537,8 +1537,8 @@ screens, the menu without `phase: 2` and the web's `built: true` come next,
 from the web contract.
 
 - **Migration held.** The tables are in `schema.ts`; the migration is
-  generated after the merges before it, from 0089: a generated one, and a
-  custom one (`0089_training_grants_rules_and_existing_clients` is the name
+  generated after the merges before it, from 0090: a generated one (0090), and a
+  custom one (`0091_training_grants_rules_and_existing_clients` is the name
   its audit entries use) with the grants, two triggers and the built-in
   roles of existing clients. Until then the tests run against SQL applied
   by hand.
