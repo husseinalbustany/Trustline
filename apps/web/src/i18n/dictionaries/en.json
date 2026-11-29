@@ -3239,7 +3239,8 @@
       "risk_assessment_row_linked": "Row of a risk assessment linked to a risk",
       "risk_assessment_completed": "Risk assessment completed",
       "risk_assessment_approved": "Risk assessment approved",
-      "risk_assessment_form_updated": "Risk assessment form changed"
+      "risk_assessment_form_updated": "Risk assessment form changed",
+      "risk_defaults_reworded_by_system": "Starting risk settings reworded"
     },
     "areas": {
       "sign_in": "Sign-in",

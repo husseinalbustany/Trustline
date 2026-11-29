@@ -98,6 +98,7 @@ export const fr: AuditWording = {
     risk_category_updated: 'Modification d’une catégorie de risques',
     risk_committee_created: 'Ajout d’un comité',
     risk_committee_updated: 'Modification d’un comité',
+    risk_defaults_reworded_by_system: "Reformulation des paramètres de départ des risques",
     risk_defaults_created_by_system: 'Création des paramètres de départ des risques',
 
     risk_reviewed: 'Revue d’un risque',
@@ -239,6 +240,7 @@ export const fr: AuditWording = {
     units: { percent: "{value} %", seconds: "{value} s" },
     languages: { en: "anglais", ar: "arabe", fr: "français" },
     fields: {
+      parts: "Parties",
       languages: "Langues",
       pages: "Pages",
       sha256: "Empreinte (SHA-256)",

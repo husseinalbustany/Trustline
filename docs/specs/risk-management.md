@@ -2294,3 +2294,58 @@ organization or are given it for their departments.
   module changed, as the Approving authority (who holds `risks.view`) now
   sees the risk measures too.
 
+## Built: step 10, API (assessments), and language review 12
+
+- **Tables** (migrations 0079, generated, and 0080, custom):
+  `risk_assessment_forms` (the client's forms: "Area risk assessment" with
+  twelve hazards to consider, and "HIRA"; JHA and FMEA later, decision 21),
+  `risk_assessments` (reference `RAS-…`, form, kind, unit, subject,
+  assessor, status, the one it supersedes, review day) and
+  `risk_assessment_rows` (hazard, task, who could be harmed, existing
+  controls, the area form's answer, rating, further controls in the order
+  of the hierarchy, expected rating, owner, and the risk it was raised to
+  or linked to). Actions gain `assessment_id` and `assessment_row_id`.
+  Rules: an assessment keeps its reference, form, unit and author, and its
+  status moves draft → completed → approved → superseded only; a completed
+  one keeps its subject and assessor; a row changes only while its
+  assessment is a draft. Starting forms for new clients
+  (`ensureAssessmentForms`) and existing ones (0080, audited once).
+- **Routes** (`/risks/assessments`): the forms; the list and an
+  assessment, for those who read risks of its unit and its assessor (404
+  otherwise); create (a manager of the unit; an area form starts with its
+  hazards); rows added and changed in a draft, rated on the matrix in use
+  (400 `expected_above_rating`); a row raised to the register as a
+  proposed risk (source `assessment`) or linked to a risk the caller reads
+  (400 `unknown_risk`); completion (409 `rows_not_answered`,
+  `rows_not_carried` for a row at or above the threshold not carried);
+  approval by a manager other than the assessor (403 `same_person`),
+  superseding the one it replaces; actions from a row
+  (`POST /:id/rows/:rowId/actions`), through the shared engine, read,
+  changed and done by the `/risks/actions/:id` routes, in "My actions",
+  the digest and the reminders.
+- **The form settings:** `PATCH /risks/settings/assessment-forms/:id` (a
+  manager for the whole organization): wording, hazards (area forms, each
+  key once), review period, in use.
+- **A risk's page** lists the assessments behind it that the reader reads
+  (`assessments`).
+- **Measures:** `actions.overdue` counts assessments' actions under the
+  assessment's unit, and the dashboard over the assessments its reader
+  reads.
+- **Audit:** `risk_assessment_created`, `_row_added`, `_row_updated`,
+  `_row_raised`, `_row_linked`, `_completed`, `_approved`,
+  `risk_assessment_form_updated`, `risk_defaults_reworded_by_system`,
+  worded in the three languages and the web dictionaries.
+- **Language review 12, section 2:** the audit labels and values as the
+  screens say them (the control kind `mitigating`, «الضابط الرقابي»,
+  «الكامن» / « brut », «السبب», «مستوى الخطر», « vraisemblance »); the
+  register CSV («المنشأة كلها» / « Tout l’établissement », « Non retenu »,
+  « Titre », "Target date"); the risk emails (the band named, why the
+  reader receives it); the starting settings («المنشأة», « établissement »,
+  French spacing, « préjudice », «مصدر الخطر», the safety categories, the
+  area description); and the Approving authority's description, which
+  says it signs acceptances. Migration 0083 rewords the clients that still
+  have the starting words, matrices in use or in draft only, audited once
+  per client.
+- **Not done:** reminders of an assessment due for review; the JHA form;
+  a row's raised risk taking the row's rating as a suggestion.
+

@@ -98,6 +98,7 @@ export const ar: AuditWording = {
     risk_category_updated: 'تعديل فئة مخاطر',
     risk_committee_created: 'إضافة لجنة',
     risk_committee_updated: 'تعديل لجنة',
+    risk_defaults_reworded_by_system: "إعادة صياغة إعدادات المخاطر الأولية",
     risk_defaults_created_by_system: 'إنشاء إعدادات المخاطر الأولية',
 
     risk_reviewed: 'مراجعة خطر',
@@ -239,6 +240,7 @@ export const ar: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} ثانية" },
     languages: { en: "الإنجليزية", ar: "العربية", fr: "الفرنسية" },
     fields: {
+      parts: "الأجزاء",
       languages: "اللغات",
       pages: "عدد الصفحات",
       sha256: "البصمة (SHA-256)",

@@ -47,6 +47,11 @@ describe('the risks migration, for clients that existed before it', () => {
     .split('--> statement-breakpoint')
     .filter((s) => !/^\s*(GRANT|CREATE)/m.test(s.replace(/--.*$/gm, '')))
     .filter((s) => s.trim().length > 0);
+  // And the wording language review 12 gave the starting settings since
+  // (0083): the clients that had them get the words a new client gets.
+  const reworded = readFileSync(resolve(import.meta.dirname, '../drizzle/0083_risk_wording_language_review_12.sql'), 'utf8')
+    .split('--> statement-breakpoint')
+    .filter((s) => s.trim().length > 0);
   const ours = `"tenant_id" in (select id from public.tenants where ${startsWith('slug', prefix)})`;
 
   afterAll(() => owner.pool.end());
@@ -130,7 +135,7 @@ describe('the risks migration, for clients that existed before it', () => {
         // own under a starting code keeps it as it is.
         const kept = await legacy(tx, 'kept');
         await tx.insert(riskCommittees).values({ tenantId: kept, code: 'risk_committee', name: { en: 'Our own' }, position: 7 });
-        await applyToOwnRows(tx, statements, {
+        await applyToOwnRows(tx, [...statements, ...reworded], {
           tenants: startsWith('slug', prefix),
           roles: ours,
           risk_committees: ours,
@@ -140,6 +145,7 @@ describe('the risks migration, for clients that existed before it', () => {
           risk_impact_domains: ours,
           risk_bands: ours,
           risk_matrix_cells: ours,
+          risk_assessment_forms: ours,
         });
         // A client made now gets the same from the code, once however often.
         const fresh = (

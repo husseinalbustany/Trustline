@@ -248,6 +248,8 @@ export const AUDIT_ACTIONS = {
   risk_assessment_approved: code('risks', 'risk_assessment', ['reviewDueOn', 'supersedesId']),
   risk_approval_route_created: code('risks', 'approval_route', ['subject', 'variant', 'name', 'steps']),
   risk_approval_route_updated: code('risks', 'approval_route', ['name', 'steps', 'active']),
+  // The starting settings reworded for existing clients (language review 12).
+  risk_defaults_reworded_by_system: migration('risks', 'tenant', ['parts']),
   risk_defaults_created_by_system: migration('risks', 'tenant', ['matrix', 'categories', 'committees', 'routes', 'forms']),
 
   // The shared actions engine (docs/specs/actions.md).

@@ -3239,7 +3239,8 @@
       "risk_assessment_row_linked": "ربط صف من تقييم مخاطر بخطر",
       "risk_assessment_completed": "إكمال تقييم مخاطر",
       "risk_assessment_approved": "اعتماد تقييم مخاطر",
-      "risk_assessment_form_updated": "تعديل نموذج تقييم المخاطر"
+      "risk_assessment_form_updated": "تعديل نموذج تقييم المخاطر",
+      "risk_defaults_reworded_by_system": "إعادة صياغة إعدادات المخاطر الأولية"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

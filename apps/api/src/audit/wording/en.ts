@@ -98,6 +98,7 @@ export const en: AuditWording = {
     risk_category_updated: 'Risk category changed',
     risk_committee_created: 'Committee added',
     risk_committee_updated: 'Committee changed',
+    risk_defaults_reworded_by_system: "Starting risk settings reworded",
     risk_defaults_created_by_system: 'Starting risk settings created',
 
     risk_reviewed: 'Risk reviewed',
@@ -239,6 +240,7 @@ export const en: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} s" },
     languages: { en: "English", ar: "Arabic", fr: "French" },
     fields: {
+      parts: "Parts",
       languages: "Languages",
       pages: "Pages",
       sha256: "Fingerprint (SHA-256)",

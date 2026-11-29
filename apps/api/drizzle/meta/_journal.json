@@ -582,6 +582,13 @@
       "when": 1795975949665,
       "tag": "0082_security_20_grants_and_second_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1795977165834,
+      "tag": "0083_risk_wording_language_review_12",
+      "breakpoints": true
     }
   ]
 }
