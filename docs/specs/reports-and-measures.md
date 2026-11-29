@@ -991,3 +991,43 @@ reviewed: `security-reviewer` is due after steps 2 and 3.
   `measure_snapshots`. The missing app DELETE grant is what keeps a pack
   from being deleted, so the owner (deleting a client, test cleanup) is not
   refused.
+
+### Committee packs: later additions and security review 24 (29 November 2026)
+
+- **Migration 0092:**
+  - the notification kinds `report_pack_to_sign` and `report_pack_drafted`;
+  - `prepared_by` may be null;
+  - the pack's secret `content_salt`;
+  - a unique index: one pack in preparation per month and scope.
+- **The chair is told:** on submit, in the app, and by email at once
+  (`report_pack_to_sign`, compulsory as an approval step). The chair must
+  still hold `reports.view` over the scope to read or sign (M2), and is
+  neither the person who submits it nor the person who prepared it (L1:
+  409 `chair_is_preparer`). `GET /reports/packs/:id/chairs` lists who may
+  chair it, for its preparers.
+- **Trustline's monthly draft (decision: option a):** once the month's
+  figures are taken, the measure check drafts the organization's pack for
+  that month, once. It is prepared by no one, has every section the
+  client's modules have, and is audited with no actor. Holders of
+  `reports.manage` for the whole organization are told
+  (`report_pack_drafted`). A preparer reads only the sections in their own
+  reach, with their commentary (L3), and `outOfReach` names the rest. They
+  may comment only on those sections, and may submit only if every section
+  is within their reach (409 `section_out_of_reach`).
+- **The fingerprint is salted (H1):** a random 32-byte secret per pack, set
+  when the pack is sent to the chair. It is never returned or printed, so
+  no reader can rebuild the hash to test values for a hidden cell. It is in
+  the full export, which holds the full figures anyway.
+- **The small-cell rule wins over the list of serious events (H2,
+  decided):** for a reader without `incidents.view` over a unit's pack:
+  - the serious and sentinel events become a count (`seriousCount`),
+    itself "fewer than 5" under 5;
+  - cells under 5 of `byHarm`, `byType` and `topCategories` are hidden,
+    with complementary hiding: whenever one cell of a split is hidden, the
+    smallest other non-zero cell is hidden too;
+  - the month's total (`reported`) is hidden under 5.
+- **Packs beneath (M1, decided):** any cell a reader is not told in an
+  issued pack of a unit beneath, for the same month, is hidden for them in
+  this pack too. That includes the organization's pack, which is otherwise
+  shown as taken. So a parent's figure, less its other units', never gives
+  a hidden cell back.

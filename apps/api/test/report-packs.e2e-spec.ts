@@ -282,6 +282,15 @@ describe('committee packs', () => {
       }
       expect(JSON.stringify(hidden)).not.toMatch(/salt/i);
       expect((await get(viewer, '/reports/packs').expect(200)).body.items.map((p: { id: string }) => p.id)).toEqual([made.id]);
+      // The department's hidden cells are hidden in the organization's pack
+      // too, for a reader without incident rights (security review 24, M1):
+      // else the organization's figure, less nothing, gives them back.
+      const orgForChair = (await get(chair, `/reports/packs/${orgPack.id}`).expect(200)).body.content.incidents;
+      expect(orgForChair.serious).toBeUndefined();
+      expect(orgForChair).toMatchObject({ seriousFewerThanFive: true, reported: null });
+      expect(orgForChair.byHarm).toContainEqual({ level: 'severe', count: null, fewerThanFive: true });
+      const orgForQuality = (await get(quality, `/reports/packs/${orgPack.id}`).expect(200)).body.content.incidents;
+      expect(orgForQuality.serious).toEqual([expect.objectContaining({ reference: severe })]);
     }, 60_000);
   });
 
@@ -369,7 +378,7 @@ describe('committee packs', () => {
       await get(quality, `/reports/packs/${orgPack.id}/pdf?locale=fr`).expect(400);
       await get(quality, `/reports/packs/${orgPack.id}/pdf?other=1`).expect(400);
       await get(manager, `/reports/packs/${orgPack.id}/pdf`).expect(404);
-      const res = await get(chair, `/reports/packs/${orgPack.id}/pdf`).buffer(true).parse((r, done) => {
+      const res = await get(quality, `/reports/packs/${orgPack.id}/pdf`).buffer(true).parse((r, done) => {
         const chunks: Buffer[] = [];
         r.on('data', (c: Buffer) => chunks.push(c));
         r.on('end', () => done(null, Buffer.concat(chunks)));
@@ -395,7 +404,7 @@ describe('committee packs', () => {
       expect(all).not.toContain(`Private detail ${run}`);
       // In Arabic, for a client that works in it: the page right to left, its words Arabic.
       await bench.owner.db.execute(sql`update tenants set locales = array['en', 'ar'] where id = ${a.id}`);
-      const arabic = await get(chair, `/reports/packs/${orgPack.id}/pdf?locale=ar`).buffer(true).parse((r, done) => {
+      const arabic = await get(quality, `/reports/packs/${orgPack.id}/pdf?locale=ar`).buffer(true).parse((r, done) => {
         const chunks: Buffer[] = [];
         r.on('data', (c: Buffer) => chunks.push(c));
         r.on('end', () => done(null, Buffer.concat(chunks)));
@@ -406,7 +415,7 @@ describe('committee packs', () => {
       expect(arText).toContain(orgPack.number);
       expect((await audited('report_pack_pdf_made', orgPack.id)).map((e) => (e.changes as { locale: string }).locale).sort()).toEqual(['ar', 'en']);
       expect((await audited('report_pack_pdf_made', orgPack.id)).filter((e) => (e.changes as { locale: string }).locale === 'en')).toEqual([
-        { actorId: chair.id, changes: expect.objectContaining({ number: orgPack.number, locale: 'en', pages, sha256: res.headers['x-content-sha256'] }) },
+        { actorId: quality.id, changes: expect.objectContaining({ number: orgPack.number, locale: 'en', pages, sha256: res.headers['x-content-sha256'] }) },
       ]);
     }, 90_000);
   });

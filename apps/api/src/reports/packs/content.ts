@@ -221,8 +221,8 @@ type Cell = { count: number | null; share?: number | null; fewerThanFive?: true 
  * other (the smallest still shown), so that no hidden cell follows from the
  * total minus the cells shown. Zeros are shown: a zero tells nothing of anyone.
  */
-export function hideSmall<T extends Cell>(cells: T[]): T[] {
-  const small = (c: T) => c.count !== null && c.count > 0 && c.count < SMALL_CELL;
+export function hideSmall<T extends Cell>(cells: T[], also: (c: T) => boolean = () => false, smallToo = true): T[] {
+  const small = (c: T) => c.count !== null && c.count > 0 && ((smallToo && c.count < SMALL_CELL) || also(c));
   const hidden = new Set(cells.map((c, i) => (small(c) ? i : -1)).filter((i) => i >= 0));
   if (hidden.size === 1) {
     const next = cells
@@ -248,7 +248,26 @@ export function hideSmall<T extends Cell>(cells: T[]): T[] {
  * Readers with `incidents.view` over the unit, and every reader of the
  * organization's pack, see the figures as taken.
  */
-export function incidentsAsRead(content: Record<string, unknown>, auth: AuthContext, unitId: string | null) {
+/**
+ * The cells a reader is not told in packs of units beneath this one, the
+ * same month (security review 24, M1): hidden here too, or the parent's
+ * figure minus its other units' would give them back. Keys are
+ * `byHarm:<level>`, `byType:<type>`, `topCategories:<id>`, `reported`,
+ * `serious`.
+ */
+export function hiddenKeys(content: Record<string, unknown>): Set<string> {
+  const i = content.incidents as Record<string, unknown> | undefined;
+  const keys = new Set<string>();
+  if (!i) return keys;
+  for (const [split, key] of [['byHarm', 'level'], ['byType', 'type'], ['topCategories', 'categoryId']] as const) {
+    for (const c of (i[split] as Record<string, unknown>[] | undefined) ?? []) if (c.fewerThanFive) keys.add(`${split}:${String(c[key])}`);
+  }
+  if (i.reportedFewerThanFive) keys.add('reported');
+  if (i.seriousFewerThanFive) keys.add('serious');
+  return keys;
+}
+
+export function incidentsAsRead(content: Record<string, unknown>, auth: AuthContext, unitId: string | null, below: Set<string> = new Set()) {
   const incidents = content.incidents as
     | {
         reported: number;
@@ -258,21 +277,43 @@ export function incidentsAsRead(content: Record<string, unknown>, auth: AuthCont
         topCategories: { categoryId: string; count: number | null; share: number | null }[];
       }
     | undefined;
-  if (!incidents || unitId === null || reaches(reachOf(auth, ['incidents.view']), unitId)) return content;
+  if (!incidents || reaches(reachOf(auth, ['incidents.view']), unitId)) return content;
+  // The organization's pack is shown as taken, but for what packs beneath it hide.
+  if (unitId === null && below.size === 0) return content;
+  if (unitId === null) {
+    // The organization's pack: its own figures stand; only what packs
+    // beneath it hide is hidden here too, the list of serious events with
+    // it when theirs is.
+    const smallBelow = (n: number, key: string) => n > 0 && below.has(key);
+    const { serious: list, ...others } = incidents;
+    return {
+      ...content,
+      incidents: {
+        ...(below.has('serious') ? others : { ...others, serious: list }),
+        ...(below.has('serious') ? { seriousCount: null, seriousFewerThanFive: true } : {}),
+        reported: smallBelow(incidents.reported, 'reported') ? null : incidents.reported,
+        ...(smallBelow(incidents.reported, 'reported') ? { reportedFewerThanFive: true } : {}),
+        byType: hideSmall(incidents.byType, (c) => below.has(`byType:${c.type}`), false),
+        byHarm: hideSmall(incidents.byHarm, (c) => below.has(`byHarm:${c.level}`), false),
+        topCategories: hideSmall(incidents.topCategories, (c) => below.has(`topCategories:${c.categoryId}`), false),
+      },
+    };
+  }
   const { serious, ...rest } = incidents;
   const count = serious.length;
   const small = (n: number) => n > 0 && n < SMALL_CELL;
+  const smallOr = (n: number, key: string) => small(n) || (n > 0 && below.has(key));
   return {
     ...content,
     incidents: {
       ...rest,
-      reported: small(incidents.reported) ? null : incidents.reported,
-      ...(small(incidents.reported) ? { reportedFewerThanFive: true } : {}),
-      seriousCount: small(count) ? null : count,
-      ...(small(count) ? { seriousFewerThanFive: true } : {}),
-      byType: hideSmall(incidents.byType),
-      byHarm: hideSmall(incidents.byHarm),
-      topCategories: hideSmall(incidents.topCategories),
+      reported: smallOr(incidents.reported, 'reported') ? null : incidents.reported,
+      ...(smallOr(incidents.reported, 'reported') ? { reportedFewerThanFive: true } : {}),
+      seriousCount: smallOr(count, 'serious') ? null : count,
+      ...(smallOr(count, 'serious') ? { seriousFewerThanFive: true } : {}),
+      byType: hideSmall(incidents.byType, (c) => below.has(`byType:${c.type}`), unitId !== null),
+      byHarm: hideSmall(incidents.byHarm, (c) => below.has(`byHarm:${c.level}`), unitId !== null),
+      topCategories: hideSmall(incidents.topCategories, (c) => below.has(`topCategories:${c.categoryId}`), unitId !== null),
     },
   };
 }

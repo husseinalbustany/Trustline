@@ -17,7 +17,7 @@ import { reachOf } from '../../identity/scope.js';
 import { PdfRenderer } from '../../policies/pdf/renderer.js';
 import { firstDay, ReportsService } from '../reports.service.js';
 import { monthOf } from '../snapshots.service.js';
-import { incidentsAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
+import { hiddenKeys, incidentsAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
 import { packPdfHtml } from './pdf.js';
 
 type Reach = 'all' | string[];
@@ -415,6 +415,38 @@ export class PacksService {
   }
 
   /**
+   * What this reader is not told in the issued packs of units beneath this
+   * pack's scope, the same month (security review 24, M1): hidden here too.
+   * Nothing for a reader who sees incidents over the scope.
+   */
+  private async hiddenBelow(tx: Transaction, auth: AuthContext, pack: Pack): Promise<Set<string>> {
+    const keys = new Set<string>();
+    if (!pack.content.incidents || reaches(reachOf(auth, ['incidents.view']), pack.orgUnitId)) return keys;
+    const below = await tx
+      .select({ content: reportPacks.content, orgUnitId: reportPacks.orgUnitId })
+      .from(reportPacks)
+      .where(
+        and(
+          eq(reportPacks.month, pack.month),
+          eq(reportPacks.status, 'issued'),
+          pack.orgUnitId
+            ? sql`${reportPacks.orgUnitId} in (
+                with recursive below (id) as (
+                  select o.id from org_units o where o.parent_id = ${pack.orgUnitId}::uuid
+                  union
+                  select c.id from org_units c join below b on c.parent_id = b.id
+                ) select id from below)`
+            : sql`${reportPacks.orgUnitId} is not null`,
+        ),
+      );
+    for (const child of below) {
+      if (!reaches(reachOf(auth, ['reports.view']), child.orgUnitId)) continue;
+      for (const k of hiddenKeys(incidentsAsRead(child.content, auth, child.orgUnitId))) keys.add(k);
+    }
+    return keys;
+  }
+
+  /**
    * A draft as one who prepares it may read it: only the sections whose
    * figures they could see themselves (a draft Trustline made holds every
    * section). The chair, and every reader of an issued pack, read it whole.
@@ -506,7 +538,7 @@ export class PacksService {
       unitName: unit?.name ?? null,
       status: pack.status,
       asAt: pack.asAt,
-      content: incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId),
+      content: incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId, await this.hiddenBelow(tx, auth, pack)),
       // The commentary of the sections shown only (security review 24, L3).
       commentary: Object.fromEntries(
         Object.entries(pack.commentary).filter(([sec]) => (this.withinReach(pack, auth).sections as string[]).includes(sec)),

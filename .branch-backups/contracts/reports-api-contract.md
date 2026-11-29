@@ -250,3 +250,29 @@ All routes are under `/api/v1/reports/packs`. Every route needs a session (401) 
   - entity `report_pack`: "Committee pack"
 
   ar and fr are in `apps/api/src/audit/wording/{ar,fr}.ts`.
+
+
+## Committee packs: additions (29 November 2026, migration 0092, security review 24)
+
+- **New: `GET /api/v1/reports/packs/:id/chairs`** for those who prepare the pack. It returns `{ chairs: [{ id, name }] }`:
+  - active staff holding `reports.view` over the pack's scope, the caller left out;
+  - `name` is Localized; show it with `pick()`.
+
+  A reader who does not prepare it gets 403 `missing_permission` (`reports.manage`), or 404 when they cannot read the pack.
+- **New refusals:**
+  - submit: 409 `chair_is_preparer`;
+  - submit: 409 `section_out_of_reach` with `sections: [...]` (a Trustline draft holds sections beyond the sender's reach);
+  - PATCH: 403 `section_out_of_reach` (commentary on a section the caller cannot see);
+  - sign: 403 `chair_not_eligible` (the chair no longer holds `reports.view` over the scope). A chair who lost it gets 404 on the pack.
+- **Trustline's draft:** `preparedBy: null`; show "Drafted by Trustline". `content.outOfReach: [...]` lists the sections the caller cannot see; show them as "not shown: outside your access".
+- **Hidden form**, for a reader without `incidents.view` over the scope:
+  - `content.incidents.serious` is absent. It is replaced by `seriousCount` (a number, or null with `seriousFewerThanFive: true`).
+  - `reported` can be null with `reportedFewerThanFive: true`.
+  - Any cell of `byType`, `byHarm` or `topCategories` can be `{ count: null, fewerThanFive: true }` (with `share: null`). Show "Fewer than 5".
+- **Notifications:**
+  - `report_pack_to_sign`, with data `{ packId, number, month }`, links to `/reports/packs/:packId`.
+  - `report_pack_drafted`, with data `{ packId, number, month }`, likewise.
+  - Both need wording in the three dictionaries (`notifications.kinds`). Suggested en:
+    - "Committee pack {number} waits for your signature"
+    - "Trustline drafted committee pack {number} for {month}"
+- **The salt** is never in any answer: nothing to show.
