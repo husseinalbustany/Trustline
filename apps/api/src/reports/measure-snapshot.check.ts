@@ -1,3 +1,4 @@
+import { PacksService } from './packs/packs.service.js';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../database/client.js';
@@ -88,6 +89,7 @@ export class MeasureSnapshotCheck implements OnModuleDestroy {
     private readonly entitlements: EntitlementsService,
     private readonly provisioning: ProvisioningService,
     private readonly snapshots: MeasureSnapshots,
+    private readonly packs: PacksService,
   ) {}
 
   start(everyMs = MEASURE_CHECK_EVERY_MS, only?: string[]) {
@@ -138,6 +140,13 @@ export class MeasureSnapshotCheck implements OnModuleDestroy {
         const taken = await this.takeClient(client, now);
         done.months += taken.months;
         done.finals += taken.finals;
+        // The month just ended taken: the organization's committee pack is
+        // drafted, once (step 8). A failure here is the pack's, not the figures'.
+        try {
+          await this.packs.draftAfterSnapshot(client.id, now);
+        } catch (error) {
+          this.logger.error(`Committee pack draft failed for client ${client.id}: ${kindOf(error)}`);
+        }
       } catch (error) {
         done.failed += 1;
         this.logger.error(`Measure check failed for client ${client.id}: ${kindOf(error)}`);

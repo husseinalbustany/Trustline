@@ -21,6 +21,8 @@ import {
   ClipboardCheck,
   Grid3x3,
   MessageSquare,
+  BookOpen,
+  Grid2x2Check,
 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ModuleKey as ModuleOrCore } from "./modules";
@@ -49,14 +51,17 @@ export type SubItemKey =
   | "risksHeatMap"
   | "risksAssessments"
   | "risksReviews"
-  | "risksSettings";
+  | "risksSettings"
+  | "trainingCourses"
+  | "trainingMatrix"
+  | "trainingAssignments";
 
 export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "policies" | "risks" | "organization" | "users" | "audit" | "dataExport" | "settings"
+  "incidents" | "policies" | "risks" | "training" | "organization" | "users" | "audit" | "dataExport" | "settings"
 >;
 
 export type NavGroupKey =
@@ -221,8 +226,27 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         key: "training",
         href: "/training",
         icon: GraduationCap,
-        phase: 2,
         module: "training",
+      },
+      {
+        key: "trainingCourses",
+        href: "/training/courses",
+        icon: BookOpen,
+        module: "training",
+      },
+      {
+        key: "trainingMatrix",
+        href: "/training/matrix",
+        icon: Grid2x2Check,
+        module: "training",
+        permissions: ["training.view", "training.manage"],
+      },
+      {
+        key: "trainingAssignments",
+        href: "/training/assignments",
+        icon: ClipboardList,
+        module: "training",
+        permissions: ["training.view", "training.manage"],
       },
     ],
   },

@@ -48,7 +48,7 @@ export const moduleRules: Record<ModuleCode, ModuleRule> = {
   actions: { built: false, requiresAnyOf: [] },
   policies: { built: true, requiresAnyOf: [] },
   risks: { built: false, requiresAnyOf: [] },
-  training: { built: false, requiresAnyOf: [] },
+  training: { built: true, requiresAnyOf: [] },
   ai_assistant: {
     built: false,
     requiresAnyOf: moduleCodes.filter((m) => m !== "ai_assistant"),

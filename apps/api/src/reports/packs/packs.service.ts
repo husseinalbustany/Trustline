@@ -1,9 +1,12 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { contentHash, SignatureService } from '../../approvals/signatures.js';
 import type { Transaction } from '../../database/client.js';
-import { orgUnits, reportPacks, roleAssignments, roles, users } from '../../database/schema.js';
+import { measureSnapshots, notifications, orgUnits, reportPacks, roleAssignments, roles, tenants, users } from '../../database/schema.js';
+import { MailQueue } from '../../email/mail-queue.service.js';
+import { EntitlementsService } from '../../subscriptions/entitlements.service.js';
+import { PERMISSIONS } from '../../identity/permissions.js';
 import { TenantDb } from '../../database/tenant-db.service.js';
 import { nextReference } from '../../incidents/reference.js';
 import { fitsLanguages, SUPPORTED_LOCALES, type Locale, type Localized } from '../../i18n/locales.js';
@@ -61,6 +64,8 @@ export class PacksService {
     private readonly authService: AuthService,
     private readonly signatures: SignatureService,
     private readonly renderer: PdfRenderer,
+    private readonly mail: MailQueue,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   private prepares(auth: AuthContext, unitId: string | null) {
@@ -237,6 +242,11 @@ export class PacksService {
       if (pack.status !== 'draft') throw new ConflictException({ code: 'not_draft' });
       if (input.chairId === auth.user.id) throw new ConflictException({ code: 'chair_is_sender' });
       if (!(await this.mayChair(tx, input.chairId, pack.orgUnitId))) throw new BadRequestException({ code: 'chair_not_eligible', field: 'chairId' });
+      // Who sends it must have been able to see every figure in it: a
+      // draft Trustline made holds every section the client's modules have.
+      const mine = sectionsFor(auth, pack.orgUnitId);
+      const beyond = (pack.content.sections as PackSection[]).filter((sec) => !mine.includes(sec));
+      if (beyond.length > 0) throw new ConflictException({ code: 'section_out_of_reach', sections: beyond });
       const hash = contentHash(signed(pack));
       const [saved] = await tx
         .update(reportPacks)
@@ -256,31 +266,44 @@ export class PacksService {
         contentHash: hash,
         chairId: input.chairId,
       });
+      await this.tell(tx, auth.tenant.id, [input.chairId], 'report_pack_to_sign', { packId: id, number: pack.number, month: pack.month.slice(0, 7) });
       return this.view(tx, auth, saved);
+    });
+  }
+
+  /** Who may chair a pack of this scope: active staff holding `reports.view` over it. */
+  private eligible(unitId: string | null) {
+    return sql`
+      select distinct u.id, u.name from ${users} u
+      join ${roleAssignments} ra on ra.user_id = u.id
+      join ${roles} r on r.id = ra.role_id
+      where u.status = 'active' and u.kind = 'staff' and 'reports.view' = any (r.permissions)
+        and (ra.org_unit_id is null ${
+          unitId
+            ? sql`or ra.org_unit_id in (
+          with recursive up (id, parent_id) as (
+            select o.id, o.parent_id from org_units o where o.id = ${unitId}::uuid
+            union
+            select p.id, p.parent_id from org_units p join up on p.id = up.parent_id
+          ) select id from up)`
+            : sql``
+        })`;
+  }
+
+  /** The people who may chair this pack, for one who prepares it: by id and name, the caller left out. */
+  chairs(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.readable(tx, auth, id);
+      if (!this.prepares(auth, pack.orgUnitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.manage' });
+      const { rows } = await tx.execute<{ id: string; name: Localized }>(sql`${this.eligible(pack.orgUnitId)} order by u.id`);
+      return { chairs: rows.filter((r) => r.id !== auth.user.id).map((r) => ({ id: r.id, name: r.name })) };
     });
   }
 
   /** Whether this person may chair a pack of this scope: active staff with `reports.view` over it. */
   private async mayChair(tx: Transaction, userId: string, unitId: string | null) {
-    const { rows } = await tx.execute<{ ok: boolean }>(sql`
-      select exists (
-        select from ${users} u
-        join ${roleAssignments} ra on ra.user_id = u.id
-        join ${roles} r on r.id = ra.role_id
-        where u.id = ${userId}::uuid and u.status = 'active' and u.kind = 'staff'
-          and 'reports.view' = any (r.permissions)
-          and (ra.org_unit_id is null ${
-            unitId
-              ? sql`or ra.org_unit_id in (
-            with recursive up (id, parent_id) as (
-              select o.id, o.parent_id from org_units o where o.id = ${unitId}::uuid
-              union
-              select p.id, p.parent_id from org_units p join up on p.id = up.parent_id
-            ) select id from up)`
-              : sql``
-          })
-      ) as ok`);
-    return rows[0].ok;
+    const { rows: found } = await tx.execute<{ id: string }>(sql`select e.id from (${this.eligible(unitId)}) e where e.id = ${userId}::uuid`);
+    return found.length > 0;
   }
 
   /** Back to draft, by its preparer or its chair, with why. The hash and the chair are cleared. */
@@ -372,6 +395,79 @@ export class PacksService {
     });
   }
 
+  /**
+   * A draft as one who prepares it may read it: only the sections whose
+   * figures they could see themselves (a draft Trustline made holds every
+   * section). The chair, and every reader of an issued pack, read it whole.
+   */
+  private withinReach(pack: Pack, auth: AuthContext) {
+    if (pack.status === 'issued' || pack.chairId === auth.user.id) return pack.content;
+    const mine = sectionsFor(auth, pack.orgUnitId);
+    const kept = Object.fromEntries(Object.entries(pack.content).filter(([k]) => !(PACK_SECTIONS as readonly string[]).includes(k) || mine.includes(k as PackSection)));
+    return { ...kept, sections: (pack.content.sections as PackSection[]).filter((sec) => mine.includes(sec)), outOfReach: (pack.content.sections as PackSection[]).filter((sec) => !mine.includes(sec)) };
+  }
+
+  /** In-app notices, and their emails where the kind is emailed (`email/kinds.ts`). */
+  private async tell(tx: Transaction, tenantId: string, to: string[], kind: 'report_pack_to_sign' | 'report_pack_drafted', data: Record<string, string>) {
+    const rows = [...new Set(to)].map((userId) => ({ id: randomUUID(), tenantId, userId, kind, data: { ...data, serious: false } }));
+    if (rows.length === 0) return;
+    await tx.insert(notifications).values(rows);
+    await this.mail.enqueue(tx, tenantId, rows);
+  }
+
+  /**
+   * The draft Trustline makes of the organization's pack for the month just
+   * ended, once that month's figures are taken (spec, "Committee packs"):
+   * with every section the client's modules have, prepared by no one; and
+   * those who prepare packs for the whole organization are told. Once per
+   * month: nothing if a pack of that month and scope exists. Returns the
+   * pack's id, or null.
+   */
+  async draftAfterSnapshot(tenantId: string, now: Date) {
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      const [tenant] = await tx.select().from(tenants).where(eq(tenants.id, tenantId));
+      const ent = await this.entitlements.of(tx, tenantId);
+      if (!tenant || !ent || tenant.status !== 'active') return null;
+      const month = monthOf(dayOf(new Date(now.getTime()), tenant.timeZone));
+      const [y, m] = month.split('-').map(Number);
+      const last = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`;
+      const [taken] = await tx.select({ id: measureSnapshots.id }).from(measureSnapshots).where(eq(measureSnapshots.month, last)).limit(1);
+      if (!taken) return null;
+      const [exists] = await tx
+        .select({ id: reportPacks.id })
+        .from(reportPacks)
+        .where(and(eq(reportPacks.month, last), sql`${reportPacks.orgUnitId} is null`));
+      if (exists) return null;
+      // Trustline's own reach, for this draft alone: everything, so that it
+      // holds every section the client's modules have. Who sends it on is
+      // held to their own reach (submit, `section_out_of_reach`).
+      const system = {
+        tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name, locales: tenant.locales, defaultLocale: tenant.defaultLocale, timeZone: tenant.timeZone, modules: ent.modules },
+        user: { id: '00000000-0000-0000-0000-000000000000' },
+        scope: Object.fromEntries(PERMISSIONS.map((p) => [p, 'all'])),
+      } as unknown as AuthContext;
+      const { content, asAt } = await this.figures(tx, system, last, null);
+      const number = await nextReference(tx, tenantId, 'RPT', Number(last.slice(0, 4)));
+      const [pack] = await tx
+        .insert(reportPacks)
+        .values({ tenantId, number, kind: 'monthly_quality', month: last, orgUnitId: null, content, asAt, preparedBy: null })
+        .returning({ id: reportPacks.id });
+      await this.provisioning.audit(tx, tenantId, null, 'report_pack_created', 'report_pack', pack.id, {
+        number,
+        month: last.slice(0, 7),
+        unitId: null,
+        sections: content.sections,
+      });
+      const { rows: preparers } = await tx.execute<{ id: string }>(sql`
+        select distinct u.id from ${users} u
+        join ${roleAssignments} ra on ra.user_id = u.id and ra.org_unit_id is null
+        join ${roles} r on r.id = ra.role_id and 'reports.manage' = any (r.permissions)
+        where u.status = 'active' and u.kind = 'staff'`);
+      await this.tell(tx, tenantId, preparers.map((p) => p.id), 'report_pack_drafted', { packId: pack.id, number, month: last.slice(0, 7) });
+      return pack.id;
+    });
+  }
+
   /** A pack as this caller may read it: names of the people, and the incident cells a reader is not told. */
   private async view(tx: Transaction, auth: AuthContext, pack: Pack) {
     const people = [pack.preparedBy, pack.submittedBy, pack.chairId].filter((x): x is string => !!x);
@@ -390,7 +486,7 @@ export class PacksService {
       unitName: unit?.name ?? null,
       status: pack.status,
       asAt: pack.asAt,
-      content: incidentsAsRead(pack.content, auth, pack.orgUnitId),
+      content: incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId),
       commentary: pack.commentary,
       contentHash: pack.contentHash,
       preparedBy: person(pack.preparedBy),

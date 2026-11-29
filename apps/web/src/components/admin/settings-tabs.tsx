@@ -5,7 +5,7 @@ import { useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
 import type { Dictionary } from "@/i18n/dictionaries";
 
-type Tab = "general" | "profile" | "ai";
+type Tab = "general" | "profile" | "ai" | "jobRoles";
 
 /**
  * The organization's settings, in parts: the general ones, its profile
@@ -26,6 +26,11 @@ export function SettingsTabs({
     { key: "general", href: `/${lang}/admin/settings`, show: true },
     { key: "profile", href: `/${lang}/admin/settings/profile`, show: whole },
     { key: "ai", href: `/${lang}/admin/settings/ai`, show: hasModule(session, "ai_assistant") },
+    {
+      key: "jobRoles",
+      href: `/${lang}/admin/settings/job-roles`,
+      show: session.scope?.["organization.manage"] === "all",
+    },
   ];
   const shown = tabs.filter((x) => x.show);
   if (shown.length < 2) return null;

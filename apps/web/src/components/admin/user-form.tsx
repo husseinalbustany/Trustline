@@ -14,6 +14,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { InviteLink } from "@/components/ui/invite-link";
+import { PersonJobRoles } from "@/components/training/job-roles";
+import type { TrainingText } from "@/components/training/common";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -40,7 +42,12 @@ export function UserForm({
   lang,
   t,
   mode,
-}: AdminProps & { mode: "new" | "edit" }) {
+  training,
+}: AdminProps & {
+  mode: "new" | "edit";
+  /** The training words, for the person's job roles. */
+  training?: TrainingText;
+}) {
   const session = useSession();
   const { id } = useParams<{ id?: string }>();
   const [user, setUser] = useState<User | null>(null);
@@ -532,6 +539,7 @@ export function UserForm({
               </div>
             </Panel>
             <SigningPinReset t={t} userId={user.id} />
+            {training && <PersonJobRoles lang={lang} t={training} userId={user.id} />}
             <Panel title={f.access}>
               <div className="flex flex-col items-start gap-3 p-4">
                 <p className="text-sm text-muted">

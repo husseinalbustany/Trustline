@@ -1,0 +1,512 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
+import { useSession } from "@/components/shell/session";
+import { SignaturePrompt } from "@/components/signing/signature-prompt";
+import { Button } from "@/components/ui/button";
+import { Field, inputClass } from "@/components/ui/field";
+import { LocalizedField } from "@/components/ui/localized-field";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
+import { localeNames, hasLocale } from "@/i18n/config";
+import { api, statusOf } from "@/lib/api";
+import { dateTimeFormat, durationFormat, fill, momentFrom, numberFormat } from "@/lib/format";
+import { isReviewer, type OrgUnit } from "@/lib/identity";
+import { pick, type Localized } from "@/lib/localized";
+import { unitOptions } from "@/lib/org-units";
+import { coursePath, deliveries, type Course } from "@/lib/training";
+import { useExplain, type TrainingText } from "./common";
+
+const localizedOf = (data: FormData, name: string, locales: string[]): Localized | null => {
+  const out: Localized = {};
+  for (const l of locales) {
+    const v = String(data.get(`${name}.${l}`) ?? "").trim();
+    if (v) out[l] = v;
+  }
+  return Object.keys(out).length ? out : null;
+};
+
+/** The catalogue: every course the reader may see, and a new one for managers. */
+export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
+  const session = useSession();
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [items, setItems] = useState<Course[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [units, setUnits] = useState<OrgUnit[]>([]);
+  const [people, setPeople] = useState<{ id: string; name: Localized }[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const explain = useExplain(t);
+  const reach = session.scope?.["training.manage"];
+  const manages = !!reach && !isReviewer(session);
+  const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
+  const c = t.courses;
+  useLayoutEffect(() => () => setCreating(false), []);
+
+  useEffect(() => {
+    let current = true;
+    const query = new URLSearchParams({ pageSize: "100", ...(q ? { q } : {}) });
+    api<{ items: Course[] }>(`/training/courses?${query}`)
+      .then((next) => {
+        if (!current) return;
+        setItems(next.items);
+        setFailed(false);
+      })
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [q]);
+
+  useEffect(() => {
+    if (!creating) return;
+    let current = true;
+    api<OrgUnit[]>("/org-units").then((u) => current && setUnits(u), () => {});
+    api<{ id: string; name: Localized; status: string }[]>("/users").then(
+      (u) => current && setPeople(u.filter((x) => x.status === "active")),
+      () => current && setPeople([{ id: session.user.id, name: session.user.name }]),
+    );
+    return () => {
+      current = false;
+    };
+  }, [creating, session.user.id, session.user.name]);
+
+  async function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const locales = session.tenant.locales.filter((l) => data.get(`locale-${l}`) === "on");
+    const months = Number(data.get("renewalMonths"));
+    setBusy(true);
+    setError(null);
+    try {
+      const made = await api<Course>("/training/courses", {
+        method: "POST",
+        body: {
+          code: String(data.get("code") ?? "").trim(),
+          name: localizedOf(data, "name", session.tenant.locales),
+          description: localizedOf(data, "description", session.tenant.locales),
+          delivery: String(data.get("delivery")),
+          ownerId: String(data.get("ownerId")),
+          ownerUnitId: String(data.get("ownerUnitId")),
+          durationMinutes: Number(data.get("durationMinutes")),
+          ...(months ? { renewalMonths: months } : {}),
+          locales,
+        },
+      });
+      router.push(coursePath(lang, made.id));
+      return;
+    } catch (err) {
+      setError(explain(err));
+    }
+    setBusy(false);
+  }
+
+  const allowed = units.filter((u) => reach === "all" || (Array.isArray(reach) && reach.includes(u.id)));
+  return (
+    <>
+      <PageHeader
+        title={c.title}
+        description={c.description}
+        actions={
+          manages &&
+          !creating && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="size-4" aria-hidden />
+              {c.new}
+            </Button>
+          )
+        }
+      />
+      {creating && (
+        <form onSubmit={create} className="mt-6 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+          <h2 className="text-base font-semibold">{c.new}</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={c.code} help={c.codeHelp}>
+              <input name="code" required pattern="[A-Z0-9][A-Z0-9-]{1,19}" maxLength={20} dir="ltr" className={inputClass} />
+            </Field>
+            <Field label={c.delivery}>
+              <select name="delivery" required defaultValue="classroom" className={inputClass}>
+                {deliveries.map((d) => (
+                  <option key={d} value={d}>
+                    {t.delivery[d]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={c.ownerUnit}>
+              <select name="ownerUnitId" required defaultValue="" className={inputClass}>
+                <option value="" disabled>
+                  {t.choose}
+                </option>
+                {unitOptions(allowed, (u) => inLang(u.name)).map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={c.owner}>
+              <select name="ownerId" required defaultValue={session.user.id} className={inputClass}>
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {inLang(p.name)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={c.duration}>
+              <input name="durationMinutes" type="number" min={1} max={10000} required dir="ltr" defaultValue={60} className={inputClass} />
+            </Field>
+            <Field label={c.renewal} help={c.renewalHelp}>
+              <input name="renewalMonths" type="number" min={1} max={120} dir="ltr" className={inputClass} />
+            </Field>
+          </div>
+          <LocalizedField label={c.name} name="name" locales={session.tenant.locales} required={session.tenant.defaultLocale} maxLength={200} />
+          <LocalizedField label={c.descriptionLabel} name="description" locales={session.tenant.locales} multiline maxLength={2000} />
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-medium">{c.locales}</legend>
+            <p className="text-xs text-muted">{c.localesHelp}</p>
+            {session.tenant.locales.map((l) => (
+              <label key={l} className="flex min-h-9 items-center gap-2 text-sm">
+                <input type="checkbox" name={`locale-${l}`} defaultChecked={l === session.tenant.defaultLocale} className="size-4 accent-accent" />
+                {hasLocale(l) ? localeNames[l] : l}
+              </label>
+            ))}
+          </fieldset>
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy}>
+              {c.create}
+            </Button>
+            <Button variant="secondary" onClick={() => setCreating(false)}>
+              {t.cancel}
+            </Button>
+          </div>
+        </form>
+      )}
+      <form
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setQ(String(new FormData(e.currentTarget).get("q") ?? "").trim());
+        }}
+        className="mt-6 flex max-w-md items-end gap-2"
+      >
+        <div className="min-w-0 flex-1">
+          <Field label={c.search}>
+            <input name="q" type="search" dir="auto" maxLength={200} className={inputClass} />
+          </Field>
+        </div>
+        <Button type="submit" variant="secondary">
+          {c.searchButton}
+        </Button>
+      </form>
+      <div className="mt-4">
+        <Panel>
+          {failed ? (
+            <EmptyState>{t.loadError}</EmptyState>
+          ) : !items ? (
+            <EmptyState>{t.loading}</EmptyState>
+          ) : items.length === 0 ? (
+            <EmptyState>{c.empty}</EmptyState>
+          ) : (
+            <ul>
+              {items.map((x) => (
+                <li key={x.id} className="border-b border-line px-4 py-3 last:border-b-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <Link href={coursePath(lang, x.id)} className="font-medium text-accent hover:underline">
+                      <bdi dir="ltr">{x.code}</bdi>
+                    </Link>
+                    <Pill tone="neutral">{t.delivery[x.delivery]}</Pill>
+                    {!x.publishedVersion && <Pill tone="warn">{c.unpublished}</Pill>}
+                    {!x.active && <Pill tone="neutral">{c.inactive}</Pill>}
+                  </div>
+                  <p className="mt-1 text-sm font-medium">
+                    <bdi>{inLang(x.name)}</bdi>
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {fill(c.minutes, { minutes: numberFormat(lang).format(x.durationMinutes) })}
+                    {x.renewalMonths && <> · {fill(c.renewEvery, { months: durationFormat(lang)(x.renewalMonths, "month") })}</>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+/** One course: what it is, its documents and versions; for managers, the draft and publishing. */
+export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
+  const session = useSession();
+  const { id } = useParams<{ id: string }>();
+  const [course, setCourse] = useState<Course | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const [blocks, setBlocks] = useState<number>(1);
+  const [retrain, setRetrain] = useState(false);
+  const explain = useExplain(t);
+  const moments = dateTimeFormat(lang, session.tenant.timeZone);
+  const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
+  const c = t.courses;
+  useLayoutEffect(
+    () => () => {
+      setEditing(false);
+      setPublishing(false);
+      setSaid(null);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let current = true;
+    api<Course>(`/training/courses/${id}`)
+      .then((next) => {
+        if (!current) return;
+        setCourse(next);
+        setBlocks(Math.max(1, next.draft?.content.length ?? 1));
+      })
+      .catch((err) => current && setProblem(statusOf(err) === 404 ? c.notFound : t.loadError));
+    return () => {
+      current = false;
+    };
+  }, [id, t, c.notFound]);
+
+  if (problem || !course || course.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
+  const moves = isReviewer(session) ? [] : (course.moves ?? []);
+  const shown = course.published ?? course.draft ?? null;
+  const locales = course.locales;
+  const person = (pid: string | null) => (pid && inLang(course.people?.[pid])) || t.someone;
+
+  async function saveDraft(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!course) return;
+    const data = new FormData(e.currentTarget);
+    try {
+      const next = await api<Course>(`/training/courses/${course.id}/versions/draft`, {
+        method: "PUT",
+        body: {
+          name: localizedOf(data, "name", locales),
+          content: Array.from({ length: blocks }, (_, i) => ({
+            heading: localizedOf(data, `heading${i}`, locales),
+            text: localizedOf(data, `text${i}`, locales) ?? {},
+          })).filter((b) => Object.keys(b.text).length > 0),
+          changeSummary: localizedOf(data, "changeSummary", locales),
+          revision: course.revision,
+        },
+      });
+      setCourse(next);
+      setEditing(false);
+      setSaid({ ok: true, text: t.saved });
+    } catch (err) {
+      setSaid({ ok: false, text: explain(err) });
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-baseline gap-x-3">
+            <bdi dir="ltr" className="text-muted">{course.code}</bdi>
+            <bdi>{inLang(course.name)}</bdi>
+          </span>
+        }
+        description={
+          <span className="mt-1 flex flex-wrap items-center gap-2">
+            <Pill tone="neutral">{t.delivery[course.delivery]}</Pill>
+            {course.published ? (
+              <Pill tone="ok">{fill(c.versionPublished, { version: numberFormat(lang).format(course.published.version) })}</Pill>
+            ) : (
+              <Pill tone="warn">{c.unpublished}</Pill>
+            )}
+            {course.draft && <Pill tone="neutral">{c.draftInProgress}</Pill>}
+          </span>
+        }
+      />
+      {said && (
+        <p role={said.ok ? "status" : "alert"} className={`mt-4 rounded-md border px-3 py-2 text-sm ${said.ok ? "border-accent bg-accent-soft" : "border-danger bg-danger-soft"}`}>
+          {said.text}
+        </p>
+      )}
+      {moves.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {moves.includes("edit_draft") && (
+            <Button variant={course.draft ? "secondary" : "primary"} onClick={() => setEditing(!editing)} aria-expanded={editing}>
+              {course.draft ? c.editDraft : c.startDraft}
+            </Button>
+          )}
+          {moves.includes("publish") && course.draft && (
+            <Button onClick={() => setPublishing(!publishing)} aria-expanded={publishing}>
+              {c.publish}
+            </Button>
+          )}
+        </div>
+      )}
+      {editing && (
+        <form onSubmit={saveDraft} className="mt-4 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+          <h2 className="text-base font-semibold">{course.draft ? c.editDraft : c.startDraft}</h2>
+          <p className="text-sm text-muted">{c.draftHelp}</p>
+          <LocalizedField label={c.name} name="name" locales={locales} required maxLength={200} value={course.draft?.name ?? course.name} />
+          {Array.from({ length: blocks }, (_, i) => (
+            <fieldset key={i} className="flex flex-col gap-3 rounded-md border border-line bg-background p-3">
+              <legend className="px-1 text-sm font-medium">{fill(c.part, { n: numberFormat(lang).format(i + 1) })}</legend>
+              <LocalizedField label={c.heading} name={`heading${i}`} locales={locales} maxLength={200} value={course.draft?.content[i]?.heading ?? null} />
+              <LocalizedField label={c.text} name={`text${i}`} locales={locales} multiline maxLength={8000} value={course.draft?.content[i]?.text ?? null} />
+            </fieldset>
+          ))}
+          <div>
+            <Button variant="secondary" onClick={() => setBlocks(blocks + 1)}>
+              {c.addPart}
+            </Button>
+          </div>
+          <LocalizedField label={c.changeSummary} name="changeSummary" locales={locales} multiline maxLength={1000} value={course.draft?.changeSummary} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit">{t.save}</Button>
+            <Button variant="secondary" onClick={() => setEditing(false)}>
+              {t.cancel}
+            </Button>
+          </div>
+        </form>
+      )}
+      {publishing && course.draft && (
+        <div className="mt-4">
+          <SignaturePrompt
+            words={{ ...t.signature, cancel: t.cancel }}
+            intro={
+              <div className="flex flex-col gap-1">
+                <p className="font-medium">{fill(c.publishTitle, { version: numberFormat(lang).format(course.draft.version) })}</p>
+                <p>{c.publishIntro}</p>
+              </div>
+            }
+            confirm={c.publish}
+            explainError={explain}
+            onCancel={() => setPublishing(false)}
+            submit={async (password) => {
+              const next = await api<Course>(`/training/courses/${course.id}/versions/draft/publish`, {
+                method: "POST",
+                body: { retrainingNeeded: retrain, password, revision: course.revision },
+              });
+              setCourse(next);
+              setPublishing(false);
+              setSaid({ ok: true, text: c.published });
+            }}
+          >
+            {course.published && (
+              <fieldset className="flex flex-col gap-1 text-sm">
+                <legend className="mb-1 font-medium">{c.retrainQuestion}</legend>
+                {(["no", "yes"] as const).map((v) => (
+                  <label key={v} className="flex min-h-9 items-center gap-2">
+                    <input
+                      type="radio"
+                      name="retrainingNeeded"
+                      value={v}
+                      checked={retrain === (v === "yes")}
+                      onChange={() => setRetrain(v === "yes")}
+                      className="accent-accent"
+                    />
+                    {c.retrain[v]}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          </SignaturePrompt>
+        </div>
+      )}
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel title={c.about}>
+          <div className="flex flex-col gap-3 p-4 text-sm">
+            {course.description && (
+              <p dir="auto" className="whitespace-pre-line">{inLang(course.description)}</p>
+            )}
+            {shown ? (
+              shown.content.map((b, i) => (
+                <section key={i} className="flex flex-col gap-1">
+                  {b.heading && <h3 className="font-medium"><bdi>{inLang(b.heading)}</bdi></h3>}
+                  <p dir="auto" className="whitespace-pre-line">{inLang(b.text)}</p>
+                </section>
+              ))
+            ) : (
+              <p className="text-muted">{c.noContent}</p>
+            )}
+          </div>
+        </Panel>
+        <div className="flex flex-col gap-6">
+          <Panel title={c.details}>
+            <dl className="flex flex-col gap-3 p-4 text-sm">
+              <div>
+                <dt className="text-xs text-muted">{c.owner}</dt>
+                <dd><bdi>{person(course.ownerId)}</bdi></dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{c.duration}</dt>
+                <dd>{fill(c.minutes, { minutes: numberFormat(lang).format(course.durationMinutes) })}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{c.renewal}</dt>
+                <dd>{course.renewalMonths ? durationFormat(lang)(course.renewalMonths, "month") : c.noRenewal}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{c.locales}</dt>
+                <dd>{course.locales.map((l) => (hasLocale(l) ? localeNames[l] : l)).join(" · ")}</dd>
+              </div>
+            </dl>
+          </Panel>
+          {(course.documents?.length ?? 0) > 0 && (
+            <Panel title={c.documents}>
+              <ul className="flex flex-col gap-1 p-4 text-sm">
+                {course.documents!.map((d) => (
+                  <li key={d.id}>
+                    {d.title ? (
+                      <Link href={`/${lang}/policies/${d.id}`} className="text-accent hover:underline">
+                        <bdi dir="ltr">{d.number}</bdi> <bdi>{inLang(d.title)}</bdi>
+                      </Link>
+                    ) : (
+                      <span className="text-muted">{c.restricted}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+          {(course.versions?.length ?? 0) > 0 && (
+            <Panel title={c.versions}>
+              <ul className="flex flex-col gap-1 p-4 text-sm">
+                {course.versions!.map((v) => (
+                  <li key={v.id}>
+                    {fill(c.versionLine, {
+                      version: numberFormat(lang).format(v.version),
+                      status: (c.versionStatus as Record<string, string>)[v.status] ?? v.status,
+                    })}
+                    {v.publishedAt && (
+                      <span className="text-xs text-muted"> · {moments.format(momentFrom(v.publishedAt) ?? new Date())}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+      </div>
+      <p className="mt-6 text-sm">
+        <Link href={`/${lang}/training/courses`} className="text-accent hover:underline">
+          {c.back}
+        </Link>
+      </p>
+    </>
+  );
+}

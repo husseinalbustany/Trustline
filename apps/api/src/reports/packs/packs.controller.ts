@@ -38,6 +38,13 @@ export class PacksController {
     return this.packs.create(req.auth, parse(createPackSchema, body));
   }
 
+  /** Who may chair this pack: for one who prepares it. */
+  @Get(':id/chairs')
+  chairs(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    requirePermission(req, 'reports.view');
+    return this.packs.chairs(req.auth, id);
+  }
+
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     requirePermission(req, 'reports.view');
