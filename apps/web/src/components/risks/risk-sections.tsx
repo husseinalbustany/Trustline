@@ -65,7 +65,7 @@ export function Correct({ c, what }: Props & { what: Correction }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-xs font-medium text-accent hover:underline"
+        className="self-start text-start text-xs font-medium text-accent hover:underline"
       >
         {t.correct.open}
       </button>
@@ -220,8 +220,8 @@ export function RatingsSection({
         )}
         {risk.rerateNeeded && <p className="rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">{t.rating.rerateNeeded}</p>}
         {risk.targetAboveCurrent && <p className="rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">{t.targetAboveCurrent}</p>}
-        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
-          <ul className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-start gap-6">
+          <ul className="flex min-w-64 flex-1 flex-col gap-3">
             {kinds.map((kind) => {
               const rating: Rating | null = risk[kind];
               const record = latest(kind);
