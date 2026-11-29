@@ -144,7 +144,7 @@ export const AUDIT_ACTIONS = {
   // client switched on, a person removing one of their own conversations
   // (never what it said), and those removed past the retention period.
   assistant_settings_changed: code('organization', 'tenant', ['answers', 'actions', 'retentionDays']),
-  assistant_conversation_deleted: code('organization', null, ['messages']),
+  assistant_conversation_deleted: code('organization', null, []),
   assistant_conversations_removed_by_system: code('organization', 'tenant', ['conversations']),
 
   // Incidents.

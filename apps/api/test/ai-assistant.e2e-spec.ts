@@ -376,7 +376,7 @@ describe('the chat assistant', () => {
         .select({ changes: auditLog.changes, actorId: auditLog.actorId })
         .from(auditLog)
         .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, 'assistant_conversation_deleted')));
-      expect(entry).toEqual({ actorId: manager.id, changes: { messages: 4 } });
+      expect(entry).toEqual({ actorId: manager.id, changes: null });
     });
   });
 
