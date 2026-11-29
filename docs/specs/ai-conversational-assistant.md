@@ -290,10 +290,15 @@ document was silent (**Chosen**). Every message goes through
 - **A person's conversations are theirs alone** (decision 4). Every route
   answers 404 for anyone else's conversation, an administrator's request
   included. Administrators see the audit trail of what was done through the
-  assistant, never what was said. **Chosen:** conversations and their
-  messages are not in the organization's full data export either, which its
-  administrators download. The actions done through the assistant are
-  exported.
+  assistant, never what was said. **Chosen:** conversations, their messages
+  and what the assistant proposed in them are not in the organization's
+  full data export either, which its administrators download (security
+  review 22, M2). What was done through the assistant is in the audit
+  trail, which is exported.
+- Nor can an administrator sign in as the person: a password reset link is
+  never handed to an administrator for a holder of `assistant.use` (409
+  `reset_by_email_only`; security review 22, M3). Emailing it to them is
+  not built yet.
 
 ### Not offered until cleared, and off until switched on
 
@@ -392,9 +397,11 @@ document was silent (**Chosen**). Every message goes through
   or guesses it.
 - It does not help write a report: it points to the report form.
 - **Its requests are recorded with no person** (`ai_requests.user_id` null).
-  So no record of Trustline's ties a moment of the assistant's use to a
-  person, and so to an anonymous report sent at the same time. Only the
-  person's own conversation does, and nobody else reads it.
+  Trustline's records of requests name nobody. The person's own
+  conversation does tie a moment to them, and nobody else reads it,
+  through the API or the organization's export. Their proposals are part
+  of it. The audit trail records only what they confirmed, with their
+  name and its time, as for anything they do on a screen.
 
 ### Not built yet
 
