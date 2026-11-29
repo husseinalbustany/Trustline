@@ -51,6 +51,17 @@ describe('the gate of insights on incidents', () => {
     expect(offerOf(client(false), [...modules], 'insights')).toEqual({ offered: false, reason: 'not_cleared' });
     expect(offerOf(client(false), [...modules], 'drafting')).toEqual({ offered: true });
     expect(offerOf(client(true), [...modules], 'insights')).toEqual({ offered: true });
+    // The chat assistant, whose conversations can carry personal details,
+    // waits for the same clearance.
+    const withAssistant = (cleared: boolean) => {
+      const c = client(cleared);
+      c.features.assistant = c.features.insights;
+      return c;
+    };
+    expect(offerOf(withAssistant(false), [...modules], 'assistant')).toEqual({ offered: false, reason: 'not_cleared' });
+    expect(offerOf(withAssistant(true), [...modules], 'assistant')).toEqual({ offered: true });
+    // Every other reason reads first, as before the gate.
+    expect(offerOf(client(false), [...modules], 'assistant')).toEqual({ offered: false, reason: 'not_configured' });
     // A client without the modules is told that first.
     expect(offerOf(client(false), ['policies'], 'insights')).toEqual({ offered: false, reason: 'module' });
   });

@@ -39,7 +39,6 @@ type Conversation = {
  */
 describe('the chat assistant', () => {
   const run = randomBytes(4).toString('hex');
-  const password = `hospital-pass-${run}`;
   const credentialEnv = `AI_CREDENTIAL_ANTHROPIC_ASSISTANT_${run.toUpperCase()}`;
   let bench: TestBench;
   let a: Hospital;

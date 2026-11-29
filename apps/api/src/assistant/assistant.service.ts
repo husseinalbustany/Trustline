@@ -351,11 +351,13 @@ export class AssistantService {
       const row = await this.ownAction(tx, auth, id);
       if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
       if (row.createdAt.getTime() < Date.now() - PROPOSAL_MINUTES * 60_000) {
+        // Kept as expired: in its own transaction, which the refusal does not undo.
         await this.decide(tx, row.id, 'expired', null);
-        throw new ConflictException({ code: 'action_expired' });
+        return null;
       }
       return { row, actionsOn: (await this.settingsOf(tx, tenantId)).actions };
     });
+    if (!action) throw new ConflictException({ code: 'action_expired' });
     const { row } = action;
     let status: AssistantActionStatus = 'done';
     let result: Record<string, unknown>;
