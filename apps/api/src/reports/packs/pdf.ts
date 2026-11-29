@@ -119,10 +119,12 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
     const cat = (id: string) => pick(i.categories?.[id]) || id;
     const unit = (id: string) => pick(i.units?.[id]) || id;
     body.push(
-      `<section><h2>${e(w.sections.incidents)}</h2><p>${e(fill(w.incidents.reported, { count: String(i.reported) }, ['count']))}</p>`,
-      `<h3>${e(w.incidents.byType)}</h3>${table([w.incidents.byType, w.incidents.count], (i.byType as Any[]).map((x) => [r.types[x.type as keyof typeof r.types] ?? x.type, String(x.count)]))}`,
+      `<section><h2>${e(w.sections.incidents)}</h2><p>${e(fill(w.incidents.reported, { count: count(i.reported, i.reportedFewerThanFive) }, ['count']))}</p>`,
+      `<h3>${e(w.incidents.byType)}</h3>${table([w.incidents.byType, w.incidents.count], (i.byType as Any[]).map((x) => [r.types[x.type as keyof typeof r.types] ?? x.type, count(x.count, x.fewerThanFive)]))}`,
       `<h3>${e(w.incidents.byHarm)}</h3>${table([w.incidents.harm, w.incidents.count], (i.byHarm as Any[]).map((x) => [r.harm[x.level as keyof typeof r.harm] ?? x.level, count(x.count, x.fewerThanFive)]))}`,
-      `<h3>${e(w.incidents.serious)}</h3>${table(
+      i.serious === undefined
+        ? `<p>${e(fill(w.incidents.seriousCount, { count: count(i.seriousCount, i.seriousFewerThanFive) }, ['count']))}</p>`
+        : `<h3>${e(w.incidents.serious)}</h3>${table(
         [w.incidents.reference, w.incidents.category, w.incidents.unit, w.incidents.harm, w.incidents.status, w.incidents.triagedOnTime, w.incidents.closeBy],
         (i.serious as Any[]).map((s) => [
           ref(s.reference),

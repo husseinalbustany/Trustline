@@ -74,7 +74,12 @@ export class PacksService {
 
   private reads(auth: AuthContext, pack: Pick<Pack, 'status' | 'orgUnitId' | 'chairId'>) {
     if (pack.status === 'issued') return reaches(reachOf(auth, ['reports.view']), pack.orgUnitId);
-    return this.prepares(auth, pack.orgUnitId) || pack.chairId === auth.user.id;
+    return this.prepares(auth, pack.orgUnitId) || this.isChair(auth, pack);
+  }
+
+  /** The pack's chair, while they still hold `reports.view` over its scope (security review 24, M2). */
+  private isChair(auth: AuthContext, pack: Pick<Pack, 'orgUnitId' | 'chairId'>) {
+    return pack.chairId === auth.user.id && reaches(reachOf(auth, ['reports.view']), pack.orgUnitId);
   }
 
   /** The pack, if this caller may read it; 404 otherwise. */
@@ -189,6 +194,10 @@ export class PacksService {
       const changed: string[] = [];
       for (const [section, text] of Object.entries(input.commentary)) {
         if (!(pack.content.sections as string[]).includes(section)) throw new BadRequestException({ code: 'section_not_in_pack', field: `commentary.${section}` });
+        // Only on a section the writer may see (security review 24, L3).
+        if (!sectionsFor(auth, pack.orgUnitId).includes(section as PackSection)) {
+          throw new ForbiddenException({ code: 'section_out_of_reach', sections: [section] });
+        }
         if (JSON.stringify(commentary[section] ?? null) === JSON.stringify(text ?? null)) continue;
         if (text) commentary[section] = text;
         else delete commentary[section];
@@ -241,6 +250,8 @@ export class PacksService {
       const pack = await this.prepared(tx, auth, id, input.revision);
       if (pack.status !== 'draft') throw new ConflictException({ code: 'not_draft' });
       if (input.chairId === auth.user.id) throw new ConflictException({ code: 'chair_is_sender' });
+      // Nor the one who prepared it (security review 24, L1).
+      if (pack.preparedBy && input.chairId === pack.preparedBy) throw new ConflictException({ code: 'chair_is_preparer' });
       if (!(await this.mayChair(tx, input.chairId, pack.orgUnitId))) throw new BadRequestException({ code: 'chair_not_eligible', field: 'chairId' });
       // Who sends it must have been able to see every figure in it: a
       // draft Trustline made holds every section the client's modules have.
@@ -310,7 +321,7 @@ export class PacksService {
   sendBack(auth: AuthContext, id: string, input: { reason: string; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const pack = await this.readable(tx, auth, id, true);
-      if (!this.prepares(auth, pack.orgUnitId) && pack.chairId !== auth.user.id) {
+      if (!this.prepares(auth, pack.orgUnitId) && !this.isChair(auth, pack)) {
         throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.manage' });
       }
       if (pack.revision !== input.revision) throw new ConflictException({ code: 'stale_pack' });
@@ -344,6 +355,8 @@ export class PacksService {
       const pack = await this.readable(tx, auth, id, true);
       if (pack.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
       if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
+      // Still one who may chair it (security review 24, M2).
+      if (!(await this.mayChair(tx, auth.user.id, pack.orgUnitId))) throw new ForbiddenException({ code: 'chair_not_eligible' });
       // What was hashed, recomputed: the content is as it was sent.
       const hash = contentHash(signed(pack));
       if (hash !== pack.contentHash || input.contentHash !== pack.contentHash) throw new ConflictException({ code: 'stale_pack' });
@@ -401,7 +414,7 @@ export class PacksService {
    * section). The chair, and every reader of an issued pack, read it whole.
    */
   private withinReach(pack: Pack, auth: AuthContext) {
-    if (pack.status === 'issued' || pack.chairId === auth.user.id) return pack.content;
+    if (pack.status === 'issued' || this.isChair(auth, pack)) return pack.content;
     const mine = sectionsFor(auth, pack.orgUnitId);
     if ((pack.content.sections as PackSection[]).every((sec) => mine.includes(sec))) return pack.content;
     const kept = Object.fromEntries(Object.entries(pack.content).filter(([k]) => !(PACK_SECTIONS as readonly string[]).includes(k) || mine.includes(k as PackSection)));
@@ -488,7 +501,10 @@ export class PacksService {
       status: pack.status,
       asAt: pack.asAt,
       content: incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId),
-      commentary: pack.commentary,
+      // The commentary of the sections shown only (security review 24, L3).
+      commentary: Object.fromEntries(
+        Object.entries(pack.commentary).filter(([sec]) => (this.withinReach(pack, auth).sections as string[]).includes(sec)),
+      ),
       contentHash: pack.contentHash,
       preparedBy: person(pack.preparedBy),
       submittedBy: person(pack.submittedBy),
@@ -499,8 +515,8 @@ export class PacksService {
       revision: pack.revision,
       may: {
         prepare: pack.status === 'draft' && this.prepares(auth, pack.orgUnitId),
-        sendBack: pack.status === 'awaiting_signature' && (this.prepares(auth, pack.orgUnitId) || pack.chairId === auth.user.id),
-        sign: pack.status === 'awaiting_signature' && pack.chairId === auth.user.id,
+        sendBack: pack.status === 'awaiting_signature' && (this.prepares(auth, pack.orgUnitId) || this.isChair(auth, pack)),
+        sign: pack.status === 'awaiting_signature' && this.isChair(auth, pack),
       },
     };
   }

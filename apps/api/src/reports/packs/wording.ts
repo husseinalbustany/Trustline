@@ -24,6 +24,8 @@ export type PackWording = {
     byHarm: string;
     count: string;
     serious: string;
+    /** The serious events as a count, for a reader not told the list: `{count}`. */
+    seriousCount: string;
     none: string;
     reference: string;
     category: string;
@@ -87,6 +89,7 @@ const en: PackWording = {
     byHarm: 'By harm level',
     count: 'Reports',
     serious: 'Serious and sentinel events of the month',
+    seriousCount: 'Serious and sentinel events of the month: {count}',
     none: 'None.',
     reference: 'Reference',
     category: 'Category',
@@ -161,6 +164,7 @@ const ar: PackWording = {
     byHarm: 'حسب مستوى الضرر',
     count: 'البلاغات',
     serious: 'الأحداث الجسيمة والأحداث الجسيمة الحرجة في الشهر',
+    seriousCount: 'الأحداث الجسيمة والأحداث الجسيمة الحرجة في الشهر: {count}',
     none: 'لا يوجد.',
     reference: 'المرجع',
     category: 'الفئة',
@@ -235,6 +239,7 @@ const fr: PackWording = {
     byHarm: 'Par niveau de préjudice',
     count: 'Signalements',
     serious: 'Événements graves et événements sentinelles du mois',
+    seriousCount: 'Événements graves et événements sentinelles du mois\u00a0: {count}',
     none: 'Aucun.',
     reference: 'Référence',
     category: 'Catégorie',

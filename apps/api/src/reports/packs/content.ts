@@ -210,20 +210,71 @@ export type MeasureSeries = {
   months: { month: string; value: number | null; target: number | null; met: boolean | null; status: string; method: string }[];
 };
 
+/** Under this, a cell is "fewer than 5" for a reader without incident rights. */
+export const SMALL_CELL = 5;
+
+type Cell = { count: number | null; share?: number | null; fewerThanFive?: true };
+
 /**
- * What a reader is told of a pack's incident figures (security review 16,
- * decided): for a unit's pack, a cell of the split by harm level or by
- * category under 5 is "fewer than 5" (`count: null, fewerThanFive: true`)
- * for a reader without `incidents.view` over the unit.
+ * A split's cells with the small ones hidden, and complementary hiding
+ * (security review 24, H2): whenever one cell is hidden, so is at least one
+ * other (the smallest still shown), so that no hidden cell follows from the
+ * total minus the cells shown. Zeros are shown: a zero tells nothing of anyone.
+ */
+export function hideSmall<T extends Cell>(cells: T[]): T[] {
+  const small = (c: T) => c.count !== null && c.count > 0 && c.count < SMALL_CELL;
+  const hidden = new Set(cells.map((c, i) => (small(c) ? i : -1)).filter((i) => i >= 0));
+  if (hidden.size === 1) {
+    const next = cells
+      .map((c, i) => ({ c, i }))
+      .filter(({ c, i }) => !hidden.has(i) && c.count !== null && c.count > 0)
+      .sort((x, y) => x.c.count! - y.c.count!)[0];
+    if (next) hidden.add(next.i);
+  }
+  return cells.map((c, i) => (hidden.has(i) ? { ...c, count: null, ...('share' in c ? { share: null } : {}), fewerThanFive: true as const } : c));
+}
+
+/**
+ * What a reader is told of a unit's pack's incident figures (security
+ * reviews 16 and 24, decided): for a reader without `incidents.view` over
+ * the unit, the small-cell rule wins over the list of serious events.
+ *
+ * - The serious and sentinel events become their count (`seriousCount`),
+ *   itself "fewer than 5" under 5; the list goes.
+ * - By harm level, by type and the top categories: cells under 5 are
+ *   hidden, with complementary hiding (`hideSmall`).
+ * - The reports of the month (`reported`): hidden under 5.
+ *
+ * Readers with `incidents.view` over the unit, and every reader of the
+ * organization's pack, see the figures as taken.
  */
 export function incidentsAsRead(content: Record<string, unknown>, auth: AuthContext, unitId: string | null) {
   const incidents = content.incidents as
-    | { byHarm: { level: string; count: number | null }[]; topCategories: { categoryId: string; count: number | null; share: number | null }[] }
+    | {
+        reported: number;
+        byType: { type: string; count: number | null }[];
+        byHarm: { level: string; count: number | null }[];
+        serious: unknown[];
+        topCategories: { categoryId: string; count: number | null; share: number | null }[];
+      }
     | undefined;
   if (!incidents || unitId === null || reaches(reachOf(auth, ['incidents.view']), unitId)) return content;
-  const hide = <T extends { count: number | null }>(cell: T) =>
-    cell.count !== null && cell.count < 5 ? { ...cell, count: null, ...('share' in cell ? { share: null } : {}), fewerThanFive: true } : cell;
-  return { ...content, incidents: { ...incidents, byHarm: incidents.byHarm.map(hide), topCategories: incidents.topCategories.map(hide) } };
+  const { serious, ...rest } = incidents;
+  const count = serious.length;
+  const small = (n: number) => n > 0 && n < SMALL_CELL;
+  return {
+    ...content,
+    incidents: {
+      ...rest,
+      reported: small(incidents.reported) ? null : incidents.reported,
+      ...(small(incidents.reported) ? { reportedFewerThanFive: true } : {}),
+      seriousCount: small(count) ? null : count,
+      ...(small(count) ? { seriousFewerThanFive: true } : {}),
+      byType: hideSmall(incidents.byType),
+      byHarm: hideSmall(incidents.byHarm),
+      topCategories: hideSmall(incidents.topCategories),
+    },
+  };
 }
 
 /** `YYYY-MM` as the month's first day, and the months of the last year to it. */

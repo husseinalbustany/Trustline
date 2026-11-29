@@ -172,6 +172,8 @@ describe('committee packs', () => {
     it('goes to an eligible chair with its content fixed and hashed', async () => {
       const url = `/reports/packs/${orgPack.id}/submit`;
       expect((await post(quality, url, { chairId: quality.id, revision: orgPack.revision }).expect(409)).body).toEqual({ code: 'chair_is_sender' });
+      // Nor the one who prepared it, sent on by another (security review 24, L1).
+      expect((await post(a, url, { chairId: quality.id, revision: orgPack.revision }).expect(409)).body).toEqual({ code: 'chair_is_preparer' });
       expect((await post(quality, url, { chairId: reporter.id, revision: orgPack.revision }).expect(400)).body).toMatchObject({ code: 'chair_not_eligible' });
       // A unit's reader cannot chair the organization's pack.
       await post(quality, url, { chairId: viewer.id, revision: orgPack.revision }).expect(400);
@@ -253,9 +255,47 @@ describe('committee packs', () => {
       const told = (await get(manager, `/reports/packs/${made.id}`).expect(200)).body;
       expect(told.content.incidents.byHarm).toContainEqual({ level: 'severe', count: 1 });
       const hidden = (await get(viewer, `/reports/packs/${made.id}`).expect(200)).body;
-      expect(hidden.content.incidents.byHarm).toContainEqual({ level: 'severe', count: null, fewerThanFive: true });
-      expect(hidden.content.incidents.topCategories.every((c: { count: number | null }) => c.count === null || c.count >= 5)).toBe(true);
+      // The small-cell rule wins (security review 24, H2): no list of serious
+      // events, their count hidden under 5, every small cell hidden with
+      // another beside it, and the month's total under 5 hidden too.
+      const inc = hidden.content.incidents;
+      expect(inc.serious).toBeUndefined();
+      expect(inc).toMatchObject({ seriousCount: null, seriousFewerThanFive: true, reported: null, reportedFewerThanFive: true });
+      for (const split of [inc.byHarm, inc.byType, inc.topCategories] as { count: number | null; fewerThanFive?: true }[][]) {
+        expect(split.every((c) => c.count === null || c.count === 0 || c.count >= 5)).toBe(true);
+        const hiddenCells = split.filter((c) => c.fewerThanFive).length;
+        expect(hiddenCells === 0 || hiddenCells >= 2 || split.filter((c) => (c.count ?? 1) > 0).length === 1).toBe(true);
+      }
+      expect(JSON.stringify(hidden.content)).not.toContain(severe);
       expect((await get(viewer, '/reports/packs').expect(200)).body.items.map((p: { id: string }) => p.id)).toEqual([made.id]);
+    }, 60_000);
+  });
+
+  describe('a chair who may no longer read the pack (security review 24, M2)', () => {
+    it('neither reads nor signs it', async () => {
+      const made = (await post(quality, '/reports/packs', { kind: 'monthly_quality', month: month(), unitId: ward }).expect(201)).body;
+      const sent = (await post(quality, `/reports/packs/${made.id}/submit`, { chairId: viewer.id, revision: made.revision }).expect(200)).body;
+      await get(viewer, `/reports/packs/${made.id}`).expect(200);
+      await bench.owner.db.execute(sql`delete from role_assignments where user_id = ${viewer.id}`);
+      await get(viewer, `/reports/packs/${made.id}`).expect(403);
+      await bench.owner.db.execute(sql`
+        insert into role_assignments (tenant_id, user_id, role_id, org_unit_id) values (${a.id}, ${viewer.id}, ${a.roles.reporter}, null)`);
+      await get(viewer, `/reports/packs/${made.id}`).expect(403);
+      await post(viewer, `/reports/packs/${made.id}/sign`, { password, contentHash: sent.contentHash }).expect(403);
+      // Given reports.view again, but over another unit only: not the chair any more.
+      await bench.owner.db.execute(sql`
+        insert into role_assignments (tenant_id, user_id, role_id, org_unit_id) values (${a.id}, ${viewer.id}, ${a.roles.readsreports}, ${facility})`);
+      await bench.owner.db.execute(sql`delete from role_assignments where user_id = ${viewer.id} and org_unit_id = ${facility}`);
+      const other = await bench.createUnit(a, 'department', 'X', facility);
+      await bench.owner.db.execute(sql`
+        insert into role_assignments (tenant_id, user_id, role_id, org_unit_id) values (${a.id}, ${viewer.id}, ${a.roles.readsreports}, ${other})`);
+      await get(viewer, `/reports/packs/${made.id}`).expect(404);
+      await post(viewer, `/reports/packs/${made.id}/sign`, { password, contentHash: sent.contentHash }).expect(404);
+      // Back over the department, as before.
+      await bench.owner.db.execute(sql`delete from role_assignments where user_id = ${viewer.id}`);
+      await bench.owner.db.execute(sql`
+        insert into role_assignments (tenant_id, user_id, role_id, org_unit_id) values (${a.id}, ${viewer.id}, ${a.roles.readsreports}, ${dept})`);
+      await post(quality, `/reports/packs/${made.id}/send-back`, { reason: 'Chair changed.', revision: sent.revision }).expect(200);
     }, 60_000);
   });
 
@@ -296,6 +336,13 @@ describe('committee packs', () => {
         code: 'section_out_of_reach',
         sections: expect.arrayContaining(['incidents', 'documents']),
       });
+      // Commentary only on what one may see, and shown only with it (security review 24, L3).
+      expect((await patch(narrow, `/reports/packs/${draft.id}`, { commentary: { incidents: { en: 'x' } }, revision: read.revision }).expect(403)).body).toMatchObject({
+        code: 'section_out_of_reach',
+      });
+      const commented = (await patch(c, `/reports/packs/${draft.id}`, { commentary: { incidents: { en: 'Seen by those who see incidents.' } }, revision: read.revision }).expect(200)).body;
+      expect(commented.commentary).toEqual({ incidents: { en: 'Seen by those who see incidents.' } });
+      expect((await get(narrow, `/reports/packs/${draft.id}`).expect(200)).body.commentary).toEqual({});
       // The administrator sees it whole.
       expect((await get(c, `/reports/packs/${draft.id}`).expect(200)).body.content.sections).toEqual(draft.content.sections);
     }, 90_000);
