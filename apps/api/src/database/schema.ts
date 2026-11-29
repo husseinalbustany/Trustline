@@ -5998,6 +5998,8 @@ export const trainingCourseVersions = pgTable(
   (t) => [
     unique('training_course_versions_tenant_id_id_key').on(t.tenantId, t.id),
     unique('training_course_versions_number_key').on(t.tenantId, t.courseId, t.version),
+    // For records: a version of the course it names (security review 25, L3).
+    unique('training_course_versions_course_key').on(t.tenantId, t.courseId, t.id),
     foreignKey({
       name: 'training_course_versions_course_fk',
       columns: [t.tenantId, t.courseId],
@@ -6367,10 +6369,11 @@ export const trainingRecords = pgTable(
       columns: [t.tenantId, t.courseId],
       foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
     }),
+    // A version of its own course (security review 25, L3).
     foreignKey({
       name: 'training_records_version_fk',
-      columns: [t.tenantId, t.versionId],
-      foreignColumns: [trainingCourseVersions.tenantId, trainingCourseVersions.id],
+      columns: [t.tenantId, t.courseId, t.versionId],
+      foreignColumns: [trainingCourseVersions.tenantId, trainingCourseVersions.courseId, trainingCourseVersions.id],
     }),
     foreignKey({
       name: 'training_records_signature_fk',

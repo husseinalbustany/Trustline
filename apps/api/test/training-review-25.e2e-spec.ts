@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { trainingAssignments } from '../src/database/schema.js';
+import { trainingAssignments, trainingCourseVersions, trainingRecords, userJobRoles } from '../src/database/schema.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 /**
@@ -129,5 +129,30 @@ describe('training: security review 25', () => {
     );
     expect(open).toHaveLength(1);
     expect(open[0].reasons).toEqual(['retraining']);
+  });
+
+  it('L3 to L5: the database ties an assignment to its own record, ends a job role once, and keeps a published version', async () => {
+    const [someone] = await bench.owner.db.select().from(trainingRecords).where(eq(trainingRecords.userId, d2Person.id)).limit(1);
+    const [open] = await bench.owner.db
+      .select()
+      .from(trainingAssignments)
+      .where(and(eq(trainingAssignments.userId, d1Manager.id), eq(trainingAssignments.status, 'open')))
+      .limit(1);
+    await expect(
+      bench.owner.db.update(trainingAssignments).set({ status: 'completed', completedAt: new Date(), recordId: someone.id }).where(eq(trainingAssignments.id, open.id)),
+    ).rejects.toMatchObject({ cause: { constraint: 'training_assignments_own_record' } });
+    const [ended] = await bench.owner.db.select().from(userJobRoles).where(eq(userJobRoles.tenantId, h.id)).limit(1);
+    await bench.owner.db.update(userJobRoles).set({ untilAt: new Date() }).where(eq(userJobRoles.id, ended.id));
+    await expect(bench.owner.db.update(userJobRoles).set({ untilAt: null }).where(eq(userJobRoles.id, ended.id))).rejects.toMatchObject({
+      cause: { constraint: 'user_job_roles_fixed' },
+    });
+    const [published] = await bench.owner.db
+      .select()
+      .from(trainingCourseVersions)
+      .where(and(eq(trainingCourseVersions.tenantId, h.id), eq(trainingCourseVersions.status, 'published')))
+      .limit(1);
+    await expect(
+      bench.owner.db.update(trainingCourseVersions).set({ retiredAt: new Date() }).where(eq(trainingCourseVersions.id, published.id)),
+    ).rejects.toMatchObject({ cause: { constraint: 'training_course_versions_fixed' } });
   });
 });
