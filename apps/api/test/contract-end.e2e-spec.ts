@@ -143,6 +143,17 @@ describe('the end of a contract', () => {
       await record(bench.platform, c, byPlatformAdmin.id, { writtenRequest: { ...writtenRequest, reference: '' } }).expect(400);
       await record(bench.platform, c, a.id).expect(404);
       await record(bench.platform, c, byPlatformAdmin.id).expect(201);
+      // The portal is told it is recorded, and by whom: the next step is another's approval.
+      const items = (await platform(second).get(`/${c.id}/contract`).expect(200)).body.exports as { id: string; writtenRequest: unknown }[];
+      expect(items.find((e) => e.id === byPlatformAdmin.id)!.writtenRequest).toEqual({
+        receivedOn: writtenRequest.receivedOn,
+        from: writtenRequest.from,
+        reference: writtenRequest.reference,
+        recordedAt: expect.any(String),
+        recordedBy: { id: expect.any(String), name: expect.any(String) },
+        approvedAt: null,
+        approvedBy: null,
+      });
       await record(second, c, byPlatformAdmin.id).expect(409);
       // The one who recorded it does not approve it.
       expect((await approve(bench.platform, c, byPlatformAdmin.id).expect(403)).body).toEqual({ code: 'same_person' });
@@ -169,7 +180,12 @@ describe('the end of a contract', () => {
       asked = (await http().post('/exports').set('Cookie', requester.cookie).send({ reason: 'contract_end', password }).expect(201)).body;
       await record(bench.platform, c, asked.id).expect(201);
       const view = (await approve(second, c, asked.id).expect(200)).body;
-      expect(view.exports[0]).toMatchObject({ id: asked.id, status: 'approved', trustlineApprovedAt: expect.any(String) });
+      expect(view.exports[0]).toMatchObject({
+        id: asked.id,
+        status: 'approved',
+        trustlineApprovedAt: expect.any(String),
+        writtenRequest: { reference: writtenRequest.reference, approvedBy: { name: 'Second staff' } },
+      });
       // Trustline sees no names of the client's.
       expect(view.exports[0]).not.toHaveProperty('requestedBy');
       await approve(second, c, asked.id).expect(409);
