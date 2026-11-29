@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { aiRefusalException, AiService } from '../ai/ai.service.js';
 import { monthOf, offerOf, readClientAi } from '../ai/client-ai.js';
 import type { Transaction } from '../database/client.js';
