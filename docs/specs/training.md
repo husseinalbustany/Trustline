@@ -1733,3 +1733,26 @@ from the web contract.
   online completion stay open while suspended (decision 21).
 - **Not done:** AI-suggested questions.
 
+## Quality review 5, as folded in (API: T3, T6, T8, T13, T14, T15)
+
+- **T3, expiry:** the training check asks a course again (`renewal`) of a
+  person still required to hold it whose latest record expires within the
+  course's `renewBeforeDays` or has expired, due on the expiry day; an
+  open renewal past it is `expired` (its own state, non-compliant at once,
+  decision Q2). The person is told 60, 30 and 7 days before (each in its
+  own stretch) and once it lapsed. Once a week, those who manage training
+  over a person's unit are told how many are overdue or expired past
+  `escalateAfterDays` (in the app and by email, decision Q7). A new
+  course's `renewBeforeDays` comes from the settings. `complianceTarget`
+  belongs to the compliance figures (T1).
+- **T8, blended (decision Q5):** the online part is signed and kept, and
+  completes nothing by itself; the session's record is made once the
+  attendee did both (and passed the quiz, if any), and names the online
+  part's signature.
+- **T13:** the check closes signing two hours after a session's end.
+- **T14 and T15:** "superseded" on the certificate check, the data and the
+  PDF; a session's certificate names its trainers.
+- **T6 (API part):** a session's list carries `paperReference` and
+  `strikeReason`.
+- Migration 0102, written by hand.
+
