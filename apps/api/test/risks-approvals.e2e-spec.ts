@@ -548,12 +548,12 @@ describe('risk management: approvals and links', () => {
         .send({ revision: r.revision, title: { en: 'Fix it' }, ownerId: owner.id, dueOn: shiftDay(today(), 10), strength: 'weaker' })
         .expect(201);
       const now = await fresh(r.id);
-      await as(owner).post(`/risks/${r.id}/close`).send({ revision: now.revision, reason: 'Gone' }).expect(403);
-      await as(otherQuality).post(`/risks/${r.id}/close`).send({ revision: now.revision, reason: 'Gone' }).expect(404);
+      await as(owner).post(`/risks/${r.id}/close`).send({ revision: now.revision, reason: 'Gone', basis: 'no_longer_exists' }).expect(403);
+      await as(otherQuality).post(`/risks/${r.id}/close`).send({ revision: now.revision, reason: 'Gone', basis: 'no_longer_exists' }).expect(404);
       await as(quality).post(`/risks/${r.id}/close`).send({ revision: now.revision }).expect(400);
-      expect((await as(quality).post(`/risks/${r.id}/close`).send({ revision: now.revision, reason: 'Gone' }).expect(409)).body.code).toBe('actions_open');
+      expect((await as(quality).post(`/risks/${r.id}/close`).send({ revision: now.revision, reason: 'Gone', basis: 'no_longer_exists' }).expect(409)).body.code).toBe('actions_open');
       await as(quality).post(`/risks/actions/${action.body.id}/cancel`).send({ revision: action.body.revision, reason: 'Not needed' }).expect(200);
-      const merged = await as(quality).post(`/risks/${r.id}/close`).send({ revision: (await fresh(r.id)).revision, reason: 'Gone', mergedIntoId: r.id }).expect(400);
+      const merged = await as(quality).post(`/risks/${r.id}/close`).send({ revision: (await fresh(r.id)).revision, reason: 'Gone', basis: 'merged', mergedIntoId: r.id }).expect(400);
       expect(merged.body.code).toBe('unknown_risk');
       const theirRisk = (
         await as(otherQuality)
@@ -561,15 +561,15 @@ describe('risk management: approvals and links', () => {
           .send({ ...riskBody(), orgUnitId: null, ownerId: otherQuality.id, categoryId: (await as(otherQuality).get('/risks/settings').expect(200)).body.categories[0].id })
           .expect(201)
       ).body;
-      expect((await as(quality).post(`/risks/${r.id}/close`).send({ revision: (await fresh(r.id)).revision, reason: 'Gone', mergedIntoId: theirRisk.id }).expect(400)).body.code).toBe('unknown_risk');
+      expect((await as(quality).post(`/risks/${r.id}/close`).send({ revision: (await fresh(r.id)).revision, reason: 'Gone', basis: 'merged', mergedIntoId: theirRisk.id }).expect(400)).body.code).toBe('unknown_risk');
       const into = await create({ current: { likelihood: 2, impact: 3 }, target: undefined });
       const closed = await as(quality)
         .post(`/risks/${r.id}/close`)
-        .send({ revision: (await fresh(r.id)).revision, reason: `Merged, ${secret}`, mergedIntoId: into.id })
+        .send({ revision: (await fresh(r.id)).revision, reason: `Merged, ${secret}`, basis: 'merged', mergedIntoId: into.id })
         .expect(200);
       expect(closed.body).toMatchObject({ status: 'closed', closure: { closedBy: quality.id, closeReason: `Merged, ${secret}`, mergedIntoId: into.id }, moves: ['reopen', 'correct'] });
       expect(JSON.stringify(closed.body.events)).not.toContain(secret);
-      expect((await auditOf('risk_closed', r.id))[0].changes).toEqual({ mergedIntoId: into.id, reasonGiven: true, signedOff: false, runId: null });
+      expect((await auditOf('risk_closed', r.id))[0].changes).toEqual({ basis: 'merged', mergedIntoId: into.id, reasonGiven: true, signedOff: false, runId: null });
       expect(await noticesOf(owner.id, 'risk_closed', r.id)).toHaveLength(1);
       // Its owner, a reader by their place only, no longer reads it.
       await as(owner).get(`/risks/${r.id}`).expect(404);
@@ -590,7 +590,14 @@ describe('risk management: approvals and links', () => {
       const r = await create();
       expect(r.closureSignOffNeeded).toBe(true);
       expect(r.moves).toContain('request_closure');
-      const asked = await as(quality).post(`/risks/${r.id}/close`).send({ revision: r.revision, reason: `Removed, ${secret}` }).expect(200);
+      // High: before the risk committee, so a member of it signs last
+      // (quality review 4, R1).
+      expect(r.escalatedToCommitteeId).toBe(committees.risk_committee);
+      await bench.createRole(h, 'closure_member', ['risks.view', 'risks.approve']);
+      const member = await bench.createStaff(h, 'closuremember', { role: 'closure_member', orgUnitId: null });
+      const [committee] = await bench.owner.db.select({ revision: riskCommittees.revision }).from(riskCommittees).where(eq(riskCommittees.id, committees.risk_committee));
+      await as(quality).patch(`/risks/settings/committees/${committees.risk_committee}`).send({ revision: committee.revision, memberRoleId: h.roles.closure_member }).expect(200);
+      const asked = await as(quality).post(`/risks/${r.id}/close`).send({ revision: r.revision, reason: `Removed, ${secret}`, basis: 'no_longer_exists' }).expect(200);
       expect(asked.body).toMatchObject({ status: 'open', closure: { requestedBy: quality.id } });
       expect(asked.body.moves).toEqual(['escalate', 'correct']);
       expect((await noticesOf(quality2.id, 'risk_step_assigned', r.id))[0].data).toMatchObject({ subject: 'closure', step: 'approve' });
@@ -604,24 +611,30 @@ describe('risk management: approvals and links', () => {
       const returned = await as(quality2).post(`/risks/${r.id}/closure/return`).send({ revision: asked.body.revision, comment: 'Not yet' }).expect(200);
       expect(returned.body).toMatchObject({ status: 'open' });
       expect(returned.body.moves).toContain('request_closure');
-      const again = await as(quality).post(`/risks/${r.id}/close`).send({ revision: returned.body.revision, reason: 'Removed' }).expect(200);
-      const signed = await as(quality2).post(`/risks/${r.id}/closure/approve`).send({ revision: again.body.revision, password }).expect(200);
+      const again = await as(quality).post(`/risks/${r.id}/close`).send({ revision: returned.body.revision, reason: 'Removed', basis: 'no_longer_exists' }).expect(200);
+      const routeSigned = await as(quality2).post(`/risks/${r.id}/closure/approve`).send({ revision: again.body.revision, password }).expect(200);
+      expect(routeSigned.body).toMatchObject({ status: 'open' });
+      const signed = await as(member).post(`/risks/${r.id}/closure/approve`).send({ revision: routeSigned.body.revision, password }).expect(200);
       expect(signed.body).toMatchObject({ status: 'closed' });
       const signature = signed.body.closure.signatures.at(-1);
-      expect(signature).toMatchObject({ userId: quality2.id, meaning: 'risk_closure_approved' });
+      expect(signature).toMatchObject({ userId: member.id, meaning: 'risk_closure_approved' });
       expect(signature.contentHash).toBe(
         contentHash({
           riskId: r.id,
           reference: r.reference,
           title: r.title,
           closeReason: 'Removed',
+          basis: 'no_longer_exists',
           mergedIntoId: null,
           highestBand: signed.body.highestBand,
+          // What is closed (quality review 4, R1): High 12, before the risk committee.
+          current: { likelihood: 3, impact: 4, score: 12, band: 'high', matrixId: signed.body.matrixId },
+          committeeId: committees.risk_committee,
           requestedBy: quality.id,
         }),
       );
       expect((await auditOf('risk_closed', r.id))[0].changes).toMatchObject({ signedOff: true });
-    });
+    }, 30_000);
   });
 
   describe('links to incidents', () => {

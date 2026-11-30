@@ -673,6 +673,13 @@
       "when": 1796055361451,
       "tag": "0095_committees_and_pack_meetings",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796055535480,
+      "tag": "0096_training_locales_and_risk_closure",
+      "breakpoints": true
     }
   ]
 }
