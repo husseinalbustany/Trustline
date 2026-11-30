@@ -335,6 +335,12 @@ describe('the chat assistant', () => {
       const [sent] = calls();
       const all = `${sent.system}\n${sent.messages.map((m) => m.content).join('\n')}`;
       expect(all).toContain('<record label="figures">');
+      // Counted by unit and category, for this month and six (quality
+      // review 4, A4): "how many in OPS this month, of which category" is
+      // a figure given, never a sum the model makes. OPS's three reports
+      // this month, all of the facility category.
+      expect(all).toMatch(/by unit where they happened and category[^\n]*\(OPS\) \/ [^\n]*\(facility\) 3/);
+      expect(all).toContain('six months');
       expect(all).toContain(named.reference);
       expect(all).toContain(anonymous.reference);
       // Another department's incident is not read, even when named.

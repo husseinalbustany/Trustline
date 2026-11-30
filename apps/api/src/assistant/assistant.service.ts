@@ -24,8 +24,9 @@ import { DraftingService } from '../drafting/drafting.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import type { Locale } from '../i18n/locales.js';
-import { addMonths, startOfDay } from '../i18n/time-zones.js';
+import { addMonths, dayOf, startOfDay } from '../i18n/time-zones.js';
 import { IncidentAiSources } from '../incidents/ai-sources.service.js';
+import { RiskAiSources } from '../risks/ai-sources.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
 import { SUGGESTION_NOTICE } from '../insights/notices.js';
 import { InsightSettingsService } from '../insights/settings.service.js';
@@ -101,6 +102,7 @@ export class AssistantService {
     private readonly drafting: DraftingService,
     private readonly designs: DesignService,
     private readonly insights: InsightSettingsService,
+    private readonly risks: RiskAiSources,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -234,10 +236,12 @@ export class AssistantService {
       const said = [...history.filter((h) => h.role === 'user').map((h) => h.text), message].join('\n');
       const months = this.monthsOf(now, auth.tenant.timeZone);
       const counted = await this.sources.figuresFor(tx, auth, now, months);
-      const period = { thisMonthFrom: months.thisMonthDay, lastMonth: months.lastMonthName };
+      // The risk register within the person's reach (quality review 4, A4).
+      const risks = await this.risks.summaryFor(tx, auth, dayOf(now, auth.tenant.timeZone));
+      const period = { thisMonthFrom: months.thisMonthDay, lastMonth: months.lastMonthName, sixMonthsFrom: months.sixMonthsFrom };
       // Words for the model; values for the screen to word in the reader's language.
-      const figures = figureLines(counted, period);
-      const values = figureValues(counted, period);
+      const figures = figureLines({ ...counted, risks }, period, language, auth.tenant.defaultLocale);
+      const values = figureValues({ ...counted, risks }, period);
       const incidents = await this.sources.seenFor(tx, auth, referencesIn(said), MAX_INCIDENTS);
       const documents = auth.tenant.modules.includes('policies') ? await this.drafting.readableMatching(tx, auth, said, MAX_DOCUMENTS) : [];
       const medical = (await this.insights.state(tx, tenantId)).medical?.effective ?? false;
@@ -651,9 +655,13 @@ export class AssistantService {
   private monthsOf(now: Date, timeZone: string) {
     const month = monthOf(now, timeZone);
     const last = addMonths(`${month}-01`, -1);
+    const six = addMonths(`${month}-01`, -5);
     return {
       thisMonth: startOfDay(`${month}-01`, timeZone),
       lastMonth: startOfDay(last, timeZone),
+      // This month and the five before it.
+      sixMonths: startOfDay(six, timeZone),
+      sixMonthsFrom: six.slice(0, 7),
       thisMonthDay: `${month}-01`,
       lastMonthName: last.slice(0, 7),
     };

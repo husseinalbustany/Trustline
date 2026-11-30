@@ -3,6 +3,7 @@ import { asData, DATA_RULES } from '../ai/prompt.js';
 import { pickText, type Locale, type Localized } from '../i18n/locales.js';
 import { hasControlCharacter, hasControlOrLineBreak } from '../i18n/text.js';
 import type { IncidentForAi } from '../incidents/ai-sources.service.js';
+import type { RiskSummary } from '../risks/ai-sources.js';
 import { DRAFT_TYPES, OPTION_KINDS } from './kinds.js';
 
 /**
@@ -90,12 +91,28 @@ export type Figures = {
   reportedLastMonth: Record<string, number>;
   lastMonthByCategory: Record<string, number>;
   categoryNames: Record<string, Localized>;
+  /** Where they happened and in which category, crossed (quality review 4, A4). */
+  byUnitAndCategory: {
+    thisMonth: { unitCode: string; categoryCode: string; count: number }[];
+    sixMonths: { unitCode: string; categoryCode: string; count: number }[];
+  };
+  unitNames: Record<string, Localized>;
+  /** The risk register within the person's reach; null without the module or reach. */
+  risks: RiskSummary | null;
 };
 
+type Period = { thisMonthFrom: string; lastMonth: string; sixMonthsFrom: string };
+
 /** Each figure, by its key, with what it counts: the same words go to the model and to the screen. */
-export function figureLines(f: Figures, period: { thisMonthFrom: string; lastMonth: string }) {
+export function figureLines(f: Figures, period: Period, locale: string, defaultLocale: string) {
   const list = (r: Record<string, number>) =>
     Object.keys(r).length === 0 ? 'none' : Object.entries(r).map(([k, v]) => `${k} ${v}`).join(', ');
+  const name = (v: Localized | undefined, code: string) => (v ? `${pickText(v, locale, defaultLocale)} (${code})` : code);
+  const cells = (rows: Figures['byUnitAndCategory']['thisMonth']) =>
+    rows.length === 0
+      ? 'none'
+      : rows.map((r) => `${name(f.unitNames[r.unitCode], r.unitCode)} / ${name(f.categoryNames[r.categoryCode], r.categoryCode)} ${r.count}`).join('; ');
+  const risks = f.risks;
   return {
     open_by_status: `Open incidents you see in full, by status: new ${f.counts.new}, triaged ${f.counts.triaged}, in progress ${f.counts.inProgress}, awaiting sign-off ${f.counts.awaitingSignOff}.`,
     overdue_triage: `Incidents you see in full waiting for triage past their deadline: ${f.counts.overdueTriage}.`,
@@ -104,17 +121,36 @@ export function figureLines(f: Figures, period: { thisMonthFrom: string; lastMon
     reported_this_month: `Incidents you see in full reported from ${period.thisMonthFrom} until now, by type: ${list(f.reportedThisMonth)}.`,
     reported_last_month: `Incidents you see in full reported in ${period.lastMonth}, by type: ${list(f.reportedLastMonth)}.`,
     last_month_by_category: `Incidents you see in full reported in ${period.lastMonth}, by category: ${list(f.lastMonthByCategory)}.`,
-  } as const;
+    by_unit_and_category_this_month: `Incidents you see in full reported from ${period.thisMonthFrom} until now, by unit where they happened and category (unit / category count; units and categories not listed had none): ${cells(f.byUnitAndCategory.thisMonth)}.`,
+    by_unit_and_category_six_months: `Incidents you see in full reported from ${period.sixMonthsFrom} (six months) until now, by unit where they happened and category (unit / category count; units and categories not listed had none): ${cells(f.byUnitAndCategory.sixMonths)}.`,
+    ...(risks && {
+      risk_register: `Open risks on the register within your reach: ${risks.open}; by current band: ${list(risks.byBand)}; above tolerance with nothing addressing them: ${risks.aboveToleranceNotAddressed}; past their review date: ${risks.reviewsOverdue}; before a committee: ${risks.beforeCommittees}. The highest (reference, band, score, unit): ${
+        risks.highest.length === 0 ? 'none' : risks.highest.map((r) => `${r.reference} ${r.band} ${r.score ?? '-'} ${r.unitName ? name(r.unitName, r.unitCode ?? '') : 'whole organization'}`).join('; ')
+      }.`,
+    }),
+  };
 }
 
-export type FigureKey = keyof ReturnType<typeof figureLines>;
+export type FigureKey =
+  | 'open_by_status'
+  | 'overdue_triage'
+  | 'overdue_closure'
+  | 'assigned_to_me'
+  | 'reported_this_month'
+  | 'reported_last_month'
+  | 'last_month_by_category'
+  | 'by_unit_and_category_this_month'
+  | 'by_unit_and_category_six_months'
+  | 'risk_register';
 
 /**
  * The same figures as values, for the screen to word in the reader's
  * language (assistant.figures.* in the web dictionaries): numbers, months
  * as YYYY-MM, incident types by their key, categories by their name.
  */
-export function figureValues(f: Figures, period: { thisMonthFrom: string; lastMonth: string }) {
+export function figureValues(f: Figures, period: Period) {
+  const cells = (rows: Figures['byUnitAndCategory']['thisMonth']) =>
+    rows.map((r) => ({ unit: f.unitNames[r.unitCode] ?? { en: r.unitCode }, category: f.categoryNames[r.categoryCode] ?? { en: r.categoryCode }, count: r.count }));
   const byType = (r: Record<string, number>) => Object.entries(r).map(([type, count]) => ({ type, count }));
   return {
     open_by_status: { new: f.counts.new, triaged: f.counts.triaged, inProgress: f.counts.inProgress, awaitingSignOff: f.counts.awaitingSignOff },
@@ -127,6 +163,18 @@ export function figureValues(f: Figures, period: { thisMonthFrom: string; lastMo
       month: period.lastMonth,
       byCategory: Object.entries(f.lastMonthByCategory).map(([code, count]) => ({ code, name: f.categoryNames[code] ?? { en: code }, count })),
     },
+    by_unit_and_category_this_month: { from: period.thisMonthFrom, cells: cells(f.byUnitAndCategory.thisMonth) },
+    by_unit_and_category_six_months: { from: period.sixMonthsFrom, cells: cells(f.byUnitAndCategory.sixMonths) },
+    risk_register: f.risks
+      ? {
+          open: f.risks.open,
+          byBand: f.risks.byBand,
+          aboveToleranceNotAddressed: f.risks.aboveToleranceNotAddressed,
+          reviewsOverdue: f.risks.reviewsOverdue,
+          beforeCommittees: f.risks.beforeCommittees,
+          highest: f.risks.highest.map((r) => ({ reference: r.reference, band: r.band, unit: r.unitName })),
+        }
+      : null,
   } satisfies Record<FigureKey, unknown>;
 }
 
