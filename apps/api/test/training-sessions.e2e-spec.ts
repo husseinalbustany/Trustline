@@ -172,12 +172,11 @@ describe('training: sessions and signed attendance', () => {
     expect((await as(a3).post('/training/check-in').send({ sessionId: session.id, code, password }).expect(201)).body.how).toBe('qr');
   });
 
-  it('stops a shared device after ten wrong passwords in ten minutes', async () => {
-    for (let i = 0; i < 10; i += 1) {
+  it('stops a shared device after three wrong passwords for one person in ten minutes', async () => {
+    for (let i = 0; i < 3; i += 1) {
       await as(trainer).post(`/training/sessions/${session.id}/attendance`).send({ userId: a4.id, password: `wrong-${i}` }).expect(401);
     }
     expect((await as(trainer).post(`/training/sessions/${session.id}/attendance`).send({ userId: a4.id, password }).expect(429)).body.code).toBe('too_many_attempts');
-    // Eleven slow password checks.
   }, 30_000);
 
   it('is signed off by its trainer, after strikes and marks; the records are made and the assignment completed', async () => {

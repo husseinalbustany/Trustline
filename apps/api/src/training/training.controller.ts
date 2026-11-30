@@ -7,7 +7,7 @@ import {
   SessionGuard,
   type AuthedRequest,
 } from '../identity/session.guard.js';
-import { ForModule } from '../subscriptions/module.decorator.js';
+import { ForModule, OpenWhileSuspended } from '../subscriptions/module.decorator.js';
 import { TrainingAssignmentsService } from './assignments.service.js';
 import { TrainingCatalogueService } from './catalogue.service.js';
 import { TrainingRecordsService } from './records.service.js';
@@ -172,8 +172,9 @@ export class TrainingController {
 
   // Training records (step 4).
 
-  /** The caller completes an online course asked of them, and signs. */
+  /** The caller completes an online course asked of them, and signs. Open while suspended (decision 21). */
   @Post('courses/:id/complete')
+  @OpenWhileSuspended()
   complete(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const courseId = parseId(id);
     return this.records.completeOnline(req.auth, courseId, parse(completeSchema, body).password, req.ip ?? null);

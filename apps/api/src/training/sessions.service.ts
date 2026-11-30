@@ -50,6 +50,8 @@ export const QR_WINDOW_MS = 30_000;
 /** On a shared device: at most this many wrong passwords in this time per session. */
 export const SHARED_DEVICE_FAILURES = 10;
 export const SHARED_DEVICE_WINDOW_MS = 10 * 60_000;
+/** And at most this many for one person in that time (security review 26, item 1). */
+export const SHARED_DEVICE_PERSON_FAILURES = 3;
 
 const SESSION_DELIVERIES = ['classroom', 'on_the_job', 'blended'] as const;
 
@@ -396,22 +398,32 @@ export class TrainingSessionsService {
     const shared = attendeeId !== auth.user.id;
     const how = shared ? ('shared_device' as const) : input.code ? ('qr' as const) : ('own_device' as const);
     const prepare = (tx: Transaction) => this.signable(tx, auth, id, attendeeId, shared, input.code);
-    await this.tenantDb.withTenant(auth.tenant.id, prepare);
+    // On a shared device, under the session's lock, a failure is written
+    // before the password is checked, and taken away if it was right: so
+    // requests at once are all counted (security review 26, item 2).
+    const provisional = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      await prepare(tx);
+      if (!shared) return null;
+      const [row] = await tx
+        .insert(trainingSigningFailures)
+        .values({ tenantId: auth.tenant.id, sessionId: id, deviceUserId: auth.user.id, attendeeId })
+        .returning({ id: trainingSigningFailures.id });
+      return row.id;
+    });
     // The attendee's own credential, whoever holds the device; their own
-    // lockouts and failure entries. A PIN locked on a shared device ends
-    // the device's session, as the person guessing is on it.
+    // lockouts, with the device's holder in the failure entries. A PIN
+    // locked on a shared device ends the device's session, as the person
+    // guessing is on it. On a shared device every refusal is the same 401,
+    // so that it tells nothing of anyone's account (item 3).
     const attendee: AuthContext = { ...auth, user: { ...auth.user, id: attendeeId } };
     try {
-      await this.auth.confirmPassword(attendee, input.password, 'training_attendance', ip);
+      await this.auth.confirmPassword(attendee, input.password, 'training_attendance', ip, shared ? auth.user.id : null);
     } catch (error) {
-      if (shared && error instanceof UnauthorizedException) {
-        await this.tenantDb.withTenant(auth.tenant.id, (tx) =>
-          tx.insert(trainingSigningFailures).values({ tenantId: auth.tenant.id, sessionId: id, deviceUserId: auth.user.id }),
-        );
-      }
+      if (shared && error instanceof HttpException) throw new UnauthorizedException({ code: 'wrong_password' });
       throw error;
     }
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      if (provisional) await tx.delete(trainingSigningFailures).where(eq(trainingSigningFailures.id, provisional));
       const { session, course } = await prepare(tx);
       const trainerIds = await this.trainerIds(tx, id);
       const attendanceId = randomUUID();
@@ -458,10 +470,13 @@ export class TrainingSessionsService {
 
   /** Checks, before and after the password, that this person may sign this session now. */
   private async signable(tx: Transaction, auth: AuthContext, id: string, attendeeId: string, shared: boolean, code: string | undefined) {
+    // Locked: signings of one session one after the other, so that the
+    // shared device's counts below hold for requests at once.
     const [session] = await tx
       .select({ ...sessionFields, secret: trainingSessions.checkInSecret })
       .from(trainingSessions)
-      .where(eq(trainingSessions.id, id));
+      .where(eq(trainingSessions.id, id))
+      .for('update');
     // By QR, any wrong, old or unknown code is an unknown session.
     if (code !== undefined) {
       if (!session || !validCode(session.secret, id, code)) throw new NotFoundException();
@@ -472,11 +487,18 @@ export class TrainingSessionsService {
     if (shared) {
       if (!trainerIds.includes(auth.user.id)) throw new ForbiddenException({ code: 'not_a_trainer' });
       const since = new Date(Date.now() - SHARED_DEVICE_WINDOW_MS);
-      const [{ failures }] = await tx
-        .select({ failures: count() })
+      const [{ failures, theirs }] = await tx
+        .select({
+          failures: count(),
+          theirs: sql<number>`count(*) filter (where ${trainingSigningFailures.attendeeId} = ${attendeeId}::uuid)`.mapWith(Number),
+        })
         .from(trainingSigningFailures)
         .where(and(eq(trainingSigningFailures.sessionId, id), gt(trainingSigningFailures.failedAt, since)));
-      if (failures >= SHARED_DEVICE_FAILURES) throw new HttpException({ code: 'too_many_attempts' }, HttpStatus.TOO_MANY_REQUESTS);
+      // For the session, and for each person: fewer than their own PIN's
+      // limit, so that a tablet cannot lock anyone out (item 1).
+      if (failures >= SHARED_DEVICE_FAILURES || theirs >= SHARED_DEVICE_PERSON_FAILURES) {
+        throw new HttpException({ code: 'too_many_attempts' }, HttpStatus.TOO_MANY_REQUESTS);
+      }
     }
     if (session.status !== 'signing') throw new ConflictException({ code: 'not_signing' });
     this.assertSigningTime(session);

@@ -6753,6 +6753,10 @@ export const trainingSigningFailures = pgTable(
       .references(() => tenants.id),
     sessionId: uuid().notNull(),
     deviceUserId: uuid().notNull(),
+    // Whose password or PIN was tried (security review 26, item 1): at most
+    // 3 a person in 10 minutes. Written before the check, as provisional,
+    // and taken away when it was right.
+    attendeeId: uuid(),
     failedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -6764,6 +6768,11 @@ export const trainingSigningFailures = pgTable(
     foreignKey({
       name: 'training_signing_failures_device_user_fk',
       columns: [t.tenantId, t.deviceUserId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_signing_failures_attendee_fk',
+      columns: [t.tenantId, t.attendeeId],
       foreignColumns: [users.tenantId, users.id],
     }),
     index('training_signing_failures_session_idx').on(t.tenantId, t.sessionId, t.failedAt),

@@ -634,6 +634,10 @@ export class AuthService {
     password: string,
     purpose: string,
     ip: string | null = null,
+    // When it was typed on someone else's device (a trainer's shared
+    // tablet, docs/specs/training.md): whose, for the failure entries
+    // (security review 26, item 1).
+    deviceUserId: string | null = null,
   ): Promise<void> {
     const tenantId = auth.tenant.id;
     const [user] = await this.tenantDb.withTenant(tenantId, (tx) =>
@@ -714,7 +718,7 @@ export class AuthService {
         'password_confirmation_failed',
         'user',
         auth.user.id,
-        { locked, purpose, ...(byPin && { pin: true, pinFailures }), ...(pinLocksNow && { pinLocked: true }) },
+        { locked, purpose, ...(byPin && { pin: true, pinFailures }), ...(pinLocksNow && { pinLocked: true }), ...(deviceUserId && { deviceUserId }) },
         ip,
       );
       if (pinLocksNow) {
@@ -726,6 +730,7 @@ export class AuthService {
           .where(eq(sessions.tokenHash, hashToken(auth.token)));
         await this.provisioning.audit(tx, tenantId, null, 'signing_pin_locked', 'user', auth.user.id, {
           failures: pinFailures,
+          ...(deviceUserId && { deviceUserId }),
         });
         await this.notices.tell(tx, tenantId, auth.user.id, { kind: 'signing_pin_locked' });
         return 'pin_locked' as const;
