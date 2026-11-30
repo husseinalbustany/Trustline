@@ -64,8 +64,15 @@ const assignmentFields = {
 };
 
 /** Where an assignment stands on a day: `due` before its due day, `overdue` after. */
-export const stateOf = (a: { status: string; dueOn: string }, today: string) =>
-  a.status === 'open' ? (a.dueOn < today ? 'overdue' : 'due') : a.status;
+export const stateOf = (a: { status: string; dueOn: string; reasons?: string[] }, today: string) =>
+  a.status === 'open'
+    ? a.dueOn < today
+      ? // A renewal past its due day (the expiry day): lapsed, non-compliant at once (quality review 5, T3).
+        a.reasons?.includes('renewal')
+        ? 'expired'
+        : 'overdue'
+      : 'due'
+    : a.status;
 
 /**
  * The training matrix and the assignments it makes
@@ -283,7 +290,12 @@ export class TrainingAssignmentsService {
         query.jobRoleId ? this.jobRoles.heldNow(users.id, query.jobRoleId) : undefined,
         query.state === 'open' ? eq(trainingAssignments.status, 'open') : undefined,
         query.state === 'due' ? sql`(${trainingAssignments.status} = 'open' and ${trainingAssignments.dueOn} >= ${today}::date)` : undefined,
-        query.state === 'overdue' ? sql`(${trainingAssignments.status} = 'open' and ${trainingAssignments.dueOn} < ${today}::date)` : undefined,
+        query.state === 'overdue'
+          ? sql`(${trainingAssignments.status} = 'open' and ${trainingAssignments.dueOn} < ${today}::date and not ('renewal' = any (${trainingAssignments.reasons})))`
+          : undefined,
+        query.state === 'expired'
+          ? sql`(${trainingAssignments.status} = 'open' and ${trainingAssignments.dueOn} < ${today}::date and 'renewal' = any (${trainingAssignments.reasons}))`
+          : undefined,
         query.state === 'completed' ? eq(trainingAssignments.status, 'completed') : undefined,
         query.state === 'withdrawn' ? eq(trainingAssignments.status, 'withdrawn') : undefined,
       );

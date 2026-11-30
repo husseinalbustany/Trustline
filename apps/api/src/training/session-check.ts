@@ -13,6 +13,16 @@ export const NOT_SIGNED_OFF_AFTER_DAYS = 2;
 const BATCH = 100;
 
 /**
+ * Closes signing 2 hours after a session's end (quality review 5, T13):
+ * nobody signs after it, and the trainer still signs off.
+ */
+export async function closeSigning(tx: Transaction, now: Date) {
+  await tx.execute(sql`
+    update training_sessions set signing_closed_at = ${now}
+    where status = 'signing' and signing_closed_at is null and ends_at < ${new Date(+now - 2 * 60 * 60_000)}`);
+}
+
+/**
  * The training check's reminders about sessions (docs/specs/training.md,
  * "Expiry, renewal and reminders"), in the caller's transaction, one
  * batch: the day before a session, to its list and trainers

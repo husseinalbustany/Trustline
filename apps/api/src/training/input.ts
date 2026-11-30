@@ -72,7 +72,8 @@ export const courseCreateSchema = z.strictObject({
   ...courseFields,
   description: courseFields.description.default(null),
   renewalMonths: courseFields.renewalMonths.default(null),
-  renewBeforeDays: courseFields.renewBeforeDays.default(60),
+  // Left out: the client's setting (quality review 5, T3).
+  renewBeforeDays: courseFields.renewBeforeDays.optional(),
   retrainWithinDays: courseFields.retrainWithinDays.default(30),
   references: courseFields.references.default([]),
   documentIds: courseFields.documentIds.default([]),
@@ -188,7 +189,7 @@ export const assignmentListQuery = z.preprocess(
     orgUnitId: z.uuid().optional(),
     jobRoleId: z.uuid().optional(),
     userId: z.uuid().optional(),
-    state: z.enum(['open', 'due', 'overdue', 'completed', 'withdrawn']).optional(),
+    state: z.enum(['open', 'due', 'overdue', 'expired', 'completed', 'withdrawn']).optional(),
     page,
     pageSize,
   }),

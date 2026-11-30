@@ -69,6 +69,7 @@ const sessionFields = {
   walkIns: trainingSessions.walkIns,
   status: trainingSessions.status,
   signingOpenedAt: trainingSessions.signingOpenedAt,
+  signingClosedAt: trainingSessions.signingClosedAt,
   signedOffAt: trainingSessions.signedOffAt,
   signedOffBy: trainingSessions.signedOffBy,
   signatureId: trainingSessions.signatureId,
@@ -501,6 +502,7 @@ export class TrainingSessionsService {
       }
     }
     if (session.status !== 'signing') throw new ConflictException({ code: 'not_signing' });
+    if (session.signingClosedAt) throw new ConflictException({ code: 'too_late' });
     this.assertSigningTime(session);
     if (trainerIds.includes(attendeeId)) throw new BadRequestException({ code: 'trainer_on_list' });
     const [person] = await tx

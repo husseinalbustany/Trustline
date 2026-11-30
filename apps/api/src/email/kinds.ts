@@ -73,7 +73,7 @@ export type ImmediateKind =
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
 /** The notifications sent by email as the weekly digest. */
-export const WEEKLY: NotificationKind[] = ['acknowledgements_overdue_digest', 'risks_overdue_digest'];
+export const WEEKLY: NotificationKind[] = ['acknowledgements_overdue_digest', 'risks_overdue_digest', 'training_overdue_digest'];
 
 /** Which email a notification is sent as, if any. */
 export function categoryOf(

@@ -111,6 +111,8 @@ import {
   trainingSessionTrainers,
   trainingSigningFailures,
   trainingSessionReminders,
+  trainingOnlineParts,
+  trainingWeeklyDigests,
   trainingAttemptGrants,
   trainingQuestions,
   trainingQuizAttempts,
@@ -280,6 +282,8 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         trainingSigningFailures,
         trainingSessionReminders,
         trainingSessionPeople,
+        trainingOnlineParts,
+        trainingWeeklyDigests,
         trainingSessionTrainers,
         trainingSessions,
         // Quizzes: attempts and grants, then questions, then the quiz.

@@ -727,7 +727,10 @@
       "training_session_changed": "Training session {reference} ({code}) was changed or cancelled.",
       "training_attempts_used": "Someone used their last quiz attempt on {code} without passing.",
       "training_session_tomorrow": "Training session {reference} ({code}) is tomorrow.",
-      "training_session_not_signed_off": "Training session {reference} ({code}) ended two days ago and is not signed off."
+      "training_session_not_signed_off": "Training session {reference} ({code}) ended two days ago and is not signed off.",
+      "training_expiring": "Your training {code} expires on {date}.",
+      "training_expired": "Your training {code} expired on {date}.",
+      "training_overdue_digest": "{overdue} people in your teams have training overdue or expired."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",

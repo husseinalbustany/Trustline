@@ -144,6 +144,12 @@ export const fr: Wording = {
     stepsBody: 'Certaines étapes d’approbation des documents que vous gérez ont dépassé leur échéance.',
     stepsOverdue: 'Étapes d’approbation en retard : {count}',
   },
+  weeklyTraining: {
+    subject: 'Formations en retard cette semaine',
+    body: 'Des personnes de vos équipes ont des formations en retard ou expirées.',
+    overdue: 'En retard ou expirées : {count}',
+    open: 'Voir qui dans Trustline',
+  },
   weeklyRisks: {
     subject: 'Revues de risques et actions en retard cette semaine',
     body: 'Des risques que vous gérez ont des revues ou des actions dont l’échéance est passée.',

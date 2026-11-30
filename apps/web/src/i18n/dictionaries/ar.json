@@ -727,7 +727,10 @@
       "training_session_changed": "الجلسة التدريبية {reference} ({code}): عُدّلت أو أُلغيت.",
       "training_attempts_used": "الدورة {code}: استنفد أحد المتدرّبين محاولات الاختبار دون نجاح.",
       "training_session_tomorrow": "الجلسة التدريبية {reference} ({code}): موعدها غدًا.",
-      "training_session_not_signed_off": "الجلسة التدريبية {reference} ({code}): انتهت منذ يومين ولم تُعتمد بعد."
+      "training_session_not_signed_off": "الجلسة التدريبية {reference} ({code}): انتهت منذ يومين ولم تُعتمد بعد.",
+      "training_expiring": "التدريب {code}: تنتهي صلاحيته في {date}.",
+      "training_expired": "التدريب {code}: انتهت صلاحيته في {date}.",
+      "training_overdue_digest": "لدى {overdue} من أفراد فرقك تدريب متأخر أو منتهي الصلاحية."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
