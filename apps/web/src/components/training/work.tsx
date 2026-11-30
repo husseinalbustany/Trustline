@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api } from "@/lib/api";
-import { dayFormat, fill, numberFormat } from "@/lib/format";
+import { dayFormat, durationFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer, type OrgUnit } from "@/lib/identity";
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
@@ -78,7 +78,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                       ? fill(m.completedOn, { date: day(a.completedAt.slice(0, 10)) ?? "" })
                       : fill(m.dueOn, { date: day(a.dueOn) ?? "" })}
                     {a.reasons.some((r) => r in t.reasons) && (
-                      <> · {a.reasons.flatMap((r) => (r in t.reasons ? [t.reasons[r as keyof typeof t.reasons]] : [])).join(", ")}</>
+                      <> · {a.reasons.flatMap((r) => (r in t.reasons ? [t.reasons[r as keyof typeof t.reasons]] : [])).join(t.separator)}</>
                     )}
                   </p>
                   {(a.state === "due" || a.state === "overdue") && (
@@ -153,7 +153,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
   }, []);
 
   const unitName = (id: string) => inLang(units.find((u) => u.id === id)?.name) || t.someUnit;
-  const roleName = (id: string | null) => (id ? inLang(roles.find((x) => x.id === id)?.name) || t.someone : r.everyone);
+  const roleName = (id: string | null) => (id ? inLang(roles.find((x) => x.id === id)?.name) || t.someJobRole : r.everyone);
   const allowed = units.filter((u) => reach === "all" || (Array.isArray(reach) && reach.includes(u.id)));
 
   async function add(e: FormEvent<HTMLFormElement>) {
@@ -274,7 +274,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
                   </div>
                   <p className="text-sm text-muted">
                     <bdi>{unitName(x.orgUnitId)}</bdi> · <bdi>{roleName(x.jobRoleId)}</bdi>
-                    {x.dueDays && <> · {fill(r.within, { days: numbers.format(x.dueDays) })}</>}
+                    {x.dueDays && <> · {fill(r.within, { days: durationFormat(lang)(x.dueDays, "day") })}</>}
                     {" · "}
                     {fill(r.open, { count: numbers.format(x.openAssignments) })}
                   </p>

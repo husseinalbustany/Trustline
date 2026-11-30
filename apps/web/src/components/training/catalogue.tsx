@@ -457,7 +457,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
                 <dd>{durationFormat(lang)(course.durationMinutes, "minute")}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{c.renewal}</dt>
+                <dt className="text-xs text-muted">{c.renewalLabel}</dt>
                 <dd>{course.renewalMonths ? durationFormat(lang)(course.renewalMonths, "month") : c.noRenewal}</dd>
               </div>
               <div>
