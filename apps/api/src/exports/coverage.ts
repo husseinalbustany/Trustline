@@ -155,7 +155,7 @@ export const COVERAGE: Record<string, Coverage> = {
   training_reminders: exported('training/reminders'),
   training_records: exported('training/records', { keep: { content_hash: SIGNED } }),
   training_record_voids: exported('training/record_voids'),
-  training_sessions: exported('training/sessions', {
+  training_sessions: exported('training/training_sessions', {
     omit: { check_in_secret: SECRET },
     keep: { list_hash: SIGNED },
   }),
