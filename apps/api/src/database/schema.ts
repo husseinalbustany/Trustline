@@ -1222,6 +1222,14 @@ export const notificationKind = pgEnum('notification_kind', [
   'training_assigned',
   'training_due_soon',
   'training_overdue',
+  // About a session (`training_session_id`): someone was put on its list;
+  // its time or place changed, or it was cancelled (`data.change`). To the
+  // people on the list and its trainers.
+  'training_session_invited',
+  'training_session_changed',
+  // About an assignment: a person used their last quiz attempt without
+  // passing. To the course's managers (`data.personId`).
+  'training_attempts_used',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1251,6 +1259,8 @@ export const notifications = pgTable(
     // The training assignment a notification of the training module is
     // about.
     trainingAssignmentId: uuid(),
+    // The training session a notification of the training module is about.
+    trainingSessionId: uuid(),
     // The incident's reference, whether it is serious and, for some kinds,
     // which deadline or which outcome. Never a name, a description or the
     // text of a comment: nothing a patient, a reporter or a member of staff
@@ -1290,6 +1300,11 @@ export const notifications = pgTable(
       columns: [t.tenantId, t.trainingAssignmentId],
       foreignColumns: [trainingAssignments.tenantId, trainingAssignments.id],
     }),
+    foreignKey({
+      name: 'notifications_training_session_fk',
+      columns: [t.tenantId, t.trainingSessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
     // A user's own, newest first; and the count of those not yet read.
     index('notifications_user_idx').on(t.tenantId, t.userId, t.createdAt),
     // For the composite keys that point here (email_queue): a notification
@@ -1305,7 +1320,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted'))`,
     ),
     tenantIsolation(),
   ],
@@ -1835,6 +1850,11 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   'training_recorded',
   // A manager's voiding of a training record made in error.
   'training_record_voided',
+  // Sessions (docs/specs/training.md, "Signed attendance"): an attendee's
+  // statement that they attended and understood; a trainer's that the
+  // session took place and its list is right.
+  'training_attended',
+  'training_session_held',
 ]);
 
 // The ordered steps something must pass before it is approved. Generic
@@ -2090,7 +2110,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
@@ -6085,7 +6105,7 @@ export const trainingCourseDocuments = pgTable(
 // A reason given (a moved due day, a withdrawal, a requirement ended),
 // named by id in the timeline and the trail, never copied there. Written
 // once.
-export const trainingNoteKind = pgEnum('training_note_kind', ['assigned', 'due_changed', 'withdrawn', 'requirement_ended', 'voided']);
+export const trainingNoteKind = pgEnum('training_note_kind', ['assigned', 'due_changed', 'withdrawn', 'requirement_ended', 'voided', 'session_cancelled', 'attendance_struck', 'attempts_granted']);
 export const trainingNotes = pgTable(
   'training_notes',
   {
@@ -6369,6 +6389,8 @@ export const trainingRecords = pgTable(
     recordedBy: uuid(),
     externalIssuer: text(),
     externalNumber: text(),
+    // The session it was attended at (how = session).
+    sessionId: uuid(),
     // SHA-256, hex, of what was signed.
     contentHash: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -6407,12 +6429,17 @@ export const trainingRecords = pgTable(
       columns: [t.tenantId, t.recordedBy],
       foreignColumns: [users.tenantId, users.id],
     }),
+    foreignKey({
+      name: 'training_records_session_fk',
+      columns: [t.tenantId, t.sessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
     index('training_records_person_idx').on(t.tenantId, t.userId, t.courseId),
     check('training_records_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
     check('training_records_expiry', sql`${t.expiresOn} is null or ${t.expiresOn} >= ${t.completedOn}`),
     check(
       'training_records_signed',
-      sql`(${t.how} = 'online') = (${t.signatureId} is not null) and (${t.how} in ('external', 'imported')) = (${t.recordedSignatureId} is not null and ${t.recordedBy} is not null) and (${t.how} = 'external') = (${t.externalIssuer} is not null)`,
+      sql`(${t.how} <> 'online' or ${t.signatureId} is not null) and (${t.how} not in ('external', 'imported') or ${t.signatureId} is null) and (${t.how} = 'online') = (${t.recordedSignatureId} is null) and (${t.how} = 'online') = (${t.recordedBy} is null) and (${t.how} = 'external') = (${t.externalIssuer} is not null) and (${t.how} = 'session') = (${t.sessionId} is not null)`,
     ),
     tenantIsolation(),
   ],
@@ -6455,6 +6482,462 @@ export const trainingRecordVoids = pgTable(
       columns: [t.tenantId, t.signatureId],
       foreignColumns: [signatures.tenantId, signatures.id],
     }),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingSessionStatus = pgEnum('training_session_status', ['planned', 'signing', 'held', 'cancelled']);
+
+// One occasion a classroom, on-the-job or blended course is taught
+// (docs/specs/training.md, "Sessions"), with its trainers, its time and
+// place, and its list. The version taught is fixed when it is planned.
+export const trainingSessions = pgTable(
+  'training_sessions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `TRS-2027-00012`, never reused.
+    reference: text().notNull(),
+    courseId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    // The unit that organizes it, which decides who manages it; null: the
+    // whole organization.
+    orgUnitId: uuid(),
+    startsAt: timestamp({ withTimezone: true }).notNull(),
+    endsAt: timestamp({ withTimezone: true }).notNull(),
+    place: jsonb().$type<Localized>().notNull(),
+    locale: text().notNull(),
+    capacity: integer(),
+    walkIns: boolean().notNull().default(false),
+    status: trainingSessionStatus().notNull().default('planned'),
+    // What the QR codes are made from: never sent, never exported.
+    checkInSecret: text().notNull(),
+    signingOpenedAt: timestamp({ withTimezone: true }),
+    signedOffAt: timestamp({ withTimezone: true }),
+    signedOffBy: uuid(),
+    signatureId: uuid(),
+    // SHA-256, hex, of the list the trainer signed.
+    listHash: text(),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelNoteId: uuid(),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Raised by every change, its list's included (409 `stale_session`).
+    revision: integer().notNull().default(1),
+  },
+  (t) => [
+    unique('training_sessions_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_sessions_reference_key').on(t.tenantId, t.reference),
+    foreignKey({
+      name: 'training_sessions_version_fk',
+      columns: [t.tenantId, t.courseId, t.versionId],
+      foreignColumns: [trainingCourseVersions.tenantId, trainingCourseVersions.courseId, trainingCourseVersions.id],
+    }),
+    foreignKey({
+      name: 'training_sessions_org_unit_fk',
+      columns: [t.tenantId, t.orgUnitId],
+      foreignColumns: [orgUnits.tenantId, orgUnits.id],
+    }),
+    foreignKey({
+      name: 'training_sessions_signed_off_by_fk',
+      columns: [t.tenantId, t.signedOffBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_sessions_signature_fk',
+      columns: [t.tenantId, t.signatureId],
+      foreignColumns: [signatures.tenantId, signatures.id],
+    }),
+    foreignKey({
+      name: 'training_sessions_cancel_note_fk',
+      columns: [t.tenantId, t.cancelNoteId],
+      foreignColumns: [trainingNotes.tenantId, trainingNotes.id],
+    }),
+    foreignKey({
+      name: 'training_sessions_created_by_fk',
+      columns: [t.tenantId, t.createdBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('training_sessions_course_idx').on(t.tenantId, t.courseId, t.startsAt),
+    check('training_sessions_times', sql`${t.endsAt} > ${t.startsAt}`),
+    check('training_sessions_capacity', sql`${t.capacity} is null or ${t.capacity} between 1 and 1000`),
+    check('training_sessions_locale', sql`${t.locale} ~ '^[a-z]{2}$'`),
+    check(
+      'training_sessions_held',
+      sql`(${t.status} = 'held') = (${t.signedOffAt} is not null) and (${t.signedOffAt} is null) = (${t.signatureId} is null) and (${t.signedOffAt} is null) = (${t.listHash} is null) and (${t.signedOffAt} is null) = (${t.signedOffBy} is null)`,
+    ),
+    check('training_sessions_cancelled', sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null and ${t.cancelNoteId} is not null)`),
+    check('training_sessions_list_hash_shape', sql`${t.listHash} is null or ${t.listHash} ~ '^[0-9a-f]{64}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// Who teaches a session. Replaced as a whole while it is planned.
+export const trainingSessionTrainers = pgTable(
+  'training_session_trainers',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: uuid().notNull(),
+    userId: uuid().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_session_trainers_session_fk',
+      columns: [t.tenantId, t.sessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
+    foreignKey({
+      name: 'training_session_trainers_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    unique('training_session_trainers_once_key').on(t.tenantId, t.sessionId, t.userId),
+    index('training_session_trainers_user_idx').on(t.tenantId, t.userId),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingSessionPersonState = pgEnum('training_session_person_state', ['invited', 'attended', 'absent', 'excused', 'not_yet']);
+
+// A session's list: who is asked to come, and, once it is held, how each
+// stood. Being on it completes nothing.
+export const trainingSessionPeople = pgTable(
+  'training_session_people',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: uuid().notNull(),
+    userId: uuid().notNull(),
+    state: trainingSessionPersonState().notNull().default('invited'),
+    // Null: a walk-in.
+    addedBy: uuid(),
+    addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_session_people_session_fk',
+      columns: [t.tenantId, t.sessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
+    foreignKey({
+      name: 'training_session_people_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_session_people_added_by_fk',
+      columns: [t.tenantId, t.addedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    unique('training_session_people_once_key').on(t.tenantId, t.sessionId, t.userId),
+    index('training_session_people_user_idx').on(t.tenantId, t.userId),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingAttendanceHow = pgEnum('training_attendance_how', ['own_device', 'shared_device', 'qr', 'paper']);
+
+// A person's signed attendance at a session, or the trainer's entry from
+// the paper sheet. Written once, never changed: a wrong one is struck.
+export const trainingAttendance = pgTable(
+  'training_attendance',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: uuid().notNull(),
+    userId: uuid().notNull(),
+    how: trainingAttendanceHow().notNull(),
+    // The attendee's own signature; null from paper.
+    signatureId: uuid(),
+    // On a shared device: whose device it was (the trainer's).
+    deviceUserId: uuid(),
+    // From paper: the sheet, and the trainer who entered it.
+    paperReference: text(),
+    recordedBy: uuid(),
+    signedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_attendance_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_attendance_once_key').on(t.tenantId, t.sessionId, t.userId),
+    foreignKey({
+      name: 'training_attendance_session_fk',
+      columns: [t.tenantId, t.sessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
+    foreignKey({
+      name: 'training_attendance_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_attendance_signature_fk',
+      columns: [t.tenantId, t.signatureId],
+      foreignColumns: [signatures.tenantId, signatures.id],
+    }),
+    foreignKey({
+      name: 'training_attendance_device_user_fk',
+      columns: [t.tenantId, t.deviceUserId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_attendance_recorded_by_fk',
+      columns: [t.tenantId, t.recordedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check(
+      'training_attendance_how_shape',
+      sql`(${t.how} = 'paper') = (${t.signatureId} is null) and (${t.how} = 'paper') = (${t.paperReference} is not null and ${t.recordedBy} is not null) and (${t.how} = 'shared_device') = (${t.deviceUserId} is not null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+// An attendance struck by a trainer before the sign-off, with a reason:
+// it stays, and does not count. Written once.
+export const trainingAttendanceStrikes = pgTable(
+  'training_attendance_strikes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    attendanceId: uuid().notNull(),
+    noteId: uuid().notNull(),
+    struckBy: uuid().notNull(),
+    struckAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_attendance_strikes_once_key').on(t.tenantId, t.attendanceId),
+    foreignKey({
+      name: 'training_attendance_strikes_attendance_fk',
+      columns: [t.tenantId, t.attendanceId],
+      foreignColumns: [trainingAttendance.tenantId, trainingAttendance.id],
+    }),
+    foreignKey({
+      name: 'training_attendance_strikes_note_fk',
+      columns: [t.tenantId, t.noteId],
+      foreignColumns: [trainingNotes.tenantId, trainingNotes.id],
+    }),
+    foreignKey({
+      name: 'training_attendance_strikes_by_fk',
+      columns: [t.tenantId, t.struckBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    tenantIsolation(),
+  ],
+);
+
+// A wrong password or PIN typed on a trainer's shared device for a session:
+// at most 10 in 10 minutes, then signing on it waits (429). Written once.
+export const trainingSigningFailures = pgTable(
+  'training_signing_failures',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: uuid().notNull(),
+    deviceUserId: uuid().notNull(),
+    failedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_signing_failures_session_fk',
+      columns: [t.tenantId, t.sessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
+    foreignKey({
+      name: 'training_signing_failures_device_user_fk',
+      columns: [t.tenantId, t.deviceUserId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    index('training_signing_failures_session_idx').on(t.tenantId, t.sessionId, t.failedAt),
+    tenantIsolation(),
+  ],
+);
+
+// A quiz of a course version (docs/specs/training.md, "Quizzes"): its pass
+// mark, attempts and timing. Written while the version is a draft, fixed
+// once it is published.
+export const trainingQuizzes = pgTable(
+  'training_quizzes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    courseId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    passMark: integer().notNull().default(80),
+    // Null: every question, each attempt.
+    questionsPerAttempt: integer(),
+    maxAttempts: integer().notNull().default(3),
+    waitMinutes: integer().notNull().default(0),
+    timeLimitMinutes: integer(),
+    updatedBy: uuid().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_quizzes_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_quizzes_version_key').on(t.tenantId, t.versionId),
+    foreignKey({
+      name: 'training_quizzes_version_fk',
+      columns: [t.tenantId, t.courseId, t.versionId],
+      foreignColumns: [trainingCourseVersions.tenantId, trainingCourseVersions.courseId, trainingCourseVersions.id],
+    }),
+    foreignKey({
+      name: 'training_quizzes_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('training_quizzes_pass_mark', sql`${t.passMark} between 1 and 100`),
+    check('training_quizzes_per_attempt', sql`${t.questionsPerAttempt} is null or ${t.questionsPerAttempt} between 1 and 100`),
+    check('training_quizzes_attempts', sql`${t.maxAttempts} between 1 and 10`),
+    check('training_quizzes_wait', sql`${t.waitMinutes} between 0 and 10080`),
+    check('training_quizzes_time_limit', sql`${t.timeLimitMinutes} is null or ${t.timeLimitMinutes} between 1 and 240`),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingQuestionKind = pgEnum('training_question_kind', ['single', 'multiple', 'true_false']);
+
+/** An option of a question: its key, its words per language, and whether it is right. */
+export type TrainingOption = { key: string; label: Localized; correct: boolean };
+
+// A question of a quiz. Replaced as a whole while its version is a draft.
+export const trainingQuestions = pgTable(
+  'training_questions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    quizId: uuid().notNull(),
+    position: integer().notNull(),
+    kind: trainingQuestionKind().notNull(),
+    prompt: jsonb().$type<Localized>().notNull(),
+    options: jsonb().$type<TrainingOption[]>().notNull(),
+    explanation: jsonb().$type<Localized>(),
+  },
+  (t) => [
+    unique('training_questions_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'training_questions_quiz_fk',
+      columns: [t.tenantId, t.quizId],
+      foreignColumns: [trainingQuizzes.tenantId, trainingQuizzes.id],
+    }),
+    index('training_questions_quiz_idx').on(t.tenantId, t.quizId, t.position),
+    tenantIsolation(),
+  ],
+);
+
+/** What a person answered: for each question asked, the keys chosen. */
+export type TrainingAnswers = Record<string, string[]>;
+
+// One attempt at a quiz: the questions drawn and their order, fixed when it
+// starts; the answers, the score and whether it passed, written once when
+// it is submitted. Kept, whatever its result.
+export const trainingQuizAttempts = pgTable(
+  'training_quiz_attempts',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    quizId: uuid().notNull(),
+    courseId: uuid().notNull(),
+    number: integer().notNull(),
+    questionIds: jsonb().$type<string[]>().notNull(),
+    // For each question, its options' keys in the order shown.
+    optionOrder: jsonb().$type<Record<string, string[]>>().notNull(),
+    locale: text().notNull(),
+    startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Null: no time limit.
+    deadlineAt: timestamp({ withTimezone: true }),
+    submittedAt: timestamp({ withTimezone: true }),
+    answers: jsonb().$type<TrainingAnswers>(),
+    score: integer(),
+    passed: boolean(),
+  },
+  (t) => [
+    unique('training_quiz_attempts_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_quiz_attempts_number_key').on(t.tenantId, t.userId, t.quizId, t.number),
+    foreignKey({
+      name: 'training_quiz_attempts_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_quiz_attempts_quiz_fk',
+      columns: [t.tenantId, t.quizId],
+      foreignColumns: [trainingQuizzes.tenantId, trainingQuizzes.id],
+    }),
+    foreignKey({
+      name: 'training_quiz_attempts_course_fk',
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
+    }),
+    index('training_quiz_attempts_person_idx').on(t.tenantId, t.userId, t.courseId),
+    check('training_quiz_attempts_number', sql`${t.number} >= 1`),
+    check(
+      'training_quiz_attempts_submitted',
+      sql`(${t.submittedAt} is null) = (${t.score} is null) and (${t.submittedAt} is null) = (${t.passed} is null) and (${t.submittedAt} is null) = (${t.answers} is null)`,
+    ),
+    check('training_quiz_attempts_score', sql`${t.score} is null or ${t.score} between 0 and 100`),
+    tenantIsolation(),
+  ],
+);
+
+// More attempts given to a person on a course by a manager, with a reason.
+// Written once.
+export const trainingAttemptGrants = pgTable(
+  'training_attempt_grants',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    quizId: uuid().notNull(),
+    extra: integer().notNull(),
+    noteId: uuid().notNull(),
+    grantedBy: uuid().notNull(),
+    grantedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_attempt_grants_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_attempt_grants_quiz_fk',
+      columns: [t.tenantId, t.quizId],
+      foreignColumns: [trainingQuizzes.tenantId, trainingQuizzes.id],
+    }),
+    foreignKey({
+      name: 'training_attempt_grants_note_fk',
+      columns: [t.tenantId, t.noteId],
+      foreignColumns: [trainingNotes.tenantId, trainingNotes.id],
+    }),
+    foreignKey({
+      name: 'training_attempt_grants_by_fk',
+      columns: [t.tenantId, t.grantedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('training_attempt_grants_extra', sql`${t.extra} between 1 and 10`),
+    index('training_attempt_grants_person_idx').on(t.tenantId, t.userId, t.quizId),
     tenantIsolation(),
   ],
 );

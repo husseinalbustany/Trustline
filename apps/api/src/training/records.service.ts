@@ -26,6 +26,7 @@ import { AuthService, type AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { nextReference } from '../incidents/reference.js';
 import { addMonths, dayOf } from '../i18n/time-zones.js';
+import { quizStanding } from './quizzes.service.js';
 import { recordCounts } from './records.js';
 import { managesCourse, managesUnit, readsPeopleOf } from './visibility.js';
 
@@ -149,6 +150,8 @@ export class TrainingRecordsService {
       .where(and(eq(trainingAssignments.userId, auth.user.id), eq(trainingAssignments.courseId, courseId), eq(trainingAssignments.status, 'open')));
     const [assignment] = lock ? await query.for('update') : await query;
     if (!assignment) throw new ConflictException({ code: 'nothing_to_complete' });
+    // With a quiz, passed first (docs/specs/training.md, "Online courses").
+    if (!(await quizStanding(tx, auth.user.id, version.id)).passed) throw new ConflictException({ code: 'quiz_not_passed' });
     return { course, version, assignment };
   }
 

@@ -699,7 +699,10 @@
       "ai_specialist_named": "الحادث {reference}: أُدرج اسمك مختصًا راجع اقتراحًا من المساعد الذكي.",
       "training_assigned": "التدريب {code}: كُلِّفت به، وموعد استحقاقه {date}.",
       "training_due_soon": "التدريب {code}: موعد استحقاقه {date}.",
-      "training_overdue": "التدريب {code}: كان موعد استحقاقه {date}."
+      "training_overdue": "التدريب {code}: كان موعد استحقاقه {date}.",
+      "training_session_invited": "الجلسة التدريبية {reference} ({code}): أُضفتَ إلى قائمتها.",
+      "training_session_changed": "الجلسة التدريبية {reference} ({code}): عُدّلت أو أُلغيت.",
+      "training_attempts_used": "الدورة {code}: استنفد أحد المتدرّبين محاولات الاختبار دون نجاح."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -3324,6 +3327,20 @@
       "training_completed": "إتمام تدريب",
       "training_recorded_external": "تسجيل تدريب تم خارج المنشأة",
       "training_record_voided": "إلغاء سجل تدريب",
+      "training_session_created": "تخطيط جلسة تدريبية",
+      "training_session_updated": "تعديل جلسة تدريبية",
+      "training_session_cancelled": "إلغاء جلسة تدريبية",
+      "training_session_people_changed": "تعديل قائمة جلسة تدريبية",
+      "training_session_signing_opened": "فتح التوقيع لجلسة تدريبية",
+      "training_attendance_signed": "توقيع الحضور",
+      "training_attendance_struck": "شطب حضور",
+      "training_attendance_from_paper": "إدخال حضور من الكشف الورقي",
+      "training_session_states_changed": "تحديد حالة المتدرّبين",
+      "training_session_signed_off": "اعتماد جلسة تدريبية",
+      "training_quiz_changed": "تعديل اختبار قصير",
+      "training_quiz_started": "بدء محاولة اختبار",
+      "training_quiz_submitted": "تسليم محاولة اختبار",
+      "training_attempts_granted": "منح محاولات اختبار إضافية",
       "ai_insight_settings_changed": "تعديل إعدادات اقتراحات الذكاء الاصطناعي",
       "ai_medical_agreement_signed": "توقيع ملحق اقتراحات الذكاء الاصطناعي على الحوادث السريرية",
       "assistant_settings_changed": "تعديل إعدادات المحادثة مع المساعد الذكي",
@@ -3375,7 +3392,8 @@
       "job_role": "الفئة الوظيفية",
       "training_course": "الدورة التدريبية",
       "training_requirement": "المتطلب التدريبي",
-      "training_assignment": "التكليف بالتدريب"
+      "training_assignment": "التكليف بالتدريب",
+      "training_session": "الجلسة التدريبية"
     },
     "actors": {
       "system": "النظام",

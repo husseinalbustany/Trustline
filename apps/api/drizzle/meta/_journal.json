@@ -673,6 +673,27 @@
       "when": 1796055361451,
       "tag": "0095_committees_and_pack_meetings",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796057236106,
+      "tag": "0096_training_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796057238044,
+      "tag": "0097_training_quizzes",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796057239677,
+      "tag": "0098_training_session_notifications",
+      "breakpoints": true
     }
   ]
 }

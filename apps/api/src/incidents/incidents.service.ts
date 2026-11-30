@@ -1166,8 +1166,9 @@ export class IncidentsService {
         body: c.body,
         visibility: c.visibility,
         createdAt: c.createdAt,
-        // "Drafted with the AI assistant" (quality review 4, A1).
-        draftedWithAssistant: drafted.has(c.id),
+        // "Drafted with the AI assistant" (quality review 4, A1); only
+        // when it was, so a comment's shape is otherwise as before.
+        ...(drafted.has(c.id) && { draftedWithAssistant: true as const }),
       };
     });
 

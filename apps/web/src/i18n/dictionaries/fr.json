@@ -699,7 +699,10 @@
       "ai_specialist_named": "Votre nom a été indiqué comme spécialiste ayant examiné une suggestion de l’IA sur {reference}.",
       "training_assigned": "La formation {code} vous a été demandée, à suivre avant le {date}.",
       "training_due_soon": "La formation {code} est à suivre avant le {date}.",
-      "training_overdue": "La formation {code} était à suivre avant le {date}."
+      "training_overdue": "La formation {code} était à suivre avant le {date}.",
+      "training_session_invited": "Vous êtes inscrit à la session de formation {reference} ({code}).",
+      "training_session_changed": "La session de formation {reference} ({code}) a été modifiée ou annulée.",
+      "training_attempts_used": "Une personne a utilisé sa dernière tentative au quiz de {code} sans réussir."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -3324,6 +3327,20 @@
       "training_completed": "Formation suivie",
       "training_recorded_external": "Enregistrement d’une formation suivie ailleurs",
       "training_record_voided": "Annulation d’une attestation de suivi",
+      "training_session_created": "Planification d’une session de formation",
+      "training_session_updated": "Modification d’une session de formation",
+      "training_session_cancelled": "Annulation d’une session de formation",
+      "training_session_people_changed": "Modification de la liste d’une session",
+      "training_session_signing_opened": "Ouverture de l’émargement d’une session",
+      "training_attendance_signed": "Émargement signé",
+      "training_attendance_struck": "Émargement barré",
+      "training_attendance_from_paper": "Émargement saisi depuis la feuille papier",
+      "training_session_states_changed": "Statut des participants indiqué",
+      "training_session_signed_off": "Validation d’une session de formation",
+      "training_quiz_changed": "Modification d’un quiz",
+      "training_quiz_started": "Début d’une tentative de quiz",
+      "training_quiz_submitted": "Remise d’une tentative de quiz",
+      "training_attempts_granted": "Octroi de tentatives de quiz",
       "ai_insight_settings_changed": "Modification des réglages des suggestions de l’IA",
       "ai_medical_agreement_signed": "Signature de l’avenant sur les suggestions de l’IA pour les incidents cliniques",
       "assistant_settings_changed": "Modification des réglages de l’assistant conversationnel",
@@ -3375,7 +3392,8 @@
       "job_role": "Fonction",
       "training_course": "Formation",
       "training_requirement": "Exigence de formation",
-      "training_assignment": "Inscription à une formation"
+      "training_assignment": "Inscription à une formation",
+      "training_session": "Session de formation"
     },
     "actors": {
       "system": "Système",

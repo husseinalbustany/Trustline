@@ -699,7 +699,10 @@
       "ai_specialist_named": "You were named as the specialist who reviewed an AI suggestion on {reference}.",
       "training_assigned": "Training {code} was asked of you, due on {date}.",
       "training_due_soon": "Training {code} is due on {date}.",
-      "training_overdue": "Training {code} was due on {date}."
+      "training_overdue": "Training {code} was due on {date}.",
+      "training_session_invited": "You are on the list of training session {reference} ({code}).",
+      "training_session_changed": "Training session {reference} ({code}) was changed or cancelled.",
+      "training_attempts_used": "Someone used their last quiz attempt on {code} without passing."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -3324,6 +3327,20 @@
       "training_completed": "Training completed",
       "training_recorded_external": "Training done elsewhere recorded",
       "training_record_voided": "Training record voided",
+      "training_session_created": "Training session planned",
+      "training_session_updated": "Training session changed",
+      "training_session_cancelled": "Training session cancelled",
+      "training_session_people_changed": "Training session list changed",
+      "training_session_signing_opened": "Signing opened for a training session",
+      "training_attendance_signed": "Attendance signed",
+      "training_attendance_struck": "Attendance struck",
+      "training_attendance_from_paper": "Attendance entered from paper",
+      "training_session_states_changed": "Attendees marked",
+      "training_session_signed_off": "Training session signed off",
+      "training_quiz_changed": "Quiz changed",
+      "training_quiz_started": "Quiz attempt started",
+      "training_quiz_submitted": "Quiz attempt submitted",
+      "training_attempts_granted": "Quiz attempts given",
       "ai_insight_settings_changed": "AI insights settings changed",
       "ai_medical_agreement_signed": "Addendum for AI suggestions on clinical incidents signed",
       "assistant_settings_changed": "Chat assistant settings changed",
@@ -3375,7 +3392,8 @@
       "job_role": "Job role",
       "training_course": "Course",
       "training_requirement": "Training requirement",
-      "training_assignment": "Training assignment"
+      "training_assignment": "Training assignment",
+      "training_session": "Training session"
     },
     "actors": {
       "system": "System",

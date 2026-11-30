@@ -60,7 +60,8 @@ export type AuditEntityType =
   | 'job_role'
   | 'training_course'
   | 'training_requirement'
-  | 'training_assignment';
+  | 'training_assignment'
+  | 'training_session';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
@@ -309,6 +310,26 @@ export const AUDIT_ACTIONS = {
   training_completed: code('training', 'training_course', ['recordId', 'version', 'signatureId', 'certificateNumber', 'expiresOn']),
   training_recorded_external: code('training', 'training_course', ['recordId', 'userId', 'version', 'signatureId', 'certificateNumber', 'completedOn', 'expiresOn']),
   training_record_voided: code('training', 'training_course', ['recordId', 'noteId', 'signatureId', 'reopened']),
+  // Sessions and signed attendance (docs/specs/training.md, "Sessions").
+  training_session_created: code('training', 'training_session', ['reference', 'courseId', 'orgUnitId', 'startsAt', 'trainerIds', 'capacity']),
+  training_session_updated: code('training', 'training_session', ['changed']),
+  training_session_cancelled: code('training', 'training_session', ['noteId']),
+  training_session_people_changed: code('training', 'training_session', ['added', 'removed']),
+  training_session_signing_opened: code('training', 'training_session', []),
+  // Written under the attendee, whose password or PIN signed it, with the
+  // trainer's device when it was shared.
+  training_attendance_signed: code('training', 'training_session', ['how', 'signatureId', 'deviceUserId']),
+  training_attendance_struck: code('training', 'training_session', ['attendanceId', 'userId', 'noteId']),
+  training_attendance_from_paper: code('training', 'training_session', ['userId', 'paperReference']),
+  training_session_states_changed: code('training', 'training_session', ['states']),
+  training_session_signed_off: code('training', 'training_session', ['signatureId', 'listHash', 'records', 'waitingForQuiz']),
+  // Quizzes (docs/specs/training.md, "Quizzes"): written for a draft;
+  // started and submitted by the person (never the answers); more attempts
+  // given by a manager.
+  training_quiz_changed: code('training', 'training_course', ['passMark', 'questionsPerAttempt', 'maxAttempts', 'waitMinutes', 'timeLimitMinutes', 'questions']),
+  training_quiz_started: code('training', 'training_course', ['attemptId', 'number']),
+  training_quiz_submitted: code('training', 'training_course', ['attemptId', 'number', 'score', 'passed', 'late']),
+  training_attempts_granted: code('training', 'training_course', ['userId', 'extra', 'noteId']),
   // A record's certificate printed to PDF: which, in what languages, and its fingerprint.
   training_certificate_printed: code('training', 'training_course', ['recordId', 'certificateNumber', 'languages', 'pages', 'sha256']),
 
