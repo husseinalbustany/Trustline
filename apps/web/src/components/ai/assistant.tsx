@@ -332,6 +332,24 @@ function figureText(s: FigureSource, t: AssistantText, lang: string, types: Reco
         month: month(s.values.month),
         list: list(s.values.byCategory.map((c) => ({ name: pick(c.name, lang) || c.code, count: c.count }))),
       });
+    case "by_unit_and_category_this_month":
+    case "by_unit_and_category_six_months":
+      return fill(f[s.key], {
+        from: s.key === "by_unit_and_category_this_month" ? (dayFormat(lang)(s.values.from) ?? s.values.from) : month(s.values.from),
+        list: list(
+          s.values.cells.map((c) => ({ name: fill(f.cell, { unit: pick(c.unit, lang), category: pick(c.category, lang) }), count: c.count })),
+        ),
+      });
+    case "risk_register": {
+      const r = s.values;
+      if (!r) return f.earlier;
+      return fill(f.risk_register, {
+        open: numbers.format(r.open),
+        aboveTolerance: numbers.format(r.aboveToleranceNotAddressed),
+        overdue: numbers.format(r.reviewsOverdue),
+        committees: numbers.format(r.beforeCommittees),
+      });
+    }
   }
 }
 

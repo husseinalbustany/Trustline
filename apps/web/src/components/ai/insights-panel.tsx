@@ -9,6 +9,8 @@ import { Field, inputClass } from "@/components/ui/field";
 import { Pill } from "@/components/ui/pill";
 import type { Dictionary } from "@/i18n/dictionaries";
 import {
+  closureSummaryFrom,
+  notedKinds,
   suggestionKinds,
   type InsightPanel,
   type Suggestion,
@@ -55,12 +57,15 @@ export function InsightsPanel({
   lang,
   t,
   incidentId,
+  incidentStatus,
   onUseTriage,
   people,
 }: {
   lang: string;
   t: InsightsText;
   incidentId: string;
+  /** The closure summary is offered once the incident is in progress or later. */
+  incidentStatus: string;
   onUseTriage: (draft: Draft) => void;
   /** Who may be named as the specialist who reviewed a suggestion. */
   people: { id: string; name: Record<string, string | undefined> }[];
@@ -150,7 +155,7 @@ export function InsightsPanel({
         } else if ("summary" in answer.draft) {
           setUsed({ id: s.id, text: answer.draft.summary });
           setSaid({ ok: true, text: t.usedSummary });
-        } else setSaid({ ok: true, text: t.usedOther });
+        } else setSaid({ ok: true, text: notedKinds.includes(s.kind) ? t.notedSaid : t.usedOther });
       } else if (how === "dismiss") setSaid({ ok: true, text: t.dismissed });
       setRound((n) => n + 1);
     } catch (err) {
@@ -237,6 +242,7 @@ export function InsightsPanel({
               <div className="flex flex-wrap gap-2">
                 {suggestionKinds
                   .filter((k) => panel.kinds[k])
+                  .filter((k) => k !== "closure_summary" || (closureSummaryFrom as readonly string[]).includes(incidentStatus))
                   .map((k) => (
                     <Button
                       key={k}
@@ -320,7 +326,7 @@ function SuggestionCard({
         <span className="font-medium">{t.kinds[s.kind]}</span>
         {s.confidence && <Pill tone="neutral">{t.confidence[s.confidence]}</Pill>}
         {s.trigger !== "request" && <Pill tone="neutral">{t.trigger.automatic}</Pill>}
-        {s.status !== "open" && <Pill tone={s.status === "used" ? "ok" : "neutral"}>{t.status[s.status]}</Pill>}
+        {s.status !== "open" && <Pill tone={s.status === "used" || s.status === "noted" ? "ok" : "neutral"}>{t.status[s.status]}</Pill>}
       </div>
       {/* On screen the panel's notice covers every card; printed, each card carries its own. */}
       <p className="hidden text-xs text-muted print:block">{s.notice}</p>
@@ -436,7 +442,7 @@ function SuggestionCard({
                 disabled={busy || (s.medical && !specialist)}
                 onClick={() => onDecide("use", s.medical ? { specialistId: specialist } : {})}
               >
-                {t.use}
+                {notedKinds.includes(s.kind) ? t.noted : t.use}
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => setDismissing(true)}>
                 {t.dismiss}

@@ -356,7 +356,8 @@
         "withdrawn": "Retrait de la demande de validation",
         "commented": "Commentaire ajouté",
         "commentedInternal": "Commentaire interne ajouté",
-        "other": "Mise à jour de l’incident"
+        "other": "Mise à jour de l’incident",
+        "commentedWithAssistant": "{said} (rédigé avec l’assistant IA)"
       }
     },
     "comments": {
@@ -369,7 +370,8 @@
       "visibilityInternal": "Interne : uniquement le personnel qui traite l’incident, pas le déclarant",
       "visibilityEveryone": "Le déclarant peut le lire, comme toutes les personnes qui voient cet incident",
       "reporterHelp": "Le personnel qui traite cet incident lira votre commentaire. N’indiquez ni le nom ni aucun numéro permettant d’identifier les personnes concernées.",
-      "submit": "Ajouter le commentaire"
+      "submit": "Ajouter le commentaire",
+      "draftedWithAssistant": "Rédigé avec l’assistant IA"
     },
     "reader": {
       "anonymous": "Cette déclaration a été envoyée de manière anonyme : toute personne qui détient son code de suivi lit ce que le déclarant peut lire, et ne fait peut-être pas partie du personnel.",
@@ -3787,7 +3789,7 @@
     "markExample": "Brouillon IA",
     "how1": "Tout ce que l’assistant rédige porte cette marque jusqu’à ce qu’une personne le prenne en charge.",
     "how2": "L’assistant n’approuve, ne signe et ne publie jamais rien.",
-    "how3": "Les noms des personnes sont retirés avant tout envoi, et rien de ce que votre établissement écrit ne sert à entraîner un modèle.",
+    "how3": "Les noms connus de Trustline et les identifiants sont retirés avant tout envoi ; d’autres noms saisis en texte libre peuvent ne pas l’être. Rien de ce que rédige votre établissement ne sert à entraîner un modèle.",
     "errors": {
       "ai_not_offered": "Trustline ne propose pas encore l’IA à votre établissement : elle ne peut pas être activée."
     }
@@ -5022,7 +5024,8 @@
       "open": "Ouverte",
       "empty": "Aucune suggestion",
       "used": "Utilisée",
-      "dismissed": "Écartée"
+      "dismissed": "Écartée",
+      "noted": "Pris en compte"
     },
     "category": "Catégorie",
     "harm": "Préjudice",
@@ -5080,7 +5083,9 @@
       "ai_spending_limit": "L’assistant d’IA a atteint sa limite de dépense pour l’instant. Réessayez plus tard.",
       "ai_request_too_large": "C’est trop long pour l’assistant d’IA. Raccourcissez-le puis réessayez.",
       "ai_unavailable": "L’assistant d’IA est injoignable pour l’instant. Réessayez dans quelques minutes.",
-      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur."
+      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
+      "ai_not_yet": "Un résumé de clôture est proposé une fois l’incident en cours de traitement.",
+      "suggestion_replaced": "Une suggestion plus récente du même type a remplacé celle-ci : utilisez la plus récente."
     },
     "notOffered": {
       "not_cleared": "Trustline ne propose pas encore cette fonction à un établissement.",
@@ -5094,7 +5099,9 @@
       "moderate": "Préjudice modéré",
       "severe": "Préjudice grave",
       "death": "Décès"
-    }
+    },
+    "noted": "Pris en compte",
+    "notedSaid": "Pris en compte. Rien n’a été enregistré dans l’incident."
   },
   "assistant": {
     "title": "Assistant conversationnel",
@@ -5211,8 +5218,14 @@
       "item": "{name} ({count})",
       "separator": ", ",
       "none": "aucun",
-      "earlier": "Chiffres calculés au moment de la réponse, non conservés"
-    }
+      "earlier": "Chiffres calculés au moment de la réponse, non conservés",
+      "by_unit_and_category_this_month": "Incidents déclarés du {from} à maintenant, par unité et par catégorie : {list}.",
+      "by_unit_and_category_six_months": "Incidents déclarés depuis {from} (six mois), par unité et par catégorie : {list}.",
+      "cell": "{unit} / {category}",
+      "risk_register": "Risques ouverts dans votre périmètre : {open} ; au-delà de la tolérance sans traitement : {aboveTolerance} ; revue dépassée : {overdue} ; soumis à un comité : {committees}."
+    },
+    "editComment": "Le commentaire tel qu’il sera publié : modifiez-le si besoin",
+    "draftedNote": "Il sera indiqué comme rédigé avec l’assistant IA."
   },
   "aiSettings": {
     "loading": "Chargement…",

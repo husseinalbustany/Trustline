@@ -206,7 +206,8 @@ export type IncidentEvent = {
       }
     | {
         kind: "commented";
-        details: { commentId: string; visibility: CommentVisibility };
+        /** `draftedWithAssistant`: the text began with the AI assistant (quality review 4, A1). */
+        details: { commentId: string; visibility: CommentVisibility; draftedWithAssistant?: boolean };
       }
   );
 
@@ -217,6 +218,8 @@ export type IncidentComment = Unnamed & {
   body: string;
   visibility: CommentVisibility;
   createdAt: string;
+  /** Drafted with the AI assistant, edited or not, before the person posted it. */
+  draftedWithAssistant?: boolean;
 };
 
 /** An org unit as an incident names it: still named when switched off. */

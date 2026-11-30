@@ -356,7 +356,8 @@
         "withdrawn": "Request for sign-off withdrawn",
         "commented": "Comment added",
         "commentedInternal": "Internal comment added",
-        "other": "Incident updated"
+        "other": "Incident updated",
+        "commentedWithAssistant": "{said} (drafted with the AI assistant)"
       }
     },
     "comments": {
@@ -369,7 +370,8 @@
       "visibilityInternal": "Internal: staff handling the incident only, not the reporter",
       "visibilityEveryone": "The reporter can read this, as can everyone who can see this incident",
       "reporterHelp": "The staff handling this incident will read your comment. Do not type the names or identifying numbers of the people involved.",
-      "submit": "Add comment"
+      "submit": "Add comment",
+      "draftedWithAssistant": "Drafted with the AI assistant"
     },
     "reader": {
       "anonymous": "This report was sent anonymously: whoever holds its follow-up code reads what the reporter can read, and may not be a member of staff.",
@@ -3787,7 +3789,7 @@
     "markExample": "AI draft",
     "how1": "Everything the assistant writes carries this mark until a person takes ownership of it.",
     "how2": "The assistant never approves, signs or publishes anything.",
-    "how3": "Names of people are removed before anything is sent, and nothing your organization writes is used to train a model.",
+    "how3": "Names Trustline knows, and identifiers, are removed before anything is sent; other names typed in free text may not be. Nothing your organization writes is used to train a model.",
     "errors": {
       "ai_not_offered": "Trustline does not offer AI to your organization yet, so it cannot be switched on."
     }
@@ -5022,7 +5024,8 @@
       "open": "Open",
       "empty": "No suggestion",
       "used": "Used",
-      "dismissed": "Dismissed"
+      "dismissed": "Dismissed",
+      "noted": "Noted"
     },
     "category": "Category",
     "harm": "Harm",
@@ -5080,7 +5083,9 @@
       "ai_spending_limit": "The AI assistant has reached its spending limit for now. Try again later.",
       "ai_request_too_large": "This is too long for the AI assistant. Shorten it and try again.",
       "ai_unavailable": "The AI assistant cannot be reached just now. Try again in a few minutes.",
-      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator."
+      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator.",
+      "ai_not_yet": "A closure summary is offered once the incident is in progress.",
+      "suggestion_replaced": "A newer suggestion of this kind has replaced this one: use the newer one."
     },
     "notOffered": {
       "not_cleared": "Trustline has not yet made this available to any organization.",
@@ -5094,7 +5099,9 @@
       "moderate": "Moderate harm",
       "severe": "Severe harm",
       "death": "Death"
-    }
+    },
+    "noted": "Noted",
+    "notedSaid": "Noted. Nothing was saved to the incident."
   },
   "assistant": {
     "title": "Chat assistant",
@@ -5211,8 +5218,14 @@
       "item": "{name} ({count})",
       "separator": ", ",
       "none": "none",
-      "earlier": "Figures counted at the time of this answer, not kept"
-    }
+      "earlier": "Figures counted at the time of this answer, not kept",
+      "by_unit_and_category_this_month": "Incidents reported from {from} until now, by unit and category: {list}.",
+      "by_unit_and_category_six_months": "Incidents reported since {from} (six months), by unit and category: {list}.",
+      "cell": "{unit} / {category}",
+      "risk_register": "Open risks within your reach: {open}; above tolerance with nothing addressing them: {aboveTolerance}; past their review date: {overdue}; before a committee: {committees}."
+    },
+    "editComment": "The comment, as it will be posted: change it as you need",
+    "draftedNote": "It will show as drafted with the AI assistant."
   },
   "aiSettings": {
     "loading": "Loading…",

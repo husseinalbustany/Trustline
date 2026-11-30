@@ -472,3 +472,15 @@ portal reaches no suggestion.
 - **Who sees suggestions:** everyone who handles a record, or the quality
   office first. Built for now: whoever may triage the incident.
 - **The AI service and where it runs**, as for drafting.
+
+## Quality review 4 (30 November 2026): A1 and A3
+
+- **A1, a comment the assistant drafted:**
+  - The person can edit it on the confirmation card before confirming (`body`, up to 2,000 characters, like any comment).
+  - Edited or not, once posted it says "Drafted with the AI assistant", both on the comment (`draftedWithAssistant`) and on its timeline entry (`details.draftedWithAssistant`), as decision 7 requires.
+  - The reporter sees the mark too when the comment is visible to them.
+  - The audit entry `assistant_comment_added` records `edited`, and `incident_commented` records `draftedWithAssistant`.
+- **A3, what counts as used:**
+  - **Noted:** similar reports and possible causes save nothing on the incident, so their button is "Noted". They are shown as `noted` and kept out of the share used (`outcomes.byKind.<kind>.noted`). They are stored as `used`, so no migration was needed. Trustline's portal counts them the same way.
+  - **Replaced:** a newer suggestion of the same kind replaces an older open one. The older one is no longer listed, and deciding it answers 409 `suggestion_replaced` with the newer one's id. It is left out of the client's outcome counts. Trustline's portal counts come from `ai_suggestion_outcomes()`, which doesn't know about replacement yet and needs a migration for it.
+  - **Closure summary:** offered only once the incident is in progress or later; before that, 409 `ai_not_yet`.

@@ -288,6 +288,7 @@ export function IncidentDetail({
               lang={lang}
               t={ai}
               incidentId={incident.id}
+              incidentStatus={incident.status}
               people={staff.map((p) => ({ id: p.id, name: p.name }))}
               onUseTriage={(d) => setAiDraft({ ...d, incidentId: incident.id })}
             />
