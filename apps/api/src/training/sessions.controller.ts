@@ -17,6 +17,8 @@ import {
   statesSchema,
 } from './sessions-input.js';
 import { TrainingSessionsService } from './sessions.service.js';
+import { grantSchema, quizSchema, submitSchema } from './quizzes-input.js';
+import { TrainingQuizzesService } from './quizzes.service.js';
 
 /** A certificate number as it is printed. */
 const CERTIFICATE_NUMBER = /^CRT-\d{4}-\d{5,}$/;
@@ -37,6 +39,7 @@ export class TrainingSessionsController {
   constructor(
     private readonly certificates: TrainingCertificatesService,
     private readonly sessions: TrainingSessionsService,
+    private readonly quizzes: TrainingQuizzesService,
   ) {}
 
   // Sessions: managers of the unit, trainers, and the people on the list.
@@ -133,6 +136,42 @@ export class TrainingSessionsController {
   signOff(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const sessionId = parseId(id);
     return this.sessions.signOff(req.auth, sessionId, parse(signOffSchema, body), req.ip ?? null);
+  }
+
+  // Quizzes.
+
+  /** The course's quiz: settings and one's own attempts; questions and answers for its managers. */
+  @Get('courses/:id/quiz')
+  quiz(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.quizzes.get(req.auth, parseId(id));
+  }
+
+  /** The quiz of the course's draft, as a whole: its managers and owner. */
+  @Put('courses/:id/quiz')
+  putQuiz(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const courseId = parseId(id);
+    return this.quizzes.put(req.auth, courseId, parse(quizSchema, body));
+  }
+
+  /** Starts an attempt: the person with the course open. */
+  @Post('courses/:id/attempts')
+  start(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.quizzes.start(req.auth, parseId(id));
+  }
+
+  @Post('attempts/:id/submit')
+  @HttpCode(200)
+  submit(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const attemptId = parseId(id);
+    return this.quizzes.submit(req.auth, attemptId, parse(submitSchema, body));
+  }
+
+  @Post('courses/:id/attempts/grant')
+  @HttpCode(200)
+  grant(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'training.manage');
+    const courseId = parseId(id);
+    return this.quizzes.grant(req.auth, courseId, parse(grantSchema, body));
   }
 
   // Certificates.

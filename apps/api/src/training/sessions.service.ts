@@ -22,6 +22,8 @@ import {
   trainingCourses,
   trainingCourseVersions,
   trainingNotes,
+  trainingQuizAttempts,
+  trainingQuizzes,
   trainingRecords,
   trainingSessionPeople,
   trainingSessions,
@@ -599,64 +601,28 @@ export class TrainingSessionsService {
         .update(trainingSessions)
         .set({ status: 'held', signedOffAt: now, signedOffBy: auth.user.id, signatureId: signature.id, listHash, revision: session.revision + 1, updatedAt: now })
         .where(eq(trainingSessions.id, id));
-      const [course] = await tx
-        .select({ id: trainingCourses.id, code: trainingCourses.code, renewalMonths: trainingCourses.renewalMonths, version: trainingCourseVersions.version, versionHash: trainingCourseVersions.contentHash })
-        .from(trainingCourses)
-        .innerJoin(trainingCourseVersions, eq(trainingCourseVersions.id, session.versionId))
-        .where(eq(trainingCourses.id, session.courseId));
-      const day = dayOf(session.startsAt, auth.tenant.timeZone);
+      // With a quiz, an attendee's record waits until they pass it
+      // (quizzes.service.ts makes it then).
+      const quizzed = await passedQuizOf(tx, session.versionId);
       const records: string[] = [];
       for (const a of attended) {
-        const recordId = randomUUID();
-        const certificateNumber = await nextReference(tx, auth.tenant.id, 'CRT', Number(day.slice(0, 4)));
-        const expiresOn = course.renewalMonths ? addMonths(day, course.renewalMonths) : null;
-        const content = recordContent({
-          id: recordId,
-          userId: a.userId,
-          courseId: course.id,
-          code: course.code,
-          versionId: session.versionId,
-          version: course.version,
-          versionHash: course.versionHash!,
-          how: 'session',
-          completedOn: day,
-          expiresOn,
-          certificateNumber,
-        });
-        await tx.insert(trainingRecords).values({
-          id: recordId,
-          tenantId: auth.tenant.id,
-          userId: a.userId,
-          courseId: course.id,
-          versionId: session.versionId,
-          how: 'session',
-          completedOn: day,
-          expiresOn,
-          certificateNumber,
-          signatureId: a.signatureId,
-          recordedSignatureId: signature.id,
-          recordedBy: auth.user.id,
-          sessionId: id,
-          contentHash: contentHash({ ...content, sessionId: id, attendanceSignatureId: a.signatureId, sessionSignatureId: signature.id }),
-        });
-        const [open] = await tx
-          .select({ id: trainingAssignments.id })
-          .from(trainingAssignments)
-          .where(and(eq(trainingAssignments.userId, a.userId), eq(trainingAssignments.courseId, course.id), eq(trainingAssignments.status, 'open')))
-          .for('update');
-        if (open) {
-          await tx
-            .update(trainingAssignments)
-            .set({ status: 'completed', completedAt: now, recordId, revision: sql`${trainingAssignments.revision} + 1` })
-            .where(eq(trainingAssignments.id, open.id));
-          await tx.insert(trainingAssignmentEvents).values({ tenantId: auth.tenant.id, assignmentId: open.id, kind: 'completed', toValue: recordId, actorId: auth.user.id });
-        }
-        records.push(recordId);
+        if (quizzed && !quizzed.passed.has(a.userId)) continue;
+        records.push(
+          await makeSessionRecord(tx, auth.tenant.id, auth.tenant.timeZone, {
+            session: { id, courseId: session.courseId, versionId: session.versionId, startsAt: session.startsAt },
+            userId: a.userId,
+            attendanceSignatureId: a.signatureId,
+            sessionSignatureId: signature.id,
+            trainerId: auth.user.id,
+            actorId: auth.user.id,
+          }),
+        );
       }
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_session_signed_off', 'training_session', id, {
         signatureId: signature.id,
         listHash,
         records: records.length,
+        waitingForQuiz: attended.length - records.length,
       });
       return this.view(tx, auth, id);
     });
@@ -845,4 +811,94 @@ function validCode(secret: string, sessionId: string, code: string) {
   const window = Math.floor(Date.now() / QR_WINDOW_MS);
   const given = Buffer.from(code);
   return [window, window - 1].some((w) => timingSafeEqual(Buffer.from(checkInCode(secret, sessionId, w)), given));
+}
+
+/**
+ * The quiz of a version, if it has one, with the people who passed it.
+ */
+export async function passedQuizOf(tx: Transaction, versionId: string) {
+  const [quiz] = await tx.select({ id: trainingQuizzes.id }).from(trainingQuizzes).where(eq(trainingQuizzes.versionId, versionId));
+  if (!quiz) return null;
+  const rows = await tx
+    .selectDistinct({ userId: trainingQuizAttempts.userId })
+    .from(trainingQuizAttempts)
+    .where(and(eq(trainingQuizAttempts.quizId, quiz.id), eq(trainingQuizAttempts.passed, true)));
+  return { id: quiz.id, passed: new Set(rows.map((r) => r.userId)) };
+}
+
+/**
+ * Makes the training record of one attendee of a held session (how
+ * `session`): their attendance signature (none from paper) and the
+ * trainer's sign-off, dated the session's day, expiring with the course's
+ * renewal period; and completes their open assignment of the course.
+ */
+export async function makeSessionRecord(
+  tx: Transaction,
+  tenantId: string,
+  timeZone: string,
+  input: {
+    session: { id: string; courseId: string; versionId: string; startsAt: Date };
+    userId: string;
+    attendanceSignatureId: string | null;
+    sessionSignatureId: string;
+    trainerId: string;
+    actorId: string;
+  },
+) {
+  const [course] = await tx
+    .select({ id: trainingCourses.id, code: trainingCourses.code, renewalMonths: trainingCourses.renewalMonths, version: trainingCourseVersions.version, versionHash: trainingCourseVersions.contentHash })
+    .from(trainingCourses)
+    .innerJoin(trainingCourseVersions, eq(trainingCourseVersions.id, input.session.versionId))
+    .where(eq(trainingCourses.id, input.session.courseId));
+  const day = dayOf(input.session.startsAt, timeZone);
+  const recordId = randomUUID();
+  const certificateNumber = await nextReference(tx, tenantId, 'CRT', Number(day.slice(0, 4)));
+  const expiresOn = course.renewalMonths ? addMonths(day, course.renewalMonths) : null;
+  const content = recordContent({
+    id: recordId,
+    userId: input.userId,
+    courseId: course.id,
+    code: course.code,
+    versionId: input.session.versionId,
+    version: course.version,
+    versionHash: course.versionHash!,
+    how: 'session',
+    completedOn: day,
+    expiresOn,
+    certificateNumber,
+  });
+  await tx.insert(trainingRecords).values({
+    id: recordId,
+    tenantId,
+    userId: input.userId,
+    courseId: course.id,
+    versionId: input.session.versionId,
+    how: 'session',
+    completedOn: day,
+    expiresOn,
+    certificateNumber,
+    signatureId: input.attendanceSignatureId,
+    recordedSignatureId: input.sessionSignatureId,
+    recordedBy: input.trainerId,
+    sessionId: input.session.id,
+    contentHash: contentHash({
+      ...content,
+      sessionId: input.session.id,
+      attendanceSignatureId: input.attendanceSignatureId,
+      sessionSignatureId: input.sessionSignatureId,
+    }),
+  });
+  const [open] = await tx
+    .select({ id: trainingAssignments.id })
+    .from(trainingAssignments)
+    .where(and(eq(trainingAssignments.userId, input.userId), eq(trainingAssignments.courseId, course.id), eq(trainingAssignments.status, 'open')))
+    .for('update');
+  if (open) {
+    await tx
+      .update(trainingAssignments)
+      .set({ status: 'completed', completedAt: new Date(), recordId, revision: sql`${trainingAssignments.revision} + 1` })
+      .where(eq(trainingAssignments.id, open.id));
+    await tx.insert(trainingAssignmentEvents).values({ tenantId, assignmentId: open.id, kind: 'completed', toValue: recordId, actorId: input.actorId });
+  }
+  return recordId;
 }

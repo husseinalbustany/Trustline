@@ -3329,7 +3329,11 @@
       "training_attendance_struck": "Émargement barré",
       "training_attendance_from_paper": "Émargement saisi depuis la feuille papier",
       "training_session_states_changed": "Statut des participants indiqué",
-      "training_session_signed_off": "Validation d’une session de formation"
+      "training_session_signed_off": "Validation d’une session de formation",
+      "training_quiz_changed": "Modification d’un quiz",
+      "training_quiz_started": "Début d’une tentative de quiz",
+      "training_quiz_submitted": "Remise d’une tentative de quiz",
+      "training_attempts_granted": "Octroi de tentatives de quiz"
     },
     "areas": {
       "sign_in": "Connexion",

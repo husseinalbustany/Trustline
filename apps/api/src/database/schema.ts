@@ -6073,7 +6073,7 @@ export const trainingCourseDocuments = pgTable(
 // A reason given (a moved due day, a withdrawal, a requirement ended),
 // named by id in the timeline and the trail, never copied there. Written
 // once.
-export const trainingNoteKind = pgEnum('training_note_kind', ['assigned', 'due_changed', 'withdrawn', 'requirement_ended', 'voided', 'session_cancelled', 'attendance_struck']);
+export const trainingNoteKind = pgEnum('training_note_kind', ['assigned', 'due_changed', 'withdrawn', 'requirement_ended', 'voided', 'session_cancelled', 'attendance_struck', 'attempts_granted']);
 export const trainingNotes = pgTable(
   'training_notes',
   {
@@ -6730,6 +6730,182 @@ export const trainingSigningFailures = pgTable(
       foreignColumns: [users.tenantId, users.id],
     }),
     index('training_signing_failures_session_idx').on(t.tenantId, t.sessionId, t.failedAt),
+    tenantIsolation(),
+  ],
+);
+
+// A quiz of a course version (docs/specs/training.md, "Quizzes"): its pass
+// mark, attempts and timing. Written while the version is a draft, fixed
+// once it is published.
+export const trainingQuizzes = pgTable(
+  'training_quizzes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    courseId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    passMark: integer().notNull().default(80),
+    // Null: every question, each attempt.
+    questionsPerAttempt: integer(),
+    maxAttempts: integer().notNull().default(3),
+    waitMinutes: integer().notNull().default(0),
+    timeLimitMinutes: integer(),
+    updatedBy: uuid().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_quizzes_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_quizzes_version_key').on(t.tenantId, t.versionId),
+    foreignKey({
+      name: 'training_quizzes_version_fk',
+      columns: [t.tenantId, t.courseId, t.versionId],
+      foreignColumns: [trainingCourseVersions.tenantId, trainingCourseVersions.courseId, trainingCourseVersions.id],
+    }),
+    foreignKey({
+      name: 'training_quizzes_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('training_quizzes_pass_mark', sql`${t.passMark} between 1 and 100`),
+    check('training_quizzes_per_attempt', sql`${t.questionsPerAttempt} is null or ${t.questionsPerAttempt} between 1 and 100`),
+    check('training_quizzes_attempts', sql`${t.maxAttempts} between 1 and 10`),
+    check('training_quizzes_wait', sql`${t.waitMinutes} between 0 and 10080`),
+    check('training_quizzes_time_limit', sql`${t.timeLimitMinutes} is null or ${t.timeLimitMinutes} between 1 and 240`),
+    tenantIsolation(),
+  ],
+);
+
+export const trainingQuestionKind = pgEnum('training_question_kind', ['single', 'multiple', 'true_false']);
+
+/** An option of a question: its key, its words per language, and whether it is right. */
+export type TrainingOption = { key: string; label: Localized; correct: boolean };
+
+// A question of a quiz. Replaced as a whole while its version is a draft.
+export const trainingQuestions = pgTable(
+  'training_questions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    quizId: uuid().notNull(),
+    position: integer().notNull(),
+    kind: trainingQuestionKind().notNull(),
+    prompt: jsonb().$type<Localized>().notNull(),
+    options: jsonb().$type<TrainingOption[]>().notNull(),
+    explanation: jsonb().$type<Localized>(),
+  },
+  (t) => [
+    unique('training_questions_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'training_questions_quiz_fk',
+      columns: [t.tenantId, t.quizId],
+      foreignColumns: [trainingQuizzes.tenantId, trainingQuizzes.id],
+    }),
+    index('training_questions_quiz_idx').on(t.tenantId, t.quizId, t.position),
+    tenantIsolation(),
+  ],
+);
+
+/** What a person answered: for each question asked, the keys chosen. */
+export type TrainingAnswers = Record<string, string[]>;
+
+// One attempt at a quiz: the questions drawn and their order, fixed when it
+// starts; the answers, the score and whether it passed, written once when
+// it is submitted. Kept, whatever its result.
+export const trainingQuizAttempts = pgTable(
+  'training_quiz_attempts',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    quizId: uuid().notNull(),
+    courseId: uuid().notNull(),
+    number: integer().notNull(),
+    questionIds: jsonb().$type<string[]>().notNull(),
+    // For each question, its options' keys in the order shown.
+    optionOrder: jsonb().$type<Record<string, string[]>>().notNull(),
+    locale: text().notNull(),
+    startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Null: no time limit.
+    deadlineAt: timestamp({ withTimezone: true }),
+    submittedAt: timestamp({ withTimezone: true }),
+    answers: jsonb().$type<TrainingAnswers>(),
+    score: integer(),
+    passed: boolean(),
+  },
+  (t) => [
+    unique('training_quiz_attempts_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('training_quiz_attempts_number_key').on(t.tenantId, t.userId, t.quizId, t.number),
+    foreignKey({
+      name: 'training_quiz_attempts_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_quiz_attempts_quiz_fk',
+      columns: [t.tenantId, t.quizId],
+      foreignColumns: [trainingQuizzes.tenantId, trainingQuizzes.id],
+    }),
+    foreignKey({
+      name: 'training_quiz_attempts_course_fk',
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [trainingCourses.tenantId, trainingCourses.id],
+    }),
+    index('training_quiz_attempts_person_idx').on(t.tenantId, t.userId, t.courseId),
+    check('training_quiz_attempts_number', sql`${t.number} >= 1`),
+    check(
+      'training_quiz_attempts_submitted',
+      sql`(${t.submittedAt} is null) = (${t.score} is null) and (${t.submittedAt} is null) = (${t.passed} is null) and (${t.submittedAt} is null) = (${t.answers} is null)`,
+    ),
+    check('training_quiz_attempts_score', sql`${t.score} is null or ${t.score} between 0 and 100`),
+    tenantIsolation(),
+  ],
+);
+
+// More attempts given to a person on a course by a manager, with a reason.
+// Written once.
+export const trainingAttemptGrants = pgTable(
+  'training_attempt_grants',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    quizId: uuid().notNull(),
+    extra: integer().notNull(),
+    noteId: uuid().notNull(),
+    grantedBy: uuid().notNull(),
+    grantedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_attempt_grants_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_attempt_grants_quiz_fk',
+      columns: [t.tenantId, t.quizId],
+      foreignColumns: [trainingQuizzes.tenantId, trainingQuizzes.id],
+    }),
+    foreignKey({
+      name: 'training_attempt_grants_note_fk',
+      columns: [t.tenantId, t.noteId],
+      foreignColumns: [trainingNotes.tenantId, trainingNotes.id],
+    }),
+    foreignKey({
+      name: 'training_attempt_grants_by_fk',
+      columns: [t.tenantId, t.grantedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('training_attempt_grants_extra', sql`${t.extra} between 1 and 10`),
+    index('training_attempt_grants_person_idx').on(t.tenantId, t.userId, t.quizId),
     tenantIsolation(),
   ],
 );

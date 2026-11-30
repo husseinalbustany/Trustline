@@ -3329,7 +3329,11 @@
       "training_attendance_struck": "شطب حضور",
       "training_attendance_from_paper": "إدخال حضور من الكشف الورقي",
       "training_session_states_changed": "تحديد حالة المتدرّبين",
-      "training_session_signed_off": "اعتماد جلسة تدريبية"
+      "training_session_signed_off": "اعتماد جلسة تدريبية",
+      "training_quiz_changed": "تعديل اختبار قصير",
+      "training_quiz_started": "بدء محاولة اختبار",
+      "training_quiz_submitted": "تسليم محاولة اختبار",
+      "training_attempts_granted": "منح محاولات اختبار إضافية"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

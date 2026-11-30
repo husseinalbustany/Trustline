@@ -3329,7 +3329,11 @@
       "training_attendance_struck": "Attendance struck",
       "training_attendance_from_paper": "Attendance entered from paper",
       "training_session_states_changed": "Attendees marked",
-      "training_session_signed_off": "Training session signed off"
+      "training_session_signed_off": "Training session signed off",
+      "training_quiz_changed": "Quiz changed",
+      "training_quiz_started": "Quiz attempt started",
+      "training_quiz_submitted": "Quiz attempt submitted",
+      "training_attempts_granted": "Quiz attempts given"
     },
     "areas": {
       "sign_in": "Sign-in",

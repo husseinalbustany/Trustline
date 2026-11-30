@@ -322,7 +322,14 @@ export const AUDIT_ACTIONS = {
   training_attendance_struck: code('training', 'training_session', ['attendanceId', 'userId', 'noteId']),
   training_attendance_from_paper: code('training', 'training_session', ['userId', 'paperReference']),
   training_session_states_changed: code('training', 'training_session', ['states']),
-  training_session_signed_off: code('training', 'training_session', ['signatureId', 'listHash', 'records']),
+  training_session_signed_off: code('training', 'training_session', ['signatureId', 'listHash', 'records', 'waitingForQuiz']),
+  // Quizzes (docs/specs/training.md, "Quizzes"): written for a draft;
+  // started and submitted by the person (never the answers); more attempts
+  // given by a manager.
+  training_quiz_changed: code('training', 'training_course', ['passMark', 'questionsPerAttempt', 'maxAttempts', 'waitMinutes', 'timeLimitMinutes', 'questions']),
+  training_quiz_started: code('training', 'training_course', ['attemptId', 'number']),
+  training_quiz_submitted: code('training', 'training_course', ['attemptId', 'number', 'score', 'passed', 'late']),
+  training_attempts_granted: code('training', 'training_course', ['userId', 'extra', 'noteId']),
 
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
