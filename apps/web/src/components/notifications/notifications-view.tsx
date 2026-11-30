@@ -316,9 +316,11 @@ export function NotificationsView({
                                 n.person &&
                                 can(session, "users.manage")
                               ? `/${lang}/admin/users/${n.person.id}`
-                              : n.kind.startsWith("training_")
-                                ? `/${lang}/training`
-                                : null;
+                              : n.trainingSession
+                                ? `/${lang}/training/sessions/${n.trainingSession.id}`
+                                : n.kind.startsWith("training_")
+                                  ? `/${lang}/training`
+                                  : null;
     const title = doc?.canOpen && doc.title
       ? pick(doc.title, lang, session.tenant.defaultLocale)
       : n.risk?.canOpen && n.risk.title

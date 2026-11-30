@@ -54,6 +54,8 @@ export type Notification = {
    * null for any other, or when the name is gone.
    */
   person?: { id: string; name: Localized | null } | null;
+  /** With the training session ones: which session. */
+  trainingSession?: { id: string } | null;
   data: {
     reference?: string;
     /** With the training ones: the course's code. */
