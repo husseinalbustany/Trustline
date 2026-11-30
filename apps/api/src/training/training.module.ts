@@ -7,6 +7,8 @@ import { TrainingCatalogueService } from './catalogue.service.js';
 import { TrainingRecordsService } from './records.service.js';
 import { TrainingCheck } from './training-check.service.js';
 import { TrainingController } from './training.controller.js';
+import { TrainingCertificatesService } from './certificates.service.js';
+import { TrainingSessionsController } from './sessions.controller.js';
 
 /**
  * Training and awareness (docs/specs/training.md), steps 1 to 3: the
@@ -18,8 +20,8 @@ import { TrainingController } from './training.controller.js';
  */
 @Module({
   imports: [PoliciesModule, ApprovalsModule, OrganizationModule],
-  controllers: [TrainingController],
-  providers: [TrainingCatalogueService, TrainingAssignmentsService, TrainingRecordsService, TrainingCheck],
+  controllers: [TrainingController, TrainingSessionsController],
+  providers: [TrainingCertificatesService, TrainingCatalogueService, TrainingAssignmentsService, TrainingRecordsService, TrainingCheck],
   // For the email digest: what is asked of a person, as "My training" shows it.
   exports: [TrainingCheck, TrainingAssignmentsService],
 })
