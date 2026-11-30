@@ -5933,6 +5933,27 @@
       "extra": "How many",
       "grantReason": "Why",
       "granted": "Given. Attempts left now: {left}."
+    },
+    "certificateCheck": {
+      "title": "Certificate check",
+      "description": "What the training records say about this certificate now.",
+      "notFound": "No certificate with this number that you may see. Only the person and those who read their training can check it.",
+      "status": {
+        "valid": "Valid",
+        "expired": "Expired",
+        "voided": "Voided"
+      },
+      "verdict": {
+        "valid": "This certificate matches a training record that counts today.",
+        "expired": "This certificate matches a training record, but it is past its expiry: the training must be renewed.",
+        "voided": "The training record behind this certificate was voided: the certificate does not count."
+      },
+      "person": "Person",
+      "course": "Course",
+      "completedOn": "Completed on",
+      "validUntil": "Valid until",
+      "noExpiry": "Does not expire",
+      "back": "My training"
     }
   }
 }

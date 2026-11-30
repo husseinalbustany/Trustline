@@ -5933,6 +5933,27 @@
       "extra": "Combien",
       "grantReason": "Motif",
       "granted": "Accordées. Tentatives restantes : {left}."
+    },
+    "certificateCheck": {
+      "title": "Vérification d’attestation",
+      "description": "Ce que disent aujourd’hui les attestations de suivi au sujet de cette attestation.",
+      "notFound": "Aucune attestation portant ce numéro que vous puissiez consulter. Seuls la personne et ceux qui consultent sa formation peuvent la vérifier.",
+      "status": {
+        "valid": "Valable",
+        "expired": "Expirée",
+        "voided": "Annulée"
+      },
+      "verdict": {
+        "valid": "Cette attestation correspond à une attestation de suivi qui compte aujourd’hui.",
+        "expired": "Cette attestation correspond à une attestation de suivi, mais elle est expirée : la formation doit être renouvelée.",
+        "voided": "L’attestation de suivi à l’origine de cette attestation a été annulée : elle ne compte pas."
+      },
+      "person": "Personne",
+      "course": "Formation",
+      "completedOn": "Terminée le",
+      "validUntil": "Valable jusqu’au",
+      "noExpiry": "N’expire pas",
+      "back": "Mes formations"
     }
   }
 }
