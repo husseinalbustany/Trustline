@@ -213,6 +213,7 @@ export const fr: AuditWording = {
     training_completed: "Formation suivie",
     training_recorded_external: "Enregistrement d’une formation suivie ailleurs",
     training_record_voided: "Annulation d’une attestation de suivi",
+    training_certificate_printed: "Impression d’une attestation de formation en PDF",
   },
   areas: {
     sign_in: 'Connexion',

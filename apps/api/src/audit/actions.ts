@@ -309,6 +309,8 @@ export const AUDIT_ACTIONS = {
   training_completed: code('training', 'training_course', ['recordId', 'version', 'signatureId', 'certificateNumber', 'expiresOn']),
   training_recorded_external: code('training', 'training_course', ['recordId', 'userId', 'version', 'signatureId', 'certificateNumber', 'completedOn', 'expiresOn']),
   training_record_voided: code('training', 'training_course', ['recordId', 'noteId', 'signatureId', 'reopened']),
+  // A record's certificate printed to PDF: which, in what languages, and its fingerprint.
+  training_certificate_printed: code('training', 'training_course', ['recordId', 'certificateNumber', 'languages', 'pages', 'sha256']),
 
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
