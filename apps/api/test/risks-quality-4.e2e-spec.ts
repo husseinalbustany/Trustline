@@ -123,7 +123,11 @@ describe('risk management: quality review 4', () => {
     await as(quality2).post(`/risks/${r.id}/closure/approve`).send({ revision: first.body.revision, password }).expect(403);
     expect((await noticesOf(member.id, 'risk_step_assigned', r.id)).length).toBe(1);
     const signed = await as(member).post(`/risks/${r.id}/closure/approve`).send({ revision: first.body.revision, password }).expect(200);
-    expect(signed.body).toMatchObject({ status: 'closed', standing: null });
+    expect(signed.body).toMatchObject({ status: 'closed', standing: null, closure: { basis: 'no_longer_exists' } });
+    // Each step names its role, and the committee's step says so.
+    const steps = signed.body.closure.runs.at(-1).steps as { roleName: unknown; committeeId: string | null; assigneeRoleId: string }[];
+    expect(steps.at(-1)).toMatchObject({ assigneeRoleId: h.roles.board, committeeId: committees.governing_body, roleName: expect.any(Object) });
+    expect(steps.slice(0, -1).every((s) => s.committeeId === null && s.roleName !== null)).toBe(true);
     expect(signed.body.closure.signatures.at(-1)).toMatchObject({ userId: member.id, meaning: 'risk_closure_approved' });
     expect(signed.body.closure.signatures.at(-1).contentHash).toBe(
       contentHash({

@@ -5,15 +5,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNull, not, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, max, not, sql, type SQL } from 'drizzle-orm';
 import { ActionsService, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
 import { ApprovalEngine, type Run } from '../approvals/approval-engine.service.js';
 import { SignatureService } from '../approvals/signatures.js';
 import type { Transaction } from '../database/client.js';
+import type { Localized } from '../i18n/locales.js';
 import {
+  approvalRouteSteps,
   orgUnits,
   riskAcceptances,
   riskCategories,
+  riskCommittees,
   riskControls,
   riskEvents,
   riskIncidentLinks,
@@ -21,6 +24,7 @@ import {
   riskRatings,
   riskReviews,
   risks,
+  roles,
   users,
 } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -111,8 +115,15 @@ export const IMPACT_OF_HARM: Record<string, number | null> = {
   death: 5,
 };
 
+/**
+ * Who a step is for, beside its role's id: the role's name, and the
+ * committee whose step it is when it was added after the route's own (a
+ * closure of a risk before a committee, quality review 4, R1).
+ */
+type StepNames = { roleName: (id: string | null) => Localized | null; committeeOf: (run: Run, position: number, roleId: string | null) => string | null };
+
 /** A run as a risk's page shows it: its steps, with who decided and when. */
-const runView = (run: Run | undefined) =>
+const runView = (run: Run | undefined, names: StepNames) =>
   run
     ? {
         id: run.id,
@@ -125,6 +136,9 @@ const runView = (run: Run | undefined) =>
           kind: s.kind,
           assigneeUserId: s.assigneeUserId,
           assigneeRoleId: s.assigneeRoleId,
+          // Its role's name, and its committee when it is the committee's step.
+          roleName: names.roleName(s.assigneeRoleId),
+          committeeId: names.committeeOf(run, s.position, s.assigneeRoleId),
           status: s.status,
           dueAt: s.dueAt,
           decidedBy: s.decidedBy,
@@ -398,6 +412,35 @@ export class RiskRegisterService {
    * The acceptances of a risk, newest first, each with its run and
    * signatures; its closure runs; and what the reader may do about them.
    */
+  /** The names a page's runs need for their steps (`StepNames`). */
+  private async stepNames(tx: Transaction, runs: Run[]): Promise<StepNames> {
+    const roleIds = [...new Set(runs.flatMap((run) => run.steps.map((s) => s.assigneeRoleId).filter((x): x is string => !!x)))];
+    const roleRows = roleIds.length ? await tx.select({ id: roles.id, name: roles.name }).from(roles).where(inArray(roles.id, roleIds)) : [];
+    const routeIds = [...new Set(runs.map((run) => run.routeId))];
+    const lastOfRoute = new Map(
+      routeIds.length
+        ? (
+            await tx
+              .select({ routeId: approvalRouteSteps.routeId, last: max(approvalRouteSteps.position) })
+              .from(approvalRouteSteps)
+              .where(inArray(approvalRouteSteps.routeId, routeIds))
+              .groupBy(approvalRouteSteps.routeId)
+          ).map((x) => [x.routeId, x.last ?? 0])
+        : [],
+    );
+    const committees = roleIds.length
+      ? await tx.select({ id: riskCommittees.id, memberRoleId: riskCommittees.memberRoleId, chairRoleId: riskCommittees.chairRoleId }).from(riskCommittees)
+      : [];
+    const names = new Map(roleRows.map((x) => [x.id, x.name]));
+    return {
+      roleName: (id) => (id ? (names.get(id) ?? null) : null),
+      committeeOf: (run, position, roleId) =>
+        roleId && position > (lastOfRoute.get(run.routeId) ?? Number.POSITIVE_INFINITY)
+          ? (committees.find((c) => (c.memberRoleId ?? c.chairRoleId) === roleId)?.id ?? null)
+          : null,
+    };
+  }
+
   private async approvalsOf(tx: Transaction, auth: AuthContext, viewer: RiskViewer, r: RiskRow) {
     const acceptances = await tx
       .select(acceptanceColumns)
@@ -407,6 +450,7 @@ export class RiskRegisterService {
     const runIds = acceptances.map((a) => a.approvalRunId).filter((x): x is string => !!x);
     const acceptanceRuns = new Map((await this.approvals.runs(tx, runIds)).map((run) => [run.id, run]));
     const closureRuns = await this.approvals.runsOf(tx, 'risk', [r.id]);
+    const names = await this.stepNames(tx, [...acceptanceRuns.values(), ...closureRuns]);
     const signed = [
       ...(await this.signatures.of(tx, 'risk_acceptance', acceptances.map((a) => a.id))),
       ...(await this.signatures.of(tx, 'risk', [r.id])),
@@ -450,7 +494,7 @@ export class RiskRegisterService {
       moves,
       acceptances: acceptances.map((a) => ({
         ...a,
-        run: runView(a.approvalRunId ? acceptanceRuns.get(a.approvalRunId) : undefined),
+        run: runView(a.approvalRunId ? acceptanceRuns.get(a.approvalRunId) : undefined, names),
         signatures: signed.filter((s) => s.subjectId === a.id),
       })),
       closure:
@@ -459,10 +503,12 @@ export class RiskRegisterService {
               requestedBy: r.closureRequestedBy,
               requestedAt: r.closureRequestedAt,
               closeReason: r.closeReason,
+              // Its basis (quality review 4, R1); null for closures before it.
+              basis: r.closeBasis,
               mergedIntoId: r.mergedIntoId,
               closedBy: r.closedBy,
               closedAt: r.closedAt,
-              runs: closureRuns.map((x) => runView(x)),
+              runs: closureRuns.map((x) => runView(x, names)),
               signatures: signed.filter((s) => s.subjectId === r.id),
             }
           : null,
