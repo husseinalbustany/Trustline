@@ -208,7 +208,7 @@ export const ar: AuditWording = {
     training_requirement_ended: "إنهاء متطلب تدريبي",
     training_assigned: "تكليف بتدريب",
     training_assigned_by_system: "التكليف بالتدريب وفق المصفوفة",
-    training_due_changed: "تغيير موعد إتمام التدريب",
+    training_due_changed: "تغيير موعد استحقاق التدريب",
     training_assignment_withdrawn: "سحب تكليف بتدريب",
     training_completed: "إتمام تدريب",
     training_recorded_external: "تسجيل تدريب تم خارج المنشأة",
