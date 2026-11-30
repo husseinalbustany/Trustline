@@ -14,6 +14,7 @@ import {
   sessionReasonSchema,
   sessionRevisionSchema,
   sessionUpdateSchema,
+  walkInQuery,
   signOffSchema,
   statesSchema,
 } from './sessions-input.js';
@@ -115,6 +116,14 @@ export class TrainingSessionsController {
   sign(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const sessionId = parseId(id);
     return this.sessions.sign(req.auth, sessionId, parse(attendanceSchema, body), req.ip ?? null);
+  }
+
+  /** A walk-in on the trainer's shared device, by exact employee number or email. */
+  @Get('sessions/:id/walk-in')
+  @OpenWhileSuspended()
+  walkIn(@Param('id') id: string, @Query() query: unknown, @Req() req: AuthedRequest) {
+    const sessionId = parseId(id);
+    return this.sessions.findWalkIn(req.auth, sessionId, parse(walkInQuery, query).find);
   }
 
   /** By the session's QR code: any wrong or old code is an unknown session. */

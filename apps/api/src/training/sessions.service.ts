@@ -526,6 +526,40 @@ export class TrainingSessionsService {
     return { session, course };
   }
 
+  /**
+   * A walk-in found on a trainer's shared device, by their exact employee
+   * number or email, never by a search that lists people (docs/specs/
+   * training.md, "Signed attendance"): for a trainer of a session that is
+   * signing and takes walk-ins. Their id and name only; anyone else, or no
+   * one, is 404 alike.
+   */
+  findWalkIn(auth: AuthContext, id: string, find: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const [session] = await tx.select(sessionFields).from(trainingSessions).where(eq(trainingSessions.id, id));
+      if (!session || !(await this.sees(tx, auth, session))) throw new NotFoundException();
+      const trainerIds = await this.trainerIds(tx, id);
+      if (!trainerIds.includes(auth.user.id)) throw new ForbiddenException({ code: 'not_a_trainer' });
+      if (session.status !== 'signing') throw new ConflictException({ code: 'not_signing' });
+      if (!session.walkIns) throw new ConflictException({ code: 'no_walk_ins' });
+      const value = find.trim();
+      const found = await tx
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(
+          and(
+            eq(users.status, 'active'),
+            eq(users.kind, 'staff'),
+            or(eq(users.email, value.toLowerCase()), eq(users.employeeNumber, value)),
+          ),
+        )
+        .limit(2);
+      // One person exactly; two (an email of one, a number of another) is none.
+      const [person] = found;
+      if (found.length !== 1 || trainerIds.includes(person.id)) throw new NotFoundException();
+      return person;
+    });
+  }
+
   /** A trainer strikes a signature of someone who was not there, with a reason, before the sign-off. */
   strike(auth: AuthContext, id: string, attendanceId: string, input: { reason: string; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
