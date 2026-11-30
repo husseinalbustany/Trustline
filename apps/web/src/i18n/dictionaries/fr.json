@@ -5686,7 +5686,13 @@
       "too_many_attempts": "Trop de mots de passe erronés sur cet appareil. Attendez 10 minutes, ou signez sur votre téléphone.",
       "already_struck": "Déjà rayé. Rechargez la page.",
       "nobody_attended": "Personne n’a signé ni n’a été saisi depuis le papier : il n’y a rien à clôturer. Annulez plutôt la session.",
-      "stale_session": "La session a changé entre-temps. Rechargez la page, puis réessayez."
+      "stale_session": "La session a changé entre-temps. Rechargez la page, puis réessayez.",
+      "voided": "Cette attestation de suivi est annulée : elle n’a pas d’attestation de formation.",
+      "language_mismatch": "L’établissement n’utilise pas cette langue. Choisissez-en une autre.",
+      "pdf_unavailable": "Les attestations ne peuvent pas être préparées pour l’instant. Réessayez plus tard.",
+      "pdf_busy": "Beaucoup de PDF sont en préparation. Réessayez dans une minute.",
+      "pdf_timeout": "La préparation du PDF a pris trop de temps. Réessayez.",
+      "pdf_failed": "L’attestation n’a pas pu être préparée. Réessayez."
     },
     "records": {
       "complete": "Terminer",
@@ -5725,7 +5731,11 @@
       "expiresHelp": "Laissez vide pour utiliser la périodicité de renouvellement de la formation.",
       "issuer": "Délivrée par",
       "number": "Numéro d’attestation de formation",
-      "issuedBy": "Délivrée par {issuer}, n° {number}"
+      "issuedBy": "Délivrée par {issuer}, n° {number}",
+      "download": "Télécharger l’attestation de formation",
+      "making": "Préparation du PDF…",
+      "certificateLanguage": "Langue de l’attestation",
+      "sideBySide": "{first} et {second}, côte à côte"
     },
     "separator": ", ",
     "someJobRole": "Une fonction",

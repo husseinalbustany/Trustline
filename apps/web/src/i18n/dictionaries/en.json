@@ -5686,7 +5686,13 @@
       "too_many_attempts": "Too many wrong passwords on this device. Wait 10 minutes, or sign on your own phone.",
       "already_struck": "Already struck out. Reload the page.",
       "nobody_attended": "Nobody signed or was entered from paper: there is nothing to sign off. Cancel the session instead.",
-      "stale_session": "The session changed meanwhile. Reload the page, then try again."
+      "stale_session": "The session changed meanwhile. Reload the page, then try again.",
+      "voided": "This record is voided, so it has no certificate.",
+      "language_mismatch": "The organization does not use that language. Choose another.",
+      "pdf_unavailable": "Certificates cannot be made just now. Try again later.",
+      "pdf_busy": "Many PDFs are being made. Try again in a minute.",
+      "pdf_timeout": "The PDF took too long to make. Try again.",
+      "pdf_failed": "The certificate could not be made. Try again."
     },
     "records": {
       "complete": "Complete",
@@ -5725,7 +5731,11 @@
       "expiresHelp": "Leave empty to use the course's renewal period.",
       "issuer": "Given by",
       "number": "Certificate number",
-      "issuedBy": "Given by {issuer}, no. {number}"
+      "issuedBy": "Given by {issuer}, no. {number}",
+      "download": "Download certificate",
+      "making": "Making the PDF…",
+      "certificateLanguage": "Language of the certificate",
+      "sideBySide": "{first} and {second}, side by side"
     },
     "separator": ", ",
     "someJobRole": "A job role",
