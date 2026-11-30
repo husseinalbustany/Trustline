@@ -165,6 +165,46 @@ describe('training: compliance', () => {
     expect(JSON.stringify(entry.changes)).not.toContain('Person');
   });
 
+  it('T5: readers of training over its unit read a session and its list, and do nothing on it', async () => {
+    const made = (
+      await as(quality)
+        .post('/training/courses')
+        .send({ code: 'FIRE-1', name: { en: 'Fire safety' }, delivery: 'classroom', ownerId: quality.id, ownerUnitId: null, durationMinutes: 60, renewalMonths: 12, locales: ['en'] })
+        .expect(201)
+    ).body;
+    const draft = (await as(quality).put(`/training/courses/${made.id}/versions/draft`).send({ content: [{ heading: null, text: { en: 'Exits.' } }], revision: made.revision }).expect(200)).body;
+    await as(quality).post(`/training/courses/${made.id}/versions/draft/publish`).send({ retrainingNeeded: false, password, revision: draft.revision }).expect(200);
+    let session = (
+      await as(quality)
+        .post('/training/sessions')
+        .send({
+          courseId: made.id,
+          orgUnitId: d1,
+          startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+          endsAt: new Date(Date.now() + 90_000_000).toISOString(),
+          place: { en: 'Room 2' },
+          locale: 'en',
+          trainerIds: [quality.id],
+          capacity: 5,
+        })
+        .expect(201)
+    ).body;
+    session = (await as(quality).put(`/training/sessions/${session.id}/people`).send({ add: [people.overdue.id], revision: session.revision }).expect(200)).body;
+    // A reader of D1 lists it and reads its list, with nothing to do.
+    expect((await as(lead).get('/training/sessions').expect(200)).body.items.map((s: { id: string }) => s.id)).toContain(session.id);
+    const read = (await as(lead).get(`/training/sessions/${session.id}`).expect(200)).body;
+    expect(read.list.map((p: { userId: string }) => p.userId)).toEqual([people.overdue.id]);
+    expect(read.moves).toEqual([]);
+    expect(read.manages).toBe(false);
+    // Nor may they change it.
+    await as(lead).put(`/training/sessions/${session.id}/people`).send({ add: [people.compliant.id], revision: read.revision }).expect(403);
+    // A reader of D2 does not see it.
+    await bench.createRole(h, 'd2_reader', ['training.view']);
+    const d2Reader = await bench.createStaff(h, 'd2reader', { role: 'd2_reader', orgUnitId: d2 });
+    expect((await as(d2Reader).get('/training/sessions').expect(200)).body.items.map((s: { id: string }) => s.id)).not.toContain(session.id);
+    await as(d2Reader).get(`/training/sessions/${session.id}`).expect(404);
+  });
+
   it('T1: the assignments of a unit include those of the units beneath it, with each person’s unit', async () => {
     const items = (await as(quality).get(`/training/assignments?orgUnitId=${facility}&courseId=${courseId}&pageSize=100`).expect(200)).body.items;
     const units = new Set(items.map((i: { person: { orgUnitId: string } }) => i.person.orgUnitId));
