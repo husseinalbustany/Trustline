@@ -3319,7 +3319,8 @@
       "training_assignment_withdrawn": "Training assignment withdrawn",
       "training_completed": "Training completed",
       "training_recorded_external": "Training done elsewhere recorded",
-      "training_record_voided": "Training record voided"
+      "training_record_voided": "Training record voided",
+      "training_course_draft_saved": "Course draft saved"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3358,7 +3359,8 @@
       "job_role": "Job role",
       "training_course": "Course",
       "training_requirement": "Training requirement",
-      "training_assignment": "Training assignment"
+      "training_assignment": "Training assignment",
+      "training_record": "Training record"
     },
     "actors": {
       "system": "System",

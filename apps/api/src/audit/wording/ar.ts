@@ -202,6 +202,7 @@ export const ar: AuditWording = {
     training_settings_changed: "تعديل إعدادات التدريب",
     training_course_created: "إضافة دورة تدريبية",
     training_course_updated: "تعديل دورة تدريبية",
+    training_course_draft_saved: "حفظ مسودة دورة تدريبية",
     training_course_version_published: "نشر إصدار من دورة تدريبية",
     training_requirement_created: "إضافة متطلب تدريبي",
     training_requirement_updated: "تعديل متطلب تدريبي",
@@ -252,6 +253,7 @@ export const ar: AuditWording = {
     training_course: "الدورة التدريبية",
     training_requirement: "المتطلب التدريبي",
     training_assignment: "التكليف بالتدريب",
+    training_record: "سجل تدريب",
   },
   csv: {
     seq: 'رقم القيد',
@@ -304,6 +306,7 @@ export const ar: AuditWording = {
       userId: "الشخص",
       assigned: "المكلَّفون",
       reasonsAdded: "الأسباب المضافة",
+      reasonsDropped: "الأسباب المحذوفة",
       why: "السبب",
       byEmail: "أُرسل إلى الشخص بالبريد الإلكتروني",
       hasReason: "ذُكر سبب",

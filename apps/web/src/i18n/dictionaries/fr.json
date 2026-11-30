@@ -3319,7 +3319,8 @@
       "training_assignment_withdrawn": "Retrait d’une inscription à une formation",
       "training_completed": "Formation suivie",
       "training_recorded_external": "Enregistrement d’une formation suivie ailleurs",
-      "training_record_voided": "Annulation d’une attestation de suivi"
+      "training_record_voided": "Annulation d’une attestation de suivi",
+      "training_course_draft_saved": "Enregistrement du brouillon d’une formation"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3358,7 +3359,8 @@
       "job_role": "Fonction",
       "training_course": "Formation",
       "training_requirement": "Exigence de formation",
-      "training_assignment": "Inscription à une formation"
+      "training_assignment": "Inscription à une formation",
+      "training_record": "Attestation de formation"
     },
     "actors": {
       "system": "Système",

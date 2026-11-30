@@ -202,6 +202,7 @@ export const en: AuditWording = {
     training_settings_changed: "Training settings changed",
     training_course_created: "Course added",
     training_course_updated: "Course changed",
+    training_course_draft_saved: "Course draft saved",
     training_course_version_published: "Course version published",
     training_requirement_created: "Training requirement added",
     training_requirement_updated: "Training requirement changed",
@@ -252,6 +253,7 @@ export const en: AuditWording = {
     training_course: "Course",
     training_requirement: "Training requirement",
     training_assignment: "Training assignment",
+    training_record: "Training record",
   },
   csv: {
     seq: "Entry no.",
@@ -304,6 +306,7 @@ export const en: AuditWording = {
       userId: "Person",
       assigned: "Assigned",
       reasonsAdded: "Reasons added",
+      reasonsDropped: "Reasons dropped",
       why: "Why",
       byEmail: "Sent to the person by email",
       hasReason: "A reason was given",

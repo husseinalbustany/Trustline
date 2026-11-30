@@ -5983,6 +5983,9 @@ export const trainingCourseVersions = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     changeSummary: jsonb().$type<Localized>(),
+    // The languages it is offered in: set on the draft, complete in each
+    // when published, then the course's (security review 25, M4).
+    locales: text().array().notNull(),
     // Whether earlier versions' records stop counting.
     retrainingNeeded: boolean().notNull().default(false),
     // SHA-256, hex, of what was published; and its signature.
@@ -6027,6 +6030,7 @@ export const trainingCourseVersions = pgTable(
       .on(t.tenantId, t.courseId)
       .where(sql`${t.status} = 'published'`),
     check('training_course_versions_version', sql`${t.version} >= 1`),
+    check('training_course_versions_locales', sql`cardinality(${t.locales}) >= 1`),
     check(
       'training_course_versions_published',
       sql`(${t.status} = 'draft') = (${t.publishedAt} is null) and (${t.publishedAt} is null) = (${t.contentHash} is null) and (${t.publishedAt} is null) = (${t.signatureId} is null) and (${t.publishedAt} is null) = (${t.publishedBy} is null)`,

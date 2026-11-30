@@ -202,6 +202,7 @@ export const fr: AuditWording = {
     training_settings_changed: "Modification des paramètres de formation",
     training_course_created: "Ajout d’une formation",
     training_course_updated: "Modification d’une formation",
+    training_course_draft_saved: "Enregistrement du brouillon d’une formation",
     training_course_version_published: "Publication d’une version de formation",
     training_requirement_created: "Ajout d’une exigence de formation",
     training_requirement_updated: "Modification d’une exigence de formation",
@@ -252,6 +253,7 @@ export const fr: AuditWording = {
     training_course: "Formation",
     training_requirement: "Exigence de formation",
     training_assignment: "Inscription à une formation",
+    training_record: "Attestation de formation",
   },
   csv: {
     seq: "N° d’entrée",
@@ -304,6 +306,7 @@ export const fr: AuditWording = {
       userId: "Personne",
       assigned: "Inscrits",
       reasonsAdded: "Motifs ajoutés",
+      reasonsDropped: "Motifs retirés",
       why: "Motif",
       byEmail: "Envoyé à la personne par courriel",
       hasReason: "Un motif a été donné",

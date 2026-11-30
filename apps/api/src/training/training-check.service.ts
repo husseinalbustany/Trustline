@@ -16,6 +16,9 @@ export const TRAINING_CHECK_EVERY_MS = 15 * 60_000;
 export const TRAINING_CHECK_STATEMENT_TIMEOUT_MS = 30_000;
 /** Reminders claimed in one transaction. */
 const BATCH = 200;
+
+/** The advisory lock key of one client's matrix run: 64 bits, of its own. */
+export const trainingCheckLock = (tenantId: string) => sql`hashtextextended(${`trustline.training-check.${tenantId}`}, 0)`;
 /** The person is reminded this many days before the due day. */
 export const TRAINING_DUE_SOON_DAYS = 7;
 
@@ -214,8 +217,10 @@ export class TrainingCheck implements OnModuleDestroy {
   private async reconcile(tx: Transaction, tenantId: string, today: string) {
     const done = { assigned: 0, reasonsAdded: 0, withdrawn: 0, notified: 0 };
     // One process at a time per client; another passes it over this run.
+    // One 64-bit key per client, so that two clients do not share a lock
+    // (security review 25, L9).
     const { rows: locked } = await tx.execute<{ ok: boolean }>(
-      sql`select pg_try_advisory_xact_lock(hashtext('training_check'), hashtext(${tenantId})) as ok`,
+      sql`select pg_try_advisory_xact_lock(${trainingCheckLock(tenantId)}) as ok`,
     );
     if (!locked[0]?.ok) return done;
 
@@ -284,19 +289,23 @@ export class TrainingCheck implements OnModuleDestroy {
       'left_requirement',
       sql`a.reasons = array['requirement'] and not exists (select from wanted w where w.user_id = a.user_id and w.course_id = a.course_id)`,
     );
-    // Held for another reason too: the matrix's reason alone is dropped.
-    await tx.execute(sql`
+    // Held for another reason too: the matrix's reason alone is dropped,
+    // and counted in the run's audit entry (security review 25, L6).
+    const { rows: dropped } = await tx.execute<{ id: string }>(sql`
       with recursive ${wantedCte}
       update training_assignments a
       set reasons = array_remove(a.reasons, 'requirement'), requirement_id = null, revision = a.revision + 1
       where a.status = 'open' and 'requirement' = any (a.reasons) and cardinality(a.reasons) > 1
-        and not exists (select from wanted w where w.user_id = a.user_id and w.course_id = a.course_id)`);
+        and not exists (select from wanted w where w.user_id = a.user_id and w.course_id = a.course_id)
+      returning a.id`);
+    const reasonsDropped = dropped.length;
 
-    if (done.assigned + done.reasonsAdded + done.withdrawn > 0) {
+    if (done.assigned + done.reasonsAdded + done.withdrawn + reasonsDropped > 0) {
       await this.provisioning.audit(tx, tenantId, null, 'training_assigned_by_system', 'tenant', tenantId, {
         assigned: done.assigned,
         reasonsAdded: done.reasonsAdded,
         withdrawn: done.withdrawn,
+        reasonsDropped,
       });
     }
     done.notified = await this.assignments.tell(

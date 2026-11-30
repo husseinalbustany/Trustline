@@ -85,6 +85,7 @@ const versionFields = {
   content: trainingCourseVersions.content,
   links: trainingCourseVersions.links,
   changeSummary: trainingCourseVersions.changeSummary,
+  locales: trainingCourseVersions.locales,
   retrainingNeeded: trainingCourseVersions.retrainingNeeded,
   contentHash: trainingCourseVersions.contentHash,
   signatureId: trainingCourseVersions.signatureId,
@@ -101,6 +102,7 @@ export function versionContent(course: { id: string; code: string }, v: {
   content: TrainingSection[];
   links: TrainingLink[];
   changeSummary: Localized | null;
+  locales: string[];
   retrainingNeeded: boolean;
 }) {
   return {
@@ -111,6 +113,8 @@ export function versionContent(course: { id: string; code: string }, v: {
     content: v.content,
     links: v.links,
     changeSummary: v.changeSummary,
+    // The languages it was published in, signed with it (M4).
+    locales: v.locales,
     retrainingNeeded: v.retrainingNeeded,
   };
 }
@@ -235,6 +239,7 @@ export class TrainingCatalogueService {
           courseId: course.id,
           version: 1,
           name: input.name,
+          locales: input.locales,
           createdBy: auth.user.id,
         });
         if (documentIds.length > 0) {
@@ -287,9 +292,10 @@ export class TrainingCatalogueService {
           throw new ConflictException({ code: 'requirements_out_of_reach' });
         }
       }
-      // Its languages change only through a new version (M4): once a
-      // version is published, they are fixed here.
-      if (fields.locales !== undefined && JSON.stringify([...fields.locales].sort()) !== JSON.stringify([...course.locales].sort())) {
+      // Its languages are set per version (M4): here only until one is
+      // published, and then through the draft (PUT .../versions/draft).
+      const relocated = fields.locales !== undefined && JSON.stringify([...fields.locales].sort()) !== JSON.stringify([...course.locales].sort());
+      if (fields.locales !== undefined && relocated) {
         const [published] = await tx
           .select({ id: trainingCourseVersions.id })
           .from(trainingCourseVersions)
@@ -298,6 +304,11 @@ export class TrainingCatalogueService {
         if (!(fields.locales as string[]).includes(auth.tenant.defaultLocale)) throw new BadRequestException({ code: 'missing_language' });
         const name = fields.name ?? course.name;
         if (!fields.locales.every((l) => !!(name as Record<string, string | undefined>)[l])) throw new BadRequestException({ code: 'missing_language' });
+        // The first draft follows them.
+        await tx
+          .update(trainingCourseVersions)
+          .set({ locales: fields.locales, updatedAt: new Date() })
+          .where(and(eq(trainingCourseVersions.courseId, id), eq(trainingCourseVersions.status, 'draft')));
       }
       // Moving a course to another unit needs `training.manage` over both.
       if (fields.ownerUnitId !== undefined && fields.ownerUnitId !== course.ownerUnitId) {
@@ -356,24 +367,16 @@ export class TrainingCatalogueService {
 
   /**
    * Writes the course's draft: the one there is, or a new one from the
-   * version published. Its texts may be in the course's languages only;
-   * that each is complete in every one is checked when it is published.
+   * version published. Its languages are set here (security review 25,
+   * M4): the client's own among them. Its texts may be in those languages
+   * only; that each is complete in every one is checked when it is
+   * published, and they become the course's then.
    */
   async putDraft(auth: AuthContext, id: string, input: DraftInput) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const course = await this.managed(tx, auth, id, true);
       if (course.revision !== input.revision) throw new ConflictException({ code: 'stale_course' });
-      const texts = [
-        input.name,
-        input.changeSummary,
-        ...(input.content ?? []).flatMap((s) => [s.heading, s.text]),
-        ...(input.links ?? []).map((l) => l.label),
-      ];
-      for (const text of texts) {
-        if (languagesOf(text).some((l) => !course.locales.includes(l))) {
-          throw new BadRequestException({ code: 'unsupported_language' });
-        }
-      }
+      if (input.locales) this.assertLanguages(auth, input.locales);
       let [draft] = await tx
         .select(versionFields)
         .from(trainingCourseVersions)
@@ -394,9 +397,22 @@ export class TrainingCatalogueService {
             name: published?.name ?? course.name,
             content: published?.content ?? [],
             links: published?.links ?? [],
+            locales: published?.locales ?? course.locales,
             createdBy: auth.user.id,
           })
           .returning(versionFields);
+      }
+      const locales = input.locales ?? draft.locales;
+      const texts = [
+        input.name,
+        input.changeSummary,
+        ...(input.content ?? []).flatMap((s) => [s.heading, s.text]),
+        ...(input.links ?? []).map((l) => l.label),
+      ];
+      for (const text of texts) {
+        if (languagesOf(text).some((l) => !locales.includes(l))) {
+          throw new BadRequestException({ code: 'unsupported_language' });
+        }
       }
       await tx
         .update(trainingCourseVersions)
@@ -405,10 +421,17 @@ export class TrainingCatalogueService {
           ...(input.content !== undefined && { content: input.content as TrainingSection[] }),
           ...(input.links !== undefined && { links: input.links }),
           ...(input.changeSummary !== undefined && { changeSummary: input.changeSummary }),
+          ...(input.locales !== undefined && { locales: input.locales }),
           updatedAt: new Date(),
         })
         .where(eq(trainingCourseVersions.id, draft.id));
       await tx.update(trainingCourses).set({ revision: course.revision + 1, updatedAt: new Date() }).where(eq(trainingCourses.id, id));
+      // What was written, not its text (security review 25, L6).
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_course_draft_saved', 'training_course', id, {
+        version: draft.version,
+        changed: (['name', 'content', 'links', 'changeSummary', 'locales'] as const).filter((k) => input[k] !== undefined),
+        ...(input.locales !== undefined && { locales: input.locales }),
+      });
       return this.view(tx, auth, id);
     });
   }
@@ -436,7 +459,9 @@ export class TrainingCatalogueService {
         .where(and(eq(trainingCourseVersions.courseId, id), eq(trainingCourseVersions.status, 'draft')))
         .for('update');
       if (!draft) throw new ConflictException({ code: 'no_draft' });
-      const complete = (text: Localized | null) => !!text && course.locales.every((l) => !!(text as Record<string, string | undefined>)[l]);
+      // Complete in the draft's own languages, the client's among them (M4).
+      if (!draft.locales.includes(auth.tenant.defaultLocale)) throw new BadRequestException({ code: 'missing_language' });
+      const complete = (text: Localized | null) => !!text && draft.locales.every((l) => !!(text as Record<string, string | undefined>)[l]);
       const texts: (Localized | null)[] = [
         draft.name,
         ...draft.content.flatMap((s) => (s.heading ? [s.heading, s.text] : [s.text])),
@@ -488,7 +513,8 @@ export class TrainingCatalogueService {
           updatedAt: now,
         })
         .where(eq(trainingCourseVersions.id, draft.id));
-      await tx.update(trainingCourses).set({ revision: course.revision + 1, updatedAt: now }).where(eq(trainingCourses.id, id));
+      // Its languages are now the course's: those of the version people read.
+      await tx.update(trainingCourses).set({ locales: draft.locales, revision: course.revision + 1, updatedAt: now }).where(eq(trainingCourses.id, id));
       const again = retrainingNeeded
         ? await retrainAfter(tx, auth.tenant.id, auth.user.id, course, draft.id, dayOf(now, auth.tenant.timeZone))
         : { asked: 0, notices: [] };

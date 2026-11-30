@@ -115,6 +115,8 @@ export const draftSchema = z
     content: z.array(section).max(50).optional(),
     links: z.array(link).max(20).optional(),
     changeSummary: optionalLocalizedText(2000).optional(),
+    // The languages this version is offered in (security review 25, M4).
+    locales: courseFields.locales.optional(),
     revision,
   })
   .refine((v) => Object.keys(v).length > 1);

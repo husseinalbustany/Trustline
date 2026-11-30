@@ -124,8 +124,8 @@ export class TrainingRecordsService {
         meaning: 'training_completed',
       });
       await this.complete(tx, auth, assignment.id, record.id);
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_completed', 'training_course', course.id, {
-        recordId: record.id,
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_completed', 'training_record', record.id, {
+        courseId: course.id,
         version: version.version,
         signatureId: record.signatureId,
         certificateNumber: record.certificateNumber,
@@ -211,8 +211,8 @@ export class TrainingRecordsService {
       // Only a record that counts today completes what is asked.
       const counts = expiresOn === null || expiresOn >= dayOf(new Date(), auth.tenant.timeZone);
       if (open && counts) await this.complete(tx, auth, open.id, record.id);
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_recorded_external', 'training_course', course.id, {
-        recordId: record.id,
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_recorded_external', 'training_record', record.id, {
+        courseId: course.id,
         userId: input.userId,
         version: version.version,
         signatureId: record.recordedSignatureId,
@@ -268,8 +268,8 @@ export class TrainingRecordsService {
       if (closed) {
         await tx.insert(trainingAssignmentEvents).values({ tenantId: auth.tenant.id, assignmentId: closed.id, kind: 'reopened', noteId: note.id, actorId: auth.user.id });
       }
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_record_voided', 'training_course', record.courseId, {
-        recordId: id,
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_record_voided', 'training_record', id, {
+        courseId: record.courseId,
         noteId: note.id,
         signatureId: signature.id,
         reopened: !!closed,
