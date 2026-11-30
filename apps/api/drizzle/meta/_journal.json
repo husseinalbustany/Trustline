@@ -694,13 +694,6 @@
       "when": 1796057239677,
       "tag": "0098_training_session_notifications",
       "breakpoints": true
-    },
-    {
-      "idx": 99,
-      "version": "7",
-      "when": 1796057936614,
-      "tag": "0099_training_locales_and_risk_closure",
-      "breakpoints": true
     }
   ]
 }
