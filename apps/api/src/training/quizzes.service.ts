@@ -31,6 +31,10 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import type { Localized } from '../i18n/locales.js';
 import type { QuizInput } from './quizzes-input.js';
+import { MailQueue } from '../email/mail-queue.service.js';
+import { AccessService } from '../identity/access.service.js';
+import { notifications } from '../database/schema.js';
+import { randomUUID } from 'node:crypto';
 import { makeSessionRecord } from './sessions.service.js';
 import { managesCourse, managesUnit, readsPeopleOf } from './visibility.js';
 
@@ -69,7 +73,40 @@ export class TrainingQuizzesService {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly provisioning: ProvisioningService,
+    private readonly access: AccessService,
+    private readonly mail: MailQueue,
   ) {}
+
+  /**
+   * The last attempt failed: the course's managers (its owner and
+   * `training.manage` over its owning unit) are told, about the person's
+   * open assignment, naming the person (`data.personId`).
+   */
+  private async tellAttemptsUsed(tx: Transaction, auth: AuthContext, courseId: string) {
+    const [course] = await tx
+      .select({ code: trainingCourses.code, ownerId: trainingCourses.ownerId, ownerUnitId: trainingCourses.ownerUnitId })
+      .from(trainingCourses)
+      .where(eq(trainingCourses.id, courseId));
+    const [open] = await tx
+      .select({ id: trainingAssignments.id })
+      .from(trainingAssignments)
+      .where(and(eq(trainingAssignments.userId, auth.user.id), eq(trainingAssignments.courseId, courseId), eq(trainingAssignments.status, 'open')));
+    if (!open) return;
+    const holders = await this.access.holders(tx, ['training.manage'], [course.ownerUnitId]);
+    const to = new Set([course.ownerId, ...holders.of('training.manage', [course.ownerUnitId])]);
+    to.delete(auth.user.id);
+    const rows = [...to].map((userId) => ({
+      id: randomUUID(),
+      tenantId: auth.tenant.id,
+      userId,
+      kind: 'training_attempts_used' as const,
+      trainingAssignmentId: open.id,
+      data: { code: course.code, personId: auth.user.id, serious: false },
+    }));
+    if (rows.length === 0) return;
+    await tx.insert(notifications).values(rows);
+    await this.mail.enqueue(tx, auth.tenant.id, rows);
+  }
 
   /**
    * Writes the quiz of the course's draft, as a whole (409 `no_draft`):
@@ -303,6 +340,10 @@ export class TrainingQuizzesService {
       });
       // A session attended whose record waited for the pass gets it now.
       const records = passed ? await this.recordsAfterPass(tx, auth, attempt.courseId, quiz.versionId) : [];
+      if (!passed) {
+        const [settings] = await tx.select({ maxAttempts: trainingQuizzes.maxAttempts }).from(trainingQuizzes).where(eq(trainingQuizzes.id, attempt.quizId));
+        if ((await this.standing(tx, auth.user.id, attempt.quizId, settings.maxAttempts)).left === 0) await this.tellAttemptsUsed(tx, auth, attempt.courseId);
+      }
       // After the time limit it is kept as it stood, unanswered, failed.
       return {
         timeUp: late,

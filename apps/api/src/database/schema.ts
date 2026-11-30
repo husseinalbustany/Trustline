@@ -1222,6 +1222,14 @@ export const notificationKind = pgEnum('notification_kind', [
   'training_assigned',
   'training_due_soon',
   'training_overdue',
+  // About a session (`training_session_id`): someone was put on its list;
+  // its time or place changed, or it was cancelled (`data.change`). To the
+  // people on the list and its trainers.
+  'training_session_invited',
+  'training_session_changed',
+  // About an assignment: a person used their last quiz attempt without
+  // passing. To the course's managers (`data.personId`).
+  'training_attempts_used',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1251,6 +1259,8 @@ export const notifications = pgTable(
     // The training assignment a notification of the training module is
     // about.
     trainingAssignmentId: uuid(),
+    // The training session a notification of the training module is about.
+    trainingSessionId: uuid(),
     // The incident's reference, whether it is serious and, for some kinds,
     // which deadline or which outcome. Never a name, a description or the
     // text of a comment: nothing a patient, a reporter or a member of staff
@@ -1290,6 +1300,11 @@ export const notifications = pgTable(
       columns: [t.tenantId, t.trainingAssignmentId],
       foreignColumns: [trainingAssignments.tenantId, trainingAssignments.id],
     }),
+    foreignKey({
+      name: 'notifications_training_session_fk',
+      columns: [t.tenantId, t.trainingSessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
     // A user's own, newest first; and the count of those not yet read.
     index('notifications_user_idx').on(t.tenantId, t.userId, t.createdAt),
     // For the composite keys that point here (email_queue): a notification
@@ -1305,7 +1320,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted'))`,
     ),
     tenantIsolation(),
   ],

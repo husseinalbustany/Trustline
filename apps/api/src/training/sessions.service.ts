@@ -37,6 +37,8 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { nextReference } from '../incidents/reference.js';
 import { addMonths, dayOf } from '../i18n/time-zones.js';
 import { fitsLanguages, type Localized } from '../i18n/locales.js';
+import { MailQueue } from '../email/mail-queue.service.js';
+import { tellSession } from './records.js';
 import { recordContent } from './records.service.js';
 import { managesUnit } from './visibility.js';
 
@@ -131,7 +133,21 @@ export class TrainingSessionsService {
     private readonly provisioning: ProvisioningService,
     private readonly auth: AuthService,
     private readonly signatures: SignatureService,
+    private readonly mail: MailQueue,
   ) {}
+
+  /** The people on a session's list and its trainers, and what names it in a notification. */
+  private async audience(tx: Transaction, id: string) {
+    const [named] = await tx
+      .select({ id: trainingSessions.id, reference: trainingSessions.reference, code: trainingCourses.code })
+      .from(trainingSessions)
+      .innerJoin(trainingCourses, eq(trainingCourses.id, trainingSessions.courseId))
+      .where(eq(trainingSessions.id, id));
+    const people = (await tx.select({ userId: trainingSessionPeople.userId }).from(trainingSessionPeople).where(eq(trainingSessionPeople.sessionId, id))).map(
+      (r) => r.userId,
+    );
+    return { named, to: [...people, ...(await this.trainerIds(tx, id))] };
+  }
 
   // Planning.
 
@@ -239,6 +255,10 @@ export class TrainingSessionsService {
         })
         .where(eq(trainingSessions.id, id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_session_updated', 'training_session', id, { changed });
+      if (changed.some((c) => c === 'startsAt' || c === 'endsAt' || c === 'place')) {
+        const { named, to } = await this.audience(tx, id);
+        await tellSession(tx, this.mail, auth.tenant.id, auth.user.id, 'training_session_changed', named, to, 'changed');
+      }
       return this.view(tx, auth, id);
     });
   }
@@ -253,6 +273,8 @@ export class TrainingSessionsService {
         .set({ status: 'cancelled', cancelledAt: new Date(), cancelNoteId: noteId, revision: session.revision + 1, updatedAt: new Date() })
         .where(eq(trainingSessions.id, id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_session_cancelled', 'training_session', id, { noteId });
+      const { named, to } = await this.audience(tx, id);
+      await tellSession(tx, this.mail, auth.tenant.id, auth.user.id, 'training_session_changed', named, to, 'cancelled');
       return this.view(tx, auth, id);
     });
   }
@@ -319,6 +341,10 @@ export class TrainingSessionsService {
           added: adding.sort(),
           removed: removing.sort(),
         });
+        if (adding.length > 0) {
+          const { named } = await this.audience(tx, id);
+          await tellSession(tx, this.mail, auth.tenant.id, auth.user.id, 'training_session_invited', named, adding);
+        }
       }
       return this.view(tx, auth, id);
     });

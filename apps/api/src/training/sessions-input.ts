@@ -73,3 +73,13 @@ export const sessionListQuery = z.preprocess(
     pageSize: z.coerce.number().int().min(1).max(100).default(25),
   }),
 );
+
+export const peopleListQuery = z.preprocess(
+  blankAsUnset,
+  z.strictObject({
+    search: line(1, 100).optional(),
+    orgUnitId: z.uuid().optional(),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  }),
+);

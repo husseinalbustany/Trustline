@@ -695,7 +695,10 @@
       "ai_specialist_named": "You were named as the specialist who reviewed an AI suggestion on {reference}.",
       "training_assigned": "Training {code} was asked of you, due on {date}.",
       "training_due_soon": "Training {code} is due on {date}.",
-      "training_overdue": "Training {code} was due on {date}."
+      "training_overdue": "Training {code} was due on {date}.",
+      "training_session_invited": "You are on the list of training session {reference} ({code}).",
+      "training_session_changed": "Training session {reference} ({code}) was changed or cancelled.",
+      "training_attempts_used": "Someone used their last quiz attempt on {code} without passing."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",

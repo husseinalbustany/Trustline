@@ -52,6 +52,36 @@ export async function tellTraining(tx: Transaction, mail: MailQueue, tenantId: s
 }
 
 /**
+ * Notifications about a session (`training_session_id`): its reference,
+ * the course's code and, for a change, whether it was moved or cancelled.
+ * Never to whoever caused it; in the app and the digest.
+ */
+export async function tellSession(
+  tx: Transaction,
+  mail: MailQueue,
+  tenantId: string,
+  actorId: string,
+  kind: 'training_session_invited' | 'training_session_changed',
+  session: { id: string; reference: string; code: string },
+  to: string[],
+  change?: 'changed' | 'cancelled',
+) {
+  const rows = [...new Set(to)]
+    .filter((userId) => userId !== actorId)
+    .map((userId) => ({
+      id: randomUUID(),
+      tenantId,
+      userId,
+      kind,
+      trainingSessionId: session.id,
+      data: { reference: session.reference, code: session.code, ...(change && { change }), serious: false },
+    }));
+  for (const chunk of inChunks(rows)) await tx.insert(notifications).values(chunk);
+  await mail.enqueue(tx, tenantId, rows);
+  return rows.length;
+}
+
+/**
  * After a version published with "retraining needed": the course asked
  * again (`retraining`) of every active member of staff whose latest record
  * of it, not voided, is of an earlier version, due within the course's

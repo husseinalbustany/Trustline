@@ -695,7 +695,10 @@
       "ai_specialist_named": "الحادث {reference}: أُدرج اسمك مختصًا راجع اقتراحًا من المساعد الذكي.",
       "training_assigned": "التدريب {code}: كُلِّفت به، وموعد استحقاقه {date}.",
       "training_due_soon": "التدريب {code}: موعد استحقاقه {date}.",
-      "training_overdue": "التدريب {code}: كان موعد استحقاقه {date}."
+      "training_overdue": "التدريب {code}: كان موعد استحقاقه {date}.",
+      "training_session_invited": "الجلسة التدريبية {reference} ({code}): أُضفتَ إلى قائمتها.",
+      "training_session_changed": "الجلسة التدريبية {reference} ({code}): عُدّلت أو أُلغيت.",
+      "training_attempts_used": "الدورة {code}: استنفد أحد المتدرّبين محاولات الاختبار دون نجاح."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",

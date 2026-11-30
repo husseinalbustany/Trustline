@@ -12,6 +12,7 @@ import { TrainingCertificatesService } from './certificates.service.js';
 import { TrainingSessionsController } from './sessions.controller.js';
 import { TrainingSessionsService } from './sessions.service.js';
 import { TrainingQuizzesService } from './quizzes.service.js';
+import { TrainingPeopleService } from './people.service.js';
 
 /**
  * Training and awareness (docs/specs/training.md), steps 1 to 3: the
@@ -26,6 +27,7 @@ import { TrainingQuizzesService } from './quizzes.service.js';
   controllers: [TrainingController, TrainingSessionsController],
   providers: [
     TrainingQuizzesService,
+    TrainingPeopleService,
     TrainingSessionsService,
     TrainingCertificatesService,
     TrainingCatalogueService,

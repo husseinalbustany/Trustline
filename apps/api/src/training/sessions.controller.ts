@@ -7,6 +7,7 @@ import {
   attendanceSchema,
   checkInSchema,
   paperSchema,
+  peopleListQuery,
   sessionCreateSchema,
   sessionListQuery,
   sessionPeopleSchema,
@@ -17,6 +18,7 @@ import {
   statesSchema,
 } from './sessions-input.js';
 import { TrainingSessionsService } from './sessions.service.js';
+import { TrainingPeopleService } from './people.service.js';
 import { grantSchema, quizSchema, submitSchema } from './quizzes-input.js';
 import { TrainingQuizzesService } from './quizzes.service.js';
 
@@ -40,7 +42,14 @@ export class TrainingSessionsController {
     private readonly certificates: TrainingCertificatesService,
     private readonly sessions: TrainingSessionsService,
     private readonly quizzes: TrainingQuizzesService,
+    private readonly people: TrainingPeopleService,
   ) {}
+
+  /** People to choose, within the caller's training reach: id, name and unit only. */
+  @Get('people')
+  peopleList(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.people.list(req.auth, parse(peopleListQuery, query));
+  }
 
   // Sessions: managers of the unit, trainers, and the people on the list.
 
@@ -76,7 +85,7 @@ export class TrainingSessionsController {
   }
 
   @Put('sessions/:id/people')
-  people(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+  sessionPeople(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     requirePermission(req, 'training.manage');
     const sessionId = parseId(id);
     return this.sessions.people(req.auth, sessionId, parse(sessionPeopleSchema, body));

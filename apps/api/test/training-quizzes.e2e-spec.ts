@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { trainingAssignments, trainingQuestions, trainingQuizzes, trainingRecords } from '../src/database/schema.js';
+import { notifications, trainingAssignments, trainingQuestions, trainingQuizzes, trainingRecords } from '../src/database/schema.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 /**
@@ -135,6 +135,9 @@ describe('training: quizzes', () => {
       await as(second).post(`/training/attempts/${a.id}/submit`).send({ answers: {} }).expect(200);
     }
     expect((await as(second).post(`/training/courses/${course.id}/attempts`).expect(409)).body.code).toBe('no_attempts_left');
+    // The course's managers are told, naming the person.
+    const [told] = await bench.owner.db.select().from(notifications).where(and(eq(notifications.userId, quality.id), eq(notifications.kind, 'training_attempts_used')));
+    expect(told.data).toMatchObject({ code: 'QUIZ-01', personId: second.id });
     await as(second).post(`/training/courses/${course.id}/attempts/grant`).send({ userId: second.id, extra: 1, reason: 'x' }).expect(403);
     expect((await as(quality).post(`/training/courses/${course.id}/attempts/grant`).send({ userId: quality.id, extra: 1, reason: 'x' }).expect(403)).body.code).toBe('same_person');
     await as(quality).post(`/training/courses/${course.id}/attempts/grant`).send({ userId: second.id, extra: 0, reason: 'x' }).expect(400);

@@ -2,7 +2,7 @@ import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { contentHash } from '../src/approvals/signatures.js';
-import { signatures, trainingAssignments, trainingRecords } from '../src/database/schema.js';
+import { notifications, signatures, trainingAssignments, trainingRecords } from '../src/database/schema.js';
 import { dayOf } from '../src/i18n/time-zones.js';
 import { attendanceContent } from '../src/training/sessions.service.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -119,6 +119,9 @@ describe('training: sessions and signed attendance', () => {
     expect((await put(d1Manager, { add: [a3.id] }).expect(409)).body.code).toBe('full');
     session = (await as(d1Manager).patch(`/training/sessions/${session.id}`).send({ capacity: 4, revision: session.revision }).expect(200)).body;
     session = (await put(d1Manager, { add: [a3.id, a4.id] }).expect(200)).body;
+    // Those put on the list are told, by the session's reference.
+    const [invited] = await bench.owner.db.select().from(notifications).where(and(eq(notifications.userId, a3.id), eq(notifications.kind, 'training_session_invited')));
+    expect(invited).toMatchObject({ trainingSessionId: session.id, data: { reference: session.reference, code: 'FIRE-01', serious: false } });
     // People on the list see it, without the list.
     const seen = (await as(a1).get(`/training/sessions/${session.id}`).expect(200)).body;
     expect(seen.list).toBeNull();
@@ -173,7 +176,8 @@ describe('training: sessions and signed attendance', () => {
       await as(trainer).post(`/training/sessions/${session.id}/attendance`).send({ userId: a4.id, password: `wrong-${i}` }).expect(401);
     }
     expect((await as(trainer).post(`/training/sessions/${session.id}/attendance`).send({ userId: a4.id, password }).expect(429)).body.code).toBe('too_many_attempts');
-  });
+    // Eleven slow password checks.
+  }, 30_000);
 
   it('is signed off by its trainer, after strikes and marks; the records are made and the assignment completed', async () => {
     await fresh();
@@ -208,11 +212,31 @@ describe('training: sessions and signed attendance', () => {
     expect((await as(a4).post(`/training/sessions/${session.id}/attendance`).send({ password }).expect(409)).body.code).toBe('not_signing');
   });
 
+  it('lists the people to choose within the caller’s training reach: id, name and unit only', async () => {
+    await http().get('/training/people').expect(401);
+    await as(a1).get('/training/people').expect(403);
+    await as(d1Manager).get('/training/people?extra=1').expect(400);
+    const mine = (await as(d1Manager).get('/training/people?pageSize=100').expect(200)).body;
+    const ids = mine.items.map((p: { id: string }) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([a1.id, a2.id, trainer.id]));
+    expect(ids).not.toContain(outsider.id);
+    expect(Object.keys(mine.items[0]).sort()).toEqual(['id', 'name', 'orgUnitId']);
+    const found = (await as(d1Manager).get('/training/people?search=a1').expect(200)).body;
+    expect(found.items.map((p: { id: string }) => p.id)).toEqual([a1.id]);
+    // The whole organization's reach: everyone, never another client's.
+    const all = (await as(quality).get('/training/people?pageSize=100').expect(200)).body.items.map((p: { id: string }) => p.id);
+    expect(all).toContain(outsider.id);
+    expect(all).not.toContain(otherQuality.id);
+  });
+
   it('is cancelled by a manager with a reason, and then changes no more', async () => {
     const planned = (await as(d1Manager).post('/training/sessions').send(body()).expect(201)).body;
     await as(trainer).post(`/training/sessions/${planned.id}/cancel`).send({ reason: 'x', revision: planned.revision }).expect(403);
     const cancelled = (await as(d1Manager).post(`/training/sessions/${planned.id}/cancel`).send({ reason: 'Trainer unwell', revision: planned.revision }).expect(200)).body;
     expect(cancelled.status).toBe('cancelled');
+    const told = await bench.owner.db.select().from(notifications).where(and(eq(notifications.trainingSessionId, planned.id), eq(notifications.kind, 'training_session_changed')));
+    expect(told.map((n) => n.userId)).toEqual([trainer.id]);
+    expect(told[0].data).toMatchObject({ change: 'cancelled' });
     expect((await as(d1Manager).patch(`/training/sessions/${planned.id}`).send({ capacity: 9, revision: cancelled.revision }).expect(409)).body.code).toBe('not_planned');
     const mine = (await as(trainer).get('/training/sessions?mine=true').expect(200)).body;
     expect(mine.total).toBe(2);

@@ -87,7 +87,7 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   action_events: ['id', 'tenant_id', 'action_id', 'occurred_at', 'kind', 'actor_id', 'details'],
   action_notes: ['id', 'tenant_id', 'action_id', 'kind', 'text', 'written_by', 'written_at', 'corrected_by', 'corrected_at'],
   action_reminders: ['tenant_id', 'kind', 'action_id', 'period', 'sent_at'],
-  notifications: ['id', 'tenant_id', 'user_id', 'kind', 'incident_id', 'data', 'created_at', 'read_at', 'document_id', 'risk_id', 'action_id', 'training_assignment_id'],
+  notifications: ['id', 'tenant_id', 'user_id', 'kind', 'incident_id', 'data', 'created_at', 'read_at', 'document_id', 'risk_id', 'action_id', 'training_assignment_id', 'training_session_id'],
   measure_snapshots: ['id', 'tenant_id', 'month', 'measure', 'org_unit_id', 'unit_basis', 'unit_path', 'value', 'numerator', 'denominator', 'details', 'target', 'target_source', 'status', 'method', 'revision', 'reason', 'requested_by', 'as_at', 'taken_at', 'definition_version', 'starts_at'],
   report_settings: ['tenant_id', 'targets', 'baseline_monthly_average', 'baseline_note', 'revision', 'updated_at', 'updated_by'],
   report_packs: ['id', 'tenant_id', 'number', 'kind', 'month', 'org_unit_id', 'status', 'content', 'as_at', 'commentary', 'content_hash', 'content_salt', 'prepared_by', 'submitted_by', 'submitted_at', 'committee_id', 'meeting_on', 'chair_id', 'issued_at', 'signature_id', 'revision', 'created_at', 'updated_at'],
