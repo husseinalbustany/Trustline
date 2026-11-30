@@ -110,6 +110,14 @@ export const fr: Wording = {
       subject: 'En attente de votre signature : dossier de comité {number}',
       body: 'Le dossier de comité {number} vous a été envoyé pour signature, au titre de la présidence du comité. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',
     },
+    training_session_changed: {
+      subject: 'La session de formation {reference} a changé',
+      body: 'L’horaire ou le lieu de la session de formation {reference} ({code}) a changé. Vous recevez ce message parce que vous êtes inscrit à cette session ou que vous l’animez. Ouvrez-la dans Trustline pour voir quand et où elle a lieu désormais.',
+    },
+    training_session_cancelled: {
+      subject: 'La session de formation {reference} est annulée',
+      body: 'La session de formation {reference} ({code}) est annulée. Vous recevez ce message parce que vous êtes inscrit à cette session ou que vous l’animez.',
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   passwordReset: {

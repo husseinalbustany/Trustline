@@ -164,6 +164,7 @@ export const COVERAGE: Record<string, Coverage> = {
   training_attendance: exported('training/attendance'),
   training_attendance_strikes: exported('training/attendance_strikes'),
   training_signing_failures: exported('training/signing_failures'),
+  training_session_reminders: exported('training/session_reminders'),
   training_quizzes: exported('training/quizzes'),
   training_questions: exported('training/questions'),
   training_quiz_attempts: exported('training/quiz_attempts'),

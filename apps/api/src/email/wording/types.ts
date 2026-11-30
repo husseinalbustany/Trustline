@@ -54,6 +54,8 @@ export type Wording = {
     risk_escalated: { subject: string; body: string };
     risk_step_assigned: { subject: string; body: string };
     report_pack_to_sign: { subject: string; body: string };
+    training_session_changed: { subject: string; body: string };
+    training_session_cancelled: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyRisks: {

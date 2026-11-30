@@ -107,10 +107,10 @@ export const AUDIT_ACTIONS = {
   sign_in_failed: code('sign_in', 'user', ['locked', 'reason']),
   sign_out: code('sign_in', 'user', ['client']),
   password_set: code('sign_in', 'user', ['purpose']),
-  password_confirmation_failed: code('sign_in', 'user', ['locked', 'purpose', 'pin', 'pinFailures', 'pinLocked']),
+  password_confirmation_failed: code('sign_in', 'user', ['locked', 'purpose', 'pin', 'pinFailures', 'pinLocked', 'deviceUserId']),
   signing_pin_set: code('sign_in', 'user', ['action']),
   signing_pin_reset: code('sign_in', 'user', []),
-  signing_pin_locked: code('sign_in', 'user', ['failures']),
+  signing_pin_locked: code('sign_in', 'user', ['failures', 'deviceUserId']),
 
   // Accounts and roles.
   user_created: code('accounts', 'user', []),

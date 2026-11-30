@@ -1233,6 +1233,11 @@ export const notificationKind = pgEnum('notification_kind', [
   // A proposed risk has waited 14 days to be taken onto the register or not
   // (quality review 4, R2): once, to the managers of its unit.
   'risk_proposal_waiting',
+  // About a session: it is tomorrow (to its list and trainers); it ended
+  // two days ago and is not signed off (to its trainers and the course's
+  // managers).
+  'training_session_tomorrow',
+  'training_session_not_signed_off',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -6767,6 +6772,10 @@ export const trainingSigningFailures = pgTable(
       .references(() => tenants.id),
     sessionId: uuid().notNull(),
     deviceUserId: uuid().notNull(),
+    // Whose password or PIN was tried (security review 26, item 1): at most
+    // 3 a person in 10 minutes. Written before the check, as provisional,
+    // and taken away when it was right.
+    attendeeId: uuid(),
     failedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -6778,6 +6787,11 @@ export const trainingSigningFailures = pgTable(
     foreignKey({
       name: 'training_signing_failures_device_user_fk',
       columns: [t.tenantId, t.deviceUserId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_signing_failures_attendee_fk',
+      columns: [t.tenantId, t.attendeeId],
       foreignColumns: [users.tenantId, users.id],
     }),
     index('training_signing_failures_session_idx').on(t.tenantId, t.sessionId, t.failedAt),
@@ -6960,3 +6974,30 @@ export const trainingAttemptGrants = pgTable(
     tenantIsolation(),
   ],
 );
+
+// Each reminder about a session, claimed once: by kind and the day it is
+// about, so that a session moved to another day is reminded again.
+export const trainingSessionReminders = pgTable(
+  'training_session_reminders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: uuid().notNull(),
+    kind: text().notNull(),
+    day: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_session_reminders_session_fk',
+      columns: [t.tenantId, t.sessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
+    unique('training_session_reminders_once_key').on(t.tenantId, t.kind, t.sessionId, t.day),
+    check('training_session_reminders_kind', sql`${t.kind} in ('tomorrow', 'not_signed_off')`),
+    tenantIsolation(),
+  ],
+);
+

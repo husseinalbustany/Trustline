@@ -725,7 +725,9 @@
       "training_overdue": "التدريب {code}: كان موعد استحقاقه {date}.",
       "training_session_invited": "الجلسة التدريبية {reference} ({code}): أُضيف اسمك إلى قائمتها.",
       "training_session_changed": "الجلسة التدريبية {reference} ({code}): عُدّلت أو أُلغيت.",
-      "training_attempts_used": "الدورة {code}: استنفد أحد المتدرّبين محاولات الاختبار دون نجاح."
+      "training_attempts_used": "الدورة {code}: استنفد أحد المتدرّبين محاولات الاختبار دون نجاح.",
+      "training_session_tomorrow": "الجلسة التدريبية {reference} ({code}): موعدها غدًا.",
+      "training_session_not_signed_off": "الجلسة التدريبية {reference} ({code}): انتهت منذ يومين ولم تُعتمد بعد."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",

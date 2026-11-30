@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { requirePermission, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
-import { ForModule } from '../subscriptions/module.decorator.js';
+import { ForModule, OpenWhileSuspended } from '../subscriptions/module.decorator.js';
 import { TrainingCertificatesService } from './certificates.service.js';
 import { parse, parseId } from './input.js';
 import {
@@ -14,6 +14,7 @@ import {
   sessionReasonSchema,
   sessionRevisionSchema,
   sessionUpdateSchema,
+  walkInQuery,
   signOffSchema,
   statesSchema,
 } from './sessions-input.js';
@@ -105,15 +106,29 @@ export class TrainingSessionsController {
     return this.sessions.qr(req.auth, parseId(id));
   }
 
-  /** The attendee on their own device; or a trainer's shared device, with `userId`. */
+  /**
+   * The attendee on their own device; or a trainer's shared device, with
+   * `userId`. Open while suspended, with the sign-off and online
+   * completion (decision 21): staff stay trained.
+   */
   @Post('sessions/:id/attendance')
+  @OpenWhileSuspended()
   sign(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const sessionId = parseId(id);
     return this.sessions.sign(req.auth, sessionId, parse(attendanceSchema, body), req.ip ?? null);
   }
 
+  /** A walk-in on the trainer's shared device, by exact employee number or email. */
+  @Get('sessions/:id/walk-in')
+  @OpenWhileSuspended()
+  walkIn(@Param('id') id: string, @Query() query: unknown, @Req() req: AuthedRequest) {
+    const sessionId = parseId(id);
+    return this.sessions.findWalkIn(req.auth, sessionId, parse(walkInQuery, query).find);
+  }
+
   /** By the session's QR code: any wrong or old code is an unknown session. */
   @Post('check-in')
+  @OpenWhileSuspended()
   checkIn(@Body() body: unknown, @Req() req: AuthedRequest) {
     const input = parse(checkInSchema, body);
     return this.sessions.sign(req.auth, input.sessionId, { password: input.password, code: input.code }, req.ip ?? null);
@@ -142,6 +157,7 @@ export class TrainingSessionsController {
 
   @Post('sessions/:id/sign-off')
   @HttpCode(200)
+  @OpenWhileSuspended()
   signOff(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const sessionId = parseId(id);
     return this.sessions.signOff(req.auth, sessionId, parse(signOffSchema, body), req.ip ?? null);
@@ -162,14 +178,16 @@ export class TrainingSessionsController {
     return this.quizzes.put(req.auth, courseId, parse(quizSchema, body));
   }
 
-  /** Starts an attempt: the person with the course open. */
+  /** Starts an attempt: the person with the course open. Open while suspended, as completion is. */
   @Post('courses/:id/attempts')
+  @OpenWhileSuspended()
   start(@Param('id') id: string, @Req() req: AuthedRequest) {
     return this.quizzes.start(req.auth, parseId(id));
   }
 
   @Post('attempts/:id/submit')
   @HttpCode(200)
+  @OpenWhileSuspended()
   submit(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const attemptId = parseId(id);
     return this.quizzes.submit(req.auth, attemptId, parse(submitSchema, body));

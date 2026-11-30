@@ -60,6 +60,7 @@ export const statesSchema = z.strictObject({
     .max(200),
   revision,
 });
+export const walkInQuery = z.strictObject({ find: line(1, 320) });
 export const signOffSchema = z.strictObject({ password, revision });
 
 export const sessionListQuery = z.preprocess(

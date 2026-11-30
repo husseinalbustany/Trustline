@@ -725,7 +725,9 @@
       "training_overdue": "La formation {code} était à suivre avant le {date}.",
       "training_session_invited": "Vous êtes inscrit à la session de formation {reference} ({code}).",
       "training_session_changed": "La session de formation {reference} ({code}) a été modifiée ou annulée.",
-      "training_attempts_used": "Une personne a utilisé sa dernière tentative au quiz de {code} sans réussir."
+      "training_attempts_used": "Une personne a utilisé sa dernière tentative au quiz de {code} sans réussir.",
+      "training_session_tomorrow": "La session de formation {reference} ({code}) a lieu demain.",
+      "training_session_not_signed_off": "La session de formation {reference} ({code}) s’est terminée il y a deux jours et n’est pas validée."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",

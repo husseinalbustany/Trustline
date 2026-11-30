@@ -638,7 +638,8 @@ describe('policies and procedures', () => {
         await save({ en: Object.fromEntries(keys.map((k) => [k, null])) }).expect(200)
       ).body;
       expect(version.content).toEqual({});
-    });
+      // Nine sections of 20,000 characters, saved and checked: slow.
+    }, 20_000);
 
     it('takes only its own sections, in the languages of the client', async () => {
       expect((await save({ en: { nonsense: 'x' } }).expect(400)).body).toMatchObject({
