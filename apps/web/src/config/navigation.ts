@@ -1,4 +1,5 @@
 import {
+  Gauge,
   FileUp,
   Presentation,
   BookCheck,
@@ -59,7 +60,8 @@ export type SubItemKey =
   | "trainingAssignments"
   | "trainingSettings"
   | "trainingSessions"
-  | "trainingImports";
+  | "trainingImports"
+  | "trainingCompliance";
 
 export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
 
@@ -247,6 +249,13 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         // Sessions the reader manages, teaches or is on; the list says which.
       },
       {
+        key: "trainingCompliance",
+        href: "/training/compliance",
+        icon: Gauge,
+        module: "training",
+        permissions: ["training.view", "training.manage"],
+      },
+      {
         key: "trainingMatrix",
         href: "/training/matrix",
         icon: Grid2x2Check,
@@ -359,6 +368,8 @@ export const dashboardTiles: {
   { key: "highAndExtremeRisks", module: "risks" },
   { key: "risksNotAddressed", module: "risks" },
   { key: "risksPastReview", module: "risks" },
+  { key: "trainingCompliance", module: "training" },
+  { key: "trainingExpiring", module: "training" },
   { key: "documentsPastReview", module: "policies" },
   { key: "policiesDue", module: "policies" },
   { key: "awaitingMyApproval", module: "policies" },

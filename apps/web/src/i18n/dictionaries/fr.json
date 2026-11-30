@@ -61,7 +61,8 @@
       "trainingAssignments": "Inscriptions aux formations",
       "trainingSettings": "Paramètres de la formation",
       "trainingSessions": "Sessions de formation",
-      "trainingImports": "Imports de formation"
+      "trainingImports": "Imports de formation",
+      "trainingCompliance": "Conformité de la formation"
     }
   },
   "dashboard": {
@@ -83,7 +84,9 @@
       "acknowledgementCompletion": "Taux de prise de connaissance",
       "highAndExtremeRisks": "Risques des deux niveaux les plus élevés",
       "risksNotAddressed": "Risques au-delà de la tolérance, non traités",
-      "risksPastReview": "Risques dont la revue est dépassée"
+      "risksPastReview": "Risques dont la revue est dépassée",
+      "trainingCompliance": "Conformité de la formation",
+      "trainingExpiring": "Formations expirant sous 60 jours"
     },
     "seriousHelp": "Préjudice grave, décès ou événement sentinelle",
     "overdueHelp": "Échéance de tri ou de clôture dépassée",
@@ -139,7 +142,10 @@
       "viewAllMore": "Les {count} dans « Mes risques et actions »"
     },
     "noTasksAny": "Rien ne vous attend.",
-    "proposalsHighOrExtreme": "plus {count} proposés, pas encore au registre"
+    "proposalsHighOrExtreme": "plus {count} proposés, pas encore au registre",
+    "trainingComplianceHelp": "Formations exigées qui comptent aujourd’hui, pour les personnes de votre périmètre",
+    "trainingExpiringHelp": "Comptent encore, à renouveler avant expiration",
+    "trainingTarget": "Objectif : {target} ou plus"
   },
   "reportIncident": {
     "title": "Déclarer un incident",
@@ -5569,7 +5575,8 @@
       "due": "À faire",
       "overdue": "En retard",
       "completed": "Terminée",
-      "withdrawn": "Retirée"
+      "withdrawn": "Retirée",
+      "expired": "Expirée"
     },
     "delivery": {
       "classroom": "En salle",
@@ -5709,7 +5716,8 @@
         "due": "À faire",
         "overdue": "En retard",
         "completed": "Terminées",
-        "withdrawn": "Retirées"
+        "withdrawn": "Retirées",
+        "expired": "Expirées"
       },
       "empty": "Aucune inscription.",
       "firstDue": "échéance initiale le {date}",
@@ -6124,6 +6132,30 @@
         "reference_too_long": "La référence dépasse 100 caractères",
         "already_recorded": "Cette personne a déjà une attestation de cette formation à cette date"
       }
+    },
+    "compliance": {
+      "title": "Conformité de la formation",
+      "description": "La part des formations exigées qui comptent aujourd’hui, dans votre périmètre, au regard de l’objectif de l’établissement. Chaque chiffre ouvre la liste des personnes concernées.",
+      "by": "Afficher par",
+      "byOptions": {
+        "unit": "Unité",
+        "course": "Formation",
+        "job_role": "Fonction"
+      },
+      "overall": "{compliant} formations exigées sur {counted} comptent aujourd’hui",
+      "target": "Objectif : {target} %",
+      "share": "Conformité",
+      "states": {
+        "compliant": "Valables",
+        "overdue": "En retard",
+        "expired": "Expirées",
+        "expiring": "Expirent sous 60 jours"
+      },
+      "empty": "Aucune formation exigée dans votre périmètre pour l’instant.",
+      "noJobRole": "Sans fonction",
+      "wholeOrganization": "Tout l’établissement",
+      "peopleTitle": "{state} : {of}",
+      "truncated": "Les premières sur {total} : le CSV les contient toutes."
     }
   }
 }

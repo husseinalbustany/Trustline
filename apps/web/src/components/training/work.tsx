@@ -19,7 +19,7 @@ import { loadProblem, problemText, StatePill, useExplain, type TrainingText } fr
 import { PeoplePicker } from "./people-picker";
 import { TrainingRecords } from "./records";
 
-const order = { overdue: 0, due: 1, completed: 2, withdrawn: 3 } as const;
+const order = { expired: 0, overdue: 1, due: 2, completed: 3, withdrawn: 4 } as const;
 
 /** My training: overdue and due first, then what is done. */
 export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
@@ -74,10 +74,10 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                       <> · {a.reasons.flatMap((r) => (r in t.reasons ? [t.reasons[r as keyof typeof t.reasons]] : [])).join(t.separator)}</>
                     )}
                   </p>
-                  {(a.state === "due" || a.state === "overdue") && (
+                  {(a.state === "due" || a.state === "overdue" || a.state === "expired") && (
                     <p className="mt-0.5 text-xs text-muted">{m.how[a.course.delivery]}</p>
                   )}
-                  {(a.state === "due" || a.state === "overdue") &&
+                  {(a.state === "due" || a.state === "overdue" || a.state === "expired") &&
                     (a.course.delivery === "online" || a.course.delivery === "blended") && (
                       <p className="mt-2 text-sm">
                         <Link href={`${coursePath(lang, a.course.id)}#complete`} className="font-medium text-accent hover:underline">
@@ -452,7 +452,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
         <Field label={a.filter}>
           <select value={state} onChange={(e) => setState(e.target.value)} className={inputClass}>
             <option value="">{a.all}</option>
-            {(["open", "due", "overdue", "completed", "withdrawn"] as const).map((s) => (
+            {(["open", "due", "overdue", "expired", "completed", "withdrawn"] as const).map((s) => (
               <option key={s} value={s}>
                 {a.states[s]}
               </option>
@@ -486,7 +486,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
                     {fill(t.mine.dueOn, { date: day(x.dueOn) ?? "" })}
                     {x.dueOn !== x.originalDueOn && <> · {fill(a.firstDue, { date: day(x.originalDueOn) ?? "" })}</>}
                   </p>
-                  {manages && (x.state === "due" || x.state === "overdue") &&
+                  {manages && (x.state === "due" || x.state === "overdue" || x.state === "expired") &&
                     (open?.id === x.id ? (
                       <form
                         onSubmit={(e) => {

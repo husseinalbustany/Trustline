@@ -316,7 +316,9 @@ export function NotificationsView({
                                 n.person &&
                                 can(session, "users.manage")
                               ? `/${lang}/admin/users/${n.person.id}`
-                              : n.trainingSession
+                              : n.kind === "training_overdue_digest"
+                                ? `/${lang}/training/compliance`
+                                : n.trainingSession
                                 ? `/${lang}/training/sessions/${n.trainingSession.id}`
                                 : n.kind.startsWith("training_")
                                   ? `/${lang}/training`

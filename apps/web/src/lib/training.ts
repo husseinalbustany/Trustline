@@ -71,7 +71,7 @@ export type Requirement = {
   manages: boolean;
 };
 
-export type AssignmentState = "due" | "overdue" | "completed" | "withdrawn";
+export type AssignmentState = "due" | "overdue" | "expired" | "completed" | "withdrawn";
 
 export type Assignment = {
   id: string;

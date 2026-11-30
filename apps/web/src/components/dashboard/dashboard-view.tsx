@@ -79,6 +79,20 @@ export function DashboardView({
   const policiesOn = hasModule(session, "policies");
   const risksOn = hasModule(session, "risks");
   const [risks, setRisks] = useState<RiskSummaryFigures | null>(null);
+  // Training compliance, for readers of training (quality review 5, T1).
+  const trainingOn = hasModule(session, "training") && (can(session, "training.view") || can(session, "training.manage"));
+  const [training, setTraining] = useState<{ value: number | null; target: number; met: boolean | null; expiring: number } | null>(null);
+  useEffect(() => {
+    if (!trainingOn) return;
+    let current = true;
+    api<{ measure: { value: number | null; target: number; met: boolean | null }; total: { expiring: number } }>("/training/compliance?by=unit").then(
+      (next) => current && setTraining({ ...next.measure, expiring: next.total.expiring }),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [trainingOn]);
   // How many risk tasks wait for the reader; null until known or when unknown.
   const [riskTasks, setRiskTasks] = useState<number | null>(null);
   const [risksProblem, setRisksProblem] = useState(false);
@@ -250,6 +264,29 @@ export function DashboardView({
             : undefined,
         }
       : { key: "overdueActions" as const },
+    // Training, over the people the reader reads the training of.
+    ...(trainingOn
+      ? [
+          {
+            key: "trainingCompliance" as const,
+            live: true,
+            figure: training ? (training.value === null ? "—" : share(training.value)) : undefined,
+            help: t.trainingComplianceHelp,
+            href: `/${lang}/training/compliance`,
+            alert: training?.met === false,
+            measure: training
+              ? { met: training.met, text: fill(t.trainingTarget, { target: share(training.target) }) }
+              : undefined,
+          },
+          {
+            key: "trainingExpiring" as const,
+            live: true,
+            figure: training ? count(training.expiring) : undefined,
+            help: t.trainingExpiringHelp,
+            href: `/${lang}/training/compliance`,
+          },
+        ]
+      : []),
     // The risk figures, over the risks the reader reads.
     ...(risksOn
       ? (() => {

@@ -61,7 +61,8 @@
       "trainingAssignments": "تكليفات التدريب",
       "trainingSettings": "إعدادات التدريب",
       "trainingSessions": "الجلسات التدريبية",
-      "trainingImports": "استيراد بيانات التدريب"
+      "trainingImports": "استيراد بيانات التدريب",
+      "trainingCompliance": "الالتزام بالتدريب"
     }
   },
   "dashboard": {
@@ -83,7 +84,9 @@
       "acknowledgementCompletion": "نسبة الإقرار بالاطلاع",
       "highAndExtremeRisks": "المخاطر في المستويين الأعليين",
       "risksNotAddressed": "مخاطر فوق حدّ التحمّل دون معالجة",
-      "risksPastReview": "مخاطر فات موعد مراجعتها"
+      "risksPastReview": "مخاطر فات موعد مراجعتها",
+      "trainingCompliance": "الالتزام بالتدريب",
+      "trainingExpiring": "تدريب تنتهي صلاحيته خلال 60 يومًا"
     },
     "seriousHelp": "ضرر شديد أو وفاة أو حدث جسيم",
     "overdueHelp": "فات موعدها النهائي للفرز أو الإغلاق",
@@ -139,7 +142,10 @@
       "viewAllMore": "الكل ({count}) في «مخاطري وإجراءاتي»"
     },
     "noTasksAny": "لا شيء بانتظارك.",
-    "proposalsHighOrExtreme": "إضافةً إلى {count} مقترحة لم تُدرج في السجل بعد"
+    "proposalsHighOrExtreme": "إضافةً إلى {count} مقترحة لم تُدرج في السجل بعد",
+    "trainingComplianceHelp": "التدريب المطلوب الذي يُحتسب اليوم، للأشخاص ضمن نطاقك",
+    "trainingExpiringHelp": "ما زال يُحتسب، ويلزم تجديده قبل انتهاء صلاحيته",
+    "trainingTarget": "الهدف: {target} فأكثر"
   },
   "reportIncident": {
     "title": "الإبلاغ عن حادث",
@@ -5569,7 +5575,8 @@
       "due": "مستحق",
       "overdue": "متأخر",
       "completed": "مكتمل",
-      "withdrawn": "مسحوب"
+      "withdrawn": "مسحوب",
+      "expired": "منتهي الصلاحية"
     },
     "delivery": {
       "classroom": "حضورية",
@@ -5709,7 +5716,8 @@
         "due": "المستحقة",
         "overdue": "المتأخرة",
         "completed": "المكتملة",
-        "withdrawn": "المسحوبة"
+        "withdrawn": "المسحوبة",
+        "expired": "منتهية الصلاحية"
       },
       "empty": "لا تكليفات.",
       "firstDue": "الموعد الأصلي {date}",
@@ -6124,6 +6132,30 @@
         "reference_too_long": "المرجع أطول من 100 حرف",
         "already_recorded": "لدى هذا الشخص سجل لهذه الدورة في ذلك اليوم"
       }
+    },
+    "compliance": {
+      "title": "الالتزام بالتدريب",
+      "description": "نسبة التدريب المطلوب الذي يُحتسب اليوم ضمن نطاقك، مقارنةً بهدف المنشأة. يفتح كل رقم قائمة الأشخاص وراءه.",
+      "by": "العرض حسب",
+      "byOptions": {
+        "unit": "الوحدة",
+        "course": "الدورة",
+        "job_role": "الفئة الوظيفية"
+      },
+      "overall": "يُحتسب اليوم {compliant} من {counted} من التدريبات المطلوبة",
+      "target": "الهدف: {target} %",
+      "share": "نسبة الالتزام",
+      "states": {
+        "compliant": "مُحتسبة",
+        "overdue": "متأخرة",
+        "expired": "منتهية الصلاحية",
+        "expiring": "تنتهي خلال 60 يومًا"
+      },
+      "empty": "لا تدريب مطلوب ضمن نطاقك بعد.",
+      "noJobRole": "دون فئة وظيفية",
+      "wholeOrganization": "المنشأة كلها",
+      "peopleTitle": "{state}: {of}",
+      "truncated": "الأوائل من {total}: ملف CSV يتضمنهم جميعًا."
     }
   }
 }

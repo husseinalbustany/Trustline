@@ -61,7 +61,8 @@
       "trainingAssignments": "Training assignments",
       "trainingSettings": "Training settings",
       "trainingSessions": "Training sessions",
-      "trainingImports": "Training imports"
+      "trainingImports": "Training imports",
+      "trainingCompliance": "Training compliance"
     }
   },
   "dashboard": {
@@ -83,7 +84,9 @@
       "acknowledgementCompletion": "Acknowledgement completion",
       "highAndExtremeRisks": "Risks in the two highest bands",
       "risksNotAddressed": "Risks above tolerance, not addressed",
-      "risksPastReview": "Risks past their review date"
+      "risksPastReview": "Risks past their review date",
+      "trainingCompliance": "Training compliance",
+      "trainingExpiring": "Training expiring in 60 days"
     },
     "seriousHelp": "Severe harm, death or sentinel event",
     "overdueHelp": "Past the deadline for triage or closure",
@@ -139,7 +142,10 @@
       "viewAllMore": "All {count} in My risks and actions"
     },
     "noTasksAny": "Nothing is waiting for you.",
-    "proposalsHighOrExtreme": "plus {count} proposed, not yet on the register"
+    "proposalsHighOrExtreme": "plus {count} proposed, not yet on the register",
+    "trainingComplianceHelp": "Required training that counts today, for the people you read",
+    "trainingExpiringHelp": "Still counting, to renew before it expires",
+    "trainingTarget": "Target: {target} or more"
   },
   "reportIncident": {
     "title": "Report an incident",
@@ -5569,7 +5575,8 @@
       "due": "Due",
       "overdue": "Overdue",
       "completed": "Completed",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Withdrawn",
+      "expired": "Expired"
     },
     "delivery": {
       "classroom": "Classroom",
@@ -5709,7 +5716,8 @@
         "due": "Due",
         "overdue": "Overdue",
         "completed": "Completed",
-        "withdrawn": "Withdrawn"
+        "withdrawn": "Withdrawn",
+        "expired": "Expired"
       },
       "empty": "No assignments.",
       "firstDue": "first due {date}",
@@ -6124,6 +6132,30 @@
         "reference_too_long": "The reference is longer than 100 characters",
         "already_recorded": "This person already has a record of this course on that day"
       }
+    },
+    "compliance": {
+      "title": "Training compliance",
+      "description": "The share of required training that counts today, within your reach, against the organization's target. Each figure opens the people behind it.",
+      "by": "Show by",
+      "byOptions": {
+        "unit": "Unit",
+        "course": "Course",
+        "job_role": "Job role"
+      },
+      "overall": "{compliant} of {counted} required trainings count today",
+      "target": "Target: {target} %",
+      "share": "Compliance",
+      "states": {
+        "compliant": "Counting",
+        "overdue": "Overdue",
+        "expired": "Expired",
+        "expiring": "Expiring in 60 days"
+      },
+      "empty": "No required training within your reach yet.",
+      "noJobRole": "No job role",
+      "wholeOrganization": "Whole organization",
+      "peopleTitle": "{state}: {of}",
+      "truncated": "The first ones of {total}: the CSV has them all."
     }
   }
 }

@@ -297,7 +297,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   useEffect(() => {
     let current = true;
     api<{ items: Assignment[] }>("/training/me").then(
-      (next) => current && setAsked(next.items.find((a) => a.course.id === id && (a.state === "due" || a.state === "overdue")) ?? null),
+      (next) => current && setAsked(next.items.find((a) => a.course.id === id && (a.state === "due" || a.state === "overdue" || a.state === "expired")) ?? null),
       () => {},
     );
     return () => {
