@@ -1705,7 +1705,19 @@ from the web contract.
   training reach (id, name, unit), for screens that choose people.
 - **Notifications:** `training_session_invited`, `training_session_changed`,
   `training_attempts_used`, in the app and the digest.
-- **Not done:** the session-changed email at once; "session tomorrow" and
-  "not signed off" reminders (the training check); walk-ins found by
-  employee number on a shared device; AI-suggested questions.
+- **Since:** the session-changed email at once (`training_session_changed`,
+  switchable, sent while suspended); the reminders "session tomorrow" and
+  "not signed off" by the training check (`session-check.ts`, claimed in
+  `training_session_reminders`); walk-ins found by exact employee number or
+  email on a trainer's tablet (`GET /training/sessions/:id/walk-in`).
+  Migration 0102, written by hand.
+- **Security review 26, the sessions' items:** on a shared tablet, at most
+  3 wrong tries a person in 10 minutes (and 10 a session), counted under
+  the session's lock with a failure written before the check; every
+  refusal there one 401 `wrong_password`; the failure entries name the
+  tablet's holder (`deviceUserId`); triggers fix a held or cancelled
+  session's list and attendance (deleting refused to the application
+  only); signing, check-in, the walk-in lookup, sign-off, quiz attempts and
+  online completion stay open while suspended (decision 21).
+- **Not done:** AI-suggested questions.
 
