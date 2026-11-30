@@ -3,7 +3,7 @@ import type { Response } from 'express';
 import type { Locale } from '../../i18n/locales.js';
 import { requirePermission, SessionGuard, type AuthedRequest } from '../../identity/session.guard.js';
 import { ForModule } from '../../subscriptions/module.decorator.js';
-import { commentarySchema, createPackSchema, listPacksQuery, pdfQuery, revisionSchema, sendBackSchema, signSchema, submitSchema } from './input.js';
+import { chairsQuery, commentarySchema, createPackSchema, listPacksQuery, pdfQuery, revisionSchema, sendBackSchema, signSchema, submitSchema } from './input.js';
 import { PacksService } from './packs.service.js';
 
 function parse<T>(schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, value: unknown): T {
@@ -40,9 +40,16 @@ export class PacksController {
 
   /** Who may chair this pack: for one who prepares it. */
   @Get(':id/chairs')
-  chairs(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+  chairs(@Param('id', ParseUUIDPipe) id: string, @Query() query: unknown, @Req() req: AuthedRequest) {
     requirePermission(req, 'reports.view');
-    return this.packs.chairs(req.auth, id);
+    return this.packs.chairs(req.auth, id, parse(chairsQuery, query).committeeId);
+  }
+
+  /** The committees a pack may be presented to: for one who prepares it. */
+  @Get(':id/committees')
+  committees(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    requirePermission(req, 'reports.view');
+    return this.packs.committees(req.auth, id);
   }
 
   @Get(':id')

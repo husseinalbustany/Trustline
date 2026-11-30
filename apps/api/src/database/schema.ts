@@ -1823,6 +1823,9 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   // The committee chair's signature of a committee pack, which issues it
   // (docs/specs/reports-and-measures.md, "Committee packs").
   'pack_signed',
+  // The chair's signature that the pack was presented to and reviewed by
+  // its committee at its meeting (quality review 4, P1; migration 0099).
+  'pack_reviewed_by_committee',
   // Training (docs/specs/training.md, decision 7): a course version
   // published by a manager of the course, signed.
   'training_version_published',
@@ -3128,6 +3131,11 @@ export const reportPacks = pgTable(
     preparedBy: uuid(),
     submittedBy: uuid(),
     submittedAt: timestamp({ withTimezone: true }),
+    // The committee it is presented to, and the day of the meeting (quality
+    // review 4, P1): named when it is sent for signature. The chair holds
+    // the committee's chair role.
+    committeeId: uuid(),
+    meetingOn: date({ mode: 'string' }),
     // The committee chair, named when it is sent for signature.
     chairId: uuid(),
     issuedAt: timestamp({ withTimezone: true }),
@@ -3148,6 +3156,7 @@ export const reportPacks = pgTable(
     foreignKey({ name: 'report_packs_prepared_by_fk', columns: [t.tenantId, t.preparedBy], foreignColumns: [users.tenantId, users.id] }),
     foreignKey({ name: 'report_packs_submitted_by_fk', columns: [t.tenantId, t.submittedBy], foreignColumns: [users.tenantId, users.id] }),
     foreignKey({ name: 'report_packs_chair_fk', columns: [t.tenantId, t.chairId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'report_packs_committee_fk', columns: [t.tenantId, t.committeeId], foreignColumns: [committees.tenantId, committees.id] }),
     foreignKey({ name: 'report_packs_signature_fk', columns: [t.tenantId, t.signatureId], foreignColumns: [signatures.tenantId, signatures.id] }),
     check('report_packs_kind', sql`${t.kind} in ('monthly_quality')`),
     check('report_packs_month_first', sql`extract(day from ${t.month}) = 1`),
@@ -4038,8 +4047,8 @@ export type RiskDomainDescriptors = Partial<Record<string, Localized>>;
 // The groups that oversee risks above a unit, by role (business decision
 // 11): the active holders of `member_role_id` granted for the whole
 // organization are its members. Higher `position`, higher level.
-export const riskCommittees = pgTable(
-  'risk_committees',
+export const committees = pgTable(
+  'committees',
   {
     id: uuid().primaryKey().defaultRandom(),
     tenantId: uuid()
@@ -4058,22 +4067,30 @@ export const riskCommittees = pgTable(
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique('risk_committees_tenant_id_id_key').on(t.tenantId, t.id),
-    unique('risk_committees_tenant_id_code_key').on(t.tenantId, t.code),
+    unique('committees_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('committees_tenant_id_code_key').on(t.tenantId, t.code),
     foreignKey({
-      name: 'risk_committees_member_role_fk',
+      name: 'committees_member_role_fk',
       columns: [t.tenantId, t.memberRoleId],
       foreignColumns: [roles.tenantId, roles.id],
     }),
     foreignKey({
-      name: 'risk_committees_chair_role_fk',
+      name: 'committees_chair_role_fk',
       columns: [t.tenantId, t.chairRoleId],
       foreignColumns: [roles.tenantId, roles.id],
     }),
-    check('risk_committees_code_shape', sql`${t.code} ~ '^[a-z][a-z0-9_]{1,39}$'`),
+    check('committees_code_shape', sql`${t.code} ~ '^[a-z][a-z0-9_]{1,39}$'`),
     tenantIsolation(),
   ],
 );
+
+/**
+ * The organization's committees, one list (quality review 4, P1): the risk
+ * module escalates to them, and a committee pack is presented to one. Named
+ * `risk_committees` until migration 0099; the risk module's code still
+ * calls them so.
+ */
+export const riskCommittees = committees;
 
 // The organization's risk criteria, versioned. One in use at a time, at
 // most one draft. Its size is fixed when it is made; what decides a band

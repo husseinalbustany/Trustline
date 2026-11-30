@@ -330,6 +330,8 @@ export const AUDIT_ACTIONS = {
   training_quiz_started: code('training', 'training_course', ['attemptId', 'number']),
   training_quiz_submitted: code('training', 'training_course', ['attemptId', 'number', 'score', 'passed', 'late']),
   training_attempts_granted: code('training', 'training_course', ['userId', 'extra', 'noteId']),
+  // A record's certificate printed to PDF: which, in what languages, and its fingerprint.
+  training_certificate_printed: code('training', 'training_course', ['recordId', 'certificateNumber', 'languages', 'pages', 'sha256']),
 
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
@@ -399,7 +401,7 @@ export const AUDIT_ACTIONS = {
   report_pack_created: code('reports', 'report_pack', ['number', 'month', 'unitId', 'sections']),
   report_pack_refreshed: code('reports', 'report_pack', ['number', 'sections']),
   report_pack_commentary_changed: code('reports', 'report_pack', ['number', 'sections']),
-  report_pack_sent_for_signature: code('reports', 'report_pack', ['number', 'contentHash', 'chairId']),
+  report_pack_sent_for_signature: code('reports', 'report_pack', ['number', 'contentHash', 'chairId', 'committeeId', 'meetingOn']),
   report_pack_sent_back: code('reports', 'report_pack', ['number', 'reason']),
   report_pack_issued: code('reports', 'report_pack', ['number', 'contentHash', 'signatureId']),
   report_pack_pdf_made: code('reports', 'report_pack', ['number', 'locale', 'pages', 'sha256']),

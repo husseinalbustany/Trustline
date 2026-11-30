@@ -311,12 +311,15 @@ function figureText(s: FigureSource, t: AssistantText, lang: string, types: Reco
   const typed = (rows: { type: string; count: number }[]) =>
     list(rows.map((r) => ({ name: types[r.type] ?? r.type, count: r.count })));
   switch (s.key) {
+    // Counts grouped as the reader's language groups them, like the lists below.
     case "open_by_status":
-      return fill(f.open_by_status, s.values);
     case "overdue_triage":
     case "overdue_closure":
     case "assigned_to_me":
-      return fill(f[s.key], s.values);
+      return fill(
+        f[s.key],
+        Object.fromEntries(Object.entries(s.values).map(([k, v]) => [k, numbers.format(Number(v))])),
+      );
     case "reported_this_month":
       return fill(f.reported_this_month, {
         from: dayFormat(lang)(s.values.from) ?? s.values.from,

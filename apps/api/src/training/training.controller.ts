@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import { TrainingCertificates } from './certificate/certificate.service.js';
 import {
   requireEverywhere,
   requirePermission,
@@ -10,6 +12,7 @@ import { TrainingAssignmentsService } from './assignments.service.js';
 import { TrainingCatalogueService } from './catalogue.service.js';
 import { TrainingRecordsService } from './records.service.js';
 import {
+  certificateQuery,
   assignmentListQuery,
   completeSchema,
   externalRecordSchema,
@@ -46,6 +49,7 @@ export class TrainingController {
     private readonly catalogue: TrainingCatalogueService,
     private readonly assignments: TrainingAssignmentsService,
     private readonly records: TrainingRecordsService,
+    private readonly certificates: TrainingCertificates,
   ) {}
 
   // The module's settings: read by anyone signed in, since the due days of
@@ -185,6 +189,23 @@ export class TrainingController {
   @Get('records/:id')
   record(@Param('id') id: string, @Req() req: AuthedRequest) {
     return this.records.get(req.auth, parseId(id));
+  }
+
+  /**
+   * The record's certificate as a PDF (docs/specs/training.md,
+   * "Certificates"): its person and the readers of their training; 410
+   * `voided`; 503 `pdf_unavailable`. Audited.
+   */
+  @Get('records/:id/certificate')
+  async certificate(@Param('id') id: string, @Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
+    const recordId = parseId(id);
+    const file = await this.certificates.make(req.auth, recordId, parse(certificateQuery, query), req.ip ?? null);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-SHA256', file.sha256);
+    res.end(file.pdf);
   }
 
   @Post('records/:id/void')

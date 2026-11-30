@@ -839,7 +839,7 @@
       "scope": [
         "Courses, sessions and awareness campaigns",
         "Signed attendance, quizzes and certificates with expiry",
-        "Required training by role, and compliance by department"
+        "Required training by job role, and compliance by unit"
       ]
     },
     "reports": {
@@ -3333,7 +3333,20 @@
       "training_quiz_changed": "Quiz changed",
       "training_quiz_started": "Quiz attempt started",
       "training_quiz_submitted": "Quiz attempt submitted",
-      "training_attempts_granted": "Quiz attempts given"
+      "training_attempts_granted": "Quiz attempts given",
+      "ai_insight_settings_changed": "AI insights settings changed",
+      "ai_medical_agreement_signed": "Addendum for AI suggestions on clinical incidents signed",
+      "assistant_settings_changed": "Chat assistant settings changed",
+      "assistant_conversation_deleted": "Conversation with the chat assistant deleted",
+      "assistant_conversations_removed_by_system": "Old chat assistant conversations removed",
+      "incident_medical_decision_marked": "Need for a medical decision marked",
+      "ai_suggestion_made": "AI suggestion made",
+      "ai_suggestion_used": "AI suggestion used",
+      "ai_suggestion_dismissed": "AI suggestion dismissed",
+      "assistant_comment_added": "Comment added through the chat assistant",
+      "assistant_draft_started": "Draft started through the chat assistant",
+      "training_certificate_printed": "Training certificate printed to PDF",
+      "ai_medical_agreement_confirmed": "Signed addendum for AI suggestions on clinical incidents confirmed by Trustline"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -4901,7 +4914,25 @@
       "printedOn": "Printed on {day}",
       "truncated": "The first {shown} of {total} risks",
       "searched": "Search: {q}",
-      "allRisks": "Every risk on the register and proposed"
+      "allRisks": "Every risk on the register and proposed",
+      "columns": {
+        "risk": "Risk",
+        "where": "Unit, category and owner",
+        "cause": "Cause",
+        "ratings": "Ratings",
+        "inherent": "Inherent: {rating}",
+        "current": "Current: {rating}",
+        "target": "Target: {rating}",
+        "standing": "Against tolerance",
+        "tolerance": "Tolerance: {band}",
+        "controls": "Controls and their effectiveness",
+        "treatment": "Treatment",
+        "targetOn": "by {date}",
+        "actions": "Actions",
+        "reviews": "Reviews",
+        "lastReview": "Last reviewed {date}",
+        "none": "None"
+      }
     },
     "backToRisk": "Back to the risk",
     "assessments": {
@@ -5190,10 +5221,10 @@
       "reported_this_month": "Incidents you can see reported since {from}, by type: {list}",
       "reported_last_month": "Incidents you can see reported in {month}, by type: {list}",
       "last_month_by_category": "Incidents you can see reported in {month}, by category: {list}",
-      "item": "{name} {count}",
+      "item": "{name} ({count})",
       "separator": ", ",
       "none": "none",
-      "earlier": "Figures counted when this was answered"
+      "earlier": "Figures counted at the time of this answer, not kept"
     }
   },
   "aiSettings": {
@@ -5476,8 +5507,8 @@
       "ownerUnit": "Owning unit",
       "owner": "Owner",
       "duration": "Duration (minutes)",
-      "renewal": "Renew every (months)",
-      "renewalHelp": "Empty: done once.",
+      "renewal": "Renewal period (months)",
+      "renewalHelp": "Leave empty if it is taken once.",
       "name": "Name",
       "descriptionLabel": "What it is for",
       "locales": "Languages it is offered in",
@@ -5513,7 +5544,7 @@
       "noContent": "No content published yet.",
       "details": "Details",
       "noRenewal": "Done once",
-      "documents": "Documents it teaches",
+      "documents": "Documents it covers",
       "restricted": "A restricted document",
       "versions": "Versions",
       "versionLine": "Version {version}: {status}",
@@ -5523,14 +5554,15 @@
         "superseded": "Replaced"
       },
       "back": "Back to the catalogue",
-      "length": "Duration"
+      "length": "Duration",
+      "renewalLabel": "Renewal"
     },
     "mine": {
       "title": "My training",
       "description": "What you are to do, overdue first, then what you have done.",
       "empty": "Nothing assigned to you.",
       "completedOn": "Completed on {date}",
-      "dueOn": "Due {date}",
+      "dueOn": "Due: {date}",
       "how": {
         "classroom": "Join a session: ask your manager when the next one is.",
         "on_the_job": "Done with your trainer at work: ask your manager.",
@@ -5539,12 +5571,12 @@
       }
     },
     "reasons": {
-      "requirement": "Required for your role",
+      "requirement": "Required for your job role",
       "renewal": "Due for renewal",
       "retraining": "The course changed",
       "manager": "Assigned by a manager",
-      "action": "From an improvement action",
-      "document_revised": "A document it teaches changed"
+      "action": "From a corrective action",
+      "document_revised": "A document it covers was revised"
     },
     "requirements": {
       "title": "Training matrix",
@@ -5562,10 +5594,10 @@
         "recommended": "Recommended"
       },
       "dueDays": "Within (days)",
-      "dueDaysHelp": "Empty: the organization's default.",
+      "dueDaysHelp": "Leave empty to use the organization's default.",
       "empty": "No requirements yet.",
       "ended": "Ended",
-      "within": "within {days} days",
+      "within": "within {days}",
       "open": "Open assignments: {count}",
       "endReason": "Why it ends",
       "end": "End the requirement",
@@ -5580,7 +5612,7 @@
       "dueOn": "Due date",
       "people": "People",
       "reason": "Why",
-      "filter": "Show",
+      "filter": "State",
       "all": "All",
       "states": {
         "open": "Open",
@@ -5631,12 +5663,12 @@
       "unknown_person": "One of the people chosen cannot be assigned this course.",
       "due_in_past": "The due date cannot be in the past.",
       "not_open": "This assignment is no longer open. Reload the page.",
-      "nothing_to_complete": "Nothing of this course is asked of you now. Reload the page.",
+      "nothing_to_complete": "This course is not assigned to you now. Reload the page.",
       "not_online": "This course is not completed online: ask your manager.",
-      "same_person": "Someone else must do this: never for your own training.",
+      "same_person": "You cannot do this for your own training. Ask another manager.",
       "unknown_course": "That course does not exist, or is not published.",
       "completed_in_future": "The completion date cannot be in the future.",
-      "expires_before_completed": "It cannot stop being valid before it was completed.",
+      "expires_before_completed": "The “Valid until” date cannot be before the completion date.",
       "already_voided": "This record is already voided. Reload the page."
     },
     "records": {
@@ -5673,9 +5705,12 @@
       "course": "Course",
       "completedOn": "Completed on",
       "expiresOn": "Valid until",
-      "expiresHelp": "Empty: as the course's renewal says.",
+      "expiresHelp": "Leave empty to use the course's renewal period.",
       "issuer": "Given by",
-      "number": "Certificate number"
-    }
+      "number": "Certificate number",
+      "issuedBy": "Given by {issuer}, no. {number}"
+    },
+    "separator": ", ",
+    "someJobRole": "A job role"
   }
 }

@@ -46,12 +46,15 @@ describe('the risks migration, for clients that existed before it', () => {
     .slice(text.indexOf('-- 9. '), text.indexOf('-- 11. '))
     .split('--> statement-breakpoint')
     .filter((s) => !/^\s*(GRANT|CREATE)/m.test(s.replace(/--.*$/gm, '')))
-    .filter((s) => s.trim().length > 0);
+    .filter((s) => s.trim().length > 0)
+    // The risk committees are the organization's committees since 0099.
+    .map((s) => s.replaceAll('risk_committees', 'committees'));
   // And the wording language review 12 gave the starting settings since
   // (0083): the clients that had them get the words a new client gets.
   const reworded = readFileSync(resolve(import.meta.dirname, '../drizzle/0083_risk_wording_language_review_12.sql'), 'utf8')
     .split('--> statement-breakpoint')
-    .filter((s) => s.trim().length > 0);
+    .filter((s) => s.trim().length > 0)
+    .map((s) => s.replaceAll('risk_committees', 'committees'));
   // And the training module's built-in roles (0091, section 4), which
   // reword three of the descriptions 0075 set: a client that existed before
   // both ends with the words of a new client.
@@ -147,7 +150,7 @@ describe('the risks migration, for clients that existed before it', () => {
         await applyToOwnRows(tx, [...statements, ...reworded, ...trained], {
           tenants: startsWith('slug', prefix),
           roles: ours,
-          risk_committees: ours,
+          committees: ours,
           risk_categories: ours,
           risk_matrices: ours,
           risk_matrix_levels: ours,

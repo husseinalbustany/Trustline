@@ -227,6 +227,7 @@ export const ar: AuditWording = {
     training_quiz_started: "بدء محاولة اختبار",
     training_quiz_submitted: "تسليم محاولة اختبار",
     training_attempts_granted: "منح محاولات اختبار إضافية",
+    training_certificate_printed: "إعداد ملف PDF لشهادة تدريب",
   },
   areas: {
     sign_in: 'تسجيل الدخول',
@@ -402,6 +403,7 @@ export const ar: AuditWording = {
       linkId: "الربط",
       late: "متأخرة",
       committeeId: "اللجنة",
+      meetingOn: "الاجتماع",
       current: "التقييم الحالي",
       target: "التقييم المستهدف",
       controls: "الضوابط الرقابية",

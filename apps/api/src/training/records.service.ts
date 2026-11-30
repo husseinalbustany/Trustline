@@ -318,6 +318,11 @@ export class TrainingRecordsService {
     });
   }
 
+  /** A record in the caller's transaction, as `get` reads it (404 to anyone else). */
+  readIn(tx: Transaction, auth: AuthContext, id: string) {
+    return this.one(tx, auth, id);
+  }
+
   private async one(tx: Transaction, auth: AuthContext, id: string) {
     const [row] = await this.rows(tx, auth, { id });
     if (!row) throw new NotFoundException();

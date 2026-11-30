@@ -58,7 +58,7 @@
       "assistant": "Assistant conversationnel",
       "trainingCourses": "Catalogue des formations",
       "trainingMatrix": "Matrice des formations",
-      "trainingAssignments": "Affectations de formation"
+      "trainingAssignments": "Inscriptions aux formations"
     }
   },
   "dashboard": {
@@ -839,7 +839,7 @@
       "scope": [
         "Cours, sessions et campagnes de sensibilisation",
         "Présence signée, quiz et attestations avec date d’expiration",
-        "Formations requises par rôle, et conformité par service"
+        "Formations requises par fonction, et conformité par unité"
       ]
     },
     "reports": {
@@ -1516,7 +1516,7 @@
         "emailFixed": "L’e-⁠mail sert à se connecter et ne peut pas être modifié.",
         "department": "Service",
         "noDepartment": "Aucun",
-        "jobTitle": "Fonction",
+        "jobTitle": "Intitulé de poste",
         "employeeNumber": "Matricule",
         "phone": "Téléphone",
         "roles": "Rôles",
@@ -1823,7 +1823,7 @@
       "risks.view": "Consulter le registre des risques",
       "risks.manage": "Gérer les risques et, pour tout l’établissement, les paramètres des risques",
       "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit",
-      "training.view": "Consulter les dossiers de formation et la conformité des personnes",
+      "training.view": "Consulter les attestations de suivi et la conformité des personnes",
       "training.manage": "Gérer la formation : le catalogue, la matrice et les inscriptions et, pour tout l’établissement, les paramètres de formation"
     },
     "permissionHints": {
@@ -3333,7 +3333,20 @@
       "training_quiz_changed": "Modification d’un quiz",
       "training_quiz_started": "Début d’une tentative de quiz",
       "training_quiz_submitted": "Remise d’une tentative de quiz",
-      "training_attempts_granted": "Octroi de tentatives de quiz"
+      "training_attempts_granted": "Octroi de tentatives de quiz",
+      "ai_insight_settings_changed": "Modification des réglages des suggestions de l’IA",
+      "ai_medical_agreement_signed": "Signature de l’avenant sur les suggestions de l’IA pour les incidents cliniques",
+      "assistant_settings_changed": "Modification des réglages de l’assistant conversationnel",
+      "assistant_conversation_deleted": "Suppression d’une conversation avec l’assistant conversationnel",
+      "assistant_conversations_removed_by_system": "Suppression d’anciennes conversations avec l’assistant conversationnel",
+      "incident_medical_decision_marked": "Indication du besoin d’une décision médicale",
+      "ai_suggestion_made": "Suggestion de l’assistant d’IA",
+      "ai_suggestion_used": "Utilisation d’une suggestion de l’IA",
+      "ai_suggestion_dismissed": "Mise à l’écart d’une suggestion de l’IA",
+      "assistant_comment_added": "Ajout d’un commentaire par l’assistant conversationnel",
+      "assistant_draft_started": "Début d’un brouillon par l’assistant conversationnel",
+      "training_certificate_printed": "Impression d’une attestation de formation en PDF",
+      "ai_medical_agreement_confirmed": "Confirmation par Trustline de l’avenant signé sur les suggestions de l’IA pour les incidents cliniques"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -4901,7 +4914,25 @@
       "printedOn": "Imprimé le {day}",
       "truncated": "Les {shown} premiers risques sur {total}",
       "searched": "Recherche : {q}",
-      "allRisks": "Tous les risques inscrits et proposés"
+      "allRisks": "Tous les risques inscrits et proposés",
+      "columns": {
+        "risk": "Risque",
+        "where": "Unité, catégorie et responsable",
+        "cause": "Cause",
+        "ratings": "Niveaux de risque",
+        "inherent": "Brut : {rating}",
+        "current": "Actuel : {rating}",
+        "target": "Cible : {rating}",
+        "standing": "Au regard de la tolérance",
+        "tolerance": "Tolérance : {band}",
+        "controls": "Moyens de maîtrise et leur efficacité",
+        "treatment": "Traitement",
+        "targetOn": "d’ici le {date}",
+        "actions": "Actions",
+        "reviews": "Revues",
+        "lastReview": "Dernière revue le {date}",
+        "none": "Aucun"
+      }
     },
     "backToRisk": "Retour au risque",
     "assessments": {
@@ -5184,16 +5215,16 @@
     },
     "figures": {
       "open_by_status": "Incidents ouverts que vous pouvez consulter : nouveaux {new}, triés {triaged}, en cours {inProgress}, en attente de validation {awaitingSignOff}",
-      "overdue_triage": "Incidents que vous pouvez consulter en attente de tri après l’échéance : {count}",
-      "overdue_closure": "Incidents que vous pouvez consulter encore ouverts après l’échéance de clôture : {count}",
+      "overdue_triage": "Incidents visibles pour vous dont le délai de tri est dépassé : {count}",
+      "overdue_closure": "Incidents visibles pour vous encore ouverts après le délai de clôture : {count}",
       "assigned_to_me": "Incidents ouverts qui vous sont attribués : {count}",
-      "reported_this_month": "Incidents que vous pouvez consulter déclarés depuis le {from}, par type : {list}",
-      "reported_last_month": "Incidents que vous pouvez consulter déclarés en {month}, par type : {list}",
-      "last_month_by_category": "Incidents que vous pouvez consulter déclarés en {month}, par catégorie : {list}",
-      "item": "{name} {count}",
+      "reported_this_month": "Incidents visibles pour vous, déclarés depuis le {from}, par type : {list}",
+      "reported_last_month": "Incidents visibles pour vous, déclarés en {month}, par type : {list}",
+      "last_month_by_category": "Incidents visibles pour vous, déclarés en {month}, par catégorie : {list}",
+      "item": "{name} ({count})",
       "separator": ", ",
       "none": "aucun",
-      "earlier": "Chiffres calculés au moment de la réponse"
+      "earlier": "Chiffres calculés au moment de la réponse, non conservés"
     }
   },
   "aiSettings": {
@@ -5445,8 +5476,8 @@
       "code": "Code",
       "codeHelp": "Lettres minuscules, chiffres et _, en commençant par une lettre. Il ne peut pas changer.",
       "name": "Nom",
-      "active": "En service",
-      "inactive": "Hors service",
+      "active": "Active",
+      "inactive": "Inactive",
       "empty": "Aucune fonction pour l’instant.",
       "add": "Ajouter une fonction",
       "ofPerson": "Fonctions",
@@ -5476,8 +5507,8 @@
       "ownerUnit": "Unité responsable",
       "owner": "Responsable",
       "duration": "Durée (minutes)",
-      "renewal": "Renouveler tous les (mois)",
-      "renewalHelp": "Vide : une seule fois.",
+      "renewal": "Périodicité de renouvellement (mois)",
+      "renewalHelp": "Laissez vide si elle se suit une seule fois.",
       "name": "Nom",
       "descriptionLabel": "À quoi elle sert",
       "locales": "Langues proposées",
@@ -5487,7 +5518,7 @@
       "searchButton": "Rechercher dans le catalogue",
       "empty": "Aucune formation pour l’instant.",
       "unpublished": "Non publiée",
-      "inactive": "Hors service",
+      "inactive": "Inactive",
       "renewEvery": "renouvelée tous les {months}",
       "notFound": "Cette formation n’existe pas, ou vous ne pouvez pas l’ouvrir.",
       "versionPublished": "Version {version} publiée",
@@ -5507,13 +5538,13 @@
       "retrainQuestion": "Les personnes formées sur la version précédente doivent-elles être reformées ?",
       "retrain": {
         "no": "Non",
-        "yes": "Oui : la réaffecter"
+        "yes": "Oui : les réinscrire"
       },
       "about": "La formation",
       "noContent": "Aucun contenu publié pour l’instant.",
       "details": "Détails",
       "noRenewal": "Une seule fois",
-      "documents": "Documents enseignés",
+      "documents": "Documents traités",
       "restricted": "Un document à accès restreint",
       "versions": "Versions",
       "versionLine": "Version {version} : {status}",
@@ -5523,14 +5554,15 @@
         "superseded": "Remplacée"
       },
       "back": "Retour au catalogue",
-      "length": "Durée"
+      "length": "Durée",
+      "renewalLabel": "Renouvellement"
     },
     "mine": {
       "title": "Mes formations",
       "description": "Ce que vous avez à faire, en retard d’abord, puis ce que vous avez fait.",
-      "empty": "Rien ne vous est affecté.",
+      "empty": "Aucune formation ne vous est demandée.",
       "completedOn": "Terminée le {date}",
-      "dueOn": "À faire avant le {date}",
+      "dueOn": "Échéance : {date}",
       "how": {
         "classroom": "Participez à une session : demandez à votre responsable la prochaine date.",
         "on_the_job": "Se fait avec votre formateur au poste : demandez à votre responsable.",
@@ -5542,15 +5574,15 @@
       "requirement": "Exigée pour votre fonction",
       "renewal": "À renouveler",
       "retraining": "La formation a changé",
-      "manager": "Affectée par un responsable",
-      "action": "Issue d’une action d’amélioration",
-      "document_revised": "Un document enseigné a changé"
+      "manager": "Inscription par un responsable",
+      "action": "Issue d’une action corrective",
+      "document_revised": "Un document traité a été révisé"
     },
     "requirements": {
       "title": "Matrice des formations",
       "description": "Quelle formation chaque unité et fonction doit suivre, et dans quel délai.",
       "add": "Ajouter une exigence",
-      "added": "Ajoutée. Personnes concernées à ce jour : {covers}. La formation leur est affectée sous 15 minutes.",
+      "added": "Ajoutée. Personnes concernées à ce jour : {covers}. Elles y sont inscrites sous 15 minutes.",
       "course": "Formation",
       "unit": "Unité",
       "unitHelp": "Avec les unités qui en dépendent",
@@ -5562,25 +5594,25 @@
         "recommended": "Recommandée"
       },
       "dueDays": "Sous (jours)",
-      "dueDaysHelp": "Vide : le délai par défaut de l’établissement.",
+      "dueDaysHelp": "Laissez vide pour utiliser le délai par défaut de l’établissement.",
       "empty": "Aucune exigence pour l’instant.",
       "ended": "Terminée",
-      "within": "sous {days} jours",
-      "open": "Affectations ouvertes : {count}",
+      "within": "sous {days}",
+      "open": "Inscriptions ouvertes : {count}",
       "endReason": "Motif de fin",
       "end": "Mettre fin à l’exigence",
       "endedDone": "L’exigence a pris fin."
     },
     "assignments": {
-      "title": "Affectations",
+      "title": "Inscriptions",
       "description": "Qui doit suivre quelle formation, et pour quand.",
-      "assign": "Affecter une formation",
-      "assigned": "Affectée : {made} sur {asked}.",
+      "assign": "Inscrire à une formation",
+      "assigned": "Inscriptions faites : {made} sur {asked}.",
       "course": "Formation",
       "dueOn": "Échéance",
       "people": "Personnes",
       "reason": "Motif",
-      "filter": "Afficher",
+      "filter": "État",
       "all": "Toutes",
       "states": {
         "open": "Ouvertes",
@@ -5589,13 +5621,13 @@
         "completed": "Terminées",
         "withdrawn": "Retirées"
       },
-      "empty": "Aucune affectation.",
+      "empty": "Aucune inscription.",
       "firstDue": "échéance initiale le {date}",
       "newDue": "Nouvelle échéance",
       "moveDue": "Déplacer l’échéance",
-      "withdraw": "Retirer",
+      "withdraw": "Retirer l’inscription",
       "dueMoved": "L’échéance est déplacée.",
-      "withdrawn": "Retirée."
+      "withdrawn": "Inscription retirée."
     },
     "signature": {
       "password": "Votre mot de passe",
@@ -5628,24 +5660,24 @@
       "wrong_password": "Ce mot de passe n’est pas le bon. Rien n’a été signé. Saisissez-le de nouveau.",
       "course_not_published": "Publiez d’abord la formation.",
       "requirement_exists": "Cette exigence existe déjà.",
-      "unknown_person": "L’une des personnes choisies ne peut pas recevoir cette formation.",
+      "unknown_person": "L’une des personnes choisies ne peut pas être inscrite à cette formation.",
       "due_in_past": "L’échéance ne peut pas être dans le passé.",
-      "not_open": "Cette affectation n’est plus ouverte. Rechargez la page.",
-      "nothing_to_complete": "Rien de cette formation ne vous est demandé pour l’instant. Rechargez la page.",
+      "not_open": "Cette inscription n’est plus ouverte. Rechargez la page.",
+      "nothing_to_complete": "Cette formation ne vous est pas demandée actuellement. Rechargez la page.",
       "not_online": "Cette formation ne se termine pas en ligne : demandez à votre responsable.",
-      "same_person": "Une autre personne doit le faire : jamais pour votre propre formation.",
+      "same_person": "Vous ne pouvez pas le faire pour votre propre formation. Demandez-le à un autre responsable.",
       "unknown_course": "Cette formation n’existe pas, ou n’est pas publiée.",
       "completed_in_future": "La date de fin ne peut pas être dans le futur.",
-      "expires_before_completed": "Elle ne peut pas cesser d’être valable avant d’avoir été terminée.",
-      "already_voided": "Cette attestation est déjà annulée. Rechargez la page."
+      "expires_before_completed": "La date « Valable jusqu’au » ne peut pas précéder la date de suivi.",
+      "already_voided": "Cette attestation de suivi est déjà annulée. Rechargez la page."
     },
     "records": {
       "complete": "Terminer",
       "completeIntro": "Votre signature atteste que vous avez terminé cette formation.",
       "completed": "Enregistrée comme terminée.",
-      "mine": "Mes attestations de formation",
-      "ofPerson": "Attestations de formation",
-      "empty": "Aucune attestation de formation pour l’instant.",
+      "mine": "Mes attestations de suivi",
+      "ofPerson": "Attestations de suivi",
+      "empty": "Aucune attestation de suivi pour l’instant.",
       "standing": {
         "valid": "Valide",
         "expired": "Expirée",
@@ -5661,11 +5693,11 @@
         "other": "enregistrée"
       },
       "expires": "valable jusqu’au {date}",
-      "certificate": "Attestation",
-      "void": "Annuler l’attestation",
-      "voidIntro": "L’annulation conserve l’attestation, barrée, et redemande la formation si cette attestation l’avait terminée. Votre signature le confirme.",
+      "certificate": "Attestation de formation",
+      "void": "Annuler l’attestation de suivi",
+      "voidIntro": "L’annulation conserve l’attestation de suivi, barrée, et redemande la formation si elle l’avait terminée. Votre signature le confirme.",
       "voidReason": "Motif de l’annulation",
-      "voided": "L’attestation est annulée.",
+      "voided": "L’attestation de suivi est annulée.",
       "external": "Enregistrer une formation suivie ailleurs",
       "externalIntro": "Pour une formation suivie par cette personne auprès d’un autre organisme. Votre signature confirme que vous avez vu l’attestation.",
       "record": "Enregistrer",
@@ -5673,9 +5705,12 @@
       "course": "Formation",
       "completedOn": "Terminée le",
       "expiresOn": "Valable jusqu’au",
-      "expiresHelp": "Vide : selon le renouvellement de la formation.",
+      "expiresHelp": "Laissez vide pour utiliser la périodicité de renouvellement de la formation.",
       "issuer": "Délivrée par",
-      "number": "Numéro d’attestation"
-    }
+      "number": "Numéro d’attestation de formation",
+      "issuedBy": "Délivrée par {issuer}, n° {number}"
+    },
+    "separator": ", ",
+    "someJobRole": "Une fonction"
   }
 }

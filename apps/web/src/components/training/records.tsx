@@ -141,16 +141,7 @@ export function TrainingRecords({
                 <p className="text-xs text-muted">
                   {r.certificate} <bdi dir="ltr" className="whitespace-nowrap">{x.certificateNumber}</bdi>
                   {x.externalIssuer && (
-                    <>
-                      {" · "}
-                      <bdi>{x.externalIssuer}</bdi>
-                      {x.externalNumber && (
-                        <>
-                          {" "}
-                          <bdi dir="ltr" className="whitespace-nowrap">{x.externalNumber}</bdi>
-                        </>
-                      )}
-                    </>
+                    <span className="block">{fill(r.issuedBy, { issuer: x.externalIssuer, number: x.externalNumber ?? "" })}</span>
                   )}
                 </p>
                 {mayVoid && !x.voided &&
@@ -275,7 +266,7 @@ export function PersonTrainingRecords({ lang, t, userId }: { lang: string; t: Tr
                     </option>
                     {courses.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.code} · {inLang(c.name)}
+                        {`${c.code} · \u2068${inLang(c.name)}\u2069`}
                       </option>
                     ))}
                   </select>

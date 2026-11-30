@@ -127,7 +127,8 @@ export const COVERAGE: Record<string, Coverage> = {
   risk_bands: exported('risks/bands', { keep: { code: RISK_BAND } }),
   risk_matrix_cells: exported('risks/matrix_cells', { keep: { band_code: RISK_BAND } }),
   risk_categories: exported('risks/categories', { keep: { code: CODES } }),
-  risk_committees: exported('risks/committees', { keep: { code: CODES } }),
+  // The organization's committees, the risk module's and the packs' (0099).
+  committees: exported('organization/committees', { keep: { code: CODES } }),
   risks: exported('risks/risks', { keep: { keywords: 'Words the organization files a risk under.' } }),
   risk_ratings: exported('risks/ratings', { keep: { band_code: RISK_BAND } }),
   risk_controls: exported('risks/controls'),

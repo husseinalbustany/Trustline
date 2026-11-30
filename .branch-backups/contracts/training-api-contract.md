@@ -61,3 +61,32 @@ Record: `{ id, userId, courseId, versionId, how: 'online' | 'external' (later 's
 - **"My training"** can show records from `GET /training/people/<own id>/records`.
 - **Morning digest:** a section "Training due: {count}", listing course codes and linking to `/<lang>/training` (due within 7 days or overdue).
 - New audit actions in the three dictionaries: `training_completed`, `training_recorded_external`, `training_record_voided`.
+
+## Step 6 (part): the certificate PDF (Ziad, 30 November 2026)
+
+`GET /api/v1/training/records/:id/certificate?locale=&second=`
+
+- **Who:** the record's person and the readers of their training, as `GET /training/records/:id`. Anyone else gets 404, including another client's record; no session gets 401.
+- **`locale`:** the page's language, one of the client's (default: the client's). **`second`:** another of the client's languages, side by side (A4 landscape).
+  - 400 `language_mismatch` with `field: 'locale' | 'second'`, including `second` equal to `locale`;
+  - 400 for any other key.
+- **Refusals:** 410 `{ code: 'voided' }` for a voided record; 503 `pdf_unavailable | pdf_busy | pdf_timeout | pdf_failed`.
+- **The answer:** `application/pdf`, `attachment; filename="<CRT-number>-<locales>.pdf"`, `Cache-Control: no-store`, and `X-Content-SHA256`.
+- **What it shows:**
+  - the organization;
+  - the person's name and employee number (if any);
+  - the course's name as published in that version, its code and version number;
+  - how it was done (online, external, session, imported), with the issuer and their number for training done elsewhere;
+  - the completion day, and "Valid until" the expiry day or "Does not expire";
+  - the certificate number;
+  - the first 16 hex characters of the record's `contentHash` ("Fingerprint of the record");
+  - a QR code to `<web>/<locale>/training/certificates/<CRT-number>`;
+  - "Printed on <day>" and page x of y at the foot.
+
+  An expired record prints with "Expired on <day>" across it. Nothing is stored.
+- **Audit:** `training_certificate_printed` with `{ recordId, certificateNumber, languages, pages, sha256 }`, entity `training_course` (the record's course). The label in en, ar and fr is in `apps/api/src/audit/wording/*.ts`. **Web:** add it to the three dictionaries.
+- **For Hadi:** the certificate reads only the record view's fields, plus the person's `name` and `employeeNumber`.
+  - When sessions and quizzes add certificate data (the trainers of a session, the session's day and place, a quiz score), add it to the record view and tell me the field names. I'll put them on the certificate:
+    - `how: 'session'` will show "Training session" and, once named, the trainers;
+    - `how: 'imported'` shows "Record imported into Trustline".
+  - The QR code points at a web page for `GET /certificates/:number`, which the spec lists but which isn't built yet. If you build that route, keep the path `/training/certificates/<number>` on the web side.

@@ -227,6 +227,7 @@ export const fr: AuditWording = {
     training_quiz_started: "Début d’une tentative de quiz",
     training_quiz_submitted: "Remise d’une tentative de quiz",
     training_attempts_granted: "Octroi de tentatives de quiz",
+    training_certificate_printed: "Impression d’une attestation de formation en PDF",
   },
   areas: {
     sign_in: 'Connexion',
@@ -403,6 +404,7 @@ export const fr: AuditWording = {
       linkId: "Lien",
       late: "Faite en retard",
       committeeId: "Comité",
+      meetingOn: "Réunion",
       current: "Niveau actuel",
       target: "Niveau cible",
       controls: "Moyens de maîtrise",
