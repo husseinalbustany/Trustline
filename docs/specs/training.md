@@ -1672,3 +1672,40 @@ from the web contract.
   records audited as `training_record`), L7 (counts and job roles across
   units), L8 (CSV files), L9 (the check's lock key).
 
+## Built: sessions, quizzes and certificate data, API
+
+- **Migrations, written by hand and not in the journal, to be generated at
+  the merge:** 0097 (sessions, trainers, people, attendance, strikes,
+  failures on a shared device; the session trigger; records gain
+  `session_id`), 0098 (quizzes, questions, attempts, grants; triggers that
+  keep a published quiz and submit an attempt once), 0099 (notifications
+  of sessions and quizzes, `notifications.training_session_id`).
+- **Sessions** (`sessions.service.ts`, `sessions.controller.ts`): planned
+  by `training.manage` over the organizing unit for a classroom,
+  on-the-job or blended course; trainers, time, place, capacity,
+  walk-ins; the list by hand or from open assignments within reach.
+  Attendance signed with the attendee's own password or PIN on their own
+  device, on a trainer's shared device (10 wrong in 10 minutes per session,
+  then 429), or by a QR code made from the session's secret, changing
+  every 30 seconds (a wrong or old code is an unknown session). The
+  trainer strikes, enters from paper, marks absent, excused or not yet,
+  and signs off: the list is hashed and signed, the records are made (how
+  `session`) and open assignments completed.
+- **Quizzes** (`quizzes.service.ts`): written for the draft by the course's
+  managers, complete in every language of the course; fixed once published.
+  Attempts drawn and shuffled, never sent with their answers, scored by the
+  API, submitted once; right answers shown after a pass only (decision 12);
+  more attempts from a manager of the course and of the person, never for
+  oneself. Online completion needs a pass; a session attendee's record
+  waits for it and is made when they pass.
+- **Certificates:** `GET /training/records/:id/certificate-data` gives
+  what a certificate says, for Ziad's PDF (410 `voided`);
+  `GET /training/certificates/:number` checks one.
+- **People:** `GET /training/people` lists active staff within the caller's
+  training reach (id, name, unit), for screens that choose people.
+- **Notifications:** `training_session_invited`, `training_session_changed`,
+  `training_attempts_used`, in the app and the digest.
+- **Not done:** the session-changed email at once; "session tomorrow" and
+  "not signed off" reminders (the training check); walk-ins found by
+  employee number on a shared device; AI-suggested questions.
+
