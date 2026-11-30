@@ -175,7 +175,7 @@ describe('training: the training file and the attendance sheet', () => {
       expect(file.quizzes).toEqual([]);
       // Newest first.
       const days = file.records.map((r: { completedOn: string }) => r.completedOn);
-      expect([...days].sort().reverse()).toEqual(days);
+      expect([...days].sort((x: string, y: string) => y.localeCompare(x))).toEqual(days);
     });
 
     it('says paper is recorded from paper, never signed, in its CSV, and is a PDF too, audited', async () => {
