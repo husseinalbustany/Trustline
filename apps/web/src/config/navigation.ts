@@ -1,4 +1,5 @@
 import {
+  Presentation,
   BookCheck,
   CalendarClock,
   Hourglass,
@@ -55,7 +56,8 @@ export type SubItemKey =
   | "trainingCourses"
   | "trainingMatrix"
   | "trainingAssignments"
-  | "trainingSettings";
+  | "trainingSettings"
+  | "trainingSessions";
 
 export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
 
@@ -234,6 +236,13 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         href: "/training/courses",
         icon: BookOpen,
         module: "training",
+      },
+      {
+        key: "trainingSessions",
+        href: "/training/sessions",
+        icon: Presentation,
+        module: "training",
+        // Sessions the reader manages, teaches or is on; the list says which.
       },
       {
         key: "trainingMatrix",

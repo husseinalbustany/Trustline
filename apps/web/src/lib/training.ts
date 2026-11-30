@@ -119,3 +119,60 @@ export type TrainingRecord = {
 /** Where a record stands: what the reader is told about it. */
 export const recordStanding = (r: TrainingRecord, today: string) =>
   r.voided ? "voided" : r.counts ? "valid" : r.expiresOn && r.expiresOn < today ? "expired" : "superseded";
+
+/** A training session (sessions and signed attendance): as `/api/v1/training/sessions` answers. */
+export type SessionStatus = "planned" | "signing" | "held" | "cancelled";
+export type SessionPersonState = "invited" | "attended" | "absent" | "excused" | "not_yet";
+export type SessionMove =
+  | "edit"
+  | "people"
+  | "cancel"
+  | "open_signing"
+  | "qr"
+  | "sign_for_attendee"
+  | "strike"
+  | "paper"
+  | "states"
+  | "sign_off"
+  | "sign";
+
+export type TrainingSession = {
+  id: string;
+  reference: string;
+  courseId: string;
+  versionId: string;
+  orgUnitId: string;
+  startsAt: string;
+  endsAt: string;
+  place: Localized;
+  locale: string;
+  capacity: number | null;
+  walkIns: boolean;
+  status: SessionStatus;
+  signingOpenedAt: string | null;
+  signedOffAt: string | null;
+  cancelledAt: string | null;
+  revision: number;
+  course: { id: string; code: string; name: Localized; version: number; delivery: Delivery };
+  trainers: { id: string; name: Localized }[];
+  manages: boolean;
+  isTrainer: boolean;
+  me: null | { state: SessionPersonState; attendance: null | { id: string; how: string; signedAt: string } };
+  list:
+    | null
+    | {
+        userId: string;
+        name: Localized;
+        state: SessionPersonState;
+        attendanceId: string | null;
+        how: string | null;
+        signedAt: string | null;
+        struck: boolean;
+      }[];
+  moves: SessionMove[];
+};
+
+export type SessionInList = Omit<TrainingSession, "list" | "me" | "moves"> &
+  Partial<Pick<TrainingSession, "me" | "moves">>;
+
+export const sessionPath = (lang: string, id: string) => `/${lang}/training/sessions/${id}`;

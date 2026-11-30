@@ -1,0 +1,442 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
+import { useSession } from "@/components/shell/session";
+import { SignaturePrompt } from "@/components/signing/signature-prompt";
+import { Button } from "@/components/ui/button";
+import { Field, inputClass } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
+import { api, statusOf } from "@/lib/api";
+import { dateTimeFormat, fill, momentFrom, numberFormat } from "@/lib/format";
+import { isReviewer } from "@/lib/identity";
+import { pick, type Localized } from "@/lib/localized";
+import { coursePath, type SessionPersonState, type TrainingSession } from "@/lib/training";
+import { useExplain, type TrainingText } from "./common";
+import { statusTone, useStaff } from "./sessions";
+
+const personTone = { invited: "neutral", attended: "ok", absent: "danger", excused: "neutral", not_yet: "warn" } as const;
+
+/** The sentence an attendee signs, in the reader's language. */
+export function useStatement(t: TrainingText, lang: string, s: TrainingSession | null) {
+  const session = useSession();
+  const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
+  const day = dateTimeFormat(lang, session.tenant.timeZone, { dateStyle: "long" });
+  if (!s) return "";
+  return fill(t.sessions.statement, {
+    course: inLang(s.course.name),
+    code: s.course.code,
+    version: numberFormat(lang).format(s.course.version),
+    day: day.format(momentFrom(s.startsAt) ?? new Date()),
+    trainers: s.trainers.map((x) => inLang(x.name)).join(t.separator),
+  });
+}
+
+/** The check-in code while signing is open, renewed before it runs out. */
+function CheckInCode({ t, lang, id }: { t: TrainingText; lang: string; id: string }) {
+  const [code, setCode] = useState<{ code: string; validForMs: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    let current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    api<{ code: string; validForMs: number }>(`/training/sessions/${id}/qr`)
+      .then((next) => {
+        if (!current) return;
+        setCode(next);
+        setFailed(false);
+        timer = setTimeout(() => setRound((n) => n + 1), Math.max(5_000, next.validForMs - 2_000));
+      })
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [id, round]);
+  if (failed) return <p className="text-sm text-danger">{t.loadError}</p>;
+  if (!code) return <p className="text-sm text-muted">{t.loading}</p>;
+  const url = `${window.location.origin}/${lang}/training/check-in/${id}?c=${encodeURIComponent(code.code)}`;
+  return (
+    <div className="flex flex-col items-center gap-2 p-4">
+      <div className="rounded-lg bg-white p-3">
+        <QRCodeSVG value={url} size={240} marginSize={1} />
+      </div>
+      <p className="max-w-sm text-center text-sm text-muted">{t.sessions.qrHelp}</p>
+    </div>
+  );
+}
+
+/** A session: when and where, who teaches it, its list and signed attendance. */
+export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
+  const session = useSession();
+  const { id } = useParams<{ id: string }>();
+  const [s, setS] = useState<TrainingSession | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const [open, setOpen] = useState<null | "people" | "cancel" | "qr" | "shared" | "signOff" | "sign">(null);
+  const [row, setRow] = useState<null | { userId: string; what: "strike" | "paper" | "state" }>(null);
+  const [signer, setSigner] = useState("");
+  const [busy, setBusy] = useState(false);
+  const explain = useExplain(t);
+  const moments = dateTimeFormat(lang, session.tenant.timeZone);
+  const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
+  const statement = useStatement(t, lang, s);
+  const x = t.sessions;
+  const staff = useStaff(open === "people");
+  useLayoutEffect(
+    () => () => {
+      setOpen(null);
+      setRow(null);
+      setSigner("");
+      setSaid(null);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let current = true;
+    api<TrainingSession>(`/training/sessions/${id}`)
+      .then((next) => current && setS(next))
+      .catch((err) => current && setProblem(statusOf(err) === 404 ? x.notFound : t.loadError));
+    return () => {
+      current = false;
+    };
+  }, [id, t, x.notFound]);
+
+  if (problem || !s || s.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
+  const moves = isReviewer(session) ? [] : s.moves;
+  const current = s;
+
+  async function step(path: string, body: Record<string, unknown>, done: string) {
+    setBusy(true);
+    setSaid(null);
+    try {
+      const next = await api<TrainingSession>(`/training/sessions/${current.id}${path}`, {
+        method: path === "/people" || path === "/states" ? "PUT" : path === "" ? "PATCH" : "POST",
+        body: { ...body, revision: current.revision },
+      });
+      setS(next);
+      setOpen(null);
+      setRow(null);
+      setSaid({ ok: true, text: done });
+    } catch (err) {
+      setSaid({ ok: false, text: explain(err) });
+    }
+    setBusy(false);
+  }
+
+  const reload = async () => setS(await api<TrainingSession>(`/training/sessions/${current.id}`));
+  const toggle = (what: NonNullable<typeof open>) => {
+    setSaid(null);
+    setOpen(open === what ? null : what);
+  };
+  const waiting = (s.list ?? []).filter((p) => p.state === "invited" || p.state === "not_yet");
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <>
+            <bdi dir="ltr" className="text-muted">
+              {s.reference}
+            </bdi>{" "}
+            <bdi>{inLang(s.course.name)}</bdi>
+          </>
+        }
+        description={
+          <span className="mt-1 flex flex-wrap items-center gap-2">
+            <Pill tone={statusTone[s.status]}>{x.status[s.status]}</Pill>
+            <span>
+              {fill(x.when, { starts: moments.format(momentFrom(s.startsAt) ?? new Date()), place: inLang(s.place) })}
+            </span>
+          </span>
+        }
+      />
+      {said && (
+        <p role={said.ok ? "status" : "alert"} className={`mt-4 rounded-md border px-3 py-2 text-sm ${said.ok ? "border-accent bg-accent-soft" : "border-danger bg-danger-soft"}`}>
+          {said.text}
+        </p>
+      )}
+      {moves.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {moves.includes("sign") && <Button onClick={() => toggle("sign")} aria-expanded={open === "sign"}>{x.signMine}</Button>}
+          {moves.includes("open_signing") && (
+            <Button disabled={busy} onClick={() => void step("/signing/open", {}, x.signingOpened)}>
+              {x.openSigning}
+            </Button>
+          )}
+          {moves.includes("qr") && <Button variant="secondary" onClick={() => toggle("qr")} aria-expanded={open === "qr"}>{x.showQr}</Button>}
+          {moves.includes("sign_for_attendee") && (
+            <Button variant="secondary" onClick={() => toggle("shared")} aria-expanded={open === "shared"}>{x.sharedDevice}</Button>
+          )}
+          {moves.includes("people") && <Button variant="secondary" onClick={() => toggle("people")} aria-expanded={open === "people"}>{x.changeList}</Button>}
+          {moves.includes("sign_off") && <Button onClick={() => toggle("signOff")} aria-expanded={open === "signOff"}>{x.signOff}</Button>}
+          {moves.includes("cancel") && <Button variant="secondary" onClick={() => toggle("cancel")} aria-expanded={open === "cancel"}>{x.cancel}</Button>}
+        </div>
+      )}
+
+      {open === "sign" && (
+        <div className="mt-4">
+          <SignaturePrompt
+            words={{ ...t.signature, cancel: t.cancel }}
+            intro={<p>{statement}</p>}
+            confirm={x.sign}
+            explainError={explain}
+            onCancel={() => setOpen(null)}
+            submit={async (password) => {
+              await api(`/training/sessions/${current.id}/attendance`, { method: "POST", body: { password } });
+              setOpen(null);
+              setSaid({ ok: true, text: x.signed });
+              await reload();
+            }}
+          />
+        </div>
+      )}
+      {open === "qr" && (
+        <div className="mt-4">
+          <Panel title={x.showQr}>
+            <CheckInCode t={t} lang={lang} id={s.id} />
+          </Panel>
+        </div>
+      )}
+      {open === "shared" && (
+        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+          <p className="text-sm text-muted">{x.sharedHelp}</p>
+          <Field label={x.who}>
+            <select value={signer} onChange={(e) => setSigner(e.target.value)} className={`${inputClass} sm:max-w-md`}>
+              <option value="">{t.choose}</option>
+              {waiting.map((p) => (
+                <option key={p.userId} value={p.userId}>
+                  {inLang(p.name)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {signer && (
+            <SignaturePrompt
+              key={signer}
+              words={{ ...t.signature, cancel: t.cancel }}
+              intro={<p>{statement}</p>}
+              confirm={x.sign}
+              explainError={explain}
+              onCancel={() => setSigner("")}
+              submit={async (password) => {
+                await api(`/training/sessions/${current.id}/attendance`, { method: "POST", body: { userId: signer, password } });
+                // Nothing of the last person stays on the shared screen.
+                setSigner("");
+                setSaid({ ok: true, text: x.sharedSigned });
+                await reload();
+              }}
+            />
+          )}
+        </div>
+      )}
+      {open === "people" && (
+        <form
+          onSubmit={(e: FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            const on = new Set((s.list ?? []).map((p) => p.userId));
+            const add = staff.filter((p) => data.get(`p-${p.id}`) === "on" && !on.has(p.id)).map((p) => p.id);
+            const remove = (s.list ?? []).filter((p) => data.get(`p-${p.userId}`) !== "on").map((p) => p.userId);
+            void step("/people", { add, remove, ...(data.get("fromAssignments") === "on" ? { fromAssignments: true } : {}) }, x.listSaved);
+          }}
+          className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+        >
+          <label className="flex min-h-9 items-center gap-2 text-sm">
+            <input type="checkbox" name="fromAssignments" className="size-4 accent-accent" />
+            {x.fromAssignments}
+          </label>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-medium">{x.people}</legend>
+            <div className="flex max-h-72 flex-col overflow-y-auto">
+              {[...(s.list ?? []).map((p) => ({ id: p.userId, name: p.name })), ...staff.filter((p) => !(s.list ?? []).some((q) => q.userId === p.id))]
+                .filter((p) => !s.trainers.some((tr) => tr.id === p.id))
+                .map((p) => (
+                  <label key={p.id} className="flex min-h-9 items-center gap-2 text-sm">
+                    <input type="checkbox" name={`p-${p.id}`} defaultChecked={(s.list ?? []).some((q) => q.userId === p.id)} className="size-4 accent-accent" />
+                    <bdi>{inLang(p.name)}</bdi>
+                  </label>
+                ))}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy}>{t.save}</Button>
+            <Button variant="secondary" onClick={() => setOpen(null)}>{t.cancel}</Button>
+          </div>
+        </form>
+      )}
+      {open === "signOff" && (
+        <div className="mt-4">
+          <SignaturePrompt
+            words={{ ...t.signature, cancel: t.cancel }}
+            intro={<p>{x.signOffIntro}</p>}
+            confirm={x.signOff}
+            explainError={explain}
+            onCancel={() => setOpen(null)}
+            submit={async (password) => {
+              const next = await api<TrainingSession>(`/training/sessions/${current.id}/sign-off`, {
+                method: "POST",
+                body: { password, revision: current.revision },
+              });
+              setS(next);
+              setOpen(null);
+              setSaid({ ok: true, text: x.signedOff });
+            }}
+          />
+        </div>
+      )}
+      {open === "cancel" && (
+        <form
+          onSubmit={(e: FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const reason = String(new FormData(e.currentTarget).get("reason") ?? "").trim();
+            void step("/cancel", { reason }, x.cancelled);
+          }}
+          className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+        >
+          <Field label={x.cancelReason}>
+            <input name="reason" required maxLength={1000} dir="auto" className={inputClass} />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy}>{x.cancel}</Button>
+            <Button variant="secondary" onClick={() => setOpen(null)}>{t.cancel}</Button>
+          </div>
+        </form>
+      )}
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel title={x.list}>
+          {!s.list ? (
+            <div className="p-4 text-sm">
+              {s.me ? (
+                <p>
+                  {x.yourState} <Pill tone={personTone[s.me.state]}>{x.personState[s.me.state]}</Pill>
+                </p>
+              ) : (
+                <p className="text-muted">{x.listHidden}</p>
+              )}
+            </div>
+          ) : s.list.length === 0 ? (
+            <EmptyState>{x.listEmpty}</EmptyState>
+          ) : (
+            <ul>
+              {s.list.map((p) => (
+                <li key={p.userId} className="flex flex-col gap-2 border-b border-line px-4 py-3 text-sm last:border-b-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <bdi className={`font-medium ${p.struck ? "line-through" : ""}`}>{inLang(p.name)}</bdi>
+                    <Pill tone={p.struck ? "danger" : personTone[p.state]}>{p.struck ? x.struck : x.personState[p.state]}</Pill>
+                    {p.signedAt && (
+                      <span className="text-xs text-muted">
+                        {fill(x.signedAt, {
+                          at: moments.format(momentFrom(p.signedAt) ?? new Date()),
+                          how: (x.how as Record<string, string>)[p.how ?? ""] ?? "",
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  {row?.userId === p.userId ? (
+                    <form
+                      onSubmit={(e: FormEvent<HTMLFormElement>) => {
+                        e.preventDefault();
+                        const data = new FormData(e.currentTarget);
+                        if (row.what === "strike")
+                          void step(`/attendance/${p.attendanceId}/strike`, { reason: String(data.get("reason") ?? "").trim() }, x.struckDone);
+                        else if (row.what === "paper")
+                          void step("/paper", { userId: p.userId, paperReference: String(data.get("paperReference") ?? "").trim() }, x.paperDone);
+                        else void step("/states", { states: [{ userId: p.userId, state: String(data.get("state")) }] }, t.saved);
+                      }}
+                      className="flex flex-col gap-2"
+                    >
+                      {row.what === "strike" && (
+                        <Field label={x.strikeReason}>
+                          <input name="reason" required maxLength={1000} dir="auto" className={inputClass} />
+                        </Field>
+                      )}
+                      {row.what === "paper" && (
+                        <Field label={x.paperReference} help={x.paperHelp}>
+                          <input name="paperReference" required maxLength={100} dir="ltr" className={`${inputClass} sm:max-w-64`} />
+                        </Field>
+                      )}
+                      {row.what === "state" && (
+                        <Field label={x.markAs}>
+                          <select name="state" defaultValue="absent" className={`${inputClass} sm:max-w-64`}>
+                            {(["absent", "excused", "not_yet"] as const).map((st) => (
+                              <option key={st} value={st}>
+                                {x.personState[st as SessionPersonState]}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="submit" variant="secondary" disabled={busy}>
+                          {row.what === "strike" ? x.strike : row.what === "paper" ? x.paper : t.save}
+                        </Button>
+                        <Button variant="secondary" onClick={() => setRow(null)}>{t.cancel}</Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex flex-wrap gap-x-4">
+                      {moves.includes("strike") && p.attendanceId && !p.struck && (
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "strike" })} className="text-xs font-medium text-accent hover:underline">
+                          {x.strike}
+                        </button>
+                      )}
+                      {moves.includes("paper") && !p.attendanceId && (
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "paper" })} className="text-xs font-medium text-accent hover:underline">
+                          {x.paper}
+                        </button>
+                      )}
+                      {moves.includes("states") && !p.attendanceId && (
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "state" })} className="text-xs font-medium text-accent hover:underline">
+                          {x.markAs}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title={t.courses.details}>
+          <dl className="flex flex-col gap-3 p-4 text-sm">
+            <div>
+              <dt className="text-xs text-muted">{x.course}</dt>
+              <dd>
+                <Link href={coursePath(lang, s.course.id)} className="text-accent hover:underline">
+                  <bdi dir="ltr">{s.course.code}</bdi>
+                </Link>{" "}
+                {fill(x.version, { version: numberFormat(lang).format(s.course.version) })}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">{x.trainers}</dt>
+              <dd>{s.trainers.map((tr) => inLang(tr.name)).join(t.separator) || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">{x.endsAt}</dt>
+              <dd>{moments.format(momentFrom(s.endsAt) ?? new Date())}</dd>
+            </div>
+            {s.capacity && (
+              <div>
+                <dt className="text-xs text-muted">{x.capacity}</dt>
+                <dd>{numberFormat(lang).format(s.capacity)}</dd>
+              </div>
+            )}
+          </dl>
+        </Panel>
+      </div>
+      <p className="mt-6 text-sm">
+        <Link href={`/${lang}/training/sessions`} className="text-accent hover:underline">
+          {x.back}
+        </Link>
+      </p>
+    </>
+  );
+}
