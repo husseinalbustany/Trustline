@@ -229,6 +229,8 @@ export const fr: AuditWording = {
     training_quiz_submitted: "Remise d’une tentative de quiz",
     training_attempts_granted: "Octroi de tentatives de quiz",
     training_certificate_printed: "Impression d’une attestation de formation en PDF",
+    training_file_exported: "Exportation d’un dossier de formation",
+    training_attendance_exported: "Exportation d’une feuille d’émargement",
   },
   areas: {
     sign_in: 'Connexion',
@@ -367,6 +369,8 @@ export const fr: AuditWording = {
       parts: "Parties",
       languages: "Langues",
       pages: "Pages",
+      format: "Format",
+      trainingSessionId: "Session de formation",
       sha256: "Empreinte (SHA-256)",
       formId: "Formulaire",
       assessorId: "Évaluateur",

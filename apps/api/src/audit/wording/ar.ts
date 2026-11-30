@@ -229,6 +229,8 @@ export const ar: AuditWording = {
     training_quiz_submitted: "تسليم محاولة اختبار",
     training_attempts_granted: "منح محاولات اختبار إضافية",
     training_certificate_printed: "إعداد ملف PDF لشهادة تدريب",
+    training_file_exported: "تصدير ملف تدريبي",
+    training_attendance_exported: "تصدير كشف حضور",
   },
   areas: {
     sign_in: 'تسجيل الدخول',
@@ -367,6 +369,8 @@ export const ar: AuditWording = {
       parts: "الأجزاء",
       languages: "اللغات",
       pages: "عدد الصفحات",
+      format: "الصيغة",
+      trainingSessionId: "الجلسة التدريبية",
       sha256: "البصمة (SHA-256)",
       formId: "النموذج",
       assessorId: "المقيّم",

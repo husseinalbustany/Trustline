@@ -4,6 +4,8 @@ import { OrganizationModule } from '../organization/organization.module.js';
 import { PoliciesModule } from '../policies/policies.module.js';
 import { TrainingAssignmentsService } from './assignments.service.js';
 import { TrainingCertificates } from './certificate/certificate.service.js';
+import { TrainingFiles } from './file/file.service.js';
+import { AttendanceSheets } from './sheet/sheet.js';
 import { TrainingCatalogueService } from './catalogue.service.js';
 import { TrainingRecordsService } from './records.service.js';
 import { TrainingCheck } from './training-check.service.js';
@@ -35,6 +37,8 @@ import { TrainingPeopleService } from './people.service.js';
     TrainingRecordsService,
     TrainingCheck,
     TrainingCertificates,
+    TrainingFiles,
+    AttendanceSheets,
   ],
   // For the email digest: what is asked of a person, as "My training" shows it.
   exports: [TrainingCheck, TrainingAssignmentsService],

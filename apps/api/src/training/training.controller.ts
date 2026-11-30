@@ -1,6 +1,8 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { TrainingCertificates } from './certificate/certificate.service.js';
+import { TrainingFiles } from './file/file.service.js';
+import { AttendanceSheets } from './sheet/sheet.js';
 import {
   requireEverywhere,
   requirePermission,
@@ -13,6 +15,7 @@ import { TrainingCatalogueService } from './catalogue.service.js';
 import { TrainingRecordsService } from './records.service.js';
 import {
   certificateQuery,
+  fileExportQuery,
   assignmentListQuery,
   completeSchema,
   externalRecordSchema,
@@ -50,6 +53,8 @@ export class TrainingController {
     private readonly assignments: TrainingAssignmentsService,
     private readonly records: TrainingRecordsService,
     private readonly certificates: TrainingCertificates,
+    private readonly files: TrainingFiles,
+    private readonly sheets: AttendanceSheets,
   ) {}
 
   // The module's settings: read by anyone signed in, since the due days of
@@ -215,6 +220,51 @@ export class TrainingController {
     requirePermission(req, 'training.manage');
     const recordId = parseId(id);
     return this.records.void(req.auth, recordId, parse(voidSchema, body), req.ip ?? null);
+  }
+
+  /**
+   * A person's training file (quality review 5, T2): assignments, records,
+   * quiz results and attendance, newest first. The person, and readers of
+   * their training, the External reviewer included.
+   */
+  @Get('people/:userId/file')
+  file(@Param('userId') userId: string, @Req() req: AuthedRequest) {
+    return this.files.get(req.auth, parseId(userId));
+  }
+
+  /** The same, as CSV or PDF (`format`), in one of the client's languages. Audited. */
+  @Get('people/:userId/file/export')
+  async fileExport(@Param('userId') userId: string, @Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
+    const person = parseId(userId);
+    const file = await this.files.export(req.auth, person, parse(fileExportQuery, query), req.ip ?? null);
+    res.status(200);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-SHA256', file.sha256);
+    res.end(file.body);
+  }
+
+  /**
+   * A held session's attendance sheet (quality review 5, T5): its trainers,
+   * and readers of training over its unit, the External reviewer included.
+   */
+  @Get('sessions/:id/sheet')
+  sheet(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.sheets.get(req.auth, parseId(id));
+  }
+
+  /** The same, as CSV or PDF. Audited. */
+  @Get('sessions/:id/sheet/export')
+  async sheetExport(@Param('id') id: string, @Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
+    const sessionId = parseId(id);
+    const file = await this.sheets.export(req.auth, sessionId, parse(fileExportQuery, query), req.ip ?? null);
+    res.status(200);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-SHA256', file.sha256);
+    res.end(file.body);
   }
 
   /** A person's training records: the person, and readers of their training. */

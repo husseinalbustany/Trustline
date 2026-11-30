@@ -335,6 +335,10 @@ export const AUDIT_ACTIONS = {
   training_quiz_submitted: code('training', 'training_course', ['attemptId', 'number', 'score', 'passed', 'late']),
   training_attempts_granted: code('training', 'training_course', ['userId', 'extra', 'noteId']),
   // A record's certificate printed to PDF: which, in what languages, and its fingerprint.
+  // A person's training file exported (quality review 5, T2).
+  // A held session's attendance sheet exported (quality review 5, T5).
+  training_attendance_exported: code('training', 'training_course', ['trainingSessionId', 'reference', 'format', 'locale', 'pages', 'sha256']),
+  training_file_exported: code('training', 'user', ['format', 'locale', 'pages', 'sha256']),
   training_certificate_printed: code('training', 'training_course', ['recordId', 'certificateNumber', 'languages', 'pages', 'sha256']),
 
   // The shared actions engine (docs/specs/actions.md).

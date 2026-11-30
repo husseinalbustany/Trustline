@@ -213,3 +213,9 @@ export const certificateQuery = z.preprocess(
   (q) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q),
   z.strictObject({ locale: localeSchema.optional(), second: localeSchema.optional() }),
 );
+
+/** A training file's export: CSV or PDF, in one of the client's languages. */
+export const fileExportQuery = z.preprocess(
+  (q) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q),
+  z.strictObject({ format: z.enum(['csv', 'pdf']), locale: localeSchema.optional() }),
+);
