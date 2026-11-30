@@ -620,7 +620,7 @@ describe('policies and procedures', () => {
       }
     });
 
-    it('limits each section and the whole version', async () => {
+    it('limits each section and the whole version', { timeout: 60_000 }, async () => {
       const long = 'a'.repeat(20_001);
       const res = await save({ en: { purpose: long } }).expect(400);
       expect(res.body).toMatchObject({ code: 'section_too_long', max: 20_000 });

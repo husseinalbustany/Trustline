@@ -69,8 +69,8 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
     if (!creating) return;
     let current = true;
     api<OrgUnit[]>("/org-units").then((u) => current && setUnits(u), () => {});
-    api<{ id: string; name: Localized; status: string }[]>("/users").then(
-      (u) => current && setPeople(u.filter((x) => x.status === "active")),
+    api<{ items: { id: string; name: Localized }[] }>("/training/people?pageSize=100").then(
+      (next) => current && setPeople(next.items),
       () => current && setPeople([{ id: session.user.id, name: session.user.name }]),
     );
     return () => {

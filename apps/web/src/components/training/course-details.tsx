@@ -54,8 +54,14 @@ export function CourseDetailsForm({
   useEffect(() => {
     let current = true;
     api<OrgUnit[]>("/org-units").then((u) => current && setUnits(u), () => {});
-    api<{ id: string; name: Localized; status: string }[]>("/users").then(
-      (u) => current && setPeople(u.filter((x) => x.status === "active" || x.id === course.ownerId)),
+    api<{ items: { id: string; name: Localized }[] }>("/training/people?pageSize=100").then(
+      (next) =>
+        current &&
+        setPeople(
+          next.items.some((x) => x.id === course.ownerId)
+            ? next.items
+            : [{ id: course.ownerId, name: course.people?.[course.ownerId]?.name ?? {} }, ...next.items],
+        ),
       () => current && setPeople([]),
     );
     return () => {
