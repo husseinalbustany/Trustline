@@ -256,7 +256,11 @@ export type CsvAs =
   | 'incidentCategory'
   | 'documentType'
   | 'documentCategory'
-  | 'measure';
+  | 'measure'
+  // A training course, by its code.
+  | 'course'
+  // A training code, or a list of them, worded as `values['training.<code>']`.
+  | 'training';
 
 export type CsvFile = { columns: { column: string; as: CsvAs }[] };
 
@@ -299,6 +303,16 @@ export const CSV_FILES: Record<string, CsvFile> = {
   measure_snapshots: cols({
     month: 'month', measure: 'measure', org_unit_id: 'unit', value: 'number', numerator: 'number', denominator: 'number',
     target: 'number', status: 'code', method: 'code', revision: 'number',
+  }),
+  // Training (docs/specs/training.md, "Export"; security review 25, L8):
+  // who completed what and how, and what was asked of whom.
+  training_records: cols({
+    user_id: 'user', course_id: 'course', how: 'training', completed_on: 'day', expires_on: 'day', certificate_number: 'text',
+    recorded_by: 'user', external_issuer: 'text', external_number: 'text', created_at: 'moment',
+  }),
+  training_assignments: cols({
+    user_id: 'user', course_id: 'course', status: 'training', reasons: 'training', due_on: 'day', original_due_on: 'day',
+    assigned_at: 'moment', assigned_by: 'user', completed_at: 'moment', withdrawn_at: 'moment', withdrawn_why: 'training',
   }),
 };
 

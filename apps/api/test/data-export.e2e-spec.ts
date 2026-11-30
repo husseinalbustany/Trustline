@@ -334,6 +334,9 @@ describe('full data export', () => {
       // Arabic, as asked: headings and values.
       const csvUsers = await readFile(join(out, 'people/users.csv'), 'utf8');
       expect(csvUsers.startsWith('﻿"الاسم","البريد الإلكتروني"')).toBe(true);
+      // Training records and assignments as CSV files too (security review 25, L8).
+      expect((await readFile(join(out, 'training/records.csv'), 'utf8')).startsWith('﻿"الشخص","الدورة","طريقة الإتمام"')).toBe(true);
+      expect((await readFile(join(out, 'training/assignments.csv'), 'utf8')).startsWith('﻿"الشخص","الدورة","الحالة","سبب التكليف"')).toBe(true);
       expect(await readFile(join(out, 'audit/audit_log.ar.csv'), 'utf8')).toContain('"طلب تصدير كامل للبيانات"');
       // The document: its text as stored, and a page in English that loads nothing.
       const docs = await readdir(join(out, 'documents'), { withFileTypes: true });
