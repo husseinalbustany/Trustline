@@ -32,14 +32,14 @@ const localizedOf = (data: FormData, name: string, locales: string[]): Localized
   return Object.keys(out).length ? out : null;
 };
 
-/** People to choose from: active staff, for whoever may list them. */
+/** People to choose from: active staff within the reader's training reach. */
 export function useStaff(wanted: boolean) {
   const [people, setPeople] = useState<{ id: string; name: Localized }[]>([]);
   useEffect(() => {
     if (!wanted) return;
     let current = true;
-    api<{ id: string; name: Localized; status: string; kind?: string }[]>("/users").then(
-      (u) => current && setPeople(u.filter((x) => x.status === "active" && x.kind !== "external")),
+    api<{ items: { id: string; name: Localized; orgUnitId: string | null }[] }>("/training/people?pageSize=100").then(
+      (next) => current && setPeople(next.items),
       () => {},
     );
     return () => {
