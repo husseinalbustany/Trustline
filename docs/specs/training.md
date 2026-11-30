@@ -1733,3 +1733,25 @@ from the web contract.
   online completion stay open while suspended (decision 21).
 - **Not done:** AI-suggested questions.
 
+
+## Quality review 5, as folded in (Karim's part)
+
+- **T4, `training.compliance`** (`reports/training-measures.ts`): judged per
+  person and mandatory course on a day, from the history as it stood at a
+  moment (assignments and their events, records, voids). Asked: an
+  assignment made by a mandatory requirement in force then and not
+  withdrawn, or a person a mandatory requirement covers (by their unit and
+  job roles now) who held a record already. States: `compliant`,
+  `expiring` (compliant, ending within 60 days), `expired` (held a record,
+  none counts now: non-compliant at once, decision Q2), `overdue` (never
+  held one, past the due day as set then), `not_yet_due` (left out). The
+  share is compliant over compliant, expired and overdue. Taken monthly
+  (module `training`), live on the Reports API, and used by the committee
+  pack's training section.
+- **T1:** `GET /training/compliance?by=unit|course|job_role` (a unit with
+  the units beneath it), `GET /training/compliance/people?state=`, a CSV of
+  each (`/export`, `/people/export`, audited as
+  `training_compliance_exported`); the assignments' unit filter includes
+  the units beneath it.
+- **T5:** readers of training over a session's unit list it and read it
+  with its list; they do nothing on it.
