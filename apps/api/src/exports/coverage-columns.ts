@@ -79,6 +79,7 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   training_attendance: ['id', 'tenant_id', 'session_id', 'user_id', 'how', 'signature_id', 'device_user_id', 'paper_reference', 'recorded_by', 'signed_at'],
   training_attendance_strikes: ['id', 'tenant_id', 'attendance_id', 'note_id', 'struck_by', 'struck_at'],
   training_signing_failures: ['id', 'tenant_id', 'session_id', 'device_user_id', 'failed_at'],
+  training_session_reminders: ['id', 'tenant_id', 'session_id', 'kind', 'day', 'sent_at'],
   training_quizzes: ['id', 'tenant_id', 'course_id', 'version_id', 'pass_mark', 'questions_per_attempt', 'max_attempts', 'wait_minutes', 'time_limit_minutes', 'updated_by', 'updated_at'],
   training_questions: ['id', 'tenant_id', 'quiz_id', 'position', 'kind', 'prompt', 'options', 'explanation'],
   training_quiz_attempts: ['id', 'tenant_id', 'user_id', 'quiz_id', 'course_id', 'number', 'question_ids', 'option_order', 'locale', 'started_at', 'deadline_at', 'submitted_at', 'answers', 'score', 'passed'],

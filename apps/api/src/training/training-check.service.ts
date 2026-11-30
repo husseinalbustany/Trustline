@@ -10,6 +10,12 @@ import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { TrainingAssignmentsService } from './assignments.service.js';
 import { holdsCountingRecord } from './records.js';
+import { remindSessions } from './session-check.js';
+import { MailQueue } from '../email/mail-queue.service.js';
+import { AccessService } from '../identity/access.service.js';
+
+/** Sessions reminded in one transaction (session-check.ts). */
+const SESSION_BATCH = 100;
 
 /** Every fifteen minutes: a day starts at a different moment for each client. */
 export const TRAINING_CHECK_EVERY_MS = 15 * 60_000;
@@ -107,6 +113,8 @@ export class TrainingCheck implements OnModuleDestroy {
     private readonly entitlements: EntitlementsService,
     private readonly provisioning: ProvisioningService,
     private readonly assignments: TrainingAssignmentsService,
+    private readonly mail: MailQueue,
+    private readonly access: AccessService,
   ) {}
 
   start(everyMs = TRAINING_CHECK_EVERY_MS) {
@@ -205,6 +213,14 @@ export class TrainingCheck implements OnModuleDestroy {
         const sent = await this.inClient(client.id, (tx) => this.remind(tx, client.id, today, overdue));
         claimed = sent;
         done.notified += sent;
+      }
+    }
+    // Sessions: tomorrow, and not signed off (session-check.ts).
+    for (const kind of ['tomorrow', 'not_signed_off'] as const) {
+      for (let claimed = SESSION_BATCH; claimed >= SESSION_BATCH; ) {
+        if (this.stopping) return done;
+        claimed = await this.inClient(client.id, (tx) => remindSessions(tx, this.mail, this.access, client.id, client.timeZone, today, kind));
+        done.notified += claimed;
       }
     }
     return done;

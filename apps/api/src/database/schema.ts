@@ -1230,6 +1230,11 @@ export const notificationKind = pgEnum('notification_kind', [
   // About an assignment: a person used their last quiz attempt without
   // passing. To the course's managers (`data.personId`).
   'training_attempts_used',
+  // About a session: it is tomorrow (to its list and trainers); it ended
+  // two days ago and is not signed off (to its trainers and the course's
+  // managers).
+  'training_session_tomorrow',
+  'training_session_not_signed_off',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -6941,3 +6946,30 @@ export const trainingAttemptGrants = pgTable(
     tenantIsolation(),
   ],
 );
+
+// Each reminder about a session, claimed once: by kind and the day it is
+// about, so that a session moved to another day is reminded again.
+export const trainingSessionReminders = pgTable(
+  'training_session_reminders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    sessionId: uuid().notNull(),
+    kind: text().notNull(),
+    day: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'training_session_reminders_session_fk',
+      columns: [t.tenantId, t.sessionId],
+      foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
+    }),
+    unique('training_session_reminders_once_key').on(t.tenantId, t.kind, t.sessionId, t.day),
+    check('training_session_reminders_kind', sql`${t.kind} in ('tomorrow', 'not_signed_off')`),
+    tenantIsolation(),
+  ],
+);
+
