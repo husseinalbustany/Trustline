@@ -115,7 +115,30 @@
     "highAndExtremeHelp": "Risques ouverts que vous consultez, selon leur niveau actuel",
     "risksNotAddressedHelp": "Ni acceptation en vigueur ni réduction en cours vers la tolérance",
     "risksPastReviewHelp": "{count} des risques ouverts ({of})",
-    "atMostTarget": "Objectif : {target} ou moins"
+    "atMostTarget": "Objectif : {target} ou moins",
+    "riskTasks": {
+      "title": "Risques et actions",
+      "loadError": "Impossible de charger vos tâches sur les risques. Rechargez la page.",
+      "counts": {
+        "reviewsOverdue": "Revues en retard : {count}",
+        "reviewsDue": "Revues à faire : {count}",
+        "actionsOverdue": "Actions en retard : {count}",
+        "actionsOpen": "Actions ouvertes : {count}",
+        "signatures": "Signatures en attente : {count}"
+      },
+      "kinds": {
+        "review": "Revue",
+        "action": "Action",
+        "closure_signature": "Clôture à signer",
+        "acceptance_signature": "Acceptation à signer"
+      },
+      "due": "échéance le {date}",
+      "wasDue": "échéance dépassée le {date}",
+      "viewAll": "Mes risques et actions",
+      "viewAllMore": "Les {count} dans « Mes risques et actions »"
+    },
+    "noTasksAny": "Rien ne vous attend.",
+    "proposalsHighOrExtreme": "plus {count} proposés, pas encore au registre"
   },
   "reportIncident": {
     "title": "Déclarer un incident",
@@ -4954,7 +4977,9 @@
         "actions": "Actions",
         "reviews": "Revues",
         "lastReview": "Dernière revue le {date}",
-        "none": "Aucun"
+        "none": "Aucun",
+        "dueOn": "échéance le {date}",
+        "andMore": "et {count} autres"
       }
     },
     "backToRisk": "Retour au risque",

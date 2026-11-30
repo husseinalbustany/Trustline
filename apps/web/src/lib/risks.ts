@@ -568,6 +568,8 @@ export type RiskSummaryFigures = {
   measures?: Partial<Record<"actions.overdue" | "risks.past_review" | "risks.not_addressed", MeasureNow>>;
   openRisks: number;
   highAndExtreme: number;
+  /** Proposed risks rated High or Extreme, not yet on the register. */
+  proposalsHighOrExtreme?: number;
   aboveToleranceNotAddressed: number;
   reviewsOverdue: number;
   overdueActions: {
@@ -741,14 +743,17 @@ export type HeatMap = {
 };
 
 /**
- * A row of the printed register. Cause, treatment and controls are shown
- * when the API sends them with each row (quality review 4, S2).
+ * A row of the printed register (quality review 4, S2): the row as listed,
+ * with its cause, treatment, controls and the first actions. Its `actions`
+ * are the actions themselves (at most five), not the counts of a list row.
  */
-export type RegisterPrintRow = RiskSummary & {
-  cause?: Localized | null;
-  treatment?: Treatment | null;
-  targetOn?: string | null;
-  controls?: { description: Localized; effectiveness: Effectiveness }[];
+export type RegisterPrintRow = Omit<RiskSummary, "actions"> & {
+  cause: Localized | null;
+  treatment: Treatment | null;
+  targetOn: string | null;
+  controls: { description: Localized; effectiveness: Effectiveness }[];
+  actions: { reference: string; title: Localized; status: string; dueOn: string }[];
+  actionsTotal: number;
 };
 
 export type RegisterPrint = Names & {

@@ -160,7 +160,6 @@ function RegisterTable({
   const c = t.print.columns;
   const rating = (r: Rating | null) => (r ? `${word(r.band)} · ${numbers.format(r.score)}` : t.notRated);
   const cell = "border border-line p-1.5 align-top";
-  const sent = (k: "cause" | "treatment" | "controls") => data.items.some((r) => r[k] !== undefined);
   return (
     <table className="w-full min-w-[56rem] border-collapse text-xs print:min-w-0">
       <thead className="table-header-group">
@@ -168,11 +167,11 @@ function RegisterTable({
           {[
             c.risk,
             c.where,
-            ...(sent("cause") ? [c.cause] : []),
+            c.cause,
             c.ratings,
             c.standing,
-            ...(sent("controls") ? [c.controls] : []),
-            ...(sent("treatment") ? [c.treatment] : []),
+            c.controls,
+            c.treatment,
             c.actions,
             c.reviews,
           ].map((h) => (
@@ -202,9 +201,9 @@ function RegisterTable({
               <bdi className="block">{name.category(r.categoryId)}</bdi>
               <span className="block">{fill(t.list.owner, { name: name.person(r.ownerId) })}</span>
             </td>
-            {sent("cause") && (
+            {(
               <td className={cell}>
-                <bdi>{inLang(r.cause ?? null)}</bdi>
+                <bdi>{inLang(r.cause)}</bdi>
               </td>
             )}
             <td className={cell}>
@@ -225,13 +224,13 @@ function RegisterTable({
                 </span>
               )}
             </td>
-            {sent("controls") && (
+            {(
               <td className={cell}>
-                {(r.controls ?? []).length === 0 ? (
+                {r.controls.length === 0 ? (
                   <span className="text-muted">{c.none}</span>
                 ) : (
                   <ul>
-                    {(r.controls ?? []).map((x, i) => (
+                    {r.controls.map((x, i) => (
                       <li key={i}>
                         <bdi>{inLang(x.description)}</bdi> ({t.control.effectiveness[x.effectiveness]})
                       </li>
@@ -240,20 +239,32 @@ function RegisterTable({
                 )}
               </td>
             )}
-            {sent("treatment") && (
+            {(
               <td className={cell}>
                 {r.treatment ? <span className="block">{t.treatment[r.treatment]}</span> : <span className="text-muted">{c.none}</span>}
                 {r.targetOn && <span className="block">{fill(c.targetOn, { date: day(r.targetOn) ?? "" })}</span>}
               </td>
             )}
             <td className={cell}>
-              {r.actions.open === 0 ? (
+              {r.actions.length === 0 ? (
                 <span className="text-muted">{c.none}</span>
               ) : (
-                fill(r.actions.overdue > 0 ? t.list.actionsOverdue : t.list.actionsOpen, {
-                  open: numbers.format(r.actions.open),
-                  overdue: numbers.format(r.actions.overdue),
-                })
+                <ul className="flex flex-col gap-1">
+                  {r.actions.map((a) => (
+                    <li key={a.reference}>
+                      <bdi dir="ltr" className="font-medium whitespace-nowrap">
+                        {a.reference}
+                      </bdi>{" "}
+                      <bdi>{inLang(a.title)}</bdi>
+                      <span className="block text-muted">
+                        {(t.actions.status as Record<string, string>)[a.status] ?? a.status} · {fill(c.dueOn, { date: day(a.dueOn) ?? "" })}
+                      </span>
+                    </li>
+                  ))}
+                  {r.actionsTotal > r.actions.length && (
+                    <li className="text-muted">{fill(c.andMore, { count: numbers.format(r.actionsTotal - r.actions.length) })}</li>
+                  )}
+                </ul>
               )}
             </td>
             <td className={cell}>

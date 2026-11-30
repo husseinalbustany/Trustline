@@ -359,6 +359,6 @@ export const dashboardTiles: {
 /** The dashboard's panels under the figures. */
 export const dashboardPanels = {
   recentIncidents: "incidents",
-  // Only incidents are assigned so far; actions and reviews will join it.
+  // The incidents assigned to the reader; risk work joins it with the risks module.
   myTasks: "incidents",
 } as const satisfies Record<string, ModuleOrCore>;

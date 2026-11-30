@@ -115,7 +115,30 @@
     "highAndExtremeHelp": "Open risks you read, by their current rating",
     "risksNotAddressedHelp": "No acceptance in force and no reduction under way to within tolerance",
     "risksPastReviewHelp": "{count} of the open risks ({of})",
-    "atMostTarget": "Target: {target} or fewer"
+    "atMostTarget": "Target: {target} or fewer",
+    "riskTasks": {
+      "title": "Risks and actions",
+      "loadError": "Could not load your risk tasks. Reload the page.",
+      "counts": {
+        "reviewsOverdue": "Reviews overdue: {count}",
+        "reviewsDue": "Reviews due: {count}",
+        "actionsOverdue": "Actions overdue: {count}",
+        "actionsOpen": "Actions open: {count}",
+        "signatures": "Signatures waiting: {count}"
+      },
+      "kinds": {
+        "review": "Review",
+        "action": "Action",
+        "closure_signature": "Closure to sign",
+        "acceptance_signature": "Acceptance to sign"
+      },
+      "due": "due {date}",
+      "wasDue": "was due {date}",
+      "viewAll": "My risks and actions",
+      "viewAllMore": "All {count} in My risks and actions"
+    },
+    "noTasksAny": "Nothing is waiting for you.",
+    "proposalsHighOrExtreme": "plus {count} proposed, not yet on the register"
   },
   "reportIncident": {
     "title": "Report an incident",
@@ -4954,7 +4977,9 @@
         "actions": "Actions",
         "reviews": "Reviews",
         "lastReview": "Last reviewed {date}",
-        "none": "None"
+        "none": "None",
+        "dueOn": "due {date}",
+        "andMore": "and {count} more"
       }
     },
     "backToRisk": "Back to the risk",

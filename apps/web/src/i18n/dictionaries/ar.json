@@ -115,7 +115,30 @@
     "highAndExtremeHelp": "المخاطر المفتوحة التي تطّلع عليها، حسب تقييمها الحالي",
     "risksNotAddressedHelp": "لا قبول ساريًا ولا خفض جاريًا إلى ما دون حدّ التحمّل",
     "risksPastReviewHelp": "{count} من المخاطر المفتوحة ({of})",
-    "atMostTarget": "الهدف: {target} أو أقل"
+    "atMostTarget": "الهدف: {target} أو أقل",
+    "riskTasks": {
+      "title": "المخاطر والإجراءات",
+      "loadError": "تعذّر تحميل مهامك في المخاطر. أعد تحميل الصفحة.",
+      "counts": {
+        "reviewsOverdue": "مراجعات متأخرة: {count}",
+        "reviewsDue": "مراجعات مستحقة: {count}",
+        "actionsOverdue": "إجراءات متأخرة: {count}",
+        "actionsOpen": "إجراءات مفتوحة: {count}",
+        "signatures": "توقيعات بانتظارك: {count}"
+      },
+      "kinds": {
+        "review": "مراجعة",
+        "action": "إجراء",
+        "closure_signature": "إغلاق بانتظار التوقيع",
+        "acceptance_signature": "قبول بانتظار التوقيع"
+      },
+      "due": "موعد الاستحقاق: {date}",
+      "wasDue": "كان موعد الاستحقاق: {date}",
+      "viewAll": "مخاطري وإجراءاتي",
+      "viewAllMore": "الكل ({count}) في «مخاطري وإجراءاتي»"
+    },
+    "noTasksAny": "لا شيء بانتظارك.",
+    "proposalsHighOrExtreme": "إضافةً إلى {count} مقترحة لم تُدرج في السجل بعد"
   },
   "reportIncident": {
     "title": "الإبلاغ عن حادث",
@@ -4954,7 +4977,9 @@
         "actions": "الإجراءات",
         "reviews": "المراجعات",
         "lastReview": "آخر مراجعة {date}",
-        "none": "لا شيء"
+        "none": "لا شيء",
+        "dueOn": "موعد الاستحقاق: {date}",
+        "andMore": "و{count} غيرها"
       }
     },
     "backToRisk": "العودة إلى الخطر",

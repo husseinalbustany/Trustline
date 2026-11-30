@@ -3,6 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { RiskTasks } from "./risk-tasks";
 import { IncidentPills } from "@/components/incidents/pills";
 import type { IncidentsText } from "@/components/incidents/types";
 import { can, useSession } from "@/components/shell/session";
@@ -78,6 +79,8 @@ export function DashboardView({
   const policiesOn = hasModule(session, "policies");
   const risksOn = hasModule(session, "risks");
   const [risks, setRisks] = useState<RiskSummaryFigures | null>(null);
+  // How many risk tasks wait for the reader; null until known or when unknown.
+  const [riskTasks, setRiskTasks] = useState<number | null>(null);
   const [risksProblem, setRisksProblem] = useState(false);
 
   // Overdue actions are counted over the actions on risks the reader sees.
@@ -257,7 +260,9 @@ export function DashboardView({
               key: "highAndExtremeRisks" as const,
               live: true,
               figure: count(risks?.highAndExtreme),
-              help: t.highAndExtremeHelp,
+              help: risks?.proposalsHighOrExtreme
+                ? `${t.highAndExtremeHelp} · ${fill(t.proposalsHighOrExtreme, { count: numbers.format(risks.proposalsHighOrExtreme) })}`
+                : t.highAndExtremeHelp,
               href: registerPath(lang, {}),
             },
             {
@@ -386,7 +391,10 @@ export function DashboardView({
     )
     .flatMap(({ key }) => drawn.filter((tile) => tile.key === key));
   const showRecent = hasModule(session, dashboardPanels.recentIncidents);
-  const showTasks = hasModule(session, dashboardPanels.myTasks);
+  // The incidents assigned to the reader, and their risk work.
+  const showTasks = hasModule(session, dashboardPanels.myTasks) || risksOn;
+  const nothingWaits =
+    (!incidentsOn || summary?.assignedToMe === 0) && (!risksOn || riskTasks === 0);
   // While a live figure is on its way, or could not be fetched.
   const pending = problem ? t.loadError : i.loading;
   const policiesPending = policiesProblem ? t.policiesLoadError : i.loading;
@@ -532,36 +540,37 @@ export function DashboardView({
           )}
 
           {/* What is waiting for this person: the open incidents assigned to
-            them. Actions and reviews will join it when they are built. */}
+            them, and their risk reviews, actions and signatures. */}
           {showTasks && (
             <Panel title={t.myTasks}>
-              {problem ? (
-                <EmptyState>{t.loadError}</EmptyState>
-              ) : !summary ? (
-                <EmptyState>{i.loading}</EmptyState>
-              ) : summary.assignedToMe === 0 ? (
-                <EmptyState>{t.noTasks}</EmptyState>
-              ) : (
-                <div className="flex flex-col gap-3 p-4">
-                  <p className="flex items-baseline gap-3">
-                    <span className="text-2xl font-semibold tabular-nums">
-                      {numbers.format(summary.assignedToMe)}
-                    </span>
-                    <span className="text-sm text-muted">{t.assignedToMe}</span>
-                  </p>
-                  <p className="text-sm">
-                    <Link
-                      href={incidentsPath(lang, {
-                        open: true,
-                        assignedToMe: true,
-                      })}
-                      className="text-accent hover:underline"
-                    >
-                      {t.viewTasks}
-                    </Link>
-                  </p>
-                </div>
-              )}
+              {incidentsOn &&
+                (problem ? (
+                  <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
+                ) : !summary ? (
+                  <p className="px-4 py-3 text-sm text-muted">{i.loading}</p>
+                ) : summary.assignedToMe > 0 ? (
+                  <div className="flex flex-col gap-3 p-4">
+                    <p className="flex items-baseline gap-3">
+                      <span className="text-2xl font-semibold tabular-nums">
+                        {numbers.format(summary.assignedToMe)}
+                      </span>
+                      <span className="text-sm text-muted">{t.assignedToMe}</span>
+                    </p>
+                    <p className="text-sm">
+                      <Link
+                        href={incidentsPath(lang, {
+                          open: true,
+                          assignedToMe: true,
+                        })}
+                        className="text-accent hover:underline"
+                      >
+                        {t.viewTasks}
+                      </Link>
+                    </p>
+                  </div>
+                ) : null)}
+              {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
+              {nothingWaits && <EmptyState>{risksOn ? t.noTasksAny : t.noTasks}</EmptyState>}
             </Panel>
           )}
         </div>
