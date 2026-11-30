@@ -26,7 +26,7 @@ import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { JobRolesService } from '../organization/job-roles.service.js';
 import { TrainingCatalogueService, trainingSettingsOf } from './catalogue.service.js';
 import { tellTraining, type TrainingNotice } from './records.js';
-import { managesUnit, readsAnyTraining, readsPeopleOf, unitWithin } from './visibility.js';
+import { managesUnit, readsAnyTraining, readsPeopleOf, unitAndBeneath, unitWithin } from './visibility.js';
 
 /** The digest names training due within this many days, as the reminder does. */
 const TRAINING_DIGEST_DAYS = 7;
@@ -279,7 +279,8 @@ export class TrainingAssignmentsService {
         this.peopleReadBy(auth),
         query.courseId ? eq(trainingAssignments.courseId, query.courseId) : undefined,
         query.userId ? eq(trainingAssignments.userId, query.userId) : undefined,
-        query.orgUnitId ? eq(users.orgUnitId, query.orgUnitId) : undefined,
+        // A unit with the units beneath it (quality review 5, T1).
+        query.orgUnitId ? sql`${users.orgUnitId} in ${unitAndBeneath(query.orgUnitId)}` : undefined,
         query.jobRoleId ? this.jobRoles.heldNow(users.id, query.jobRoleId) : undefined,
         query.state === 'open' ? eq(trainingAssignments.status, 'open') : undefined,
         query.state === 'due' ? sql`(${trainingAssignments.status} = 'open' and ${trainingAssignments.dueOn} >= ${today}::date)` : undefined,

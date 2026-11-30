@@ -1,13 +1,14 @@
 import { sql } from 'drizzle-orm';
 import type { Transaction } from '../../database/client.js';
 import type { Localized } from '../../i18n/locales.js';
-import { startOfDay } from '../../i18n/time-zones.js';
+import { shiftDay, startOfDay } from '../../i18n/time-zones.js';
 import type { AuthContext } from '../../identity/auth.service.js';
 import { reachOf } from '../../identity/scope.js';
 import { riskPackSection } from '../../risks/pack-section.js';
 import { within } from '../../risks/visibility.js';
 import { incidentBreakdown } from '../breakdowns.js';
 import { firstDay } from '../reports.service.js';
+import { judgedPairs } from '../training-measures.js';
 import { monthsBetween, nextMonth } from '../snapshots.service.js';
 
 /** The sections a pack may hold, in order; each with its own commentary. */
@@ -201,7 +202,7 @@ export async function packContent(
   }
 
   if (input.sections.includes('training')) {
-    content.training = await trainingSection(tx, { unitId: unit, untilDay });
+    content.training = await trainingSection(tx, { unitId: unit, untilDay, until });
   }
   return content;
 }
@@ -356,23 +357,36 @@ async function beforeCommittees(tx: Transaction, input: { unitId: string | null;
 
 /**
  * Who is trained, as the month ends (quality review 4, S1), for the people
- * of the scope (their own unit), from the training module's tables:
+ * of the scope (their own unit), as `training.compliance` defines it
+ * (`training-measures.ts`; quality review 5, T4): mandatory requirements
+ * only, compliant when holding a record that counted on the month's last
+ * day, from the history as it stood when the month ended (or now, for a
+ * month not over):
  *
- * - per unit, the assignments due by the month's end (not withdrawn): how
- *   many, how many completed, the share, and how many still open (overdue);
+ * - per unit: the mandatory courses due or done (`due`), how many compliant
+ *   (`completed`), the share, how many overdue or expired (`overdue`, with
+ *   `expired` of them), and how many compliant expire within 60 days;
  * - the records that count and expire next month, by course.
  *
  * Counts only: no person is named.
  */
-async function trainingSection(tx: Transaction, input: { unitId: string | null; untilDay: string }) {
+async function trainingSection(tx: Transaction, input: { unitId: string | null; untilDay: string; until: Date }) {
   const inUnit = input.unitId ? sql`and u.org_unit_id in ${subtree(input.unitId)}` : sql``;
-  const { rows } = await tx.execute<{ unit_id: string | null; due: number; completed: number; overdue: number }>(sql`
-    select u.org_unit_id as unit_id,
-      count(*)::int as due,
-      (count(*) filter (where a.status = 'completed'))::int as completed,
-      (count(*) filter (where a.status = 'open'))::int as overdue
-    from training_assignments a join users u on u.id = a.user_id
-    where a.status <> 'withdrawn' and a.due_on < ${input.untilDay}::date and u.status = 'active' ${inUnit}
+  const now = new Date();
+  const judged = judgedPairs({
+    on: shiftDay(input.untilDay, -1),
+    at: input.until < now ? input.until : now,
+    where: input.unitId ? sql`u.org_unit_id in ${subtree(input.unitId)}` : undefined,
+  });
+  const { rows } = await tx.execute<{ unit_id: string | null; due: number; completed: number; overdue: number; expired: number; expiring: number }>(sql`
+    with recursive ${judged}
+    select s.unit as unit_id,
+      (count(*) filter (where s.state <> 'not_yet_due'))::int as due,
+      (count(*) filter (where s.state in ('compliant', 'expiring')))::int as completed,
+      (count(*) filter (where s.state in ('overdue', 'expired')))::int as overdue,
+      (count(*) filter (where s.state = 'expired'))::int as expired,
+      (count(*) filter (where s.state = 'expiring'))::int as expiring
+    from states s
     group by 1 order by 1`);
   const { rows: expiring } = await tx.execute<{ code: string; n: number }>(sql`
     select c.code, count(*)::int as n
@@ -382,13 +396,20 @@ async function trainingSection(tx: Transaction, input: { unitId: string | null; 
       and not exists (select from training_record_voids v where v.record_id = t.id) ${inUnit}
     group by c.code order by c.code`);
   const share = (n: number, of: number) => (of === 0 ? null : Math.round((n / of) * 1000) / 10);
-  const total = rows.reduce((a, r) => ({ due: a.due + r.due, completed: a.completed + r.completed, overdue: a.overdue + r.overdue }), { due: 0, completed: 0, overdue: 0 });
+  const total = rows.reduce(
+    (a, r) => ({ due: a.due + r.due, completed: a.completed + r.completed, overdue: a.overdue + r.overdue, expired: a.expired + r.expired, expiring: a.expiring + r.expiring }),
+    { due: 0, completed: 0, overdue: 0, expired: 0, expiring: 0 },
+  );
   const unitIds = rows.map((r) => r.unit_id).filter((x): x is string => !!x);
   const { rows: names } = unitIds.length
     ? await tx.execute<{ id: string; name: Localized }>(sql`select id, name from org_units where id = any(${`{${unitIds.join(',')}}`}::uuid[])`)
     : { rows: [] as { id: string; name: Localized }[] };
   return {
-    byUnit: rows.map((r) => ({ unitId: r.unit_id, due: r.due, completed: r.completed, share: share(r.completed, r.due), overdue: r.overdue })),
+    // The definition the figures follow, for whoever reads the frozen pack.
+    definition: 'training.compliance',
+    byUnit: rows
+      .filter((r) => r.due > 0)
+      .map((r) => ({ unitId: r.unit_id, due: r.due, completed: r.completed, share: share(r.completed, r.due), overdue: r.overdue, expired: r.expired, expiring: r.expiring })),
     total: { ...total, share: share(total.completed, total.due) },
     expiringNextMonth: expiring.map((e) => ({ code: e.code, count: e.n })),
     units: Object.fromEntries(names.map((n) => [n.id, n.name])),
@@ -418,7 +439,7 @@ export function trainingAsRead(content: Record<string, unknown>, auth: AuthConte
     if (next) hidden.add(next.i);
   }
   const byUnit = training.byUnit.map((r, i) =>
-    hidden.has(i) ? { unitId: r.unitId, due: null, completed: null, share: null, overdue: null, fewerThanFive: true as const } : r,
+    hidden.has(i) ? { unitId: r.unitId, due: null, completed: null, share: null, overdue: null, expired: null, expiring: null, fewerThanFive: true as const } : r,
   );
   const expiringNextMonth = reaches(reach, unitId) ? training.expiringNextMonth : hideSmall(training.expiringNextMonth);
   // The total too, when it is small, or when it would give back the one
@@ -431,7 +452,7 @@ export function trainingAsRead(content: Record<string, unknown>, auth: AuthConte
       ...training,
       byUnit,
       expiringNextMonth,
-      total: hideTotal ? { due: null, completed: null, share: null, overdue: null, fewerThanFive: true } : total,
+      total: hideTotal ? { due: null, completed: null, share: null, overdue: null, expired: null, expiring: null, fewerThanFive: true } : total,
     },
   };
 }

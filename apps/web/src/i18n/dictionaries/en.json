@@ -3379,7 +3379,8 @@
       "assistant_comment_added": "Comment added through the chat assistant",
       "assistant_draft_started": "Draft started through the chat assistant",
       "training_certificate_printed": "Training certificate printed to PDF",
-      "ai_medical_agreement_confirmed": "Signed addendum for AI suggestions on clinical incidents confirmed by Trustline"
+      "ai_medical_agreement_confirmed": "Signed addendum for AI suggestions on clinical incidents confirmed by Trustline",
+      "training_compliance_exported": "Training compliance exported to CSV"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3578,6 +3579,10 @@
       "risks.not_addressed": {
         "name": "Risks above tolerance, not addressed",
         "help": "At the end of the month, open risks above their tolerance with no acceptance in force and no reduction under way to a target within it, and proposed risks rated High or Extreme not yet decided on."
+      },
+      "training.compliance": {
+        "name": "Training compliance",
+        "help": "At the end of the month, of the mandatory courses asked of active staff that were due or already done, the share whose person held a record that counted then. Expired training counts as not compliant at once; courses not yet due are left out."
       }
     },
     "current": {

@@ -297,6 +297,8 @@ export const AUDIT_ACTIONS = {
   training_course_updated: code('training', 'training_course', ['changed', 'active', 'ownerUnitId', 'ownerId', 'renewalMonths']),
   // Its draft written (security review 25, L6): what changed, not the text.
   training_course_draft_saved: code('training', 'training_course', ['version', 'changed', 'locales']),
+  // A compliance view exported to CSV (quality review 5, T1): what of, never who.
+  training_compliance_exported: code('training', 'tenant', ['view', 'groupedBy', 'state', 'orgUnitId', 'courseId', 'jobRoleId', 'locale', 'rows']),
   // Signed by its publisher (decision 7): the hash of what was published.
   training_course_version_published: code('training', 'training_course', ['version', 'retrainingNeeded', 'contentHash', 'signatureId', 'askedAgain']),
   training_requirement_created: code('training', 'training_requirement', ['courseId', 'orgUnitId', 'jobRoleId', 'kind', 'dueDays']),

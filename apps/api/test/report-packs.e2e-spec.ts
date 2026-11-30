@@ -116,9 +116,28 @@ describe('committee packs', () => {
     ).body;
     const draft = (await http().put(`/training/courses/${course.id}/versions/draft`).set('Cookie', quality.cookie).send({ content: [{ heading: null, text: { en: 'Exits.' } }], revision: course.revision }).expect(200)).body;
     await post(quality, `/training/courses/${course.id}/versions/draft/publish`, { retrainingNeeded: false, password, revision: draft.revision }).expect(200);
+    // Mandatory for everyone (quality review 5, T4: only mandatory
+    // requirements count).
+    const line = (await post(quality, '/training/requirements', { courseId: course.id, orgUnitId: null, kind: 'mandatory' }).expect(201)).body;
     await post(quality, '/training/assignments', { courseId: course.id, userIds: [reporter.id, manager.id], dueOn: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10), reason: 'Annual' }).expect(201);
-    await bench.owner.db.execute(sql`update training_assignments set due_on = ${shiftDay(thisMonth, -10)}::date where course_id = ${course.id}`);
     await post(reporter, `/training/courses/${course.id}/complete`, { password }).expect(201);
+    // As it stood at the end of last month, from the history the figure is
+    // worked out from: asked by the requirement 20 days before the month
+    // ended, due 10 days before, done by the reporter 5 days before.
+    await bench.owner.db.transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      const before = `${shiftDay(thisMonth, -20)}T00:00:00Z`;
+      const due = shiftDay(thisMonth, -10);
+      await tx.execute(sql`update training_requirements set created_at = ${before}::timestamptz where id = ${line.id}`);
+      await tx.execute(sql`update users set created_at = ${before}::timestamptz where id in (${reporter.id}, ${manager.id})`);
+      await tx.execute(sql`update training_assignments set requirement_id = ${line.id}, reasons = array['requirement'],
+        assigned_at = ${before}::timestamptz, due_on = ${due}::date, original_due_on = ${due}::date where course_id = ${course.id}`);
+      await tx.execute(sql`update training_assignment_events set at = ${before}::timestamptz,
+        to_value = case when kind = 'assigned' then ${due} else to_value end
+        where assignment_id in (select id from training_assignments where course_id = ${course.id})`);
+      await tx.execute(sql`update training_records set completed_on = ${shiftDay(thisMonth, -5)}::date,
+        created_at = ${`${shiftDay(thisMonth, -5)}T12:00:00Z`}::timestamptz where course_id = ${course.id}`);
+    });
     dir = await mkdtemp(join(tmpdir(), 'packs-'));
     qualityCommittee = await committee(a, `quality_${run}`, a.roles.approving_authority);
     // A chair role is held for the whole organization (security review 26,
@@ -170,11 +189,12 @@ describe('committee packs', () => {
       expect(made).toMatchObject({ status: 'draft', month: month(), unitId: null, number: expect.stringMatching(/^RPT-\d{4}-\d{5}$/), contentHash: null });
       expect(made.content.sections).toEqual(expect.arrayContaining(['measures', 'incidents', 'documents', 'training']));
       // Who is trained by the month's end, by unit, counts only (quality review 4, S1).
-      expect(made.content.training.total).toEqual({ due: 2, completed: 1, overdue: 1, share: 50 });
+      expect(made.content.training.total).toEqual({ due: 2, completed: 1, overdue: 1, share: 50, expired: 0, expiring: 0 });
+      expect(made.content.training.definition).toBe('training.compliance');
       expect(made.content.training.byUnit).toEqual(
         expect.arrayContaining([
-          { unitId: dept, due: 1, completed: 0, share: 0, overdue: 1 },
-          { unitId: null, due: 1, completed: 1, share: 100, overdue: 0 },
+          { unitId: dept, due: 1, completed: 0, share: 0, overdue: 1, expired: 0, expiring: 0 },
+          { unitId: null, due: 1, completed: 1, share: 100, overdue: 0, expired: 0, expiring: 0 },
         ]),
       );
       expect(made.content.beforeCommittees).toEqual({ risks: [], committees: {} });
@@ -388,10 +408,10 @@ describe('committee packs', () => {
       // Training too (security review 26, item 5): the department's one
       // assignment due is "fewer than 5", and so is the total that would
       // give it back, for a reader without training rights over it.
-      expect(hidden.content.training.byUnit).toEqual([{ unitId: dept, due: null, completed: null, share: null, overdue: null, fewerThanFive: true }]);
+      expect(hidden.content.training.byUnit).toEqual([{ unitId: dept, due: null, completed: null, share: null, overdue: null, expired: null, expiring: null, fewerThanFive: true }]);
       expect(hidden.content.training.total).toMatchObject({ due: null, fewerThanFive: true });
       // The department's manager, who keeps its training, sees the counts.
-      expect(told.content.training.byUnit).toEqual([{ unitId: dept, due: 1, completed: 0, share: 0, overdue: 1 }]);
+      expect(told.content.training.byUnit).toEqual([{ unitId: dept, due: 1, completed: 0, share: 0, overdue: 1, expired: 0, expiring: 0 }]);
       // Nor can a reader of hidden cells try values against the fingerprint:
       // whatever they put in, without the salt it never matches.
       for (const severeCount of [0, 1, 2, 3, 4]) {

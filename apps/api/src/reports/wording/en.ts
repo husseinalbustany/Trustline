@@ -10,6 +10,7 @@ export const en: ReportsWording = {
     'policies.acknowledged': 'Acknowledgement completion',
     'risks.past_review': 'Risks past their review date',
     'risks.not_addressed': 'Risks above tolerance, not addressed',
+    'training.compliance': 'Training compliance',
   },
   csv: {
     month: 'Month',

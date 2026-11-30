@@ -13,6 +13,8 @@ import { TrainingSessionsController } from './sessions.controller.js';
 import { TrainingSessionsService } from './sessions.service.js';
 import { TrainingQuizzesService } from './quizzes.service.js';
 import { TrainingPeopleService } from './people.service.js';
+import { TrainingComplianceController } from './compliance.controller.js';
+import { TrainingComplianceService } from './compliance.service.js';
 
 /**
  * Training and awareness (docs/specs/training.md), steps 1 to 3: the
@@ -24,10 +26,11 @@ import { TrainingPeopleService } from './people.service.js';
  */
 @Module({
   imports: [PoliciesModule, ApprovalsModule, OrganizationModule],
-  controllers: [TrainingController, TrainingSessionsController],
+  controllers: [TrainingController, TrainingSessionsController, TrainingComplianceController],
   providers: [
     TrainingQuizzesService,
     TrainingPeopleService,
+    TrainingComplianceService,
     TrainingSessionsService,
     TrainingCertificatesService,
     TrainingCatalogueService,
