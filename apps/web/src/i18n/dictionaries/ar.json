@@ -4886,7 +4886,25 @@
       "printedOn": "طُبع في {day}",
       "truncated": "أول {shown} من أصل {total}",
       "searched": "البحث: {q}",
-      "allRisks": "كل المخاطر المُدرجة والمقترحة"
+      "allRisks": "كل المخاطر المُدرجة والمقترحة",
+      "columns": {
+        "risk": "الخطر",
+        "where": "الوحدة والفئة والمسؤول",
+        "cause": "السبب",
+        "ratings": "التقييمات",
+        "inherent": "الكامن: {rating}",
+        "current": "الحالي: {rating}",
+        "target": "المستهدف: {rating}",
+        "standing": "مقارنةً بحدّ التحمّل",
+        "tolerance": "حدّ التحمّل: {band}",
+        "controls": "الضوابط الرقابية وفعاليتها",
+        "treatment": "المعالجة",
+        "targetOn": "بحلول {date}",
+        "actions": "الإجراءات",
+        "reviews": "المراجعات",
+        "lastReview": "آخر مراجعة {date}",
+        "none": "لا شيء"
+      }
     },
     "backToRisk": "العودة إلى الخطر",
     "assessments": {

@@ -75,7 +75,9 @@ export const bandCell: Record<Band, string> = {
   // Told apart from medium by a stronger edge, not by colour alone: the
   // name is said beside it and in each cell's accessible name.
   high: "bg-danger-soft ring-2 ring-inset ring-danger/60",
-  extreme: "bg-danger text-background",
+  // On paper without background colours, a heavy dark edge and dark
+  // figures keep the worst cells the most visible.
+  extreme: "bg-danger text-background print:text-foreground print:ring-4 print:ring-inset print:ring-foreground",
 };
 
 export type Level = {
@@ -738,12 +740,23 @@ export type HeatMap = {
   otherVersion: number;
 };
 
+/**
+ * A row of the printed register. Cause, treatment and controls are shown
+ * when the API sends them with each row (quality review 4, S2).
+ */
+export type RegisterPrintRow = RiskSummary & {
+  cause?: Localized | null;
+  treatment?: Treatment | null;
+  targetOn?: string | null;
+  controls?: { description: Localized; effectiveness: Effectiveness }[];
+};
+
 export type RegisterPrint = Names & {
   organization: Localized;
   printedOn: string;
   filters: Record<string, unknown>;
   heatMap: HeatMap;
-  items: RiskSummary[];
+  items: RegisterPrintRow[];
   total: number;
   truncated: boolean;
 };

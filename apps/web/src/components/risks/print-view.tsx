@@ -1,6 +1,6 @@
 "use client";
 
-import { Printer } from "lucide-react";
+import { Printer, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,13 +13,14 @@ import {
   readRegisterFilters,
   registerPath,
   riskPath,
+  type Band,
+  type Rating,
   type RegisterPrint,
   type Risk,
   type RiskInBrief,
 } from "@/lib/risks";
 import {
   RatingPill,
-  RiskRow,
   StandingPill,
   StatusPill,
   Wording,
@@ -121,20 +122,152 @@ export function RegisterPrintView({ lang, t }: RisksProps) {
             : fill(t.heatMap.total, { count: numbers.format(data.total) })}
         </p>
       </header>
-      <section className="break-inside-avoid">
-        <h2 className="mb-2 text-base font-semibold">
+      {/* Under the header on the first sheet: kept whole, it would leave that sheet blank. */}
+      <section>
+        <h2 className="mb-2 text-base font-semibold break-after-avoid">
           {t.heatMap.title} · {t.heatMap.rating[data.heatMap.rating]}
         </h2>
         <HeatMapGrid t={t} lang={lang} map={data.heatMap} linked={false} />
       </section>
       <section className="break-before-page">
-        <ul className="rounded-lg border border-line">
-          {data.items.map((risk) => (
-            <RiskRow key={risk.id} t={t} lang={lang} risk={risk} names={data} word={word} />
-          ))}
-        </ul>
+        <RegisterTable t={t} lang={lang} data={data} word={word} />
       </section>
     </div>
+  );
+}
+
+/**
+ * The register as a table for paper, its columns as in the CSV file: the
+ * risk, where it sits and who owns it, the cause, the ratings, where it
+ * stands against tolerance, the controls, the treatment, the actions, the
+ * reviews and an acceptance. Headings repeat on every sheet.
+ */
+function RegisterTable({
+  t,
+  lang,
+  data,
+  word,
+}: {
+  t: RisksText;
+  lang: string;
+  data: RegisterPrint;
+  word: (band: Band) => string;
+}) {
+  const inLang = usePick(lang);
+  const name = useNamer(lang, data, t);
+  const numbers = numberFormat(lang);
+  const day = dayFormat(lang);
+  const c = t.print.columns;
+  const rating = (r: Rating | null) => (r ? `${word(r.band)} · ${numbers.format(r.score)}` : t.notRated);
+  const cell = "border border-line p-1.5 align-top";
+  const sent = (k: "cause" | "treatment" | "controls") => data.items.some((r) => r[k] !== undefined);
+  return (
+    <table className="w-full border-collapse text-xs">
+      <thead className="table-header-group">
+        <tr className="bg-surface">
+          {[
+            c.risk,
+            c.where,
+            ...(sent("cause") ? [c.cause] : []),
+            c.ratings,
+            c.standing,
+            ...(sent("controls") ? [c.controls] : []),
+            ...(sent("treatment") ? [c.treatment] : []),
+            c.actions,
+            c.reviews,
+          ].map((h) => (
+            <th key={h} scope="col" className={`${cell} text-start font-semibold`}>
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {data.items.map((r) => (
+          <tr key={r.id} className="break-inside-avoid">
+            <td className={cell}>
+              <bdi dir="ltr" className="block font-semibold whitespace-nowrap">
+                {r.reference}
+              </bdi>
+              <bdi className="block">{inLang(r.title)}</bdi>
+              {r.status !== "open" && <span className="block text-muted">{t.status[r.status]}</span>}
+              {r.escalatedToCommitteeId && (
+                <span className="block text-muted">
+                  <bdi>{name.committee(r.escalatedToCommitteeId)}</bdi>
+                </span>
+              )}
+            </td>
+            <td className={cell}>
+              <bdi className="block">{name.unit(r.orgUnitId)}</bdi>
+              <bdi className="block">{name.category(r.categoryId)}</bdi>
+              <span className="block">{fill(t.list.owner, { name: name.person(r.ownerId) })}</span>
+            </td>
+            {sent("cause") && (
+              <td className={cell}>
+                <bdi>{inLang(r.cause ?? null)}</bdi>
+              </td>
+            )}
+            <td className={cell}>
+              <span className="block whitespace-nowrap">{fill(c.inherent, { rating: rating(r.inherent) })}</span>
+              <span className={`block whitespace-nowrap ${r.current?.band === "extreme" ? "font-bold" : ""}`}>
+                {r.current?.band === "extreme" && <TriangleAlert className="me-1 inline size-3 align-[-2px]" aria-hidden />}
+                {fill(c.current, { rating: rating(r.current) })}
+              </span>
+              <span className="block whitespace-nowrap">{fill(c.target, { rating: rating(r.target) })}</span>
+            </td>
+            <td className={cell}>
+              <span className="block">{fill(c.tolerance, { band: word(r.tolerance) })}</span>
+              {r.status === "open" && r.standing && (
+                <span className="block">
+                  {r.standing === "above_accepted"
+                    ? fill(t.standing.above_accepted, { day: day(r.acceptedUntil ?? null) ?? "" })
+                    : t.standing[r.standing]}
+                </span>
+              )}
+            </td>
+            {sent("controls") && (
+              <td className={cell}>
+                {(r.controls ?? []).length === 0 ? (
+                  <span className="text-muted">{c.none}</span>
+                ) : (
+                  <ul>
+                    {(r.controls ?? []).map((x, i) => (
+                      <li key={i}>
+                        <bdi>{inLang(x.description)}</bdi> ({t.control.effectiveness[x.effectiveness]})
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </td>
+            )}
+            {sent("treatment") && (
+              <td className={cell}>
+                {r.treatment ? <span className="block">{t.treatment[r.treatment]}</span> : <span className="text-muted">{c.none}</span>}
+                {r.targetOn && <span className="block">{fill(c.targetOn, { date: day(r.targetOn) ?? "" })}</span>}
+              </td>
+            )}
+            <td className={cell}>
+              {r.actions.open === 0 ? (
+                <span className="text-muted">{c.none}</span>
+              ) : (
+                fill(r.actions.overdue > 0 ? t.list.actionsOverdue : t.list.actionsOpen, {
+                  open: numbers.format(r.actions.open),
+                  overdue: numbers.format(r.actions.overdue),
+                })
+              )}
+            </td>
+            <td className={cell}>
+              {r.lastReviewedOn && <span className="block">{fill(c.lastReview, { date: day(r.lastReviewedOn) ?? "" })}</span>}
+              {r.nextReviewOn && r.status === "open" && (
+                <span className={`block ${r.review === "overdue" ? "font-bold" : ""}`}>
+                  {fill(t.list.nextReview, { date: day(r.nextReviewOn) ?? "" })}
+                </span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

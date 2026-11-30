@@ -4886,7 +4886,25 @@
       "printedOn": "Imprimé le {day}",
       "truncated": "Les {shown} premiers risques sur {total}",
       "searched": "Recherche : {q}",
-      "allRisks": "Tous les risques inscrits et proposés"
+      "allRisks": "Tous les risques inscrits et proposés",
+      "columns": {
+        "risk": "Risque",
+        "where": "Unité, catégorie et responsable",
+        "cause": "Cause",
+        "ratings": "Niveaux de risque",
+        "inherent": "Brut : {rating}",
+        "current": "Actuel : {rating}",
+        "target": "Cible : {rating}",
+        "standing": "Au regard de la tolérance",
+        "tolerance": "Tolérance : {band}",
+        "controls": "Moyens de maîtrise et leur efficacité",
+        "treatment": "Traitement",
+        "targetOn": "d’ici le {date}",
+        "actions": "Actions",
+        "reviews": "Revues",
+        "lastReview": "Dernière revue le {date}",
+        "none": "Aucun"
+      }
     },
     "backToRisk": "Retour au risque",
     "assessments": {

@@ -380,7 +380,7 @@ export const AUDIT_ACTIONS = {
   report_pack_created: code('reports', 'report_pack', ['number', 'month', 'unitId', 'sections']),
   report_pack_refreshed: code('reports', 'report_pack', ['number', 'sections']),
   report_pack_commentary_changed: code('reports', 'report_pack', ['number', 'sections']),
-  report_pack_sent_for_signature: code('reports', 'report_pack', ['number', 'contentHash', 'chairId']),
+  report_pack_sent_for_signature: code('reports', 'report_pack', ['number', 'contentHash', 'chairId', 'committeeId', 'meetingOn']),
   report_pack_sent_back: code('reports', 'report_pack', ['number', 'reason']),
   report_pack_issued: code('reports', 'report_pack', ['number', 'contentHash', 'signatureId']),
   report_pack_pdf_made: code('reports', 'report_pack', ['number', 'locale', 'pages', 'sha256']),

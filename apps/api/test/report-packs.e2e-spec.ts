@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -37,6 +37,19 @@ describe('committee packs', () => {
   let thisMonth: string;
   let dir: string;
   let severe: string;
+  // The committees packs are presented to, each with its chair role
+  // (quality review 4, P1).
+  let qualityCommittee: string; // chaired by the Approving authority
+  let deptCommittee: string; // chaired by department managers
+  let unitCommittee: string; // chaired by those who read reports for a unit
+  let noChairCommittee: string;
+  let meeting: string;
+  const committee = async (h: Hospital, code: string, chairRoleId: string | null) =>
+    (
+      await bench.owner.db.execute<{ id: string }>(sql`
+        insert into committees (tenant_id, code, name, chair_role_id) values (${h.id}, ${code}, ${JSON.stringify({ en: `Committee ${code}` })}::jsonb, ${chairRoleId})
+        returning id`)
+    ).rows[0].id;
   const http = () => bench.http();
   const get = (who: { cookie: string }, url: string) => http().get(url).set('Cookie', who.cookie);
   const post = (who: { cookie: string }, url: string, body: object = {}) => http().post(url).set('Cookie', who.cookie).send(body);
@@ -87,6 +100,11 @@ describe('committee packs', () => {
     severe = made[0].reference;
     for (const m of made) await bench.owner.db.execute(sql`update incidents set reported_at = ${at}::timestamptz where id = ${m.id}`);
     dir = await mkdtemp(join(tmpdir(), 'packs-'));
+    qualityCommittee = await committee(a, `quality_${run}`, a.roles.approving_authority);
+    deptCommittee = await committee(a, `dept_${run}`, a.roles.department_manager);
+    unitCommittee = await committee(a, `unit_${run}`, a.roles.readsreports);
+    noChairCommittee = await committee(a, `nochair_${run}`, null);
+    meeting = `${thisMonth.slice(0, 7)}-05`;
   }, 120_000);
 
   afterAll(async () => {
@@ -171,13 +189,26 @@ describe('committee packs', () => {
   describe('signing', () => {
     it('goes to an eligible chair with its content fixed and hashed', async () => {
       const url = `/reports/packs/${orgPack.id}/submit`;
-      expect((await post(quality, url, { chairId: quality.id, revision: orgPack.revision }).expect(409)).body).toEqual({ code: 'chair_is_sender' });
+      const to = (chairId: string | undefined, committeeId = qualityCommittee, meetingOn = meeting) => ({ committeeId, meetingOn, ...(chairId ? { chairId } : {}), revision: orgPack.revision });
+      // Presented to a named committee at a meeting after the month (quality review 4, P1).
+      await post(quality, url, { chairId: chair.id, revision: orgPack.revision }).expect(400);
+      expect((await post(quality, url, to(chair.id, randomUUID())).expect(400)).body).toMatchObject({ code: 'unknown_committee' });
+      expect((await post(quality, url, to(chair.id, noChairCommittee)).expect(409)).body).toEqual({ code: 'committee_has_no_chair' });
+      expect((await post(quality, url, to(chair.id, qualityCommittee, `${lastMonth.slice(0, 7)}-28`)).expect(400)).body).toMatchObject({ code: 'meeting_before_month_end' });
+      // The chair holds the committee's chair role.
+      expect((await post(quality, url, to(manager.id)).expect(400)).body).toMatchObject({ code: 'chair_not_eligible' });
+      expect((await post(quality, url, to(quality.id)).expect(409)).body).toEqual({ code: 'chair_is_sender' });
       // Nor the one who prepared it, sent on by another (security review 24, L1).
-      expect((await post(a, url, { chairId: quality.id, revision: orgPack.revision }).expect(409)).body).toEqual({ code: 'chair_is_preparer' });
-      expect((await post(quality, url, { chairId: reporter.id, revision: orgPack.revision }).expect(400)).body).toMatchObject({ code: 'chair_not_eligible' });
+      expect((await post(a, url, to(quality.id)).expect(409)).body).toEqual({ code: 'chair_is_preparer' });
+      expect((await post(quality, url, to(reporter.id)).expect(400)).body).toMatchObject({ code: 'chair_not_eligible' });
       // A unit's reader cannot chair the organization's pack.
-      await post(quality, url, { chairId: viewer.id, revision: orgPack.revision }).expect(400);
-      await post(quality, url, { chairId: b.adminId, revision: orgPack.revision }).expect(400);
+      await post(quality, url, to(viewer.id, unitCommittee)).expect(400);
+      await post(quality, url, to(b.adminId)).expect(400);
+      // The committees it may go to, for one who prepares it.
+      const committees = (await get(quality, `/reports/packs/${orgPack.id}/committees`).expect(200)).body.committees as { id: string }[];
+      expect(committees.map((c) => c.id)).toEqual(expect.arrayContaining([qualityCommittee, deptCommittee]));
+      expect(committees.map((c) => c.id)).not.toContain(noChairCommittee);
+      await get(manager, `/reports/packs/${orgPack.id}/committees`).expect(404);
       // Who may chair it, for one who prepares it: active staff with reports.view over its scope, the caller left out.
       await http().get(`/reports/packs/${orgPack.id}/chairs`).expect(401);
       await get(manager, `/reports/packs/${orgPack.id}/chairs`).expect(404);
@@ -187,12 +218,21 @@ describe('committee packs', () => {
       expect(chairs.map((c) => c.id)).not.toContain(reporter.id);
       expect(chairs.map((c) => c.id)).not.toContain(viewer.id);
       for (const c of chairs) expect(Object.keys(c).sort()).toEqual(['id', 'name']);
-      const sent = (await post(quality, url, { chairId: chair.id, revision: orgPack.revision }).expect(200)).body;
-      expect(sent).toMatchObject({ status: 'awaiting_signature', chair: { id: chair.id }, contentHash: expect.stringMatching(/^[0-9a-f]{64}$/) });
+      // Its chair role's one holder in reach is the chair, without naming them.
+      const onlyChairs = (await get(quality, `/reports/packs/${orgPack.id}/chairs?committeeId=${qualityCommittee}`).expect(200)).body.chairs as { id: string }[];
+      expect(onlyChairs.map((c) => c.id)).toEqual([chair.id]);
+      const sent = (await post(quality, url, to(undefined)).expect(200)).body;
+      expect(sent).toMatchObject({
+        status: 'awaiting_signature',
+        chair: { id: chair.id },
+        committee: { id: qualityCommittee, name: { en: `Committee quality_${run}` } },
+        meetingOn: meeting,
+        contentHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+      });
       // Salted with a secret of the pack's (security review 24, H1): never
       // given out, so no reader can rebuild the fingerprint from what they
       // see; the server can.
-      const shown = { number: sent.number, kind: 'monthly_quality', month: lastMonth, unitId: null, content: sent.content, commentary: sent.commentary, asAt: new Date(sent.asAt).toISOString() };
+      const shown = { committeeId: qualityCommittee, meetingOn: meeting, number: sent.number, kind: 'monthly_quality', month: lastMonth, unitId: null, content: sent.content, commentary: sent.commentary, asAt: new Date(sent.asAt).toISOString() };
       expect(JSON.stringify(sent)).not.toMatch(/salt/i);
       expect(contentHash(shown)).not.toBe(sent.contentHash);
       const [{ salt }] = (await bench.owner.db.execute<{ salt: string }>(sql`select content_salt as salt from report_packs where id = ${orgPack.id}`)).rows;
@@ -224,7 +264,7 @@ describe('committee packs', () => {
       await post(chair, url, { password: `${password}-wrong`, contentHash: orgPack.contentHash }).expect(401);
       expect((await post(chair, url, { password, contentHash: '0'.repeat(64) }).expect(409)).body).toEqual({ code: 'stale_pack' });
       const issued = (await post(chair, url, { password, contentHash: orgPack.contentHash }).expect(200)).body;
-      expect(issued).toMatchObject({ status: 'issued', issuedAt: expect.any(String), signature: { meaning: 'pack_signed', contentHash: orgPack.contentHash } });
+      expect(issued).toMatchObject({ status: 'issued', issuedAt: expect.any(String), signature: { meaning: 'pack_reviewed_by_committee', contentHash: orgPack.contentHash } });
       const [stored] = await bench.owner.db.select().from(signatures).where(eq(signatures.id, issued.signature.id));
       expect(stored).toMatchObject({ userId: chair.id, subjectType: 'report_pack', subjectId: orgPack.id, contentHash: orgPack.contentHash });
       expect(await audited('report_pack_issued', orgPack.id)).toEqual([
@@ -247,17 +287,29 @@ describe('committee packs', () => {
     });
   });
 
+  describe('a month with no figures (quality review 4, S1)', () => {
+    it('is signed only when the chair confirms it', async () => {
+      const made = (await post(quality, '/reports/packs', { kind: 'monthly_quality', month: '2025-01' }).expect(201)).body;
+      expect(made.noFigures).toBe(true);
+      const sent = (await post(quality, `/reports/packs/${made.id}/submit`, { committeeId: qualityCommittee, meetingOn: meeting, revision: made.revision }).expect(200)).body;
+      expect((await post(chair, `/reports/packs/${made.id}/sign`, { password, contentHash: sent.contentHash }).expect(409)).body).toEqual({ code: 'no_figures' });
+      await post(chair, `/reports/packs/${made.id}/sign`, { password, contentHash: sent.contentHash, noFiguresConfirmed: true }).expect(200);
+      // A month with figures is not flagged.
+      expect((await get(quality, `/reports/packs/${orgPack.id}`).expect(200)).body.noFigures).toBe(false);
+    }, 60_000);
+  });
+
   describe('a unit’s pack', () => {
     it('can be sent back by its chair, and hides small incident cells from a reader without incidents.view', async () => {
       const made = (await post(quality, '/reports/packs', { kind: 'monthly_quality', month: month(), unitId: dept }).expect(201)).body;
       expect(made.content.incidents.reported).toBe(4);
-      const sent = (await post(quality, `/reports/packs/${made.id}/submit`, { chairId: manager.id, revision: made.revision }).expect(200)).body;
+      const sent = (await post(quality, `/reports/packs/${made.id}/submit`, { committeeId: deptCommittee, meetingOn: meeting, chairId: manager.id, revision: made.revision }).expect(200)).body;
       await post(viewer, `/reports/packs/${made.id}/send-back`, { reason: 'x', revision: sent.revision }).expect(404);
       await post(manager, `/reports/packs/${made.id}/send-back`, { reason: '', revision: sent.revision }).expect(400);
       const back = (await post(manager, `/reports/packs/${made.id}/send-back`, { reason: 'Add the ward’s commentary.', revision: sent.revision }).expect(200)).body;
       expect(back).toMatchObject({ status: 'draft', contentHash: null, chair: null });
       expect(await audited('report_pack_sent_back', made.id)).toEqual([{ actorId: manager.id, changes: { number: made.number, reason: 'Add the ward’s commentary.' } }]);
-      const again = (await post(quality, `/reports/packs/${made.id}/submit`, { chairId: manager.id, revision: back.revision }).expect(200)).body;
+      const again = (await post(quality, `/reports/packs/${made.id}/submit`, { committeeId: deptCommittee, meetingOn: meeting, revision: back.revision }).expect(200)).body;
       await post(manager, `/reports/packs/${made.id}/sign`, { password, contentHash: again.contentHash }).expect(200);
       const told = (await get(manager, `/reports/packs/${made.id}`).expect(200)).body;
       expect(told.content.incidents.byHarm).toContainEqual({ level: 'severe', count: 1 });
@@ -297,7 +349,7 @@ describe('committee packs', () => {
   describe('a chair who may no longer read the pack (security review 24, M2)', () => {
     it('neither reads nor signs it', async () => {
       const made = (await post(quality, '/reports/packs', { kind: 'monthly_quality', month: month(), unitId: ward }).expect(201)).body;
-      const sent = (await post(quality, `/reports/packs/${made.id}/submit`, { chairId: viewer.id, revision: made.revision }).expect(200)).body;
+      const sent = (await post(quality, `/reports/packs/${made.id}/submit`, { committeeId: unitCommittee, meetingOn: meeting, chairId: viewer.id, revision: made.revision }).expect(200)).body;
       await get(viewer, `/reports/packs/${made.id}`).expect(200);
       await bench.owner.db.execute(sql`delete from role_assignments where user_id = ${viewer.id}`);
       await get(viewer, `/reports/packs/${made.id}`).expect(403);
@@ -355,7 +407,7 @@ describe('committee packs', () => {
       expect(read.content.outOfReach).toEqual(expect.arrayContaining(['incidents', 'documents']));
       const chairOfC = (await get(narrow, `/reports/packs/${draft.id}/chairs`).expect(200)).body.chairs as { id: string }[];
       expect(chairOfC.map((x) => x.id)).toContain(c.adminId);
-      expect((await post(narrow, `/reports/packs/${draft.id}/submit`, { chairId: c.adminId, revision: read.revision }).expect(409)).body).toMatchObject({
+      expect((await post(narrow, `/reports/packs/${draft.id}/submit`, { committeeId: await committee(c, `c_${run}`, c.roles.administrator), meetingOn: meeting, chairId: c.adminId, revision: read.revision }).expect(409)).body).toMatchObject({
         code: 'section_out_of_reach',
         sections: expect.arrayContaining(['incidents', 'documents']),
       });
@@ -401,6 +453,10 @@ describe('committee packs', () => {
       expect(all).toContain('Monthly quality report');
       expect(all).toContain(severe);
       expect(all).toContain('Falls rose on the ward.');
+      // The committee, its meeting, and what the chair's signature attests.
+      expect(all).toContain(`Committee quality_${run}`);
+      expect(all).toContain(`Presented to and reviewed by Committee quality_${run} on`);
+      expect(all).not.toContain('Not set Not set');
       expect(all).not.toContain(`Private detail ${run}`);
       // In Arabic, for a client that works in it: the page right to left, its words Arabic.
       await bench.owner.db.execute(sql`update tenants set locales = array['en', 'ar'] where id = ${a.id}`);

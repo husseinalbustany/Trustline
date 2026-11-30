@@ -369,6 +369,7 @@ export const fr: AuditWording = {
       linkId: "Lien",
       late: "Faite en retard",
       committeeId: "Comité",
+      meetingOn: "Réunion",
       current: "Niveau actuel",
       target: "Niveau cible",
       controls: "Moyens de maîtrise",

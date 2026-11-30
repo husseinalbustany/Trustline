@@ -4886,7 +4886,25 @@
       "printedOn": "Printed on {day}",
       "truncated": "The first {shown} of {total} risks",
       "searched": "Search: {q}",
-      "allRisks": "Every risk on the register and proposed"
+      "allRisks": "Every risk on the register and proposed",
+      "columns": {
+        "risk": "Risk",
+        "where": "Unit, category and owner",
+        "cause": "Cause",
+        "ratings": "Ratings",
+        "inherent": "Inherent: {rating}",
+        "current": "Current: {rating}",
+        "target": "Target: {rating}",
+        "standing": "Against tolerance",
+        "tolerance": "Tolerance: {band}",
+        "controls": "Controls and their effectiveness",
+        "treatment": "Treatment",
+        "targetOn": "by {date}",
+        "actions": "Actions",
+        "reviews": "Reviews",
+        "lastReview": "Last reviewed {date}",
+        "none": "None"
+      }
     },
     "backToRisk": "Back to the risk",
     "assessments": {
