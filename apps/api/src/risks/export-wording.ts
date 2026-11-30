@@ -14,6 +14,7 @@ type Words<K extends string> = Record<Locale, Record<K, string>>;
 export type RegisterHeading =
   | 'reference'
   | 'title'
+  | 'cause'
   | 'unit'
   | 'category'
   | 'owner'
@@ -32,10 +33,12 @@ export type RegisterHeading =
   | 'targetBand'
   | 'tolerance'
   | 'standing'
+  | 'controls'
   | 'treatment'
   | 'targetOn'
   | 'openActions'
   | 'overdueActions'
+  | 'actions'
   | 'lastReviewedOn'
   | 'nextReviewOn'
   | 'committee'
@@ -46,6 +49,7 @@ export type RegisterHeading =
 export const REGISTER_COLUMNS: RegisterHeading[] = [
   'reference',
   'title',
+  'cause',
   'unit',
   'category',
   'owner',
@@ -64,10 +68,12 @@ export const REGISTER_COLUMNS: RegisterHeading[] = [
   'targetBand',
   'tolerance',
   'standing',
+  'controls',
   'treatment',
   'targetOn',
   'openActions',
   'overdueActions',
+  'actions',
   'lastReviewedOn',
   'nextReviewOn',
   'committee',
@@ -79,6 +85,7 @@ export const REGISTER_HEADINGS: Words<RegisterHeading> = {
   en: {
     reference: 'Reference',
     title: 'Title',
+    cause: 'Cause',
     unit: 'Unit',
     category: 'Category',
     owner: 'Owner',
@@ -97,10 +104,12 @@ export const REGISTER_HEADINGS: Words<RegisterHeading> = {
     targetBand: 'Target band',
     tolerance: 'Tolerance',
     standing: 'Against tolerance',
+    controls: 'Controls (effectiveness)',
     treatment: 'Treatment',
     targetOn: 'Target date',
     openActions: 'Open actions',
     overdueActions: 'Overdue actions',
+    actions: 'Actions (state, due date)',
     lastReviewedOn: 'Last review',
     nextReviewOn: 'Next review',
     committee: 'Committee',
@@ -110,6 +119,7 @@ export const REGISTER_HEADINGS: Words<RegisterHeading> = {
   ar: {
     reference: 'المرجع',
     title: 'العنوان',
+    cause: 'السبب',
     unit: 'الوحدة',
     category: 'الفئة',
     owner: 'مالك الخطر',
@@ -128,10 +138,12 @@ export const REGISTER_HEADINGS: Words<RegisterHeading> = {
     targetBand: 'المستوى المستهدف',
     tolerance: 'حدّ تحمّل المخاطر',
     standing: 'الموقف من حدّ التحمّل',
+    controls: 'الضوابط الرقابية (الفعالية)',
     treatment: 'معالجة الخطر',
     targetOn: 'التاريخ المستهدف',
     openActions: 'الإجراءات المفتوحة',
     overdueActions: 'الإجراءات المتأخرة',
+    actions: 'الإجراءات (الحالة، تاريخ الاستحقاق)',
     lastReviewedOn: 'آخر مراجعة',
     nextReviewOn: 'المراجعة التالية',
     committee: 'اللجنة',
@@ -141,6 +153,7 @@ export const REGISTER_HEADINGS: Words<RegisterHeading> = {
   fr: {
     reference: 'Référence',
     title: 'Titre',
+    cause: 'Cause',
     unit: 'Unité',
     category: 'Catégorie',
     owner: 'Propriétaire du risque',
@@ -159,10 +172,12 @@ export const REGISTER_HEADINGS: Words<RegisterHeading> = {
     targetBand: 'Niveau cible',
     tolerance: 'Tolérance au risque',
     standing: 'Par rapport à la tolérance',
+    controls: 'Moyens de maîtrise (efficacité)',
     treatment: 'Traitement du risque',
     targetOn: 'Date cible',
     openActions: 'Actions ouvertes',
     overdueActions: 'Actions en retard',
+    actions: 'Actions (état, échéance)',
     lastReviewedOn: 'Dernière revue',
     nextReviewOn: 'Prochaine revue',
     committee: 'Comité',
@@ -184,6 +199,15 @@ export type RegisterValue =
   | 'treatment.avoid'
   | 'treatment.share'
   | 'treatment.accept'
+  | 'effectiveness.not_assessed'
+  | 'effectiveness.effective'
+  | 'effectiveness.partly_effective'
+  | 'effectiveness.ineffective'
+  | 'action.open'
+  | 'action.in_progress'
+  | 'action.completed'
+  | 'action.verified'
+  | 'action.cancelled'
   | 'wholeOrganization';
 
 export const REGISTER_VALUES: Words<RegisterValue> = {
@@ -200,6 +224,15 @@ export const REGISTER_VALUES: Words<RegisterValue> = {
     'treatment.avoid': 'Avoid',
     'treatment.share': 'Share',
     'treatment.accept': 'Accept',
+    'effectiveness.not_assessed': 'Not assessed',
+    'effectiveness.effective': 'Effective',
+    'effectiveness.partly_effective': 'Partly effective',
+    'effectiveness.ineffective': 'Ineffective',
+    'action.open': 'Open',
+    'action.in_progress': 'In progress',
+    'action.completed': 'Completed',
+    'action.verified': 'Effectiveness checked',
+    'action.cancelled': 'Cancelled',
     wholeOrganization: 'Whole organization',
   },
   ar: {
@@ -215,6 +248,15 @@ export const REGISTER_VALUES: Words<RegisterValue> = {
     'treatment.avoid': 'تجنّب',
     'treatment.share': 'مشاركة',
     'treatment.accept': 'قبول',
+    'effectiveness.not_assessed': 'لم يُقيَّم',
+    'effectiveness.effective': 'فعّال',
+    'effectiveness.partly_effective': 'فعّال جزئيًا',
+    'effectiveness.ineffective': 'غير فعّال',
+    'action.open': 'مفتوح',
+    'action.in_progress': 'قيد التنفيذ',
+    'action.completed': 'مُنجز',
+    'action.verified': 'تُحقّق من فعاليته',
+    'action.cancelled': 'ملغى',
     wholeOrganization: 'المنشأة كلها',
   },
   fr: {
@@ -230,6 +272,15 @@ export const REGISTER_VALUES: Words<RegisterValue> = {
     'treatment.avoid': 'Éviter',
     'treatment.share': 'Partager',
     'treatment.accept': 'Accepter',
+    'effectiveness.not_assessed': 'Non évalué',
+    'effectiveness.effective': 'Efficace',
+    'effectiveness.partly_effective': 'Partiellement efficace',
+    'effectiveness.ineffective': 'Inefficace',
+    'action.open': 'Ouverte',
+    'action.in_progress': 'En cours',
+    'action.completed': 'Terminée',
+    'action.verified': 'Efficacité vérifiée',
+    'action.cancelled': 'Annulée',
     wholeOrganization: 'Tout l’établissement',
   },
 };

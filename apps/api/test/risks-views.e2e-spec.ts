@@ -180,7 +180,7 @@ describe('risk management: heat map, export and print', () => {
       expect(res.headers['content-type']).toContain('text/csv');
       expect(res.headers['content-disposition']).toMatch(/^attachment; filename="risk-register-\d{4}-\d{2}-\d{2}\.csv"$/);
       expect(res.headers['cache-control']).toBe('no-store');
-      expect(text.startsWith('﻿"Reference","Title","Unit","Category","Owner","Status"')).toBe(true);
+      expect(text.startsWith('﻿"Reference","Title","Cause","Unit","Category","Owner","Status"')).toBe(true);
       const lines = text.slice(1).split('\r\n').filter((l) => l.length > 0);
       expect(lines).toHaveLength(9);
       for (const line of lines) expect(line.startsWith('"')).toBe(true);

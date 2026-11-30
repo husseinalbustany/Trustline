@@ -229,6 +229,43 @@ describe('risk management: quality review 4', () => {
     expect(others.items.map((i: { riskId: string }) => i.riskId)).not.toContain(r.id);
   });
 
+  it('S2: the printed register and its CSV carry the cause, controls, treatment, target day and a short list of actions', async () => {
+    const r = await create({ likelihood: 3, impact: 4 }, { likelihood: 1, impact: 3 });
+    let page = await fresh(r.id);
+    await as(quality)
+      .post(`/risks/${r.id}/controls`)
+      .send({ revision: page.revision, description: { en: `Daily check ${run}` }, kind: 'preventive', ownerId: owner.id, effectiveness: 'partly_effective', assessedOn: today() })
+      .expect(201);
+    page = await fresh(r.id);
+    await as(quality).patch(`/risks/${r.id}`).send({ revision: page.revision, treatment: 'reduce', targetOn: shiftDay(today(), 60) }).expect(200);
+    page = await fresh(r.id);
+    const action = (
+      await as(quality)
+        .post(`/risks/${r.id}/actions`)
+        .send({ revision: page.revision, title: { en: `Replace the part ${run}` }, ownerId: owner.id, dueOn: shiftDay(today(), 20), strength: 'stronger' })
+        .expect(201)
+    ).body;
+    const printed = (await as(quality).get(`/risks/print?q=${encodeURIComponent(r.reference)}`).expect(200)).body;
+    expect(printed.items).toHaveLength(1);
+    expect(printed.items[0]).toMatchObject({
+      reference: r.reference,
+      cause: { en: 'A part wears out.' },
+      treatment: 'reduce',
+      targetOn: shiftDay(today(), 60),
+      controls: [{ description: { en: `Daily check ${run}` }, effectiveness: 'partly_effective' }],
+      actions: [{ reference: action.reference, title: { en: `Replace the part ${run}` }, status: 'open', dueOn: shiftDay(today(), 20) }],
+      actionsTotal: 1,
+    });
+    const text = (await as(quality).get(`/risks/exports/register?q=${encodeURIComponent(r.reference)}`).expect(200)).text;
+    expect(text).toContain('"Cause"');
+    expect(text).toContain('"A part wears out."');
+    expect(text).toContain(`"Daily check ${run} (Partly effective)"`);
+    expect(text).toContain(`"${action.reference}: Replace the part ${run} (Open, ${shiftDay(today(), 20)})"`);
+    // Within the same reach: a reader of nothing in that unit gets no row.
+    const outside = await bench.createStaff(h, 'outside', { role: 'reporter', orgUnitId: null });
+    expect((await as(outside).get(`/risks/print?q=${encodeURIComponent(r.reference)}`).expect(200)).body.items).toEqual([]);
+  });
+
   it('R3: a risk is "review due" within its reminder lead, not within 30 days', async () => {
     // Extreme: reviewed every 30 days; due a quarter of that, 7 days, ahead.
     const r = await create({ likelihood: 4, impact: 4 }, { likelihood: 1, impact: 3 });
