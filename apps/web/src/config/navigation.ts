@@ -1,4 +1,5 @@
 import {
+  FileUp,
   Presentation,
   BookCheck,
   CalendarClock,
@@ -57,7 +58,8 @@ export type SubItemKey =
   | "trainingMatrix"
   | "trainingAssignments"
   | "trainingSettings"
-  | "trainingSessions";
+  | "trainingSessions"
+  | "trainingImports";
 
 export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
 
@@ -257,6 +259,14 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         icon: ClipboardList,
         module: "training",
         permissions: ["training.view", "training.manage"],
+      },
+      {
+        key: "trainingImports",
+        href: "/training/imports",
+        icon: FileUp,
+        module: "training",
+        // Each import is for whoever holds its permission for the whole organization; the page says so.
+        permissions: ["users.manage", "training.manage"],
       },
       {
         key: "trainingSettings",

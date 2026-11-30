@@ -60,7 +60,8 @@
       "trainingMatrix": "مصفوفة التدريب",
       "trainingAssignments": "تكليفات التدريب",
       "trainingSettings": "إعدادات التدريب",
-      "trainingSessions": "الجلسات التدريبية"
+      "trainingSessions": "الجلسات التدريبية",
+      "trainingImports": "استيراد بيانات التدريب"
     }
   },
   "dashboard": {
@@ -3379,7 +3380,10 @@
       "assistant_comment_added": "إضافة تعليق عبر المحادثة مع المساعد الذكي",
       "assistant_draft_started": "بدء مسودة عبر المحادثة مع المساعد الذكي",
       "training_certificate_printed": "إعداد ملف PDF لشهادة تدريب",
-      "ai_medical_agreement_confirmed": "تأكيد Trustline للملحق الموقّع لاقتراحات الذكاء الاصطناعي على الحوادث السريرية"
+      "ai_medical_agreement_confirmed": "تأكيد Trustline للملحق الموقّع لاقتراحات الذكاء الاصطناعي على الحوادث السريرية",
+      "training_file_exported": "تصدير ملف تدريب",
+      "training_attendance_exported": "تصدير كشف حضور",
+      "training_record_imported": "استيراد سجل تدريب سابق"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -5783,7 +5787,8 @@
       "not_asked": "إحدى الإجابات لسؤال ليس في هذه المحاولة. أعد تحميل الصفحة.",
       "invalid_question": "أحد الأسئلة غير مكتمل: إجابة صحيحة واحدة للاختيار الواحد أو الصح والخطأ، وإجابة صحيحة على الأقل للاختيار المتعدد.",
       "too_few_questions": "عدد الأسئلة أقل من العدد المطلوب في كل محاولة.",
-      "quiz_not_passed": "اجتز اختبار الدورة أولًا: افتح الدورة."
+      "quiz_not_passed": "اجتز اختبار الدورة أولًا: افتح الدورة.",
+      "not_held": "لم تنعقد الجلسة بعد."
     },
     "records": {
       "complete": "إتمام",
@@ -5828,7 +5833,8 @@
       "certificateLanguage": "لغة الشهادة",
       "sideBySide": "{first} و{second} جنبًا إلى جنب",
       "completeTitle": "إتمام الدورة",
-      "completeStatement": "أتممتُ {course} ({code}، الإصدار {version}) وفهمتُ محتواها."
+      "completeStatement": "أتممتُ {course} ({code}، الإصدار {version}) وفهمتُ محتواها.",
+      "openFile": "فتح ملف التدريب"
     },
     "separator": "، ",
     "someJobRole": "فئة وظيفية",
@@ -6023,7 +6029,92 @@
       "everyone": "اختيار كل من في هذه الوحدة",
       "chosen": "المختارون: {count}",
       "more": "يُعرض {shown} من {total}: ابحث أو اختر وحدة لتضييق القائمة",
-      "none": "لم يُعثر على أحد."
+      "none": "لم يُعثر على أحد.",
+      "file": "ملف التدريب"
+    },
+    "file": {
+      "language": "لغة الملف",
+      "csv": "تنزيل CSV",
+      "pdf": "تنزيل PDF",
+      "notFound": "ملف التدريب هذا غير موجود، أو لا تملك صلاحية الاطلاع عليه.",
+      "employeeNumber": "الرقم الوظيفي {number}",
+      "inactive": "الحساب معطَّل",
+      "asOf": "حتى {at}",
+      "assignments": "المطلوب منه",
+      "records": "سجلات التدريب",
+      "attendance": "حضور الجلسات",
+      "quizzes": "محاولات الاختبار",
+      "none": "لا شيء.",
+      "attemptOpen": "المحاولة {n}: لم تُرسل"
+    },
+    "sheet": {
+      "title": "كشف الحضور",
+      "fingerprint": "بصمة القائمة:",
+      "person": "الشخص",
+      "number": "الرقم الوظيفي",
+      "outcome": "النتيجة",
+      "didNotSign": "لم يوقّع",
+      "struck": "الإدخالات المشطوبة",
+      "struckLine": "الشطب: {by}، {at}: {reason}"
+    },
+    "imports": {
+      "title": "الاستيراد",
+      "description": "حمِّل ما لدى المنشأة قبل بدء التشغيل. يُفحص كل ملف أولًا، ولا يُكتب شيء حتى تصح كل الصفوف، ثم تُستورد كلها معًا.",
+      "file": "ملف CSV (500 صف كحد أقصى)",
+      "check": "فحص الملف",
+      "rows": "الصفوف: {count}",
+      "problemRows": "صفوف بها مشكلات: {count}",
+      "noProblems": "لا مشكلات",
+      "fixFirst": "صحِّح هذه الصفوف في الملف، ثم اختره مجددًا وافحصه.",
+      "line": "السطر",
+      "person": "الشخص",
+      "dates": "تاريخ الإتمام",
+      "problems": "المشكلات",
+      "jobRoles": {
+        "title": "الفئات الوظيفية للأشخاص",
+        "help": "صف لكل شخص وفئة وظيفية. تُضاف الفئات إلى ما لدى الأشخاص، ولا يُحذف شيء.",
+        "headings": "العناوين:",
+        "columns": "employee_number, job_role",
+        "what": "الفئة الوظيفية",
+        "held": "مُسندة بالفعل: لا يتغيّر شيء",
+        "import": "استيراد {count} من الصفوف",
+        "done": "تم الاستيراد: الفئات المضافة: {added}، الأشخاص: {people}."
+      },
+      "records": {
+        "title": "سجلات التدريب السابقة",
+        "help": "التدريب المُنجَز قبل Trustline. يُوقَّع كل سجل باسمك، ويُوسم بالاستيراد، ويُحتسب على الإصدار المنشور الحالي من الدورة.",
+        "headings": "العناوين:",
+        "columns": "employee_number, course_code, completed_on, expires_on (optional), reference (optional)",
+        "what": "الدورة",
+        "import": "استيراد {count} من السجلات",
+        "signIntro": "يُسجِّل توقيعك هذه التدريبات السابقة ({count}) بوصفها مستوردة منك.",
+        "done": "تم الاستيراد: السجلات: {imported}؛ التكليفات المكتملة: {completed}."
+      },
+      "errors": {
+        "not_csv": "هذا ليس ملف CSV قابلًا للقراءة: تحقّق من علامات الاقتباس أو من أنه ليس فارغًا.",
+        "csv_headings": "العناوين غير صحيحة. المتوقع: {expected}",
+        "csv_empty": "في الملف عناوين بلا صفوف.",
+        "csv_too_long": "الملف طويل جدًا: {limit} صف كحد أقصى. قسِّمه.",
+        "list_changed": "تغيّر الملف أو ما يدل عليه منذ الفحص. افحصه مجددًا.",
+        "import_has_problems": "في بعض الصفوف مشكلات. افحص الملف مجددًا."
+      },
+      "problemCodes": {
+        "unknown_person": "لا موظف بهذا الرقم الوظيفي",
+        "ambiguous_person": "يستخدم شخصان هذا الرقم الوظيفي",
+        "unknown_job_role": "لا فئة وظيفية بهذا الرمز",
+        "job_role_switched_off": "هذه الفئة الوظيفية ليست قيد الاستخدام",
+        "duplicate_row": "الصف نفسه مكرر",
+        "unknown_course": "لا دورة بهذا الرمز",
+        "course_not_published": "لا إصدار منشور لهذه الدورة",
+        "bad_completed_on": "تاريخ الإتمام ليس تاريخًا صالحًا (YYYY-MM-DD)",
+        "completed_in_future": "تاريخ الإتمام في المستقبل",
+        "completed_too_early": "تاريخ الإتمام أقدم من 10 سنوات",
+        "bad_expires_on": "تاريخ انتهاء الصلاحية ليس تاريخًا صالحًا (YYYY-MM-DD)",
+        "expires_before_completed": "تنتهي صلاحيته قبل تاريخ إتمامه",
+        "expiry_beyond_renewal": "انتهاء الصلاحية أبعد مما تسمح به مدة تجديد الدورة",
+        "reference_too_long": "المرجع أطول من 100 حرف",
+        "already_recorded": "لدى هذا الشخص سجل لهذه الدورة في ذلك اليوم"
+      }
     }
   }
 }

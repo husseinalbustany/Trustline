@@ -60,7 +60,8 @@
       "trainingMatrix": "Training matrix",
       "trainingAssignments": "Training assignments",
       "trainingSettings": "Training settings",
-      "trainingSessions": "Training sessions"
+      "trainingSessions": "Training sessions",
+      "trainingImports": "Training imports"
     }
   },
   "dashboard": {
@@ -3379,7 +3380,10 @@
       "assistant_comment_added": "Comment added through the chat assistant",
       "assistant_draft_started": "Draft started through the chat assistant",
       "training_certificate_printed": "Training certificate printed to PDF",
-      "ai_medical_agreement_confirmed": "Signed addendum for AI suggestions on clinical incidents confirmed by Trustline"
+      "ai_medical_agreement_confirmed": "Signed addendum for AI suggestions on clinical incidents confirmed by Trustline",
+      "training_file_exported": "Training file exported",
+      "training_attendance_exported": "Attendance sheet exported",
+      "training_record_imported": "Past training record imported"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -5783,7 +5787,8 @@
       "not_asked": "An answer is for a question not in this attempt. Reload the page.",
       "invalid_question": "A question is not complete: one right answer for a single choice or true/false, at least one for several, and each answer key different.",
       "too_few_questions": "There are fewer questions than the number asked per attempt.",
-      "quiz_not_passed": "Pass the course's quiz first: open the course."
+      "quiz_not_passed": "Pass the course's quiz first: open the course.",
+      "not_held": "The session is not held yet."
     },
     "records": {
       "complete": "Complete",
@@ -5828,7 +5833,8 @@
       "certificateLanguage": "Language of the certificate",
       "sideBySide": "{first} and {second}, side by side",
       "completeTitle": "Complete the course",
-      "completeStatement": "I have completed {course} ({code}, version {version}) and I understood it."
+      "completeStatement": "I have completed {course} ({code}, version {version}) and I understood it.",
+      "openFile": "Open the training file"
     },
     "separator": ", ",
     "someJobRole": "A job role",
@@ -6023,7 +6029,92 @@
       "everyone": "Choose everyone in this unit",
       "chosen": "Chosen: {count}",
       "more": "showing {shown} of {total}: search or choose a unit to narrow",
-      "none": "Nobody found."
+      "none": "Nobody found.",
+      "file": "Training file"
+    },
+    "file": {
+      "language": "Language of the file",
+      "csv": "Download CSV",
+      "pdf": "Download PDF",
+      "notFound": "This training file does not exist, or you do not have permission to read it.",
+      "employeeNumber": "Employee number {number}",
+      "inactive": "Account disabled",
+      "asOf": "As of {at}",
+      "assignments": "Asked of them",
+      "records": "Training records",
+      "attendance": "Session attendance",
+      "quizzes": "Quiz attempts",
+      "none": "None.",
+      "attemptOpen": "Attempt {n}: not sent"
+    },
+    "sheet": {
+      "title": "Attendance sheet",
+      "fingerprint": "List fingerprint:",
+      "person": "Person",
+      "number": "Employee number",
+      "outcome": "Outcome",
+      "didNotSign": "Did not sign",
+      "struck": "Struck entries",
+      "struckLine": "Struck out by {by}, {at}: {reason}"
+    },
+    "imports": {
+      "title": "Imports",
+      "description": "Load what the organization already has before go-live. Each file is checked first; nothing is written until every row is right, and then all rows are imported together.",
+      "file": "CSV file (500 rows at most)",
+      "check": "Check the file",
+      "rows": "Rows: {count}",
+      "problemRows": "Rows with problems: {count}",
+      "noProblems": "No problems",
+      "fixFirst": "Correct these rows in the file, then choose it again and check it.",
+      "line": "Line",
+      "person": "Person",
+      "dates": "Completed",
+      "problems": "Problems",
+      "jobRoles": {
+        "title": "Who holds which job role",
+        "help": "One row per person and job role. Job roles are added to those people already hold; none is removed.",
+        "headings": "Headings:",
+        "columns": "employee_number, job_role",
+        "what": "Job role",
+        "held": "Already held: nothing changes",
+        "import": "Import {count} rows",
+        "done": "Imported: job roles added: {added}, people: {people}."
+      },
+      "records": {
+        "title": "Past training records",
+        "help": "Training done before Trustline. Each record is signed by you, marked imported, and counts against the course's current published version.",
+        "headings": "Headings:",
+        "columns": "employee_number, course_code, completed_on, expires_on (optional), reference (optional)",
+        "what": "Course",
+        "import": "Import {count} records",
+        "signIntro": "Your signature records these {count} past trainings as imported by you.",
+        "done": "Imported: records: {imported}; assignments completed: {completed}."
+      },
+      "errors": {
+        "not_csv": "This is not a CSV file that can be read: check the quotes, or that it is not empty.",
+        "csv_headings": "The headings are not right. Expected: {expected}",
+        "csv_empty": "The file has headings but no rows.",
+        "csv_too_long": "The file is too long: {limit} rows at most. Split it.",
+        "list_changed": "The file, or what it finds, changed since the check. Check it again.",
+        "import_has_problems": "Some rows have problems. Check the file again."
+      },
+      "problemCodes": {
+        "unknown_person": "No member of staff has this employee number",
+        "ambiguous_person": "This employee number is used by two people",
+        "unknown_job_role": "No job role has this code",
+        "job_role_switched_off": "This job role is not in use",
+        "duplicate_row": "The same row appears twice",
+        "unknown_course": "No course has this code",
+        "course_not_published": "This course has no published version",
+        "bad_completed_on": "The completion date is not a date (YYYY-MM-DD)",
+        "completed_in_future": "The completion date is in the future",
+        "completed_too_early": "The completion date is more than 10 years ago",
+        "bad_expires_on": "The expiry date is not a date (YYYY-MM-DD)",
+        "expires_before_completed": "It expires before it was completed",
+        "expiry_beyond_renewal": "The expiry is later than the course's renewal period allows",
+        "reference_too_long": "The reference is longer than 100 characters",
+        "already_recorded": "This person already has a record of this course on that day"
+      }
     }
   }
 }

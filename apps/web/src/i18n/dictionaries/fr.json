@@ -60,7 +60,8 @@
       "trainingMatrix": "Matrice des formations",
       "trainingAssignments": "Inscriptions aux formations",
       "trainingSettings": "Paramètres de la formation",
-      "trainingSessions": "Sessions de formation"
+      "trainingSessions": "Sessions de formation",
+      "trainingImports": "Imports de formation"
     }
   },
   "dashboard": {
@@ -3379,7 +3380,10 @@
       "assistant_comment_added": "Ajout d’un commentaire par l’assistant conversationnel",
       "assistant_draft_started": "Début d’un brouillon par l’assistant conversationnel",
       "training_certificate_printed": "Impression d’une attestation de formation en PDF",
-      "ai_medical_agreement_confirmed": "Confirmation par Trustline de l’avenant signé sur les suggestions de l’IA pour les incidents cliniques"
+      "ai_medical_agreement_confirmed": "Confirmation par Trustline de l’avenant signé sur les suggestions de l’IA pour les incidents cliniques",
+      "training_file_exported": "Export d’un dossier de formation",
+      "training_attendance_exported": "Export d’une feuille de présence",
+      "training_record_imported": "Import d’une attestation de suivi antérieure"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -5783,7 +5787,8 @@
       "not_asked": "Une réponse porte sur une question absente de cette tentative. Rechargez la page.",
       "invalid_question": "Une question est incomplète : une seule bonne réponse pour un choix unique ou vrai/faux, au moins une pour un choix multiple.",
       "too_few_questions": "Il y a moins de questions que le nombre posé par tentative.",
-      "quiz_not_passed": "Réussissez d’abord le quiz de la formation : ouvrez la formation."
+      "quiz_not_passed": "Réussissez d’abord le quiz de la formation : ouvrez la formation.",
+      "not_held": "La session n’a pas encore eu lieu."
     },
     "records": {
       "complete": "Terminer",
@@ -5828,7 +5833,8 @@
       "certificateLanguage": "Langue de l’attestation",
       "sideBySide": "{first} et {second}, côte à côte",
       "completeTitle": "Terminer la formation",
-      "completeStatement": "J’ai suivi {course} ({code}, version {version}) et je l’ai comprise."
+      "completeStatement": "J’ai suivi {course} ({code}, version {version}) et je l’ai comprise.",
+      "openFile": "Ouvrir le dossier de formation"
     },
     "separator": ", ",
     "someJobRole": "Une fonction",
@@ -6023,7 +6029,92 @@
       "everyone": "Choisir tout le personnel de cette unité",
       "chosen": "Choisis : {count}",
       "more": "{shown} affichés sur {total} : recherchez ou choisissez une unité pour affiner",
-      "none": "Aucune personne trouvée."
+      "none": "Aucune personne trouvée.",
+      "file": "Dossier de formation"
+    },
+    "file": {
+      "language": "Langue du fichier",
+      "csv": "Télécharger le CSV",
+      "pdf": "Télécharger le PDF",
+      "notFound": "Ce dossier de formation n’existe pas, ou vous ne pouvez pas le consulter.",
+      "employeeNumber": "Matricule {number}",
+      "inactive": "Compte désactivé",
+      "asOf": "Au {at}",
+      "assignments": "Formations demandées",
+      "records": "Attestations de suivi",
+      "attendance": "Présence aux sessions",
+      "quizzes": "Tentatives de quiz",
+      "none": "Aucun.",
+      "attemptOpen": "Tentative {n} : non envoyée"
+    },
+    "sheet": {
+      "title": "Feuille de présence",
+      "fingerprint": "Empreinte de la liste :",
+      "person": "Personne",
+      "number": "Matricule",
+      "outcome": "Résultat",
+      "didNotSign": "N’a pas signé",
+      "struck": "Entrées rayées",
+      "struckLine": "Rayée par {by}, le {at} : {reason}"
+    },
+    "imports": {
+      "title": "Imports",
+      "description": "Chargez ce que l’établissement possède déjà avant la mise en service. Chaque fichier est d’abord vérifié ; rien n’est écrit tant que toutes les lignes ne sont pas justes, puis toutes sont importées ensemble.",
+      "file": "Fichier CSV (500 lignes au plus)",
+      "check": "Vérifier le fichier",
+      "rows": "Lignes : {count}",
+      "problemRows": "Lignes à corriger : {count}",
+      "noProblems": "Aucun problème",
+      "fixFirst": "Corrigez ces lignes dans le fichier, puis choisissez-le de nouveau et vérifiez-le.",
+      "line": "Ligne",
+      "person": "Personne",
+      "dates": "Terminée le",
+      "problems": "Problèmes",
+      "jobRoles": {
+        "title": "Fonctions des personnes",
+        "help": "Une ligne par personne et par fonction. Les fonctions s’ajoutent à celles que les personnes ont déjà ; aucune n’est retirée.",
+        "headings": "En-têtes :",
+        "columns": "employee_number, job_role",
+        "what": "Fonction",
+        "held": "Déjà attribuée : rien ne change",
+        "import": "Importer {count} lignes",
+        "done": "Import terminé : fonctions ajoutées : {added}, personnes : {people}."
+      },
+      "records": {
+        "title": "Attestations de suivi antérieures",
+        "help": "Formations suivies avant Trustline. Chaque attestation est signée par vous, marquée importée, et compte pour la version publiée actuelle de la formation.",
+        "headings": "En-têtes :",
+        "columns": "employee_number, course_code, completed_on, expires_on (optional), reference (optional)",
+        "what": "Formation",
+        "import": "Importer {count} attestations",
+        "signIntro": "Votre signature enregistre ces {count} formations antérieures comme importées par vous.",
+        "done": "Import terminé : attestations : {imported} ; inscriptions terminées : {completed}."
+      },
+      "errors": {
+        "not_csv": "Ce n’est pas un fichier CSV lisible : vérifiez les guillemets, ou qu’il n’est pas vide.",
+        "csv_headings": "Les en-têtes ne sont pas justes. Attendu : {expected}",
+        "csv_empty": "Le fichier a des en-têtes mais aucune ligne.",
+        "csv_too_long": "Le fichier est trop long : {limit} lignes au plus. Divisez-le.",
+        "list_changed": "Le fichier, ou ce qu’il désigne, a changé depuis la vérification. Vérifiez-le de nouveau.",
+        "import_has_problems": "Certaines lignes posent problème. Vérifiez de nouveau le fichier."
+      },
+      "problemCodes": {
+        "unknown_person": "Aucun membre du personnel n’a ce matricule",
+        "ambiguous_person": "Ce matricule est utilisé par deux personnes",
+        "unknown_job_role": "Aucune fonction n’a ce code",
+        "job_role_switched_off": "Cette fonction n’est pas active",
+        "duplicate_row": "La même ligne figure deux fois",
+        "unknown_course": "Aucune formation n’a ce code",
+        "course_not_published": "Cette formation n’a pas de version publiée",
+        "bad_completed_on": "La date de fin n’est pas une date (AAAA-MM-JJ)",
+        "completed_in_future": "La date de fin est dans le futur",
+        "completed_too_early": "La date de fin remonte à plus de 10 ans",
+        "bad_expires_on": "La date d’expiration n’est pas une date (AAAA-MM-JJ)",
+        "expires_before_completed": "Elle expire avant d’avoir été terminée",
+        "expiry_beyond_renewal": "L’expiration dépasse la périodicité de renouvellement de la formation",
+        "reference_too_long": "La référence dépasse 100 caractères",
+        "already_recorded": "Cette personne a déjà une attestation de cette formation à cette date"
+      }
     }
   }
 }

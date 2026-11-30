@@ -18,6 +18,7 @@ import { pick, type Localized } from "@/lib/localized";
 import { coursePath, type SessionPersonState, type TrainingSession } from "@/lib/training";
 import { useExplain, type TrainingText } from "./common";
 import { PeoplePicker } from "./people-picker";
+import { SessionSheet } from "./session-sheet";
 import { statusTone } from "./sessions";
 
 const personTone = { invited: "neutral", attended: "ok", absent: "danger", excused: "neutral", not_yet: "warn" } as const;
@@ -466,6 +467,11 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
           </dl>
         </Panel>
       </div>
+      {s.status === "held" && (s.isTrainer || s.manages) && (
+        <div className="mt-6">
+          <SessionSheet lang={lang} t={t} sessionId={s.id} observed={observed} />
+        </div>
+      )}
       <p className="mt-6 text-sm">
         <Link href={`/${lang}/training/sessions`} className="text-accent hover:underline">
           {x.back}

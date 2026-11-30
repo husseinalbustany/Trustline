@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
@@ -128,10 +129,15 @@ export function PeoplePicker({
             </label>
           ))}
         {shown.map((x) => (
-          <label key={x.id} className="flex min-h-9 items-center gap-2 text-sm">
-            <input type="checkbox" checked={chosen.has(x.id)} onChange={(e) => toggle(x, e.target.checked)} className="size-4 accent-accent" />
-            <bdi>{inLang(x.name)}</bdi>
-          </label>
+          <div key={x.id} className="flex min-h-9 items-center gap-2 text-sm">
+            <label className="flex min-w-0 flex-1 items-center gap-2">
+              <input type="checkbox" checked={chosen.has(x.id)} onChange={(e) => toggle(x, e.target.checked)} className="size-4 accent-accent" />
+              <bdi>{inLang(x.name)}</bdi>
+            </label>
+            <Link href={`/${lang}/training/people/${x.id}`} target="_blank" rel="noopener" className="text-xs text-accent hover:underline">
+              {p.file}
+            </Link>
+          </div>
         ))}
         {found && shown.length === 0 && <p className="py-2 text-sm text-muted">{p.none}</p>}
       </div>

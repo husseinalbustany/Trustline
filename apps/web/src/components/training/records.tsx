@@ -1,6 +1,7 @@
 "use client";
 
 import { FileDown } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { SignaturePrompt } from "@/components/signing/signature-prompt";
@@ -269,6 +270,11 @@ export function TrainingRecords({
           })}
         </ul>
       )}
+      <p className="border-t border-line px-4 py-3 text-sm">
+        <Link href={`/${lang}/training/people/${userId}`} className="text-accent hover:underline">
+          {r.openFile}
+        </Link>
+      </p>
     </Panel>
   );
 }
