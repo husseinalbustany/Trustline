@@ -468,3 +468,17 @@ document was silent (**Chosen**). Every message goes through
     it.
 
   Insights must apply the same care to a report that was anonymous.
+
+## Quality review 4 (30 November 2026): A4, what the assistant is given
+
+- **Incidents counted by unit and category,** crossed, for this month and for the last six months, the largest 60 cells of each. The model gets them as figures `by_unit_and_category_this_month` and `by_unit_and_category_six_months`, so "how many falls on Ward A this month" is a figure, not a sum the model makes.
+- **The risk register within the person's own reach** (`risks.view` or `risks.manage` over the risk's unit), counted by the database (`risks/ai-sources.ts`):
+  - open risks, by band;
+  - risks above tolerance with nothing addressing them;
+  - reviews overdue;
+  - risks before a committee;
+  - the 15 highest by reference, band, score and unit.
+
+  No title or other free text is given. The figure is `risk_register`.
+- The input's placeholder ("How many falls were reported on Ward A this month?") stays: it can now be answered.
+- **Not done:** "what changed in the top risks since the last committee meeting" needs the register's history by month, and the Arabic word forms in document search are as before.

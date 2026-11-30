@@ -12,7 +12,13 @@ import { IncidentAiSources } from '../incidents/ai-sources.service.js';
 import { allows, EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { MEDICAL_AGREEMENT, sha256 } from './agreement.js';
 import type { InsightSettingsInput, SignAgreementInput } from './input.js';
-import { SUGGESTION_KINDS, type InsightRuns, type SuggestionKind } from './kinds.js';
+import { outcomesOf, SUGGESTION_KINDS, type InsightRuns, type SuggestionKind } from './kinds.js';
+
+/** An open suggestion replaced by a newer one of its kind, on its incident. */
+const replacedSql = (t: typeof aiSuggestions) => sql`exists (
+  select from ai_suggestions n
+  where n.incident_id = ${t.incidentId} and n.kind = ${t.kind} and n.created_at > ${t.createdAt}
+    and n.status in ('open', 'empty', 'used', 'dismissed'))`;
 
 /** Which kinds are on, by kind code. */
 export type KindsOn = Record<SuggestionKind, boolean>;
@@ -128,15 +134,22 @@ export class InsightSettingsService {
     const categories = await this.incidents.categories(tx);
     const month = monthOf(new Date(), auth.tenant.timeZone);
     const since = startOfDay(`${month}-01`, auth.tenant.timeZone);
+    // An open suggestion replaced by a newer one of its kind was never
+    // shown as the one to act on: not counted (quality review 4, A3).
     const outcomes = await tx
       .select({ kind: aiSuggestions.kind, status: aiSuggestions.status, count: sql<number>`count(*)::int` })
       .from(aiSuggestions)
-      .where(sql`${aiSuggestions.createdAt} >= ${since.toISOString()}::timestamptz`)
+      .where(
+        and(
+          sql`${aiSuggestions.createdAt} >= ${since.toISOString()}::timestamptz`,
+          sql`not (${aiSuggestions.status} = 'open' and ${replacedSql(aiSuggestions)})`,
+        ),
+      )
       .groupBy(aiSuggestions.kind, aiSuggestions.status);
     const byKind = Object.fromEntries(
       SUGGESTION_KINDS.map((k) => {
         const of = (s: string) => outcomes.find((o) => o.kind === k && o.status === s)?.count ?? 0;
-        return [k, { shown: of('open') + of('used') + of('dismissed'), used: of('used'), dismissed: of('dismissed'), empty: of('empty') }];
+        return [k, outcomesOf(k, of)];
       }),
     );
     let medical = null;

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { DraftingModule } from '../drafting/drafting.module.js';
 import { IncidentsModule } from '../incidents/incidents.module.js';
 import { InsightsModule } from '../insights/insights.module.js';
+import { RisksModule } from '../risks/risks.module.js';
 import { AssistantCheck } from './assistant-check.service.js';
 import { AssistantController } from './assistant.controller.js';
 import { AssistantService } from './assistant.service.js';
@@ -14,7 +15,7 @@ import { AssistantService } from './assistant.service.js';
  * same services as the screens.
  */
 @Module({
-  imports: [IncidentsModule, DraftingModule, InsightsModule],
+  imports: [IncidentsModule, DraftingModule, InsightsModule, RisksModule],
   controllers: [AssistantController],
   providers: [AssistantService, AssistantCheck],
 })

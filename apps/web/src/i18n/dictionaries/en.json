@@ -58,7 +58,9 @@
       "assistant": "Chat assistant",
       "trainingCourses": "Course catalogue",
       "trainingMatrix": "Training matrix",
-      "trainingAssignments": "Training assignments"
+      "trainingAssignments": "Training assignments",
+      "trainingSettings": "Training settings",
+      "trainingSessions": "Training sessions"
     }
   },
   "dashboard": {
@@ -354,7 +356,8 @@
         "withdrawn": "Request for sign-off withdrawn",
         "commented": "Comment added",
         "commentedInternal": "Internal comment added",
-        "other": "Incident updated"
+        "other": "Incident updated",
+        "commentedWithAssistant": "{said} (drafted with the AI assistant)"
       }
     },
     "comments": {
@@ -367,7 +370,8 @@
       "visibilityInternal": "Internal: staff handling the incident only, not the reporter",
       "visibilityEveryone": "The reporter can read this, as can everyone who can see this incident",
       "reporterHelp": "The staff handling this incident will read your comment. Do not type the names or identifying numbers of the people involved.",
-      "submit": "Add comment"
+      "submit": "Add comment",
+      "draftedWithAssistant": "Drafted with the AI assistant"
     },
     "reader": {
       "anonymous": "This report was sent anonymously: whoever holds its follow-up code reads what the reporter can read, and may not be a member of staff.",
@@ -695,7 +699,10 @@
       "ai_specialist_named": "You were named as the specialist who reviewed an AI suggestion on {reference}.",
       "training_assigned": "Training {code} was asked of you, due on {date}.",
       "training_due_soon": "Training {code} is due on {date}.",
-      "training_overdue": "Training {code} was due on {date}."
+      "training_overdue": "Training {code} was due on {date}.",
+      "training_session_invited": "You are on the list of training session {reference} ({code}).",
+      "training_session_changed": "Training session {reference} ({code}) was changed or cancelled.",
+      "training_attempts_used": "Someone used their last quiz attempt on {code} without passing."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -3321,6 +3328,20 @@
       "training_recorded_external": "Training done elsewhere recorded",
       "training_record_voided": "Training record voided",
       "training_course_draft_saved": "Course draft saved",
+      "training_session_created": "Training session planned",
+      "training_session_updated": "Training session changed",
+      "training_session_cancelled": "Training session cancelled",
+      "training_session_people_changed": "Training session list changed",
+      "training_session_signing_opened": "Signing opened for a training session",
+      "training_attendance_signed": "Attendance signed",
+      "training_attendance_struck": "Attendance struck",
+      "training_attendance_from_paper": "Attendance entered from paper",
+      "training_session_states_changed": "Attendees marked",
+      "training_session_signed_off": "Training session signed off",
+      "training_quiz_changed": "Quiz changed",
+      "training_quiz_started": "Quiz attempt started",
+      "training_quiz_submitted": "Quiz attempt submitted",
+      "training_attempts_granted": "Quiz attempts given",
       "ai_insight_settings_changed": "AI insights settings changed",
       "ai_medical_agreement_signed": "Addendum for AI suggestions on clinical incidents signed",
       "assistant_settings_changed": "Chat assistant settings changed",
@@ -3373,7 +3394,8 @@
       "training_course": "Course",
       "training_requirement": "Training requirement",
       "training_assignment": "Training assignment",
-      "training_record": "Training record"
+      "training_record": "Training record",
+      "training_session": "Training session"
     },
     "actors": {
       "system": "System",
@@ -3787,7 +3809,7 @@
     "markExample": "AI draft",
     "how1": "Everything the assistant writes carries this mark until a person takes ownership of it.",
     "how2": "The assistant never approves, signs or publishes anything.",
-    "how3": "Names of people are removed before anything is sent, and nothing your organization writes is used to train a model.",
+    "how3": "Names Trustline knows, and identifiers, are removed before anything is sent; other names typed in free text may not be. Nothing your organization writes is used to train a model.",
     "errors": {
       "ai_not_offered": "Trustline does not offer AI to your organization yet, so it cannot be switched on."
     }
@@ -5036,7 +5058,8 @@
       "open": "Open",
       "empty": "No suggestion",
       "used": "Used",
-      "dismissed": "Dismissed"
+      "dismissed": "Dismissed",
+      "noted": "Noted"
     },
     "category": "Category",
     "harm": "Harm",
@@ -5094,7 +5117,9 @@
       "ai_spending_limit": "The AI assistant has reached its spending limit for now. Try again later.",
       "ai_request_too_large": "This is too long for the AI assistant. Shorten it and try again.",
       "ai_unavailable": "The AI assistant cannot be reached just now. Try again in a few minutes.",
-      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator."
+      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator.",
+      "ai_not_yet": "A closure summary is offered once the incident is in progress.",
+      "suggestion_replaced": "A newer suggestion of this kind has replaced this one: use the newer one."
     },
     "notOffered": {
       "not_cleared": "Trustline has not yet made this available to any organization.",
@@ -5108,7 +5133,9 @@
       "moderate": "Moderate harm",
       "severe": "Severe harm",
       "death": "Death"
-    }
+    },
+    "noted": "Noted",
+    "notedSaid": "Noted. Nothing was saved to the incident."
   },
   "assistant": {
     "title": "Chat assistant",
@@ -5225,8 +5252,14 @@
       "item": "{name} ({count})",
       "separator": ", ",
       "none": "none",
-      "earlier": "Figures counted at the time of this answer, not kept"
-    }
+      "earlier": "Figures counted at the time of this answer, not kept",
+      "by_unit_and_category_this_month": "Incidents reported from {from} until now, by unit and category: {list}.",
+      "by_unit_and_category_six_months": "Incidents reported since {from} (six months), by unit and category: {list}.",
+      "cell": "{unit} / {category}",
+      "risk_register": "Open risks within your reach: {open}; above tolerance with nothing addressing them: {aboveTolerance}; past their review date: {overdue}; before a committee: {committees}."
+    },
+    "editComment": "The comment, as it will be posted: change it as you need",
+    "draftedNote": "It will show as drafted with the AI assistant."
   },
   "aiSettings": {
     "loading": "Loading…",
@@ -5562,7 +5595,15 @@
       },
       "back": "Back to the catalogue",
       "length": "Duration",
-      "renewalLabel": "Renewal"
+      "renewalLabel": "Renewal",
+      "editDetails": "Edit the details",
+      "detailsSaved": "The details are saved.",
+      "renewBefore": "Ask for renewal (days before expiry)",
+      "renewBeforeHelp": "When the course is renewed.",
+      "retrainWithin": "Days to train again after a new version",
+      "retrainWithinHelp": "When a published version asks people to train again.",
+      "localesFixed": "Its languages are fixed once a version is published; a new version can change them.",
+      "inUse": "In use"
     },
     "mine": {
       "title": "My training",
@@ -5676,7 +5717,35 @@
       "unknown_course": "That course does not exist, or is not published.",
       "completed_in_future": "The completion date cannot be in the future.",
       "expires_before_completed": "The “Valid until” date cannot be before the completion date.",
-      "already_voided": "This record is already voided. Reload the page."
+      "already_voided": "This record is already voided. Reload the page.",
+      "locales_fixed": "Its languages are fixed once a version is published. Change them in a new version.",
+      "requirements_out_of_reach": "Requirements of units you do not manage ask for this course, so it cannot be taken out of use. Ask whoever manages them.",
+      "not_a_session_course": "Sessions are for classroom and blended courses.",
+      "ends_before_start": "It cannot end before it starts.",
+      "unknown_trainer": "One of the trainers chosen cannot teach this session.",
+      "unknown_unit": "That unit does not exist, or is not in use.",
+      "unsupported_language": "The organization does not use that language.",
+      "not_planned": "Only a planned session can be changed. Reload the page.",
+      "full": "The session is full.",
+      "already_held": "The session is already held.",
+      "trainer_on_list": "A trainer cannot be on the list.",
+      "already_signed": "This person has already signed.",
+      "too_early": "Signing opens 30 minutes before the start.",
+      "too_late": "Signing can no longer be opened: it is more than 2 hours after the end.",
+      "already_signing": "Signing is already open. Reload the page.",
+      "not_a_trainer": "Only a trainer of this session can do this.",
+      "not_on_list": "You are not on this session's list.",
+      "not_signing": "Signing is not open.",
+      "too_many_attempts": "Too many wrong passwords on this device. Wait 10 minutes, or sign on your own phone.",
+      "already_struck": "Already struck out. Reload the page.",
+      "nobody_attended": "Nobody signed or was entered from paper: there is nothing to sign off. Cancel the session instead.",
+      "stale_session": "The session changed meanwhile. Reload the page, then try again.",
+      "voided": "This record is voided, so it has no certificate.",
+      "language_mismatch": "The organization does not use that language. Choose another.",
+      "pdf_unavailable": "Certificates cannot be made just now. Try again later.",
+      "pdf_busy": "Many PDFs are being made. Try again in a minute.",
+      "pdf_timeout": "The PDF took too long to make. Try again.",
+      "pdf_failed": "The certificate could not be made. Try again."
     },
     "records": {
       "complete": "Complete",
@@ -5715,9 +5784,112 @@
       "expiresHelp": "Leave empty to use the course's renewal period.",
       "issuer": "Given by",
       "number": "Certificate number",
-      "issuedBy": "Given by {issuer}, no. {number}"
+      "issuedBy": "Given by {issuer}, no. {number}",
+      "download": "Download certificate",
+      "making": "Making the PDF…",
+      "certificateLanguage": "Language of the certificate",
+      "sideBySide": "{first} and {second}, side by side"
     },
     "separator": ", ",
-    "someJobRole": "A job role"
+    "someJobRole": "A job role",
+    "settings": {
+      "title": "Training settings",
+      "description": "For the whole organization: how long people have to complete a course, when renewal is asked, when managers are told, and the compliance target.",
+      "defaultDueDays": "Days to complete a required course",
+      "defaultDueDaysHelp": "Used by a requirement that sets no number of days of its own.",
+      "renewBeforeDays": "Days before expiry to ask for renewal",
+      "renewBeforeDaysHelp": "For a course that sets no number of days of its own.",
+      "escalateAfterDays": "Days overdue before managers are told",
+      "escalateAfterDaysHelp": "The person's managers are then told each week.",
+      "complianceTarget": "Compliance target (%)",
+      "complianceTargetHelp": "The share of required training completed on time, below which a unit is flagged.",
+      "readOnly": "These settings are for the whole organization. Ask whoever manages training for all of it to change them.",
+      "unchanged": "Nothing was changed."
+    },
+    "sessions": {
+      "title": "Training sessions",
+      "description": "Sessions you manage, teach or are on, and their signed attendance.",
+      "new": "New session",
+      "create": "Plan the session",
+      "course": "Course",
+      "courseHelp": "A published classroom or blended course.",
+      "unit": "Unit",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "language": "Language it is given in",
+      "languageHelp": "What attendees sign is shown in their own language.",
+      "capacity": "Places",
+      "capacityHelp": "Leave empty for no limit.",
+      "place": "Where",
+      "trainers": "Trainers",
+      "trainersHelp": "They open signing, show the code and sign the session off. A trainer is not on the list.",
+      "walkIns": "People not on the list may sign in",
+      "empty": "No sessions.",
+      "when": "{starts} · {place}",
+      "status": {
+        "planned": "Planned",
+        "signing": "Signing open",
+        "held": "Held",
+        "cancelled": "Cancelled"
+      },
+      "notFound": "This session does not exist, or you are not on it.",
+      "statement": "I attended {course} ({code}, version {version}) on {day}, taught by {trainers}, and I understood it.",
+      "signMine": "Sign my attendance",
+      "sign": "Sign",
+      "signed": "Your attendance is signed.",
+      "openSigning": "Open signing",
+      "signingOpened": "Signing is open.",
+      "showQr": "Check-in code",
+      "qrHelp": "Attendees scan it with their phone and sign there. It changes every 30 seconds.",
+      "sharedDevice": "Sign on this device",
+      "sharedHelp": "For attendees without a phone: each chooses their name and types their own password. The screen clears after each signature.",
+      "who": "Your name",
+      "sharedSigned": "Signed. Hand the device to the next person.",
+      "changeList": "Change the list",
+      "fromAssignments": "Add everyone asked to take this course",
+      "people": "On the list",
+      "listSaved": "The list is saved.",
+      "signOff": "Sign the session off",
+      "signOffIntro": "Your signature closes signing and records the training of everyone who signed or was entered from paper, and was not struck out.",
+      "signedOff": "The session is signed off and the training recorded.",
+      "cancel": "Cancel the session",
+      "cancelReason": "Why it is cancelled",
+      "cancelled": "The session is cancelled.",
+      "list": "Attendance",
+      "listHidden": "The list is shown to the session's managers and trainers.",
+      "listEmpty": "Nobody is on the list yet.",
+      "yourState": "You:",
+      "personState": {
+        "invited": "Invited",
+        "attended": "Signed",
+        "absent": "Absent",
+        "excused": "Excused",
+        "not_yet": "Did not complete it"
+      },
+      "struck": "Struck out",
+      "signedAt": "signed {at}, {how}",
+      "how": {
+        "own_device": "on their own device",
+        "shared_device": "on the trainer's device",
+        "qr": "with the check-in code",
+        "paper": "from paper"
+      },
+      "strike": "Strike out",
+      "strikeReason": "Why it is struck out",
+      "struckDone": "Struck out.",
+      "paper": "Enter from paper",
+      "paperReference": "Paper sheet reference",
+      "paperHelp": "The sheet they signed by hand, kept by the trainer.",
+      "paperDone": "Entered from paper.",
+      "markAs": "Mark as",
+      "version": "version {version}",
+      "back": "Back to the sessions",
+      "checkInTitle": "Sign your attendance",
+      "checkInDescription": "Read what you sign, then type your password or signing PIN.",
+      "checkInUnknown": "This check-in link is not valid. Scan the code the trainer shows.",
+      "checkInOld": "This code has expired. Scan the code the trainer shows now. Nothing was signed.",
+      "alreadySigned": "Your attendance is already signed.",
+      "open": "Open the session"
+    }
   }
 }

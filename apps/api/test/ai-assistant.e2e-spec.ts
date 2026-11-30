@@ -335,6 +335,12 @@ describe('the chat assistant', () => {
       const [sent] = calls();
       const all = `${sent.system}\n${sent.messages.map((m) => m.content).join('\n')}`;
       expect(all).toContain('<record label="figures">');
+      // Counted by unit and category, for this month and six (quality
+      // review 4, A4): "how many in OPS this month, of which category" is
+      // a figure given, never a sum the model makes. OPS's three reports
+      // this month, all of the facility category.
+      expect(all).toMatch(/by unit where they happened and category[^\n]*\(OPS\) \/ [^\n]*\(facility\) 3/);
+      expect(all).toContain('six months');
       expect(all).toContain(named.reference);
       expect(all).toContain(anonymous.reference);
       // Another department's incident is not read, even when named.
@@ -403,21 +409,31 @@ describe('the chat assistant', () => {
       await as(colleague).post(`/ai/assistant/actions/${action.id}/confirm`, {}).expect(404);
       await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { extra: 1 }).expect(400);
       await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { visibility: 'public' }).expect(400);
+      await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { body: '' }).expect(400);
+      await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { body: 'x'.repeat(2001) }).expect(400);
       // Confirmed several times at once: done once (security review 22, M1).
       const all = await Promise.all(
-        [0, 1, 2, 3].map(() => as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { visibility: 'everyone' })),
+        // The text edited before confirming (quality review 4, A1).
+        [0, 1, 2, 3].map(() => as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, { visibility: 'everyone', body: 'The floor was dried at 10:15.' })),
       );
       expect(all.map((r) => r.status).sort((x, y) => x - y)).toEqual([200, 409, 409, 409]);
       const done = all.find((r) => r.status === 200)!.body as Action;
       expect(done).toMatchObject({ status: 'done' });
       const incident = (await as(manager).get(`/incidents/${named.id}`).expect(200)).body;
       expect(incident.comments).toHaveLength(1);
-      expect(incident.comments[0]).toMatchObject({ body: 'The floor was dried at 10:00.' });
+      // As edited, and marked as drafted with the assistant, on the comment
+      // and in the timeline; the reporter, who may read it, sees the mark too.
+      expect(incident.comments[0]).toMatchObject({ body: 'The floor was dried at 10:15.', draftedWithAssistant: true });
+      expect(incident.timeline ?? incident.events).toContainEqual(
+        expect.objectContaining({ kind: 'commented', details: expect.objectContaining({ draftedWithAssistant: true }) }),
+      );
+      const theirs = (await as(reporter).get(`/incidents/${named.id}`).expect(200)).body;
+      expect(theirs.comments).toEqual([expect.objectContaining({ body: 'The floor was dried at 10:15.', draftedWithAssistant: true })]);
       const [entry] = await bench.owner.db
         .select({ changes: auditLog.changes, actorId: auditLog.actorId })
         .from(auditLog)
         .where(and(eq(auditLog.entityId, named.id), eq(auditLog.action, 'assistant_comment_added')));
-      expect(entry).toEqual({ actorId: manager.id, changes: { actionId: action.id, visibility: 'everyone', outcome: 'done' } });
+      expect(entry).toEqual({ actorId: manager.id, changes: { actionId: action.id, visibility: 'everyone', outcome: 'done', edited: true } });
       expect((await as(manager).post(`/ai/assistant/actions/${action.id}/confirm`, {}).expect(409)).body).toMatchObject({ code: 'action_decided' });
     });
 

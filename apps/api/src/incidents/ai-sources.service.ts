@@ -55,6 +55,9 @@ export type TimelineForAi = {
   comments: { body: string; createdAt: Date }[];
 };
 
+/** The most unit-and-category cells the assistant is given, per period. */
+const MAX_CELLS = 60;
+
 const clinical = sql<boolean>`(${incidents.needsMedicalDecision} or coalesce(${incidentCategories.clinical}, true))`;
 
 const columns = {
@@ -272,7 +275,7 @@ export class IncidentAiSources {
    * the filters it was counted with: the assistant quotes them, never
    * works them out.
    */
-  async figuresFor(tx: Transaction, auth: AuthContext, now: Date, months: { thisMonth: Date; lastMonth: Date }) {
+  async figuresFor(tx: Transaction, auth: AuthContext, now: Date, months: { thisMonth: Date; lastMonth: Date; sixMonths: Date }) {
     const seen = seenInFull(auth);
     const [counts] = await tx
       .select({
@@ -298,6 +301,30 @@ export class IncidentAiSources {
       .innerJoin(incidentCategories, eq(incidentCategories.id, incidents.categoryId))
       .where(and(seen, gte(incidents.reportedAt, months.lastMonth), lt(incidents.reportedAt, months.thisMonth)))
       .groupBy(incidentCategories.id, incidentCategories.code, incidentCategories.name);
+    // Where they happened and in which category, crossed (quality review
+    // 4, A4): "how many falls on Ward A this month" is a figure, not a sum
+    // the model makes. The largest cells first, at most MAX_CELLS.
+    const crossed = (from: Date) =>
+      tx
+        .select({
+          unitCode: orgUnits.code,
+          unitName: orgUnits.name,
+          categoryCode: incidentCategories.code,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(incidents)
+        .innerJoin(orgUnits, eq(orgUnits.id, incidents.orgUnitId))
+        .innerJoin(incidentCategories, eq(incidentCategories.id, incidents.categoryId))
+        .where(and(seen, gte(incidents.reportedAt, from), lt(incidents.reportedAt, now)))
+        .groupBy(orgUnits.id, orgUnits.code, orgUnits.name, incidentCategories.id, incidentCategories.code)
+        .orderBy(desc(sql`count(*)`), asc(orgUnits.code), asc(incidentCategories.code))
+        .limit(MAX_CELLS);
+    const thisMonthCrossed = await crossed(months.thisMonth);
+    const sixMonthsCrossed = await crossed(months.sixMonths);
+    const crossedCategories = await tx
+      .select({ code: incidentCategories.code, name: incidentCategories.name })
+      .from(incidentCategories)
+      .where(inArray(incidentCategories.code, [...new Set([...thisMonthCrossed, ...sixMonthsCrossed].map((r) => r.categoryCode)), '']));
     const asRecord = (rows: { type?: string; code?: string; count: number }[]) =>
       Object.fromEntries(rows.map((r) => [r.type ?? r.code!, r.count]));
     return {
@@ -306,7 +333,12 @@ export class IncidentAiSources {
       reportedLastMonth: asRecord(await byType(months.lastMonth, months.thisMonth)),
       lastMonthByCategory: asRecord(lastByCategory),
       // The screen names each category in the reader's language.
-      categoryNames: Object.fromEntries(lastByCategory.map((r) => [r.code, r.name])),
+      categoryNames: Object.fromEntries([...crossedCategories, ...lastByCategory].map((r) => [r.code, r.name])),
+      byUnitAndCategory: {
+        thisMonth: thisMonthCrossed.map(({ unitName: _n, ...r }) => r),
+        sixMonths: sixMonthsCrossed.map(({ unitName: _n, ...r }) => r),
+      },
+      unitNames: Object.fromEntries([...thisMonthCrossed, ...sixMonthsCrossed].map((r) => [r.unitCode, r.unitName])),
     };
   }
 

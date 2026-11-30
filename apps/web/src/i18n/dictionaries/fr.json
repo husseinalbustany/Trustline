@@ -58,7 +58,9 @@
       "assistant": "Assistant conversationnel",
       "trainingCourses": "Catalogue des formations",
       "trainingMatrix": "Matrice des formations",
-      "trainingAssignments": "Inscriptions aux formations"
+      "trainingAssignments": "Inscriptions aux formations",
+      "trainingSettings": "Paramètres de la formation",
+      "trainingSessions": "Sessions de formation"
     }
   },
   "dashboard": {
@@ -354,7 +356,8 @@
         "withdrawn": "Retrait de la demande de validation",
         "commented": "Commentaire ajouté",
         "commentedInternal": "Commentaire interne ajouté",
-        "other": "Mise à jour de l’incident"
+        "other": "Mise à jour de l’incident",
+        "commentedWithAssistant": "{said} (rédigé avec l’assistant IA)"
       }
     },
     "comments": {
@@ -367,7 +370,8 @@
       "visibilityInternal": "Interne : uniquement le personnel qui traite l’incident, pas le déclarant",
       "visibilityEveryone": "Le déclarant peut le lire, comme toutes les personnes qui voient cet incident",
       "reporterHelp": "Le personnel qui traite cet incident lira votre commentaire. N’indiquez ni le nom ni aucun numéro permettant d’identifier les personnes concernées.",
-      "submit": "Ajouter le commentaire"
+      "submit": "Ajouter le commentaire",
+      "draftedWithAssistant": "Rédigé avec l’assistant IA"
     },
     "reader": {
       "anonymous": "Cette déclaration a été envoyée de manière anonyme : toute personne qui détient son code de suivi lit ce que le déclarant peut lire, et ne fait peut-être pas partie du personnel.",
@@ -695,7 +699,10 @@
       "ai_specialist_named": "Votre nom a été indiqué comme spécialiste ayant examiné une suggestion de l’IA sur {reference}.",
       "training_assigned": "La formation {code} vous a été demandée, à suivre avant le {date}.",
       "training_due_soon": "La formation {code} est à suivre avant le {date}.",
-      "training_overdue": "La formation {code} était à suivre avant le {date}."
+      "training_overdue": "La formation {code} était à suivre avant le {date}.",
+      "training_session_invited": "Vous êtes inscrit à la session de formation {reference} ({code}).",
+      "training_session_changed": "La session de formation {reference} ({code}) a été modifiée ou annulée.",
+      "training_attempts_used": "Une personne a utilisé sa dernière tentative au quiz de {code} sans réussir."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -3321,6 +3328,20 @@
       "training_recorded_external": "Enregistrement d’une formation suivie ailleurs",
       "training_record_voided": "Annulation d’une attestation de suivi",
       "training_course_draft_saved": "Enregistrement du brouillon d’une formation",
+      "training_session_created": "Planification d’une session de formation",
+      "training_session_updated": "Modification d’une session de formation",
+      "training_session_cancelled": "Annulation d’une session de formation",
+      "training_session_people_changed": "Modification de la liste d’une session",
+      "training_session_signing_opened": "Ouverture de l’émargement d’une session",
+      "training_attendance_signed": "Émargement signé",
+      "training_attendance_struck": "Émargement barré",
+      "training_attendance_from_paper": "Émargement saisi depuis la feuille papier",
+      "training_session_states_changed": "Statut des participants indiqué",
+      "training_session_signed_off": "Validation d’une session de formation",
+      "training_quiz_changed": "Modification d’un quiz",
+      "training_quiz_started": "Début d’une tentative de quiz",
+      "training_quiz_submitted": "Remise d’une tentative de quiz",
+      "training_attempts_granted": "Octroi de tentatives de quiz",
       "ai_insight_settings_changed": "Modification des réglages des suggestions de l’IA",
       "ai_medical_agreement_signed": "Signature de l’avenant sur les suggestions de l’IA pour les incidents cliniques",
       "assistant_settings_changed": "Modification des réglages de l’assistant conversationnel",
@@ -3373,7 +3394,8 @@
       "training_course": "Formation",
       "training_requirement": "Exigence de formation",
       "training_assignment": "Inscription à une formation",
-      "training_record": "Attestation de formation"
+      "training_record": "Attestation de formation",
+      "training_session": "Session de formation"
     },
     "actors": {
       "system": "Système",
@@ -3787,7 +3809,7 @@
     "markExample": "Brouillon IA",
     "how1": "Tout ce que l’assistant rédige porte cette marque jusqu’à ce qu’une personne le prenne en charge.",
     "how2": "L’assistant n’approuve, ne signe et ne publie jamais rien.",
-    "how3": "Les noms des personnes sont retirés avant tout envoi, et rien de ce que votre établissement écrit ne sert à entraîner un modèle.",
+    "how3": "Les noms connus de Trustline et les identifiants sont retirés avant tout envoi ; d’autres noms saisis en texte libre peuvent ne pas l’être. Rien de ce que rédige votre établissement ne sert à entraîner un modèle.",
     "errors": {
       "ai_not_offered": "Trustline ne propose pas encore l’IA à votre établissement : elle ne peut pas être activée."
     }
@@ -5036,7 +5058,8 @@
       "open": "Ouverte",
       "empty": "Aucune suggestion",
       "used": "Utilisée",
-      "dismissed": "Écartée"
+      "dismissed": "Écartée",
+      "noted": "Pris en compte"
     },
     "category": "Catégorie",
     "harm": "Préjudice",
@@ -5094,7 +5117,9 @@
       "ai_spending_limit": "L’assistant d’IA a atteint sa limite de dépense pour l’instant. Réessayez plus tard.",
       "ai_request_too_large": "C’est trop long pour l’assistant d’IA. Raccourcissez-le puis réessayez.",
       "ai_unavailable": "L’assistant d’IA est injoignable pour l’instant. Réessayez dans quelques minutes.",
-      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur."
+      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
+      "ai_not_yet": "Un résumé de clôture est proposé une fois l’incident en cours de traitement.",
+      "suggestion_replaced": "Une suggestion plus récente du même type a remplacé celle-ci : utilisez la plus récente."
     },
     "notOffered": {
       "not_cleared": "Trustline ne propose pas encore cette fonction à un établissement.",
@@ -5108,7 +5133,9 @@
       "moderate": "Préjudice modéré",
       "severe": "Préjudice grave",
       "death": "Décès"
-    }
+    },
+    "noted": "Pris en compte",
+    "notedSaid": "Pris en compte. Rien n’a été enregistré dans l’incident."
   },
   "assistant": {
     "title": "Assistant conversationnel",
@@ -5225,8 +5252,14 @@
       "item": "{name} ({count})",
       "separator": ", ",
       "none": "aucun",
-      "earlier": "Chiffres calculés au moment de la réponse, non conservés"
-    }
+      "earlier": "Chiffres calculés au moment de la réponse, non conservés",
+      "by_unit_and_category_this_month": "Incidents déclarés du {from} à maintenant, par unité et par catégorie : {list}.",
+      "by_unit_and_category_six_months": "Incidents déclarés depuis {from} (six mois), par unité et par catégorie : {list}.",
+      "cell": "{unit} / {category}",
+      "risk_register": "Risques ouverts dans votre périmètre : {open} ; au-delà de la tolérance sans traitement : {aboveTolerance} ; revue dépassée : {overdue} ; soumis à un comité : {committees}."
+    },
+    "editComment": "Le commentaire tel qu’il sera publié : modifiez-le si besoin",
+    "draftedNote": "Il sera indiqué comme rédigé avec l’assistant IA."
   },
   "aiSettings": {
     "loading": "Chargement…",
@@ -5562,7 +5595,15 @@
       },
       "back": "Retour au catalogue",
       "length": "Durée",
-      "renewalLabel": "Renouvellement"
+      "renewalLabel": "Renouvellement",
+      "editDetails": "Modifier les détails",
+      "detailsSaved": "Les détails sont enregistrés.",
+      "renewBefore": "Demander le renouvellement (jours avant l’expiration)",
+      "renewBeforeHelp": "Si la formation se renouvelle.",
+      "retrainWithin": "Jours pour se reformer après une nouvelle version",
+      "retrainWithinHelp": "Quand une version publiée demande de se reformer.",
+      "localesFixed": "Ses langues sont fixées dès qu’une version est publiée ; une nouvelle version peut les changer.",
+      "inUse": "Active"
     },
     "mine": {
       "title": "Mes formations",
@@ -5676,7 +5717,35 @@
       "unknown_course": "Cette formation n’existe pas, ou n’est pas publiée.",
       "completed_in_future": "La date de fin ne peut pas être dans le futur.",
       "expires_before_completed": "La date « Valable jusqu’au » ne peut pas précéder la date de suivi.",
-      "already_voided": "Cette attestation de suivi est déjà annulée. Rechargez la page."
+      "already_voided": "Cette attestation de suivi est déjà annulée. Rechargez la page.",
+      "locales_fixed": "Ses langues sont fixées dès qu’une version est publiée. Changez-les dans une nouvelle version.",
+      "requirements_out_of_reach": "Des exigences d’unités que vous ne gérez pas demandent cette formation : elle ne peut pas être mise hors usage. Demandez-le à qui les gère.",
+      "not_a_session_course": "Les sessions concernent les formations en salle et mixtes.",
+      "ends_before_start": "Elle ne peut pas se terminer avant de commencer.",
+      "unknown_trainer": "L’un des formateurs choisis ne peut pas animer cette session.",
+      "unknown_unit": "Cette unité n’existe pas, ou n’est pas active.",
+      "unsupported_language": "L’établissement n’utilise pas cette langue.",
+      "not_planned": "Seule une session planifiée peut être modifiée. Rechargez la page.",
+      "full": "La session est complète.",
+      "already_held": "La session a déjà eu lieu.",
+      "trainer_on_list": "Un formateur ne peut pas être sur la liste.",
+      "already_signed": "Cette personne a déjà signé.",
+      "too_early": "La signature ouvre 30 minutes avant le début.",
+      "too_late": "La signature ne peut plus être ouverte : la fin date de plus de 2 heures.",
+      "already_signing": "La signature est déjà ouverte. Rechargez la page.",
+      "not_a_trainer": "Seul un formateur de cette session peut le faire.",
+      "not_on_list": "Vous n’êtes pas sur la liste de cette session.",
+      "not_signing": "La signature n’est pas ouverte.",
+      "too_many_attempts": "Trop de mots de passe erronés sur cet appareil. Attendez 10 minutes, ou signez sur votre téléphone.",
+      "already_struck": "Déjà rayé. Rechargez la page.",
+      "nobody_attended": "Personne n’a signé ni n’a été saisi depuis le papier : il n’y a rien à clôturer. Annulez plutôt la session.",
+      "stale_session": "La session a changé entre-temps. Rechargez la page, puis réessayez.",
+      "voided": "Cette attestation de suivi est annulée : elle n’a pas d’attestation de formation.",
+      "language_mismatch": "L’établissement n’utilise pas cette langue. Choisissez-en une autre.",
+      "pdf_unavailable": "Les attestations ne peuvent pas être préparées pour l’instant. Réessayez plus tard.",
+      "pdf_busy": "Beaucoup de PDF sont en préparation. Réessayez dans une minute.",
+      "pdf_timeout": "La préparation du PDF a pris trop de temps. Réessayez.",
+      "pdf_failed": "L’attestation n’a pas pu être préparée. Réessayez."
     },
     "records": {
       "complete": "Terminer",
@@ -5715,9 +5784,112 @@
       "expiresHelp": "Laissez vide pour utiliser la périodicité de renouvellement de la formation.",
       "issuer": "Délivrée par",
       "number": "Numéro d’attestation de formation",
-      "issuedBy": "Délivrée par {issuer}, n° {number}"
+      "issuedBy": "Délivrée par {issuer}, n° {number}",
+      "download": "Télécharger l’attestation de formation",
+      "making": "Préparation du PDF…",
+      "certificateLanguage": "Langue de l’attestation",
+      "sideBySide": "{first} et {second}, côte à côte"
     },
     "separator": ", ",
-    "someJobRole": "Une fonction"
+    "someJobRole": "Une fonction",
+    "settings": {
+      "title": "Paramètres de la formation",
+      "description": "Pour tout l’établissement : le délai pour suivre une formation, le moment où le renouvellement est demandé, celui où les responsables sont prévenus, et l’objectif de conformité.",
+      "defaultDueDays": "Jours pour suivre une formation exigée",
+      "defaultDueDaysHelp": "Utilisé par une exigence qui ne fixe pas son propre nombre de jours.",
+      "renewBeforeDays": "Jours avant l’expiration pour demander le renouvellement",
+      "renewBeforeDaysHelp": "Pour une formation qui ne fixe pas son propre nombre de jours.",
+      "escalateAfterDays": "Jours de retard avant de prévenir les responsables",
+      "escalateAfterDaysHelp": "Les responsables de la personne sont ensuite prévenus chaque semaine.",
+      "complianceTarget": "Objectif de conformité (%)",
+      "complianceTargetHelp": "La part des formations exigées suivies à temps, en dessous de laquelle une unité est signalée.",
+      "readOnly": "Ces paramètres valent pour tout l’établissement. Demandez à la personne qui gère la formation pour tout l’établissement de les modifier.",
+      "unchanged": "Rien n’a été modifié."
+    },
+    "sessions": {
+      "title": "Sessions de formation",
+      "description": "Les sessions que vous gérez, animez ou auxquelles vous êtes inscrit, et leur présence signée.",
+      "new": "Nouvelle session",
+      "create": "Planifier la session",
+      "course": "Formation",
+      "courseHelp": "Une formation publiée, en salle ou mixte.",
+      "unit": "Unité",
+      "startsAt": "Début",
+      "endsAt": "Fin",
+      "language": "Langue de la session",
+      "languageHelp": "Ce que signent les participants s’affiche dans leur langue.",
+      "capacity": "Places",
+      "capacityHelp": "Laissez vide s’il n’y a pas de limite.",
+      "place": "Lieu",
+      "trainers": "Formateurs",
+      "trainersHelp": "Ils ouvrent la signature, affichent le code et clôturent la session. Un formateur ne figure pas sur la liste.",
+      "walkIns": "Les personnes non inscrites peuvent signer",
+      "empty": "Aucune session.",
+      "when": "{starts} · {place}",
+      "status": {
+        "planned": "Planifiée",
+        "signing": "Signature ouverte",
+        "held": "Tenue",
+        "cancelled": "Annulée"
+      },
+      "notFound": "Cette session n’existe pas, ou vous n’y participez pas.",
+      "statement": "J’ai suivi {course} ({code}, version {version}) le {day}, animée par {trainers}, et je l’ai comprise.",
+      "signMine": "Signer ma présence",
+      "sign": "Signer",
+      "signed": "Votre présence est signée.",
+      "openSigning": "Ouvrir la signature",
+      "signingOpened": "La signature est ouverte.",
+      "showQr": "Code de présence",
+      "qrHelp": "Les participants le scannent avec leur téléphone et y signent. Il change toutes les 30 secondes.",
+      "sharedDevice": "Signer sur cet appareil",
+      "sharedHelp": "Pour les participants sans téléphone : chacun choisit son nom et saisit son propre mot de passe. L’écran s’efface après chaque signature.",
+      "who": "Votre nom",
+      "sharedSigned": "Signé. Passez l’appareil à la personne suivante.",
+      "changeList": "Modifier la liste",
+      "fromAssignments": "Ajouter toutes les personnes inscrites à cette formation",
+      "people": "Sur la liste",
+      "listSaved": "La liste est enregistrée.",
+      "signOff": "Clôturer la session",
+      "signOffIntro": "Votre signature ferme la signature et enregistre la formation de chaque personne qui a signé ou a été saisie depuis le papier, et n’a pas été rayée.",
+      "signedOff": "La session est clôturée et la formation enregistrée.",
+      "cancel": "Annuler la session",
+      "cancelReason": "Motif de l’annulation",
+      "cancelled": "La session est annulée.",
+      "list": "Présence",
+      "listHidden": "La liste est visible par les responsables et les formateurs de la session.",
+      "listEmpty": "Personne n’est encore sur la liste.",
+      "yourState": "Vous :",
+      "personState": {
+        "invited": "Inscrit",
+        "attended": "A signé",
+        "absent": "Absent",
+        "excused": "Excusé",
+        "not_yet": "Ne l’a pas terminée"
+      },
+      "struck": "Rayé",
+      "signedAt": "signé le {at}, {how}",
+      "how": {
+        "own_device": "sur son appareil",
+        "shared_device": "sur l’appareil du formateur",
+        "qr": "avec le code de présence",
+        "paper": "depuis le papier"
+      },
+      "strike": "Rayer",
+      "strikeReason": "Motif",
+      "struckDone": "Rayé.",
+      "paper": "Saisir depuis le papier",
+      "paperReference": "Référence de la feuille",
+      "paperHelp": "La feuille signée à la main, conservée par le formateur.",
+      "paperDone": "Saisi depuis le papier.",
+      "markAs": "Indiquer",
+      "version": "version {version}",
+      "back": "Retour aux sessions",
+      "checkInTitle": "Signer votre présence",
+      "checkInDescription": "Lisez ce que vous signez, puis saisissez votre mot de passe ou votre code de signature.",
+      "checkInUnknown": "Ce lien de présence n’est pas valable. Scannez le code affiché par le formateur.",
+      "checkInOld": "Ce code a expiré. Scannez le code affiché maintenant par le formateur. Rien n’a été signé.",
+      "alreadySigned": "Votre présence est déjà signée.",
+      "open": "Ouvrir la session"
+    }
   }
 }

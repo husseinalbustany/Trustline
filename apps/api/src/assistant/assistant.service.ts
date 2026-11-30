@@ -24,8 +24,9 @@ import { DraftingService } from '../drafting/drafting.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import type { Locale } from '../i18n/locales.js';
-import { addMonths, startOfDay } from '../i18n/time-zones.js';
+import { addMonths, dayOf, startOfDay } from '../i18n/time-zones.js';
 import { IncidentAiSources } from '../incidents/ai-sources.service.js';
+import { RiskAiSources } from '../risks/ai-sources.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
 import { SUGGESTION_NOTICE } from '../insights/notices.js';
 import { InsightSettingsService } from '../insights/settings.service.js';
@@ -101,6 +102,7 @@ export class AssistantService {
     private readonly drafting: DraftingService,
     private readonly designs: DesignService,
     private readonly insights: InsightSettingsService,
+    private readonly risks: RiskAiSources,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -234,10 +236,12 @@ export class AssistantService {
       const said = [...history.filter((h) => h.role === 'user').map((h) => h.text), message].join('\n');
       const months = this.monthsOf(now, auth.tenant.timeZone);
       const counted = await this.sources.figuresFor(tx, auth, now, months);
-      const period = { thisMonthFrom: months.thisMonthDay, lastMonth: months.lastMonthName };
+      // The risk register within the person's reach (quality review 4, A4).
+      const risks = await this.risks.summaryFor(tx, auth, dayOf(now, auth.tenant.timeZone));
+      const period = { thisMonthFrom: months.thisMonthDay, lastMonth: months.lastMonthName, sixMonthsFrom: months.sixMonthsFrom };
       // Words for the model; values for the screen to word in the reader's language.
-      const figures = figureLines(counted, period);
-      const values = figureValues(counted, period);
+      const figures = figureLines({ ...counted, risks }, period, language, auth.tenant.defaultLocale);
+      const values = figureValues({ ...counted, risks }, period);
       const incidents = await this.sources.seenFor(tx, auth, referencesIn(said), MAX_INCIDENTS);
       const documents = auth.tenant.modules.includes('policies') ? await this.drafting.readableMatching(tx, auth, said, MAX_DOCUMENTS) : [];
       const medical = (await this.insights.state(tx, tenantId)).medical?.effective ?? false;
@@ -403,11 +407,13 @@ export class AssistantService {
    * 409 `action_expired` after PROPOSAL_MINUTES. Audited as done through
    * the assistant (`assistant_comment_added`, `assistant_draft_started`).
    */
-  async confirm(auth: AuthContext, id: string, input: { visibility?: 'everyone' | 'internal' } = {}) {
+  async confirm(auth: AuthContext, id: string, input: { visibility?: 'everyone' | 'internal'; body?: string } = {}) {
     const claimed = await this.mine(auth, async (tx) => {
       const row = await this.ownAction(tx, auth, id);
       if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
-      if (input.visibility && row.kind !== 'comment_incident') throw new BadRequestException({ code: 'visibility_not_asked' });
+      if ((input.visibility || input.body !== undefined) && row.kind !== 'comment_incident') {
+        throw new BadRequestException({ code: 'visibility_not_asked' });
+      }
       if (this.expired(row)) {
         // Kept as expired: in its own transaction, which the refusal does not undo.
         await this.decide(tx, row.id, 'expired', null);
@@ -432,8 +438,11 @@ export class AssistantService {
     try {
       if (row.kind === 'comment_incident') {
         const p = row.params as { incidentId: string; body: string };
-        const done = (await this.incidents.comment(auth, p.incidentId, { body: p.body, visibility })) as { id?: string };
-        result = { commentId: done?.id ?? null, visibility };
+        // The text as the person left it: edited or not, it began with the
+        // assistant, and says so on the comment and in the timeline.
+        const body = input.body ?? p.body;
+        const done = (await this.incidents.comment(auth, p.incidentId, { body, visibility, draftedWithAssistant: true })) as { id?: string };
+        result = { commentId: done?.id ?? null, visibility, edited: body !== p.body };
       } else {
         const p = row.params as { documentTypeId: string; request: string };
         // Drafting is the policies module's: its right, as on its screen.
@@ -495,6 +504,7 @@ export class AssistantService {
         actionId: row.id,
         visibility,
         outcome: status,
+        ...(status === 'done' && { edited: result.edited === true }),
         ...(status === 'refused' && { reason: result.code }),
       });
     } else {
@@ -645,9 +655,13 @@ export class AssistantService {
   private monthsOf(now: Date, timeZone: string) {
     const month = monthOf(now, timeZone);
     const last = addMonths(`${month}-01`, -1);
+    const six = addMonths(`${month}-01`, -5);
     return {
       thisMonth: startOfDay(`${month}-01`, timeZone),
       lastMonth: startOfDay(last, timeZone),
+      // This month and the five before it.
+      sixMonths: startOfDay(six, timeZone),
+      sixMonthsFrom: six.slice(0, 7),
       thisMonthDay: `${month}-01`,
       lastMonthName: last.slice(0, 7),
     };

@@ -101,6 +101,13 @@ export const assumptionMark = /\[(Assumed|Hypothèse|افتراض)\s?:[^\]]*\]/g
 // Insights on incidents (docs/specs/ai-insights.md).
 
 export const suggestionKinds = ["triage", "duplicates", "closure_summary", "cause_hypotheses"] as const;
+/**
+ * The kinds whose "use" saves nothing on the incident: their button is
+ * "Noted", and they are not counted as used (quality review 4, A3).
+ */
+export const notedKinds: readonly SuggestionKind[] = ["duplicates", "cause_hypotheses"];
+/** The incident statuses from which a closure summary is offered. */
+export const closureSummaryFrom = ["in_progress", "awaiting_sign_off", "closed"] as const;
 export type SuggestionKind = (typeof suggestionKinds)[number];
 
 export type Evidence =
@@ -110,7 +117,7 @@ export type Evidence =
 export type Suggestion = {
   id: string;
   kind: SuggestionKind;
-  status: "open" | "empty" | "used" | "dismissed";
+  status: "open" | "empty" | "used" | "noted" | "dismissed";
   trigger: "request" | "arrival" | "daily";
   createdAt: string;
   locale: string;
@@ -212,6 +219,24 @@ export type FigureSource =
       kind: "figure";
       key: "last_month_by_category";
       values?: { month: string; byCategory: { code: string; name: Localized; count: number }[] };
+    }
+  // Counted by unit and category, and the risk register (quality review 4, A4).
+  | {
+      kind: "figure";
+      key: "by_unit_and_category_this_month" | "by_unit_and_category_six_months";
+      values?: { from: string; cells: { unit: Localized; category: Localized; count: number }[] };
+    }
+  | {
+      kind: "figure";
+      key: "risk_register";
+      values?: {
+        open: number;
+        byBand: Record<string, number>;
+        aboveToleranceNotAddressed: number;
+        reviewsOverdue: number;
+        beforeCommittees: number;
+        highest: { reference: string; band: string; unit: Localized | null }[];
+      } | null;
     };
 
 export type AssistantMessage = {

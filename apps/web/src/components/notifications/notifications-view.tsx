@@ -114,6 +114,14 @@ export function NotificationsView({
   const [actionFailed, setActionFailed] = useState(false);
   const numbers = numberFormat(lang);
   const ago = timeAgoFormat(lang);
+  // "How long ago" is told against the clock as it runs, not against the
+  // moment the list was fetched: a page left open would otherwise keep
+  // saying "5 minutes ago" of what is now 25 minutes old, beside its time.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(tick);
+  }, []);
   // On the hospital's clock, like every date its staff see.
   const dates = dateTimeFormat(lang, session.tenant.timeZone);
   const path = `/${lang}/notifications`;
@@ -528,7 +536,7 @@ export function NotificationsView({
             </EmptyState>
           ) : (
             <ul className="overflow-hidden rounded-lg">
-              {data.items.map((n) => row(n, answer.at))}
+              {data.items.map((n) => row(n, now > answer.at ? now : answer.at))}
             </ul>
           )}
         </Panel>

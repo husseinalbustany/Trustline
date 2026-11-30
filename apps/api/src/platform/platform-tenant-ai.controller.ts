@@ -41,7 +41,7 @@ import {
 } from '../database/schema.js';
 import { line } from '../i18n/text.js';
 import { MEDICAL_AGREEMENT } from '../insights/agreement.js';
-import { SUGGESTION_KINDS } from '../insights/kinds.js';
+import { outcomesOf, SUGGESTION_KINDS } from '../insights/kinds.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -386,7 +386,7 @@ export class PlatformTenantAiController {
     return Object.fromEntries(
       SUGGESTION_KINDS.map((k) => {
         const of = (s: string) => rows.find((r) => r.kind === k && r.status === s)?.count ?? 0;
-        return [k, { shown: of('open') + of('used') + of('dismissed'), used: of('used'), dismissed: of('dismissed'), empty: of('empty') }];
+        return [k, outcomesOf(k, of)];
       }),
     );
   }

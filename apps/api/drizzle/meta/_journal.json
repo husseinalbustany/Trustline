@@ -677,8 +677,29 @@
     {
       "idx": 96,
       "version": "7",
-      "when": 1796055535480,
-      "tag": "0096_training_locales_and_risk_closure",
+      "when": 1796057236106,
+      "tag": "0096_training_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796057238044,
+      "tag": "0097_training_quizzes",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796057239677,
+      "tag": "0098_training_session_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796057936614,
+      "tag": "0099_training_locales_and_risk_closure",
       "breakpoints": true
     }
   ]

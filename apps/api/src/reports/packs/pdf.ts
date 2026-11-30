@@ -202,7 +202,35 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
       `<h3>${e(w.risks.acceptancesMade)}</h3>${table([w.risks.reference, w.risks.current, w.risks.until], (k.acceptancesMade as Any[]).map((x) => [ref(x.reference), band(x.band), day(x.untilOn)]))}`,
       `<h3>${e(w.risks.acceptancesLapsed)}</h3>${table([w.risks.reference, w.risks.current], (k.acceptancesLapsed as Any[]).map((x) => [ref(x.reference), band(x.band)]))}`,
       `<h3>${e(w.risks.overdueActions)}</h3>${table([w.risks.action, w.risks.risk, w.risks.dueOn], (k.overdueActions as Any[]).map((x) => [ref(x.reference), x.riskReference ? ref(x.riskReference) : '', day(x.dueOn)]))}`,
+      c.beforeCommittees
+        ? `<h3>${e(w.committees.title)}</h3>${table(
+            [w.committees.reference, w.committees.committee, w.committees.since, w.committees.lastReviewed],
+            ((c.beforeCommittees as Any).risks as Any[]).map((x) => [
+              ref(x.reference),
+              pick((c.beforeCommittees as Any).committees?.[x.committeeId]) || '',
+              x.escalatedAt ? day(x.escalatedAt) : w.notSet,
+              x.lastReviewedOn ? day(x.lastReviewedOn) : w.committees.never,
+            ]),
+          )}`
+        : '',
       `${commentary('risks')}</section>`,
+    );
+  }
+
+  if (sections.includes('training') && c.training) {
+    const t = c.training as Any;
+    const pct = (v: number | null) => (v === null || v === undefined ? w.notJudged : `${v}%`);
+    body.push(
+      `<section><h2>${e(w.sections.training)}</h2>`,
+      `<h3>${e(w.training.byUnit)}</h3>${table(
+        [w.training.unit, w.training.due, w.training.completed, w.training.share, w.training.overdue],
+        [
+          ...(t.byUnit as Any[]).map((u) => [u.unitId ? pick(t.units?.[u.unitId]) || u.unitId : w.training.noUnit, String(u.due), String(u.completed), pct(u.share), String(u.overdue)]),
+          ...((t.byUnit as Any[]).length > 0 ? [[w.training.total, String(t.total.due), String(t.total.completed), pct(t.total.share), String(t.total.overdue)]] : []),
+        ],
+      )}`,
+      `<h3>${e(w.training.expiring)}</h3>${table([w.training.course, w.training.people], (t.expiringNextMonth as Any[]).map((x) => [ref(x.code), String(x.count)]))}`,
+      `${commentary('training')}</section>`,
     );
   }
 

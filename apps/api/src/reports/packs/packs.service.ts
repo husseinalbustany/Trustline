@@ -543,7 +543,11 @@ export class PacksService {
     if (pack.status === 'issued' || this.isChair(auth, pack)) return pack.content;
     const mine = sectionsFor(auth, pack.orgUnitId);
     if ((pack.content.sections as PackSection[]).every((sec) => mine.includes(sec))) return pack.content;
-    const kept = Object.fromEntries(Object.entries(pack.content).filter(([k]) => !(PACK_SECTIONS as readonly string[]).includes(k) || mine.includes(k as PackSection)));
+    // `beforeCommittees` goes with the risks section.
+    const sectionOf = (k: string) => (k === 'beforeCommittees' ? 'risks' : k);
+    const kept = Object.fromEntries(
+      Object.entries(pack.content).filter(([k]) => !(PACK_SECTIONS as readonly string[]).includes(sectionOf(k)) || mine.includes(sectionOf(k) as PackSection)),
+    );
     return { ...kept, sections: (pack.content.sections as PackSection[]).filter((sec) => mine.includes(sec)), outOfReach: (pack.content.sections as PackSection[]).filter((sec) => !mine.includes(sec)) };
   }
 

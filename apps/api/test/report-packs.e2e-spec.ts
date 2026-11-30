@@ -99,6 +99,26 @@ describe('committee packs', () => {
     ];
     severe = made[0].reference;
     for (const m of made) await bench.owner.db.execute(sql`update incidents set reported_at = ${at}::timestamptz where id = ${m.id}`);
+    await http().patch(`/users/${manager.id}`).set('Cookie', a.cookie).send({ orgUnitId: dept }).expect(200);
+    // Training due by the end of last month (quality review 4, S1): the
+    // reporter (no unit) completed it, the manager (department D) has not.
+    const course = (
+      await post(quality, '/training/courses', {
+        code: `PK-${run}`.toUpperCase().slice(0, 12),
+        name: { en: 'Fire safety' },
+        delivery: 'online',
+        ownerId: quality.id,
+        ownerUnitId: null,
+        durationMinutes: 20,
+        renewalMonths: 12,
+        locales: ['en'],
+      }).expect(201)
+    ).body;
+    const draft = (await http().put(`/training/courses/${course.id}/versions/draft`).set('Cookie', quality.cookie).send({ content: [{ heading: null, text: { en: 'Exits.' } }], revision: course.revision }).expect(200)).body;
+    await post(quality, `/training/courses/${course.id}/versions/draft/publish`, { retrainingNeeded: false, password, revision: draft.revision }).expect(200);
+    await post(quality, '/training/assignments', { courseId: course.id, userIds: [reporter.id, manager.id], dueOn: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10), reason: 'Annual' }).expect(201);
+    await bench.owner.db.execute(sql`update training_assignments set due_on = ${shiftDay(thisMonth, -10)}::date where course_id = ${course.id}`);
+    await post(reporter, `/training/courses/${course.id}/complete`, { password }).expect(201);
     dir = await mkdtemp(join(tmpdir(), 'packs-'));
     qualityCommittee = await committee(a, `quality_${run}`, a.roles.approving_authority);
     deptCommittee = await committee(a, `dept_${run}`, a.roles.department_manager);
@@ -141,7 +161,16 @@ describe('committee packs', () => {
     it('drafts a pack of the sections its preparer may see, with no free text and no channel', async () => {
       const made = (await post(quality, '/reports/packs', { kind: 'monthly_quality', month: month() }).expect(201)).body;
       expect(made).toMatchObject({ status: 'draft', month: month(), unitId: null, number: expect.stringMatching(/^RPT-\d{4}-\d{5}$/), contentHash: null });
-      expect(made.content.sections).toEqual(expect.arrayContaining(['measures', 'incidents', 'documents']));
+      expect(made.content.sections).toEqual(expect.arrayContaining(['measures', 'incidents', 'documents', 'training']));
+      // Who is trained by the month's end, by unit, counts only (quality review 4, S1).
+      expect(made.content.training.total).toEqual({ due: 2, completed: 1, overdue: 1, share: 50 });
+      expect(made.content.training.byUnit).toEqual(
+        expect.arrayContaining([
+          { unitId: dept, due: 1, completed: 0, share: 0, overdue: 1 },
+          { unitId: null, due: 1, completed: 1, share: 100, overdue: 0 },
+        ]),
+      );
+      expect(made.content.beforeCommittees).toEqual({ risks: [], committees: {} });
       expect(made.content.incidents).toMatchObject({ reported: 4 });
       expect(made.content.incidents.byHarm).toContainEqual({ level: 'severe', count: 1 });
       expect(made.content.incidents.serious).toEqual([expect.objectContaining({ reference: severe, harmLevel: 'severe', orgUnitId: ward })]);
@@ -453,6 +482,8 @@ describe('committee packs', () => {
       expect(all).toContain('Monthly quality report');
       expect(all).toContain(severe);
       expect(all).toContain('Falls rose on the ward.');
+      expect(all).toContain('Training due by the end of the month, by unit');
+      expect(all).toContain('Risks before a committee');
       // The committee, its meeting, and what the chair's signature attests.
       expect(all).toContain(`Committee quality_${run}`);
       expect(all).toContain(`Presented to and reviewed by Committee quality_${run}`);

@@ -366,8 +366,8 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
     if (!assigning) return;
     let current = true;
     api<{ items: Course[] }>("/training/courses?pageSize=100").then((x) => current && setCourses(x.items), () => {});
-    api<{ id: string; name: Localized; status: string }[]>("/users").then(
-      (u) => current && setPeople(u.filter((x) => x.status === "active")),
+    api<{ items: { id: string; name: Localized }[] }>("/training/people?pageSize=100").then(
+      (next) => current && setPeople(next.items),
       () => {},
     );
     return () => {

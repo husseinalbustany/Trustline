@@ -811,6 +811,7 @@ describe('incident reporting after the second quality review', () => {
           action: null,
           // About a training assignment: none.
           trainingAssignment: null,
+          trainingSession: null,
           data: { limit: PUBLIC_REPORTS_PER_HOSPITAL_PER_HOUR, serious: false },
         });
         const count = await http()

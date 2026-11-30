@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { aiRefusalException, AiService, type AiCaller, type AiRefusal } from '../ai/ai.service.js';
 import type { Transaction } from '../database/client.js';
 import { aiSuggestions, notifications, users, type SuggestionEvidence } from '../database/schema.js';
@@ -16,7 +16,7 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import type { Locale, Localized } from '../i18n/locales.js';
 import { IncidentAiSources, type IncidentForAi } from '../incidents/ai-sources.service.js';
-import type { SuggestionKind, SuggestionStatus, SuggestionTrigger } from './kinds.js';
+import { isNoted, type SuggestionKind, type SuggestionStatus, type SuggestionTrigger } from './kinds.js';
 import { MEDICAL_NOTICE, SUGGESTION_NOTICE } from './notices.js';
 import {
   ANSWERS,
@@ -101,12 +101,15 @@ export class SuggestionsService {
         .where(and(eq(aiSuggestions.incidentId, incidentId), inArray(aiSuggestions.status, ['open', 'empty', 'used', 'dismissed'])))
         .orderBy(desc(aiSuggestions.createdAt))
         .limit(50);
-      const shown = causes === 'shown' ? rows : rows.filter((r) => r.kind !== 'cause_hypotheses');
+      // A newer suggestion of a kind replaces an older open one (quality
+      // review 4, A3): one card per kind to act on, never two alike.
+      const current = rows.filter((r) => !(r.status === 'open' && rows.some((n) => n.kind === r.kind && n.createdAt > r.createdAt)));
+      const shown = causes === 'shown' ? current : current.filter((r) => r.kind !== 'cause_hypotheses');
       const views = await this.views(tx, auth, shown, locale);
       return {
         ...base,
         suggestions: views,
-        hiddenCauses: causes === 'shown' ? 0 : rows.length - shown.length,
+        hiddenCauses: causes === 'shown' ? 0 : current.length - shown.length,
       };
     });
   }
@@ -333,6 +336,9 @@ export class SuggestionsService {
   private refusalOf(state: InsightState, incident: IncidentForAi, kind: SuggestionKind) {
     if (incident.needsMedicalDecision && !state.medical?.effective) return { code: 'ai_medical_decision' };
     if (state.offered && state.active && !state.kinds[kind]) return { code: 'ai_kind_off', kind };
+    // A closure summary once the incident is being worked on, not before
+    // (quality review 4, A3).
+    if (kind === 'closure_summary' && (incident.status === 'new' || incident.status === 'triaged')) return { code: 'ai_not_yet', kind };
     // Not offered or switched off: said by the foundation, as for every feature.
     return null;
   }
@@ -523,6 +529,21 @@ export class SuggestionsService {
       // A suggestion the person could not see whole is not theirs to decide.
       const [visible] = await this.views(tx, auth, [row], locale);
       if (!visible) throw new NotFoundException();
+      // Replaced by a newer one of its kind: that one is the one to decide.
+      const [newer] = await tx
+        .select({ id: aiSuggestions.id })
+        .from(aiSuggestions)
+        .where(
+          and(
+            eq(aiSuggestions.incidentId, row.incidentId),
+            eq(aiSuggestions.kind, row.kind),
+            inArray(aiSuggestions.status, ['open', 'empty', 'used', 'dismissed']),
+            // Against the stored moment, to the microsecond: never the row itself.
+            sql`${aiSuggestions.createdAt} > (select o.created_at from ai_suggestions o where o.id = ${row.id})`,
+          ),
+        )
+        .limit(1);
+      if (newer) throw new ConflictException({ code: 'suggestion_replaced', by: newer.id });
       const updated = await act(tx, row, incident);
       const [view] = await this.views(tx, auth, [updated], locale);
       // What the person was shown, never the row as stored.
@@ -566,7 +587,8 @@ export class SuggestionsService {
       out.push({
         id: r.id,
         kind: r.kind,
-        status: r.status,
+        // "Noted", for a kind whose use saves nothing (quality review 4, A3).
+        status: r.status === 'used' && isNoted(r.kind) ? ('noted' as const) : r.status,
         trigger: r.trigger,
         createdAt: r.createdAt,
         locale: r.locale,

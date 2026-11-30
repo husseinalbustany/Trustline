@@ -332,6 +332,24 @@ function figureText(s: FigureSource, t: AssistantText, lang: string, types: Reco
         month: month(s.values.month),
         list: list(s.values.byCategory.map((c) => ({ name: pick(c.name, lang) || c.code, count: c.count }))),
       });
+    case "by_unit_and_category_this_month":
+    case "by_unit_and_category_six_months":
+      return fill(f[s.key], {
+        from: s.key === "by_unit_and_category_this_month" ? (dayFormat(lang)(s.values.from) ?? s.values.from) : month(s.values.from),
+        list: list(
+          s.values.cells.map((c) => ({ name: fill(f.cell, { unit: pick(c.unit, lang), category: pick(c.category, lang) }), count: c.count })),
+        ),
+      });
+    case "risk_register": {
+      const r = s.values;
+      if (!r) return f.earlier;
+      return fill(f.risk_register, {
+        open: numbers.format(r.open),
+        aboveTolerance: numbers.format(r.aboveToleranceNotAddressed),
+        overdue: numbers.format(r.reviewsOverdue),
+        committees: numbers.format(r.beforeCommittees),
+      });
+    }
   }
 }
 
@@ -435,6 +453,10 @@ function ActionCard({
   const session = useSession();
   const explain = useExplain(t, lang);
   const [visibility, setVisibility] = useState<"internal" | "everyone">("internal");
+  // The proposed comment, which the person may change before confirming
+  // (quality review 4, A1).
+  const proposed = typeof (a.summary as Record<string, unknown> | null)?.comment === "string" ? String((a.summary as Record<string, unknown>).comment) : "";
+  const [text, setText] = useState(proposed);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = (a.summary ?? {}) as Record<string, unknown>;
@@ -449,7 +471,10 @@ function ActionCard({
       onAction(
         await api<AssistantAction>(`/ai/assistant/actions/${a.id}/${how}`, {
           method: "POST",
-          body: how === "confirm" && a.kind === "comment_incident" ? { visibility } : {},
+          body:
+            how === "confirm" && a.kind === "comment_incident"
+              ? { visibility, ...(text.trim() !== proposed ? { body: text.trim() } : {}) }
+              : {},
         }),
       );
     } catch (err) {
@@ -477,8 +502,22 @@ function ActionCard({
           <>{t.proposal.other} {typeof s.what === "string" && <bdi>{s.what}</bdi>}</>
         )}
       </p>
-      {a.kind === "comment_incident" && typeof s.comment === "string" && (
+      {a.kind === "comment_incident" && typeof s.comment === "string" && (a.status !== "proposed" || readOnly) && (
         <p dir="auto" className="rounded-md bg-surface px-3 py-2 whitespace-pre-line">{s.comment}</p>
+      )}
+      {a.kind === "comment_incident" && a.status === "proposed" && !readOnly && (
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-medium">{t.editComment}</span>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={2000}
+            rows={4}
+            dir="auto"
+            className="rounded-md border border-line bg-surface px-3 py-2"
+          />
+          <span className="text-xs text-muted">{t.draftedNote}</span>
+        </label>
       )}
       <Pill tone={a.status === "done" ? "ok" : a.status === "proposed" ? "warn" : "neutral"}>{t.status[a.status]}</Pill>
       {a.status === "refused" && code && (
@@ -525,7 +564,7 @@ function ActionCard({
           )}
           <p className="text-xs text-muted">{t.expires}</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void decide("confirm")} disabled={busy}>
+            <Button onClick={() => void decide("confirm")} disabled={busy || (a.kind === "comment_incident" && text.trim() === "")}>
               {t.confirm}
             </Button>
             <Button variant="secondary" onClick={() => void decide("cancel")} disabled={busy}>

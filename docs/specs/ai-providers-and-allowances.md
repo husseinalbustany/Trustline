@@ -546,6 +546,18 @@ a provider's message, which can quote the request.
 
 ### Limits of name removal
 
+**What clients are told, for the legal review (quality review 4, A2,
+30 November 2026).** The settings screen now says, word for word:
+
+- en: "Names Trustline knows, and identifiers, are removed before anything is sent; other names typed in free text may not be. Nothing your organization writes is used to train a model."
+- ar: «تُزال الأسماء التي يعرفها Trustline والمعرّفات قبل إرسال أي شيء، وقد لا تُزال أسماء أخرى مكتوبة في النص الحر. ولا يُستخدم أي شيء تكتبه منشأتك لتدريب نموذج.»
+- fr: « Les noms connus de Trustline et les identifiants sont retirés avant tout envoi ; d’autres noms saisis en texte libre peuvent ne pas l’être. Rien de ce que rédige votre établissement ne sert à entraîner un modèle. »
+
+It replaces "Names of people are removed before anything is sent", which
+promised more than is built. **The legal review should confirm this wording**
+(`apps/web/src/i18n/dictionaries/*.json`, `ai.how3`), together with the
+processing region the same screen names.
+
 Name removal knows only:
 
 - the names it is given: the client's users and the `people` the feature

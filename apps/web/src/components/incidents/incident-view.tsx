@@ -1,3 +1,4 @@
+import { AiMark } from "@/components/ai/ai-mark";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
@@ -224,13 +225,11 @@ export function IncidentTimeline(props: ViewProps) {
           [],
         ];
       }
-      case "commented":
-        return [
-          event.details?.visibility === "internal"
-            ? e.commentedInternal
-            : e.commented,
-          [],
-        ];
+      case "commented": {
+        const said = event.details?.visibility === "internal" ? e.commentedInternal : e.commented;
+        // A text that began with the AI assistant says so (ai-insights.md, decision 7).
+        return [event.details?.draftedWithAssistant ? fill(e.commentedWithAssistant, { said }) : said, []];
+      }
       case "reopened": {
         // Reopening starts a new closing deadline (and, for a report set
         // aside before triage, a new triage deadline), told to those
@@ -367,6 +366,7 @@ export function IncidentComments({
                 {comment.visibility === "internal" && (
                   <Pill tone="neutral">{t.comments.internal}</Pill>
                 )}
+                {comment.draftedWithAssistant && <AiMark>{t.comments.draftedWithAssistant}</AiMark>}
               </p>
               <p dir="auto" className="mt-1 break-words whitespace-pre-wrap">
                 {comment.body}

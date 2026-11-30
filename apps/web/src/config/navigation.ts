@@ -1,4 +1,5 @@
 import {
+  Presentation,
   BookCheck,
   CalendarClock,
   Hourglass,
@@ -54,7 +55,9 @@ export type SubItemKey =
   | "risksSettings"
   | "trainingCourses"
   | "trainingMatrix"
-  | "trainingAssignments";
+  | "trainingAssignments"
+  | "trainingSettings"
+  | "trainingSessions";
 
 export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
 
@@ -235,6 +238,13 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         module: "training",
       },
       {
+        key: "trainingSessions",
+        href: "/training/sessions",
+        icon: Presentation,
+        module: "training",
+        // Sessions the reader manages, teaches or is on; the list says which.
+      },
+      {
         key: "trainingMatrix",
         href: "/training/matrix",
         icon: Grid2x2Check,
@@ -247,6 +257,15 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         icon: ClipboardList,
         module: "training",
         permissions: ["training.view", "training.manage"],
+      },
+      {
+        key: "trainingSettings",
+        href: "/training/settings",
+        icon: FolderCog,
+        module: "training",
+        // The settings belong to the whole organization; the page says so
+        // to a manager of one unit, who reads them.
+        permissions: ["training.manage"],
       },
     ],
   },

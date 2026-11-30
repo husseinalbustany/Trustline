@@ -5,12 +5,13 @@ import { startOfDay } from '../../i18n/time-zones.js';
 import type { AuthContext } from '../../identity/auth.service.js';
 import { reachOf } from '../../identity/scope.js';
 import { riskPackSection } from '../../risks/pack-section.js';
+import { within } from '../../risks/visibility.js';
 import { incidentBreakdown } from '../breakdowns.js';
 import { firstDay } from '../reports.service.js';
 import { monthsBetween, nextMonth } from '../snapshots.service.js';
 
 /** The sections a pack may hold, in order; each with its own commentary. */
-export const PACK_SECTIONS = ['measures', 'incidents', 'documents', 'risks'] as const;
+export const PACK_SECTIONS = ['measures', 'incidents', 'documents', 'risks', 'training'] as const;
 export type PackSection = (typeof PACK_SECTIONS)[number];
 
 type Reach = 'all' | string[];
@@ -30,6 +31,8 @@ export function sectionsFor(auth: AuthContext, unitId: string | null): PackSecti
   if (has('incidents') && reaches(reachOf(auth, ['incidents.view', 'incidents.triage']), unitId)) out.push('incidents');
   if (has('policies') && reaches(reachOf(auth, ['policies.manage', 'policies.view_all']), unitId)) out.push('documents');
   if (has('risks') && reaches(reachOf(auth, ['risks.view', 'risks.manage']), unitId)) out.push('risks');
+  // Quality review 4, S1: who is trained, within the training module's reach.
+  if (has('training') && reaches(reachOf(auth, ['training.view', 'training.manage']), unitId)) out.push('training');
   return out;
 }
 
@@ -190,12 +193,15 @@ export async function packContent(
   }
 
   if (input.sections.includes('risks')) {
-    content.risks = await riskPackSection(tx, {
-      month,
-      zone,
-      unitId: unit,
-      reach: reachOf(auth, ['risks.view', 'risks.manage']),
-    });
+    const reach = reachOf(auth, ['risks.view', 'risks.manage']);
+    content.risks = await riskPackSection(tx, { month, zone, unitId: unit, reach });
+    // Beside the risks section (quality review 4, S1): each risk before a
+    // committee, and when that committee last reviewed it.
+    content.beforeCommittees = await beforeCommittees(tx, { unitId: unit, reach, until });
+  }
+
+  if (input.sections.includes('training')) {
+    content.training = await trainingSection(tx, { unitId: unit, untilDay });
   }
   return content;
 }
@@ -320,3 +326,71 @@ export function incidentsAsRead(content: Record<string, unknown>, auth: AuthCont
 
 /** `YYYY-MM` as the month's first day, and the months of the last year to it. */
 export const packMonths = (month: string) => monthsBetween(monthsBefore(firstDay(month), 11), firstDay(month));
+
+/**
+ * The risks before a committee as the month ends, in the preparer's risk
+ * reach (quality review 4, S1): reference, the committee, since when, and
+ * the day that committee last reviewed the risk (none: never).
+ */
+async function beforeCommittees(tx: Transaction, input: { unitId: string | null; reach: Reach; until: Date }) {
+  const inUnit = input.unitId ? sql`and r.org_unit_id in ${subtree(input.unitId)}` : sql``;
+  const { rows } = await tx.execute<{ reference: string; committee_id: string; escalated_at: Date | null; last_reviewed_on: string | null; name: Localized }>(sql`
+    select r.reference, r.escalated_to_committee_id as committee_id, r.escalated_at, c.name,
+      (select max(v.reviewed_on)::text from risk_reviews v
+        where v.risk_id = r.id and v.committee_id = r.escalated_to_committee_id) as last_reviewed_on
+    from risks r join committees c on c.id = r.escalated_to_committee_id
+    where r.status = 'open' and r.escalated_to_committee_id is not null
+      and (r.escalated_at is null or r.escalated_at < ${input.until})
+      and ${within(input.reach, sql`r.org_unit_id`)} ${inUnit}
+    order by r.reference`);
+  return {
+    risks: rows.map((r) => ({
+      reference: r.reference,
+      committeeId: r.committee_id,
+      escalatedAt: r.escalated_at ? new Date(r.escalated_at).toISOString() : null,
+      lastReviewedOn: r.last_reviewed_on,
+    })),
+    committees: Object.fromEntries(rows.map((r) => [r.committee_id, r.name])),
+  };
+}
+
+/**
+ * Who is trained, as the month ends (quality review 4, S1), for the people
+ * of the scope (their own unit), from the training module's tables:
+ *
+ * - per unit, the assignments due by the month's end (not withdrawn): how
+ *   many, how many completed, the share, and how many still open (overdue);
+ * - the records that count and expire next month, by course.
+ *
+ * Counts only: no person is named.
+ */
+async function trainingSection(tx: Transaction, input: { unitId: string | null; untilDay: string }) {
+  const inUnit = input.unitId ? sql`and u.org_unit_id in ${subtree(input.unitId)}` : sql``;
+  const { rows } = await tx.execute<{ unit_id: string | null; due: number; completed: number; overdue: number }>(sql`
+    select u.org_unit_id as unit_id,
+      count(*)::int as due,
+      (count(*) filter (where a.status = 'completed'))::int as completed,
+      (count(*) filter (where a.status = 'open'))::int as overdue
+    from training_assignments a join users u on u.id = a.user_id
+    where a.status <> 'withdrawn' and a.due_on < ${input.untilDay}::date and u.status = 'active' ${inUnit}
+    group by 1 order by 1`);
+  const { rows: expiring } = await tx.execute<{ code: string; n: number }>(sql`
+    select c.code, count(*)::int as n
+    from training_records t join users u on u.id = t.user_id join training_courses c on c.id = t.course_id
+    where t.expires_on >= ${input.untilDay}::date and t.expires_on < ${nextMonth(input.untilDay)}::date
+      and u.status = 'active'
+      and not exists (select from training_record_voids v where v.record_id = t.id) ${inUnit}
+    group by c.code order by c.code`);
+  const share = (n: number, of: number) => (of === 0 ? null : Math.round((n / of) * 1000) / 10);
+  const total = rows.reduce((a, r) => ({ due: a.due + r.due, completed: a.completed + r.completed, overdue: a.overdue + r.overdue }), { due: 0, completed: 0, overdue: 0 });
+  const unitIds = rows.map((r) => r.unit_id).filter((x): x is string => !!x);
+  const { rows: names } = unitIds.length
+    ? await tx.execute<{ id: string; name: Localized }>(sql`select id, name from org_units where id = any(${`{${unitIds.join(',')}}`}::uuid[])`)
+    : { rows: [] as { id: string; name: Localized }[] };
+  return {
+    byUnit: rows.map((r) => ({ unitId: r.unit_id, due: r.due, completed: r.completed, share: share(r.completed, r.due), overdue: r.overdue })),
+    total: { ...total, share: share(total.completed, total.due) },
+    expiringNextMonth: expiring.map((e) => ({ code: e.code, count: e.n })),
+    units: Object.fromEntries(names.map((n) => [n.id, n.name])),
+  };
+}

@@ -1031,3 +1031,16 @@ reviewed: `security-reviewer` is due after steps 2 and 3.
   this pack too. That includes the organization's pack, which is otherwise
   shown as taken. So a parent's figure, less its other units', never gives
   a hidden cell back.
+
+### Quality review 4 (30 November 2026): committees, meetings and more sections
+
+- **P1, decided:**
+  - A pack is presented to a named committee (`committees`, the risk module's committees renamed by migration 0095) at a meeting after its month.
+  - Its chair holds the committee's chair role.
+  - The chair's signature means "presented to and reviewed by <committee> on <meeting day>" (`pack_reviewed_by_committee`), and the committee and meeting day are part of the fingerprint.
+  - The cover and the PDF show the committee, the meeting and that statement.
+- **S1:**
+  - **Training section:** for the people of the scope (their own unit), the assignments due by the month's end, with how many were completed, the share and how many are still open, per unit and overall. It also lists the records that count and expire next month, by course. Counts only.
+  - **Risks before a committee:** the date that committee last reviewed each one ("not yet" if it never has). This is beside the risk section, which stays `risks/pack-section.ts`.
+  - **Wording:** "Not judged" where a target cannot be judged. The list of high and extreme risks is titled "Risks in the two highest bands", as on the screen.
+  - **Empty months:** a month with no figures at all is flagged (`noFigures`), and is signed only when the chair confirms it (409 `no_figures`).

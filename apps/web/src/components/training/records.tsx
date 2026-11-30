@@ -1,5 +1,6 @@
 "use client";
 
+import { FileDown } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { SignaturePrompt } from "@/components/signing/signature-prompt";
@@ -7,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
-import { api } from "@/lib/api";
-import { dayFormat, fill, numberFormat } from "@/lib/format";
+import { api, download } from "@/lib/api";
+import { dayFormat, fill, languageNameIn, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { pick, type Localized } from "@/lib/localized";
 import { todayIn } from "@/lib/policies";
@@ -48,6 +49,74 @@ export function CompleteOnline({ t, assignment, onDone }: { t: TrainingText; ass
 }
 
 /**
+ * "Download certificate" for one record, made by the server: in one of the
+ * client's languages, or two side by side, starting with the reader's.
+ */
+function CertificateDownload({ lang, t, recordId, onClose }: { lang: string; t: TrainingText; recordId: string; onClose: () => void }) {
+  const session = useSession();
+  const explain = useExplain(t);
+  const r = t.records;
+  const name = languageNameIn(lang);
+  const locales = session.tenant.locales;
+  const first = locales.includes(lang) ? lang : session.tenant.defaultLocale;
+  const options = [
+    ...[first, ...locales.filter((l) => l !== first)].map((l) => ({ value: l, label: name(l) })),
+    ...locales
+      .filter((l) => l !== first)
+      .map((l) => ({ value: `${first},${l}`, label: fill(r.sideBySide, { first: name(first), second: name(l) }) })),
+  ];
+  const [choice, setChoice] = useState(options[0]?.value ?? first);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function make() {
+    const [locale, second] = choice.split(",");
+    setBusy(true);
+    setError(null);
+    try {
+      await download(
+        `/training/records/${recordId}/certificate?${new URLSearchParams({ locale, ...(second ? { second } : {}) })}`,
+      );
+    } catch (err) {
+      setError(explain(err));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-1 print:hidden">
+      <div className="flex flex-wrap items-end gap-2">
+        {options.length > 1 && (
+          <div className="min-w-0 basis-56">
+            <Field label={r.certificateLanguage}>
+              <select value={choice} onChange={(e) => setChoice(e.target.value)} className={inputClass}>
+                {options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        )}
+        <Button variant="secondary" disabled={busy} onClick={() => void make()} className="h-10">
+          <FileDown className="size-4" aria-hidden />
+          {busy ? r.making : r.download}
+        </Button>
+        <Button variant="secondary" onClick={onClose} className="h-10">
+          {t.cancel}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * A person's training records, newest first, each with where it stands.
  * On their own page, or their account's, for whoever reads their training;
  * a manager of the course may void one, never their own.
@@ -72,6 +141,7 @@ export function TrainingRecords({
   const [items, setItems] = useState<TrainingRecord[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [voiding, setVoiding] = useState<string | null>(null);
+  const [certificate, setCertificate] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
   const explain = useExplain(t);
@@ -84,6 +154,7 @@ export function TrainingRecords({
   useLayoutEffect(
     () => () => {
       setVoiding(null);
+      setCertificate(null);
       setSaid(null);
     },
     [],
@@ -144,6 +215,21 @@ export function TrainingRecords({
                     <span className="block">{fill(r.issuedBy, { issuer: x.externalIssuer, number: x.externalNumber ?? "" })}</span>
                   )}
                 </p>
+                {!x.voided &&
+                  (certificate === x.id ? (
+                    <CertificateDownload lang={lang} t={t} recordId={x.id} onClose={() => setCertificate(null)} />
+                  ) : (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setCertificate(x.id)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                      >
+                        <FileDown className="size-3.5" aria-hidden />
+                        {r.download}
+                      </button>
+                    </div>
+                  ))}
                 {mayVoid && !x.voided &&
                   (voiding === x.id ? (
                     <div className="mt-2">

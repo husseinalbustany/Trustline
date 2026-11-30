@@ -339,7 +339,7 @@ describe('training: job roles, catalogue, matrix and assignments', () => {
         from email_outbox o join email_queue q on q.id = o.queue_id
         where o.tenant_id = ${h.id} and q.category = 'daily_digest'`);
       const porters = mails.find((m) => m.user_id === porter.id)!;
-      expect(porters.text_body).toMatch(/Training due: 1/);
+      expect(porters.text_body).toMatch(/Courses due: 1/);
       expect(porters.text_body).toContain('BLS-01');
       expect(porters.text_body).toContain('/en/training');
       // The code, never the course's name or the reason given.
@@ -347,7 +347,7 @@ describe('training: job roles, catalogue, matrix and assignments', () => {
       expect(porters.html_body).not.toContain('Before the audit');
       // Due in 30 days: not yet in anyone's digest.
       const theirs = mails.find((m) => m.user_id === d2Person.id);
-      expect(theirs?.text_body ?? '').not.toContain('Training due');
+      expect(theirs?.text_body ?? '').not.toContain('Courses due');
     });
   });
 

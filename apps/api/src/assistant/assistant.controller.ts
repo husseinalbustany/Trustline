@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { text } from '../i18n/text.js';
 import { requireEverywhere, requirePermission, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule, OpenWhileSuspended } from '../subscriptions/module.decorator.js';
 import { AssistantService } from './assistant.service.js';
@@ -36,6 +37,10 @@ function parseId(id: string) {
  * insights (`PUT /platform/ai/insights-clearance`): until then every
  * message is refused as `ai_not_offered` (`reason: "not_cleared"`).
  */
+
+/** A comment's text, within the limit of an incident comment written by hand. */
+const COMMENT_BODY = text(1, 2000);
+
 @Controller('ai/assistant')
 @UseGuards(SessionGuard)
 @ForModule('ai_assistant')
@@ -99,7 +104,11 @@ export class AssistantController {
     requirePermission(req, 'assistant.use');
     const actionId = parseId(id);
     // For a comment, who may read it: the person's choice, internal unless they say (security review 22, M4).
-    const input = parse(z.strictObject({ visibility: z.enum(['everyone', 'internal']).optional() }), body ?? {});
+    // And its text, as the person edited it before confirming (quality review 4, A1).
+    const input = parse(
+      z.strictObject({ visibility: z.enum(['everyone', 'internal']).optional(), body: COMMENT_BODY.optional() }),
+      body ?? {},
+    );
     return this.assistant.confirm(req.auth, actionId, input);
   }
 
