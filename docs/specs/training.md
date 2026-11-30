@@ -1668,7 +1668,7 @@ from the web contract.
   an assignment is completed only by a record of its person and course; a
   job role held is ended once; a published version keeps its author and
   what it published, and is retired once.
-- **M4, as decided:** a course's languages are set per version (0099): the
+- **M4, as decided:** a course's languages are set per version (0100): the
   draft holds them (`PUT .../versions/draft`, `locales`), the client's own
   among them; publishing needs the name, content, links and change summary
   complete in each, and makes them the course's; a published version keeps
