@@ -3,7 +3,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { contentHash, SignatureService } from '../../approvals/signatures.js';
 import type { Transaction } from '../../database/client.js';
-import { measureSnapshots, notifications, orgUnits, reportPacks, roleAssignments, roles, tenants, users } from '../../database/schema.js';
+import { committees, measureSnapshots, notifications, orgUnits, reportPacks, roleAssignments, roles, tenants, users } from '../../database/schema.js';
 import { MailQueue } from '../../email/mail-queue.service.js';
 import { EntitlementsService } from '../../subscriptions/entitlements.service.js';
 import { PERMISSIONS } from '../../identity/permissions.js';
@@ -16,7 +16,7 @@ import { ProvisioningService } from '../../identity/provisioning.service.js';
 import { reachOf } from '../../identity/scope.js';
 import { PdfRenderer } from '../../policies/pdf/renderer.js';
 import { firstDay, ReportsService } from '../reports.service.js';
-import { monthOf } from '../snapshots.service.js';
+import { monthOf, nextMonth } from '../snapshots.service.js';
 import { hiddenKeys, incidentsAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
 import { packPdfHtml } from './pdf.js';
 
@@ -24,14 +24,39 @@ type Reach = 'all' | string[];
 const reaches = (r: Reach, unitId: string | null) => r === 'all' || (unitId !== null && r.includes(unitId));
 
 type Pack = typeof reportPacks.$inferSelect;
+
+/**
+ * Whether a pack has no figure for its month at all: no measure valued
+ * that month, no incident reported, no document or risk listed. A chair is
+ * asked before signing one (quality review 4, S1).
+ */
+export function noFiguresIn(content: Record<string, unknown>) {
+  const month = content.month as string;
+  const measures = (content.measures ?? []) as { months: { month: string; value: number | null }[] }[];
+  if (measures.some((m) => m.months.some((r) => r.month === month && r.value !== null))) return false;
+  const incidents = content.incidents as { reported?: number | null } | undefined;
+  if (incidents && (incidents.reported ?? 0) > 0) return false;
+  const documents = content.documents as { published: unknown[]; retired: unknown[]; dueForReviewNextMonth: unknown[] } | undefined;
+  if (documents && documents.published.length + documents.retired.length + documents.dueForReviewNextMonth.length > 0) return false;
+  const risks = content.risks as { seriousRisks?: unknown[] } | undefined;
+  if (risks && (risks.seriousRisks?.length ?? 0) > 0) return false;
+  return true;
+}
 export type Commentary = Partial<Record<PackSection, Localized | null>>;
 
 /**
  * What the chair signs, and its hash: the pack as it went to them, with its
  * secret salt (security review 24, H1), which only the server holds.
  */
-const signed = (p: Pick<Pack, 'number' | 'kind' | 'month' | 'orgUnitId' | 'content' | 'commentary' | 'asAt'>, salt: string) => ({
+const signed = (
+  p: Pick<Pack, 'number' | 'kind' | 'month' | 'orgUnitId' | 'content' | 'commentary' | 'asAt' | 'committeeId' | 'meetingOn'>,
+  salt: string,
+) => ({
   salt,
+  // What the chair attests: presented to and reviewed by this committee at
+  // its meeting of this day (quality review 4, P1).
+  committeeId: p.committeeId,
+  meetingOn: p.meetingOn,
   number: p.number,
   kind: p.kind,
   month: p.month,
@@ -249,28 +274,41 @@ export class PacksService {
    * they stand are fixed and hashed. The chair holds `reports.view` over
    * the scope, is active staff, and is not the one sending it.
    */
-  submit(auth: AuthContext, id: string, input: { chairId: string; revision: number }) {
+  submit(auth: AuthContext, id: string, input: { committeeId: string; meetingOn: string; chairId?: string; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const pack = await this.prepared(tx, auth, id, input.revision);
       if (pack.status !== 'draft') throw new ConflictException({ code: 'not_draft' });
-      if (input.chairId === auth.user.id) throw new ConflictException({ code: 'chair_is_sender' });
+      // The committee it is presented to, at a meeting after the month
+      // (quality review 4, P1); its chair holds the committee's chair role.
+      const committee = await this.committee(tx, input.committeeId);
+      if (input.meetingOn < nextMonth(pack.month)) throw new BadRequestException({ code: 'meeting_before_month_end', field: 'meetingOn' });
+      let chairId = input.chairId;
+      if (!chairId) {
+        const { rows } = await tx.execute<{ id: string }>(sql`${this.eligible(pack.orgUnitId, committee.chairRoleId!)} order by u.id`);
+        const candidates = rows.filter((r) => r.id !== auth.user.id && r.id !== pack.preparedBy);
+        if (candidates.length !== 1) throw new BadRequestException({ code: 'chair_required', field: 'chairId', candidates: candidates.length });
+        chairId = candidates[0].id;
+      }
+      if (chairId === auth.user.id) throw new ConflictException({ code: 'chair_is_sender' });
       // Nor the one who prepared it (security review 24, L1).
-      if (pack.preparedBy && input.chairId === pack.preparedBy) throw new ConflictException({ code: 'chair_is_preparer' });
-      if (!(await this.mayChair(tx, input.chairId, pack.orgUnitId))) throw new BadRequestException({ code: 'chair_not_eligible', field: 'chairId' });
+      if (pack.preparedBy && chairId === pack.preparedBy) throw new ConflictException({ code: 'chair_is_preparer' });
+      if (!(await this.mayChair(tx, chairId, pack.orgUnitId, committee.chairRoleId))) throw new BadRequestException({ code: 'chair_not_eligible', field: 'chairId' });
       // Who sends it must have been able to see every figure in it: a
       // draft Trustline made holds every section the client's modules have.
       const mine = sectionsFor(auth, pack.orgUnitId);
       const beyond = (pack.content.sections as PackSection[]).filter((sec) => !mine.includes(sec));
       if (beyond.length > 0) throw new ConflictException({ code: 'section_out_of_reach', sections: beyond });
       const salt = randomBytes(32).toString('hex');
-      const hash = contentHash(signed(pack, salt));
+      const hash = contentHash(signed({ ...pack, committeeId: committee.id, meetingOn: input.meetingOn }, salt));
       const [saved] = await tx
         .update(reportPacks)
         .set({
           status: 'awaiting_signature',
           contentHash: hash,
           contentSalt: salt,
-          chairId: input.chairId,
+          committeeId: committee.id,
+          meetingOn: input.meetingOn,
+          chairId,
           submittedBy: auth.user.id,
           submittedAt: new Date(),
           revision: pack.revision + 1,
@@ -281,20 +319,27 @@ export class PacksService {
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_sent_for_signature', 'report_pack', id, {
         number: pack.number,
         contentHash: hash,
-        chairId: input.chairId,
+        chairId,
+        committeeId: committee.id,
+        meetingOn: input.meetingOn,
       });
-      await this.tell(tx, auth.tenant.id, [input.chairId], 'report_pack_to_sign', { packId: id, number: pack.number, month: pack.month.slice(0, 7) });
+      await this.tell(tx, auth.tenant.id, [chairId], 'report_pack_to_sign', { packId: id, number: pack.number, month: pack.month.slice(0, 7) });
       return this.view(tx, auth, saved);
     });
   }
 
   /** Who may chair a pack of this scope: active staff holding `reports.view` over it. */
-  private eligible(unitId: string | null) {
+  private eligible(unitId: string | null, chairRoleId?: string) {
+    // Holders of the committee's chair role (quality review 4, P1), who
+    // also read reports over the scope.
+    const chairs = chairRoleId
+      ? sql`and exists (select from ${roleAssignments} cr where cr.user_id = u.id and cr.role_id = ${chairRoleId}::uuid)`
+      : sql``;
     return sql`
       select distinct u.id, u.name from ${users} u
       join ${roleAssignments} ra on ra.user_id = u.id
       join ${roles} r on r.id = ra.role_id
-      where u.status = 'active' and u.kind = 'staff' and 'reports.view' = any (r.permissions)
+      where u.status = 'active' and u.kind = 'staff' and 'reports.view' = any (r.permissions) ${chairs}
         and (ra.org_unit_id is null ${
           unitId
             ? sql`or ra.org_unit_id in (
@@ -307,19 +352,53 @@ export class PacksService {
         })`;
   }
 
-  /** The people who may chair this pack, for one who prepares it: by id and name, the caller left out. */
-  chairs(auth: AuthContext, id: string) {
+  /**
+   * The people who may chair this pack, for one who prepares it: by id and
+   * name, the caller left out. With `committeeId`, only those holding that
+   * committee's chair role.
+   */
+  chairs(auth: AuthContext, id: string, committeeId?: string) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const pack = await this.readable(tx, auth, id);
       if (!this.prepares(auth, pack.orgUnitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.manage' });
-      const { rows } = await tx.execute<{ id: string; name: Localized }>(sql`${this.eligible(pack.orgUnitId)} order by u.id`);
-      return { chairs: rows.filter((r) => r.id !== auth.user.id).map((r) => ({ id: r.id, name: r.name })) };
+      const committee = committeeId ? await this.committee(tx, committeeId) : null;
+      const { rows } = await tx.execute<{ id: string; name: Localized }>(
+        sql`${this.eligible(pack.orgUnitId, committee?.chairRoleId ?? undefined)} order by u.id`,
+      );
+      return { chairs: rows.filter((r) => r.id !== auth.user.id && r.id !== pack.preparedBy).map((r) => ({ id: r.id, name: r.name })) };
     });
   }
 
-  /** Whether this person may chair a pack of this scope: active staff with `reports.view` over it. */
-  private async mayChair(tx: Transaction, userId: string, unitId: string | null) {
-    const { rows: found } = await tx.execute<{ id: string }>(sql`select e.id from (${this.eligible(unitId)}) e where e.id = ${userId}::uuid`);
+  /** The committees a pack may be presented to: active, with a chair role. For one who prepares it. */
+  committees(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const pack = await this.readable(tx, auth, id);
+      if (!this.prepares(auth, pack.orgUnitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.manage' });
+      const rows = await tx
+        .select({ id: committees.id, code: committees.code, name: committees.name })
+        .from(committees)
+        .where(and(eq(committees.active, true), sql`${committees.chairRoleId} is not null`))
+        .orderBy(committees.position, committees.code);
+      return { committees: rows };
+    });
+  }
+
+  /** An active committee with a chair role: 400 `unknown_committee`, 409 `committee_has_no_chair`. */
+  private async committee(tx: Transaction, id: string) {
+    const [found] = await tx
+      .select({ id: committees.id, code: committees.code, name: committees.name, chairRoleId: committees.chairRoleId, active: committees.active })
+      .from(committees)
+      .where(eq(committees.id, id));
+    if (!found || !found.active) throw new BadRequestException({ code: 'unknown_committee', field: 'committeeId' });
+    if (!found.chairRoleId) throw new ConflictException({ code: 'committee_has_no_chair' });
+    return found;
+  }
+
+  /** Whether this person may chair a pack of this scope: active staff with `reports.view` over it, and the committee's chair role. */
+  private async mayChair(tx: Transaction, userId: string, unitId: string | null, chairRoleId?: string | null) {
+    const { rows: found } = await tx.execute<{ id: string }>(
+      sql`select e.id from (${this.eligible(unitId, chairRoleId ?? undefined)}) e where e.id = ${userId}::uuid`,
+    );
     return found.length > 0;
   }
 
@@ -334,7 +413,7 @@ export class PacksService {
       if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
       const [saved] = await tx
         .update(reportPacks)
-        .set({ status: 'draft', contentHash: null, contentSalt: null, chairId: null, submittedBy: null, submittedAt: null, revision: pack.revision + 1, updatedAt: new Date() })
+        .set({ status: 'draft', contentHash: null, contentSalt: null, chairId: null, committeeId: null, meetingOn: null, submittedBy: null, submittedAt: null, revision: pack.revision + 1, updatedAt: new Date() })
         .where(eq(reportPacks.id, id))
         .returning();
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_sent_back', 'report_pack', id, {
@@ -350,11 +429,14 @@ export class PacksService {
    * (checked first, outside the transaction), of the content hash they
    * were shown, which must still be the pack's.
    */
-  async sign(auth: AuthContext, id: string, input: { password: string; contentHash: string }, ip: string | null) {
+  async sign(auth: AuthContext, id: string, input: { password: string; contentHash: string; noFiguresConfirmed?: boolean }, ip: string | null) {
     // Who may sign, before the password is tried: anyone else is told nothing.
     await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const pack = await this.readable(tx, auth, id);
       if (pack.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
+      // A month with no figures at all is signed only when the chair says so
+      // (quality review 4, S1).
+      if (noFiguresIn(pack.content) && !input.noFiguresConfirmed) throw new ConflictException({ code: 'no_figures' });
     });
     await this.authService.confirmPassword(auth, input.password, 'report_pack', ip);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -362,13 +444,19 @@ export class PacksService {
       if (pack.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
       if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
       // Still one who may chair it (security review 24, M2).
-      if (!(await this.mayChair(tx, auth.user.id, pack.orgUnitId))) throw new ForbiddenException({ code: 'chair_not_eligible' });
+      const [held] = pack.committeeId
+        ? await tx.select({ chairRoleId: committees.chairRoleId }).from(committees).where(eq(committees.id, pack.committeeId))
+        : [];
+      if (!pack.committeeId || !(await this.mayChair(tx, auth.user.id, pack.orgUnitId, held?.chairRoleId ?? null))) {
+        throw new ForbiddenException({ code: 'chair_not_eligible' });
+      }
       // What was hashed, recomputed: the content is as it was sent.
       const hash = contentHash(signed(pack, pack.contentSalt ?? ''));
       if (!pack.contentSalt || hash !== pack.contentHash || input.contentHash !== pack.contentHash) throw new ConflictException({ code: 'stale_pack' });
       const signature = await this.signatures.sign(tx, auth.tenant.id, {
         userId: auth.user.id,
-        meaning: 'pack_signed',
+        // "Presented to and reviewed by <committee> on <meeting day>".
+        meaning: 'pack_reviewed_by_committee',
         subjectType: 'report_pack',
         subjectId: id,
         content: signed(pack, pack.contentSalt!),
@@ -529,6 +617,9 @@ export class PacksService {
     const person = (userId: string | null) => (userId ? { id: userId, name: named.find((n) => n.id === userId)?.name ?? null } : null);
     const [unit] = pack.orgUnitId ? await tx.select({ name: orgUnits.name }).from(orgUnits).where(eq(orgUnits.id, pack.orgUnitId)) : [];
     const signature = pack.signatureId ? (await this.signatures.of(tx, 'report_pack', [pack.id]))[0] ?? null : null;
+    const [committee] = pack.committeeId
+      ? await tx.select({ id: committees.id, code: committees.code, name: committees.name }).from(committees).where(eq(committees.id, pack.committeeId))
+      : [];
     return {
       id: pack.id,
       number: pack.number,
@@ -548,6 +639,11 @@ export class PacksService {
       submittedBy: person(pack.submittedBy),
       submittedAt: pack.submittedAt,
       chair: person(pack.chairId),
+      // Presented to and reviewed by this committee at its meeting of this day.
+      committee: committee ?? null,
+      meetingOn: pack.meetingOn,
+      // No figure was taken for the month (quality review 4, S1): signing asks to confirm.
+      noFigures: noFiguresIn(pack.content),
       issuedAt: pack.issuedAt,
       signature: signature ? { id: signature.id, signedAt: signature.signedAt, contentHash: signature.contentHash, meaning: signature.meaning } : null,
       revision: pack.revision,

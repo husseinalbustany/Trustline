@@ -31,6 +31,8 @@ type View = {
   issuedAt: Date | string | null;
   preparedBy: { name: Localized | string | null } | null;
   chair: { name: Localized | string | null } | null;
+  committee?: { name: Localized } | null;
+  meetingOn?: string | null;
   content: Record<string, unknown>;
   commentary: Record<string, Localized>;
 };
@@ -90,12 +92,18 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
     [w.cover.scope, scope],
     [w.cover.month, month],
     [w.cover.preparedBy, pick(view.preparedBy?.name)],
+    [w.cover.committee, view.committee ? pick(view.committee.name) : w.notSet],
+    [w.cover.meetingOn, view.meetingOn ? wordDay(view.meetingOn, locale) : w.notSet],
     [w.cover.chair, pick(view.chair?.name)],
     [w.cover.signedOn, view.issuedAt ? wordDay(dayOf(new Date(view.issuedAt), input.zone), locale) : w.notSet],
     [w.cover.asAt, asAt],
   ]
     .map(([k, v]) => `<tr><th scope="row">${e(k)}</th><td>${e(v)}</td></tr>`)
     .join('')}<tr><th scope="row">${e(w.cover.contentHash)}</th><td class="hash">${e(hash)}</td></tr></table>${
+    view.committee && view.meetingOn
+      ? `<p class="statement">${e(fill(w.reviewed, { committee: pick(view.committee.name), date: wordDay(view.meetingOn, locale) }))}</p>`
+      : ''
+  }${
     view.issuedAt ? `<p>${e(fill(w.signedBy, { name: pick(view.chair?.name), date: wordDay(dayOf(new Date(view.issuedAt), input.zone), locale) }))}</p>` : ''
   }</section>`);
 
@@ -107,7 +115,7 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
         r.measures[m.code as MeasureCode] ?? m.code,
         last ? value(last.value) : w.measures.noFigure,
         m.target === null ? w.notSet : value(m.target),
-        last ? yesNo(last.met) : w.notSet,
+        last && last.met !== null && last.met !== undefined ? yesNo(last.met) : w.notJudged,
         (m.months as Any[]).map((x) => (x.value === null ? '–' : String(x.value))).join(' · '),
       ];
     });
@@ -226,6 +234,7 @@ h1 { font-size: 16pt; margin: 0 0 2mm; }
 h2 { font-size: 12pt; margin: 6mm 0 2mm; break-after: avoid; }
 h3 { font-size: 10pt; margin: 4mm 0 1.5mm; break-after: avoid; }
 .org { font-size: 11pt; margin: 0 0 5mm; }
+.statement { font-weight: 700; margin: 4mm 0 2mm; }
 table { border-collapse: collapse; width: 100%; margin-block-end: 2mm; }
 th, td { text-align: start; vertical-align: top; padding-block: 0.8mm; padding-inline: 1.5mm; border-block-end: 0.2mm solid #999; }
 thead th { border-block-end: 0.4mm solid #000; }

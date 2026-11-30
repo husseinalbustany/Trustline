@@ -129,15 +129,16 @@ export function HeatMapGrid({
     });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <figure className="min-w-0">
+    // On paper the figures sit beside the grid, so both fit under the header of the first sheet.
+    <div className="flex flex-col gap-4 print:flex-row print:items-start">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start print:flex-row print:items-start">
+        <figure className="min-w-0 print:shrink-0">
           <div className="flex items-stretch gap-2">
             {/* The axis name runs beside the rows. */}
             <div className="flex w-5 shrink-0 items-center justify-center">
               <span className="-rotate-90 text-xs whitespace-nowrap text-muted rtl:rotate-90">{h.likelihood}</span>
             </div>
-            <div className="min-w-0 overflow-x-auto">
+            <div className="min-w-0 overflow-x-auto print:overflow-visible">
               <table className="border-separate border-spacing-1 text-sm">
                 <caption className="sr-only">{fill(h.caption, { rating: h.rating[map.rating] })}</caption>
                 <tbody>

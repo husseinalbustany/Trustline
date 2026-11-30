@@ -214,6 +214,7 @@ export const en: AuditWording = {
     training_completed: "Training completed",
     training_recorded_external: "Training done elsewhere recorded",
     training_record_voided: "Training record voided",
+    training_certificate_printed: "Training certificate printed to PDF",
   },
   areas: {
     sign_in: 'Sign-in',
@@ -371,6 +372,7 @@ export const en: AuditWording = {
       late: "Made late",
       committeeId: "Committee",
       basis: "Basis for closing",
+      meetingOn: "Meeting",
       current: "Current rating",
       target: "Target rating",
       controls: "Controls",

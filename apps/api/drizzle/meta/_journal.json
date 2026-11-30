@@ -670,8 +670,8 @@
     {
       "idx": 95,
       "version": "7",
-      "when": 1796054608214,
-      "tag": "0095_training_version_locales",
+      "when": 1796055361451,
+      "tag": "0095_committees_and_pack_meetings",
       "breakpoints": true
     }
   ]

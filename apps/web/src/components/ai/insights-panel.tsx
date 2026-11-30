@@ -185,8 +185,9 @@ export function InsightsPanel({
         </>
       ) : (
         <>
-          {/* The fixed notice, always shown, with the medical one beside it. */}
-          <p className="text-sm">{panel.notice}</p>
+          {/* The fixed notice, always shown, with the medical one beside it.
+              Printed, each card carries its own: the panel's is left off then. */}
+          <p className={`text-sm ${panel.suggestions.length > 0 ? "print:hidden" : ""}`}>{panel.notice}</p>
           {panel.medicalNotice && (
             <p className="rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">{panel.medicalNotice}</p>
           )}
@@ -231,7 +232,7 @@ export function InsightsPanel({
             </div>
           )}
           {!readOnly && (
-            <div className="flex flex-col gap-2 border-t border-line pt-3">
+            <div className="flex flex-col gap-2 border-t border-line pt-3 print:hidden">
               <p className="text-xs font-medium text-muted">{t.askLabel}</p>
               <div className="flex flex-wrap gap-2">
                 {suggestionKinds

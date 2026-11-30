@@ -214,6 +214,7 @@ export const ar: AuditWording = {
     training_completed: "إتمام تدريب",
     training_recorded_external: "تسجيل تدريب تم خارج المنشأة",
     training_record_voided: "إلغاء سجل تدريب",
+    training_certificate_printed: "إعداد ملف PDF لشهادة تدريب",
   },
   areas: {
     sign_in: 'تسجيل الدخول',
@@ -371,6 +372,7 @@ export const ar: AuditWording = {
       late: "متأخرة",
       committeeId: "اللجنة",
       basis: "أساس الإغلاق",
+      meetingOn: "الاجتماع",
       current: "التقييم الحالي",
       target: "التقييم المستهدف",
       controls: "الضوابط الرقابية",

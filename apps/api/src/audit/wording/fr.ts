@@ -214,6 +214,7 @@ export const fr: AuditWording = {
     training_completed: "Formation suivie",
     training_recorded_external: "Enregistrement d’une formation suivie ailleurs",
     training_record_voided: "Annulation d’une attestation de suivi",
+    training_certificate_printed: "Impression d’une attestation de formation en PDF",
   },
   areas: {
     sign_in: 'Connexion',
@@ -372,6 +373,7 @@ export const fr: AuditWording = {
       late: "Faite en retard",
       committeeId: "Comité",
       basis: "Motif de clôture",
+      meetingOn: "Réunion",
       current: "Niveau actuel",
       target: "Niveau cible",
       controls: "Moyens de maîtrise",

@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
+import { localeSchema } from '../i18n/locales.js';
 import { trainingDelivery, trainingRequirementKind } from '../database/schema.js';
 import { localizedText, optionalLocalizedText, SUPPORTED_LOCALES } from '../i18n/locales.js';
 import { line, text } from '../i18n/text.js';
@@ -206,3 +207,9 @@ export const externalRecordSchema = z.strictObject({
   password,
 });
 export const voidSchema = z.strictObject({ reason, password });
+
+/** A certificate's languages: the page's, and a second side by side. Blank counts as unset. */
+export const certificateQuery = z.preprocess(
+  (q) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q),
+  z.strictObject({ locale: localeSchema.optional(), second: localeSchema.optional() }),
+);

@@ -14,7 +14,11 @@ export type PackWording = {
   /** The foot of every page: `{number}`, `{hash}`, `{asAt}`. */
   foot: string;
   pageOf: string;
-  cover: { scope: string; month: string; preparedBy: string; chair: string; signedOn: string; number: string; contentHash: string; asAt: string };
+  cover: { scope: string; month: string; preparedBy: string; chair: string; signedOn: string; number: string; contentHash: string; asAt: string; committee: string; meetingOn: string };
+  /** What the chair's signature attests: `{committee}`, `{date}` (quality review 4, P1). */
+  reviewed: string;
+  /** "Target met" with no figure to judge. */
+  notJudged: string;
   signedBy: string;
   sections: { measures: string; incidents: string; documents: string; risks: string; commentary: string };
   measures: { measure: string; latest: string; target: string; met: string; trend: string; noFigure: string };
@@ -83,7 +87,9 @@ const en: PackWording = {
   head: '{number} · {month}',
   foot: '{number} · Fingerprint {hash} · Figures as at {asAt}',
   pageOf: 'Page {page} of {pages}',
-  cover: { scope: 'Scope', month: 'Month', preparedBy: 'Prepared by', chair: 'Committee chair', signedOn: 'Signed and issued', number: 'Number', contentHash: 'Fingerprint (SHA-256)', asAt: 'Figures as at' },
+  cover: { scope: 'Scope', month: 'Month', preparedBy: 'Prepared by', chair: 'Committee chair', signedOn: 'Signed and issued', number: 'Number', contentHash: 'Fingerprint (SHA-256)', asAt: 'Figures as at', committee: 'Committee', meetingOn: 'Meeting' },
+  reviewed: 'Presented to and reviewed by {committee} on {date}.',
+  notJudged: 'Not judged',
   signedBy: 'Signed by {name} on {date}.',
   sections: { measures: 'Measures against targets', incidents: 'Incidents', documents: 'Documents', risks: 'Risks', commentary: 'Commentary' },
   measures: { measure: 'Measure', latest: 'This month', target: 'Target', met: 'Target met', trend: 'Last 12 months', noFigure: 'No figure' },
@@ -124,7 +130,7 @@ const en: PackWording = {
     none: 'None.',
   },
   risks: {
-    serious: 'High and extreme risks',
+    serious: 'Risks in the two highest bands',
     reference: 'Reference',
     titleCol: 'Title',
     unit: 'Unit',
@@ -162,7 +168,9 @@ const ar: PackWording = {
   head: '{number} · {month}',
   foot: '{number} · البصمة {hash} · الأرقام حتى {asAt}',
   pageOf: 'الصفحة {page} من {pages}',
-  cover: { scope: 'النطاق', month: 'الشهر', preparedBy: 'الإعداد', chair: 'رئاسة اللجنة', signedOn: 'وُقّع وأُصدر', number: 'الرقم', contentHash: 'البصمة (SHA-256)', asAt: 'الأرقام حتى' },
+  cover: { scope: 'النطاق', month: 'الشهر', preparedBy: 'الإعداد', chair: 'رئاسة اللجنة', signedOn: 'وُقّع وأُصدر', number: 'الرقم', contentHash: 'البصمة (SHA-256)', asAt: 'الأرقام حتى', committee: 'اللجنة', meetingOn: 'الاجتماع' },
+  reviewed: 'عُرض على {committee} وراجعته في اجتماع {date}.',
+  notJudged: 'لم يُقيَّم',
   signedBy: 'التوقيع: {name}، {date}.',
   sections: { measures: 'المؤشرات مقارنةً بالمستهدفات', incidents: 'الحوادث', documents: 'الوثائق', risks: 'المخاطر', commentary: 'التعليق' },
   measures: { measure: 'المؤشر', latest: 'هذا الشهر', target: 'المستهدف', met: 'تحقّق المستهدف', trend: 'آخر 12 شهرًا', noFigure: 'لا رقم' },
@@ -203,7 +211,7 @@ const ar: PackWording = {
     none: 'لا يوجد.',
   },
   risks: {
-    serious: 'المخاطر المرتفعة والبالغة الخطورة',
+    serious: 'المخاطر في المستويين الأعليين',
     reference: 'المرجع',
     titleCol: 'العنوان',
     unit: 'الوحدة',
@@ -241,7 +249,9 @@ const fr: PackWording = {
   head: '{number} · {month}',
   foot: '{number} · Empreinte {hash} · Chiffres au {asAt}',
   pageOf: 'Page {page} sur {pages}',
-  cover: { scope: 'Périmètre', month: 'Mois', preparedBy: 'Préparé par', chair: 'Présidence du comité', signedOn: 'Signé et publié', number: 'Numéro', contentHash: 'Empreinte (SHA-256)', asAt: 'Chiffres au' },
+  cover: { scope: 'Périmètre', month: 'Mois', preparedBy: 'Préparé par', chair: 'Présidence du comité', signedOn: 'Signé et publié', number: 'Numéro', contentHash: 'Empreinte (SHA-256)', asAt: 'Chiffres au', committee: 'Comité', meetingOn: 'Réunion' },
+  reviewed: 'Présenté au comité {committee} et examiné par lui le {date}.',
+  notJudged: 'Non évalué',
   signedBy: 'Signé par {name} le {date}.',
   sections: { measures: 'Indicateurs et objectifs', incidents: 'Incidents', documents: 'Documents', risks: 'Risques', commentary: 'Commentaire' },
   measures: { measure: 'Indicateur', latest: 'Ce mois-ci', target: 'Objectif', met: 'Objectif atteint', trend: '12 derniers mois', noFigure: 'Aucun chiffre' },
@@ -282,7 +292,7 @@ const fr: PackWording = {
     none: 'Aucun.',
   },
   risks: {
-    serious: 'Risques élevés et extrêmes',
+    serious: 'Risques des deux niveaux les plus élevés',
     reference: 'Référence',
     titleCol: 'Titre',
     unit: 'Unité',
