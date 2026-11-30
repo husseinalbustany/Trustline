@@ -19,7 +19,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
-import { shiftDay, startOfDay } from '../i18n/time-zones.js';
+import { dayOf, shiftDay, startOfDay } from '../i18n/time-zones.js';
 import { assertNotInApproval } from './acceptance.js';
 import {
   aboveTolerance,
@@ -57,6 +57,8 @@ import { manages, riskViewerOf, roleOf, visible, type RiskViewer } from './visib
 export const REVIEW_DUE_DAYS = REVIEW_LEAD_DAYS;
 /** How far ahead the digest counts an action as due. */
 export const ACTION_DUE_DAYS = 7;
+/** How many of the caller's tasks the dashboard shows. */
+export const TASKS_SHOWN = 10;
 
 /**
  * The work done on risks, steps 3 to 5 of docs/specs/risk-management.md:
@@ -479,6 +481,78 @@ export class RiskWorkService implements OnModuleInit {
         ),
         committees,
         steps: await this.approvals.stepsFor(tx, auth, viewer),
+      };
+    });
+  }
+
+  /**
+   * The dashboard's "My tasks" for risk management (quality review 4, S5):
+   * what waits for the caller, counted, and the soonest TASKS_SHOWN of it,
+   * overdue first: reviews of the risks they own that are due (within each
+   * risk's reminder lead) or overdue; their open actions; and the
+   * acceptance and closure steps waiting for their signature. The same
+   * items "My risks and actions" lists, in the same reach; a title is the
+   * risk's or the action's, nothing else of either.
+   */
+  tasks(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const viewer = await riskViewerOf(tx, auth);
+      const today = todayOf(auth);
+      const owned = await this.register.rows(
+        tx,
+        today,
+        and(visible(viewer), eq(risks.status, 'open'), eq(risks.ownerId, auth.user.id))!,
+        [sql`${risks.nextReviewOn} asc nulls last`, asc(risks.reference)],
+        200,
+      );
+      const reviews = owned.map((r) => summaryOf(r, today, null)).filter((s) => s.review !== null);
+      const myActions = await this.engine.mine(tx, auth.user.id);
+      const steps = await this.approvals.stepsFor(tx, auth, viewer);
+      const items = [
+        ...reviews.map((s) => ({
+          kind: 'review' as const,
+          riskId: s.id,
+          actionId: null,
+          reference: s.reference,
+          title: s.title,
+          dueOn: s.nextReviewOn,
+          overdue: s.review === 'overdue',
+        })),
+        ...myActions.map((a) => ({
+          kind: 'action' as const,
+          riskId: a.riskId,
+          actionId: a.id,
+          reference: a.reference,
+          title: a.title,
+          dueOn: a.dueOn,
+          overdue: a.dueOn < today,
+        })),
+        ...steps.map((s) => ({
+          kind: s.subject === 'closure' ? ('closure_signature' as const) : ('acceptance_signature' as const),
+          riskId: s.riskId,
+          actionId: null,
+          reference: s.reference,
+          title: s.title,
+          dueOn: s.dueAt ? dayOf(s.dueAt, auth.tenant.timeZone) : null,
+          overdue: s.overdue,
+        })),
+      ].sort(
+        (x, y) =>
+          Number(y.overdue) - Number(x.overdue) ||
+          (x.dueOn ?? '9999-12-31').localeCompare(y.dueOn ?? '9999-12-31') ||
+          x.reference.localeCompare(y.reference),
+      );
+      return {
+        counts: {
+          reviewsOverdue: reviews.filter((s) => s.review === 'overdue').length,
+          reviewsDue: reviews.filter((s) => s.review === 'due').length,
+          actionsOpen: myActions.length,
+          actionsOverdue: myActions.filter((a) => a.dueOn < today).length,
+          actionsDueSoon: myActions.filter((a) => a.dueOn >= today && a.dueOn <= shiftDay(today, ACTION_DUE_DAYS)).length,
+          signatures: steps.length,
+        },
+        total: items.length,
+        items: items.slice(0, TASKS_SHOWN),
       };
     });
   }

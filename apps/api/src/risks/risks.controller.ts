@@ -672,6 +672,12 @@ export class RiskWorkController {
     return this.work.mine(req.auth);
   }
 
+  /** The dashboard's "My tasks" (quality review 4, S5): the caller's own work only. */
+  @Get('tasks')
+  tasks(@Req() req: AuthedRequest) {
+    return this.work.tasks(req.auth);
+  }
+
   @Get('reviews')
   reviews(@Query() query: unknown, @Req() req: AuthedRequest) {
     requirePermission(req, 'risks.manage');

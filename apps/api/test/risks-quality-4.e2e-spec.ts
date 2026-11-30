@@ -184,6 +184,51 @@ describe('risk management: quality review 4', () => {
     expect(told[0].data).toMatchObject({ days: 14 });
   });
 
+  it('S5: "My tasks" holds the caller’s reviews, actions and signatures, overdue first, and nobody else’s', async () => {
+    await http().get('/risks/tasks').expect(401);
+    const worker = await bench.createStaff(h, 'worker', { role: 'reporter', orgUnitId: null });
+    const empty = (await as(worker).get('/risks/tasks').expect(200)).body;
+    expect(empty).toEqual({
+      counts: { reviewsOverdue: 0, reviewsDue: 0, actionsOpen: 0, actionsOverdue: 0, actionsDueSoon: 0, signatures: 0 },
+      total: 0,
+      items: [],
+    });
+    // A risk they own, its review passed; an action of theirs due in 3 days.
+    const r = (
+      await as(quality)
+        .post('/risks')
+        .send({
+          orgUnitId: d1,
+          categoryId: categories.people_safety,
+          title: { en: `Worker's risk ${run}` },
+          cause: { en: 'x' },
+          event: { en: 'x' },
+          consequence: { en: 'x' },
+          ownerId: worker.id,
+          inherent: { likelihood: 2, impact: 3 },
+          current: { likelihood: 2, impact: 3 },
+        })
+        .expect(201)
+    ).body as Risk;
+    await bench.owner.db.execute(sql`update risks set next_review_on = ${shiftDay(today(), -2)}::date where id = ${r.id}`);
+    const action = (
+      await as(quality)
+        .post(`/risks/${r.id}/actions`)
+        .send({ revision: (await fresh(r.id)).revision, title: { en: 'Fit a rail' }, ownerId: worker.id, dueOn: shiftDay(today(), 3), strength: 'weaker' })
+        .expect(201)
+    ).body;
+    const mine = (await as(worker).get('/risks/tasks').expect(200)).body;
+    expect(mine.counts).toEqual({ reviewsOverdue: 1, reviewsDue: 0, actionsOpen: 1, actionsOverdue: 0, actionsDueSoon: 1, signatures: 0 });
+    expect(mine.total).toBe(2);
+    expect(mine.items).toEqual([
+      { kind: 'review', riskId: r.id, actionId: null, reference: r.reference, title: r.title, dueOn: shiftDay(today(), -2), overdue: true },
+      { kind: 'action', riskId: r.id, actionId: action.id, reference: action.reference, title: { en: 'Fit a rail' }, dueOn: shiftDay(today(), 3), overdue: false },
+    ]);
+    // Someone else's tasks are not theirs.
+    const others = (await as(d1Manager).get('/risks/tasks').expect(200)).body;
+    expect(others.items.map((i: { riskId: string }) => i.riskId)).not.toContain(r.id);
+  });
+
   it('R3: a risk is "review due" within its reminder lead, not within 30 days', async () => {
     // Extreme: reviewed every 30 days; due a quarter of that, 7 days, ahead.
     const r = await create({ likelihood: 4, impact: 4 }, { likelihood: 1, impact: 3 });
