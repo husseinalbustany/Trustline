@@ -998,10 +998,13 @@ Follow the conventions of the other modules:
 | `GET /campaigns`, `POST /campaigns`, `PATCH /campaigns/:id`, `POST /campaigns/:id/start`, `POST /campaigns/:id/end` | `training.manage` over every unit of its audience | fields, `revision` | the campaign |
 | `POST /campaigns/:id/confirm` | a person in its audience, while it runs | `password?` (when it asks a signature) | the receipt |
 | `GET /settings`, `PATCH /settings` | `training.manage` for the whole organization | fields, `revision` | the settings |
-| `POST /imports`, `POST /imports/check` | `training.manage` for the whole organization | `{ password, records }` | as document imports |
+| `POST /records/imports/check`, `POST /records/imports` | `training.manage` for the whole organization | `{ csv }`; then `{ csv, listHash, password }` | the rows and their problems; then the batch, all or none (quality review 5, T9) |
 
 Job roles (core, under `/api/v1/organization`): `GET /job-roles`,
-`POST /job-roles`, `PATCH /job-roles/:id` (`organization.manage`), and
+`POST /job-roles`, `PATCH /job-roles/:id` (`organization.manage`),
+`POST /job-roles/imports/check` and `POST /job-roles/imports` (a CSV of
+who holds which job role, `users.manage` for the whole organization;
+quality review 5, T9), and
 `PUT /users/:id/job-roles` (`users.manage` over the person's unit,
 `{ jobRoleIds, revision }`).
 
