@@ -176,3 +176,56 @@ export type SessionInList = Omit<TrainingSession, "list" | "me" | "moves"> &
   Partial<Pick<TrainingSession, "me" | "moves">>;
 
 export const sessionPath = (lang: string, id: string) => `/${lang}/training/sessions/${id}`;
+
+/** Quizzes: as `/api/v1/training/courses/:id/quiz` answers. */
+export type QuizKind = "single" | "multiple" | "true_false";
+export type QuizQuestion = {
+  id: string;
+  position: number;
+  kind: QuizKind;
+  prompt: Localized;
+  options: { key: string; label: Localized; correct: boolean }[];
+  explanation: Localized | null;
+};
+export type Quiz = {
+  id: string;
+  versionId: string;
+  version: number;
+  passMark: number;
+  questionsPerAttempt: number | null;
+  maxAttempts: number;
+  waitMinutes: number;
+  timeLimitMinutes: number | null;
+  questionCount: number;
+  questions?: QuizQuestion[];
+};
+export type QuizState = {
+  courseId: string;
+  manages: boolean;
+  published: Quiz | null;
+  draft: Quiz | null;
+  mine: null | {
+    attempts: { id: string; number: number; startedAt: string; deadlineAt: string | null; submittedAt: string | null; score: number | null; passed: boolean | null }[];
+    allowed: number;
+    left: number;
+    passed: boolean;
+  };
+};
+export type Attempt = {
+  id: string;
+  number: number;
+  locale: string;
+  startedAt: string;
+  deadlineAt: string | null;
+  questions: { id: string; kind: QuizKind; prompt: Localized; options: { key: string; label: Localized }[] }[];
+};
+export type AttemptResult = {
+  timeUp: boolean;
+  attemptId: string;
+  score: number;
+  passed: boolean;
+  passMark: number;
+  wrong: string[];
+  rightAnswers: null | Record<string, string[]>;
+  records: string[];
+};

@@ -21,6 +21,7 @@ import { unitOptions } from "@/lib/org-units";
 import { coursePath, deliveries, type Course } from "@/lib/training";
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 import { CourseDetailsForm } from "./course-details";
+import { QuizPanel } from "./quiz";
 
 const localizedOf = (data: FormData, name: string, locales: string[]): Localized | null => {
   const out: Localized = {};
@@ -290,6 +291,11 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   }, [id, t, c.notFound]);
 
   if (problem || !course || course.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
+  const reloadCourse = () =>
+    void api<Course>(`/training/courses/${id}`).then(
+      (next) => setCourse(next),
+      () => {},
+    );
   const moves = isReviewer(session) ? [] : (course.moves ?? []);
   const shown = course.published ?? course.draft ?? null;
   const locales = course.locales;
@@ -456,7 +462,8 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
         </div>
       )}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Panel title={c.about}>
+<div className="flex min-w-0 flex-col gap-6">
+                  <Panel title={c.about}>
           <div className="flex flex-col gap-3 p-4 text-sm">
             {course.description && (
               <p dir="auto" className="whitespace-pre-line">{inLang(course.description)}</p>
@@ -473,6 +480,8 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
             )}
           </div>
         </Panel>
+          <QuizPanel lang={lang} t={t} course={course} onCourseChanged={reloadCourse} />
+        </div>
         <div className="flex flex-col gap-6">
           <Panel title={c.details}>
             <dl className="flex flex-col gap-3 p-4 text-sm">
