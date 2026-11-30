@@ -90,3 +90,114 @@ Record: `{ id, userId, courseId, versionId, how: 'online' | 'external' (later 's
     - `how: 'session'` will show "Training session" and, once named, the trainers;
     - `how: 'imported'` shows "Record imported into Trustline".
   - The QR code points at a web page for `GET /certificates/:number`, which the spec lists but which isn't built yet. If you build that route, keep the path `/training/certificates/<number>` on the web side.
+
+## Quality review 5: the training file (T2), the attendance sheet (T5), imports (T9) (Ziad, 30 November 2026)
+
+All under `/api/v1`. No session gets 401. PDF failures answer 503 `pdf_unavailable | pdf_busy | pdf_timeout | pdf_failed`, as the certificate does. Exports answer with `Content-Disposition: attachment`, `Cache-Control: no-store` and `X-Content-SHA256`. `locale` must be one of the client's languages (default: the client's), else 400 `language_mismatch` with `field: 'locale'`. Any other query key gets 400.
+
+### T2: a person's training file
+
+`GET /training/people/:userId/file`
+
+- **Who:** the person, or anyone who reads that person's training (`training.view` or `training.manage` over their unit; the External reviewer included, decision Q6). Anyone else gets 404, including another client's person.
+- **Answer:**
+  ```
+  { person: { id, name, employeeNumber, unitName: Localized | null, active, jobRoles: [{ code, name }] },
+    asOf,
+    assignments: [{ id, course: { code, name }, state: 'due'|'overdue'|'completed'|'withdrawn', reasons, dueOn, assignedAt, completedAt, withdrawnAt }],
+    records:     [{ id, course: { code, name }, version, how: 'online'|'session'|'external'|'imported', completedOn, expiresOn, expired, certificateNumber, externalIssuer, voided }],
+    quizzes:     [{ id, course, attempt, startedAt, submittedAt, score, passed }],
+    attendance:  [{ id, session: { id, reference, startsAt }, course, how: 'own_device'|'shared_device'|'qr'|'paper', at, paperReference, signatureId, struck: { at, reason } | null }] }
+  ```
+  Each list is newest first.
+- **Paper:** `how: 'paper'` has `signatureId: null`. Show it as "Recorded from paper (sheet {paperReference})", never as signed (decision 10).
+
+`GET /training/people/:userId/file/export?format=csv|pdf&locale=`
+
+- **Who:** the same people as the file.
+- **CSV:** one row per entry, with the columns person, employee number, section, date, code, course, outcome, details and reference.
+- **PDF:** A4 landscape.
+- **Audit:** `training_file_exported`, entity `user`, with `{ format, locale, pages?, sha256 }`.
+
+### T5: the attendance sheet of a held session
+
+`GET /training/sessions/:id/sheet`
+
+- **Who:** a trainer of the session, or a reader of training over its unit. Anyone else gets 404.
+- **Not held yet:** 409 `not_held`.
+- **Answer:**
+  ```
+  { session: { id, reference, course: { id, code, name, version }, startsAt, endsAt, place, trainers: [name] },
+    signOff: { by, at, listHash, signatureId },
+    rows:   [{ name, employeeNumber, state: 'invited'|'attended'|'absent'|'excused'|'not_yet', how, at, signatureId, paperReference }],
+    struck: [{ name, employeeNumber, how, at, signatureId, paperReference, struckAt, reason, struckBy }] }
+  ```
+  A row's `how`/`at` comes from the person's latest attendance that was not struck.
+  - Show `how: 'paper'` as "Recorded from paper (sheet X)", never "signed".
+  - Show the state `invited` as "Did not sign".
+
+`GET /training/sessions/:id/sheet/export?format=csv|pdf&locale=`
+
+- **CSV:** the list rows, then the struck rows, which have "Struck entries" in the outcome column.
+- **PDF:** A4 landscape: the header, the sign-off (who, when, the list fingerprint), the list, then the struck entries with their reasons.
+- **Audit:** `training_attendance_exported`, entity `training_course`, with `{ trainingSessionId, reference, format, locale, pages?, sha256 }`.
+
+### T9: imports (check first, then import, all or none)
+
+Both imports take the CSV file's text as a JSON body (`csv`, at most 100,000 characters and 500 data rows; split larger files). The CSV reader accepts:
+- a byte-order mark;
+- CRLF or LF line endings;
+- quoted cells;
+- a comma or a semicolon, whichever the heading line uses.
+
+Headings are matched case-insensitively. Line numbers count from the heading line, which is line 1.
+
+The general errors:
+- 400 `not_csv` (unclosed quote or empty);
+- 400 `csv_headings` with `expected: [...]`;
+- 400 `csv_empty`;
+- 400 `csv_too_long` with `limit`;
+- 400 for any other body key.
+
+Every import needs the `listHash` from its check:
+- 409 `list_changed` if the file, or what it finds, has changed since the check;
+- 400 `import_has_problems` with `rows: [...]` (only the rows with problems) while any row has one.
+
+**Who holds which job role.** Needs `users.manage` over the whole organization (else 403).
+
+- `POST /job-roles/imports/check {csv}` returns 200.
+  - **Headings:** exactly `employee_number`, `job_role` (the job role's code). There is one row per person and job role.
+  - **Answer:** `{ rows: [{ line, employeeNumber, jobRoleCode, person: { id, name } | null, jobRole: { id, code, name } | null, held, problems: string[] }], total, problems, listHash }`.
+  - **Problems:** `unknown_person` (another client's people are unknown too), `ambiguous_person` (the employee number is used twice), `unknown_job_role`, `job_role_switched_off`, `duplicate_row`.
+- `POST /job-roles/imports {csv, listHash}` returns 201 `{ listHash, rows, people, added }`.
+  - It adds the job roles to those people already hold and never removes any. `held: true` rows change nothing.
+  - **Audit:** `user_job_roles_changed`, per person.
+
+**Past training records.** Needs `training.manage` over the whole organization (else 403).
+
+- `POST /training/records/imports/check {csv}` returns 200.
+  - **Headings:** `employee_number`, `course_code`, `completed_on` (YYYY-MM-DD) are required; `expires_on` and `reference` (the old system's number, up to 100 characters) are optional.
+  - **Answer:** `{ rows: [{ line, employeeNumber, courseCode, completedOn, expiresOn, reference, person: { id, name } | null, course: { id, code, name, version } | null, problems }], total, problems, listHash }`.
+  - **`expiresOn`:** when blank, it is the one computed from the course's renewal period.
+  - **Problems:**
+    - `unknown_person`, `ambiguous_person`;
+    - `unknown_course`, `course_not_published`;
+    - `bad_completed_on`, `completed_in_future`, `completed_too_early` (more than 10 years ago);
+    - `bad_expires_on`, `expires_before_completed`, `expiry_beyond_renewal`;
+    - `reference_too_long`, `duplicate_row`;
+    - `already_recorded` (a record of that person, course and day that is not voided).
+- `POST /training/records/imports {csv, listHash, password}` returns 201 `{ batchId, listHash, imported, assignmentsCompleted, records: [{ line, id, certificateNumber }] }`.
+  - **Wrong password:** 401.
+  - **Each record:**
+    - `how: 'imported'`, against the course's current published version;
+    - signed by the importer (`recordedBy` and `recordedSignatureId`, meaning `training_recorded`);
+    - the `reference` is kept as `externalNumber`.
+  - **Assignments:** the latest record per person and course that counts today completes their open assignment of that course.
+  - **Audit:** `training_record_imported`, per record, with `{ batchId, listHash, position, userId, courseId, version, signatureId, certificateNumber, completedOn, expiresOn, reference? }`.
+
+**Web:** add these labels to the three dictionaries:
+- the audit actions `training_file_exported`, `training_attendance_exported` and `training_record_imported`;
+- the problem codes above;
+- the field labels `format` and `trainingSessionId`.
+
+Suggested flow: choose the file, then check it and show the rows with their problems (nothing is written). Import only when `problems` is 0, sending the check's `listHash`; records also need the password.
