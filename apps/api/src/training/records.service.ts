@@ -393,6 +393,13 @@ export class TrainingRecordsService {
         version: trainingCourseVersions.version,
         voided: sql<boolean>`exists (select from training_record_voids x where x.record_id = r.id)`,
         counts: sql<boolean>`${recordCounts(today)}`,
+        sessionId: r.sessionId,
+        // Of a version before one published with "retraining needed"
+        // (quality review 5, T14).
+        superseded: sql<boolean>`exists (
+          select from training_course_versions later, training_course_versions own
+          where own.id = r.version_id and later.course_id = r.course_id
+            and later.version > own.version and later.retraining_needed and later.published_at is not null)`,
       })
       .from(r)
       .innerJoin(trainingCourses, eq(trainingCourses.id, r.courseId))

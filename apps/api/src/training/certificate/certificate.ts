@@ -30,6 +30,10 @@ export type CertificatePage = {
   expiresOn: string | null;
   /** Expired today, on the client's calendar. */
   expired: boolean;
+  /** Of a version before one that needed retraining: it no longer counts (T14). */
+  superseded: boolean;
+  /** For a session: who taught it (quality review 5, T15). */
+  trainers: Localized[];
   certificateNumber: string;
   contentHash: string;
   /** The certificate's page in Trustline, for the QR code. */
@@ -68,6 +72,9 @@ export function certificateHtml(page: CertificatePage): string {
       [lw.how, lw.hows[page.how]],
       ...(page.how === 'external' && page.external.issuer ? [[lw.issuer, words(page.external.issuer)] as [string, string]] : []),
       ...(page.how === 'external' && page.external.number ? [[lw.issuerNumber, code(page.external.number)] as [string, string]] : []),
+      ...(page.how === 'session' && page.trainers.length > 0
+        ? [[lw.trainers, page.trainers.map((t) => words(pick(t, l))).join(lw.listSeparator)] as [string, string]]
+        : []),
       [lw.completedOn, wordDay(page.completedOn, l)],
       [lw.expiresOn, page.expiresOn ? wordDay(page.expiresOn, l) : lw.noExpiry],
       [lw.number, code(page.certificateNumber)],
@@ -92,7 +99,11 @@ export function certificateHtml(page: CertificatePage): string {
     .join(' ');
   const box = `font-family: ${FONT}; font-size: 8pt; color: #000; direction: ${dir};`;
   const qr = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg(page.link, 90))}`;
-  const mark = page.expired && page.expiresOn ? fill(w.expired, { date: wordDay(page.expiresOn, main) }) : null;
+  const mark = page.superseded
+    ? w.superseded
+    : page.expired && page.expiresOn
+      ? fill(w.expired, { date: wordDay(page.expiresOn, main) })
+      : null;
 
   return [
     '<!doctype html>',

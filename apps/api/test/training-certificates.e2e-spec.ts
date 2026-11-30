@@ -19,6 +19,7 @@ describe('training: certificate data', () => {
   let colleague: Staff;
   let otherQuality: Staff;
   let record: { id: string; certificateNumber: string; contentHash: string; completedOn: string; expiresOn: string };
+  let courseId: string;
 
   const as = (who: { cookie: string }) => ({
     get: (url: string) => http().get(url).set('Cookie', who.cookie),
@@ -40,6 +41,7 @@ describe('training: certificate data', () => {
         .send({ code: 'CERT-01', name: { en: 'Hand hygiene' }, delivery: 'online', ownerId: quality.id, ownerUnitId: null, durationMinutes: 20, renewalMonths: 24, locales: ['en'] })
         .expect(201)
     ).body;
+    courseId = made.id;
     const draft = (await as(quality).put(`/training/courses/${made.id}/versions/draft`).send({ content: [{ heading: null, text: { en: 'Wash.' } }], revision: made.revision }).expect(200)).body;
     await as(quality).post(`/training/courses/${made.id}/versions/draft/publish`).send({ retrainingNeeded: false, password, revision: draft.revision }).expect(200);
     const due = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
@@ -83,5 +85,16 @@ describe('training: certificate data', () => {
     await as(quality).post(`/training/records/${record.id}/void`).send({ reason: 'Recorded in error', password }).expect(200);
     expect((await as(learner).get(`/training/records/${record.id}/certificate-data`).expect(410)).body.code).toBe('voided');
     expect((await as(learner).get(`/training/certificates/${record.certificateNumber}`).expect(200)).body.status).toBe('voided');
+  });
+
+  it('says superseded once a version needing retraining is published (quality review 5, T14)', async () => {
+    await as(quality).post('/training/assignments').send({ courseId, userIds: [learner.id], dueOn: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10), reason: 'Again' }).expect(201);
+    const again = (await as(learner).post(`/training/courses/${courseId}/complete`).send({ password }).expect(201)).body;
+    expect((await as(learner).get(`/training/certificates/${again.certificateNumber}`).expect(200)).body.status).toBe('valid');
+    const page = (await as(quality).get(`/training/courses/${courseId}`).expect(200)).body;
+    const draft = (await as(quality).put(`/training/courses/${courseId}/versions/draft`).send({ changeSummary: { en: 'New method' }, revision: page.revision }).expect(200)).body;
+    await as(quality).post(`/training/courses/${courseId}/versions/draft/publish`).send({ retrainingNeeded: true, password, revision: draft.revision }).expect(200);
+    expect((await as(learner).get(`/training/certificates/${again.certificateNumber}`).expect(200)).body.status).toBe('superseded');
+    expect((await as(learner).get(`/training/records/${again.id}/certificate-data`).expect(200)).body.status).toBe('superseded');
   });
 });

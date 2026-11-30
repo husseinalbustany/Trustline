@@ -28,6 +28,11 @@ export type CertificateWording = {
   check: string;
   /** Across an expired certificate: `{date}`. */
   expired: string;
+  /** Across one of a version that needed retraining since (T14). */
+  superseded: string;
+  /** Who taught a session (T15), and between two names. */
+  trainers: string;
+  listSeparator: string;
   /** At the foot: `{date}`. */
   printedOn: string;
   pageOf: string;
@@ -52,6 +57,9 @@ const en: CertificateWording = {
   fingerprint: 'Fingerprint of the record',
   check: 'To check that it is genuine and still valid, scan the code or open {link} in Trustline.',
   expired: 'Expired on {date}',
+  superseded: 'Superseded: retraining needed',
+  trainers: 'Taught by',
+  listSeparator: ', ',
   printedOn: 'Printed on {date}.',
   pageOf: 'Page {page} of {pages}',
 };
@@ -76,6 +84,9 @@ const ar: CertificateWording = {
   fingerprint: 'بصمة السجل',
   check: 'للتحقق من صحتها ومن أنها ما زالت صالحة، امسح الرمز أو افتح {link} في Trustline.',
   expired: 'انتهت صلاحيتها في {date}',
+  superseded: 'لم تعد سارية: يلزم إعادة التدريب',
+  trainers: 'المدرّبون',
+  listSeparator: '، ',
   printedOn: 'طُبعت في {date}.',
   pageOf: 'الصفحة {page} من {pages}',
 };
@@ -99,6 +110,9 @@ const fr: CertificateWording = {
   fingerprint: 'Empreinte de l’enregistrement',
   check: 'Pour vérifier qu’elle est authentique et toujours valable, scannez le code ou ouvrez {link} dans Trustline.',
   expired: 'Expirée le {date}',
+  superseded: 'Remplacée : nouvelle formation nécessaire',
+  trainers: 'Formateurs',
+  listSeparator: ', ',
   printedOn: 'Imprimée le {date}.',
   pageOf: 'Page {page} sur {pages}',
 };
