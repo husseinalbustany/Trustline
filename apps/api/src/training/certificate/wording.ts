@@ -58,14 +58,15 @@ const en: CertificateWording = {
 
 const ar: CertificateWording = {
   title: 'شهادة تدريب',
-  certifies: 'يُشهد بأن',
-  completed: 'أتمّ',
+  // Language review 15, M1: a noun, with no verb that would take the person's gender.
+  certifies: 'يُشهد بإتمام',
+  completed: 'الدورةَ التدريبية',
   employeeNumber: 'الرقم الوظيفي',
   course: 'الدورة',
   code: 'الرمز',
   version: 'الإصدار',
   how: 'طريقة الإتمام',
-  hows: { online: 'دورة عبر الإنترنت', external: 'تدريب خارجي', session: 'جلسة تدريبية', imported: 'سجل مستورد إلى Trustline' },
+  hows: { online: 'دورة إلكترونية', external: 'تدريب خارج المنشأة', session: 'جلسة تدريبية', imported: 'سجل مستورد إلى Trustline' },
   issuer: 'الجهة المصدرة',
   issuerNumber: 'رقم شهادتها',
   completedOn: 'تاريخ الإتمام',
