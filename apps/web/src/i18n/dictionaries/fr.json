@@ -3319,7 +3319,17 @@
       "training_assignment_withdrawn": "Retrait d’une inscription à une formation",
       "training_completed": "Formation suivie",
       "training_recorded_external": "Enregistrement d’une formation suivie ailleurs",
-      "training_record_voided": "Annulation d’une attestation de suivi"
+      "training_record_voided": "Annulation d’une attestation de suivi",
+      "training_session_created": "Planification d’une session de formation",
+      "training_session_updated": "Modification d’une session de formation",
+      "training_session_cancelled": "Annulation d’une session de formation",
+      "training_session_people_changed": "Modification de la liste d’une session",
+      "training_session_signing_opened": "Ouverture de l’émargement d’une session",
+      "training_attendance_signed": "Émargement signé",
+      "training_attendance_struck": "Émargement barré",
+      "training_attendance_from_paper": "Émargement saisi depuis la feuille papier",
+      "training_session_states_changed": "Statut des participants indiqué",
+      "training_session_signed_off": "Validation d’une session de formation"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3358,7 +3368,8 @@
       "job_role": "Fonction",
       "training_course": "Formation",
       "training_requirement": "Exigence de formation",
-      "training_assignment": "Inscription à une formation"
+      "training_assignment": "Inscription à une formation",
+      "training_session": "Session de formation"
     },
     "actors": {
       "system": "Système",

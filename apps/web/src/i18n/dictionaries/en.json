@@ -3319,7 +3319,17 @@
       "training_assignment_withdrawn": "Training assignment withdrawn",
       "training_completed": "Training completed",
       "training_recorded_external": "Training done elsewhere recorded",
-      "training_record_voided": "Training record voided"
+      "training_record_voided": "Training record voided",
+      "training_session_created": "Training session planned",
+      "training_session_updated": "Training session changed",
+      "training_session_cancelled": "Training session cancelled",
+      "training_session_people_changed": "Training session list changed",
+      "training_session_signing_opened": "Signing opened for a training session",
+      "training_attendance_signed": "Attendance signed",
+      "training_attendance_struck": "Attendance struck",
+      "training_attendance_from_paper": "Attendance entered from paper",
+      "training_session_states_changed": "Attendees marked",
+      "training_session_signed_off": "Training session signed off"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3358,7 +3368,8 @@
       "job_role": "Job role",
       "training_course": "Course",
       "training_requirement": "Training requirement",
-      "training_assignment": "Training assignment"
+      "training_assignment": "Training assignment",
+      "training_session": "Training session"
     },
     "actors": {
       "system": "System",
