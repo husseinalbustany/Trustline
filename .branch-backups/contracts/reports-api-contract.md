@@ -299,3 +299,17 @@ All routes are under `/api/v1/reports/packs`. Every route needs a session (401) 
 - The Drizzle export `riskCommittees` stays as an alias of `committees`, so code using it is unchanged.
 - Raw SQL must say `committees`.
 - The archive path is now `organization/committees`.
+- **S1, new content** (sections now include `training`; the commentary key `training` is accepted):
+  - `content.training`:
+    ```
+    { byUnit: [{ unitId | null, due, completed, share | null, overdue }],
+      total: { due, completed, share, overdue },
+      expiringNextMonth: [{ code, count }],
+      units: { [id]: Localized } }
+    ```
+  - `content.beforeCommittees` (with the risks section):
+    ```
+    { risks: [{ reference, committeeId, escalatedAt | null, lastReviewedOn | null }],
+      committees: { [id]: Localized } }
+    ```
+    Show `lastReviewedOn: null` as "Not yet".
