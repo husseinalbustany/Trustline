@@ -782,7 +782,8 @@ export class EmailWorker implements OnModuleDestroy {
       // left (quality review 3, S2).
       if (built.category === 'weekly_digest' && suspended) {
         // Risk reviews and actions wait too, as approval steps do.
-        if (built.topic === 'risks' || built.overdue === 0) return { skip: 'suspended' };
+        // Training's escalation waits too: managing training does while suspended.
+        if (built.topic === 'risks' || built.topic === 'training' || built.overdue === 0) return { skip: 'suspended' };
         built.stepsOverdue = 0;
       }
       content = built;
@@ -850,6 +851,14 @@ export class EmailWorker implements OnModuleDestroy {
         // Where the late acknowledgements are listed; with none, the list of
         // the overdue approval steps (language review 8, M6).
         href: link(overdue > 0 ? '/policies/overdue' : '/policies/steps/overdue'),
+      };
+    }
+    if (kind === 'training_overdue_digest') {
+      return {
+        category: 'weekly_digest',
+        topic: 'training',
+        trainingOverdue: Number(data.overdue) || 0,
+        href: link('/training/compliance'),
       };
     }
     if (kind === 'risks_overdue_digest') {

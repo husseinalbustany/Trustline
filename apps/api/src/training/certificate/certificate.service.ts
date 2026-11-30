@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException, GoneException, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
-import { users } from '../../database/schema.js';
+import { asc, eq } from 'drizzle-orm';
+import { trainingSessionTrainers, users } from '../../database/schema.js';
 import { TenantDb } from '../../database/tenant-db.service.js';
 import { SUPPORTED_LOCALES, type Locale, type Localized } from '../../i18n/locales.js';
 import { dayOf } from '../../i18n/time-zones.js';
@@ -61,6 +61,17 @@ export class TrainingCertificates {
         completedOn: record.completedOn,
         expiresOn: record.expiresOn,
         expired: !!record.expiresOn && record.expiresOn < today,
+        superseded: record.superseded,
+        trainers: record.sessionId
+          ? (
+              await tx
+                .select({ name: users.name })
+                .from(trainingSessionTrainers)
+                .innerJoin(users, eq(users.id, trainingSessionTrainers.userId))
+                .where(eq(trainingSessionTrainers.sessionId, record.sessionId))
+                .orderBy(asc(users.email))
+            ).map((t) => t.name)
+          : [],
         certificateNumber: record.certificateNumber,
         contentHash: record.contentHash,
         link: `${site}/${locales[0]}/training/certificates/${encodeURIComponent(record.certificateNumber)}`,

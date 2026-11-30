@@ -3,14 +3,25 @@ import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from '../database/client.js';
 import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
-import { tenants } from '../database/schema.js';
+import { notifications, tenants, trainingWeeklyDigests } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
-import { dayOf, shiftDay } from '../i18n/time-zones.js';
+import { dayOf, isoWeekOf, shiftDay } from '../i18n/time-zones.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { TrainingAssignmentsService } from './assignments.service.js';
 import { holdsCountingRecord } from './records.js';
-import { remindSessions } from './session-check.js';
+import { closeSigning, remindSessions } from './session-check.js';
+import { trainingSettingsOf } from './catalogue.service.js';
+import { randomUUID } from 'node:crypto';
+import { inChunks } from '../incidents/notifier.js';
+
+/** Expiry reminders: in each stretch before the expiry day, and once lapsed (days 0). */
+const EXPIRY_STEPS = [
+  { kind: 'expiring_60', days: 60, after: 30 },
+  { kind: 'expiring_30', days: 30, after: 7 },
+  { kind: 'expiring_7', days: 7, after: -1 },
+  { kind: 'expired', days: 0, after: 0 },
+] as const;
 import { MailQueue } from '../email/mail-queue.service.js';
 import { AccessService } from '../identity/access.service.js';
 
@@ -218,6 +229,18 @@ export class TrainingCheck implements OnModuleDestroy {
         done.notified += sent;
       }
     }
+    // Expiry: 60, 30 and 7 days before, and lapsed (T3).
+    for (const step of EXPIRY_STEPS) {
+      for (let claimed = BATCH; claimed >= BATCH; ) {
+        if (this.stopping) return done;
+        claimed = await this.inClient(client.id, (tx) => this.remindExpiry(tx, client.id, today, step));
+        done.notified += claimed;
+      }
+    }
+    // Signing closed 2 hours after a session's end (T13).
+    await this.inClient(client.id, (tx) => closeSigning(tx, now));
+    // The weekly escalation to those who manage training (T3).
+    done.notified += await this.inClient(client.id, (tx) => this.escalate(tx, client.id, today));
     // Sessions: tomorrow, and not signed off (session-check.ts).
     for (const kind of ['tomorrow', 'not_signed_off'] as const) {
       for (let claimed = SESSION_BATCH; claimed >= SESSION_BATCH; ) {
@@ -240,6 +263,37 @@ export class TrainingCheck implements OnModuleDestroy {
     );
     if (!locked[0]?.ok) return done;
 
+    // Renewal (quality review 5, T3): a person still required to hold a
+    // course whose latest record expires within the course's
+    // `renew_before_days`, or has expired, is asked again, due on the
+    // expiry day: lapsed is overdue at once, never "due" again.
+    const { rows: renewed } = await tx.execute<{ id: string; user_id: string; due_on: string; code: string }>(sql`
+      with recursive ${wantedCte},
+      latest as (
+        select distinct on (r.user_id, r.course_id) r.user_id, r.course_id, r.expires_on
+        from training_records r
+        where not exists (select from training_record_voids x where x.record_id = r.id)
+        order by r.user_id, r.course_id, r.completed_on desc, r.created_at desc
+      ),
+      renewed as (
+        insert into training_assignments (tenant_id, user_id, course_id, reasons, requirement_id, due_on, original_due_on)
+        select ${tenantId}::uuid, w.user_id, w.course_id, array['renewal'], w.requirement_id, l.expires_on, l.expires_on
+        from wanted w
+        join latest l on l.user_id = w.user_id and l.course_id = w.course_id
+        join training_courses c on c.id = w.course_id
+        where l.expires_on is not null and l.expires_on <= ${today}::date + c.renew_before_days
+          and not exists (
+            select from training_assignments a
+            where a.user_id = w.user_id and a.course_id = w.course_id and a.status = 'open')
+        on conflict do nothing
+        returning id, user_id, course_id, due_on
+      ),
+      events as (
+        insert into training_assignment_events (tenant_id, assignment_id, kind, to_value)
+        select ${tenantId}::uuid, m.id, 'assigned', m.due_on::text from renewed m
+      )
+      select m.id, m.user_id, m.due_on::text as due_on, c.code from renewed m join training_courses c on c.id = m.course_id`);
+
     const { rows: made } = await tx.execute<{ id: string; user_id: string; due_on: string; code: string }>(sql`
       with recursive ${wantedCte},
       made as (
@@ -259,7 +313,7 @@ export class TrainingCheck implements OnModuleDestroy {
         select ${tenantId}::uuid, m.id, 'assigned', m.due_on::text from made m
       )
       select m.id, m.user_id, m.due_on::text as due_on, c.code from made m join training_courses c on c.id = m.course_id`);
-    done.assigned = made.length;
+    done.assigned = made.length + renewed.length;
 
     const { rows: added } = await tx.execute<{ id: string }>(sql`
       with recursive ${wantedCte},
@@ -272,6 +326,8 @@ export class TrainingCheck implements OnModuleDestroy {
         from wanted w
         where a.user_id = w.user_id and a.course_id = w.course_id and a.status = 'open'
           and not ('requirement' = any (a.reasons))
+          -- A renewal is the matrix's own already.
+          and not ('renewal' = any (a.reasons))
         returning a.id, a.due_on
       ),
       events as (
@@ -303,7 +359,7 @@ export class TrainingCheck implements OnModuleDestroy {
     );
     done.withdrawn += await withdraw(
       'left_requirement',
-      sql`a.reasons = array['requirement'] and not exists (select from wanted w where w.user_id = a.user_id and w.course_id = a.course_id)`,
+      sql`a.reasons <@ array['requirement', 'renewal'] and not exists (select from wanted w where w.user_id = a.user_id and w.course_id = a.course_id)`,
     );
     // Held for another reason too: the matrix's reason alone is dropped,
     // and counted in the run's audit entry (security review 25, L6).
@@ -328,9 +384,93 @@ export class TrainingCheck implements OnModuleDestroy {
       tx,
       tenantId,
       null,
-      made.map((m) => ({ kind: 'training_assigned', userId: m.user_id, assignmentId: m.id, code: m.code, dueOn: m.due_on })),
+      [...made, ...renewed].map((m) => ({ kind: 'training_assigned', userId: m.user_id, assignmentId: m.id, code: m.code, dueOn: m.due_on })),
     );
     return done;
+  }
+
+  /**
+   * One batch of expiry reminders, about renewal assignments, each claimed
+   * once per due day (the expiry day): 60, 30 and 7 days before
+   * (`training_expiring`, `data.days`), each only in its own stretch so a
+   * renewal asked late is not told three times at once; and once lapsed
+   * (`training_expired`).
+   */
+  private async remindExpiry(tx: Transaction, tenantId: string, today: string, step: (typeof EXPIRY_STEPS)[number]) {
+    const when =
+      step.days === 0
+        ? sql`a.due_on < ${today}::date`
+        : sql`a.due_on > ${shiftDay(today, step.after)}::date and a.due_on <= ${shiftDay(today, step.days)}::date`;
+    const { rows } = await tx.execute<{ id: string; user_id: string; due_on: string; code: string }>(sql`
+      with due as (
+        select a.id from training_assignments a
+        where a.status = 'open' and 'renewal' = any (a.reasons) and ${when}
+          and not exists (select from training_reminders r where r.assignment_id = a.id and r.kind = ${step.kind} and r.due_on = a.due_on)
+        order by a.due_on, a.id
+        limit ${BATCH}
+        for update of a skip locked
+      ),
+      claimed as (
+        insert into training_reminders (tenant_id, kind, assignment_id, due_on)
+        select ${tenantId}::uuid, ${step.kind}, a.id, a.due_on from training_assignments a join due on due.id = a.id
+        on conflict do nothing
+        returning assignment_id
+      )
+      select a.id, a.user_id, a.due_on::text as due_on, c.code
+      from claimed k join training_assignments a on a.id = k.assignment_id join training_courses c on c.id = a.course_id`);
+    const notices = rows.map((r) => ({
+      id: randomUUID(),
+      tenantId,
+      userId: r.user_id,
+      kind: step.days === 0 ? ('training_expired' as const) : ('training_expiring' as const),
+      trainingAssignmentId: r.id,
+      data: { code: r.code, dueOn: r.due_on, ...(step.days > 0 && { days: step.days }), serious: false },
+    }));
+    for (const chunk of inChunks(notices)) await tx.insert(notifications).values(chunk);
+    await this.mail.enqueue(tx, tenantId, notices);
+    return rows.length;
+  }
+
+  /**
+   * From the first run of each ISO week on the client's calendar: each
+   * holder of `training.manage` is told how many people in their reach
+   * have training overdue or expired for `escalateAfterDays` or more
+   * (`training_overdue_digest`), once a week, only when there are some.
+   */
+  private async escalate(tx: Transaction, tenantId: string, today: string) {
+    const week = isoWeekOf(today);
+    const [sent] = await tx.select({ id: trainingWeeklyDigests.id }).from(trainingWeeklyDigests).where(eq(trainingWeeklyDigests.week, week));
+    if (sent) return 0;
+    const settings = await trainingSettingsOf(tx);
+    const { rows } = await tx.execute<{ org_unit_id: string | null; n: number }>(sql`
+      select u.org_unit_id, count(*)::int as n
+      from training_assignments a join users u on u.id = a.user_id
+      where a.status = 'open' and u.status = 'active' and a.due_on <= ${shiftDay(today, -settings.escalateAfterDays)}::date
+      group by u.org_unit_id`);
+    // Claimed only when there is something to say: a week with none yet
+    // is looked at again at the next run.
+    if (rows.length === 0) return 0;
+    const [claimed] = await tx
+      .insert(trainingWeeklyDigests)
+      .values({ tenantId, week })
+      .onConflictDoNothing()
+      .returning({ id: trainingWeeklyDigests.id });
+    if (!claimed) return 0;
+    const holders = await this.access.holders(tx, ['training.manage'], rows.map((r) => r.org_unit_id));
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      for (const userId of holders.of('training.manage', [r.org_unit_id])) counts.set(userId, (counts.get(userId) ?? 0) + r.n);
+    }
+    const notices = [...counts].map(([userId, overdue]) => ({
+      id: randomUUID(),
+      tenantId,
+      userId,
+      kind: 'training_overdue_digest' as const,
+      data: { overdue, days: settings.escalateAfterDays, week, serious: false },
+    }));
+    for (const chunk of inChunks(notices)) await tx.insert(notifications).values(chunk);
+    await this.mail.enqueue(tx, tenantId, notices);
+    return notices.length;
   }
 
   /** One batch of due-soon or overdue reminders, each claimed once per due day. */
@@ -342,7 +482,7 @@ export class TrainingCheck implements OnModuleDestroy {
     const { rows } = await tx.execute<{ id: string; user_id: string; due_on: string; code: string }>(sql`
       with due as (
         select a.id from training_assignments a
-        where a.status = 'open' and ${when}
+        where a.status = 'open' and ${when} and not ('renewal' = any (a.reasons))
           and not exists (select from training_reminders r where r.assignment_id = a.id and r.kind = ${kind} and r.due_on = a.due_on)
         order by a.due_on, a.id
         limit ${BATCH}

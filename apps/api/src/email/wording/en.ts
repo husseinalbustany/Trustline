@@ -142,6 +142,12 @@ export const en: Wording = {
     stepsBody: 'Some approval steps of the documents you manage have passed their due date.',
     stepsOverdue: 'Approval steps overdue: {count}',
   },
+  weeklyTraining: {
+    subject: 'Training overdue this week',
+    body: 'Some people in your teams have mandatory training overdue or expired.',
+    overdue: 'Overdue or expired: {count}',
+    open: 'See who in Trustline',
+  },
   weeklyRisks: {
     subject: 'Risk reviews and actions overdue this week',
     body: 'Some risks you manage have reviews or actions past their due date.',

@@ -38,7 +38,11 @@ export class TrainingCertificatesService {
       const session = row.sessionId ? await this.sessionOf(tx, row.sessionId) : null;
       return {
         certificateNumber: row.certificateNumber,
-        status: row.expiresOn !== null && row.expiresOn < today ? ('expired' as const) : ('valid' as const),
+        status: row.superseded
+          ? ('superseded' as const)
+          : row.expiresOn !== null && row.expiresOn < today
+            ? ('expired' as const)
+            : ('valid' as const),
         organization: { name: auth.tenant.name, locales: auth.tenant.locales, defaultLocale: auth.tenant.defaultLocale },
         person: { id: row.userId, name: row.personName, employeeNumber: row.employeeNumber },
         course: { id: row.courseId, code: row.code, name: row.courseName, version: row.version },
@@ -65,7 +69,13 @@ export class TrainingCertificatesService {
       const today = dayOf(new Date(), auth.tenant.timeZone);
       return {
         certificateNumber: row.certificateNumber,
-        status: row.voided ? ('voided' as const) : row.expiresOn !== null && row.expiresOn < today ? ('expired' as const) : ('valid' as const),
+        status: row.voided
+          ? ('voided' as const)
+          : row.superseded
+            ? ('superseded' as const)
+            : row.expiresOn !== null && row.expiresOn < today
+              ? ('expired' as const)
+              : ('valid' as const),
         person: { id: row.userId, name: row.personName },
         course: { code: row.code, name: row.courseName, version: row.version },
         completedOn: row.completedOn,
@@ -96,6 +106,11 @@ export class TrainingCertificatesService {
         employeeNumber: users.employeeNumber,
         personUnitId: users.orgUnitId,
         voided: sql<boolean>`exists (select from ${trainingRecordVoids} x where x.record_id = "training_records"."id")`,
+        // Of a version before one published with "retraining needed" (T14).
+        superseded: sql<boolean>`exists (
+          select from training_course_versions later, training_course_versions own
+          where own.id = "training_records"."version_id" and later.course_id = "training_records"."course_id"
+            and later.version > own.version and later.retraining_needed and later.published_at is not null)`,
       })
       .from(trainingRecords)
       .innerJoin(trainingCourses, eq(trainingCourses.id, trainingRecords.courseId))

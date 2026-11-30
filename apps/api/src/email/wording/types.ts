@@ -58,6 +58,7 @@ export type Wording = {
     training_session_cancelled: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
+  weeklyTraining: { subject: string; body: string; overdue: string; open: string };
   weeklyRisks: {
     subject: string;
     body: string;

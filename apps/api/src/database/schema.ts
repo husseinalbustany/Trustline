@@ -1238,6 +1238,14 @@ export const notificationKind = pgEnum('notification_kind', [
   // managers).
   'training_session_tomorrow',
   'training_session_not_signed_off',
+  // Expiry (quality review 5, T3): about the renewal assignment, to its
+  // person, 60, 30 and 7 days before (`data.days`), and once it lapsed.
+  'training_expiring',
+  'training_expired',
+  // Once a week, to those who manage training: how many of the people in
+  // their reach are overdue or expired past the escalation days. About no
+  // one assignment.
+  'training_overdue_digest',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1328,7 +1336,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest'))`,
     ),
     tenantIsolation(),
   ],
@@ -2118,7 +2126,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session', 'training_online_part')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
@@ -6379,7 +6387,7 @@ export const trainingReminders = pgTable(
       foreignColumns: [trainingAssignments.tenantId, trainingAssignments.id],
     }),
     unique('training_reminders_once_key').on(t.tenantId, t.kind, t.assignmentId, t.dueOn),
-    check('training_reminders_kind', sql`${t.kind} in ('due_soon', 'overdue')`),
+    check('training_reminders_kind', sql`${t.kind} in ('due_soon', 'overdue', 'expiring_60', 'expiring_30', 'expiring_7', 'expired')`),
     tenantIsolation(),
   ],
 );
@@ -6539,6 +6547,9 @@ export const trainingSessions = pgTable(
     // What the QR codes are made from: never sent, never exported.
     checkInSecret: text().notNull(),
     signingOpenedAt: timestamp({ withTimezone: true }),
+    // Signing closed by the training check, 2 hours after the end (quality
+    // review 5, T13): nobody signs after, the trainer still signs off.
+    signingClosedAt: timestamp({ withTimezone: true }),
     signedOffAt: timestamp({ withTimezone: true }),
     signedOffBy: uuid(),
     signatureId: uuid(),
@@ -7001,3 +7012,58 @@ export const trainingSessionReminders = pgTable(
   ],
 );
 
+// The online part of a blended course, completed and signed by the person
+// (quality review 5, T8): it completes nothing by itself; the session's
+// record names it. Written once.
+export const trainingOnlineParts = pgTable(
+  'training_online_parts',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    courseId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    signatureId: uuid().notNull(),
+    completedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_online_parts_once_key').on(t.tenantId, t.userId, t.versionId),
+    foreignKey({
+      name: 'training_online_parts_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'training_online_parts_version_fk',
+      columns: [t.tenantId, t.courseId, t.versionId],
+      foreignColumns: [trainingCourseVersions.tenantId, trainingCourseVersions.courseId, trainingCourseVersions.id],
+    }),
+    foreignKey({
+      name: 'training_online_parts_signature_fk',
+      columns: [t.tenantId, t.signatureId],
+      foreignColumns: [signatures.tenantId, signatures.id],
+    }),
+    tenantIsolation(),
+  ],
+);
+
+// The weekly escalation of a client, claimed once per ISO week.
+export const trainingWeeklyDigests = pgTable(
+  'training_weekly_digests',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `2026-W48`.
+    week: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('training_weekly_digests_once_key').on(t.tenantId, t.week),
+    check('training_weekly_digests_week', sql`${t.week} ~ '^[0-9]{4}-W[0-9]{2}$'`),
+    tenantIsolation(),
+  ],
+);

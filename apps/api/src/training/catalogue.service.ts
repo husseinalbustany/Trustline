@@ -230,9 +230,11 @@ export class TrainingCatalogueService {
         await this.assertOwner(tx, input.ownerId);
         await this.assertDocuments(tx, auth, input.documentIds);
         const { documentIds, ...fields } = input;
+        // When to ask for renewal: the client's setting unless the course says.
+        const renewBeforeDays = fields.renewBeforeDays ?? (await trainingSettingsOf(tx)).renewBeforeDays;
         const [course] = await tx
           .insert(trainingCourses)
-          .values({ tenantId: auth.tenant.id, ...fields, createdBy: auth.user.id })
+          .values({ tenantId: auth.tenant.id, ...fields, renewBeforeDays, createdBy: auth.user.id })
           .returning({ id: trainingCourses.id });
         await tx.insert(trainingCourseVersions).values({
           tenantId: auth.tenant.id,
