@@ -25,11 +25,14 @@ export const isNoted = (kind: string) => (NOTED_KINDS as readonly string[]).incl
 
 /** A kind's outcomes this month, as the settings show them: noted kinds used are noted, not used. */
 export function outcomesOf(kind: string, of: (status: string) => number) {
+  // `noted` as such from `ai_suggestion_outcomes()` (migration 0100), or a
+  // noted kind's `used` as counted from the table.
   const used = of('used');
+  const noted = of('noted') + (isNoted(kind) ? used : 0);
   return {
-    shown: of('open') + used + of('dismissed'),
+    shown: of('open') + used + of('noted') + of('dismissed'),
     used: isNoted(kind) ? 0 : used,
-    noted: isNoted(kind) ? used : 0,
+    noted,
     dismissed: of('dismissed'),
     empty: of('empty'),
   };

@@ -500,6 +500,10 @@ describe('AI insights on incidents', () => {
       const outcomes = (await settingsOf(a)).outcomes.byKind.duplicates;
       expect(outcomes.used).toBe(0);
       expect(outcomes.noted).toBeGreaterThanOrEqual(1);
+      // Trustline's portal counts as the client's screen does (migration 0100):
+      // noted apart, replaced suggestions not at all.
+      const portalOutcomes = (await portal('get', `/platform/tenants/${a.id}/ai`).expect(200)).body.insightOutcomes;
+      expect(portalOutcomes).toEqual((await settingsOf(a)).outcomes.byKind);
       await as(triager).get(`/incidents/${hidden.id}`).expect(404);
     });
 
