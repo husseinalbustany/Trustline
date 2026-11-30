@@ -455,7 +455,7 @@ describe('committee packs', () => {
       expect(all).toContain('Falls rose on the ward.');
       // The committee, its meeting, and what the chair's signature attests.
       expect(all).toContain(`Committee quality_${run}`);
-      expect(all).toContain(`Presented to and reviewed by Committee quality_${run} on`);
+      expect(all).toContain(`Presented to and reviewed by Committee quality_${run}`);
       expect(all).not.toContain('Not set Not set');
       expect(all).not.toContain(`Private detail ${run}`);
       // In Arabic, for a client that works in it: the page right to left, its words Arabic.

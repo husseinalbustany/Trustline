@@ -251,7 +251,7 @@ describe('risk management', () => {
       );
       const { rows: bands } = await bench.owner.db.execute<{ code: string; name: unknown; review_interval_days: number; committee: string | null }>(
         sql`select b.code, b.name, b.review_interval_days, c.code as committee from risk_bands b
-            join risk_matrices m on m.id = b.matrix_id left join risk_committees c on c.id = b.escalate_to_committee_id
+            join risk_matrices m on m.id = b.matrix_id left join committees c on c.id = b.escalate_to_committee_id
             where m.tenant_id = ${jci.id} and m.version = 1 order by b.code`,
       );
       expect(bands.map((b) => [b.code, b.name, b.review_interval_days, b.committee])).toEqual(

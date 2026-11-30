@@ -276,3 +276,26 @@ All routes are under `/api/v1/reports/packs`. Every route needs a session (401) 
     - "Committee pack {number} waits for your signature"
     - "Trustline drafted committee pack {number} for {month}"
 - **The salt** is never in any answer: nothing to show.
+
+
+## Committee packs: a named committee and meeting (quality review 4, P1; migration 0099)
+
+- **`POST /reports/packs/:id/submit`** now takes `{ committeeId, meetingOn: 'YYYY-MM-DD', chairId?, revision }`.
+  - 400 `unknown_committee` (unknown or inactive);
+  - 409 `committee_has_no_chair` (the committee has no chair role);
+  - 400 `meeting_before_month_end` (the meeting must come after the pack's month);
+  - 400 `chair_required` with `candidates: n`, when the chair role has no single holder in reach;
+  - 400 `chair_not_eligible`: the chair must hold the committee's chair role and `reports.view` over the scope.
+  - `chair_is_sender` and `chair_is_preparer` are unchanged.
+- **New: `GET /reports/packs/:id/committees`**, for preparers. It returns `{ committees: [{ id, code, name }] }`: the active committees with a chair role.
+- **`GET /reports/packs/:id/chairs?committeeId=`** lists the holders of that committee's chair role who are in reach. The caller and the preparer are left out.
+- **Pack view:** it adds `committee: { id, code, name } | null`, `meetingOn`, and `noFigures: boolean`.
+- **Sign:** `noFiguresConfirmed?: boolean`. Without it, a month with no figures answers 409 `no_figures`; ask "No figures were taken for this month. Sign anyway?".
+- **What signing means:** the signature's meaning is `pack_reviewed_by_committee`. Suggested statement: "Presented to and reviewed by {committee} on {date}." The PDF cover shows the committee, the meeting, the statement, and "Not judged" where a target cannot be judged.
+- **List title:** the high and extreme list is titled "Risks in the two highest bands" in the PDF, as on the screen.
+- **Audit:** `report_pack_sent_for_signature` adds `committeeId` and `meetingOn` (field label "Meeting").
+
+**For Karim and Hadi:** `risk_committees` is renamed `committees` (0099, constraints and indexes `committees_*`).
+- The Drizzle export `riskCommittees` stays as an alias of `committees`, so code using it is unchanged.
+- Raw SQL must say `committees`.
+- The archive path is now `organization/committees`.
