@@ -480,7 +480,8 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
             )}
           </div>
         </Panel>
-          <QuizPanel lang={lang} t={t} course={course} onCourseChanged={reloadCourse} />
+          {/* Read again once a version is published: its quiz is the one taken now. */}
+          <QuizPanel key={course.published?.id ?? "none"} lang={lang} t={t} course={course} onCourseChanged={reloadCourse} />
         </div>
         <div className="flex flex-col gap-6">
           <Panel title={c.details}>
