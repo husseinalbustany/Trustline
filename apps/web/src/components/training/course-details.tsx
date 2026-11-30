@@ -51,6 +51,7 @@ export function CourseDetailsForm({
   const c = t.courses;
   const fixed = (course.versions ?? []).some((v) => v.status !== "draft");
 
+  const ownerName = course.people?.[course.ownerId]?.name;
   useEffect(() => {
     let current = true;
     api<OrgUnit[]>("/org-units").then((u) => current && setUnits(u), () => {});
@@ -60,14 +61,14 @@ export function CourseDetailsForm({
         setPeople(
           next.items.some((x) => x.id === course.ownerId)
             ? next.items
-            : [{ id: course.ownerId, name: course.people?.[course.ownerId]?.name ?? {} }, ...next.items],
+            : [{ id: course.ownerId, name: ownerName ?? {} }, ...next.items],
         ),
       () => current && setPeople([]),
     );
     return () => {
       current = false;
     };
-  }, [course.ownerId]);
+  }, [course.ownerId, ownerName]);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
