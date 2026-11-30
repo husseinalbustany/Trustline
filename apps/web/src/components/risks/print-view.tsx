@@ -129,7 +129,7 @@ export function RegisterPrintView({ lang, t }: RisksProps) {
         </h2>
         <HeatMapGrid t={t} lang={lang} map={data.heatMap} linked={false} />
       </section>
-      <section className="break-before-page">
+      <section className="break-before-page overflow-x-auto print:overflow-visible">
         <RegisterTable t={t} lang={lang} data={data} word={word} />
       </section>
     </div>
@@ -162,7 +162,7 @@ function RegisterTable({
   const cell = "border border-line p-1.5 align-top";
   const sent = (k: "cause" | "treatment" | "controls") => data.items.some((r) => r[k] !== undefined);
   return (
-    <table className="w-full border-collapse text-xs">
+    <table className="w-full min-w-[56rem] border-collapse text-xs print:min-w-0">
       <thead className="table-header-group">
         <tr className="bg-surface">
           {[
