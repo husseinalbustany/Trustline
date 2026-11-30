@@ -577,6 +577,8 @@ export const ar: AuditWording = {
       versionsInProgress: "الإصدارات قيد الإعداد",
       via: "عُدِّل من",
       visibility: "مرئي لـ",
+      edited: "عُدّل قبل نشره",
+      draftedWithAssistant: "صاغه المساعد الذكي",
       weekly: "الرسالة الأسبوعية",
       withdrawnVersionId: "الإصدار المسحوب",
       withheld: "بالختم فقط دون المحتوى",

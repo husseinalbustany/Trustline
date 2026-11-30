@@ -1150,6 +1150,12 @@ export class IncidentsService {
         ),
       )
       .orderBy(asc(incidentComments.createdAt), asc(incidentComments.id));
+    // The comments the AI assistant drafted, as their timeline entries say.
+    const drafted = new Set(
+      eventRows
+        .filter((e) => e.kind === 'commented' && (e.details as { draftedWithAssistant?: unknown } | null)?.draftedWithAssistant === true)
+        .map((e) => (e.details as { commentId?: string }).commentId),
+    );
     const comments = commentRows.map(({ author: person, ...c }) => {
       const byReporter = asReporter.has(c.id);
       return {
@@ -1160,6 +1166,8 @@ export class IncidentsService {
         body: c.body,
         visibility: c.visibility,
         createdAt: c.createdAt,
+        // "Drafted with the AI assistant" (quality review 4, A1).
+        draftedWithAssistant: drafted.has(c.id),
       };
     });
 
@@ -1877,7 +1885,7 @@ export class IncidentsService {
   comment(
     auth: AuthContext,
     id: string,
-    input: { body: string; visibility: CommentVisibility },
+    input: { body: string; visibility: CommentVisibility; draftedWithAssistant?: boolean },
   ) {
     const { tenant, user } = auth;
     return this.tenantDb.withTenant(tenant.id, async (tx) => {
@@ -1929,7 +1937,7 @@ export class IncidentsService {
     writer:
       | { as: 'handler'; authorId: string }
       | { as: 'reporter'; authorId: string | null },
-    input: { body: string; visibility: CommentVisibility },
+    input: { body: string; visibility: CommentVisibility; draftedWithAssistant?: boolean },
   ) {
     const { authorId } = writer;
     const byReporter = writer.as === 'reporter';
@@ -1953,7 +1961,9 @@ export class IncidentsService {
     await this.addEvent(tx, tenantId, incident.id, {
       kind: 'commented',
       actorId: authorId,
-      details: { commentId: created.id, visibility: input.visibility },
+      // A text that began with the AI assistant says so in the timeline
+      // (ai-insights.md, decision 7; quality review 4, A1).
+      details: { commentId: created.id, visibility: input.visibility, ...(input.draftedWithAssistant && { draftedWithAssistant: true }) },
       visibleToReporter: input.visibility === 'everyone',
     });
     await tx
@@ -1971,6 +1981,7 @@ export class IncidentsService {
         commentId: created.id,
         visibility: input.visibility,
         ...(byReporter && { byReporter }),
+        ...(input.draftedWithAssistant && { draftedWithAssistant: true }),
       },
     );
     // The person it is assigned to and whoever triaged it; and the reporter,

@@ -163,7 +163,7 @@ export const AUDIT_ACTIONS = {
   incident_triaged: code('incidents', 'incident', ['from', 'to', 'harmLevel', 'isSentinel', 'categoryId', 'ownerUnitId', 'assignedTo']),
   // Never the reporter's as reporter: no status move is (security review 14, H2).
   incident_status_changed: code('incidents', 'incident', ['from', 'to', 'kind', 'triageDueAt', 'closeDueAt']),
-  incident_commented: code('incidents', 'incident', ['commentId', 'visibility', 'byReporter'], { maskActor: true }),
+  incident_commented: code('incidents', 'incident', ['commentId', 'visibility', 'byReporter', 'draftedWithAssistant'], { maskActor: true }),
   incident_deadlines_filled: code('incidents', 'incident', ['triageDueAt', 'closeDueAt']),
   public_reporting_limit_reached: code('incidents', 'tenant', ['limit', 'perMinutes']),
 
@@ -212,7 +212,7 @@ export const AUDIT_ACTIONS = {
   ai_suggestion_dismissed: code('incidents', 'incident', ['suggestionId', 'kind', 'hasReason']),
   // An everyday action confirmed by the person and done through the chat
   // assistant, under their name: done, or refused by the system's rules.
-  assistant_comment_added: code('incidents', 'incident', ['actionId', 'visibility', 'outcome', 'reason']),
+  assistant_comment_added: code('incidents', 'incident', ['actionId', 'visibility', 'outcome', 'reason', 'edited']),
   assistant_draft_started: code('documents', 'ai_draft', ['actionId', 'typeId', 'outcome', 'reason']),
   ai_draft_questions_asked: code('documents', 'ai_draft', ['round', 'questions', 'aiRequestId']),
   ai_draft_answered: code('documents', 'ai_draft', ['round', 'answered', 'notDecided']),

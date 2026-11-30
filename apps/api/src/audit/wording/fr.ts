@@ -577,6 +577,8 @@ export const fr: AuditWording = {
       versionsInProgress: "Versions en cours",
       via: "Modifié depuis",
       visibility: "Visible par",
+      edited: "Modifié avant publication",
+      draftedWithAssistant: "Rédigé avec l’assistant IA",
       weekly: "E-⁠mail hebdomadaire",
       withdrawnVersionId: "Version retirée",
       withheld: "Sceau seul, sans contenu",

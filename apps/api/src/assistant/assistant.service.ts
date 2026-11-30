@@ -403,11 +403,13 @@ export class AssistantService {
    * 409 `action_expired` after PROPOSAL_MINUTES. Audited as done through
    * the assistant (`assistant_comment_added`, `assistant_draft_started`).
    */
-  async confirm(auth: AuthContext, id: string, input: { visibility?: 'everyone' | 'internal' } = {}) {
+  async confirm(auth: AuthContext, id: string, input: { visibility?: 'everyone' | 'internal'; body?: string } = {}) {
     const claimed = await this.mine(auth, async (tx) => {
       const row = await this.ownAction(tx, auth, id);
       if (row.status !== 'proposed') throw new ConflictException({ code: 'action_decided', status: row.status });
-      if (input.visibility && row.kind !== 'comment_incident') throw new BadRequestException({ code: 'visibility_not_asked' });
+      if ((input.visibility || input.body !== undefined) && row.kind !== 'comment_incident') {
+        throw new BadRequestException({ code: 'visibility_not_asked' });
+      }
       if (this.expired(row)) {
         // Kept as expired: in its own transaction, which the refusal does not undo.
         await this.decide(tx, row.id, 'expired', null);
@@ -432,8 +434,11 @@ export class AssistantService {
     try {
       if (row.kind === 'comment_incident') {
         const p = row.params as { incidentId: string; body: string };
-        const done = (await this.incidents.comment(auth, p.incidentId, { body: p.body, visibility })) as { id?: string };
-        result = { commentId: done?.id ?? null, visibility };
+        // The text as the person left it: edited or not, it began with the
+        // assistant, and says so on the comment and in the timeline.
+        const body = input.body ?? p.body;
+        const done = (await this.incidents.comment(auth, p.incidentId, { body, visibility, draftedWithAssistant: true })) as { id?: string };
+        result = { commentId: done?.id ?? null, visibility, edited: body !== p.body };
       } else {
         const p = row.params as { documentTypeId: string; request: string };
         // Drafting is the policies module's: its right, as on its screen.
@@ -495,6 +500,7 @@ export class AssistantService {
         actionId: row.id,
         visibility,
         outcome: status,
+        ...(status === 'done' && { edited: result.edited === true }),
         ...(status === 'refused' && { reason: result.code }),
       });
     } else {
