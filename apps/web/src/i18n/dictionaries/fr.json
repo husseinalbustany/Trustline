@@ -3517,7 +3517,7 @@
       },
       "risks.not_addressed": {
         "name": "Risques au-delà de la tolérance, non traités",
-        "help": "À la fin du mois, les risques ouverts au-delà de leur tolérance, sans acceptation en vigueur ni réduction en cours vers une cible dans la tolérance."
+        "help": "À la fin du mois, les risques ouverts au-delà de leur tolérance, sans acceptation en vigueur ni réduction en cours vers une cible dans la tolérance, et les risques proposés évalués élevés ou extrêmes sur lesquels personne n’a encore statué."
       }
     },
     "current": {
@@ -4483,7 +4483,18 @@
       "reopenIntro": "Il revient au registre avec un nouveau niveau actuel.",
       "reopenReason": "Motif de la réouverture",
       "closedByOn": "Clos par {name}, {date}",
-      "mergedLink": "Ouvrir le risque avec lequel il a été fusionné"
+      "mergedLink": "Ouvrir le risque avec lequel il a été fusionné",
+      "basis": "Pourquoi il quitte le registre",
+      "bases": {
+        "no_longer_exists": "Il n’existe plus",
+        "merged": "Fusionné avec un autre risque",
+        "treated": "Traité jusqu’à revenir dans la tolérance"
+      },
+      "basesHelp": {
+        "no_longer_exists": "Le danger ou l’activité a disparu.",
+        "merged": "Un autre risque du registre le couvre désormais.",
+        "treated": "Son niveau actuel est dans la tolérance. Sinon, revoyez-le et évaluez-le de nouveau d’abord."
+      }
     },
     "correct": {
       "open": "Corriger",
@@ -4853,7 +4864,10 @@
       "rows_not_carried": "Les lignes au niveau seuil ou au-dessus doivent d’abord être inscrites ou liées. Elles sont signalées.",
       "not_completed": "Cette évaluation n’est pas terminée. Rechargez la page.",
       "hazards_not_taken": "Seul un formulaire de zone a une liste de dangers.",
-      "duplicate_hazard": "Chaque code de danger n’est utilisé qu’une fois."
+      "duplicate_hazard": "Chaque code de danger n’est utilisé qu’une fois.",
+      "basis_mismatch": "Choisissez le risque avec lequel il est fusionné, ou un autre motif de clôture.",
+      "not_within_tolerance": "Son niveau actuel dépasse la tolérance : il n’est pas encore traité. Revoyez-le et évaluez-le de nouveau d’abord, ou laissez-le ouvert.",
+      "no_committee_signer": "Ce risque est devant un comité, et aucun membre de ce comité ne peut signer sa clôture. Demandez à un administrateur de donner le rôle du comité, avec le droit de signer pour les risques, à une autre personne que vous et le propriétaire du risque."
     },
     "heatMap": {
       "title": "Cartographie des risques",
@@ -5414,7 +5428,13 @@
     },
     "noneTopCategories": "Aucun incident sur ces 12 mois.",
     "noneDueNextMonth": "Rien à réviser le mois prochain.",
-    "overdueRow": "{kind} : échéance {date}"
+    "overdueRow": "{kind} : échéance {date}",
+    "closedRisks": "Clôturés dans le mois (élevés, extrêmes ou remontés à un comité)",
+    "closeBases": {
+      "no_longer_exists": "N’existe plus",
+      "merged": "Fusionné avec un autre risque",
+      "treated": "Traité jusqu’à revenir dans la tolérance"
+    }
   },
   "training": {
     "loadError": "Impossible de charger cette page. Rechargez-la.",

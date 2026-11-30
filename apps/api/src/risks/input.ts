@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   riskAppetite,
   riskBand,
+  riskCloseBasis,
   riskControlEffectiveness,
   riskControlHierarchy,
   riskControlKind,
@@ -519,7 +520,9 @@ export const withdrawSchema = z.strictObject({ revision, reason: text(1, 1000) }
 export const closeSchema = z.strictObject({
   revision,
   reason: text(1, 1000),
-  // Merged into another risk, named by its id.
+  // Why it leaves the register (quality review 4, R1).
+  basis: z.enum(riskCloseBasis.enumValues),
+  // Merged into another risk, named by its id: with the basis "merged" only.
   mergedIntoId: z.uuid().optional(),
 });
 

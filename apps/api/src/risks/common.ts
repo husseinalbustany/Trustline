@@ -5,9 +5,11 @@ import {
   actions,
   orgUnits,
   riskAcceptances,
+  riskBands,
   riskCategories,
   riskCommittees,
   riskEvents,
+  riskMatrices,
   riskNotes,
   riskRatings,
   risks,
@@ -77,6 +79,7 @@ export const riskColumns = {
   rejectReason: risks.rejectReason,
   acceptanceId: risks.acceptanceId,
   closeReason: risks.closeReason,
+  closeBasis: risks.closeBasis,
   mergedIntoId: risks.mergedIntoId,
   closureRequestedBy: risks.closureRequestedBy,
   closureRequestedAt: risks.closureRequestedAt,
@@ -184,9 +187,21 @@ export const trendBase = sql<number | null>`(
   left join lateral (select r.score from ${riskRatings} r where r.risk_id = ${risks.id} and r.kind = 'current'
         order by r.rated_at desc, r.id desc offset 1 limit 1) previous on true)`;
 
+/**
+ * How many days before its next review a risk is "due" (quality review 4,
+ * R3): the lead the risk check reminds with, 14 days, or a quarter of its
+ * band's review interval when that is shorter, so that a 30-day Extreme
+ * risk is not due for ever.
+ */
+export const REVIEW_LEAD_DAYS = 14;
+export const reviewLeadOf = sql<number>`coalesce(least(${REVIEW_LEAD_DAYS}, (select b.review_interval_days / 4 from ${riskBands} b
+  join ${riskMatrices} m on m.id = b.matrix_id and m.status = 'in_use'
+  where b.code = ${risks.currentBand})), ${REVIEW_LEAD_DAYS})`.mapWith(Number);
+
 /** The columns a list row needs beside the risk's own. */
 export const listExtras = (today: string) => ({
   toleranceBand: riskCategories.toleranceBand,
+  reviewLead: reviewLeadOf,
   trendBase,
   openActions: openActionsOf,
   // The last day of the acceptance in force, if any.
@@ -196,6 +211,7 @@ export const listExtras = (today: string) => ({
 
 export type ListRow = RiskRow & {
   toleranceBand: BandCode;
+  reviewLead: number;
   trendBase: number | null;
   acceptedUntil: string | null;
   openActions: number;
@@ -222,7 +238,8 @@ export function summaryOf(r: ListRow, today: string, inUseId: string | null) {
     // leave one so (security review 15, L3). Rate the target again.
     targetAboveCurrent: isAbove(target, current),
     tolerance: r.toleranceBand,
-    standing: standingOf(r, r.toleranceBand, r.openActions),
+    // None once closed: it no longer stands anywhere (quality review 4, R1).
+    standing: r.status === 'closed' ? null : standingOf(r, r.toleranceBand, r.openActions),
     // "Accepted until 30 Jun 2027".
     acceptedUntil: r.acceptedUntil,
     // A closure waiting for its second signature.
@@ -241,7 +258,7 @@ export function summaryOf(r: ListRow, today: string, inUseId: string | null) {
         ? null
         : r.nextReviewOn < today
           ? ('overdue' as const)
-          : r.nextReviewOn <= shiftDay(today, 30)
+          : r.nextReviewOn <= shiftDay(today, r.reviewLead)
             ? ('due' as const)
             : null,
     escalatedToCommitteeId: r.escalatedToCommitteeId,

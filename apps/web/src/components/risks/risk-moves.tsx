@@ -989,6 +989,8 @@ export function CloseForm({ c, onClose, asks }: Props & { asks: boolean }) {
   const k = t.closure;
   const [found, setFound] = useState<RiskList["items"] | null>(null);
   const [merged, setMerged] = useState("");
+  // Its basis, stated (quality review 4, R1).
+  const [basis, setBasis] = useState<"no_longer_exists" | "merged" | "treated">("no_longer_exists");
 
   async function look(q: string) {
     if (!q.trim()) return;
@@ -1012,13 +1014,27 @@ export function CloseForm({ c, onClose, asks }: Props & { asks: boolean }) {
         post(`/risks/${risk.id}/close`, {
           revision: risk.revision,
           reason: textOf(data, "reason"),
-          ...(merged ? { mergedIntoId: merged } : {}),
+          basis,
+          ...(basis === "merged" && merged ? { mergedIntoId: merged } : {}),
         })
       }
     >
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">{k.basis}</legend>
+        {(["no_longer_exists", "merged", "treated"] as const).map((b) => (
+          <label key={b} className="flex items-start gap-2 text-sm">
+            <input type="radio" name="basis" value={b} checked={basis === b} onChange={() => setBasis(b)} className="mt-1" />
+            <span>
+              {k.bases[b]}
+              <span className="block text-xs text-muted">{k.basesHelp[b]}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <TextBox label={k.reason} help={t.form.noPersonalDetails} name="reason" />
-      <details className="rounded-md border border-line bg-background p-3">
-        <summary className="cursor-pointer text-sm font-medium">{k.merge}</summary>
+      {basis === "merged" && (
+      <div className="rounded-md border border-line bg-background p-3">
+        <p className="text-sm font-medium">{k.merge}</p>
         <div className="mt-3 flex flex-col gap-3">
           <Field label={k.mergeFind}>
             <input
@@ -1055,7 +1071,8 @@ export function CloseForm({ c, onClose, asks }: Props & { asks: boolean }) {
             </Field>
           )}
         </div>
-      </details>
+      </div>
+      )}
     </MoveForm>
   );
 }

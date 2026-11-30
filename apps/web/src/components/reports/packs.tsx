@@ -84,6 +84,8 @@ type Pack = {
       seriousRisks: { reference: string; title: Localized; currentBand: string | null; targetBand: string | null; direction: string; standing: string | null; review: string | null }[];
       escalated: { reference: string; committeeId: string | null; automatic: boolean }[];
       deEscalated: { reference: string; committeeId: string | null }[];
+      // Absent from packs frozen before closures were reported.
+      closed?: { reference: string; title: Localized; highestBand: string | null; basis: "no_longer_exists" | "merged" | "treated" | null }[];
       acceptancesMade: { reference: string; band: string; untilOn: string }[];
       acceptancesLapsed: { reference: string; band: string; reason: string | null }[];
       overdueActions: { reference: string; riskReference: string | null; dueOn: string; status: string }[];
@@ -784,6 +786,22 @@ function SectionBody({
             lapsed: numbers.format(k.acceptancesLapsed.length),
           })}
         </p>
+        {sub(t.closedRisks)}
+        {(k.closed ?? []).length === 0 ? (
+          none
+        ) : (
+          <ul>
+            {(k.closed ?? []).map((x) =>
+              row(
+                <>
+                  <bdi dir="ltr">{x.reference}</bdi> <bdi>{inLang(x.title)}</bdi>
+                </>,
+                x.basis ? t.closeBases[x.basis] : "—",
+                x.reference,
+              ),
+            )}
+          </ul>
+        )}
         {sub(t.overdueActions)}
         {k.overdueActions.length === 0 ? none : <ul>{k.overdueActions.map((a) => row(<bdi dir="ltr">{a.reference}</bdi>, day(a.dueOn), a.reference))}</ul>}
       </div>

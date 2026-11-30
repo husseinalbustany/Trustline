@@ -370,6 +370,7 @@ export const en: AuditWording = {
       linkId: "Link",
       late: "Made late",
       committeeId: "Committee",
+      basis: "Basis for closing",
       current: "Current rating",
       target: "Target rating",
       controls: "Controls",
@@ -605,6 +606,9 @@ export const en: AuditWording = {
     },
     fieldsFor: {},
     values: {
+      no_longer_exists: "No longer exists",
+      merged: "Merged into another risk",
+      treated: "Treated to within tolerance",
       password_reset_by_email: "New password, by a link emailed to the person",
       done: "Done",
       refused: "Refused",

@@ -30,6 +30,8 @@ import {
   matrixInUse,
   namesOf,
   notYours,
+  REVIEW_LEAD_DAYS,
+  reviewLeadOf,
   riskColumns,
   short,
   stale,
@@ -47,10 +49,12 @@ import { RiskRegisterService, unitAndBelow } from './register.service.js';
 import { isSerious, RiskNotifier } from './risk-notifier.js';
 import { manages, riskViewerOf, roleOf, visible, type RiskViewer } from './visibility.js';
 
-/** How far ahead "my risks" and the digest count a review as due. */
-export const REVIEW_DUE_DAYS = 14;
-/** How far ahead "Reviews due" lists a review. */
-export const REVIEWS_LIST_DAYS = 30;
+/**
+ * How far ahead "my risks" and the digest count a review as due at most:
+ * a risk's own lead is this or a quarter of its band's interval
+ * (`reviewLeadOf`, quality review 4, R3).
+ */
+export const REVIEW_DUE_DAYS = REVIEW_LEAD_DAYS;
 /** How far ahead the digest counts an action as due. */
 export const ACTION_DUE_DAYS = 7;
 
@@ -492,11 +496,12 @@ export class RiskWorkService implements OnModuleInit {
         visible(viewer),
         manages(viewer),
         eq(risks.status, 'open'),
+        // Due within the risk's own reminder lead (quality review 4, R3).
         input.state === 'overdue'
           ? sql`${risks.nextReviewOn} < ${today}`
           : input.state === 'due'
-            ? sql`${risks.nextReviewOn} between ${today} and ${shiftDay(today, REVIEWS_LIST_DAYS)}`
-            : sql`${risks.nextReviewOn} <= ${shiftDay(today, REVIEWS_LIST_DAYS)}`,
+            ? sql`${risks.nextReviewOn} between ${today}::date and ${today}::date + ${reviewLeadOf}`
+            : sql`${risks.nextReviewOn} <= ${today}::date + ${reviewLeadOf}`,
         input.unitId ? unitAndBelow(input.unitId) : undefined,
       )!;
       const [{ total }] = await tx
@@ -529,18 +534,25 @@ export class RiskWorkService implements OnModuleInit {
       const today = todayOf(auth);
       const [row] = await tx
         .select({
-          open: count(),
+          open: sql<number>`count(*) filter (where ${risks.status} = 'open')`.mapWith(Number),
+          // Proposals rated High or Extreme (from an assessment) count here
+          // and as not addressed until a manager decides on them (quality
+          // review 4, R2).
           highAndExtreme: sql<number>`count(*) filter (where ${risks.currentBand} in ('high', 'extreme'))`.mapWith(Number),
-          notAddressed: sql<number>`count(*) filter (where ${aboveTolerance} and not ${beingTreated})`.mapWith(Number),
-          reviewsOverdue: sql<number>`count(*) filter (where ${risks.nextReviewOn} < ${today})`.mapWith(Number),
+          notAddressed: sql<number>`count(*) filter (where ${risks.status} = 'open' and ${aboveTolerance} and not ${beingTreated}
+            or ${risks.status} = 'proposed' and ${risks.currentBand} in ('high', 'extreme'))`.mapWith(Number),
+          proposalsHighOrExtreme: sql<number>`count(*) filter (where ${risks.status} = 'proposed' and ${risks.currentBand} in ('high', 'extreme'))`.mapWith(Number),
+          reviewsOverdue: sql<number>`count(*) filter (where ${risks.status} = 'open' and ${risks.nextReviewOn} < ${today})`.mapWith(Number),
         })
         .from(risks)
         .innerJoin(riskCategories, eq(riskCategories.id, risks.categoryId))
-        .where(and(visible(viewer), eq(risks.status, 'open')));
+        .where(and(visible(viewer), inArray(risks.status, ['open', 'proposed'])));
       return {
         openRisks: row.open,
         highAndExtreme: row.highAndExtreme,
         aboveToleranceNotAddressed: row.notAddressed,
+        // Of those two counts, the proposals.
+        proposalsHighOrExtreme: row.proposalsHighOrExtreme,
         reviewsOverdue: row.reviewsOverdue,
         overdueActions: await overdueActions(
           tx,
@@ -600,7 +612,7 @@ export class RiskWorkService implements OnModuleInit {
             visible(viewer),
             eq(risks.status, 'open'),
             eq(risks.ownerId, auth.user.id),
-            sql`${risks.nextReviewOn} <= ${shiftDay(today, REVIEW_DUE_DAYS)}`,
+            sql`${risks.nextReviewOn} <= ${today}::date + ${reviewLeadOf}`,
           ),
         )
         .orderBy(asc(risks.nextReviewOn), asc(risks.reference));

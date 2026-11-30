@@ -56,6 +56,10 @@ export type PackWording = {
     review: string;
     escalated: string;
     deEscalated: string;
+    closed: string;
+    highest: string;
+    basis: string;
+    bases: Record<'no_longer_exists' | 'merged' | 'treated', string>;
     acceptancesMade: string;
     acceptancesLapsed: string;
     overdueActions: string;
@@ -131,6 +135,10 @@ const en: PackWording = {
     review: 'Review',
     escalated: 'Escalated in the month',
     deEscalated: 'Taken off a committee’s list in the month',
+    closed: 'Closed in the month (High, Extreme or escalated)',
+    highest: 'Highest band reached',
+    basis: 'Basis for closing',
+    bases: { no_longer_exists: 'No longer exists', merged: 'Merged into another risk', treated: 'Treated to within tolerance' },
     acceptancesMade: 'Accepted above tolerance in the month',
     acceptancesLapsed: 'Acceptances lapsed in the month',
     overdueActions: 'Overdue actions on high and extreme risks',
@@ -206,6 +214,10 @@ const ar: PackWording = {
     review: 'المراجعة',
     escalated: 'ما صُعّد في الشهر',
     deEscalated: 'ما أُزيل من قائمة لجنة في الشهر',
+    closed: 'ما أُغلق في الشهر (المرتفعة والبالغة الخطورة أو المصعّدة إلى لجنة)',
+    highest: 'أعلى مستوى بلغه',
+    basis: 'أساس الإغلاق',
+    bases: { no_longer_exists: 'لم يعد قائمًا', merged: 'دُمج في خطر آخر', treated: 'عولج حتى أصبح ضمن حدّ التحمّل' },
     acceptancesMade: 'ما قُبل فوق حدّ التحمّل في الشهر',
     acceptancesLapsed: 'القبول المنقضي في الشهر',
     overdueActions: 'الإجراءات المتأخرة على المخاطر المرتفعة والبالغة الخطورة',
@@ -281,6 +293,10 @@ const fr: PackWording = {
     review: 'Revue',
     escalated: 'Remontés dans le mois',
     deEscalated: 'Retirés de la liste d’un comité dans le mois',
+    closed: 'Clôturés dans le mois (élevés, extrêmes ou remontés à un comité)',
+    highest: 'Niveau le plus haut atteint',
+    basis: 'Motif de clôture',
+    bases: { no_longer_exists: 'N’existe plus', merged: 'Fusionné avec un autre risque', treated: 'Traité jusqu’à revenir dans la tolérance' },
     acceptancesMade: 'Acceptés au-delà de la tolérance dans le mois',
     acceptancesLapsed: 'Acceptations échues dans le mois',
     overdueActions: 'Actions en retard sur les risques élevés et extrêmes',

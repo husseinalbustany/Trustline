@@ -369,9 +369,17 @@ export class ApprovalEngine {
       excluded: string[];
       now: Date;
       timeZone: string;
+      /**
+       * Steps the subject adds after the route's own, in order: a risk
+       * before a committee closes only with a member of it signing last
+       * (quality review 4, R1).
+       */
+      extraSteps?: (StepAssignee & { kind: StepKind; dueInDays: number })[];
     },
   ) {
-    const steps = await this.stepsOf(tx, input.routeId);
+    const routeSteps = await this.stepsOf(tx, input.routeId);
+    const last = routeSteps.at(-1)?.position ?? 0;
+    const steps = [...routeSteps, ...(input.extraSteps ?? []).map((s, i) => ({ ...s, position: last + i + 1 }))];
     if (steps.length === 0) {
       throw new ConflictException({ code: 'route_has_no_steps' });
     }

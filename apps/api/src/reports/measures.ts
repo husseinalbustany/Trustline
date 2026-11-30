@@ -136,7 +136,8 @@ export const MEASURE_DEFINITIONS: Record<MeasureCode, MeasureDefinition> = {
   },
   // At the end of the month, open risks above their tolerance with nothing
   // addressing them (no acceptance in force, no reduction under way to a
-  // target within it): none (decision 23).
+  // target within it): none (decision 23). Version 2: and proposals rated
+  // High or Extreme not yet decided on (quality review 4, R2).
   'risks.not_addressed': {
     code: 'risks.not_addressed',
     module: 'risks',
@@ -144,7 +145,7 @@ export const MEASURE_DEFINITIONS: Record<MeasureCode, MeasureDefinition> = {
     direction: 'at_most',
     valueUnit: 'count',
     unitBasis: 'risk_unit',
-    definitionVersion: 1,
+    definitionVersion: 2,
     taken: true,
   },
 };

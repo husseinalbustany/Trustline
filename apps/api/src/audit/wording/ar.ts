@@ -370,6 +370,7 @@ export const ar: AuditWording = {
       linkId: "الربط",
       late: "متأخرة",
       committeeId: "اللجنة",
+      basis: "أساس الإغلاق",
       current: "التقييم الحالي",
       target: "التقييم المستهدف",
       controls: "الضوابط الرقابية",
@@ -609,6 +610,9 @@ export const ar: AuditWording = {
       ai_draft_handed_over: { version: "النسخة" },
     },
     values: {
+      no_longer_exists: "لم يعد قائمًا",
+      merged: "دُمج في خطر آخر",
+      treated: "عولج حتى أصبح ضمن حدّ التحمّل",
       password_reset_by_email: "كلمة مرور جديدة برابط أُرسل إلى الشخص بالبريد الإلكتروني",
       done: "تم",
       refused: "مرفوض",

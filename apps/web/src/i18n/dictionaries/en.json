@@ -3517,7 +3517,7 @@
       },
       "risks.not_addressed": {
         "name": "Risks above tolerance, not addressed",
-        "help": "At the end of the month, open risks above their tolerance with no acceptance in force and no reduction under way to a target within it."
+        "help": "At the end of the month, open risks above their tolerance with no acceptance in force and no reduction under way to a target within it, and proposed risks rated High or Extreme not yet decided on."
       }
     },
     "current": {
@@ -4483,7 +4483,18 @@
       "reopenIntro": "It goes back onto the register with a new current rating.",
       "reopenReason": "Why it is reopened",
       "closedByOn": "Closed by {name}, {date}",
-      "mergedLink": "Open the risk it was merged into"
+      "mergedLink": "Open the risk it was merged into",
+      "basis": "Why it leaves the register",
+      "bases": {
+        "no_longer_exists": "It no longer exists",
+        "merged": "Merged into another risk",
+        "treated": "Treated to within tolerance"
+      },
+      "basesHelp": {
+        "no_longer_exists": "The hazard or the activity is gone.",
+        "merged": "Another risk on the register now covers it.",
+        "treated": "Its current rating is within tolerance. If it is not, review it and rate it again first."
+      }
     },
     "correct": {
       "open": "Correct",
@@ -4853,7 +4864,10 @@
       "rows_not_carried": "Rows at the threshold band or above must be raised or linked first. They are marked.",
       "not_completed": "This assessment is not completed. Reload the page.",
       "hazards_not_taken": "Only an area form has a list of hazards.",
-      "duplicate_hazard": "Each hazard's code is used once."
+      "duplicate_hazard": "Each hazard's code is used once.",
+      "basis_mismatch": "Choose the risk it is merged into, or another reason for closing it.",
+      "not_within_tolerance": "Its current rating is above tolerance, so it is not treated yet. Review it and rate it again first, or keep it open.",
+      "no_committee_signer": "This risk is before a committee, and no member of that committee can sign its closure. Ask an administrator to give the committee's role, with the right to sign for risks, to someone other than you and the risk's owner."
     },
     "heatMap": {
       "title": "Heat map",
@@ -5414,7 +5428,13 @@
     },
     "noneTopCategories": "No incidents in these 12 months.",
     "noneDueNextMonth": "Nothing is due for review next month.",
-    "overdueRow": "{kind} was due {date}"
+    "overdueRow": "{kind} was due {date}",
+    "closedRisks": "Closed in the month (High, Extreme or escalated)",
+    "closeBases": {
+      "no_longer_exists": "No longer exists",
+      "merged": "Merged into another risk",
+      "treated": "Treated to within tolerance"
+    }
   },
   "training": {
     "loadError": "Could not load this page. Reload it.",

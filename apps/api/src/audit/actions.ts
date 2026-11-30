@@ -256,10 +256,10 @@ export const AUDIT_ACTIONS = {
   risk_accepted: code('risks', 'risk', ['acceptanceId', 'untilOn', 'band', 'score', 'signatureRequired', 'runId']),
   // Written by the system: its last day passed, its score rose, its category changed.
   risk_acceptance_lapsed: code('risks', 'risk', ['acceptanceId', 'reason', 'score']),
-  risk_closure_requested: code('risks', 'risk', ['runId', 'routeId', 'mergedIntoId', 'reasonGiven']),
+  risk_closure_requested: code('risks', 'risk', ['runId', 'routeId', 'basis', 'mergedIntoId', 'reasonGiven', 'committeeId']),
   risk_closure_step_approved: code('risks', 'risk', ['runId', 'position', 'kind', 'signatureId', 'contentHash', 'commentGiven']),
   risk_closure_returned: code('risks', 'risk', ['runId', 'position', 'commentGiven']),
-  risk_closed: code('risks', 'risk', ['mergedIntoId', 'reasonGiven', 'signedOff', 'runId']),
+  risk_closed: code('risks', 'risk', ['basis', 'mergedIntoId', 'reasonGiven', 'signedOff', 'runId']),
   risk_reopened: code('risks', 'risk', ['noteId', 'current', 'nextReviewOn']),
   // Links to incidents (step 7): never who reported one or how.
   risk_incident_linked: code('risks', 'risk', ['linkId', 'incidentId', 'incidentReference', 'kind', 'noteGiven']),

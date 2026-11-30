@@ -371,6 +371,7 @@ export const fr: AuditWording = {
       linkId: "Lien",
       late: "Faite en retard",
       committeeId: "Comité",
+      basis: "Motif de clôture",
       current: "Niveau actuel",
       target: "Niveau cible",
       controls: "Moyens de maîtrise",
@@ -605,6 +606,9 @@ export const fr: AuditWording = {
     },
     fieldsFor: {},
     values: {
+      no_longer_exists: "N’existe plus",
+      merged: "Fusionné avec un autre risque",
+      treated: "Traité jusqu’à revenir dans la tolérance",
       password_reset_by_email: "Nouveau mot de passe, par un lien envoyé à la personne par courriel",
       done: "Effectuée",
       refused: "Refusée",
