@@ -70,6 +70,8 @@ describe('the chat assistant', () => {
 
   // What the assistant answers, as the test sets it; drafting's questions answered as ready.
   let reply: Record<string, unknown> = {};
+  // The AI connection, for a client set up later in the file.
+  let connectionId: string;
   const answer = (extra: Record<string, unknown> = {}) => ({ answer: 'Here is what I found.', sources: [], options: [], action: null, ...extra });
   const script = (r: ProviderRequest) => {
     const shape = Object.keys(((r.output?.schema ?? {}) as { properties?: object }).properties ?? {});
@@ -128,6 +130,7 @@ describe('the chat assistant', () => {
         models: [{ id: 'claude-sonnet-5-5', label: 'Sonnet', inputUsdPerMTok: 3, outputUsdPerMTok: 15 }],
       })
       .expect(201);
+    connectionId = connection.body.id;
     a = await bench.createHospital('a', { locales: ['en', 'ar'] });
     b = await bench.createHospital('b');
     for (const h of [a, b]) {
@@ -617,5 +620,73 @@ describe('the chat assistant', () => {
         .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, 'assistant_conversations_removed_by_system'), isNull(auditLog.actorId)));
       expect(entry.changes).toEqual({ conversations: 1 });
     });
+  });
+
+  describe('the risk register it is given (quality review 4, A4)', () => {
+    it('counts only the risks within the person’s reach, by reference, band and unit, never a title', async () => {
+      // A client with the risks module, its AI on.
+      const plan = await portal('post', '/platform/plans')
+        .send({
+          code: `${bench.prefix}-airisk`,
+          name: words('Assistant and risks plan'),
+          modules: ['incidents', 'risks', 'ai_assistant'],
+          limits: NO_LIMITS,
+          extras: NO_EXTRAS,
+          aiAllowances: { drafting: null, insights: 0, assistant: null },
+        })
+        .expect(201);
+      const r = await bench.createHospital('r');
+      await portal('patch', `/platform/tenants/${r.id}/subscription`).send({ planId: plan.body.id }).expect(200);
+      const choice = { connectionId, model: 'claude-sonnet-5-5' };
+      await portal('patch', `/platform/tenants/${r.id}/ai`).send({ offered: true, features: { assistant: choice } }).expect(200);
+      await as(r).put('/ai/settings', { enabled: true }).expect(200);
+      const rSettings = (await as(r).get('/ai/assistant/settings').expect(200)).body;
+      await as(r).put('/ai/assistant/settings', { answers: true, actions: false, retentionDays: 30, revision: rSettings.revision }).expect(200);
+      const facility = await bench.createUnit(r, 'facility', 'RF', null);
+      const near = await bench.createUnit(r, 'department', 'NEAR', facility);
+      const far = await bench.createUnit(r, 'department', 'FAR', facility);
+      const quality = await bench.createStaff(r, 'rquality', { role: 'quality_officer', orgUnitId: null });
+      // Reads risks over NEAR only, and may use the assistant.
+      await bench.createRole(r, 'riskchat', ['risks.view', 'assistant.use']);
+      const reader = await bench.createStaff(r, 'riskchat', { role: 'riskchat', orgUnitId: near });
+      const settings = (await as(r).get('/risks/settings').expect(200)).body;
+      const categoryId = settings.categories[0].id as string;
+      const made = async (unit: string, title: string, likelihood: number, impact: number) =>
+        (
+          await as(quality)
+            .post('/risks', {
+              orgUnitId: unit,
+              categoryId,
+              title: { en: title },
+              cause: { en: 'Something wears out.' },
+              event: { en: 'It fails while in use.' },
+              consequence: { en: 'A service stops.' },
+              ownerId: quality.id,
+              inherent: { likelihood: 5, impact: 5 },
+              current: { likelihood, impact },
+              target: { likelihood: 1, impact: 1 },
+            })
+            .expect(201)
+        ).body as { reference: string; status: string };
+      const nearTop = await made(near, `Near top secret ${run}`, 5, 5);
+      const nearLow = await made(near, `Near low secret ${run}`, 1, 1);
+      const farTop = await made(far, `Far top secret ${run}`, 5, 5);
+      expect([nearTop, nearLow, farTop].map((x) => x.status)).toEqual(['open', 'open', 'open']);
+
+      reply = answer({ answer: 'Two risks are open in your area.' });
+      await start(reader, 'What are the top risks in my area?').expect(201);
+      const [sent] = calls();
+      const all = `${sent.system}\n${sent.messages.map((m) => m.content).join('\n')}`;
+      const line = /Open risks on the register within your reach: [^\n]*/.exec(all)?.[0] ?? '';
+      // NEAR's two, never FAR's.
+      expect(line).toContain('within your reach: 2;');
+      expect(line).toMatch(/by current band: [^;]*extreme 1/);
+      expect(line).toMatch(/by current band: [^;]*low 1/);
+      expect(line).toContain(nearTop.reference);
+      expect(line).not.toContain(farTop.reference);
+      expect(line).toContain('(NEAR)');
+      // References, bands and units: no title, of any risk.
+      expect(all).not.toContain('secret');
+    }, 120_000);
   });
 });
