@@ -91,7 +91,7 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
     api<{ items: Course[] }>("/training/courses?pageSize=100").then(
       (next) =>
         current &&
-        setCourses(next.items.filter((c) => c.active && c.publishedVersion != null && (c.delivery === "classroom" || c.delivery === "blended"))),
+        setCourses(next.items.filter((c) => c.active && c.publishedVersion != null && c.delivery !== "online")),
       () => {},
     );
     api<OrgUnit[]>("/org-units").then((u) => current && setUnits(u), () => {});

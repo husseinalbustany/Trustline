@@ -151,6 +151,7 @@ export type TrainingSession = {
   status: SessionStatus;
   signingOpenedAt: string | null;
   signedOffAt: string | null;
+  signedOffBy?: string | null;
   cancelledAt: string | null;
   revision: number;
   course: { id: string; code: string; name: Localized; version: number; delivery: Delivery };
@@ -168,6 +169,10 @@ export type TrainingSession = {
         how: string | null;
         signedAt: string | null;
         struck: boolean;
+        /** The sheet's reference, for attendance entered from paper (when the API sends it). */
+        paperReference?: string | null;
+        /** Why the attendance was struck out (when the API sends it). */
+        strikeReason?: string | null;
       }[];
   moves: SessionMove[];
 };

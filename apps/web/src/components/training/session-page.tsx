@@ -27,7 +27,8 @@ export function useStatement(t: TrainingText, lang: string, s: TrainingSession |
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const day = dateTimeFormat(lang, session.tenant.timeZone, { dateStyle: "long" });
   if (!s) return "";
-  return fill(t.sessions.statement, {
+  // On the job: the person was watched doing the task, not taught it.
+  return fill(s.course.delivery === "on_the_job" ? t.sessions.statementObserved : t.sessions.statement, {
     course: inLang(s.course.name),
     code: s.course.code,
     version: numberFormat(lang).format(s.course.version),
@@ -134,6 +135,9 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
     setSaid(null);
     setOpen(open === what ? null : what);
   };
+  const observed = s.course.delivery === "on_the_job";
+  const stateWord = (st: SessionPersonState) => (observed && st === "not_yet" ? x.notYetCompetent : x.personState[st]);
+  const signedOffBy = s.signedOffBy ? s.trainers.find((tr) => tr.id === s.signedOffBy) : null;
   const waiting = (s.list ?? []).filter((p) => p.state === "invited" || p.state === "not_yet");
 
   return (
@@ -153,6 +157,14 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
             <span>
               {fill(x.when, { starts: moments.format(momentFrom(s.startsAt) ?? new Date()), place: inLang(s.place) })}
             </span>
+            {s.status === "held" && s.signedOffAt && (
+              <span>
+                {fill(x.signedOffBy, {
+                  name: signedOffBy ? inLang(signedOffBy.name) : t.someone,
+                  at: moments.format(momentFrom(s.signedOffAt) ?? new Date()),
+                })}
+              </span>
+            )}
           </span>
         }
       />
@@ -274,7 +286,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
         <div className="mt-4">
           <SignaturePrompt
             words={{ ...t.signature, cancel: t.cancel }}
-            intro={<p>{x.signOffIntro}</p>}
+            intro={<p>{observed ? x.signOffIntroObserved : x.signOffIntro}</p>}
             confirm={x.signOff}
             explainError={explain}
             onCancel={() => setOpen(null)}
@@ -315,7 +327,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
             <div className="p-4 text-sm">
               {s.me ? (
                 <p>
-                  {x.yourState} <Pill tone={personTone[s.me.state]}>{x.personState[s.me.state]}</Pill>
+                  {x.yourState} <Pill tone={personTone[s.me.state]}>{stateWord(s.me.state)}</Pill>
                 </p>
               ) : (
                 <p className="text-muted">{x.listHidden}</p>
@@ -329,16 +341,27 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                 <li key={p.userId} className="flex flex-col gap-2 border-b border-line px-4 py-3 text-sm last:border-b-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <bdi className={`font-medium ${p.struck ? "line-through" : ""}`}>{inLang(p.name)}</bdi>
-                    <Pill tone={p.struck ? "danger" : personTone[p.state]}>{p.struck ? x.struck : x.personState[p.state]}</Pill>
+                    <Pill tone={p.struck ? "danger" : p.how === "paper" ? "neutral" : personTone[p.state]}>
+                      {p.struck
+                        ? x.struck
+                        : p.how === "paper"
+                          ? p.paperReference
+                            ? fill(x.fromPaperSheet, { sheet: p.paperReference })
+                            : x.fromPaper
+                          : stateWord(p.state)}
+                    </Pill>
                     {p.signedAt && (
                       <span className="text-xs text-muted">
-                        {fill(x.signedAt, {
+                        {fill(p.how === "paper" ? x.enteredAt : x.signedAt, {
                           at: moments.format(momentFrom(p.signedAt) ?? new Date()),
                           how: (x.how as Record<string, string>)[p.how ?? ""] ?? "",
                         })}
                       </span>
                     )}
                   </div>
+                  {p.struck && p.strikeReason && (
+                    <p className="text-xs text-muted">{fill(x.struckBecause, { reason: p.strikeReason })}</p>
+                  )}
                   {row?.userId === p.userId ? (
                     <form
                       onSubmit={(e: FormEvent<HTMLFormElement>) => {
@@ -367,7 +390,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                           <select name="state" defaultValue="absent" className={`${inputClass} sm:max-w-64`}>
                             {(["absent", "excused", "not_yet"] as const).map((st) => (
                               <option key={st} value={st}>
-                                {x.personState[st as SessionPersonState]}
+                                {stateWord(st as SessionPersonState)}
                               </option>
                             ))}
                           </select>
