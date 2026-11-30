@@ -18,7 +18,7 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { addMonths } from '../i18n/time-zones.js';
 import { localizedText, optionalLocalizedText } from '../i18n/locales.js';
 import { nextReference } from '../incidents/reference.js';
-import { assertLanguages, matrixInUse, notYours, todayOf } from './common.js';
+import { assertLanguages, copyValues, matrixInUse, notYours, todayOf, writeRatings, type Rated } from './common.js';
 import { rankOf, rate } from './matrix.js';
 import { riskSettingsOf } from './settings.service.js';
 import { RiskNotifier } from './risk-notifier.js';
@@ -105,6 +105,7 @@ const rowColumns = {
   impact: riskAssessmentRows.impact,
   score: riskAssessmentRows.score,
   band: riskAssessmentRows.band,
+  matrixId: riskAssessmentRows.matrixId,
   furtherControls: riskAssessmentRows.furtherControls,
   expectedLikelihood: riskAssessmentRows.expectedLikelihood,
   expectedImpact: riskAssessmentRows.expectedImpact,
@@ -483,6 +484,13 @@ export class RiskAssessmentsService implements OnModuleInit {
       if (!reaches(viewer.manageReach, a.orgUnitId)) throw notYours();
       const row = await this.rowOf(tx, id, rowId);
       const reference = await nextReference(tx, auth.tenant.id, 'RSK', Number(todayOf(auth).slice(0, 4)));
+      // The row's rating goes with it as its current rating (quality review
+      // 4, R2): a proposal rated High or Extreme is counted and shown so,
+      // until a manager rates it when taking it onto the register.
+      const rated: Rated | null =
+        row.likelihood !== null && row.impact !== null && row.score !== null && row.band !== null && row.matrixId !== null
+          ? { likelihood: row.likelihood, impact: row.impact, score: row.score, band: row.band, matrixId: row.matrixId }
+          : null;
       const [risk] = await tx
         .insert(risks)
         .values({
@@ -497,11 +505,14 @@ export class RiskAssessmentsService implements OnModuleInit {
           ownerId: input.ownerId,
           status: 'proposed',
           source: 'assessment',
+          ...(rated && copyValues('current', rated)),
           createdBy: auth.user.id,
         })
         .returning({ id: risks.id });
+      if (rated) await writeRatings(tx, auth, risk.id, { current: { ...rated, rationale: null } });
+      const ratings = rated ? { current: { likelihood: rated.likelihood, impact: rated.impact, score: rated.score, band: rated.band } } : {};
       await tx.execute(sql`insert into risk_events (tenant_id, risk_id, kind, actor_id, details)
-        values (${auth.tenant.id}, ${risk.id}, 'created', ${auth.user.id}, ${JSON.stringify({ status: 'proposed', source: 'assessment', ratings: {}, nextReviewOn: null })}::jsonb)`);
+        values (${auth.tenant.id}, ${risk.id}, 'created', ${auth.user.id}, ${JSON.stringify({ status: 'proposed', source: 'assessment', ratings, nextReviewOn: null })}::jsonb)`);
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'risk_created', 'risk', risk.id, {
         reference,
         source: 'assessment',

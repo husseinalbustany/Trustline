@@ -43,6 +43,7 @@ import {
   isAbove,
   KINDS,
   listExtras,
+  reviewLeadOf,
   matrixInUse,
   namesOf,
   notesOf,
@@ -367,7 +368,7 @@ export class RiskRegisterService {
     if (input.review === 'overdue') {
       conditions.push(sql`${risks.status} = 'open' and ${risks.nextReviewOn} < ${today}`);
     } else if (input.review === 'due') {
-      conditions.push(sql`${risks.status} = 'open' and ${risks.nextReviewOn} between ${today} and ${shiftDay(today, 30)}`);
+      conditions.push(sql`${risks.status} = 'open' and ${risks.nextReviewOn} between ${today}::date and ${today}::date + ${reviewLeadOf}`);
     }
     if (input.incidentId) {
       conditions.push(sql`exists (select from ${riskIncidentLinks} l

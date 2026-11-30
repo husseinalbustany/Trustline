@@ -14,6 +14,9 @@ import {
   approvalRoutes,
   approvalRouteSteps,
   riskAcceptances,
+  riskCategories,
+  riskCommittees,
+  riskCloseBasis,
   riskRatings,
   risks,
   roleAssignments,
@@ -51,6 +54,10 @@ import { riskViewerOf, roleOf, visible, type RiskViewer } from './visibility.js'
 
 /** What an assignee of a risk's step must hold. */
 const SIGNER = 'risks.approve' as const;
+/** Days a committee member has to sign a closure. */
+const COMMITTEE_STEP_DAYS = 14;
+
+export type CloseBasis = (typeof riskCloseBasis.enumValues)[number];
 
 type Subject = 'acceptance' | 'closure';
 
@@ -81,17 +88,29 @@ export function acceptanceContent(
   };
 }
 
-/** What a closure's signer signs: the risk, the reason and where it goes. */
+/**
+ * What a closure's signer signs: the risk, the reason, its basis and where
+ * it goes, and what is being closed (quality review 4, R1): its current
+ * rating and the committee it is before, if any.
+ */
 export function closureContent(
-  risk: Pick<RiskRow, 'id' | 'reference' | 'title' | 'closeReason' | 'mergedIntoId' | 'highestBand' | 'closureRequestedBy'>,
+  risk: Pick<
+    RiskRow,
+    'id' | 'reference' | 'title' | 'closeReason' | 'closeBasis' | 'mergedIntoId' | 'highestBand' | 'closureRequestedBy' | 'escalatedToCommitteeId'
+  > &
+    Parameters<typeof copyOf>[0],
 ) {
+  const current = copyOf(risk, 'current');
   return {
     riskId: risk.id,
     reference: risk.reference,
     title: risk.title,
     closeReason: risk.closeReason,
+    basis: risk.closeBasis,
     mergedIntoId: risk.mergedIntoId,
     highestBand: risk.highestBand,
+    current: current ? { likelihood: current.likelihood, impact: current.impact, score: current.score, band: current.band, matrixId: current.matrixId } : null,
+    committeeId: risk.escalatedToCommitteeId,
     requestedBy: risk.closureRequestedBy,
   };
 }
@@ -446,7 +465,7 @@ export class RiskApprovalsService {
    * (`closureSignOffNeeded`) goes through the closure route (409 `no_route`,
    * `no_assignee`); any other is closed at once.
    */
-  close(auth: AuthContext, id: string, input: { revision: number; reason: string; mergedIntoId?: string }) {
+  close(auth: AuthContext, id: string, input: { revision: number; reason: string; basis: CloseBasis; mergedIntoId?: string }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const viewer = await riskViewerOf(tx, auth);
       const risk = await this.register.lock(tx, viewer, id);
@@ -454,6 +473,19 @@ export class RiskApprovalsService {
       if (risk.revision !== input.revision) throw stale();
       if (risk.status !== 'open') throw new ConflictException({ code: 'not_on_register' });
       await assertNotInApproval(tx, risk);
+      // Its basis, stated (quality review 4, R1): merged names the risk it
+      // goes into, and only then; treated needs a current rating within
+      // its category's tolerance first: re-rate it, or keep it open.
+      if ((input.basis === 'merged') !== !!input.mergedIntoId) throw new BadRequestException({ code: 'basis_mismatch' });
+      if (input.basis === 'treated') {
+        const [{ tolerance }] = await tx
+          .select({ tolerance: riskCategories.toleranceBand })
+          .from(riskCategories)
+          .where(eq(riskCategories.id, risk.categoryId));
+        if (!risk.currentBand || rankOf(risk.currentBand) > rankOf(tolerance)) {
+          throw new ConflictException({ code: 'not_within_tolerance' });
+        }
+      }
       const mergedIntoId = input.mergedIntoId ?? null;
       if (mergedIntoId) {
         const [into] =
@@ -467,38 +499,61 @@ export class RiskApprovalsService {
       }
       if ((await this.register.openActions(tx, id)) > 0) throw new ConflictException({ code: 'actions_open' });
       const now = new Date();
-      if (!risk.closureSignOffNeeded) {
+      // Before a committee (always signed off), the last step is a member
+      // of that committee (decision Q2).
+      if (!risk.closureSignOffNeeded && !risk.escalatedToCommitteeId) {
         await tx
           .update(risks)
-          .set({ closeReason: input.reason, mergedIntoId, updatedAt: now })
+          .set({ closeReason: input.reason, closeBasis: input.basis, mergedIntoId, updatedAt: now })
           .where(eq(risks.id, id));
-        await this.closed(tx, auth, { ...risk, closeReason: input.reason, mergedIntoId }, null);
+        await this.closed(tx, auth, { ...risk, closeReason: input.reason, closeBasis: input.basis, mergedIntoId }, null);
         await this.register.touch(tx, id);
         return this.register.view(tx, auth, viewer, id);
       }
       const route = await this.engine.routeFor(tx, 'risk_closure', null, null);
       if (!route) throw new ConflictException({ code: 'no_route' });
+      const excluded = [auth.user.id, risk.ownerId];
+      const extraSteps = risk.escalatedToCommitteeId ? [await this.committeeStep(tx, risk, excluded)] : [];
       const { run, assignees } = await this.engine.start(tx, auth.tenant.id, {
         routeId: route.id,
         subjectType: 'risk',
         subjectId: id,
         startedBy: auth.user.id,
         ctx: this.contextOf(risk),
-        excluded: [auth.user.id, risk.ownerId],
+        excluded,
         now,
         timeZone: auth.tenant.timeZone,
+        extraSteps,
       });
       await tx
         .update(risks)
-        .set({ closeReason: input.reason, mergedIntoId, closureRequestedBy: auth.user.id, closureRequestedAt: now, updatedAt: now })
+        .set({ closeReason: input.reason, closeBasis: input.basis, mergedIntoId, closureRequestedBy: auth.user.id, closureRequestedAt: now, updatedAt: now })
         .where(eq(risks.id, id));
-      const details = { runId: run.id, routeId: route.id, mergedIntoId, reasonGiven: true };
+      const details = { runId: run.id, routeId: route.id, basis: input.basis, mergedIntoId, reasonGiven: true, committeeId: risk.escalatedToCommitteeId };
       await addEvent(tx, auth, id, 'closure_requested', details);
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'risk_closure_requested', 'risk', id, details);
       await this.stepAssigned(tx, auth, risk, 'closure', run.steps[0], assignees);
       await this.register.touch(tx, id);
       return this.register.view(tx, auth, viewer, id);
     });
+  }
+
+  /**
+   * The step a member of the risk's committee signs: anyone holding its
+   * member role (or its chair role, with no member role set), where that
+   * role carries the right to sign for risks; neither the person asking
+   * nor the risk's owner. 409 `no_committee_signer` with nobody to sign.
+   */
+  private async committeeStep(tx: Transaction, risk: RiskRow, excluded: string[]) {
+    const [committee] = await tx
+      .select({ memberRoleId: riskCommittees.memberRoleId, chairRoleId: riskCommittees.chairRoleId })
+      .from(riskCommittees)
+      .where(eq(riskCommittees.id, risk.escalatedToCommitteeId!));
+    const roleId = committee?.memberRoleId ?? committee?.chairRoleId ?? null;
+    const step = { kind: 'approve' as const, assigneeUserId: null, assigneeRoleId: roleId, dueInDays: COMMITTEE_STEP_DAYS };
+    const signers = roleId ? (await this.engine.assignees(tx, step, this.contextOf(risk))).filter((u) => !excluded.includes(u)) : [];
+    if (signers.length === 0) throw new ConflictException({ code: 'no_committee_signer', committeeId: risk.escalatedToCommitteeId });
+    return step;
   }
 
   /** A risk leaves the register: its owner and its committee are told. */
@@ -508,7 +563,7 @@ export class RiskApprovalsService {
       .update(risks)
       .set({ status: 'closed', closedBy: auth.user.id, closedAt: now, nextReviewOn: null, updatedAt: now })
       .where(eq(risks.id, risk.id));
-    const details = { mergedIntoId: risk.mergedIntoId, reasonGiven: true, signedOff: runId !== null, runId };
+    const details = { basis: risk.closeBasis, mergedIntoId: risk.mergedIntoId, reasonGiven: true, signedOff: runId !== null, runId };
     await addEvent(tx, auth, risk.id, 'closed', details);
     await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'risk_closed', 'risk', risk.id, details);
     const members = risk.escalatedToCommitteeId ? await this.notifier.membersOf(tx, risk.escalatedToCommitteeId) : [];

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, count, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
-import { riskCategories, riskIncidentLinks, risks, users } from '../database/schema.js';
+import { actions, riskCategories, riskControls, riskIncidentLinks, risks, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -9,7 +9,7 @@ import { pickText, SUPPORTED_LOCALES, type Locale, type Localized } from '../i18
 import { csv, csvFileName } from '../policies/csv.js';
 import { copyOf, matrixInUse, namesOf, standingOf, summaryOf, todayOf } from './common.js';
 import type { BandCode } from './defaults.js';
-import { REGISTER_COLUMNS, REGISTER_HEADINGS, REGISTER_VALUES, type RegisterHeading } from './export-wording.js';
+import { REGISTER_COLUMNS, REGISTER_HEADINGS, REGISTER_VALUES, type RegisterHeading, type RegisterValue } from './export-wording.js';
 import type { RegisterExportInput, RiskFilters } from './input.js';
 import type { Matrix } from './matrix.js';
 import { copyColumnsOf, orderOf, RiskRegisterService } from './register.service.js';
@@ -19,6 +19,8 @@ import { riskViewerOf, type RiskViewer } from './visibility.js';
 export const REGISTER_EXPORT_MAX_ROWS = 50_000;
 /** The most risks a printed register lists; the rest are counted. */
 export const REGISTER_PRINT_MAX_ROWS = 1_000;
+/** How many of a risk's actions the printed register lists (quality review 4, S2). */
+export const PRINTED_ACTIONS = 5;
 
 /** The filters as the trail keeps them: the search text never, only that there was one. */
 export function auditedRiskFilters({ q, ...rest }: Omit<RiskFilters, 'sort'> & { sort?: string }) {
@@ -107,6 +109,39 @@ export class RiskViewsService {
     return ours(auth.tenant.defaultLocale) ? auth.tenant.defaultLocale : 'en';
   }
 
+  /**
+   * What a surveyor reads on paper beside each risk (quality review 4, S2):
+   * its controls in force with their effectiveness, and a short list of its
+   * actions (open and in progress first, then by due day; at most
+   * PRINTED_ACTIONS, with how many there are), never cancelled ones. Only
+   * for risks the caller reads in full (`visible`), as the list's rows are.
+   */
+  private async detailsOf(tx: Transaction, ids: string[]) {
+    const controls = ids.length
+      ? await tx
+          .select({ riskId: riskControls.riskId, description: riskControls.description, effectiveness: riskControls.effectiveness })
+          .from(riskControls)
+          .where(and(inArray(riskControls.riskId, ids), eq(riskControls.active, true)))
+          .orderBy(asc(riskControls.createdAt), asc(riskControls.id))
+      : [];
+    const acts = ids.length
+      ? await tx
+          .select({ riskId: actions.riskId, reference: actions.reference, title: actions.title, status: actions.status, dueOn: actions.dueOn })
+          .from(actions)
+          .where(and(inArray(actions.riskId, ids), ne(actions.status, 'cancelled')))
+          .orderBy(sql`${actions.status} in ('open', 'in_progress') desc`, asc(actions.dueOn), asc(actions.reference))
+      : [];
+    const out = new Map<string, { controls: { description: Localized; effectiveness: string }[]; actions: { reference: string; title: Localized; status: string; dueOn: string }[]; actionsTotal: number }>();
+    for (const id of ids) out.set(id, { controls: [], actions: [], actionsTotal: 0 });
+    for (const c of controls) out.get(c.riskId)!.controls.push({ description: c.description, effectiveness: c.effectiveness });
+    for (const a of acts) {
+      const d = out.get(a.riskId!)!;
+      d.actionsTotal += 1;
+      if (d.actions.length < PRINTED_ACTIONS) d.actions.push({ reference: a.reference, title: a.title, status: a.status, dueOn: a.dueOn });
+    }
+    return out;
+  }
+
   /** How many incidents are linked to each risk, while the incidents module is on. */
   private async linkCounts(tx: Transaction, auth: AuthContext, ids: string[]) {
     if (!auth.tenant.modules.includes('incidents') || ids.length === 0) return null;
@@ -141,6 +176,7 @@ export class RiskViewsService {
         committees: rows.map((r) => r.escalatedToCommitteeId),
       });
       const links = await this.linkCounts(tx, auth, rows.map((r) => r.id));
+      const details = await this.detailsOf(tx, rows.map((r) => r.id));
       const pick = (text: Localized | null | undefined) => (text ? pickText(text, locale, auth.tenant.defaultLocale) : null);
       const words = REGISTER_VALUES[locale];
       const headings = REGISTER_HEADINGS[locale];
@@ -161,9 +197,16 @@ export class RiskViewsService {
             }),
           );
           const standing = standingOf(r, r.toleranceBand, r.openActions);
+          const d = details.get(r.id)!;
           const value: Record<RegisterHeading, string | number | null> = {
             reference: r.reference,
             title: pick(r.title),
+            cause: pick(r.cause),
+            // "Description (effectiveness); …" and "Reference: title (state, due day); …".
+            controls:
+              d.controls.map((c) => `${pick(c.description)} (${words[`effectiveness.${c.effectiveness}` as RegisterValue]})`).join('; ') || null,
+            actions:
+              d.actions.map((a) => `${a.reference}: ${pick(a.title)} (${words[`action.${a.status}` as RegisterValue]}, ${a.dueOn})`).join('; ') || null,
             unit: r.orgUnitId ? pick(names.units[r.orgUnitId]) : words.wholeOrganization,
             category: pick(names.categories[r.categoryId]),
             owner: pick(names.people[r.ownerId]),
@@ -208,12 +251,20 @@ export class RiskViewsService {
       const heatMap = await this.heatMapIn(tx, auth, viewer, matrix, filters);
       const where = this.register.filters(viewer, filters, today, matrix.id);
       const rows = await this.register.rows(tx, today, where, orderOf(sort), REGISTER_PRINT_MAX_ROWS);
+      const details = await this.detailsOf(tx, rows.map((r) => r.id));
       return {
         organization: auth.tenant.name,
         printedOn: today,
         filters: input,
         heatMap,
-        items: rows.map((r) => summaryOf(r, today, matrix.id)),
+        // The row as listed, with what a surveyor reads on paper (S2).
+        items: rows.map((r) => ({
+          ...summaryOf(r, today, matrix.id),
+          cause: r.cause,
+          treatment: r.treatment,
+          targetOn: r.targetOn,
+          ...details.get(r.id)!,
+        })),
         total: heatMap.total,
         truncated: heatMap.total > rows.length,
         ...(await namesOf(tx, {

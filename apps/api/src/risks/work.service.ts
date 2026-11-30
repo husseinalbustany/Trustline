@@ -19,7 +19,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
-import { shiftDay, startOfDay } from '../i18n/time-zones.js';
+import { dayOf, shiftDay, startOfDay } from '../i18n/time-zones.js';
 import { assertNotInApproval } from './acceptance.js';
 import {
   aboveTolerance,
@@ -30,6 +30,8 @@ import {
   matrixInUse,
   namesOf,
   notYours,
+  REVIEW_LEAD_DAYS,
+  reviewLeadOf,
   riskColumns,
   short,
   stale,
@@ -47,12 +49,16 @@ import { RiskRegisterService, unitAndBelow } from './register.service.js';
 import { isSerious, RiskNotifier } from './risk-notifier.js';
 import { manages, riskViewerOf, roleOf, visible, type RiskViewer } from './visibility.js';
 
-/** How far ahead "my risks" and the digest count a review as due. */
-export const REVIEW_DUE_DAYS = 14;
-/** How far ahead "Reviews due" lists a review. */
-export const REVIEWS_LIST_DAYS = 30;
+/**
+ * How far ahead "my risks" and the digest count a review as due at most:
+ * a risk's own lead is this or a quarter of its band's interval
+ * (`reviewLeadOf`, quality review 4, R3).
+ */
+export const REVIEW_DUE_DAYS = REVIEW_LEAD_DAYS;
 /** How far ahead the digest counts an action as due. */
 export const ACTION_DUE_DAYS = 7;
+/** How many of the caller's tasks the dashboard shows. */
+export const TASKS_SHOWN = 10;
 
 /**
  * The work done on risks, steps 3 to 5 of docs/specs/risk-management.md:
@@ -480,6 +486,78 @@ export class RiskWorkService implements OnModuleInit {
   }
 
   /**
+   * The dashboard's "My tasks" for risk management (quality review 4, S5):
+   * what waits for the caller, counted, and the soonest TASKS_SHOWN of it,
+   * overdue first: reviews of the risks they own that are due (within each
+   * risk's reminder lead) or overdue; their open actions; and the
+   * acceptance and closure steps waiting for their signature. The same
+   * items "My risks and actions" lists, in the same reach; a title is the
+   * risk's or the action's, nothing else of either.
+   */
+  tasks(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const viewer = await riskViewerOf(tx, auth);
+      const today = todayOf(auth);
+      const owned = await this.register.rows(
+        tx,
+        today,
+        and(visible(viewer), eq(risks.status, 'open'), eq(risks.ownerId, auth.user.id))!,
+        [sql`${risks.nextReviewOn} asc nulls last`, asc(risks.reference)],
+        200,
+      );
+      const reviews = owned.map((r) => summaryOf(r, today, null)).filter((s) => s.review !== null);
+      const myActions = await this.engine.mine(tx, auth.user.id);
+      const steps = await this.approvals.stepsFor(tx, auth, viewer);
+      const items = [
+        ...reviews.map((s) => ({
+          kind: 'review' as const,
+          riskId: s.id,
+          actionId: null,
+          reference: s.reference,
+          title: s.title,
+          dueOn: s.nextReviewOn,
+          overdue: s.review === 'overdue',
+        })),
+        ...myActions.map((a) => ({
+          kind: 'action' as const,
+          riskId: a.riskId,
+          actionId: a.id,
+          reference: a.reference,
+          title: a.title,
+          dueOn: a.dueOn,
+          overdue: a.dueOn < today,
+        })),
+        ...steps.map((s) => ({
+          kind: s.subject === 'closure' ? ('closure_signature' as const) : ('acceptance_signature' as const),
+          riskId: s.riskId,
+          actionId: null,
+          reference: s.reference,
+          title: s.title,
+          dueOn: s.dueAt ? dayOf(s.dueAt, auth.tenant.timeZone) : null,
+          overdue: s.overdue,
+        })),
+      ].sort(
+        (x, y) =>
+          Number(y.overdue) - Number(x.overdue) ||
+          (x.dueOn ?? '9999-12-31').localeCompare(y.dueOn ?? '9999-12-31') ||
+          x.reference.localeCompare(y.reference),
+      );
+      return {
+        counts: {
+          reviewsOverdue: reviews.filter((s) => s.review === 'overdue').length,
+          reviewsDue: reviews.filter((s) => s.review === 'due').length,
+          actionsOpen: myActions.length,
+          actionsOverdue: myActions.filter((a) => a.dueOn < today).length,
+          actionsDueSoon: myActions.filter((a) => a.dueOn >= today && a.dueOn <= shiftDay(today, ACTION_DUE_DAYS)).length,
+          signatures: steps.length,
+        },
+        total: items.length,
+        items: items.slice(0, TASKS_SHOWN),
+      };
+    });
+  }
+
+  /**
    * "Reviews due", for those who manage risks: the open risks they manage
    * whose next review is within 30 days (`due`) or has passed
    * (`overdue`), soonest first, under a unit if asked.
@@ -492,11 +570,12 @@ export class RiskWorkService implements OnModuleInit {
         visible(viewer),
         manages(viewer),
         eq(risks.status, 'open'),
+        // Due within the risk's own reminder lead (quality review 4, R3).
         input.state === 'overdue'
           ? sql`${risks.nextReviewOn} < ${today}`
           : input.state === 'due'
-            ? sql`${risks.nextReviewOn} between ${today} and ${shiftDay(today, REVIEWS_LIST_DAYS)}`
-            : sql`${risks.nextReviewOn} <= ${shiftDay(today, REVIEWS_LIST_DAYS)}`,
+            ? sql`${risks.nextReviewOn} between ${today}::date and ${today}::date + ${reviewLeadOf}`
+            : sql`${risks.nextReviewOn} <= ${today}::date + ${reviewLeadOf}`,
         input.unitId ? unitAndBelow(input.unitId) : undefined,
       )!;
       const [{ total }] = await tx
@@ -529,18 +608,25 @@ export class RiskWorkService implements OnModuleInit {
       const today = todayOf(auth);
       const [row] = await tx
         .select({
-          open: count(),
+          open: sql<number>`count(*) filter (where ${risks.status} = 'open')`.mapWith(Number),
+          // Proposals rated High or Extreme (from an assessment) count here
+          // and as not addressed until a manager decides on them (quality
+          // review 4, R2).
           highAndExtreme: sql<number>`count(*) filter (where ${risks.currentBand} in ('high', 'extreme'))`.mapWith(Number),
-          notAddressed: sql<number>`count(*) filter (where ${aboveTolerance} and not ${beingTreated})`.mapWith(Number),
-          reviewsOverdue: sql<number>`count(*) filter (where ${risks.nextReviewOn} < ${today})`.mapWith(Number),
+          notAddressed: sql<number>`count(*) filter (where ${risks.status} = 'open' and ${aboveTolerance} and not ${beingTreated}
+            or ${risks.status} = 'proposed' and ${risks.currentBand} in ('high', 'extreme'))`.mapWith(Number),
+          proposalsHighOrExtreme: sql<number>`count(*) filter (where ${risks.status} = 'proposed' and ${risks.currentBand} in ('high', 'extreme'))`.mapWith(Number),
+          reviewsOverdue: sql<number>`count(*) filter (where ${risks.status} = 'open' and ${risks.nextReviewOn} < ${today})`.mapWith(Number),
         })
         .from(risks)
         .innerJoin(riskCategories, eq(riskCategories.id, risks.categoryId))
-        .where(and(visible(viewer), eq(risks.status, 'open')));
+        .where(and(visible(viewer), inArray(risks.status, ['open', 'proposed'])));
       return {
         openRisks: row.open,
         highAndExtreme: row.highAndExtreme,
         aboveToleranceNotAddressed: row.notAddressed,
+        // Of those two counts, the proposals.
+        proposalsHighOrExtreme: row.proposalsHighOrExtreme,
         reviewsOverdue: row.reviewsOverdue,
         overdueActions: await overdueActions(
           tx,
@@ -600,7 +686,7 @@ export class RiskWorkService implements OnModuleInit {
             visible(viewer),
             eq(risks.status, 'open'),
             eq(risks.ownerId, auth.user.id),
-            sql`${risks.nextReviewOn} <= ${shiftDay(today, REVIEW_DUE_DAYS)}`,
+            sql`${risks.nextReviewOn} <= ${today}::date + ${reviewLeadOf}`,
           ),
         )
         .orderBy(asc(risks.nextReviewOn), asc(risks.reference));

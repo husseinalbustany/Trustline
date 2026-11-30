@@ -61,6 +61,7 @@ export type AuditEntityType =
   | 'training_course'
   | 'training_requirement'
   | 'training_assignment'
+  | 'training_record'
   | 'training_session';
 
 /**
@@ -256,10 +257,10 @@ export const AUDIT_ACTIONS = {
   risk_accepted: code('risks', 'risk', ['acceptanceId', 'untilOn', 'band', 'score', 'signatureRequired', 'runId']),
   // Written by the system: its last day passed, its score rose, its category changed.
   risk_acceptance_lapsed: code('risks', 'risk', ['acceptanceId', 'reason', 'score']),
-  risk_closure_requested: code('risks', 'risk', ['runId', 'routeId', 'mergedIntoId', 'reasonGiven']),
+  risk_closure_requested: code('risks', 'risk', ['runId', 'routeId', 'basis', 'mergedIntoId', 'reasonGiven', 'committeeId']),
   risk_closure_step_approved: code('risks', 'risk', ['runId', 'position', 'kind', 'signatureId', 'contentHash', 'commentGiven']),
   risk_closure_returned: code('risks', 'risk', ['runId', 'position', 'commentGiven']),
-  risk_closed: code('risks', 'risk', ['mergedIntoId', 'reasonGiven', 'signedOff', 'runId']),
+  risk_closed: code('risks', 'risk', ['basis', 'mergedIntoId', 'reasonGiven', 'signedOff', 'runId']),
   risk_reopened: code('risks', 'risk', ['noteId', 'current', 'nextReviewOn']),
   // Links to incidents (step 7): never who reported one or how.
   risk_incident_linked: code('risks', 'risk', ['linkId', 'incidentId', 'incidentReference', 'kind', 'noteGiven']),
@@ -294,6 +295,8 @@ export const AUDIT_ACTIONS = {
   training_settings_changed: code('training', 'tenant', ['defaultDueDays', 'renewBeforeDays', 'escalateAfterDays', 'complianceTarget']),
   training_course_created: code('training', 'training_course', ['code', 'delivery', 'ownerId', 'ownerUnitId', 'renewalMonths', 'locales', 'documentIds']),
   training_course_updated: code('training', 'training_course', ['changed', 'active', 'ownerUnitId', 'ownerId', 'renewalMonths']),
+  // Its draft written (security review 25, L6): what changed, not the text.
+  training_course_draft_saved: code('training', 'training_course', ['version', 'changed', 'locales']),
   // Signed by its publisher (decision 7): the hash of what was published.
   training_course_version_published: code('training', 'training_course', ['version', 'retrainingNeeded', 'contentHash', 'signatureId', 'askedAgain']),
   training_requirement_created: code('training', 'training_requirement', ['courseId', 'orgUnitId', 'jobRoleId', 'kind', 'dueDays']),
@@ -302,14 +305,15 @@ export const AUDIT_ACTIONS = {
   // A course asked of a person by a manager; and, once a run per client,
   // what the training check assigned and withdrew from the matrix.
   training_assigned: code('training', 'training_assignment', ['courseId', 'userId', 'dueOn', 'reason', 'noteId']),
-  training_assigned_by_system: code('training', 'tenant', ['assigned', 'reasonsAdded', 'withdrawn']),
+  training_assigned_by_system: code('training', 'tenant', ['assigned', 'reasonsAdded', 'withdrawn', 'reasonsDropped']),
   training_due_changed: code('training', 'training_assignment', ['from', 'to', 'noteId', 'originalDueOn']),
   training_assignment_withdrawn: code('training', 'training_assignment', ['why', 'noteId']),
   // Training records (step 4): completed online and signed by the person;
   // recorded by a manager from proof of training done elsewhere; voided.
-  training_completed: code('training', 'training_course', ['recordId', 'version', 'signatureId', 'certificateNumber', 'expiresOn']),
-  training_recorded_external: code('training', 'training_course', ['recordId', 'userId', 'version', 'signatureId', 'certificateNumber', 'completedOn', 'expiresOn']),
-  training_record_voided: code('training', 'training_course', ['recordId', 'noteId', 'signatureId', 'reopened']),
+  // Audited against the record itself (security review 25, L6).
+  training_completed: code('training', 'training_record', ['courseId', 'version', 'signatureId', 'certificateNumber', 'expiresOn']),
+  training_recorded_external: code('training', 'training_record', ['courseId', 'userId', 'version', 'signatureId', 'certificateNumber', 'completedOn', 'expiresOn']),
+  training_record_voided: code('training', 'training_record', ['courseId', 'noteId', 'signatureId', 'reopened']),
   // Sessions and signed attendance (docs/specs/training.md, "Sessions").
   training_session_created: code('training', 'training_session', ['reference', 'courseId', 'orgUnitId', 'startsAt', 'trainerIds', 'capacity']),
   training_session_updated: code('training', 'training_session', ['changed']),

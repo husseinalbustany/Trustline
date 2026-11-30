@@ -33,6 +33,8 @@ import { REVIEW_DUE_DAYS } from './work.service.js';
 export const RISK_CHECK_EVERY_MS = 15 * 60_000;
 /** Risks handled in one transaction. */
 const BATCH = 100;
+/** Days a proposed risk waits before the managers of its unit are reminded of it (quality review 4, R2). */
+export const PROPOSAL_WAIT_DAYS = 14;
 export const RISK_CHECK_STATEMENT_TIMEOUT_MS = 30_000;
 
 const ERROR_CODE = /^(?:[0-9A-Z]{5}|E[A-Z_]{2,30})$/;
@@ -192,7 +194,12 @@ export class RiskCheck implements OnModuleDestroy {
         notified += done.notified;
       }
     }
-    for (const job of [() => this.lapseAcceptances(client.id, today), () => this.remindEnding(client.id, today), () => this.stepsOverdue(client.id, now)]) {
+    for (const job of [
+      () => this.lapseAcceptances(client.id, today),
+      () => this.remindEnding(client.id, today),
+      () => this.stepsOverdue(client.id, now),
+      () => this.remindProposals(client.id, now),
+    ]) {
       for (let claimed = BATCH; claimed >= BATCH; ) {
         if (this.stopping) return notified;
         const done = await job();
@@ -203,6 +210,44 @@ export class RiskCheck implements OnModuleDestroy {
     if (this.stopping) return notified;
     notified += await this.sendDigests(client.id, today, now);
     return notified;
+  }
+
+  /**
+   * A proposed risk waiting more than PROPOSAL_WAIT_DAYS to be taken onto
+   * the register or not: the managers of its unit are told, once
+   * (quality review 4, R2).
+   */
+  private remindProposals(tenantId: string, now: Date) {
+    return this.inClient(tenantId, async (tx) => {
+      const claimed = await tx
+        .select({ id: risks.id, reference: risks.reference, orgUnitId: risks.orgUnitId, ownerId: risks.ownerId, currentBand: risks.currentBand })
+        .from(risks)
+        .where(
+          and(
+            eq(risks.status, 'proposed'),
+            sql`${risks.createdAt} <= ${now.toISOString()}::timestamptz - make_interval(days => ${PROPOSAL_WAIT_DAYS})`,
+            sql`not exists (select from ${riskReminders} r
+              where r.subject_id = ${risks.id} and r.kind = 'proposal_waiting' and r.period = '')`,
+          ),
+        )
+        .orderBy(asc(risks.createdAt), asc(risks.id))
+        .limit(BATCH)
+        .for('update', { skipLocked: true });
+      let notified = 0;
+      for (const risk of claimed) {
+        const [added] = await tx
+          .insert(riskReminders)
+          .values({ tenantId, kind: 'proposal_waiting', subjectId: risk.id, period: '' })
+          .onConflictDoNothing()
+          .returning({ subjectId: riskReminders.subjectId });
+        if (!added) continue;
+        const managers = await this.notifier.managersOf(tx, risk.orgUnitId);
+        notified += await this.notifier.send(tx, tenantId, { ...risk, currentBand: risk.currentBand as BandCode | null }, null, [
+          { kind: 'risk_proposal_waiting', to: managers, data: { days: PROPOSAL_WAIT_DAYS } },
+        ]);
+      }
+      return { claimed: claimed.length, notified };
+    });
   }
 
   /** Claims up to BATCH acceptances in force whose last day has come, and ends them. */

@@ -208,8 +208,11 @@ export async function riskFigures(
   }))`;
   const unit = input.units === null ? sql`null::uuid` : sql`t.ancestor`;
   const ctes = sql`${tree} rk as (${riskRows(input.at, input.where)})`;
-  const notAddressed = sql`(rk.status = 'open' and rk.current_band > rk.tolerance and not (rk.accepted
-    or (rk.treatment = 'reduce' and rk.target_band <= rk.tolerance and rk.open_actions > 0)))`;
+  // And proposals rated High or Extreme, not yet decided on (quality
+  // review 4, R2; definition version 2).
+  const notAddressed = sql`((rk.status = 'open' and rk.current_band > rk.tolerance and not (rk.accepted
+    or (rk.treatment = 'reduce' and rk.target_band <= rk.tolerance and rk.open_actions > 0)))
+    or (rk.status = 'proposed' and rk.current_band in ('high', 'extreme')))`;
   const { rows } = await tx.execute<{ unit: string | null; open: number; past: number; not_addressed: number }>(sql`${ctes}
     select ${unit} as unit,
       (count(*) filter (where rk.status = 'open'))::int as open,

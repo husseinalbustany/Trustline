@@ -152,8 +152,10 @@ export class UsersController {
     requirePermission(req, 'users.manage');
     const userId = this.parseId(id);
     return this.tenantDb.withTenant(req.auth.tenant.id, async (tx) => {
-      const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId));
-      if (!existing) throw new NotFoundException();
+      // Only within the reach of `users.manage` over their unit; anyone
+      // else's is answered as unknown (security review 25, L7).
+      const [existing] = await tx.select({ id: users.id, orgUnitId: users.orgUnitId }).from(users).where(eq(users.id, userId));
+      if (!existing || !covers(req.auth, 'users.manage', existing.orgUnitId)) throw new NotFoundException();
       return { items: await this.jobRoles.heldBy(tx, userId) };
     });
   }
@@ -178,8 +180,8 @@ export class UsersController {
         .from(users)
         .where(eq(users.id, userId))
         .for('update');
-      if (!existing) throw new NotFoundException();
-      this.assertInReach(req, existing.orgUnitId);
+      // Out of reach is unknown, 404 not 403 (security review 25, L7).
+      if (!existing || !covers(req.auth, 'users.manage', existing.orgUnitId)) throw new NotFoundException();
       assertStaff(existing);
       await this.jobRoles.setFor(tx, req.auth, userId, parsed.data.jobRoleIds);
       return { items: await this.jobRoles.heldBy(tx, userId) };

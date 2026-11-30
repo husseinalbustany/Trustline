@@ -113,7 +113,16 @@ export class TrainingAssignmentsService {
           ),
         )
         .orderBy(asc(trainingCourses.code), asc(trainingRequirements.createdAt));
-      return { items: items.map((r) => ({ ...r, manages: managesUnit(auth, r.orgUnitId) })) };
+      // The count only where the caller reads the people it covers
+      // (security review 25, L7): narrowed by unit and job role, it could
+      // tell whether one person has training open.
+      return {
+        items: items.map((r) => ({
+          ...r,
+          openAssignments: readsPeopleOf(auth, r.orgUnitId) ? r.openAssignments : null,
+          manages: managesUnit(auth, r.orgUnitId),
+        })),
+      };
     });
   }
 

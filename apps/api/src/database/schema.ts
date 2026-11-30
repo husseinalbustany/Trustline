@@ -1230,6 +1230,9 @@ export const notificationKind = pgEnum('notification_kind', [
   // About an assignment: a person used their last quiz attempt without
   // passing. To the course's managers (`data.personId`).
   'training_attempts_used',
+  // A proposed risk has waited 14 days to be taken onto the register or not
+  // (quality review 4, R2): once, to the managers of its unit.
+  'risk_proposal_waiting',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -3970,6 +3973,15 @@ export const riskSource = pgEnum('risk_source', [
   'investigation',
   'ai_suggestion',
 ]);
+// Why a risk leaves the register (quality review 4, R1).
+export const riskCloseBasis = pgEnum('risk_close_basis', [
+  // The hazard or the activity is gone.
+  'no_longer_exists',
+  // Merged into another risk on the register.
+  'merged',
+  // Treated: its current rating is within its category's tolerance.
+  'treated',
+]);
 export const riskTreatment = pgEnum('risk_treatment', [
   'reduce',
   'avoid',
@@ -4453,6 +4465,8 @@ export const risks = pgTable(
     // Closure: asked for (with its reason and the risk it is merged into),
     // then, once signed where needed, closed.
     closeReason: text(),
+    // Its basis, stated by whoever asks; null for closures made before it.
+    closeBasis: riskCloseBasis(),
     mergedIntoId: uuid(),
     closureRequestedBy: uuid(),
     closureRequestedAt: timestamp({ withTimezone: true }),
@@ -4518,6 +4532,7 @@ export const risks = pgTable(
       sql`${t.status} <> 'closed' or (${t.closedAt} is not null and ${t.closeReason} is not null)`,
     ),
     check('risks_not_merged_into_itself', sql`${t.mergedIntoId} is distinct from ${t.id}`),
+    check('risks_close_basis_merged', sql`${t.closeBasis} is null or (${t.closeBasis} = 'merged') = (${t.mergedIntoId} is not null)`),
     foreignKey({
       name: 'risks_inherent_cell_fk',
       columns: [
@@ -4821,7 +4836,7 @@ export const riskReminders = pgTable(
     }),
     check(
       'risk_reminders_kind',
-      sql`${t.kind} in ('review_due', 'review_overdue', 'weekly_digest', 'step_overdue', 'acceptance_ending')`,
+      sql`${t.kind} in ('review_due', 'review_overdue', 'weekly_digest', 'step_overdue', 'acceptance_ending', 'proposal_waiting')`,
     ),
     tenantIsolation(),
   ],
@@ -6020,6 +6035,9 @@ export const trainingCourseVersions = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     changeSummary: jsonb().$type<Localized>(),
+    // The languages it is offered in: set on the draft, complete in each
+    // when published, then the course's (security review 25, M4).
+    locales: text().array().notNull(),
     // Whether earlier versions' records stop counting.
     retrainingNeeded: boolean().notNull().default(false),
     // SHA-256, hex, of what was published; and its signature.
@@ -6064,6 +6082,7 @@ export const trainingCourseVersions = pgTable(
       .on(t.tenantId, t.courseId)
       .where(sql`${t.status} = 'published'`),
     check('training_course_versions_version', sql`${t.version} >= 1`),
+    check('training_course_versions_locales', sql`cardinality(${t.locales}) >= 1`),
     check(
       'training_course_versions_published',
       sql`(${t.status} = 'draft') = (${t.publishedAt} is null) and (${t.publishedAt} is null) = (${t.contentHash} is null) and (${t.publishedAt} is null) = (${t.signatureId} is null) and (${t.publishedAt} is null) = (${t.publishedBy} is null)`,

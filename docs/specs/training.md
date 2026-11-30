@@ -1668,9 +1668,21 @@ from the web contract.
   an assignment is completed only by a record of its person and course; a
   job role held is ended once; a published version keeps its author and
   what it published, and is retired once.
-- **Not done:** L6 (audit of drafts, of the check's dropped reasons, and
-  records audited as `training_record`), L7 (counts and job roles across
-  units), L8 (CSV files), L9 (the check's lock key).
+- **M4, as decided:** a course's languages are set per version (0100): the
+  draft holds them (`PUT .../versions/draft`, `locales`), the client's own
+  among them; publishing needs the name, content, links and change summary
+  complete in each, and makes them the course's; a published version keeps
+  them, and its signed content names them.
+- **L6:** a draft written is audited (`training_course_draft_saved`, what
+  changed, never the text); the check counts the matrix reasons it drops
+  (`reasonsDropped`); completion, outside training and voiding are audited
+  against the `training_record`.
+- **L7:** a requirement's `openAssignments` is given only to those who read
+  the people of its unit (null otherwise); job roles are read and set only
+  within the reach of `users.manage` over the person's unit (404 outside).
+- **L8:** training records and assignments are CSV files of the export.
+  Attendance follows with sessions.
+- **L9:** the check's lock is one 64-bit key per client.
 
 ## Built: sessions, quizzes and certificate data, API
 

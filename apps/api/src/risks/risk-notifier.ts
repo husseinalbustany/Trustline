@@ -31,6 +31,7 @@ export type RiskNotice = {
     | 'risk_acceptance_lapsed'
     | 'risk_closed'
     | 'risk_proposed'
+    | 'risk_proposal_waiting'
     | 'risk_incident_linked'
     | 'risk_control_document_retired'
   >;

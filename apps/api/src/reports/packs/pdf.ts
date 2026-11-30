@@ -188,6 +188,17 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
       )}`,
       `<h3>${e(w.risks.escalated)}</h3>${table([w.risks.reference, w.risks.current], (k.escalated as Any[]).map((x) => [ref(x.reference), band(x.band)]))}`,
       `<h3>${e(w.risks.deEscalated)}</h3>${table([w.risks.reference, w.risks.current], (k.deEscalated as Any[]).map((x) => [ref(x.reference), band(x.band)]))}`,
+      // Packs frozen before closures were reported have none (quality review 4, R1).
+      `<h3>${e(w.risks.closed)}</h3>${table(
+        [w.risks.reference, w.risks.titleCol, w.risks.highest, w.risks.current, w.risks.basis],
+        ((k.closed ?? []) as Any[]).map((x) => [
+          ref(x.reference),
+          pick(x.title),
+          band(x.highestBand),
+          band(x.currentBand),
+          x.basis ? (w.risks.bases[x.basis as keyof typeof w.risks.bases] ?? x.basis) : w.notSet,
+        ]),
+      )}`,
       `<h3>${e(w.risks.acceptancesMade)}</h3>${table([w.risks.reference, w.risks.current, w.risks.until], (k.acceptancesMade as Any[]).map((x) => [ref(x.reference), band(x.band), day(x.untilOn)]))}`,
       `<h3>${e(w.risks.acceptancesLapsed)}</h3>${table([w.risks.reference, w.risks.current], (k.acceptancesLapsed as Any[]).map((x) => [ref(x.reference), band(x.band)]))}`,
       `<h3>${e(w.risks.overdueActions)}</h3>${table([w.risks.action, w.risks.risk, w.risks.dueOn], (k.overdueActions as Any[]).map((x) => [ref(x.reference), x.riskReference ? ref(x.riskReference) : '', day(x.dueOn)]))}`,

@@ -543,6 +543,7 @@ export class ArchiveBuilder {
     await label('document_categories', (r) => r.name as Localized);
     await label('incidents', (r) => r.reference as string);
     await label('documents', (r) => r.number as string);
+    await label('training_courses', (r) => r.code as string);
     const numbers = new Map<string, string>();
     for (const [id, v] of names) if (typeof v === 'string') numbers.set(id, v);
     await label('document_versions', (r) => `${numbers.get(r.document_id as string) ?? ''} v${r.version as number}`);
@@ -575,6 +576,11 @@ export class ArchiveBuilder {
           return typeof v === 'string' ? v.slice(0, 7) : null;
         case 'measure':
           return typeof v === 'string' ? ((REPORTS_WORDING[locale].measures as Record<string, string>)[v] ?? v) : null;
+        case 'training': {
+          if (v === null || v === undefined) return null;
+          const word = (c: string) => words.values[`training.${c}`] ?? c;
+          return Array.isArray(v) ? v.map((c) => word(String(c))).join('; ') : word(asText(v));
+        }
         default:
           if (v === null || v === undefined) return table === 'measure_snapshots' && as === 'unit' ? words.organization : null;
           return names.has(asText(v)) ? pick(names.get(asText(v))) : words.unknown;

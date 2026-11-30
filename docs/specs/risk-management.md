@@ -1140,7 +1140,7 @@ Follow the incident and document API's conventions:
 | `POST /:id/acceptance/approve` | assignee with `risks.approve` | `password, comment?, revision` | the risk (401 `wrong_password`, 403 `same_person`) |
 | `POST /:id/acceptance/return` | assignee | `comment, revision` | the risk |
 | `POST /:id/acceptance/withdraw` | requester or manager | `reason, revision` | the risk |
-| `POST /:id/close` | a manager | `reason, mergedIntoId?, revision` | closed, or the closure run (409 `actions_open`) |
+| `POST /:id/close` | a manager | `reason, basis, mergedIntoId?, revision` | closed, or the closure run (409 `actions_open`, `not_within_tolerance`, `no_committee_signer`; 400 `basis_mismatch`) |
 | `POST /:id/closure/approve`, `/closure/return` | assignee | as acceptance | the risk |
 | `POST /:id/reopen` | a manager | `reason, current, revision` | the risk |
 | `POST /:id/incident-links` | manager who sees the incident in full | `incidentId, kind, note?` | 201 the link |
@@ -2356,3 +2356,33 @@ current rating is in the matrix's highest band (Extreme), no longer for
 High as well, so that the "Serious" mark means something on risks. This
 replaces "band High or Extreme" under "Notifications and email".
 
+
+## Quality review 4, as folded in
+
+- **R1, closing:** a closure states its basis: `no_longer_exists`,
+  `merged` (with the risk it goes into, and only then: 400
+  `basis_mismatch`) or `treated`, which needs a current rating within the
+  category's tolerance first (409 `not_within_tolerance`). The signed
+  closure content holds the basis, the current rating and the committee.
+  A risk before a committee always needs sign-off, and its run ends with
+  a step for the committee's member role (its chair role, with no member
+  role set), whose holders must carry `risks.approve` (409
+  `no_committee_signer` when nobody but the requester and the owner
+  could sign). A closed risk has no standing. The pack's Risks section
+  lists the month's closures of risks once High or Extreme or before a
+  committee, with their basis, never the reason.
+- **R2, assessments:** a row raised to the register gives the proposal its
+  rating as the current rating. The dashboard's High and Extreme tile and
+  `risks.not_addressed` (definition version 2) count proposals rated High
+  or Extreme. The managers of the unit are told once when a proposal has
+  waited 14 days (`risk_proposal_waiting`).
+- **R3, review due:** a risk is due for review within its reminder lead:
+  14 days, or a quarter of its band's interval when shorter, on the
+  register, "Reviews due", the digest and the pack.
+- **S5:** `GET /risks/tasks` gives the dashboard's "My tasks" for the
+  module: counts of the caller's reviews due and overdue, open, overdue
+  and soon-due actions and waiting signatures, and the soonest ten,
+  overdue first.
+- **S2, printed register and CSV:** each row adds the cause, the controls
+  in force with their effectiveness, the treatment and target day, and up
+  to five actions (open first, never cancelled) with their total.
