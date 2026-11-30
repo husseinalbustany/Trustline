@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { contentHash, SignatureService } from '../approvals/signatures.js';
 import type { Transaction } from '../database/client.js';
@@ -25,6 +25,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { AuthService, type AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { nextReference } from '../incidents/reference.js';
+import { CSV_IMPORT_ROWS, readCsv } from '../policies/csv.js';
 import { addMonths, dayOf } from '../i18n/time-zones.js';
 import { quizStanding } from './quizzes.service.js';
 import { recordCounts } from './records.js';
@@ -228,6 +229,198 @@ export class TrainingRecordsService {
   }
 
   /**
+   * Checks a CSV of past training records (quality review 5, T9; spec step
+   * 8) as it would be imported, writing nothing: each row with the person
+   * and the course found, and its problems. The import needs the
+   * `listHash` this answers, so a file is always checked first.
+   */
+  async checkImport(auth: AuthContext, csvText: string) {
+    const result = await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.importRows(tx, auth, csvText));
+    return {
+      ...result,
+      rows: result.rows.map(({ course, ...r }) => ({ ...r, course: course && { id: course.id, code: course.code, name: course.name, version: course.version } })),
+    };
+  }
+
+  /**
+   * Imports past training records from a CSV, all or none, under one
+   * password re-entry: each record marked `imported`, signed by the
+   * importer ("I saw the proof"), audited with its batch and the list's
+   * fingerprint. 400 `import_has_problems` with the rows while any row has
+   * a problem; 409 `list_changed` when the file, or what it finds, is not
+   * what was checked. A record that counts today completes the person's
+   * open assignment of the course.
+   */
+  async importPast(auth: AuthContext, input: { csv: string; listHash: string; password: string }, ip: string | null) {
+    const checked = async (tx: Transaction) => {
+      const result = await this.importRows(tx, auth, input.csv);
+      if (result.problems > 0) throw new BadRequestException({ code: 'import_has_problems', rows: result.rows.filter((r) => r.problems.length > 0) });
+      if (result.listHash !== input.listHash) throw new ConflictException({ code: 'list_changed' });
+      return result;
+    };
+    await this.tenantDb.withTenant(auth.tenant.id, checked);
+    await this.auth.confirmPassword(auth, input.password, 'training_record', ip);
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const { rows, listHash } = await checked(tx);
+      const batchId = randomUUID();
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      const written: { line: number; id: string; userId: string; courseId: string; completedOn: string; counts: boolean; certificateNumber: string }[] = [];
+      for (const [position, row] of rows.entries()) {
+        const person = row.person!;
+        const course = row.course!;
+        const record = await this.write(tx, auth, {
+          userId: person.id,
+          course: { id: course.id, code: course.code },
+          version: { id: course.versionId, version: course.version, contentHash: course.versionHash },
+          how: 'imported',
+          completedOn: row.completedOn,
+          expiresOn: row.expiresOn,
+          meaning: 'training_recorded',
+          externalNumber: row.reference ?? undefined,
+        });
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_record_imported', 'training_record', record.id, {
+          batchId,
+          listHash,
+          position: position + 1,
+          userId: person.id,
+          courseId: course.id,
+          version: course.version,
+          signatureId: record.recordedSignatureId,
+          certificateNumber: record.certificateNumber,
+          completedOn: row.completedOn,
+          expiresOn: row.expiresOn,
+          ...(row.reference && { reference: row.reference }),
+        });
+        written.push({ line: row.line, id: record.id, userId: person.id, courseId: course.id, completedOn: row.completedOn, counts: row.expiresOn === null || row.expiresOn >= today, certificateNumber: record.certificateNumber });
+      }
+      // The latest record of each person and course that counts today
+      // completes what is asked of them.
+      const latest = new Map<string, (typeof written)[number]>();
+      for (const w of written.filter((x) => x.counts)) {
+        const key = `${w.userId} ${w.courseId}`;
+        const kept = latest.get(key);
+        if (!kept || w.completedOn > kept.completedOn) latest.set(key, w);
+      }
+      let completed = 0;
+      for (const w of latest.values()) {
+        const [open] = await tx
+          .select({ id: trainingAssignments.id })
+          .from(trainingAssignments)
+          .where(and(eq(trainingAssignments.userId, w.userId), eq(trainingAssignments.courseId, w.courseId), eq(trainingAssignments.status, 'open')))
+          .for('update');
+        if (open) {
+          await this.complete(tx, auth, open.id, w.id);
+          completed++;
+        }
+      }
+      return { batchId, listHash, imported: written.length, assignmentsCompleted: completed, records: written.map((w) => ({ line: w.line, id: w.id, certificateNumber: w.certificateNumber })) };
+    });
+  }
+
+  /** The rows of an import of past records, each checked, and the list's fingerprint. */
+  private async importRows(tx: Transaction, auth: AuthContext, csvText: string) {
+    const table = readCsv(csvText);
+    const want = ['employee_number', 'course_code', 'completed_on', 'expires_on', 'reference'];
+    if (!table) throw new BadRequestException({ code: 'not_csv' });
+    const at = want.map((h) => table.headings.indexOf(h));
+    if (at.slice(0, 3).some((i) => i < 0) || table.headings.some((h) => !want.includes(h))) {
+      throw new BadRequestException({ code: 'csv_headings', expected: want });
+    }
+    if (table.rows.length === 0) throw new BadRequestException({ code: 'csv_empty' });
+    if (table.rows.length > CSV_IMPORT_ROWS) throw new BadRequestException({ code: 'csv_too_long', limit: CSV_IMPORT_ROWS });
+    const cell = (cells: string[], k: number) => (at[k] >= 0 ? (cells[at[k]] ?? '') : '');
+    const parsed = table.rows.map(({ line, cells }) => ({
+      line,
+      employeeNumber: cell(cells, 0),
+      courseCode: cell(cells, 1),
+      completedOn: cell(cells, 2),
+      expiresOn: cell(cells, 3) || null,
+      reference: cell(cells, 4) || null,
+    }));
+    const numbers = [...new Set(parsed.map((r) => r.employeeNumber).filter(Boolean))];
+    const codes = [...new Set(parsed.map((r) => r.courseCode).filter(Boolean))];
+    const people = numbers.length
+      ? await tx
+          .select({ id: users.id, name: users.name, employeeNumber: users.employeeNumber })
+          .from(users)
+          .where(and(inArray(users.employeeNumber, numbers), eq(users.status, 'active'), eq(users.kind, 'staff')))
+      : [];
+    const courses = codes.length
+      ? await tx
+          .select({
+            id: trainingCourses.id,
+            code: trainingCourses.code,
+            active: trainingCourses.active,
+            renewalMonths: trainingCourses.renewalMonths,
+            versionId: trainingCourseVersions.id,
+            version: trainingCourseVersions.version,
+            versionHash: trainingCourseVersions.contentHash,
+            name: trainingCourseVersions.name,
+          })
+          .from(trainingCourses)
+          .leftJoin(trainingCourseVersions, and(eq(trainingCourseVersions.courseId, trainingCourses.id), eq(trainingCourseVersions.status, 'published')))
+          .where(inArray(trainingCourses.code, codes))
+      : [];
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const earliest = addMonths(today, -12 * EXTERNAL_YEARS_BACK);
+    const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d);
+    const seen = new Set<string>();
+    const rows = [];
+    for (const r of parsed) {
+      const problems: string[] = [];
+      const found = people.filter((p) => p.employeeNumber === r.employeeNumber);
+      if (found.length !== 1) problems.push(found.length > 1 ? 'ambiguous_person' : 'unknown_person');
+      const course = courses.find((c) => c.code === r.courseCode);
+      if (!course) problems.push('unknown_course');
+      else if (!course.active || !course.versionId) problems.push('course_not_published');
+      let expiresOn = r.expiresOn;
+      if (!isDay(r.completedOn)) problems.push('bad_completed_on');
+      else {
+        if (r.completedOn > today) problems.push('completed_in_future');
+        if (r.completedOn < earliest) problems.push('completed_too_early');
+        const longest = course?.renewalMonths ? addMonths(r.completedOn, course.renewalMonths) : null;
+        if (expiresOn !== null && !isDay(expiresOn)) problems.push('bad_expires_on');
+        else {
+          if (expiresOn === null) expiresOn = longest;
+          if (expiresOn !== null && expiresOn < r.completedOn) problems.push('expires_before_completed');
+          if (longest !== null && (expiresOn === null || expiresOn > longest)) problems.push('expiry_beyond_renewal');
+        }
+      }
+      if (r.reference && r.reference.length > 100) problems.push('reference_too_long');
+      const person = found.length === 1 ? found[0] : null;
+      if (person && course && problems.length === 0) {
+        const key = `${person.id} ${course.id} ${r.completedOn}`;
+        if (seen.has(key)) problems.push('duplicate_row');
+        seen.add(key);
+        const { rows: held } = await tx.execute(sql`
+          select from training_records r where r.user_id = ${person.id} and r.course_id = ${course.id} and r.completed_on = ${r.completedOn}::date
+            and not exists (select from training_record_voids x where x.record_id = r.id) limit 1`);
+        if (held.length > 0) problems.push('already_recorded');
+      }
+      rows.push({
+        line: r.line,
+        employeeNumber: r.employeeNumber,
+        courseCode: r.courseCode,
+        completedOn: r.completedOn,
+        expiresOn,
+        reference: r.reference,
+        person: person ? { id: person.id, name: person.name } : null,
+        course: course?.versionId ? { id: course.id, code: course.code, name: course.name!, versionId: course.versionId, version: course.version!, versionHash: course.versionHash } : null,
+        problems,
+      });
+    }
+    const listHash = createHash('sha256')
+      .update(JSON.stringify(rows.map((r) => [r.person?.id ?? null, r.course?.id ?? null, r.course?.versionId ?? null, r.completedOn, r.expiresOn, r.reference])))
+      .digest('hex');
+    return {
+      rows,
+      total: rows.length,
+      problems: rows.filter((r) => r.problems.length > 0).length,
+      listHash,
+    };
+  }
+
+  /**
    * Voids a record made in error, with a reason and the manager's
    * signature: a manager of its course, never its person (403
    * `same_person`); once (409 `already_voided`). The assignment it
@@ -379,7 +572,7 @@ export class TrainingRecordsService {
       userId: string;
       course: { id: string; code: string };
       version: { id: string; version: number; contentHash: string | null };
-      how: 'online' | 'external';
+      how: 'online' | 'external' | 'imported';
       completedOn: string;
       expiresOn: string | null;
       meaning: 'training_completed' | 'training_recorded';

@@ -214,6 +214,7 @@ export const ar: AuditWording = {
     training_completed: "إتمام تدريب",
     training_recorded_external: "تسجيل تدريب تم خارج المنشأة",
     training_record_voided: "إلغاء سجل تدريب",
+    training_record_imported: "استيراد سجل تدريب سابق",
     training_session_created: "تخطيط جلسة تدريبية",
     training_session_updated: "تعديل جلسة تدريبية",
     training_session_cancelled: "إلغاء جلسة تدريبية",

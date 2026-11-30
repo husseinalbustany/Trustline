@@ -214,6 +214,7 @@ export const en: AuditWording = {
     training_completed: "Training completed",
     training_recorded_external: "Training done elsewhere recorded",
     training_record_voided: "Training record voided",
+    training_record_imported: "Past training record imported",
     training_session_created: "Training session planned",
     training_session_updated: "Training session changed",
     training_session_cancelled: "Training session cancelled",

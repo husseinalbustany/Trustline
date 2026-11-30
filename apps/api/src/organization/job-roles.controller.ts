@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   NotFoundException,
   Param,
   Patch,
@@ -21,6 +22,9 @@ import { localizedText } from '../i18n/locales.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { JobRolesService } from './job-roles.service.js';
 
+const csvText = z.string().min(1).max(100_000);
+const importCheckSchema = z.strictObject({ csv: csvText });
+const importSchema = z.strictObject({ csv: csvText, listHash: z.string().regex(/^[0-9a-f]{64}$/) });
 const listSchema = z.strictObject({
   includeInactive: z
     .enum(['true', 'false'])
@@ -69,6 +73,28 @@ export class JobRolesController {
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     return this.jobRoles.create(req.auth, parsed.data);
+  }
+
+  /**
+   * Who holds which job role, from a CSV (quality review 5, T9): checked
+   * first, writing nothing, then imported, added to what people hold. For
+   * those who manage users over the whole organization.
+   */
+  @Post('imports/check')
+  @HttpCode(200)
+  checkImport(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'users.manage');
+    const parsed = importCheckSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.jobRoles.checkImport(req.auth, parsed.data.csv);
+  }
+
+  @Post('imports')
+  importHolders(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'users.manage');
+    const parsed = importSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.jobRoles.importHolders(req.auth, parsed.data);
   }
 
   @Patch(':id')

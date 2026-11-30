@@ -314,6 +314,7 @@ export const AUDIT_ACTIONS = {
   training_completed: code('training', 'training_record', ['courseId', 'version', 'signatureId', 'certificateNumber', 'expiresOn']),
   training_recorded_external: code('training', 'training_record', ['courseId', 'userId', 'version', 'signatureId', 'certificateNumber', 'completedOn', 'expiresOn']),
   training_record_voided: code('training', 'training_record', ['courseId', 'noteId', 'signatureId', 'reopened']),
+  training_record_imported: code('training', 'training_record', ['batchId', 'listHash', 'position', 'userId', 'courseId', 'version', 'signatureId', 'certificateNumber', 'completedOn', 'expiresOn', 'reference']),
   // Sessions and signed attendance (docs/specs/training.md, "Sessions").
   training_session_created: code('training', 'training_session', ['reference', 'courseId', 'orgUnitId', 'startsAt', 'trainerIds', 'capacity']),
   training_session_updated: code('training', 'training_session', ['changed']),

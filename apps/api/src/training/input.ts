@@ -208,6 +208,13 @@ export const externalRecordSchema = z.strictObject({
 });
 export const voidSchema = z.strictObject({ reason, password });
 
+// Imports of past records (quality review 5, T9): the CSV as text (the
+// body limit, 100 kB, keeps it to a few hundred rows), checked first; the
+// import names the fingerprint the check answered.
+const csvText = z.string().min(1).max(100_000);
+export const importCheckSchema = z.strictObject({ csv: csvText });
+export const importSchema = z.strictObject({ csv: csvText, listHash: z.string().regex(/^[0-9a-f]{64}$/), password });
+
 /** A certificate's languages: the page's, and a second side by side. Blank counts as unset. */
 export const certificateQuery = z.preprocess(
   (q) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q),

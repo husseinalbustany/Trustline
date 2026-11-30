@@ -52,3 +52,59 @@ export function csv(headings: string[], rows: Cell[][]): string {
 export function csvFileName(what: string, day: string) {
   return `${what.replace(/[^A-Za-z0-9-]/g, '-')}-${day}.csv`;
 }
+
+/** Most rows one CSV import takes (quality review 5, T9): larger files are split. */
+export const CSV_IMPORT_ROWS = 500;
+
+/**
+ * Reads a CSV a client wrote (an export of their spreadsheet): a byte-order
+ * mark, CRLF or LF, quoted cells with doubled quotes, and a comma or, as
+ * spreadsheets in French and Arabic write them, a semicolon (whichever the
+ * heading line uses). Cells are trimmed; blank lines are left out. Returns
+ * the headings, lower-cased, and each row with its line number in the file,
+ * or null when the text is not a CSV (an unclosed quote).
+ */
+export function readCsv(text: string): { headings: string[]; rows: { line: number; cells: string[] }[] } | null {
+  const body = text.replace(/^﻿/, '');
+  const firstLine = body.split(/\r?\n/, 1)[0] ?? '';
+  const separator = !firstLine.includes(',') && firstLine.includes(';') ? ';' : ',';
+  const records: { line: number; cells: string[] }[] = [];
+  let cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  let line = 1;
+  let startLine = 1;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quoted) {
+      if (c === '"' && body[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else {
+        if (c === '\n') line++;
+        cell += c;
+      }
+    } else if (c === '"' && cell.trim() === '') {
+      quoted = true;
+      cell = '';
+    } else if (c === separator) {
+      cells.push(cell.trim());
+      cell = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && body[i + 1] === '\n') i++;
+      cells.push(cell.trim());
+      if (cells.some((x) => x !== '')) records.push({ line: startLine, cells });
+      cells = [];
+      cell = '';
+      line++;
+      startLine = line;
+    } else cell += c;
+  }
+  if (quoted) return null;
+  cells.push(cell.trim());
+  if (cells.some((x) => x !== '')) records.push({ line: startLine, cells });
+  const [head, ...rows] = records;
+  if (!head) return null;
+  return { headings: head.cells.map((h) => h.toLowerCase()), rows };
+}

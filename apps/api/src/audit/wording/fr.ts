@@ -214,6 +214,7 @@ export const fr: AuditWording = {
     training_completed: "Formation suivie",
     training_recorded_external: "Enregistrement d’une formation suivie ailleurs",
     training_record_voided: "Annulation d’une attestation de suivi",
+    training_record_imported: "Import d’un enregistrement de formation antérieur",
     training_session_created: "Planification d’une session de formation",
     training_session_updated: "Modification d’une session de formation",
     training_session_cancelled: "Annulation d’une session de formation",

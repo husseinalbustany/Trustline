@@ -19,6 +19,8 @@ import {
   assignmentListQuery,
   completeSchema,
   externalRecordSchema,
+  importCheckSchema,
+  importSchema,
   voidSchema,
   assignSchema,
   courseCreateSchema,
@@ -153,6 +155,24 @@ export class TrainingController {
   assign(@Body() body: unknown, @Req() req: AuthedRequest) {
     requirePermission(req, 'training.manage');
     return this.assignments.assign(req.auth, parse(assignSchema, body));
+  }
+
+  /**
+   * Past training records from a CSV (quality review 5, T9): checked first,
+   * writing nothing; then imported, all or none, signed by the importer,
+   * marked `imported`. For managers of training over the whole organization.
+   */
+  @Post('records/imports/check')
+  @HttpCode(200)
+  checkImport(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'training.manage');
+    return this.records.checkImport(req.auth, parse(importCheckSchema, body).csv);
+  }
+
+  @Post('records/imports')
+  importRecords(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'training.manage');
+    return this.records.importPast(req.auth, parse(importSchema, body), req.ip ?? null);
   }
 
   /** Its person, and readers of their training. */
