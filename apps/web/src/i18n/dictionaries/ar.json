@@ -4534,7 +4534,9 @@
         "risk_accepted": "قَبِل الخطر",
         "risk_closure_approved": "اعتمد الإغلاق"
       },
-      "done": "سُجّل قرارك."
+      "done": "سُجّل قرارك.",
+      "byNamedRole": "أي شخص يحمل دور «{role}»",
+      "byCommitteeRole": "{committee}: أي شخص يحمل دور «{role}»"
     },
     "signature": {
       "password": "كلمة المرور",

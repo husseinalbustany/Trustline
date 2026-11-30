@@ -4534,7 +4534,9 @@
         "risk_accepted": "Accepted the risk",
         "risk_closure_approved": "Approved the closure"
       },
-      "done": "Your decision is recorded."
+      "done": "Your decision is recorded.",
+      "byNamedRole": "Anyone holding the role {role}",
+      "byCommitteeRole": "{committee}: anyone holding the role {role}"
     },
     "signature": {
       "password": "Your password",

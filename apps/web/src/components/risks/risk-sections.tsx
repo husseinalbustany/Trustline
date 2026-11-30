@@ -559,7 +559,16 @@ function RunSteps({ c, run, signatures }: Props & { run: Run; signatures: { id: 
               </Pill>
             </span>
             <span className="block text-xs text-muted">
-              {who ? <bdi>{c.name.person(who)}</bdi> : s.byRole}
+              {who ? (
+                <bdi>{c.name.person(who)}</bdi>
+              ) : step.roleName ? (
+                fill(step.committeeId ? s.byCommitteeRole : s.byNamedRole, {
+                  role: c.inLang(step.roleName),
+                  committee: step.committeeId ? c.name.committee(step.committeeId) : "",
+                })
+              ) : (
+                s.byRole
+              )}
               {step.decidedAt && <> · {c.moment(step.decidedAt)}</>}
               {!step.decidedAt && step.dueAt && <> · {fill(s.due, { date: c.moment(step.dueAt) })}</>}
             </span>

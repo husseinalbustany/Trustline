@@ -4534,7 +4534,9 @@
         "risk_accepted": "A accepté le risque",
         "risk_closure_approved": "A approuvé la clôture"
       },
-      "done": "Votre décision est enregistrée."
+      "done": "Votre décision est enregistrée.",
+      "byNamedRole": "Toute personne ayant le rôle « {role} »",
+      "byCommitteeRole": "{committee} : toute personne ayant le rôle « {role} »"
     },
     "signature": {
       "password": "Votre mot de passe",

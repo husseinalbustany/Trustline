@@ -357,6 +357,9 @@ export type Run = {
     kind: "review" | "approve";
     assigneeUserId: string | null;
     assigneeRoleId: string | null;
+    /** The role's name, and the committee when it is that committee's step. */
+    roleName?: Localized | null;
+    committeeId?: string | null;
     status: string;
     dueAt: string | null;
     decidedBy: string | null;
