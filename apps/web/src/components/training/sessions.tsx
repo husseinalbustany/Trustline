@@ -20,6 +20,7 @@ import { unitOptions } from "@/lib/org-units";
 import { momentOf } from "@/lib/time-zone";
 import { sessionPath, type Course, type SessionInList, type SessionStatus } from "@/lib/training";
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
+import { PeoplePicker } from "./people-picker";
 
 export const statusTone = { planned: "neutral", signing: "warn", held: "ok", cancelled: "neutral" } as const;
 
@@ -64,11 +65,17 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
   const explain = useExplain(t);
   const reach = session.scope?.["training.manage"];
   const manages = !!reach && !isReviewer(session);
-  const people = useStaff(creating);
+  const [trainers, setTrainers] = useState<Map<string, Localized>>(new Map());
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const s = t.sessions;
-  useLayoutEffect(() => () => setCreating(false), []);
+  useLayoutEffect(
+    () => () => {
+      setCreating(false);
+      setTrainers(new Map());
+    },
+    [],
+  );
 
   useEffect(() => {
     let current = true;
@@ -119,11 +126,12 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
           endsAt: endsAt?.toISOString(),
           place: localizedOf(data, "place", session.tenant.locales),
           locale: String(data.get("locale")),
-          trainerIds: people.filter((p) => data.get(`trainer-${p.id}`) === "on").map((p) => p.id),
+          trainerIds: [...trainers.keys()],
           capacity: capacity || null,
           walkIns: data.get("walkIns") === "on",
         },
       });
+      setTrainers(new Map());
       router.push(sessionPath(lang, made.id));
       return;
     } catch (err) {
@@ -196,18 +204,10 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
             </Field>
           </div>
           <LocalizedField label={s.place} name="place" locales={session.tenant.locales} required={session.tenant.defaultLocale} maxLength={200} />
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-medium">{s.trainers}</legend>
+          <div className="flex flex-col gap-1">
+            <PeoplePicker lang={lang} t={t} legend={s.trainers} chosen={trainers} onChange={setTrainers} />
             <p className="text-xs text-muted">{s.trainersHelp}</p>
-            <div className="flex max-h-56 flex-col overflow-y-auto">
-              {people.map((p) => (
-                <label key={p.id} className="flex min-h-9 items-center gap-2 text-sm">
-                  <input type="checkbox" name={`trainer-${p.id}`} className="size-4 accent-accent" />
-                  <bdi>{inLang(p.name)}</bdi>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          </div>
           <label className="flex min-h-9 items-center gap-2 text-sm">
             <input type="checkbox" name="walkIns" className="size-4 accent-accent" />
             {s.walkIns}

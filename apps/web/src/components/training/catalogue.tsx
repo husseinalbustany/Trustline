@@ -18,10 +18,11 @@ import { dateTimeFormat, durationFormat, fill, momentFrom, numberFormat } from "
 import { isReviewer, type OrgUnit } from "@/lib/identity";
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
-import { coursePath, deliveries, type Course } from "@/lib/training";
+import { coursePath, deliveries, type Assignment, type Course } from "@/lib/training";
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 import { CourseDetailsForm } from "./course-details";
 import { QuizPanel } from "./quiz";
+import { CompleteOnline } from "./records";
 
 const localizedOf = (data: FormData, name: string, locales: string[]): Localized | null => {
   const out: Localized = {};
@@ -262,6 +263,9 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [blocks, setBlocks] = useState<number>(1);
   const [retrain, setRetrain] = useState(false);
+  // An open assignment of this course for the reader: online, they complete it here.
+  const [asked, setAsked] = useState<Assignment | null>(null);
+  const [round, setRound] = useState(0);
   const explain = useExplain(t);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
@@ -289,6 +293,17 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
       current = false;
     };
   }, [id, t, c.notFound]);
+
+  useEffect(() => {
+    let current = true;
+    api<{ items: Assignment[] }>("/training/me").then(
+      (next) => current && setAsked(next.items.find((a) => a.course.id === id && (a.state === "due" || a.state === "overdue")) ?? null),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [id, round]);
 
   if (problem || !course || course.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
   const reloadCourse = () =>
@@ -482,6 +497,27 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
         </Panel>
           {/* Read again once a version is published: its quiz is the one taken now. */}
           <QuizPanel key={course.published?.id ?? "none"} lang={lang} t={t} course={course} onCourseChanged={reloadCourse} />
+          {asked && course.published && (course.delivery === "online" || course.delivery === "blended") && !isReviewer(session) && (
+            <section id="complete" className="scroll-mt-20">
+              <Panel title={t.records.completeTitle}>
+                <div className="p-4">
+                  <CompleteOnline
+                    t={t}
+                    courseId={course.id}
+                    statement={fill(t.records.completeStatement, {
+                      course: inLang(course.published.name),
+                      code: course.code,
+                      version: numberFormat(lang).format(course.published.version),
+                    })}
+                    onDone={() => {
+                      setSaid({ ok: true, text: t.records.completed });
+                      setRound((n) => n + 1);
+                    }}
+                  />
+                </div>
+              </Panel>
+            </section>
+          )}
         </div>
         <div className="flex flex-col gap-6">
           <Panel title={c.details}>

@@ -16,7 +16,8 @@ import { unitOptions } from "@/lib/org-units";
 import { todayIn } from "@/lib/policies";
 import { coursePath, type Assignment, type Course, type JobRole, type Requirement } from "@/lib/training";
 import { loadProblem, problemText, StatePill, useExplain, type TrainingText } from "./common";
-import { CompleteOnline, TrainingRecords } from "./records";
+import { PeoplePicker } from "./people-picker";
+import { TrainingRecords } from "./records";
 
 const order = { overdue: 0, due: 1, completed: 2, withdrawn: 3 } as const;
 
@@ -25,12 +26,9 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
   const session = useSession();
   const [items, setItems] = useState<Assignment[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
-  const [said, setSaid] = useState<string | null>(null);
   const day = dayFormat(lang);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const m = t.mine;
-  useLayoutEffect(() => () => setSaid(null), []);
 
   useEffect(() => {
     let current = true;
@@ -40,17 +38,12 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
     return () => {
       current = false;
     };
-  }, [round]);
+  }, []);
 
   const sorted = [...(items ?? [])].sort((a, b) => order[a.state] - order[b.state] || a.dueOn.localeCompare(b.dueOn));
   return (
     <>
       <PageHeader title={m.title} description={m.description} />
-      {said && (
-        <p role="status" className="mt-4 rounded-md border border-accent bg-accent-soft px-3 py-2 text-sm">
-          {said}
-        </p>
-      )}
       <div className="mt-6 flex flex-col gap-4">
         <Panel>
           {failed ? (
@@ -86,21 +79,18 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                   )}
                   {(a.state === "due" || a.state === "overdue") &&
                     (a.course.delivery === "online" || a.course.delivery === "blended") && (
-                      <CompleteOnline
-                        t={t}
-                        assignment={a}
-                        onDone={() => {
-                          setSaid(t.records.completed);
-                          setRound((n) => n + 1);
-                        }}
-                      />
+                      <p className="mt-2 text-sm">
+                        <Link href={`${coursePath(lang, a.course.id)}#complete`} className="font-medium text-accent hover:underline">
+                          {m.openToComplete}
+                        </Link>
+                      </p>
                     )}
                 </li>
               ))}
             </ul>
           )}
         </Panel>
-        <TrainingRecords lang={lang} t={t} userId={session.user.id} round={round} title={t.records.mine} />
+        <TrainingRecords lang={lang} t={t} userId={session.user.id} title={t.records.mine} />
       </div>
     </>
   );
@@ -331,7 +321,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
   const [assigning, setAssigning] = useState(false);
   const [open, setOpen] = useState<{ id: string; what: "due" | "withdraw" } | null>(null);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [people, setPeople] = useState<{ id: string; name: Localized }[]>([]);
+  const [people, setPeople] = useState<Map<string, Localized>>(new Map());
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const explain = useExplain(t);
   const manages = !!session.scope?.["training.manage"] && !isReviewer(session);
@@ -366,10 +356,6 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
     if (!assigning) return;
     let current = true;
     api<{ items: Course[] }>("/training/courses?pageSize=100").then((x) => current && setCourses(x.items), () => {});
-    api<{ items: { id: string; name: Localized }[] }>("/training/people?pageSize=100").then(
-      (next) => current && setPeople(next.items),
-      () => {},
-    );
     return () => {
       current = false;
     };
@@ -378,7 +364,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
   async function assign(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const userIds = people.filter((p) => data.get(`p-${p.id}`) === "on").map((p) => p.id);
+    const userIds = [...people.keys()];
     try {
       const made = await api<{ asked: number; made: number }>("/training/assignments", {
         method: "POST",
@@ -390,6 +376,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
         },
       });
       setAssigning(false);
+      setPeople(new Map());
       setSaid({ ok: true, text: fill(a.assigned, { made: numbers.format(made.made), asked: numbers.format(made.asked) }) });
       setRound((n) => n + 1);
     } catch (err) {
@@ -449,15 +436,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
               <input name="dueOn" type="date" required min={today} dir="ltr" className={inputClass} />
             </Field>
           </div>
-          <fieldset className="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-md border border-line bg-background p-3">
-            <legend className="px-1 text-sm font-medium">{a.people}</legend>
-            {people.map((p) => (
-              <label key={p.id} className="flex min-h-9 items-center gap-2 text-sm">
-                <input type="checkbox" name={`p-${p.id}`} className="size-4 accent-accent" />
-                <bdi>{inLang(p.name)}</bdi>
-              </label>
-            ))}
-          </fieldset>
+          <PeoplePicker lang={lang} t={t} legend={a.people} chosen={people} onChange={setPeople} />
           <Field label={a.reason}>
             <input name="reason" required maxLength={1000} dir="auto" className={inputClass} />
           </Field>

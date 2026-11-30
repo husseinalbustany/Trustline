@@ -5644,7 +5644,8 @@
         "on_the_job": "تُنجز مع مدرّبك أثناء العمل: اسأل مديرك.",
         "online": "افتح الدورة لإنجازها إلكترونيًا.",
         "blended": "إلكترونيًا ثم جلسة: اسأل مديرك."
-      }
+      },
+      "openToComplete": "افتح الدورة لإتمامها"
     },
     "reasons": {
       "requirement": "مطلوبة لفئتك الوظيفية",
@@ -5825,7 +5826,9 @@
       "download": "تنزيل الشهادة",
       "making": "جارٍ إعداد ملف PDF…",
       "certificateLanguage": "لغة الشهادة",
-      "sideBySide": "{first} و{second} جنبًا إلى جنب"
+      "sideBySide": "{first} و{second} جنبًا إلى جنب",
+      "completeTitle": "إتمام الدورة",
+      "completeStatement": "أتممتُ {course} ({code}، الإصدار {version}) وفهمتُ محتواها."
     },
     "separator": "، ",
     "someJobRole": "فئة وظيفية",
@@ -5934,7 +5937,8 @@
       "fromPaperSheet": "مُدخل من الورق (الورقة {sheet})",
       "struckBecause": "سبب الشطب: {reason}",
       "enteredAt": "الإدخال {at}، {how}",
-      "signedOffBy": "الاعتماد: {name}، {at}"
+      "signedOffBy": "الاعتماد: {name}، {at}",
+      "addPeople": "إضافة أشخاص"
     },
     "quiz": {
       "title": "الاختبار",
@@ -6011,6 +6015,15 @@
       "validUntil": "صالحة حتى",
       "noExpiry": "لا تنتهي صلاحيتها",
       "back": "تدريبي"
+    },
+    "picker": {
+      "search": "البحث بالاسم",
+      "unit": "الوحدة",
+      "allUnits": "كل الوحدات",
+      "everyone": "اختيار كل من في هذه الوحدة",
+      "chosen": "المختارون: {count}",
+      "more": "يُعرض {shown} من {total}: ابحث أو اختر وحدة لتضييق القائمة",
+      "none": "لم يُعثر على أحد."
     }
   }
 }

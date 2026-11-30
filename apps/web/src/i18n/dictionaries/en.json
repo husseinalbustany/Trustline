@@ -5644,7 +5644,8 @@
         "on_the_job": "Done with your trainer at work: ask your manager.",
         "online": "Open the course to do it online.",
         "blended": "Online, then a session: ask your manager."
-      }
+      },
+      "openToComplete": "Open the course to complete it"
     },
     "reasons": {
       "requirement": "Required for your job role",
@@ -5825,7 +5826,9 @@
       "download": "Download certificate",
       "making": "Making the PDF…",
       "certificateLanguage": "Language of the certificate",
-      "sideBySide": "{first} and {second}, side by side"
+      "sideBySide": "{first} and {second}, side by side",
+      "completeTitle": "Complete the course",
+      "completeStatement": "I have completed {course} ({code}, version {version}) and I understood it."
     },
     "separator": ", ",
     "someJobRole": "A job role",
@@ -5934,7 +5937,8 @@
       "fromPaperSheet": "Recorded from paper (sheet {sheet})",
       "struckBecause": "Struck out: {reason}",
       "enteredAt": "entered {at}, {how}",
-      "signedOffBy": "Signed off by {name} on {at}"
+      "signedOffBy": "Signed off by {name} on {at}",
+      "addPeople": "Add people"
     },
     "quiz": {
       "title": "Quiz",
@@ -6011,6 +6015,15 @@
       "validUntil": "Valid until",
       "noExpiry": "Does not expire",
       "back": "My training"
+    },
+    "picker": {
+      "search": "Search by name",
+      "unit": "Unit",
+      "allUnits": "Every unit",
+      "everyone": "Choose everyone in this unit",
+      "chosen": "Chosen: {count}",
+      "more": "showing {shown} of {total}: search or choose a unit to narrow",
+      "none": "Nobody found."
     }
   }
 }

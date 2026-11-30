@@ -17,7 +17,8 @@ import { isReviewer } from "@/lib/identity";
 import { pick, type Localized } from "@/lib/localized";
 import { coursePath, type SessionPersonState, type TrainingSession } from "@/lib/training";
 import { useExplain, type TrainingText } from "./common";
-import { statusTone, useStaff } from "./sessions";
+import { PeoplePicker } from "./people-picker";
+import { statusTone } from "./sessions";
 
 const personTone = { invited: "neutral", attended: "ok", absent: "danger", excused: "neutral", not_yet: "warn" } as const;
 
@@ -87,12 +88,13 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const statement = useStatement(t, lang, s);
   const x = t.sessions;
-  const staff = useStaff(open === "people");
+  const [adding, setAdding] = useState<Map<string, Localized>>(new Map());
   useLayoutEffect(
     () => () => {
       setOpen(null);
       setRow(null);
       setSigner("");
+      setAdding(new Map());
       setSaid(null);
     },
     [],
@@ -123,6 +125,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
       setS(next);
       setOpen(null);
       setRow(null);
+      setAdding(new Map());
       setSaid({ ok: true, text: done });
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
@@ -253,7 +256,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const on = new Set((s.list ?? []).map((p) => p.userId));
-            const add = staff.filter((p) => data.get(`p-${p.id}`) === "on" && !on.has(p.id)).map((p) => p.id);
+            const add = [...adding.keys()].filter((id) => !on.has(id));
             const remove = (s.list ?? []).filter((p) => data.get(`p-${p.userId}`) !== "on").map((p) => p.userId);
             void step("/people", { add, remove, ...(data.get("fromAssignments") === "on" ? { fromAssignments: true } : {}) }, x.listSaved);
           }}
@@ -263,19 +266,27 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
             <input type="checkbox" name="fromAssignments" className="size-4 accent-accent" />
             {x.fromAssignments}
           </label>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-medium">{x.people}</legend>
-            <div className="flex max-h-72 flex-col overflow-y-auto">
-              {[...(s.list ?? []).map((p) => ({ id: p.userId, name: p.name })), ...staff.filter((p) => !(s.list ?? []).some((q) => q.userId === p.id))]
-                .filter((p) => !s.trainers.some((tr) => tr.id === p.id))
-                .map((p) => (
-                  <label key={p.id} className="flex min-h-9 items-center gap-2 text-sm">
-                    <input type="checkbox" name={`p-${p.id}`} defaultChecked={(s.list ?? []).some((q) => q.userId === p.id)} className="size-4 accent-accent" />
+          {(s.list ?? []).length > 0 && (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-sm font-medium">{x.people}</legend>
+              <div className="flex max-h-72 flex-col overflow-y-auto">
+                {(s.list ?? []).map((p) => (
+                  <label key={p.userId} className="flex min-h-9 items-center gap-2 text-sm">
+                    <input type="checkbox" name={`p-${p.userId}`} defaultChecked className="size-4 accent-accent" />
                     <bdi>{inLang(p.name)}</bdi>
                   </label>
                 ))}
-            </div>
-          </fieldset>
+              </div>
+            </fieldset>
+          )}
+          <PeoplePicker
+            lang={lang}
+            t={t}
+            legend={x.addPeople}
+            chosen={adding}
+            onChange={setAdding}
+            exclude={[...s.trainers.map((tr) => tr.id), ...(s.list ?? []).map((p) => p.userId)]}
+          />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>{t.save}</Button>
             <Button variant="secondary" onClick={() => setOpen(null)}>{t.cancel}</Button>

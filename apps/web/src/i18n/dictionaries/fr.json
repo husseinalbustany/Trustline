@@ -5644,7 +5644,8 @@
         "on_the_job": "Se fait avec votre formateur au poste : demandez à votre responsable.",
         "online": "Ouvrez la formation pour la suivre en ligne.",
         "blended": "En ligne, puis une session : demandez à votre responsable."
-      }
+      },
+      "openToComplete": "Ouvrir la formation pour la terminer"
     },
     "reasons": {
       "requirement": "Exigée pour votre fonction",
@@ -5825,7 +5826,9 @@
       "download": "Télécharger l’attestation de formation",
       "making": "Préparation du PDF…",
       "certificateLanguage": "Langue de l’attestation",
-      "sideBySide": "{first} et {second}, côte à côte"
+      "sideBySide": "{first} et {second}, côte à côte",
+      "completeTitle": "Terminer la formation",
+      "completeStatement": "J’ai suivi {course} ({code}, version {version}) et je l’ai comprise."
     },
     "separator": ", ",
     "someJobRole": "Une fonction",
@@ -5934,7 +5937,8 @@
       "fromPaperSheet": "Saisi depuis le papier (feuille {sheet})",
       "struckBecause": "Rayé : {reason}",
       "enteredAt": "saisi le {at}, {how}",
-      "signedOffBy": "Clôturée par {name} le {at}"
+      "signedOffBy": "Clôturée par {name} le {at}",
+      "addPeople": "Ajouter des personnes"
     },
     "quiz": {
       "title": "Quiz",
@@ -6011,6 +6015,15 @@
       "validUntil": "Valable jusqu’au",
       "noExpiry": "N’expire pas",
       "back": "Mes formations"
+    },
+    "picker": {
+      "search": "Rechercher par nom",
+      "unit": "Unité",
+      "allUnits": "Toutes les unités",
+      "everyone": "Choisir tout le personnel de cette unité",
+      "chosen": "Choisis : {count}",
+      "more": "{shown} affichés sur {total} : recherchez ou choisissez une unité pour affiner",
+      "none": "Aucune personne trouvée."
     }
   }
 }

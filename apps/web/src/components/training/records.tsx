@@ -13,38 +13,40 @@ import { dayFormat, fill, languageNameIn, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { pick, type Localized } from "@/lib/localized";
 import { todayIn } from "@/lib/policies";
-import { recordStanding, type Assignment, type Course, type TrainingRecord } from "@/lib/training";
+import { recordStanding, type Course, type TrainingRecord } from "@/lib/training";
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 
 const tones = { valid: "ok", expired: "warn", superseded: "neutral", voided: "danger" } as const;
 
-/** "Complete" on My training, for an online or blended course: the person signs that they did it. */
-export function CompleteOnline({ t, assignment, onDone }: { t: TrainingText; assignment: Assignment; onDone: () => void }) {
+/**
+ * "Complete" at the end of an online or blended course's page: the person
+ * reads the full statement (the course, its code and version, and that
+ * they understood it) and signs it.
+ */
+export function CompleteOnline({ t, courseId, statement, onDone }: { t: TrainingText; courseId: string; statement: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const explain = useExplain(t);
   const r = t.records;
   useLayoutEffect(() => () => setOpen(false), []);
   if (!open)
     return (
-      <div className="mt-2">
+      <div>
         <Button onClick={() => setOpen(true)}>{r.complete}</Button>
       </div>
     );
   return (
-    <div className="mt-2">
-      <SignaturePrompt
-        words={{ ...t.signature, cancel: t.cancel }}
-        intro={<p>{r.completeIntro}</p>}
-        confirm={r.complete}
-        explainError={explain}
-        onCancel={() => setOpen(false)}
-        submit={async (password) => {
-          await api(`/training/courses/${assignment.course.id}/complete`, { method: "POST", body: { password } });
-          setOpen(false);
-          onDone();
-        }}
-      />
-    </div>
+    <SignaturePrompt
+      words={{ ...t.signature, cancel: t.cancel }}
+      intro={<p>{statement}</p>}
+      confirm={r.complete}
+      explainError={explain}
+      onCancel={() => setOpen(false)}
+      submit={async (password) => {
+        await api(`/training/courses/${courseId}/complete`, { method: "POST", body: { password } });
+        setOpen(false);
+        onDone();
+      }}
+    />
   );
 }
 
