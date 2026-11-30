@@ -108,6 +108,14 @@ export const ar: Wording = {
       subject: 'بانتظار توقيعك: تقرير اللجنة {number}',
       body: 'أُرسل إليك تقرير اللجنة {number} للتوقيع بصفتك رئاسة اللجنة. افتحه في Trustline لقراءته وتوقيعه أو إعادته إلى المسودة.',
     },
+    training_session_changed: {
+      subject: 'تغيّر موعد الجلسة التدريبية {reference} أو مكانها',
+      body: 'تغيّر موعد الجلسة التدريبية {reference} ({code}) أو مكانها. تصلك هذه الرسالة لأنك على قائمتها أو تدرّب فيها. افتحها في Trustline لمعرفة موعدها ومكانها الآن.',
+    },
+    training_session_cancelled: {
+      subject: 'أُلغيت الجلسة التدريبية {reference}',
+      body: 'أُلغيت الجلسة التدريبية {reference} ({code}). تصلك هذه الرسالة لأنك على قائمتها أو تدرّب فيها.',
+    },
   },
   bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'بالغ الخطورة' },
   passwordReset: {

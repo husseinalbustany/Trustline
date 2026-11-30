@@ -50,6 +50,9 @@ export type MailContent =
       /** The audit chain's head (audit_chain_head): its number, seal and day. */
       count?: number;
       hash?: string;
+      /** A training course's code, and what happened to its session. */
+      code?: string;
+      sessionChange?: 'changed' | 'cancelled';
       /** A risk's band, by its code: worded from `bands`. */
       band?: 'low' | 'medium' | 'high' | 'extreme';
       day?: string;
@@ -185,7 +188,9 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
           ? (`signing_pin_${content.action ?? 'changed'}` as const)
           : content.kind === 'data_export_changed'
             ? (`data_export_${content.change ?? 'requested'}` as const)
-            : content.kind;
+            : content.kind === 'training_session_changed'
+              ? (`training_session_${content.sessionChange ?? 'changed'}` as const)
+              : content.kind;
     if (content.kind === 'audit_chain_head') {
       // The seal in a paragraph of its own, to be copied whole (language
       // review 10), and the day it was checked, as the digest shows days.
@@ -215,6 +220,7 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
       hash: content.hash ?? '',
       day: content.day ? formatDay(content.day, envelope.locale) : '',
       band: content.band ? w.bands[content.band] : '',
+      code: content.code ?? '',
     };
     subject = say(text.subject, values);
     body.push({ kind: 'text', text: say(text.body, values) });

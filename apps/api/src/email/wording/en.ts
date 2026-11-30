@@ -108,6 +108,14 @@ export const en: Wording = {
       subject: 'Waiting for your signature: committee pack {number}',
       body: 'Committee pack {number} has been sent to you, as the committee’s chair, to sign. Open it in Trustline to read it and sign it, or send it back.',
     },
+    training_session_changed: {
+      subject: 'Training session {reference} has changed',
+      body: 'The time or place of training session {reference} ({code}) has changed. You receive this because you are on its list or teach it. Open it in Trustline to see when and where it is now.',
+    },
+    training_session_cancelled: {
+      subject: 'Training session {reference} is cancelled',
+      body: 'Training session {reference} ({code}) is cancelled. You receive this because you are on its list or teach it.',
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   passwordReset: {

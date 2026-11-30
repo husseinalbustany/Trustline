@@ -46,6 +46,10 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   risk_step_assigned: 'always',
   // A committee pack waits for the chair's signature: as an approval step.
   report_pack_to_sign: 'always',
+  // A training session moved or cancelled (docs/specs/training.md,
+  // "Notifications and email"): to its list and trainers, at once, since a
+  // person may come to a session that moved. The person may switch it off.
+  training_session_changed: 'always',
 };
 
 export type ImmediateKind =
@@ -63,7 +67,8 @@ export type ImmediateKind =
   | 'contract_ending'
   | 'risk_escalated'
   | 'risk_step_assigned'
-  | 'report_pack_to_sign';
+  | 'report_pack_to_sign'
+  | 'training_session_changed';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -109,6 +114,9 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   'contract_ending',
   // An extreme risk put before a committee is safety work.
   'risk_escalated',
+  // Signing a session already planned stays open while suspended
+  // (training, decision 21): its people are told when it moves.
+  'training_session_changed',
 ];
 
 /**

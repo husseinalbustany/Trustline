@@ -1,8 +1,9 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { contentHash } from '../src/approvals/signatures.js';
 import { notifications, signatures, trainingAssignments, trainingRecords } from '../src/database/schema.js';
+import { EmailWorker } from '../src/email/email-worker.service.js';
 import { dayOf } from '../src/i18n/time-zones.js';
 import { attendanceContent } from '../src/training/sessions.service.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -237,6 +238,17 @@ describe('training: sessions and signed attendance', () => {
     const told = await bench.owner.db.select().from(notifications).where(and(eq(notifications.trainingSessionId, planned.id), eq(notifications.kind, 'training_session_changed')));
     expect(told.map((n) => n.userId)).toEqual([trainer.id]);
     expect(told[0].data).toMatchObject({ change: 'cancelled' });
+    // Emailed at once, by reference and code only.
+    const worker = bench.app.get(EmailWorker, { strict: false });
+    await worker.run(new Date(), [h.id]);
+    const { rows: mails } = await bench.owner.db.execute<{ subject: string; text_body: string; category: string }>(sql`
+      select o.subject, o.text_body, q.category from email_outbox o join email_queue q on q.id = o.queue_id
+      where q.notification_id = ${told[0].id}`);
+    expect(mails).toHaveLength(1);
+    expect(mails[0]).toMatchObject({ category: 'immediate', subject: `Training session ${planned.reference} is cancelled` });
+    expect(mails[0].text_body).toContain('FIRE-01');
+    expect(mails[0].text_body).toContain(`/en/training/sessions/${planned.id}`);
+    expect(mails[0].text_body).not.toContain('Trainer unwell');
     expect((await as(d1Manager).patch(`/training/sessions/${planned.id}`).send({ capacity: 9, revision: cancelled.revision }).expect(409)).body.code).toBe('not_planned');
     const mine = (await as(trainer).get('/training/sessions?mine=true').expect(200)).body;
     expect(mine.total).toBe(2);

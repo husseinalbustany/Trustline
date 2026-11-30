@@ -704,6 +704,7 @@ export class EmailWorker implements OnModuleDestroy {
               incidentId: notifications.incidentId,
               documentId: notifications.documentId,
               riskId: notifications.riskId,
+              trainingSessionId: notifications.trainingSessionId,
             })
             .from(notifications)
             .where(eq(notifications.id, row.notificationId))
@@ -832,6 +833,7 @@ export class EmailWorker implements OnModuleDestroy {
       incidentId: string | null;
       documentId: string | null;
       riskId?: string | null;
+      trainingSessionId?: string | null;
     },
     link: (path: string) => string,
   ): MailContent | null {
@@ -902,6 +904,13 @@ export class EmailWorker implements OnModuleDestroy {
       if (!Number.isSafeInteger(seq) || seq < 1 || !hash) return null;
       const day = typeof data.checkedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.checkedOn) ? data.checkedOn : undefined;
       return { category: 'immediate', kind, count: seq, hash, day, href: link('/admin/audit') };
+    }
+    if (kind === 'training_session_changed') {
+      const reference = short(data.reference);
+      const code = short(data.code);
+      const sessionChange = data.change === 'cancelled' ? ('cancelled' as const) : ('changed' as const);
+      if (!reference || !code || !notification.trainingSessionId) return null;
+      return { category: 'immediate', kind, reference, code, sessionChange, href: link(`/training/sessions/${notification.trainingSessionId}`) };
     }
     if (kind === 'report_pack_to_sign') {
       const number = short(data.number);
