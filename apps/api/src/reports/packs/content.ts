@@ -394,3 +394,44 @@ async function trainingSection(tx: Transaction, input: { unitId: string | null; 
     units: Object.fromEntries(names.map((n) => [n.id, n.name])),
   };
 }
+
+/**
+ * What a reader is told of a pack's training section (security review 26,
+ * item 5): a unit's row of fewer than 5 assignments due is hidden ("fewer
+ * than 5") from a reader without `training.view` or `training.manage` over
+ * that unit, with complementary hiding: whenever one row is hidden, so is
+ * the smallest other one. The courses expiring next month, likewise for a
+ * reader without training reach over the pack's scope.
+ */
+export function trainingAsRead(content: Record<string, unknown>, auth: AuthContext, unitId: string | null) {
+  type Row = { unitId: string | null; due: number | null; completed: number | null; share: number | null; overdue: number | null; fewerThanFive?: true };
+  const training = content.training as { byUnit: Row[]; expiringNextMonth: { code: string; count: number | null }[] } | undefined;
+  if (!training) return content;
+  const reach = reachOf(auth, ['training.view', 'training.manage']);
+  const small = (r: Row) => r.due !== null && r.due > 0 && r.due < SMALL_CELL && !reaches(reach, r.unitId);
+  const hidden = new Set(training.byUnit.map((r, i) => (small(r) ? i : -1)).filter((i) => i >= 0));
+  if (hidden.size === 1) {
+    const next = training.byUnit
+      .map((r, i) => ({ r, i }))
+      .filter(({ r, i }) => !hidden.has(i) && (r.due ?? 0) > 0 && !reaches(reach, r.unitId))
+      .sort((x, y) => (x.r.due ?? 0) - (y.r.due ?? 0))[0];
+    if (next) hidden.add(next.i);
+  }
+  const byUnit = training.byUnit.map((r, i) =>
+    hidden.has(i) ? { unitId: r.unitId, due: null, completed: null, share: null, overdue: null, fewerThanFive: true as const } : r,
+  );
+  const expiringNextMonth = reaches(reach, unitId) ? training.expiringNextMonth : hideSmall(training.expiringNextMonth);
+  // The total too, when it is small, or when it would give back the one
+  // row hidden with no other to hide beside it.
+  const total = (content.training as { total: { due: number } }).total;
+  const hideTotal = !reaches(reach, unitId) && ((total.due > 0 && total.due < SMALL_CELL) || hidden.size === 1);
+  return {
+    ...content,
+    training: {
+      ...training,
+      byUnit,
+      expiringNextMonth,
+      total: hideTotal ? { due: null, completed: null, share: null, overdue: null, fewerThanFive: true } : total,
+    },
+  };
+}

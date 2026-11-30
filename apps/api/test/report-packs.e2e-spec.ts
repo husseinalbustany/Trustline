@@ -121,8 +121,15 @@ describe('committee packs', () => {
     await post(reporter, `/training/courses/${course.id}/complete`, { password }).expect(201);
     dir = await mkdtemp(join(tmpdir(), 'packs-'));
     qualityCommittee = await committee(a, `quality_${run}`, a.roles.approving_authority);
-    deptCommittee = await committee(a, `dept_${run}`, a.roles.department_manager);
-    unitCommittee = await committee(a, `unit_${run}`, a.roles.readsreports);
+    // A chair role is held for the whole organization (security review 26,
+    // item 4): the department's and the unit's chairs hold one of their own.
+    await bench.createRole(a, 'deptchair', ['incidents.report']);
+    await bench.createRole(a, 'unitchair', ['incidents.report']);
+    for (const [who, role] of [[manager, a.roles.deptchair], [viewer, a.roles.unitchair]] as const) {
+      await bench.owner.db.execute(sql`insert into role_assignments (tenant_id, user_id, role_id, org_unit_id) values (${a.id}, ${who.id}, ${role}, null)`);
+    }
+    deptCommittee = await committee(a, `dept_${run}`, a.roles.deptchair);
+    unitCommittee = await committee(a, `unit_${run}`, a.roles.unitchair);
     noChairCommittee = await committee(a, `nochair_${run}`, null);
     meeting = `${thisMonth.slice(0, 7)}-05`;
   }, 120_000);
@@ -316,6 +323,29 @@ describe('committee packs', () => {
     });
   });
 
+  describe('the committee at signing (security review 26, item 4)', () => {
+    it('is still there, active and with a chair role, held for the whole organization', async () => {
+      // A chair role held only for a unit makes no chair.
+      await bench.createRole(a, 'unitonlychair', ['incidents.report']);
+      await bench.owner.db.execute(sql`insert into role_assignments (tenant_id, user_id, role_id, org_unit_id) values (${a.id}, ${reporter.id}, ${a.roles.unitonlychair}, ${dept})`);
+      const unitOnly = await committee(a, `unitonly_${run}`, a.roles.unitonlychair);
+      const made = (await post(quality, '/reports/packs', { kind: 'monthly_quality', month: '2025-02' }).expect(201)).body;
+      expect((await post(quality, `/reports/packs/${made.id}/submit`, { committeeId: unitOnly, meetingOn: meeting, chairId: reporter.id, revision: made.revision }).expect(400)).body).toMatchObject({
+        code: 'chair_not_eligible',
+      });
+      // Sent to a committee that is then switched off, or loses its chair role: not signed.
+      const temp = await committee(a, `temp_${run}`, a.roles.approving_authority);
+      const sent = (await post(quality, `/reports/packs/${made.id}/submit`, { committeeId: temp, meetingOn: meeting, revision: made.revision }).expect(200)).body;
+      const sign = () => post(chair, `/reports/packs/${made.id}/sign`, { password, contentHash: sent.contentHash, noFiguresConfirmed: true });
+      await bench.owner.db.execute(sql`update committees set active = false where id = ${temp}`);
+      expect((await sign().expect(403)).body).toEqual({ code: 'chair_not_eligible' });
+      await bench.owner.db.execute(sql`update committees set active = true, chair_role_id = null where id = ${temp}`);
+      expect((await sign().expect(403)).body).toEqual({ code: 'chair_not_eligible' });
+      await bench.owner.db.execute(sql`update committees set chair_role_id = ${a.roles.approving_authority} where id = ${temp}`);
+      await sign().expect(200);
+    }, 60_000);
+  });
+
   describe('a month with no figures (quality review 4, S1)', () => {
     it('is signed only when the chair confirms it', async () => {
       const made = (await post(quality, '/reports/packs', { kind: 'monthly_quality', month: '2025-01' }).expect(201)).body;
@@ -355,6 +385,13 @@ describe('committee packs', () => {
         expect(hiddenCells === 0 || hiddenCells >= 2 || split.filter((c) => (c.count ?? 1) > 0).length === 1).toBe(true);
       }
       expect(JSON.stringify(hidden.content)).not.toContain(severe);
+      // Training too (security review 26, item 5): the department's one
+      // assignment due is "fewer than 5", and so is the total that would
+      // give it back, for a reader without training rights over it.
+      expect(hidden.content.training.byUnit).toEqual([{ unitId: dept, due: null, completed: null, share: null, overdue: null, fewerThanFive: true }]);
+      expect(hidden.content.training.total).toMatchObject({ due: null, fewerThanFive: true });
+      // The department's manager, who keeps its training, sees the counts.
+      expect(told.content.training.byUnit).toEqual([{ unitId: dept, due: 1, completed: 0, share: 0, overdue: 1 }]);
       // Nor can a reader of hidden cells try values against the fingerprint:
       // whatever they put in, without the salt it never matches.
       for (const severeCount of [0, 1, 2, 3, 4]) {

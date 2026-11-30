@@ -1044,3 +1044,11 @@ reviewed: `security-reviewer` is due after steps 2 and 3.
   - **Risks before a committee:** the date that committee last reviewed each one ("not yet" if it never has). This is beside the risk section, which stays `risks/pack-section.ts`.
   - **Wording:** "Not judged" where a target cannot be judged. The list of high and extreme risks is titled "Risks in the two highest bands", as on the screen.
   - **Empty months:** a month with no figures at all is flagged (`noFigures`), and is signed only when the chair confirms it (409 `no_figures`).
+
+### Security review 26 (30 November 2026): items 4 and 5
+
+- **Item 4:** at signing, the committee must still exist, be active and have a chair role, or the answer is 403 `chair_not_eligible`. A chair holds the committee's chair role for the whole organization (`org_unit_id is null`), as committee membership does.
+- **Item 5:** in the training section, a unit's row of fewer than 5 assignments due is "fewer than 5" for a reader without `training.view` or `training.manage` over that unit.
+  - Complementary hiding applies: the smallest other row is hidden too.
+  - The total is hidden as well when it is under 5, or when it would give back a single hidden row.
+  - The courses expiring next month follow the small-cell rule for a reader without training reach over the pack's scope.

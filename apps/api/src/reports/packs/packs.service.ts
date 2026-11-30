@@ -17,7 +17,7 @@ import { reachOf } from '../../identity/scope.js';
 import { PdfRenderer } from '../../policies/pdf/renderer.js';
 import { firstDay, ReportsService } from '../reports.service.js';
 import { monthOf, nextMonth } from '../snapshots.service.js';
-import { hiddenKeys, incidentsAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
+import { hiddenKeys, incidentsAsRead, trainingAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
 import { packPdfHtml } from './pdf.js';
 
 type Reach = 'all' | string[];
@@ -333,7 +333,9 @@ export class PacksService {
     // Holders of the committee's chair role (quality review 4, P1), who
     // also read reports over the scope.
     const chairs = chairRoleId
-      ? sql`and exists (select from ${roleAssignments} cr where cr.user_id = u.id and cr.role_id = ${chairRoleId}::uuid)`
+      ? // For the whole organization, as committee membership is
+        // (security review 26, item 4).
+        sql`and exists (select from ${roleAssignments} cr where cr.user_id = u.id and cr.role_id = ${chairRoleId}::uuid and cr.org_unit_id is null)`
       : sql``;
     return sql`
       select distinct u.id, u.name from ${users} u
@@ -443,11 +445,16 @@ export class PacksService {
       const pack = await this.readable(tx, auth, id, true);
       if (pack.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
       if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
-      // Still one who may chair it (security review 24, M2).
+      // Still one who may chair it (security review 24, M2), of a committee
+      // that still exists, is active and has a chair role (security review
+      // 26, item 4): a chair role cleared since is not "no condition".
       const [held] = pack.committeeId
-        ? await tx.select({ chairRoleId: committees.chairRoleId }).from(committees).where(eq(committees.id, pack.committeeId))
+        ? await tx
+            .select({ chairRoleId: committees.chairRoleId, active: committees.active })
+            .from(committees)
+            .where(eq(committees.id, pack.committeeId))
         : [];
-      if (!pack.committeeId || !(await this.mayChair(tx, auth.user.id, pack.orgUnitId, held?.chairRoleId ?? null))) {
+      if (!held || !held.active || !held.chairRoleId || !(await this.mayChair(tx, auth.user.id, pack.orgUnitId, held.chairRoleId))) {
         throw new ForbiddenException({ code: 'chair_not_eligible' });
       }
       // What was hashed, recomputed: the content is as it was sent.
@@ -633,7 +640,11 @@ export class PacksService {
       unitName: unit?.name ?? null,
       status: pack.status,
       asAt: pack.asAt,
-      content: incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId, await this.hiddenBelow(tx, auth, pack)),
+      content: trainingAsRead(
+        incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId, await this.hiddenBelow(tx, auth, pack)),
+        auth,
+        pack.orgUnitId,
+      ),
       // The commentary of the sections shown only (security review 24, L3).
       commentary: Object.fromEntries(
         Object.entries(pack.commentary).filter(([sec]) => (this.withinReach(pack, auth).sections as string[]).includes(sec)),

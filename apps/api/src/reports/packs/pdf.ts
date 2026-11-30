@@ -214,11 +214,22 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
       `<h3>${e(w.training.byUnit)}</h3>${table(
         [w.training.unit, w.training.due, w.training.completed, w.training.share, w.training.overdue],
         [
-          ...(t.byUnit as Any[]).map((u) => [u.unitId ? pick(t.units?.[u.unitId]) || u.unitId : w.training.noUnit, String(u.due), String(u.completed), pct(u.share), String(u.overdue)]),
-          ...((t.byUnit as Any[]).length > 0 ? [[w.training.total, String(t.total.due), String(t.total.completed), pct(t.total.share), String(t.total.overdue)]] : []),
+          ...(t.byUnit as Any[]).map((u) => {
+            const unit = u.unitId ? pick(t.units?.[u.unitId]) || u.unitId : w.training.noUnit;
+            // Hidden from this reader (security review 26, item 5).
+            if (u.fewerThanFive) return [unit, w.incidents.fewerThanFive, '', '', ''];
+            return [unit, String(u.due), String(u.completed), pct(u.share), String(u.overdue)];
+          }),
+          ...((t.byUnit as Any[]).length > 0
+            ? [
+                t.total.fewerThanFive
+                  ? [w.training.total, w.incidents.fewerThanFive, '', '', '']
+                  : [w.training.total, String(t.total.due), String(t.total.completed), pct(t.total.share), String(t.total.overdue)],
+              ]
+            : []),
         ],
       )}`,
-      `<h3>${e(w.training.expiring)}</h3>${table([w.training.course, w.training.people], (t.expiringNextMonth as Any[]).map((x) => [ref(x.code), String(x.count)]))}`,
+      `<h3>${e(w.training.expiring)}</h3>${table([w.training.course, w.training.people], (t.expiringNextMonth as Any[]).map((x) => [ref(x.code), count(x.count, x.fewerThanFive)]))}`,
       `${commentary('training')}</section>`,
     );
   }
