@@ -1,6 +1,6 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { fakeAi } from '../src/ai/fake-provider.js';
 import type { ProviderRequest } from '../src/ai/provider.js';
 import { aiAgreements, aiSuggestions, auditLog, platformAuditLog } from '../src/database/schema.js';
@@ -403,8 +403,14 @@ describe('AI insights on incidents', () => {
 
     it('are used once, as a draft the person saves, or dismissed with a reason, each in the incident’s history', async () => {
       replies.triage = { category: 'facility', harmLevel: 'moderate', reason: 'Someone slipped.', passages: ['caused a slip'], confidence: 'some_signal' };
+      const older = (await ask(triager, named.id, { kind: 'triage' }).expect(201)).body.suggestion as Suggestion;
+      // Asked again: the newer replaces the older, which is no longer shown
+      // nor decided (quality review 4, A3).
       const one = (await ask(triager, named.id, { kind: 'triage' }).expect(201)).body.suggestion as Suggestion;
-      const two = (await ask(triager, named.id, { kind: 'triage' }).expect(201)).body.suggestion as Suggestion;
+      const listed = (await as(triager).get(`/ai/insights/incidents/${named.id}/suggestions`).expect(200)).body.suggestions as Suggestion[];
+      expect(listed.map((x) => x.id)).toContain(one.id);
+      expect(listed.map((x) => x.id)).not.toContain(older.id);
+      expect((await as(triager).post(`/ai/insights/suggestions/${older.id}/use`, {}).expect(409)).body).toEqual({ code: 'suggestion_replaced', by: one.id });
       // Malformed, and another client's.
       await as(triager).post(`/ai/insights/suggestions/${one.id}/use`, { specialistId: 'nobody' }).expect(400);
       await as(triager).post(`/ai/insights/suggestions/${one.id}/dismiss`, { reason: 'x'.repeat(501) }).expect(400);
@@ -420,6 +426,7 @@ describe('AI insights on incidents', () => {
       expect(used.body.draft).toMatchObject({ categoryCode: 'facility', harmLevel: 'moderate' });
       expect((await as(triager).post(`/ai/insights/suggestions/${one.id}/use`, {}).expect(409)).body).toMatchObject({ code: 'suggestion_decided' });
 
+      const two = (await ask(triager, named.id, { kind: 'triage' }).expect(201)).body.suggestion as Suggestion;
       const dismissed = await as(triager).post(`/ai/insights/suggestions/${two.id}/dismiss`, { reason: 'Already triaged.' }).expect(200);
       expect(dismissed.body.suggestion).toMatchObject({ status: 'dismissed', dismissReason: 'Already triaged.' });
       expect(dismissed.body.draft).toBeNull();
@@ -485,11 +492,21 @@ describe('AI insights on incidents', () => {
       expect(ops.map((x) => x.id)).not.toContain(s.id);
       expect(JSON.stringify(ops)).not.toContain('MED leak');
       await as(triager).post(`/ai/insights/suggestions/${s.id}/use`, {}).expect(404);
-      expect((await as(wide).post(`/ai/insights/suggestions/${s.id}/use`, {}).expect(200)).body.draft).not.toHaveProperty('sent');
+      const noted = (await as(wide).post(`/ai/insights/suggestions/${s.id}/use`, {}).expect(200)).body;
+      expect(noted.draft).not.toHaveProperty('sent');
+      // Similar reports save nothing on the incident: "Noted", and kept out
+      // of the share used (quality review 4, A3).
+      expect(noted.suggestion.status).toBe('noted');
+      const outcomes = (await settingsOf(a)).outcomes.byKind.duplicates;
+      expect(outcomes.used).toBe(0);
+      expect(outcomes.noted).toBeGreaterThanOrEqual(1);
       await as(triager).get(`/incidents/${hidden.id}`).expect(404);
     });
 
     it('withhold what would single out a person, and say when there is too little to go on', async () => {
+      // A closure summary only once the incident is being worked on (quality review 4, A3).
+      expect((await ask(triager, named.id, { kind: 'closure_summary' }).expect(409)).body).toEqual({ code: 'ai_not_yet', kind: 'closure_summary' });
+      await bench.owner.db.execute(sql`update incidents set status = 'in_progress' where id = ${named.id}`);
       // A closure summary naming a person is never shown.
       replies.closure = { summary: 'The floor was dried after [PERSON_1] left it wet.', passages: [], confidence: 'some_signal' };
       const withheld = (await ask(triager, named.id, { kind: 'closure_summary' }).expect(201)).body;
@@ -510,6 +527,8 @@ describe('AI insights on incidents', () => {
       // A category not among the client's, and no passage: too little.
       replies.triage = { category: 'nonsense', harmLevel: null, reason: 'Unsure.', passages: [], confidence: 'weak_signal' };
       expect((await ask(triager, named.id, { kind: 'triage' }).expect(201)).body.suggestion).toMatchObject({ status: 'empty', content: null });
+      // New again, as the tests after this one expect it.
+      await bench.owner.db.execute(sql`update incidents set status = 'new' where id = ${named.id}`);
     });
 
     it('offer possible causes as hypotheses only once the team recorded its view, never one alone, and hidden until asked', async () => {

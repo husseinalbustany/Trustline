@@ -13,6 +13,28 @@ export const SUGGESTION_KINDS = ['triage', 'duplicates', 'closure_summary', 'cau
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
 
 /** What may run on its own (decision 3): the triage suggestions only, cheap and timely. */
+/**
+ * The kinds whose "use" saves nothing on the incident (quality review 4,
+ * A3): similar reports (incidents cannot be linked as duplicates yet) and
+ * possible causes (there is no place for hypotheses yet). Their button is
+ * "Noted"; a noted one is stored as used, shown as `noted`, and kept out of
+ * the share used.
+ */
+export const NOTED_KINDS = ['duplicates', 'cause_hypotheses'] as const satisfies readonly SuggestionKind[];
+export const isNoted = (kind: string) => (NOTED_KINDS as readonly string[]).includes(kind);
+
+/** A kind's outcomes this month, as the settings show them: noted kinds used are noted, not used. */
+export function outcomesOf(kind: string, of: (status: string) => number) {
+  const used = of('used');
+  return {
+    shown: of('open') + used + of('dismissed'),
+    used: isNoted(kind) ? 0 : used,
+    noted: isNoted(kind) ? used : 0,
+    dismissed: of('dismissed'),
+    empty: of('empty'),
+  };
+}
+
 export const AUTOMATIC_KINDS = ['triage', 'duplicates'] as const satisfies readonly SuggestionKind[];
 
 /**
