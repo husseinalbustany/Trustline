@@ -5569,7 +5569,8 @@
       "versionStatus": {
         "draft": "Brouillon",
         "published": "Publiée",
-        "superseded": "Remplacée"
+        "superseded": "Remplacée",
+        "retired": "Retirée"
       },
       "back": "Retour au catalogue",
       "length": "Durée",

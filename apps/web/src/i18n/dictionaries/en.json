@@ -5569,7 +5569,8 @@
       "versionStatus": {
         "draft": "Draft",
         "published": "Published",
-        "superseded": "Replaced"
+        "superseded": "Replaced",
+        "retired": "Retired"
       },
       "back": "Back to the catalogue",
       "length": "Duration",

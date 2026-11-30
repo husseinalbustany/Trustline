@@ -5569,7 +5569,8 @@
       "versionStatus": {
         "draft": "مسودة",
         "published": "منشور",
-        "superseded": "حلّ محله إصدار أحدث"
+        "superseded": "حلّ محله إصدار أحدث",
+        "retired": "أُوقف العمل به"
       },
       "back": "العودة إلى الدليل",
       "length": "المدة",
