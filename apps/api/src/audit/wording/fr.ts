@@ -227,6 +227,7 @@ export const fr: AuditWording = {
     training_quiz_changed: "Modification d’un quiz",
     training_quiz_started: "Début d’une tentative de quiz",
     training_quiz_submitted: "Remise d’une tentative de quiz",
+    training_online_part_completed: "Partie en ligne d’une formation mixte suivie",
     training_attempts_granted: "Octroi de tentatives de quiz",
     training_certificate_printed: "Impression d’une attestation de formation en PDF",
   },

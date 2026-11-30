@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, isNotNull, sql, sum } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, sql, sum } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { pgErrorCode } from '../database/errors.js';
 import {
@@ -20,7 +20,6 @@ import {
   trainingQuizAttempts,
   trainingQuizzes,
   trainingRecords,
-  trainingSessionPeople,
   trainingSessions,
   users,
   type TrainingAnswers,
@@ -35,7 +34,7 @@ import { MailQueue } from '../email/mail-queue.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { notifications } from '../database/schema.js';
 import { randomUUID } from 'node:crypto';
-import { makeSessionRecord } from './sessions.service.js';
+import { recordsWaiting } from './sessions.service.js';
 import { managesCourse, managesUnit, readsPeopleOf } from './visibility.js';
 
 type Question = { id: string; position: number; kind: 'single' | 'multiple' | 'true_false'; prompt: Localized; options: TrainingOption[]; explanation: Localized | null };
@@ -339,7 +338,7 @@ export class TrainingQuizzesService {
         late,
       });
       // A session attended whose record waited for the pass gets it now.
-      const records = passed ? await this.recordsAfterPass(tx, auth, attempt.courseId, quiz.versionId) : [];
+      const records = passed ? await recordsWaiting(tx, auth.tenant.id, auth.tenant.timeZone, auth.user.id, attempt.courseId, quiz.versionId) : [];
       if (!passed) {
         const [settings] = await tx.select({ maxAttempts: trainingQuizzes.maxAttempts }).from(trainingQuizzes).where(eq(trainingQuizzes.id, attempt.quizId));
         if ((await this.standing(tx, auth.user.id, attempt.quizId, settings.maxAttempts)).left === 0) await this.tellAttemptsUsed(tx, auth, attempt.courseId);
@@ -422,54 +421,6 @@ export class TrainingQuizzesService {
         return { id: q.id, kind: q.kind, prompt: q.prompt, options: attempt.optionOrder[id].map((key) => ({ key, label: labels.get(key)! })) };
       }),
     };
-  }
-
-  /**
-   * After a pass: the records of the held sessions of that version the
-   * person attended (signed or from paper, not struck, not "not yet") that
-   * have none yet.
-   */
-  private async recordsAfterPass(tx: Transaction, auth: AuthContext, courseId: string, versionId: string) {
-    const waiting = await tx
-      .select({
-        sessionId: trainingSessions.id,
-        startsAt: trainingSessions.startsAt,
-        signatureId: trainingSessions.signatureId,
-        signedOffBy: trainingSessions.signedOffBy,
-        attendanceSignatureId: trainingAttendance.signatureId,
-      })
-      .from(trainingAttendance)
-      .innerJoin(trainingSessions, eq(trainingSessions.id, trainingAttendance.sessionId))
-      .innerJoin(
-        trainingSessionPeople,
-        and(eq(trainingSessionPeople.sessionId, trainingAttendance.sessionId), eq(trainingSessionPeople.userId, trainingAttendance.userId)),
-      )
-      .where(
-        and(
-          eq(trainingAttendance.userId, auth.user.id),
-          eq(trainingSessions.versionId, versionId),
-          eq(trainingSessions.status, 'held'),
-          eq(trainingSessionPeople.state, 'attended'),
-          sql`not exists (select from training_attendance_strikes x where x.attendance_id = ${trainingAttendance.id})`,
-          sql`not exists (select from training_records r where r.session_id = ${trainingSessions.id} and r.user_id = ${auth.user.id}::uuid)`,
-        ),
-      )
-      .orderBy(desc(trainingSessions.startsAt))
-      .limit(1);
-    const made: string[] = [];
-    for (const w of waiting) {
-      made.push(
-        await makeSessionRecord(tx, auth.tenant.id, auth.tenant.timeZone, {
-          session: { id: w.sessionId, courseId, versionId, startsAt: w.startsAt },
-          userId: auth.user.id,
-          attendanceSignatureId: w.attendanceSignatureId,
-          sessionSignatureId: w.signatureId!,
-          trainerId: w.signedOffBy!,
-          actorId: auth.user.id,
-        }),
-      );
-    }
-    return made;
   }
 
   /** The person has the course to do: an open assignment, or a held session of that version whose record waits. */

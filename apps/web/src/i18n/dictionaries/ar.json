@@ -3382,7 +3382,8 @@
       "assistant_comment_added": "إضافة تعليق عبر المحادثة مع المساعد الذكي",
       "assistant_draft_started": "بدء مسودة عبر المحادثة مع المساعد الذكي",
       "training_certificate_printed": "إعداد ملف PDF لشهادة تدريب",
-      "ai_medical_agreement_confirmed": "تأكيد Trustline للملحق الموقّع لاقتراحات الذكاء الاصطناعي على الحوادث السريرية"
+      "ai_medical_agreement_confirmed": "تأكيد Trustline للملحق الموقّع لاقتراحات الذكاء الاصطناعي على الحوادث السريرية",
+      "training_online_part_completed": "إتمام الجزء الإلكتروني من دورة مدمجة"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

@@ -3382,7 +3382,8 @@
       "assistant_comment_added": "Comment added through the chat assistant",
       "assistant_draft_started": "Draft started through the chat assistant",
       "training_certificate_printed": "Training certificate printed to PDF",
-      "ai_medical_agreement_confirmed": "Signed addendum for AI suggestions on clinical incidents confirmed by Trustline"
+      "ai_medical_agreement_confirmed": "Signed addendum for AI suggestions on clinical incidents confirmed by Trustline",
+      "training_online_part_completed": "Online part of a blended course completed"
     },
     "areas": {
       "sign_in": "Sign-in",

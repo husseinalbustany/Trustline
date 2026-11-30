@@ -333,6 +333,8 @@ export const AUDIT_ACTIONS = {
   training_quiz_changed: code('training', 'training_course', ['passMark', 'questionsPerAttempt', 'maxAttempts', 'waitMinutes', 'timeLimitMinutes', 'questions']),
   training_quiz_started: code('training', 'training_course', ['attemptId', 'number']),
   training_quiz_submitted: code('training', 'training_course', ['attemptId', 'number', 'score', 'passed', 'late']),
+  // The online part of a blended course (quality review 5, T8): it completes nothing by itself.
+  training_online_part_completed: code('training', 'training_course', ['version', 'signatureId', 'records']),
   training_attempts_granted: code('training', 'training_course', ['userId', 'extra', 'noteId']),
   // A record's certificate printed to PDF: which, in what languages, and its fingerprint.
   training_certificate_printed: code('training', 'training_course', ['recordId', 'certificateNumber', 'languages', 'pages', 'sha256']),

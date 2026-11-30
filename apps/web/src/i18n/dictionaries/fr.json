@@ -3382,7 +3382,8 @@
       "assistant_comment_added": "Ajout d’un commentaire par l’assistant conversationnel",
       "assistant_draft_started": "Début d’un brouillon par l’assistant conversationnel",
       "training_certificate_printed": "Impression d’une attestation de formation en PDF",
-      "ai_medical_agreement_confirmed": "Confirmation par Trustline de l’avenant signé sur les suggestions de l’IA pour les incidents cliniques"
+      "ai_medical_agreement_confirmed": "Confirmation par Trustline de l’avenant signé sur les suggestions de l’IA pour les incidents cliniques",
+      "training_online_part_completed": "Partie en ligne d’une formation mixte suivie"
     },
     "areas": {
       "sign_in": "Connexion",

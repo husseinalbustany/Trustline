@@ -2126,7 +2126,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session', 'training_online_part')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),

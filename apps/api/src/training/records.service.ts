@@ -17,6 +17,7 @@ import {
   trainingCourses,
   trainingCourseVersions,
   trainingNotes,
+  trainingOnlineParts,
   trainingRecords,
   trainingRecordVoids,
   users,
@@ -27,6 +28,7 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { nextReference } from '../incidents/reference.js';
 import { addMonths, dayOf } from '../i18n/time-zones.js';
 import { quizStanding } from './quizzes.service.js';
+import { recordsWaiting } from './sessions.service.js';
 import { recordCounts } from './records.js';
 import { managesCourse, managesUnit, readsPeopleOf } from './visibility.js';
 
@@ -114,6 +116,7 @@ export class TrainingRecordsService {
     await this.auth.confirmPassword(auth, password, 'training_completion', ip);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { course, version, assignment } = await this.onlineFor(tx, auth, courseId, true);
+      if (course.delivery === 'blended') return this.onlinePart(tx, auth, course, version);
       const today = dayOf(new Date(), auth.tenant.timeZone);
       const record = await this.write(tx, auth, {
         userId: auth.user.id,
@@ -134,6 +137,41 @@ export class TrainingRecordsService {
       });
       return record;
     });
+  }
+
+  /**
+   * The online part of a blended course (quality review 5, T8): signed,
+   * and kept; it completes nothing by itself. The session's record, made
+   * once both are done, is the training record and names it. If the
+   * person attended a held session already, its record is made now.
+   */
+  private async onlinePart(
+    tx: Transaction,
+    auth: AuthContext,
+    course: { id: string; code: string },
+    version: { id: string; version: number; contentHash: string | null },
+  ) {
+    const partId = randomUUID();
+    const signature = await this.signatures.sign(tx, auth.tenant.id, {
+      userId: auth.user.id,
+      meaning: 'training_completed',
+      subjectType: 'training_online_part',
+      subjectId: partId,
+      content: { partId, userId: auth.user.id, courseId: course.id, code: course.code, versionId: version.id, version: version.version, versionHash: version.contentHash, part: 'online' },
+    });
+    const [part] = await tx
+      .insert(trainingOnlineParts)
+      .values({ id: partId, tenantId: auth.tenant.id, userId: auth.user.id, courseId: course.id, versionId: version.id, signatureId: signature.id })
+      .onConflictDoNothing()
+      .returning({ id: trainingOnlineParts.id, completedAt: trainingOnlineParts.completedAt });
+    if (!part) throw new ConflictException({ code: 'already_completed' });
+    const records = await recordsWaiting(tx, auth.tenant.id, auth.tenant.timeZone, auth.user.id, course.id, version.id);
+    await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'training_online_part_completed', 'training_course', course.id, {
+      version: version.version,
+      signatureId: signature.id,
+      records: records.length,
+    });
+    return { onlinePart: { id: part.id, completedAt: part.completedAt, signatureId: signature.id }, records };
   }
 
   private async onlineFor(tx: Transaction, auth: AuthContext, courseId: string, lock: boolean) {

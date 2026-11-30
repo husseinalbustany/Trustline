@@ -42,3 +42,7 @@ CREATE POLICY "tenant_isolation" ON "training_weekly_digests" AS PERMISSIVE FOR 
 -- Written once: an online part completed, a week escalated.
 GRANT SELECT, INSERT ON training_online_parts TO trustline_app;--> statement-breakpoint
 GRANT SELECT, INSERT ON training_weekly_digests TO trustline_app;
+--> statement-breakpoint
+-- T8: the online part of a blended course is signed.
+ALTER TABLE "signatures" DROP CONSTRAINT "signatures_subject_type";--> statement-breakpoint
+ALTER TABLE "signatures" ADD CONSTRAINT "signatures_subject_type" CHECK ("signatures"."subject_type" in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session', 'training_online_part'));

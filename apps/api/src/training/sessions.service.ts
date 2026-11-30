@@ -22,6 +22,7 @@ import {
   trainingCourses,
   trainingCourseVersions,
   trainingNotes,
+  trainingOnlineParts,
   trainingQuizAttempts,
   trainingQuizzes,
   trainingRecords,
@@ -685,12 +686,12 @@ export class TrainingSessionsService {
         .update(trainingSessions)
         .set({ status: 'held', signedOffAt: now, signedOffBy: auth.user.id, signatureId: signature.id, listHash, revision: session.revision + 1, updatedAt: now })
         .where(eq(trainingSessions.id, id));
-      // With a quiz, an attendee's record waits until they pass it
-      // (quizzes.service.ts makes it then).
-      const quizzed = await passedQuizOf(tx, session.versionId);
+      // With a quiz, an attendee's record waits until they pass it; of a
+      // blended course, until they did its online part (quality review 5,
+      // T8). It is made then (`recordsWaiting`).
       const records: string[] = [];
       for (const a of attended) {
-        if (quizzed && !quizzed.passed.has(a.userId)) continue;
+        if (!(await readyForRecord(tx, a.userId, session.versionId))) continue;
         records.push(
           await makeSessionRecord(tx, auth.tenant.id, auth.tenant.timeZone, {
             session: { id, courseId: session.courseId, versionId: session.versionId, startsAt: session.startsAt },
@@ -706,6 +707,7 @@ export class TrainingSessionsService {
         signatureId: signature.id,
         listHash,
         records: records.length,
+        // Waiting for the quiz, or for the online part of a blended course.
         waitingForQuiz: attended.length - records.length,
       });
       return this.view(tx, auth, id);
@@ -816,6 +818,10 @@ export class TrainingSessionsService {
         how: trainingAttendance.how,
         signedAt: trainingAttendance.signedAt,
         struck: sql<boolean>`exists (select from training_attendance_strikes x where x.attendance_id = ${trainingAttendance.id})`,
+        // For the trainer and the managers who see the list (T6): the paper
+        // sheet an attendance was entered from, and why one was struck.
+        paperReference: trainingAttendance.paperReference,
+        strikeReason: sql<string | null>`(select n.text from training_attendance_strikes x join training_notes n on n.id = x.note_id where x.attendance_id = ${trainingAttendance.id})`,
       })
       .from(trainingSessionPeople)
       .innerJoin(users, eq(users.id, trainingSessionPeople.userId))
@@ -898,6 +904,83 @@ function validCode(secret: string, sessionId: string, code: string) {
 }
 
 /**
+ * Whether an attendee's session record may be made now: the version's
+ * quiz passed, if it has one; the online part done, for a blended course.
+ */
+export async function readyForRecord(tx: Transaction, userId: string, versionId: string) {
+  const quizzed = await passedQuizOf(tx, versionId);
+  if (quizzed && !quizzed.passed.has(userId)) return false;
+  const [course] = await tx
+    .select({ delivery: trainingCourses.delivery })
+    .from(trainingCourseVersions)
+    .innerJoin(trainingCourses, eq(trainingCourses.id, trainingCourseVersions.courseId))
+    .where(eq(trainingCourseVersions.id, versionId));
+  if (course?.delivery !== 'blended') return true;
+  const [part] = await tx
+    .select({ id: trainingOnlineParts.id })
+    .from(trainingOnlineParts)
+    .where(and(eq(trainingOnlineParts.userId, userId), eq(trainingOnlineParts.versionId, versionId)));
+  return !!part;
+}
+
+/**
+ * The records of held sessions of a version that a person attended
+ * (signed or from paper, not struck, not "not yet"), that have none yet
+ * and may have one now: after a quiz passed, or the online part of a
+ * blended course done.
+ */
+export async function recordsWaiting(
+  tx: Transaction,
+  tenantId: string,
+  timeZone: string,
+  userId: string,
+  courseId: string,
+  versionId: string,
+) {
+  if (!(await readyForRecord(tx, userId, versionId))) return [];
+  const waiting = await tx
+    .select({
+      sessionId: trainingSessions.id,
+      startsAt: trainingSessions.startsAt,
+      signatureId: trainingSessions.signatureId,
+      signedOffBy: trainingSessions.signedOffBy,
+      attendanceSignatureId: trainingAttendance.signatureId,
+    })
+    .from(trainingAttendance)
+    .innerJoin(trainingSessions, eq(trainingSessions.id, trainingAttendance.sessionId))
+    .innerJoin(
+      trainingSessionPeople,
+      and(eq(trainingSessionPeople.sessionId, trainingAttendance.sessionId), eq(trainingSessionPeople.userId, trainingAttendance.userId)),
+    )
+    .where(
+      and(
+        eq(trainingAttendance.userId, userId),
+        eq(trainingSessions.versionId, versionId),
+        eq(trainingSessions.status, 'held'),
+        eq(trainingSessionPeople.state, 'attended'),
+        sql`not exists (select from training_attendance_strikes x where x.attendance_id = ${trainingAttendance.id})`,
+        sql`not exists (select from training_records r where r.session_id = ${trainingSessions.id} and r.user_id = ${userId}::uuid)`,
+      ),
+    )
+    .orderBy(desc(trainingSessions.startsAt))
+    .limit(1);
+  const made: string[] = [];
+  for (const w of waiting) {
+    made.push(
+      await makeSessionRecord(tx, tenantId, timeZone, {
+        session: { id: w.sessionId, courseId, versionId, startsAt: w.startsAt },
+        userId,
+        attendanceSignatureId: w.attendanceSignatureId,
+        sessionSignatureId: w.signatureId!,
+        trainerId: w.signedOffBy!,
+        actorId: userId,
+      }),
+    );
+  }
+  return made;
+}
+
+/**
  * The quiz of a version, if it has one, with the people who passed it.
  */
 export async function passedQuizOf(tx: Transaction, versionId: string) {
@@ -935,6 +1018,10 @@ export async function makeSessionRecord(
     .innerJoin(trainingCourseVersions, eq(trainingCourseVersions.id, input.session.versionId))
     .where(eq(trainingCourses.id, input.session.courseId));
   const day = dayOf(input.session.startsAt, timeZone);
+  const [onlinePart] = await tx
+    .select({ signatureId: trainingOnlineParts.signatureId })
+    .from(trainingOnlineParts)
+    .where(and(eq(trainingOnlineParts.userId, input.userId), eq(trainingOnlineParts.versionId, input.session.versionId)));
   const recordId = randomUUID();
   const certificateNumber = await nextReference(tx, tenantId, 'CRT', Number(day.slice(0, 4)));
   const expiresOn = course.renewalMonths ? addMonths(day, course.renewalMonths) : null;
@@ -970,6 +1057,8 @@ export async function makeSessionRecord(
       sessionId: input.session.id,
       attendanceSignatureId: input.attendanceSignatureId,
       sessionSignatureId: input.sessionSignatureId,
+      // A blended course's online part, by its signature (T8).
+      ...(onlinePart && { onlinePartSignatureId: onlinePart.signatureId }),
     }),
   });
   const [open] = await tx
