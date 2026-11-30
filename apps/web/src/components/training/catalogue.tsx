@@ -20,6 +20,7 @@ import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import { coursePath, deliveries, type Course } from "@/lib/training";
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
+import { CourseDetailsForm } from "./course-details";
 
 const localizedOf = (data: FormData, name: string, locales: string[]): Localized | null => {
   const out: Localized = {};
@@ -255,6 +256,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   const [course, setCourse] = useState<Course | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [blocks, setBlocks] = useState<number>(1);
@@ -266,6 +268,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   useLayoutEffect(
     () => () => {
       setEditing(false);
+      setChanging(false);
       setPublishing(false);
       setSaid(null);
     },
@@ -345,6 +348,18 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
       )}
       {moves.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
+          {moves.includes("edit") && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSaid(null);
+                setChanging(!changing);
+              }}
+              aria-expanded={changing}
+            >
+              {c.editDetails}
+            </Button>
+          )}
           {moves.includes("edit_draft") && (
             <Button variant={course.draft ? "secondary" : "primary"} onClick={() => { setSaid(null); setEditing(!editing); }} aria-expanded={editing}>
               {course.draft ? c.editDraft : c.startDraft}
@@ -356,6 +371,19 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
             </Button>
           )}
         </div>
+      )}
+      {changing && (
+        <CourseDetailsForm
+          lang={lang}
+          t={t}
+          course={course}
+          onCancel={() => setChanging(false)}
+          onSaved={(next) => {
+            setCourse(next);
+            setChanging(false);
+            setSaid({ ok: true, text: c.detailsSaved });
+          }}
+        />
       )}
       {editing && (
         <form onSubmit={saveDraft} className="mt-4 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">

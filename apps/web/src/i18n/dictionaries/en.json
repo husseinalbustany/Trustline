@@ -58,7 +58,8 @@
       "assistant": "Chat assistant",
       "trainingCourses": "Course catalogue",
       "trainingMatrix": "Training matrix",
-      "trainingAssignments": "Training assignments"
+      "trainingAssignments": "Training assignments",
+      "trainingSettings": "Training settings"
     }
   },
   "dashboard": {
@@ -5540,7 +5541,15 @@
       },
       "back": "Back to the catalogue",
       "length": "Duration",
-      "renewalLabel": "Renewal"
+      "renewalLabel": "Renewal",
+      "editDetails": "Edit the details",
+      "detailsSaved": "The details are saved.",
+      "renewBefore": "Ask for renewal (days before expiry)",
+      "renewBeforeHelp": "When the course is renewed.",
+      "retrainWithin": "Days to train again after a new version",
+      "retrainWithinHelp": "When a published version asks people to train again.",
+      "localesFixed": "Its languages are fixed once a version is published; a new version can change them.",
+      "inUse": "In use"
     },
     "mine": {
       "title": "My training",
@@ -5654,7 +5663,9 @@
       "unknown_course": "That course does not exist, or is not published.",
       "completed_in_future": "The completion date cannot be in the future.",
       "expires_before_completed": "The “Valid until” date cannot be before the completion date.",
-      "already_voided": "This record is already voided. Reload the page."
+      "already_voided": "This record is already voided. Reload the page.",
+      "locales_fixed": "Its languages are fixed once a version is published. Change them in a new version.",
+      "requirements_out_of_reach": "Requirements of units you do not manage ask for this course, so it cannot be taken out of use. Ask whoever manages them."
     },
     "records": {
       "complete": "Complete",
@@ -5696,6 +5707,20 @@
       "issuedBy": "Given by {issuer}, no. {number}"
     },
     "separator": ", ",
-    "someJobRole": "A job role"
+    "someJobRole": "A job role",
+    "settings": {
+      "title": "Training settings",
+      "description": "For the whole organization: how long people have to complete a course, when renewal is asked, when managers are told, and the compliance target.",
+      "defaultDueDays": "Days to complete a required course",
+      "defaultDueDaysHelp": "Used by a requirement that sets no number of days of its own.",
+      "renewBeforeDays": "Days before expiry to ask for renewal",
+      "renewBeforeDaysHelp": "For a course that sets no number of days of its own.",
+      "escalateAfterDays": "Days overdue before managers are told",
+      "escalateAfterDaysHelp": "The person's managers are then told each week.",
+      "complianceTarget": "Compliance target (%)",
+      "complianceTargetHelp": "The share of required training completed on time, below which a unit is flagged.",
+      "readOnly": "These settings are for the whole organization. Ask whoever manages training for all of it to change them.",
+      "unchanged": "Nothing was changed."
+    }
   }
 }

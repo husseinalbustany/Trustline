@@ -58,7 +58,8 @@
       "assistant": "Assistant conversationnel",
       "trainingCourses": "Catalogue des formations",
       "trainingMatrix": "Matrice des formations",
-      "trainingAssignments": "Inscriptions aux formations"
+      "trainingAssignments": "Inscriptions aux formations",
+      "trainingSettings": "Paramètres de la formation"
     }
   },
   "dashboard": {
@@ -5540,7 +5541,15 @@
       },
       "back": "Retour au catalogue",
       "length": "Durée",
-      "renewalLabel": "Renouvellement"
+      "renewalLabel": "Renouvellement",
+      "editDetails": "Modifier les détails",
+      "detailsSaved": "Les détails sont enregistrés.",
+      "renewBefore": "Demander le renouvellement (jours avant l’expiration)",
+      "renewBeforeHelp": "Si la formation se renouvelle.",
+      "retrainWithin": "Jours pour se reformer après une nouvelle version",
+      "retrainWithinHelp": "Quand une version publiée demande de se reformer.",
+      "localesFixed": "Ses langues sont fixées dès qu’une version est publiée ; une nouvelle version peut les changer.",
+      "inUse": "Active"
     },
     "mine": {
       "title": "Mes formations",
@@ -5654,7 +5663,9 @@
       "unknown_course": "Cette formation n’existe pas, ou n’est pas publiée.",
       "completed_in_future": "La date de fin ne peut pas être dans le futur.",
       "expires_before_completed": "La date « Valable jusqu’au » ne peut pas précéder la date de suivi.",
-      "already_voided": "Cette attestation de suivi est déjà annulée. Rechargez la page."
+      "already_voided": "Cette attestation de suivi est déjà annulée. Rechargez la page.",
+      "locales_fixed": "Ses langues sont fixées dès qu’une version est publiée. Changez-les dans une nouvelle version.",
+      "requirements_out_of_reach": "Des exigences d’unités que vous ne gérez pas demandent cette formation : elle ne peut pas être mise hors usage. Demandez-le à qui les gère."
     },
     "records": {
       "complete": "Terminer",
@@ -5696,6 +5707,20 @@
       "issuedBy": "Délivrée par {issuer}, n° {number}"
     },
     "separator": ", ",
-    "someJobRole": "Une fonction"
+    "someJobRole": "Une fonction",
+    "settings": {
+      "title": "Paramètres de la formation",
+      "description": "Pour tout l’établissement : le délai pour suivre une formation, le moment où le renouvellement est demandé, celui où les responsables sont prévenus, et l’objectif de conformité.",
+      "defaultDueDays": "Jours pour suivre une formation exigée",
+      "defaultDueDaysHelp": "Utilisé par une exigence qui ne fixe pas son propre nombre de jours.",
+      "renewBeforeDays": "Jours avant l’expiration pour demander le renouvellement",
+      "renewBeforeDaysHelp": "Pour une formation qui ne fixe pas son propre nombre de jours.",
+      "escalateAfterDays": "Jours de retard avant de prévenir les responsables",
+      "escalateAfterDaysHelp": "Les responsables de la personne sont ensuite prévenus chaque semaine.",
+      "complianceTarget": "Objectif de conformité (%)",
+      "complianceTargetHelp": "La part des formations exigées suivies à temps, en dessous de laquelle une unité est signalée.",
+      "readOnly": "Ces paramètres valent pour tout l’établissement. Demandez à la personne qui gère la formation pour tout l’établissement de les modifier.",
+      "unchanged": "Rien n’a été modifié."
+    }
   }
 }

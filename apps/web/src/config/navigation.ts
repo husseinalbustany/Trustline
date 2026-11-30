@@ -54,7 +54,8 @@ export type SubItemKey =
   | "risksSettings"
   | "trainingCourses"
   | "trainingMatrix"
-  | "trainingAssignments";
+  | "trainingAssignments"
+  | "trainingSettings";
 
 export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
 
@@ -247,6 +248,15 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         icon: ClipboardList,
         module: "training",
         permissions: ["training.view", "training.manage"],
+      },
+      {
+        key: "trainingSettings",
+        href: "/training/settings",
+        icon: FolderCog,
+        module: "training",
+        // The settings belong to the whole organization; the page says so
+        // to a manager of one unit, who reads them.
+        permissions: ["training.manage"],
       },
     ],
   },
