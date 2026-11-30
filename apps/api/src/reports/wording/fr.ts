@@ -10,6 +10,7 @@ export const fr: ReportsWording = {
     'policies.acknowledged': 'Taux de prise de connaissance',
     'risks.past_review': 'Risques dont la revue est dépassée',
     'risks.not_addressed': 'Risques au-delà de la tolérance, non traités',
+    'training.compliance': 'Taux de conformité de la formation',
   },
   csv: {
     month: 'Mois',

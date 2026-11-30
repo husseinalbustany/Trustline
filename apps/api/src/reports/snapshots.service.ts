@@ -16,19 +16,22 @@ import {
   type MeasureValue,
 } from './measures.js';
 import { riskFigures } from './risk-measures.js';
+import { trainingFigures, trainingMeasures } from './training-measures.js';
+import { shiftDay } from '../i18n/time-zones.js';
 
 /** A module whose measures are taken. */
-export type SnapshotModule = 'incidents' | 'policies' | 'risks';
+export type SnapshotModule = 'incidents' | 'policies' | 'risks' | 'training';
 
 /** The measures taken for a module. */
 export const MODULE_MEASURES: Record<SnapshotModule, MeasureCode[]> = {
   incidents: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'incidents' && MEASURE_DEFINITIONS[c].taken),
   policies: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'policies' && MEASURE_DEFINITIONS[c].taken),
   risks: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'risks' && MEASURE_DEFINITIONS[c].taken),
+  training: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'training' && MEASURE_DEFINITIONS[c].taken),
 };
 
 /** Every module whose measures are taken, in the order the check takes them. */
-export const SNAPSHOT_MODULES: SnapshotModule[] = ['incidents', 'policies', 'risks'];
+export const SNAPSHOT_MODULES: SnapshotModule[] = ['incidents', 'policies', 'risks', 'training'];
 
 /** The first day of the month a day is in. */
 export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
@@ -218,6 +221,12 @@ export class MeasureSnapshots {
       const at = { day: nextMonth(input.month), asAt: input.history ? asAt : null };
       for (const [key, f] of await documentFigures(tx, { units: null, ...at })) push(key, documentMeasures(f));
       for (const [key, f] of await documentFigures(tx, { ...scope, ...at })) push(key, documentMeasures(f));
+    } else if (input.module === 'training') {
+      // On the month's last day, as the records stood when it ended (or as
+      // they stand, taken late): always from the history.
+      const at = { on: shiftDay(nextMonth(input.month), -1), at: asAt };
+      for (const [key, f] of await trainingFigures(tx, { units: null, ...at })) push(key, trainingMeasures(f));
+      for (const [key, f] of await trainingFigures(tx, { ...scope, ...at })) push(key, trainingMeasures(f));
     } else {
       // As documents are: the stock before the day after the month, from
       // history when taken late; what happened over the month.

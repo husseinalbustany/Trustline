@@ -10,6 +10,7 @@ export const ar: ReportsWording = {
     'policies.acknowledged': 'نسبة الإقرار بالاطلاع',
     'risks.past_review': 'مخاطر فات موعد مراجعتها',
     'risks.not_addressed': 'مخاطر فوق حدّ التحمّل دون معالجة',
+    'training.compliance': 'نسبة الالتزام بالتدريب',
   },
   csv: {
     month: 'الشهر',

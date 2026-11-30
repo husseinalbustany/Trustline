@@ -3383,7 +3383,8 @@
       "ai_medical_agreement_confirmed": "Confirmation par Trustline de l’avenant signé sur les suggestions de l’IA pour les incidents cliniques",
       "training_file_exported": "Export d’un dossier de formation",
       "training_attendance_exported": "Export d’une feuille de présence",
-      "training_record_imported": "Import d’une attestation de suivi antérieure"
+      "training_record_imported": "Import d’une attestation de suivi antérieure",
+      "training_compliance_exported": "Export de la conformité de la formation en CSV"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3582,6 +3583,10 @@
       "risks.not_addressed": {
         "name": "Risques au-delà de la tolérance, non traités",
         "help": "À la fin du mois, les risques ouverts au-delà de leur tolérance, sans acceptation en vigueur ni réduction en cours vers une cible dans la tolérance, et les risques proposés évalués élevés ou extrêmes sur lesquels personne n’a encore statué."
+      },
+      "training.compliance": {
+        "name": "Taux de conformité de la formation",
+        "help": "À la fin du mois, parmi les formations obligatoires demandées au personnel actif, échues ou déjà suivies, la part dont la personne détenait alors une attestation valide. Une formation expirée est non conforme dès son expiration ; les formations pas encore échues ne sont pas comptées."
       }
     },
     "current": {

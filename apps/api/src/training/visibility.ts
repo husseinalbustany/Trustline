@@ -26,6 +26,14 @@ export const managesUnit = (auth: AuthContext, unitId: string | null) => covers(
 export const readsPeopleOf = (auth: AuthContext, unitId: string | null) =>
   covers(auth, 'training.view', unitId) || covers(auth, 'training.manage', unitId);
 
+/** A unit and the units beneath it, as a subquery for `in`. */
+export const unitAndBeneath = (unitId: string) => sql`(
+  with recursive below (id) as (
+    select o.id from org_units o where o.id = ${unitId}::uuid
+    union
+    select c.id from org_units c join below b on c.parent_id = b.id
+  ) select id from below)`;
+
 /** Whether the caller holds either permission anywhere. */
 export const readsAnyTraining = (auth: AuthContext) =>
   auth.permissions.includes('training.view') || auth.permissions.includes('training.manage');

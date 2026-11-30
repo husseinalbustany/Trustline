@@ -30,6 +30,7 @@ import {
   type MeasureValue,
 } from './measures.js';
 import { riskFigures } from './risk-measures.js';
+import { trainingFigures, trainingMeasures } from './training-measures.js';
 import { MeasureSnapshots, MODULE_MEASURES, monthLock, monthOf, rowKey, SNAPSHOT_MODULES } from './snapshots.service.js';
 import type { ReportsWording } from './wording/types.js';
 import { REPORTS_WORDING } from './wording/index.js';
@@ -92,6 +93,9 @@ export class ReportsService {
       // Risks and the actions on them: reading the register over the unit
       // (risk management, "Who sees the figures").
       if (def.module === 'risks') return reaches(reachOf(auth, ['risks.view', 'risks.manage']), unit);
+      // Training: reading people's training over the unit (training,
+      // "Who sees the figures").
+      if (def.module === 'training') return reaches(reachOf(auth, ['training.view', 'training.manage']), unit);
       return false;
     });
     return { unit, visible, toldReporters: reaches(reachOf(auth, ['incidents.see_reporter']), unit) };
@@ -175,6 +179,10 @@ export class ReportsService {
     if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'risks')) {
       const f = (await riskFigures(tx, { ...scope, day: today, at: null, from: startOfDay(monthOf(today), zone), until: new Date(now.getTime() + 60_000) })).get(key)!;
       Object.assign(out, riskMeasures(f));
+    }
+    if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'training')) {
+      const f = (await trainingFigures(tx, { ...scope, on: today, at: now })).get(key)!;
+      Object.assign(out, trainingMeasures(f));
     }
     return out;
   }

@@ -40,7 +40,7 @@ import { fitsLanguages, type Localized } from '../i18n/locales.js';
 import { MailQueue } from '../email/mail-queue.service.js';
 import { tellSession } from './records.js';
 import { recordContent } from './records.service.js';
-import { managesUnit } from './visibility.js';
+import { managesUnit, readsPeopleOf, unitWithin } from './visibility.js';
 
 /** Signing opens this long before a session starts, and closes this long after it ends. */
 export const SIGNING_OPENS_BEFORE_MS = 30 * 60_000;
@@ -741,8 +741,10 @@ export class TrainingSessionsService {
         sql`exists (select from training_session_people p where p.session_id = ${trainingSessions.id} and p.user_id = ${auth.user.id}::uuid)`,
       )!;
       const managed = this.managedCondition(auth);
+      // And those of the units whose training the caller reads (T5).
+      const read = sql`(${unitWithin(auth, ['training.view', 'training.manage'], trainingSessions.orgUnitId)})`;
       const where = and(
-        query.mine ? mine : or(mine, managed),
+        query.mine ? mine : or(mine, managed, read),
         query.courseId ? eq(trainingSessions.courseId, query.courseId) : undefined,
         query.orgUnitId ? eq(trainingSessions.orgUnitId, query.orgUnitId) : undefined,
         query.status ? eq(trainingSessions.status, query.status as SessionRow['status']) : undefined,
@@ -766,7 +768,10 @@ export class TrainingSessionsService {
 
   private async view(tx: Transaction, auth: AuthContext, id: string) {
     const [session] = await tx.select(sessionFields).from(trainingSessions).where(eq(trainingSessions.id, id));
-    if (!session || !(await this.sees(tx, auth, session))) throw new NotFoundException();
+    // Readers of training over its unit read it too, list and all, and do
+    // nothing on it (quality review 5, T5): the External reviewer included.
+    const reads = !!session && readsPeopleOf(auth, session.orgUnitId);
+    if (!session || !(reads || (await this.sees(tx, auth, session)))) throw new NotFoundException();
     const trainerIds = await this.trainerIds(tx, id);
     const isTrainer = trainerIds.includes(auth.user.id);
     const manages = managesUnit(auth, session.orgUnitId);
@@ -776,7 +781,7 @@ export class TrainingSessionsService {
       .innerJoin(trainingCourseVersions, eq(trainingCourseVersions.id, session.versionId))
       .where(eq(trainingCourses.id, session.courseId));
     const trainers = await tx.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, trainerIds.length ? trainerIds : [randomUUID()]));
-    const list = manages || isTrainer ? await this.listOf(tx, id) : null;
+    const list = manages || isTrainer || reads ? await this.listOf(tx, id) : null;
     const [mine] = await tx
       .select({ state: trainingSessionPeople.state })
       .from(trainingSessionPeople)
@@ -790,7 +795,9 @@ export class TrainingSessionsService {
     if (manages && (session.status === 'planned' || session.status === 'signing')) moves.push('people', 'cancel');
     if (isTrainer && session.status === 'planned') moves.push('open_signing');
     if (isTrainer && session.status === 'signing') moves.push('qr', 'sign_for_attendee', 'strike', 'paper', 'states', 'sign_off');
-    if (!isTrainer && session.status === 'signing' && !myAttendance && (mine || session.walkIns)) moves.push('sign');
+    // A reader only (not managing it, training on it or on its list) reads.
+    const readerOnly = reads && !manages && !isTrainer && !mine;
+    if (!readerOnly && !isTrainer && session.status === 'signing' && !myAttendance && (mine || session.walkIns)) moves.push('sign');
     return {
       ...session,
       course,

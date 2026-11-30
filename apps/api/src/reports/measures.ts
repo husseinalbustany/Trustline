@@ -20,7 +20,7 @@ import type { RiskFigures } from './risk-measures.js';
 export type MeasureDefinition = {
   code: MeasureCode;
   /** The module whose client sees it; `actions.overdue` is the risks module's while every action is a risk's. */
-  module: 'incidents' | 'policies' | 'risks';
+  module: 'incidents' | 'policies' | 'risks' | 'training';
   /** The business's target; null: the client's baseline (reporting volume). */
   target: number | null;
   /** Met when the value is `below`, `at_least`, `above` or `at_most` the target. */
@@ -43,6 +43,7 @@ export const MEASURE_CODES = [
   'policies.acknowledged',
   'risks.past_review',
   'risks.not_addressed',
+  'training.compliance',
 ] as const;
 export type MeasureCode = (typeof MEASURE_CODES)[number];
 
@@ -146,6 +147,20 @@ export const MEASURE_DEFINITIONS: Record<MeasureCode, MeasureDefinition> = {
     valueUnit: 'count',
     unitBasis: 'risk_unit',
     definitionVersion: 2,
+    taken: true,
+  },
+  // At the end of the month, of the mandatory courses asked of people
+  // active then that were due or done, the share whose person held a
+  // record that counted (training-measures.ts; quality review 5, T4):
+  // 90% or more (decision 24).
+  'training.compliance': {
+    code: 'training.compliance',
+    module: 'training',
+    target: 90,
+    direction: 'at_least',
+    valueUnit: 'percent',
+    unitBasis: 'person',
+    definitionVersion: 1,
     taken: true,
   },
 };
