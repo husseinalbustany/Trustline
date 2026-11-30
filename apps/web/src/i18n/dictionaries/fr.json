@@ -4499,8 +4499,8 @@
         "approve": "Approbation"
       },
       "status": {
-        "waiting": "En attente",
-        "pending": "Pas encore atteinte",
+        "waiting": "Pas encore atteinte",
+        "pending": "En attente de signature",
         "approved": "Signée",
         "returned": "Renvoyée avec des remarques",
         "skipped": "Non nécessaire",
