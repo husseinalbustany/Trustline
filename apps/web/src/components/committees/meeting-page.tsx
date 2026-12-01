@@ -90,10 +90,12 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
   }, [id, round]);
 
   const sitting: Person[] = committee ? [...committee.members.chairs, ...committee.members.members] : [];
-  const people = usePeopleOptions([
-    ...sitting,
-    ...(meeting?.items.flatMap((i) => i.proposedActions.map((p) => ({ id: p.owner.id, name: p.owner.name ?? {} }))) ?? []),
-  ]);
+  const people = usePeopleOptions(
+    [...sitting, ...(meeting?.items.flatMap((i) => i.proposedActions.map((p) => ({ id: p.owner.id, name: p.owner.name ?? {} }))) ?? [])],
+    "committee",
+    // Asked only of someone who writes these minutes or adds to them.
+    !!meeting && (meeting.you.prepares || meeting.you.addsActions),
+  );
 
   if (problem || !meeting || meeting.id !== id) {
     return problem ? (
@@ -107,13 +109,11 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
 
   const reviewer = isReviewer(session);
   const prepares = meeting.you.prepares && !reviewer;
-  // Once sent, the meeting's own `you.prepares` is false: sending back and
-  // cancelling are then the committee's preparers', and the chair's.
-  const preparesCommittee = !!committee?.you.prepares && !reviewer;
   const awaiting = meeting.status === "awaiting_signature";
   const signed = meeting.status === "signed";
-  const maySendBack = awaiting && (meeting.you.signs || preparesCommittee);
-  const mayCancel = prepares || (awaiting && preparesCommittee);
+  // Sending back and cancelling, as the API says the caller may.
+  const maySendBack = meeting.you.maySendBack && !reviewer;
+  const mayCancel = meeting.you.mayCancel && !reviewer;
   const moment = (iso: string | null | undefined) => {
     const at = momentFrom(iso);
     return at ? moments.format(at) : "";
@@ -199,6 +199,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
       <RecordHeader
         reference={meeting.reference}
         title={inLang(meeting.committee.name)}
+        trail={[{ text: inLang(meeting.committee.name), href: `/committees/${meeting.committee.id}` }]}
         status={<MeetingPill t={t} status={meeting.status} />}
         facts={[
           { label: t.meeting.day, value: day(meeting.meetingOn) },
@@ -267,7 +268,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
           </Banner>
         )}
         {meeting.cancelled && (
-          <Banner tone="warn" title={fill(t.meeting.cancelledOn, { date: moment(meeting.cancelled.at) })}>
+          <Banner tone="info" title={fill(t.meeting.cancelledOn, { date: moment(meeting.cancelled.at) })}>
             {meeting.cancelled.reason && (
               <p dir="auto" className="break-words whitespace-pre-wrap">
                 {meeting.cancelled.reason}
@@ -627,6 +628,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
           t={a}
           lang={lang}
           people={people}
+          purpose="committee"
           units={units}
           unit="optional"
           hierarchy={false}
@@ -652,7 +654,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         done={t.proposed.added}
         onSubmit={(form) => (open?.kind === "addAfter" ? change(`/items/${open.item.id}/actions`, "POST", actionInput(form)) : Promise.resolve())}
       >
-        <ActionFields t={a} lang={lang} people={people} units={units} unit="optional" hierarchy={false} defaultStrength="intermediate" />
+        <ActionFields t={a} lang={lang} people={people} purpose="committee" units={units} unit="optional" hierarchy={false} defaultStrength="intermediate" />
       </FormDialog>
 
       {/* Sending fixes the minutes; whoever sends them cannot sign them. */}

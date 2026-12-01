@@ -93,11 +93,20 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
     <>
       <RecordHeader
         title={inLang(committee.name)}
+        trail={[{ text: inLang(committee.name) }]}
         status={!committee.active && <Pill tone="neutral">{t.list.inactive}</Pill>}
         facts={[
           {
             label: t.page.chairs,
-            value: members.chairs.length ? <bdi>{members.chairs.map((c) => inLang(c.name) || t.someone).join(" · ")}</bdi> : "–",
+            value: members.chairs.length ? (
+              <span className="flex flex-col">
+                {members.chairs.map((c) => (
+                  <bdi key={c.id}>{inLang(c.name) || t.someone}</bdi>
+                ))}
+              </span>
+            ) : (
+              t.page.nobody
+            ),
           },
           { label: t.page.members, value: n.format(new Set([...members.chairs, ...members.members].map((m) => m.id)).size) },
           { label: t.list.nextMeeting, value: upcoming ? day(upcoming.meetingOn) : t.list.noMeeting },
@@ -240,7 +249,7 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
             <option value="">{t.meeting.noPack}</option>
             {data.packs.map((p) => (
               <option key={p.id} value={p.id}>
-                {`${p.number} · ${monthIn(lang, p.month)}`}
+                {fill(t.page.packOf, { number: p.number, month: monthIn(lang, p.month) })}
               </option>
             ))}
           </select>

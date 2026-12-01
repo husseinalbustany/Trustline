@@ -42,12 +42,12 @@ export function InviteLink({
       <p className="text-sm text-muted">{t.help}</p>
       <code
         dir="ltr"
-        className="block rounded-md bg-background p-2 text-xs break-all select-all"
+        className="block rounded-md bg-panel p-2 text-xs break-all select-all"
       >
         {url}
       </code>
       <div>
-        <Button variant="secondary" onClick={copy} className="bg-background">
+        <Button variant="secondary" onClick={copy} className="bg-panel">
           {copied ? t.copied : t.copy}
         </Button>
       </div>

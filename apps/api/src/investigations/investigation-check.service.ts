@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { and, asc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../database/client.js';
 import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
@@ -7,13 +7,17 @@ import {
   investigationIncidents,
   investigationMembers,
   investigationReminders,
+  investigationSentinelAlerts,
   investigations,
   investigationWeeklyDigests,
   tenants,
 } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
-import { ClosureGuards } from '../incidents/closure-guards.js';
+import { ClosureGuards, IncidentInvestigations } from '../incidents/closure-guards.js';
+import type { AuthContext } from '../identity/auth.service.js';
+import { investigationSettingsOf, InvestigationsService } from './investigations.service.js';
+import { managesUnit } from './visibility.js';
 import { dayOf, isoWeekOf, shiftDay } from '../i18n/time-zones.js';
 import { allows, EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { InvestigationNotifier } from './notifier.js';
@@ -74,10 +78,40 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
     private readonly access: AccessService,
     private readonly notifier: InvestigationNotifier,
     private readonly guards: ClosureGuards,
+    private readonly lookup: IncidentInvestigations,
+    private readonly reads: InvestigationsService,
   ) {}
 
   onModuleInit() {
     this.guards.register((tx, tenantId, incident) => this.sentinelRefusal(tx, tenantId, incident));
+    this.lookup.register((tx, auth, incident) => this.investigationOf(tx, auth, incident));
+    this.lookup.registerFlagged((tx, auth, incidentId) => this.reads.incidentFlagged(tx, auth, incidentId));
+  }
+
+  /**
+   * What an incident's page says of its investigation (decisions 5 and 6),
+   * for a reader who sees all of it: the latest investigation covering it
+   * not cancelled (its reference and status, and whether the reader may
+   * open it), whether one is required (a sentinel event with none approved,
+   * as the closing rule judges it), and whether the reader may open one
+   * from it now (managing investigations over its unit, none under way).
+   * Null where the client has no investigations module.
+   */
+  private async investigationOf(tx: Transaction, auth: AuthContext, incident: { id: string; isSentinel: boolean; orgUnitId: string }) {
+    if (!(await this.entitlements.mayUse(tx, auth.tenant.id, 'investigations'))) return null;
+    const [covering] = await tx
+      .select({ id: investigations.id, reference: investigations.reference, status: investigations.status })
+      .from(investigationIncidents)
+      .innerJoin(investigations, eq(investigations.id, investigationIncidents.investigationId))
+      .where(and(eq(investigationIncidents.incidentId, incident.id), isNull(investigationIncidents.unlinkedAt), sql`${investigations.status} <> 'cancelled'`))
+      .orderBy(sql`${investigations.openedAt} desc`)
+      .limit(1);
+    const underWay = covering && (covering.status === 'open' || covering.status === 'in_review');
+    return {
+      investigation: covering ? { ...covering, canOpen: await this.reads.readsInvestigation(tx, auth, covering.id) } : null,
+      required: (await this.sentinelRefusal(tx, auth.tenant.id, incident)) !== null,
+      canStart: !underWay && managesUnit(auth, incident.orgUnitId),
+    };
   }
 
   /**
@@ -160,6 +194,7 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
       }
     }
     notified += await this.tenantDb.withTenant(client.id, (tx) => this.weekly(tx, client.id, today));
+    notified += await this.tenantDb.withTenant(client.id, (tx) => this.untracked(tx, client.id, client.timeZone, today));
     return notified;
   }
 
@@ -168,21 +203,31 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
    * Returns how many were claimed.
    */
   private async remind(tx: Transaction, tenantId: string, today: string, kind: 'due_soon' | 'overdue') {
+    // Against the deadline: the due day, or a sentinel event's if earlier,
+    // whatever the due day was moved to (quality review 6, I1).
+    const deadline = sql<string>`least(${investigations.dueOn}, coalesce(${investigations.sentinelDueOn}, ${investigations.dueOn}))`;
     const due =
       kind === 'due_soon'
-        ? and(gte(investigations.dueOn, today), lte(investigations.dueOn, shiftDay(today, INVESTIGATION_DUE_SOON_DAYS)))
-        : lt(investigations.dueOn, today);
+        ? sql`(${deadline} >= ${today}::date and ${deadline} <= ${shiftDay(today, INVESTIGATION_DUE_SOON_DAYS)}::date)`
+        : sql`${deadline} < ${today}::date`;
     const rows = await tx
-      .select({ id: investigations.id, reference: investigations.reference, sentinel: investigations.sentinel, dueOn: investigations.dueOn })
+      .select({
+        id: investigations.id,
+        reference: investigations.reference,
+        sentinel: investigations.sentinel,
+        orgUnitId: investigations.orgUnitId,
+        dueOn: sql<string>`${deadline}::text`,
+        sentinelDueOn: investigations.sentinelDueOn,
+      })
       .from(investigations)
       .where(
         and(
           inArray(investigations.status, [...ACTIVE]),
           due,
-          sql`not exists (select from investigation_reminders r where r.investigation_id = ${investigations.id} and r.kind = ${kind} and r.due_on = ${investigations.dueOn})`,
+          sql`not exists (select from investigation_reminders r where r.investigation_id = ${investigations.id} and r.kind = ${kind} and r.due_on = ${deadline})`,
         ),
       )
-      .orderBy(asc(investigations.dueOn), asc(investigations.id))
+      .orderBy(asc(deadline), asc(investigations.id))
       .limit(BATCH);
     for (const inv of rows) {
       const [claim] = await tx
@@ -195,17 +240,54 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
         .select({ userId: investigationMembers.userId })
         .from(investigationMembers)
         .where(and(eq(investigationMembers.investigationId, inv.id), isNull(investigationMembers.removedAt)));
+      // A sentinel event's RCA overdue: its managers are told at once
+      // too, not in the week's count only (quality review 6, I1).
+      const managers =
+        kind === 'overdue' && inv.sentinel
+          ? [...(await this.access.holders(tx, ['investigations.manage'], [inv.orgUnitId])).of('investigations.manage', [inv.orgUnitId])]
+          : [];
       await this.notifier.send(
         tx,
         tenantId,
         inv,
         null,
         kind === 'due_soon' ? 'investigation_due_soon' : 'investigation_overdue',
-        team.map((t) => t.userId),
-        { dueOn: inv.dueOn },
+        [...team.map((t) => t.userId), ...managers],
+        { dueOn: inv.dueOn, ...(inv.sentinelDueOn && { sentinelDueOn: inv.sentinelDueOn }) },
       );
     }
     return rows.length;
+  }
+
+  /**
+   * The sentinel events with no investigation (none, or only cancelled
+   * ones) the client's `untrackedAlertDays` after they were reported: each
+   * told once to those who manage investigations over it (quality review
+   * 6, I1). About the incident: its reference only.
+   */
+  private async untracked(tx: Transaction, tenantId: string, zone: string, today: string) {
+    const { untrackedAlertDays } = await investigationSettingsOf(tx);
+    const { rows } = await tx.execute<{ id: string; reference: string; org_unit_id: string }>(sql`
+      select n.id, n.reference, n.org_unit_id from incidents n
+      where n.sentinel_flagged and n.status <> 'rejected'
+        and (n.reported_at at time zone ${zone})::date + ${untrackedAlertDays}::int <= ${today}::date
+        and not exists (
+          select from investigation_incidents l join investigations v on v.id = l.investigation_id
+          where l.incident_id = n.id and l.unlinked_at is null and v.status <> 'cancelled')
+        and not exists (select from investigation_sentinel_alerts a where a.incident_id = n.id)
+      order by n.reported_at limit ${BATCH}`);
+    let told = 0;
+    for (const n of rows) {
+      const [claim] = await tx
+        .insert(investigationSentinelAlerts)
+        .values({ tenantId, incidentId: n.id })
+        .onConflictDoNothing()
+        .returning({ id: investigationSentinelAlerts.id });
+      if (!claim) continue;
+      const holders = await this.access.holders(tx, ['investigations.manage'], [n.org_unit_id]);
+      told += await this.notifier.untracked(tx, tenantId, { id: n.id, reference: n.reference }, [...holders.of('investigations.manage', [n.org_unit_id])], untrackedAlertDays);
+    }
+    return told;
   }
 
   /** The week's count of overdue investigations, to each manager whose reach has some. Once a week. */
@@ -216,7 +298,12 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
     const overdue = await tx
       .select({ orgUnitId: investigations.orgUnitId })
       .from(investigations)
-      .where(and(inArray(investigations.status, [...ACTIVE]), lt(investigations.dueOn, today)));
+      .where(
+        and(
+          inArray(investigations.status, [...ACTIVE]),
+          sql`least(${investigations.dueOn}, coalesce(${investigations.sentinelDueOn}, ${investigations.dueOn})) < ${today}::date`,
+        ),
+      );
     // Claimed only when there is something to say: a week with none yet
     // is looked at again on the next run.
     if (overdue.length === 0) return 0;

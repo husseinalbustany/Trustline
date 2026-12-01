@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "./button";
 import { Field } from "./field";
+import { focusBack } from "./focus-back";
 import { useUiWords } from "./words";
 
 /**
@@ -34,7 +35,7 @@ export function Dialog({
   const w = useUiWords();
 
   // Taken away while open (its screen moved on): focus goes back all the same.
-  useEffect(() => () => (opener.current as HTMLElement | null)?.focus?.(), []);
+  useEffect(() => () => focusBack(opener.current), []);
 
   useEffect(() => {
     const d = ref.current;
@@ -54,7 +55,7 @@ export function Dialog({
         e.preventDefault();
         if (!locked) onClose();
       }}
-      onClose={() => (opener.current as HTMLElement | null)?.focus?.()}
+      onClose={() => focusBack(opener.current)}
       className={`m-auto w-[min(var(--dw),calc(100vw-2rem))] rounded-panel border border-line bg-raised p-0 text-foreground shadow-e3 backdrop:bg-scrim max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none ${
         width === "lg" ? "[--dw:40rem]" : "[--dw:30rem]"
       }`}

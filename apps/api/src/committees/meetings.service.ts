@@ -8,6 +8,7 @@ import { contentHash, SignatureService } from '../approvals/signatures.js';
 import type { Transaction } from '../database/client.js';
 import {
   committeeMeetingAttendees,
+  committeeMeetingGuests,
   committeeMeetings,
   committeeMinuteItems,
   committeeProposedActions,
@@ -38,6 +39,7 @@ import {
 } from './access.js';
 
 type Meeting = typeof committeeMeetings.$inferSelect;
+type Minutes = Awaited<ReturnType<CommitteeMeetings['minutesOf']>>;
 type Status = 'planned' | 'draft' | 'awaiting_signature' | 'signed' | 'cancelled';
 
 export type ProposedActionInput = { title: Localized; description: Localized | null; ownerId: string; dueOn: string; orgUnitId?: string | null; strength?: 'stronger' | 'intermediate' | 'weaker' };
@@ -174,8 +176,15 @@ export class CommitteeMeetings {
       .from(committeeProposedActions)
       .where(eq(committeeProposedActions.meetingId, meetingId))
       .orderBy(asc(committeeProposedActions.position), asc(committeeProposedActions.id));
+    // In attendance without being members (quality review 6, C2).
+    const guests = await tx
+      .select({ userId: committeeMeetingGuests.userId, name: committeeMeetingGuests.name })
+      .from(committeeMeetingGuests)
+      .where(eq(committeeMeetingGuests.meetingId, meetingId))
+      .orderBy(asc(committeeMeetingGuests.position));
     return {
       attendees,
+      guests,
       items: items.map((i) => ({
         ...i,
         proposedActions: proposed
@@ -185,8 +194,36 @@ export class CommitteeMeetings {
     };
   }
 
+  /**
+   * The names the minutes show, as they are now (quality review 6, C3): the
+   * committee's, and every person's the minutes name. Part of what is signed,
+   * and kept with it, so that signed minutes print the names as signed.
+   */
+  private async namesFor(tx: Transaction, meeting: Meeting, committee: Pick<Committee, 'name'>, minutes: Minutes) {
+    const people = await namesOf(tx, [
+      ...minutes.attendees.map((a) => a.userId),
+      ...minutes.guests.map((g) => g.userId),
+      ...minutes.items.flatMap((i) => i.proposedActions.map((p) => p.ownerId)),
+      meeting.chairId,
+      meeting.sentBy,
+    ]);
+    return { committee: committee.name, people: Object.fromEntries([...people.entries()].sort(([a], [b]) => a.localeCompare(b))) as Record<string, Localized> };
+  }
+
+  /** The quorum line (C2): the members present against the number the committee asks. */
+  private static quorumOf(required: number | null, minutes: Pick<Minutes, 'attendees'>) {
+    const present = minutes.attendees.filter((a) => a.status === 'present').length;
+    return { required, present, met: required === null ? null : present >= required };
+  }
+
   /** What the chair signs, and its hash: the minutes as they were sent, with the server's salt. */
-  private signedContent(meeting: Meeting, pack: { id: string; number: string; contentHash: string | null } | null, minutes: Awaited<ReturnType<CommitteeMeetings['minutesOf']>>, salt: string) {
+  private signedContent(
+    meeting: Meeting,
+    pack: { id: string; number: string; contentHash: string | null } | null,
+    minutes: Minutes,
+    salt: string,
+    names: { committee: Localized; people: Record<string, Localized> },
+  ) {
     return {
       salt,
       meetingId: meeting.id,
@@ -196,6 +233,10 @@ export class CommitteeMeetings {
       place: meeting.place ?? null,
       pack: pack ? { id: pack.id, number: pack.number, contentHash: pack.contentHash } : null,
       attendees: minutes.attendees,
+      guests: minutes.guests,
+      quorum: CommitteeMeetings.quorumOf(meeting.quorumRequired, minutes),
+      preparedBy: meeting.sentBy,
+      names,
       mattersArising: meeting.mattersArising ?? [],
       items: minutes.items.map((i) => ({
         id: i.id,
@@ -294,8 +335,13 @@ export class CommitteeMeetings {
         status: meeting.status as Status,
         pack: null,
         attendees: [],
+        inAttendance: [],
+        quorum: null,
+        preparedBy: null,
         items: [],
         mattersArising: [],
+        addedAfterSigning: 0,
+        returned: null,
         chair: null,
         contentHash: null,
         sentAt: null,
@@ -312,23 +358,30 @@ export class CommitteeMeetings {
     const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
     const actions = meeting.status === 'signed' ? await this.arising(tx, auth.tenant.timeZone, [meeting]) : [];
     const signer = meeting.signatureId ? meeting.chairId : null;
-    const names = await namesOf(tx, [
-      ...minutes.attendees.map((a) => a.userId),
-      ...minutes.items.flatMap((i) => i.proposedActions.map((p) => p.ownerId)),
-      meeting.chairId,
-    ]);
+    // Signed minutes show the names as signed (C3); others, as they are now.
+    const signedNames = (meeting.signedContent as { names?: { committee: Localized; people: Record<string, Localized> } } | null)?.names;
+    const live = await this.namesFor(tx, meeting, committee, minutes);
+    const frozenNames = signedNames ?? live;
+    const names = new Map(Object.entries({ ...live.people, ...frozenNames.people }));
+    const preparedById = meeting.sentBy ?? meeting.createdBy;
+    if (!names.has(preparedById)) for (const [k, v] of await namesOf(tx, [preparedById])) names.set(k, v);
+    const quorumRequired = meeting.status === 'planned' || meeting.status === 'draft' ? committee.quorum : meeting.quorumRequired;
     const frozen = meeting.mattersArising !== null && meeting.status !== 'draft' && meeting.status !== 'planned';
     const matters = frozen ? (meeting.mattersArising as unknown as ActionArising[]) : await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn, meeting.id);
     const refs = new Map(actions.map((a) => [a.id, a.reference]));
     return {
       id: meeting.id,
       reference: meeting.reference,
-      committee: { id: committee.id, code: committee.code, name: committee.name },
+      committee: { id: committee.id, code: committee.code, name: frozenNames.committee },
       meetingOn: meeting.meetingOn,
       place: meeting.place,
       status: meeting.status as Status,
       pack: pack ? { id: pack.id, number: pack.number, month: pack.month.slice(0, 7), contentHash: pack.contentHash } : null,
       attendees: minutes.attendees.map((a) => ({ id: a.userId, name: names.get(a.userId) ?? null, status: a.status })),
+      // In attendance without being members (C2): staff by id and name, or someone from outside by name.
+      inAttendance: minutes.guests.map((g) => (g.userId ? { userId: g.userId, name: names.get(g.userId) ?? null } : { userId: null, name: g.name })),
+      quorum: CommitteeMeetings.quorumOf(quorumRequired, minutes),
+      preparedBy: { id: preparedById, name: names.get(preparedById) ?? null },
       items: minutes.items.map((i) => ({
         id: i.id,
         position: i.position,
@@ -345,9 +398,19 @@ export class CommitteeMeetings {
           strength: p.strength,
           action: p.actionId ? { id: p.actionId, reference: refs.get(p.actionId) ?? null } : null,
         })),
-        actions: actions.filter((a) => a.item?.id === i.id),
+        // Those the minutes created name their owners as signed (C3).
+        actions: actions
+          .filter((a) => a.item?.id === i.id)
+          .map((a) => (!a.addedAfterSigning && signedNames?.people[a.owner.id] ? { ...a, owner: { id: a.owner.id, name: signedNames.people[a.owner.id] } } : a)),
       })),
       mattersArising: matters,
+      // Actions added to its items once signed (C3): not in the minutes signed.
+      addedAfterSigning: actions.filter((a) => a.addedAfterSigning).length,
+      // The last sending back, with its comment (C1), for those who prepare or chair it.
+      returned:
+        meeting.returnedAt && (standing.prepares || meeting.chairId === auth.user.id || meeting.returnedBy === auth.user.id)
+          ? { at: meeting.returnedAt.toISOString(), by: meeting.returnedBy ? { id: meeting.returnedBy, name: (await namesOf(tx, [meeting.returnedBy])).get(meeting.returnedBy) ?? null } : null, comment: meeting.returnedComment }
+          : null,
       chair: meeting.chairId ? { id: meeting.chairId, name: names.get(meeting.chairId) ?? null } : null,
       contentHash: meeting.contentHash,
       sentAt: meeting.sentAt ? meeting.sentAt.toISOString() : null,
@@ -435,8 +498,17 @@ export class CommitteeMeetings {
     });
   }
 
-  /** Who attended, from the committee's members: the list replaced. */
-  setAttendees(auth: AuthContext, id: string, input: { attendees: { userId: string; status: 'present' | 'apologies' }[]; revision: number }) {
+  /**
+   * Who attended, from the committee's members, each present, with apologies
+   * or absent: the list replaced. With `inAttendance` (quality review 6, C2),
+   * who else was there, replaced too: staff who are not members (400
+   * `member_in_attendance` for a member), or someone from outside by name.
+   */
+  setAttendees(
+    auth: AuthContext,
+    id: string,
+    input: { attendees: { userId: string; status: 'present' | 'apologies' | 'absent' }[]; inAttendance?: ({ userId: string } | { name: string })[]; revision: number },
+  ) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { meeting, committee } = await this.writable(tx, auth, id, input.revision);
       const ids = input.attendees.map((a) => a.userId);
@@ -445,6 +517,23 @@ export class CommitteeMeetings {
       const allowed = new Set([...chairs, ...members].map((m) => m.id));
       const outside = ids.filter((u) => !allowed.has(u));
       if (outside.length > 0) throw new BadRequestException({ code: 'not_a_member', userIds: outside });
+      const guests = input.inAttendance;
+      if (guests) {
+        const staff = guests.flatMap((g) => ('userId' in g ? [g.userId] : []));
+        if (new Set(staff).size !== staff.length) throw new BadRequestException({ code: 'duplicate_attendee' });
+        const members = staff.filter((u) => allowed.has(u));
+        if (members.length > 0) throw new BadRequestException({ code: 'member_in_attendance', userIds: members });
+        if (staff.length > 0) {
+          const found = await tx.select({ id: users.id }).from(users).where(and(inArray(users.id, staff), eq(users.status, 'active'), eq(users.kind, 'staff')));
+          if (found.length !== staff.length) throw new BadRequestException({ code: 'unknown_person' });
+        }
+        await tx.delete(committeeMeetingGuests).where(eq(committeeMeetingGuests.meetingId, id));
+        if (guests.length > 0) {
+          await tx.insert(committeeMeetingGuests).values(
+            guests.map((g, i) => ({ tenantId: auth.tenant.id, meetingId: id, position: i + 1, userId: 'userId' in g ? g.userId : null, name: 'name' in g ? g.name : null })),
+          );
+        }
+      }
       await tx.delete(committeeMeetingAttendees).where(eq(committeeMeetingAttendees.meetingId, id));
       if (input.attendees.length > 0) {
         await tx.insert(committeeMeetingAttendees).values(input.attendees.map((a) => ({ tenantId: auth.tenant.id, meetingId: id, userId: a.userId, status: a.status })));
@@ -453,6 +542,9 @@ export class CommitteeMeetings {
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_attendees_set', 'committee_meeting', id, {
         present: input.attendees.filter((a) => a.status === 'present').map((a) => a.userId).sort(),
         apologies: input.attendees.filter((a) => a.status === 'apologies').map((a) => a.userId).sort(),
+        absent: input.attendees.filter((a) => a.status === 'absent').map((a) => a.userId).sort(),
+        // Who else, by id; outsiders counted, never named in the trail.
+        ...(guests && { inAttendance: guests.flatMap((g) => ('userId' in g ? [g.userId] : [])).sort(), outsiders: guests.filter((g) => 'name' in g).length }),
       });
       return this.reread(tx, auth, id);
     });
@@ -630,14 +722,15 @@ export class CommitteeMeetings {
       const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
       const salt = randomBytes(32).toString('hex');
       const now = new Date();
-      const sent = { ...meeting, mattersArising: matters as unknown as Record<string, unknown>[] };
-      const hash = contentHash(this.signedContent(sent, pack, minutes, salt));
+      const sent = { ...meeting, mattersArising: matters as unknown as Record<string, unknown>[], quorumRequired: committee.quorum, sentBy: auth.user.id, chairId: input.chairId };
+      const hash = contentHash(this.signedContent(sent, pack, minutes, salt, await this.namesFor(tx, sent, committee, minutes)));
       await this.touch(tx, meeting, {
         status: 'awaiting_signature',
         chairId: input.chairId,
         contentHash: hash,
         contentSalt: salt,
         mattersArising: sent.mattersArising,
+        quorumRequired: committee.quorum,
         sentAt: now,
         sentBy: auth.user.id,
       }, false);
@@ -651,15 +744,27 @@ export class CommitteeMeetings {
     });
   }
 
-  /** Back to draft, by one who prepares it or the chair it was sent to: the hash and the kept matters arising cleared. */
-  sendBack(auth: AuthContext, id: string, input: { revision: number }) {
+  /**
+   * Back to draft, by one who prepares it or the chair it was sent to, with a
+   * comment (quality review 6, C1): the hash and the kept matters arising
+   * cleared, the comment kept on the meeting (never in the trail), and who
+   * sent the minutes told (`committee_minutes_returned`, no text).
+   */
+  sendBack(auth: AuthContext, id: string, input: { comment: string; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const { meeting, standing } = await this.meetingFor(tx, auth, id, true);
+      const { meeting, committee, standing } = await this.meetingFor(tx, auth, id, true);
       if (!standing.prepares && meeting.chairId !== auth.user.id) throw new ForbiddenException({ code: 'missing_permission', permission: 'committees.manage' });
       if (meeting.revision !== input.revision) throw new ConflictException({ code: 'stale_meeting' });
       if (meeting.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
-      await this.touch(tx, meeting, { status: 'draft', chairId: null, contentHash: null, contentSalt: null, mattersArising: null, sentAt: null, sentBy: null }, false);
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_minutes_returned', 'committee_meeting', id, { reference: meeting.reference });
+      const sender = meeting.sentBy;
+      await this.touch(
+        tx,
+        meeting,
+        { status: 'draft', chairId: null, contentHash: null, contentSalt: null, mattersArising: null, quorumRequired: null, sentAt: null, sentBy: null, returnedComment: input.comment, returnedAt: new Date(), returnedBy: auth.user.id },
+        false,
+      );
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_minutes_returned', 'committee_meeting', id, { reference: meeting.reference, reasonGiven: true });
+      if (sender && sender !== auth.user.id) await this.tell(tx, auth.tenant.id, [sender], 'committee_minutes_returned', committee, meeting);
       return this.reread(tx, auth, id);
     });
   }
@@ -702,7 +807,7 @@ export class CommitteeMeetings {
       await this.assertDueDaysAhead(tx, auth, id);
       const minutes = await this.minutesOf(tx, id);
       const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
-      const content = this.signedContent(meeting, pack, minutes, meeting.contentSalt ?? '');
+      const content = this.signedContent(meeting, pack, minutes, meeting.contentSalt ?? '', await this.namesFor(tx, meeting, committee, minutes));
       const hash = contentHash(content);
       if (!meeting.contentSalt || hash !== meeting.contentHash || input.contentHash !== meeting.contentHash) {
         throw new ConflictException({ code: 'content_changed' });
@@ -734,7 +839,9 @@ export class CommitteeMeetings {
           actionIds.push(created.id);
         }
       }
-      await this.touch(tx, meeting, { status: 'signed', signatureId: signature.id, signedAt: signature.signedAt }, false);
+      // Kept as signed (C3), without the salt, which stays in its column.
+      const { salt: _salt, ...kept } = content;
+      await this.touch(tx, meeting, { status: 'signed', signatureId: signature.id, signedAt: signature.signedAt, signedContent: kept }, false);
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_minutes_signed', 'committee_meeting', id, {
         reference: meeting.reference,
         contentHash: hash,
@@ -829,11 +936,18 @@ export class CommitteeMeetings {
 
   // Notifications.
 
-  private async tell(
+  async tell(
     tx: Transaction,
     tenantId: string,
     to: string[],
-    kind: 'committee_meeting_scheduled' | 'committee_meeting_tomorrow' | 'committee_minutes_to_sign' | 'committee_minutes_signed',
+    kind:
+      | 'committee_meeting_scheduled'
+      | 'committee_meeting_tomorrow'
+      | 'committee_minutes_to_sign'
+      | 'committee_minutes_signed'
+      | 'committee_minutes_returned'
+      | 'committee_minutes_not_sent'
+      | 'committee_minutes_signature_due',
     committee: Pick<Committee, 'id'>,
     meeting: Pick<Meeting, 'id' | 'reference' | 'meetingOn'>,
     extra: Record<string, string | number> = {},

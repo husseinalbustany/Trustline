@@ -139,7 +139,7 @@ export function NotInSubscription({
       </p>
       <Link
         href={`/${lang}/dashboard`}
-        className="mt-2 text-sm text-accent hover:underline"
+        className="mt-2 text-sm text-accent-text hover:underline"
       >
         {t.notIncluded.back}
       </Link>

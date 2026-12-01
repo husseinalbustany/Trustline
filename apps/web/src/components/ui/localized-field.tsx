@@ -7,6 +7,7 @@ import { direction, hasLocale, localeNames } from "@/i18n/config";
 import type { Localized } from "@/lib/localized";
 import { Field, inputClass } from "./field";
 import { OptionalMark } from "./optional-mark";
+import { fill } from "@/lib/format";
 import { useUiWords } from "./words";
 
 const areaClass =
@@ -55,6 +56,7 @@ export function LocalizedField({
     Object.fromEntries(locales.map((l) => [l, !!value?.[l]?.trim()])),
   );
   const nameOf = (l: string) => (hasLocale(l) ? localeNames[l] : l);
+  const inLanguage = (l: string) => (w ? fill(w.inLanguage, { label, language: nameOf(l) }) : label);
   const isRequired = (l: string) => required === true || l === required;
   const anyRequired = required !== undefined;
 
@@ -98,7 +100,7 @@ export function LocalizedField({
     return (
       <div className="grid gap-5 sm:grid-cols-2">
         {locales.map((locale) => (
-          <Field key={locale} label={locales.length > 1 ? `${label} · ${nameOf(locale)}` : label} help={help} optional={!anyRequired}>
+          <Field key={locale} label={locales.length > 1 ? inLanguage(locale) : label} help={help} optional={!anyRequired}>
             {control(locale)}
           </Field>
         ))}
@@ -153,7 +155,7 @@ export function LocalizedField({
       <div className={all ? "grid gap-4 sm:grid-cols-2" : ""}>
         {locales.map((locale) => (
           <label key={locale} hidden={!all && locale !== active} className="flex flex-col gap-1.5">
-            <span className={all ? "text-meta font-medium" : "sr-only"}>{`${label} · ${nameOf(locale)}`}</span>
+            <span className={all ? "text-meta font-medium" : "sr-only"}>{inLanguage(locale)}</span>
             {control(locale)}
           </label>
         ))}

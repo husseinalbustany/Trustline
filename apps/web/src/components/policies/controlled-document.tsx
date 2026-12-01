@@ -63,7 +63,7 @@ export function LanguageSwitch({
           className={`inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap ${
             locale === shown
               ? "border-accent bg-accent-soft font-medium text-accent"
-              : "border-line text-muted hover:bg-surface hover:text-foreground"
+              : "border-line text-muted hover:bg-sunken hover:text-foreground"
           }`}
         >
           {ownName(locale)}
@@ -318,7 +318,7 @@ export function ControlledDocument({
       )}
       {notInMine && hasLocale(lang) && (
         <p
-          className={`rounded-md bg-surface px-3 py-2 text-sm text-muted print:border print:border-line ${
+          className={`rounded-md bg-sunken px-3 py-2 text-sm text-muted print:border print:border-line ${
             version.languages.includes(lang) ? "print:hidden" : ""
           }`}
         >

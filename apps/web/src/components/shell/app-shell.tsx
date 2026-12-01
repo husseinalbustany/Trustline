@@ -21,6 +21,7 @@ import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer, type Session } from "@/lib/identity";
 import { pick } from "@/lib/localized";
 import { Breadcrumbs } from "./breadcrumbs";
+import { useExtras } from "./trail";
 import { CommandPalette, type PaletteLabels } from "./command-palette";
 import { MobileNav, type MobileNavLabels } from "./mobile-nav";
 import { LanguageList, UserMenu, type UserMenuLabels } from "./user-menu";
@@ -90,6 +91,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const phoneBar = useExtras(pathname).bar;
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
@@ -360,9 +362,14 @@ export function AppShell({
                   >
                     <Search className="size-4 shrink-0" aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-start max-lg:hidden">{labels.search}</span>
-                    <kbd dir="ltr" className="rounded border border-line px-1.5 font-sans text-micro text-muted max-lg:hidden [@media(pointer:coarse)]:hidden">
-                      {labels.searchShortcut}
-                    </kbd>
+                    {/* The shortcut is drawn, not written: the button is named by
+                        its words, and the keys are told by aria-keyshortcuts. */}
+                    <kbd
+                      dir="ltr"
+                      aria-hidden
+                      data-keys={labels.searchShortcut}
+                      className="rounded border border-line px-1.5 font-sans text-micro text-muted after:content-[attr(data-keys)] max-lg:hidden [@media(pointer:coarse)]:hidden"
+                    />
                   </button>
                   <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
                     {canReport && (
@@ -414,7 +421,13 @@ export function AppShell({
 
                 <main
                   id="main"
-                  className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6 print:p-0"
+                  // On a phone the end of a page clears the bottom bar, and the
+                  // record's action bar above it when there is one.
+                  className={`flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:pb-6 print:p-0 ${
+                    phoneBar
+                      ? "pb-[calc(9rem+env(safe-area-inset-bottom))]"
+                      : "pb-[calc(6rem+env(safe-area-inset-bottom))]"
+                  }`}
                 >
                   <div className="mx-auto w-full max-w-6xl">
                     <Breadcrumbs
@@ -459,7 +472,7 @@ export function AppShell({
                     {exit && !onExportPage ? (
                       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
                         <p className="text-sm text-muted">{labels.exitOnly}</p>
-                        <Link href={`/${lang}/admin/data-export`} className="text-sm text-accent hover:underline">
+                        <Link href={`/${lang}/admin/data-export`} className="text-sm text-accent-text hover:underline">
                           {labels.exitLink}
                         </Link>
                       </div>

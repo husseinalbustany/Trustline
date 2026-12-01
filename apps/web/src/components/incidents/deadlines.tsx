@@ -67,7 +67,7 @@ export function IncidentDeadlines({
                       {d.overdue}
                     </Pill>
                   ) : (
-                    <Pill tone="ok">{d.current}</Pill>
+                    <Pill tone="good">{d.current}</Pill>
                   )}
                 </dd>
               )}

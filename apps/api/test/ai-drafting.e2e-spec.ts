@@ -1,6 +1,6 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { echo, fakeAi } from '../src/ai/fake-provider.js';
 import { sampleAnswer } from '../src/ai/fake-script.js';
 import type { ProviderRequest } from '../src/ai/provider.js';
@@ -254,7 +254,9 @@ describe('AI drafting of policies and procedures', () => {
       const entries = await bench.owner.db
         .select({ changes: auditLog.changes })
         .from(auditLog)
-        .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, 'organization_profile_updated')));
+        .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, 'organization_profile_updated')))
+        // In the order they were written: a table has no order of its own.
+        .orderBy(asc(auditLog.occurredAt));
       expect(entries.map((e) => e.changes)).toEqual([
         { changed: ['identity', 'services', 'committees', 'titles', 'standards', 'glossary', 'abbreviations', 'houseRules', 'relatedSystems'] },
         { changed: ['glossary'] },
@@ -323,7 +325,9 @@ describe('AI drafting of policies and procedures', () => {
       const audited = await bench.owner.db
         .select({ changes: auditLog.changes })
         .from(auditLog)
-        .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, 'document_design_updated')));
+        .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, 'document_design_updated')))
+        // In the order they were written: a table has no order of its own.
+        .orderBy(asc(auditLog.occurredAt));
       expect(audited.map((e) => e.changes)).toEqual([
         { documentTypeId: null, version: 1, changed: ['template', 'writing', 'sectionGuidance'] },
         { documentTypeId: types.procedure, version: 1, changed: ['template', 'writing', 'sectionGuidance'] },

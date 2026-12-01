@@ -531,6 +531,34 @@ and act on none they did not make, apart from the demo hospitals of the
 seed, which the database-level specs use (rows they add there are marked
 `ZZ` and removed).
 
+### Running the app while tests run
+
+The API's tests never use the development database. They use one of their
+own on the same server, named after it with `_test` (`trustline_test`; see
+`apps/api/test/test-database.ts`).
+
+This matters because an API that is running (`pnpm dev`, `node dist/main`)
+runs every background check over all the clients in its database:
+deadlines, reminders, the email worker and digests. On a shared database it
+would take a test's notifications and emails from under it. Stop any API
+you no longer need, all the same: such checks also act on the development
+data.
+
+When `trustline_test` is missing, the first test run creates it: it copies
+the development database with `pg_dump` and `pg_restore`, then migrates and
+seeds it. The copy is there so that tests of what a migration did to
+existing clients have such clients. To start again from a fresh copy, drop
+it and run the tests:
+
+```bash
+psql "$DATABASE_URL" -c 'drop database trustline_test'
+pnpm --filter api test
+```
+
+A migration applied by hand to `trustline` must also be applied to
+`trustline_test`. Migrations in the journal are applied to both by the
+migrator.
+
 ## Tenant isolation
 
 Every tenant's data lives in the same tables, separated by Postgres row-level

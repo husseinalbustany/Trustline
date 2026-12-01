@@ -295,7 +295,7 @@ function DocumentView({
       {/* Imported: where its owner's confirmation stands, for everyone. */}
       {doc.importConfirmation && (
         <Banner
-          tone={doc.importConfirmation.state === "overdue" ? "danger" : doc.importConfirmation.state === "awaiting" ? "warn" : "info"}
+          tone={doc.importConfirmation.state === "overdue" ? "danger" : "info"}
           className="mt-4 print:hidden"
         >
           <p className="flex flex-wrap items-center gap-2">

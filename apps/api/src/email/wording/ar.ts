@@ -110,7 +110,7 @@ export const ar: Wording = {
     },
     committee_minutes_to_sign: {
       subject: 'بانتظار توقيعك: المحضر {reference}',
-      body: 'أُرسل إليك محضر اجتماع اللجنة {reference} بتاريخ {day} بصفتك رئيس اللجنة لتوقيعه. افتحه في Trustline لقراءته وتوقيعه أو إعادته.',
+      body: 'أُرسل إليك محضر اجتماع اللجنة {reference} بتاريخ {day} لتوقيعه بصفتك رئاسة اللجنة. افتحه في Trustline لقراءته وتوقيعه أو إعادته.',
     },
     training_session_changed: {
       subject: 'تغيّر موعد الجلسة التدريبية {reference} أو مكانها',
@@ -121,7 +121,7 @@ export const ar: Wording = {
       body: 'أُلغيت الجلسة التدريبية {reference} ({code}). تصلك هذه الرسالة لأنك على قائمتها أو تدرّب فيها.',
     },
     investigation_step_assigned: {
-      subject: "بانتظار قرارك: التحقيق {reference}",
+      subject: "تقرير التحقيق {reference}: بانتظار قرارك",
       body: "خطوة من اعتماد تقرير التحقيق {reference} بانتظار قرارك. افتحه في Trustline لقراءة التقرير واعتماده أو إعادته، مع توقيعك.",
     },
   },
@@ -152,7 +152,7 @@ export const ar: Wording = {
   },
   weeklyInvestigations: {
     subject: "تحقيقات متأخرة",
-    body: "هذا هو العدد الأسبوعي للتحقيقات التي تجاوزت تاريخ استحقاقها ضمن نطاقك.",
+    body: "هذا هو العدد الأسبوعي للتحقيقات التي تجاوزت موعد استحقاقها ضمن نطاقك.",
     overdue: "التحقيقات المتأخرة: {count}",
     open: "عرض التحقيقات المتأخرة",
   },

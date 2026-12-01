@@ -92,9 +92,8 @@ export function CommitteesList({ lang, t }: { lang: string; t: CommitteesText })
                   {fill(t.labelled, { label: t.list.overdue, value: n.format(c.overdueActions) })}
                 </span>
               </p>
-              <div className="flex flex-wrap items-center gap-x-2 text-meta text-muted">
-                <span>{t.list.nextMeeting}</span>
-                {next(c)}
+              <div className="text-meta text-muted">
+                {c.active ? fill(t.labelled, { label: t.list.nextMeeting, value: c.nextMeeting ? (day(c.nextMeeting.meetingOn) ?? "") : t.list.noMeeting }) : next(c)}
               </div>
             </div>
           )}

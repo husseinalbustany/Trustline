@@ -40,7 +40,7 @@ export function LanguageSwitcher({
             // rare enough to load when asked.
             prefetch={false}
             lang={other}
-            className={`inline-flex items-center rounded-md hover:bg-surface hover:text-foreground ${roomy ? "h-11 px-3" : "h-9 px-1.5 sm:px-2"}`}
+            className={`inline-flex items-center rounded-md hover:bg-hover hover:text-foreground ${roomy ? "h-11 px-3" : "h-9 px-1.5 sm:px-2"}`}
           >
             {localeNames[other]}
           </Link>

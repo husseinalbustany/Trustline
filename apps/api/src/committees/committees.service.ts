@@ -11,9 +11,10 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { covers } from '../identity/scope.js';
+import { dayOf } from '../i18n/time-zones.js';
 import { packsOfCommittee } from '../reports/packs/committee-packs.js';
 import { risksBeforeCommittee } from '../risks/committee-risks.js';
-import { assertMayNameRoles, COMMITTEE_ACTION_SOURCE, committeeFields, membersOf, rolesHeld, standingOf } from './access.js';
+import { assertMayNameRoles, cadenceOf, COMMITTEE_ACTION_SOURCE, committeeFields, membersOf, rolesHeld, standingOf } from './access.js';
 import { CommitteeMeetings } from './meetings.service.js';
 
 const OPEN = ['open', 'in_progress'];
@@ -93,6 +94,8 @@ export class CommitteesService implements OnModuleInit {
           openActions: open.length,
           overdueActions: open.filter((a) => a.overdue).length,
           nextMeeting: next ?? null,
+          // Not met in its frequency (quality review 6, C5).
+          notMet: (await cadenceOf(tx, c, dayOf(new Date(), auth.tenant.timeZone), auth.tenant.timeZone)).notMet,
           ...(roleNames && this.rolesOf(c, roleNames)),
         });
       }
@@ -109,9 +112,8 @@ export class CommitteesService implements OnModuleInit {
       // The risks escalated to it: for its members (who read them) and for
       // those who read every risk; when the client has risk management.
       const readsRisks = auth.tenant.modules.includes('risks') && (standing.member || covers(auth, 'risks.view', null));
-      const open = (await this.meetings.arising(tx, auth.tenant.timeZone, await this.meetings.signedBefore(tx, id)))
-        .filter((a) => OPEN.includes(a.status))
-        .sort(CommitteeMeetings.byUrgency);
+      const all = await this.meetings.arising(tx, auth.tenant.timeZone, await this.meetings.signedBefore(tx, id));
+      const open = all.filter((a) => OPEN.includes(a.status)).sort(CommitteeMeetings.byUrgency);
       return {
         committee: {
           id: committee.id,
@@ -119,8 +121,14 @@ export class CommitteesService implements OnModuleInit {
           name: committee.name,
           active: committee.active,
           revision: committee.revision,
+          // Quality review 6, C2 and C1: its quorum and reminder days.
+          quorum: committee.quorum,
+          minutesDueDays: committee.minutesDueDays,
+          signatureDueDays: committee.signatureDueDays,
           ...(roleNames && this.rolesOf(committee, roleNames)),
         },
+        // How often it meets, and whether it has (C5).
+        cadence: await cadenceOf(tx, committee, dayOf(new Date(), auth.tenant.timeZone), auth.tenant.timeZone),
         members,
         you: { reads: true, prepares: standing.prepares, chairs: standing.chairs },
         packs: await packsOfCommittee(tx, id),
@@ -128,6 +136,8 @@ export class CommitteesService implements OnModuleInit {
         meetings: await this.meetings.meetingsOf(tx, id),
         openActions: open,
         mattersArising: open,
+        // Every action it decided, whatever its status (C4): newest meeting first, then by due day.
+        allActions: [...all].sort((a, b) => b.meeting.meetingOn.localeCompare(a.meeting.meetingOn) || a.dueOn.localeCompare(b.dueOn) || a.reference.localeCompare(b.reference)),
       };
     });
   }
@@ -145,7 +155,10 @@ export class CommitteesService implements OnModuleInit {
   }
 
   /** A new committee; 409 `code_taken` for a code in use. Audited. */
-  async create(auth: AuthContext, input: { code: string; name: Localized; position: number; memberRoleId: string | null; chairRoleId: string | null }) {
+  async create(
+    auth: AuthContext,
+    input: { code: string; name: Localized; position: number; memberRoleId: string | null; chairRoleId: string | null; frequency?: string | null; quorum?: number | null; minutesDueDays?: number; signatureDueDays?: number },
+  ) {
     if (!fitsLanguages(input.name, auth.tenant)) throw new BadRequestException({ code: 'language_mismatch' });
     try {
       return await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -169,7 +182,18 @@ export class CommitteesService implements OnModuleInit {
   update(
     auth: AuthContext,
     id: string,
-    input: { name?: Localized; position?: number; memberRoleId?: string | null; chairRoleId?: string | null; active?: boolean; revision: number },
+    input: {
+      name?: Localized;
+      position?: number;
+      memberRoleId?: string | null;
+      chairRoleId?: string | null;
+      active?: boolean;
+      frequency?: string | null;
+      quorum?: number | null;
+      minutesDueDays?: number;
+      signatureDueDays?: number;
+      revision: number;
+    },
   ) {
     if (input.name && !fitsLanguages(input.name, auth.tenant)) throw new BadRequestException({ code: 'language_mismatch' });
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {

@@ -1,12 +1,15 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import type { Database } from '../database/client.js';
+import { randomUUID } from 'node:crypto';
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import type { Database, Transaction } from '../database/client.js';
+import { MailQueue } from '../email/mail-queue.service.js';
+import { AccessService } from '../identity/access.service.js';
 import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
-import { tenants } from '../database/schema.js';
+import { committeeReminders, committees, notifications, tenants, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
-import { committeeById } from './access.js';
+import { cadenceOf, committeeById, committeeFields, membersOf } from './access.js';
 import { CommitteeMeetings } from './meetings.service.js';
 
 /** Every fifteen minutes, as the other checks: a day starts at a different moment for each client. */
@@ -25,7 +28,9 @@ export type CommitteeCheckResult = { clients: number; failed: number; reminded: 
 /**
  * The day before a committee meeting (docs/specs/committees.md, decision
  * 9), its members are told (`committee_meeting_tomorrow`), with how many
- * matters arising it has. Claimed once per meeting and day in
+ * matters arising it has; minutes not sent, or not signed, in time are
+ * reminded, and a committee that has not met in its frequency is said
+ * (quality review 6, C1 and C5). Claimed once per meeting and day in
  * `committee_meeting_reminders`, in the transaction that writes the
  * notifications, rows another process holds passed over: a meeting moved
  * to another day is reminded again. Every active client, one at a time,
@@ -42,6 +47,8 @@ export class CommitteeCheck implements OnModuleDestroy {
     @Inject(DATABASE) private readonly db: Database,
     private readonly tenantDb: TenantDb,
     private readonly meetings: CommitteeMeetings,
+    private readonly access: AccessService,
+    private readonly mail: MailQueue,
   ) {}
 
   start(everyMs = COMMITTEE_CHECK_EVERY_MS) {
@@ -83,10 +90,14 @@ export class CommitteeCheck implements OnModuleDestroy {
     for (const client of clients) {
       if (this.stopped && this.current) break;
       try {
-        for (let claimed = BATCH; claimed >= BATCH; ) {
-          claimed = await this.remind(client.id, client.timeZone, dayOf(now, client.timeZone));
-          result.reminded += claimed;
+        const today = dayOf(now, client.timeZone);
+        for (const kind of ['tomorrow', 'minutes_not_sent', 'signature_due'] as const) {
+          for (let claimed = BATCH; claimed >= BATCH; ) {
+            claimed = await this.remind(client.id, client.timeZone, today, kind);
+            result.reminded += claimed;
+          }
         }
+        result.reminded += await this.notMet(client.id, client.timeZone, today);
       } catch (error) {
         result.failed += 1;
         this.logger.error(`Committee check failed for client ${client.id}: ${kindOf(error)}`);
@@ -95,42 +106,110 @@ export class CommitteeCheck implements OnModuleDestroy {
     return result;
   }
 
-  /** Claims up to BATCH meetings of tomorrow, and tells their committees' members. */
-  private remind(tenantId: string, zone: string, today: string) {
-    const tomorrow = shiftDay(today, 1);
+  /**
+   * Claims up to BATCH meetings for one reminder, and tells whom it concerns:
+   *
+   * - `tomorrow`: a meeting tomorrow, to its committee's members;
+   * - `minutes_not_sent` (quality review 6, C1): minutes not sent the
+   *   committee's `minutes_due_days` after the meeting, to who planned the
+   *   meeting, or those who keep committees if they have left;
+   * - `signature_due`: minutes not signed `signature_due_days` after they
+   *   were sent, to the chair they were sent to.
+   *
+   * Each once per meeting and day (the meeting's, or the day it was sent: a
+   * meeting moved, or sent again, is reminded again).
+   */
+  private remind(tenantId: string, zone: string, today: string, kind: 'tomorrow' | 'minutes_not_sent' | 'signature_due') {
+    const sentDay = sql`(m.sent_at at time zone ${zone})::date`;
+    const when =
+      kind === 'tomorrow'
+        ? sql`m.status in ('planned', 'draft') and m.meeting_on = ${shiftDay(today, 1)}::date`
+        : kind === 'minutes_not_sent'
+          ? sql`m.status in ('planned', 'draft') and m.meeting_on + c.minutes_due_days <= ${today}::date`
+          : sql`m.status = 'awaiting_signature' and ${sentDay} + c.signature_due_days <= ${today}::date`;
+    const day = kind === 'signature_due' ? sentDay : sql`m.meeting_on`;
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const { rows } = await tx.execute<{ id: string; committee_id: string; reference: string; meeting_on: string }>(sql`
+      const { rows } = await tx.execute<{ id: string; committee_id: string; reference: string; meeting_on: string; created_by: string; chair_id: string | null }>(sql`
         with due as (
-          select m.id from committee_meetings m
-          where m.status in ('planned', 'draft') and m.meeting_on = ${tomorrow}::date
-            and not exists (select from committee_meeting_reminders r where r.meeting_id = m.id and r.day = m.meeting_on)
+          select m.id, ${day} as day from committee_meetings m join committees c on c.id = m.committee_id
+          where c.active and ${when}
+            and not exists (select from committee_meeting_reminders r where r.meeting_id = m.id and r.kind = ${kind} and r.day = ${day})
           order by m.id
           limit ${BATCH}
           for update of m skip locked
         ),
         claimed as (
-          insert into committee_meeting_reminders (tenant_id, meeting_id, day)
-          select ${tenantId}::uuid, d.id, ${tomorrow}::date from due d
+          insert into committee_meeting_reminders (tenant_id, meeting_id, kind, day)
+          select ${tenantId}::uuid, d.id, ${kind}, d.day from due d
           on conflict do nothing
           returning meeting_id
         )
-        select m.id, m.committee_id, m.reference, m.meeting_on::text as meeting_on
+        select m.id, m.committee_id, m.reference, m.meeting_on::text as meeting_on, m.created_by, m.chair_id
         from claimed c join committee_meetings m on m.id = c.meeting_id`);
       for (const m of rows) {
         const committee = await committeeById(tx, m.committee_id);
-        if (!committee || !committee.active) continue;
-        const matters = await this.meetings.mattersArising(tx, zone, committee.id, m.meeting_on, m.id);
-        await this.meetings.tellMembers(
-          tx,
-          null,
-          committee,
-          { id: m.id, reference: m.reference, meetingOn: m.meeting_on },
-          'committee_meeting_tomorrow',
-          { mattersArising: matters.length },
-          tenantId,
-        );
+        if (!committee) continue;
+        const meeting = { id: m.id, reference: m.reference, meetingOn: m.meeting_on };
+        if (kind === 'tomorrow') {
+          const matters = await this.meetings.mattersArising(tx, zone, committee.id, m.meeting_on, m.id);
+          await this.meetings.tellMembers(tx, null, committee, meeting, 'committee_meeting_tomorrow', { mattersArising: matters.length }, tenantId);
+        } else if (kind === 'minutes_not_sent') {
+          const active = await this.activeOf(tx, [m.created_by]);
+          const to = active.length > 0 ? active : await this.keepers(tx);
+          await this.meetings.tell(tx, tenantId, to, 'committee_minutes_not_sent', committee, meeting, { days: committee.minutesDueDays });
+        } else if (m.chair_id) {
+          await this.meetings.tell(tx, tenantId, await this.activeOf(tx, [m.chair_id]), 'committee_minutes_signature_due', committee, meeting, { days: committee.signatureDueDays });
+        }
       }
       return rows.length;
     });
+  }
+
+  /**
+   * A committee that has not met in its frequency (quality review 6, C5):
+   * those who keep committees and its chairs are told, once per day it fell
+   * due (`committee_reminders`).
+   */
+  private notMet(tenantId: string, zone: string, today: string) {
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      const all = await tx.select(committeeFields).from(committees).where(and(eq(committees.active, true), isNotNull(committees.frequency)));
+      let told = 0;
+      for (const c of all) {
+        const cadence = await cadenceOf(tx, c, today, zone);
+        if (!cadence.notMet || !cadence.dueBy) continue;
+        const [claimed] = await tx
+          .insert(committeeReminders)
+          .values({ tenantId, committeeId: c.id, kind: 'not_met', day: cadence.dueBy })
+          .onConflictDoNothing()
+          .returning({ id: committeeReminders.id });
+        if (!claimed) continue;
+        const { chairs } = await membersOf(tx, c);
+        const to = [...new Set([...(await this.keepers(tx)), ...chairs.map((x) => x.id)])];
+        const rows = to.map((userId) => ({
+          id: randomUUID(),
+          tenantId,
+          userId,
+          kind: 'committee_not_met' as const,
+          data: { committeeId: c.id, code: c.code, frequency: c.frequency!, lastMetOn: cadence.lastMetOn ?? '', dueBy: cadence.dueBy!, serious: false },
+        }));
+        if (rows.length > 0) {
+          await tx.insert(notifications).values(rows);
+          await this.mail.enqueue(tx, tenantId, rows);
+        }
+        told += 1;
+      }
+      return told;
+    });
+  }
+
+  /** Those of these who are still active staff. */
+  private async activeOf(tx: Transaction, ids: string[]) {
+    const rows = await tx.select({ id: users.id }).from(users).where(and(inArray(users.id, ids), eq(users.status, 'active')));
+    return rows.map((r) => r.id);
+  }
+
+  /** Those who keep committees: `committees.manage` for the whole organization. */
+  private async keepers(tx: Transaction) {
+    return [...(await this.access.holders(tx, ['committees.manage'], [null])).of('committees.manage', [null])];
   }
 }

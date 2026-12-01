@@ -34,7 +34,7 @@ export async function ModulePage({
             {content.scope.map((line) => (
               <li key={line} className="flex gap-3 text-sm">
                 <Check
-                  className="mt-0.5 size-4 shrink-0 text-accent"
+                  className="mt-0.5 size-4 shrink-0 text-accent-text"
                   aria-hidden
                 />
                 {line}

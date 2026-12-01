@@ -120,6 +120,10 @@ describe('investigations: opening, team and incidents', () => {
     await as(otherQuality).get(`/investigations/${made.id}`).expect(404);
     await http().get(`/investigations/${made.id}`).expect(401);
     expect((await as(member).get('/investigations?mine=true').expect(200)).body.items.map((i: { id: string }) => i.id)).toEqual([made.id]);
+    // The list counts the incidents covered, as the detail does.
+    expect((await as(quality).get(`/investigations?incidentId=${incidentA.id}`).expect(200)).body.items).toEqual([
+      expect.objectContaining({ id: made.id, incidentCount: 1 }),
+    ]);
     expect((await as(d2Manager).get('/investigations').expect(200)).body.total).toBe(0);
     const [entry] = await bench.owner.db.select().from(auditLog).where(and(eq(auditLog.action, 'investigation_opened'), eq(auditLog.entityId, made.id)));
     expect(entry.changes).toMatchObject({ incidentIds: [incidentA.id], leadId: d1Manager.id });
@@ -178,6 +182,42 @@ describe('investigations: opening, team and incidents', () => {
     expect(inv.members.map((m: { id: string }) => m.id)).toEqual([member.id]);
     // The team writes nothing of the team.
     await as(member).put(`/investigations/${inv.id}/members`).send({ memberIds: [], revision: inv.revision }).expect(403);
+  });
+
+  it('lists by sentinel event and lead with names, looks one up by reference, and names the roles a route may use', async () => {
+    const all = (await as(quality).get('/investigations?pageSize=100').expect(200)).body.items as {
+      id: string;
+      reference: string;
+      sentinel: boolean;
+      leadId: string;
+      lead: { id: string; name: unknown };
+      unit: { id: string; name: unknown } | null;
+    }[];
+    expect(all.length).toBeGreaterThan(0);
+    for (const item of all) {
+      expect(item.lead).toEqual({ id: item.leadId, name: expect.objectContaining({ en: expect.any(String) }) });
+      expect(item.unit).toEqual({ id: d1, name: { en: 'Unit D1' } });
+    }
+    const sentinels = (await as(quality).get('/investigations?sentinel=true&pageSize=100').expect(200)).body.items as { sentinel: boolean }[];
+    expect(sentinels.length).toBeGreaterThan(0);
+    expect(sentinels.every((i) => i.sentinel)).toBe(true);
+    const byLead = (await as(quality).get(`/investigations?leadId=${d1Manager.id}&pageSize=100`).expect(200)).body.items as { leadId: string }[];
+    expect(byLead.length).toBeGreaterThan(0);
+    expect(byLead.every((i) => i.leadId === d1Manager.id)).toBe(true);
+    await as(quality).get('/investigations?leadId=nobody').expect(400);
+    // By reference: one, or none; never 404, and never one out of reach.
+    const one = all[0];
+    expect((await as(quality).get(`/investigations?reference=${one.reference}`).expect(200)).body).toMatchObject({ total: 1, items: [{ id: one.id }] });
+    expect((await as(quality).get('/investigations?reference=INV-1999-99999').expect(200)).body).toMatchObject({ total: 0, items: [] });
+    expect((await as(d2Manager).get(`/investigations?reference=${one.reference}`).expect(200)).body.total).toBe(0);
+    expect((await as(otherQuality).get(`/investigations?reference=${one.reference}`).expect(200)).body.total).toBe(0);
+    // The roles a step may name: those holding investigations.manage, id and name only.
+    const roles = (await as(quality).get('/investigations/settings/route/roles').expect(200)).body.items as { id: string; name: unknown }[];
+    expect(roles.map((r) => r.id)).toEqual(expect.arrayContaining([h.roles.quality_officer, h.roles.department_manager, h.roles.administrator]));
+    expect(roles.map((r) => r.id)).not.toContain(h.roles.reporter);
+    expect(Object.keys(roles[0]).sort()).toEqual(['id', 'name']);
+    await as(reporter).get('/investigations/settings/route/roles').expect(403);
+    await http().get('/investigations/settings/route/roles').expect(401);
   });
 
   it('has settings read by anyone with the module and changed for the whole organization', async () => {

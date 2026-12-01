@@ -1,9 +1,11 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { statusOf } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
@@ -62,6 +64,7 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [chosen, setChosen] = useState<Record<string, string>>({});
   useLayoutEffect(() => () => setMessage(null), []);
 
@@ -121,7 +124,8 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
           },
         }),
       );
-      setMessage({ ok: true, text: a.clientSaved });
+      setMessage(null);
+      toast(a.clientSaved);
     } catch (err) {
       setMessage({ ok: false, text: aiRefusal(t, err) });
     }
@@ -131,14 +135,14 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
   if (problem) {
     return (
       <Panel title={a.clientTitle}>
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       </Panel>
     );
   }
   if (!settings) {
     return (
       <Panel title={a.clientTitle}>
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       </Panel>
     );
   }
@@ -148,7 +152,7 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
     <Panel title={a.clientTitle}>
       <form onSubmit={save} className="flex flex-col gap-5 p-4">
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          <Pill tone={settings.clientEnabled ? "ok" : "neutral"}>
+          <Pill tone={settings.clientEnabled ? "good" : "neutral"}>
             {settings.clientEnabled ? a.clientOn : a.clientOff}
           </Pill>
           <span className="text-muted">
@@ -289,7 +293,7 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
           />
         </Field>
         {message && (
-          <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+          <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
             {message.text}
           </p>
         )}

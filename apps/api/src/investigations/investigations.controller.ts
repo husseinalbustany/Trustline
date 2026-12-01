@@ -50,6 +50,12 @@ export class InvestigationsController {
     return this.investigations.open(req.auth, parse(openSchema, body));
   }
 
+  /** The sentinel events without an approved investigation, in the caller's reach (quality review 6, I1). */
+  @Get('sentinel-events')
+  sentinelEvents(@Req() req: AuthedRequest) {
+    return this.investigations.sentinelEvents(req.auth);
+  }
+
   @Get(':id')
   get(@Param('id') id: string, @Req() req: AuthedRequest) {
     return this.investigations.get(req.auth, parseId(id));

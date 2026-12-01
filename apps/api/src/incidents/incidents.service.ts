@@ -1,4 +1,4 @@
-import { ClosureGuards } from './closure-guards.js';
+import { ClosureGuards, IncidentInvestigations, type InvestigationOfIncident } from './closure-guards.js';
 import {
   BadRequestException,
   ConflictException,
@@ -275,6 +275,7 @@ export class IncidentsService {
     private readonly notifier: Notifier,
     private readonly access: AccessService,
     private readonly closureGuards: ClosureGuards,
+    private readonly investigations: IncidentInvestigations,
   ) {}
 
   /**
@@ -939,7 +940,28 @@ export class IncidentsService {
   private async detail(tx: Transaction, auth: AuthContext, id: string) {
     const found = await this.find(tx, auth, id);
     if (!found) throw new NotFoundException();
-    return found;
+    // For those who see all of it (docs/specs/investigations.md, decisions
+    // 5 and 6): the investigation covering it, whether one is required
+    // (judged by the memory of the sentinel flag, security review 28, M1),
+    // whether they may open one now, and whether the flag's memory waits
+    // for a release. Nothing of it to anyone else, nor without the module.
+    if (found.access !== 'full' || !found.id) {
+      return found;
+    }
+    const [memory] = await tx.select({ flagged: incidents.sentinelFlagged }).from(incidents).where(eq(incidents.id, found.id));
+    const flagged = memory?.flagged ?? found.isSentinel;
+    const of = await this.investigations.of(tx, auth, { id: found.id, isSentinel: flagged, orgUnitId: found.orgUnit.id });
+    return {
+      ...found,
+      investigation: of?.investigation ?? null,
+      investigationRequired: of?.required ?? false,
+      canOpenInvestigation: of?.canStart ?? false,
+      // Taken off at triage, still remembered: a second person may release it.
+      sentinelReleasable: of !== null && !found.isSentinel && flagged,
+      // A sentinel event where the client has no investigations module: no
+      // RCA is tracked here (quality review 6, decision Q6).
+      investigationNotTracked: of === null && flagged,
+    };
   }
 
   /** One incident as this user may see it, or null if they may not. */
@@ -1226,6 +1248,13 @@ export class IncidentsService {
         revisionRequired: m.revision === 'required',
         kind: m.kind,
       })),
+      // The investigation of it (docs/specs/investigations.md): filled in
+      // by `detail` for those who see all of it; none otherwise.
+      investigation: null as InvestigationOfIncident['investigation'],
+      investigationRequired: false,
+      canOpenInvestigation: false,
+      sentinelReleasable: false,
+      investigationNotTracked: false,
       events,
       comments,
       // People are named here only where a timeline entry points at them as
@@ -1384,6 +1413,8 @@ export class IncidentsService {
         revision: incidents.revision,
         harmLevel: incidents.harmLevel,
         isSentinel: incidents.isSentinel,
+        sentinelFlagged: incidents.sentinelFlagged,
+        sentinelClearedBy: incidents.sentinelClearedBy,
         signOffNeeded: incidents.signOffNeeded,
         categoryId: incidents.categoryId,
         orgUnitId: incidents.orgUnitId,
@@ -1406,6 +1437,43 @@ export class IncidentsService {
       .for('update');
     if (!incident) throw new NotFoundException();
     return { ...incident, graded: gradedByStaff(incident) };
+  }
+
+  /**
+   * Releases the memory of a sentinel flag taken off at triage (security
+   * review 28, M1): a separate step, by a second person who may sign off
+   * the incident's closure and did not take the flag off, with a reason.
+   * Until then, the investigation rule holds as if it were still flagged.
+   * 409 `still_flagged` while it is flagged, `not_flagged` when there is
+   * nothing to release. Audited.
+   */
+  releaseSentinel(auth: AuthContext, id: string, input: { reason: string; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const incident = await this.lock(tx, auth, id);
+      if (!this.holds(auth, 'incidents.sign_off', incident)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: 'incidents.sign_off' });
+      }
+      this.assertFresh(incident, input.revision);
+      if (incident.isSentinel) throw new ConflictException({ code: 'still_flagged' });
+      if (!incident.sentinelFlagged) throw new ConflictException({ code: 'not_flagged' });
+      if (incident.sentinelClearedBy === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
+      await tx
+        .update(incidents)
+        .set({
+          sentinelFlagged: false,
+          sentinelReleasedAt: new Date(),
+          sentinelReleasedBy: auth.user.id,
+          sentinelReleaseReason: input.reason,
+          revision: sql`${incidents.revision} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(eq(incidents.id, id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'incident_sentinel_released', 'incident', id, {
+        clearedBy: incident.sentinelClearedBy,
+        reasonGiven: true,
+      });
+      return this.detail(tx, auth, id);
+    });
   }
 
   triage(auth: AuthContext, id: string, input: TriageInput) {
@@ -1515,6 +1583,9 @@ export class IncidentsService {
             (incident.graded && callsForSignOff(incident)) ||
             callsForSignOff(next),
           ...(decided && { triagedBy: user.id, triagedAt: now }),
+          // Who takes the sentinel flag off: never the one who releases its
+          // memory (security review 28, M1).
+          ...(incident.isSentinel && !next.isSentinel && { sentinelClearedBy: user.id }),
           // The first decision on it only. A report set aside and reopened
           // was decided on once already, when it was set aside.
           ...(incident.status === 'new' &&
@@ -1591,6 +1662,9 @@ export class IncidentsService {
       // triages for the whole organization.
       const handedOver = 'ownerUnitId' in changes;
       const flagged = next.isSentinel && !incident.isSentinel;
+      // The investigations covering it become a sentinel event's, their
+      // deadline set (quality review 6, I1).
+      if (flagged) await this.investigations.flagged(tx, auth, incident.id);
       const subject: Subject = {
         ...incident,
         ...next,
@@ -1714,7 +1788,9 @@ export class IncidentsService {
       // first (a sentinel event's approved investigation). Asking for the
       // sign-off is only a proposal, and stays open.
       if (move.to === 'closed') {
-        const refusal = await this.closureGuards.refusal(tx, tenant.id, { id: incident.id, isSentinel: incident.isSentinel });
+        // By the memory of the flag, not the flag: taking it off at triage
+        // does not lift the requirement (security review 28, M1).
+        const refusal = await this.closureGuards.refusal(tx, tenant.id, { id: incident.id, isSentinel: incident.sentinelFlagged });
         if (refusal) throw new ConflictException({ code: refusal });
       }
       if (move.note === 'required' && !note) {

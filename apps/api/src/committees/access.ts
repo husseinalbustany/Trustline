@@ -5,6 +5,7 @@ import { committees, roleAssignments, users } from '../database/schema.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { covers } from '../identity/scope.js';
 import type { Localized } from '../i18n/locales.js';
+import { addMonths } from '../i18n/time-zones.js';
 
 /** The source the actions engine files a committee's actions under (docs/specs/committees.md, decision 6). */
 export const COMMITTEE_ACTION_SOURCE = 'committee' as const;
@@ -17,6 +18,10 @@ export type Committee = {
   memberRoleId: string | null;
   chairRoleId: string | null;
   revision: number;
+  frequency: string | null;
+  quorum: number | null;
+  minutesDueDays: number;
+  signatureDueDays: number;
 };
 
 /**
@@ -36,6 +41,11 @@ export const committeeFields = {
   memberRoleId: committees.memberRoleId,
   chairRoleId: committees.chairRoleId,
   revision: committees.revision,
+  // Quality review 6: how often it meets, its quorum, its reminder days.
+  frequency: committees.frequency,
+  quorum: committees.quorum,
+  minutesDueDays: committees.minutesDueDays,
+  signatureDueDays: committees.signatureDueDays,
 };
 
 export async function committeeById(tx: Transaction, id: string): Promise<Committee | null> {
@@ -131,4 +141,27 @@ export async function chairsACommittee(tx: Transaction, userId: string) {
     .where(eq(committees.active, true))
     .limit(1);
   return !!row;
+}
+
+/** How many months a committee's frequency allows between meetings (quality review 6, C5). */
+export const FREQUENCY_MONTHS: Record<string, number> = { monthly: 1, bimonthly: 2, quarterly: 3, half_yearly: 6, yearly: 12 };
+
+/**
+ * Whether a committee has met as often as it should (quality review 6, C5):
+ * its last meeting held (any not cancelled, on or before today), the day the
+ * next was due by (that one's day, or the committee's creation, plus its
+ * frequency), and `notMet` once today is past that day. All null for a
+ * committee that meets as needed.
+ */
+export async function cadenceOf(tx: Transaction, committee: { id: string; frequency: string | null }, today: string, timeZone: string) {
+  const months = committee.frequency ? FREQUENCY_MONTHS[committee.frequency] : undefined;
+  const { rows } = await tx.execute<{ last_met_on: string | null; created_on: string }>(sql`
+    select (select max(m.meeting_on)::text from committee_meetings m
+             where m.committee_id = c.id and m.status <> 'cancelled' and m.meeting_on <= ${today}::date) as last_met_on,
+           (c.created_at at time zone ${timeZone})::date::text as created_on
+    from committees c where c.id = ${committee.id}::uuid`);
+  const lastMetOn = rows[0]?.last_met_on ?? null;
+  if (!months || !rows[0]) return { frequency: committee.frequency, lastMetOn, dueBy: null, notMet: false };
+  const dueBy = addMonths(lastMetOn ?? rows[0].created_on, months);
+  return { frequency: committee.frequency, lastMetOn, dueBy, notMet: today > dueBy };
 }

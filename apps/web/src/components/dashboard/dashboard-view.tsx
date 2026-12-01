@@ -4,6 +4,7 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
+import { ActionTasks } from "./action-tasks";
 import { RiskTasks } from "./risk-tasks";
 import { IncidentPills } from "@/components/incidents/pills";
 import type { IncidentsText } from "@/components/incidents/types";
@@ -16,6 +17,8 @@ import {
   type DashboardTileKey,
 } from "@/config/navigation";
 import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/states";
+import { useUiWords } from "@/components/ui/words";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -31,6 +34,7 @@ import { incidentsPath } from "@/lib/incident-filters";
 import type { IncidentList, IncidentSummary } from "@/lib/incidents";
 import { libraryPath, type PolicySummary } from "@/lib/policies";
 import { registerPath, type RiskSummaryFigures } from "@/lib/risks";
+import { isReviewer } from "@/lib/identity";
 import { pick } from "@/lib/localized";
 
 type Loaded = { summary: IncidentSummary; recent: IncidentList };
@@ -65,6 +69,9 @@ export function DashboardView({
   i: IncidentsText;
 }) {
   const session = useSession();
+  const ui = useUiWords();
+  // One mark for "no figure", in every tile.
+  const noFigure = ui?.noFigure ?? "";
   const [data, setData] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState(false);
   const numbers = numberFormat(lang);
@@ -83,13 +90,18 @@ export function DashboardView({
   const [risks, setRisks] = useState<RiskSummaryFigures | null>(null);
   // Training compliance, for readers of training (quality review 5, T1).
   const trainingOn = hasModule(session, "training") && (can(session, "training.view") || can(session, "training.manage"));
+  const [trainingDone, setTrainingDone] = useState(false);
   const [training, setTraining] = useState<{ value: number | null; target: number; met: boolean | null; expiring: number } | null>(null);
   useEffect(() => {
     if (!trainingOn) return;
     let current = true;
     api<{ measure: { value: number | null; target: number; met: boolean | null }; total: { expiring: number } }>("/training/compliance?by=unit").then(
-      (next) => current && setTraining({ ...next.measure, expiring: next.total.expiring }),
-      () => {},
+      (next) => {
+        if (!current) return;
+        setTraining({ ...next.measure, expiring: next.total.expiring });
+        setTrainingDone(true);
+      },
+      () => current && setTrainingDone(true),
     );
     return () => {
       current = false;
@@ -97,6 +109,7 @@ export function DashboardView({
   }, [trainingOn]);
   // How many risk tasks wait for the reader; null until known or when unknown.
   const [riskTasks, setRiskTasks] = useState<number | null>(null);
+  const [actionTasks, setActionTasks] = useState<number | null>(null);
   const [risksProblem, setRisksProblem] = useState(false);
 
   // Overdue actions are counted over the actions on risks the reader sees.
@@ -246,7 +259,7 @@ export function DashboardView({
           help: risks
             ? fill(t.overdueActionsHelp, {
                 percent:
-                  risks.overdueActions.percent === null ? "–" : share(risks.overdueActions.percent),
+                  risks.overdueActions.percent === null ? noFigure : share(risks.overdueActions.percent),
                 of: numbers.format(risks.overdueActions.of),
               })
             : undefined,
@@ -272,7 +285,7 @@ export function DashboardView({
           {
             key: "trainingCompliance" as const,
             live: true,
-            figure: training ? (training.value === null ? "—" : share(training.value)) : undefined,
+            figure: training ? (training.value === null ? noFigure : share(training.value)) : undefined,
             help: t.trainingComplianceHelp,
             href: `/${lang}/training/compliance`,
             alert: training?.met === false,
@@ -300,7 +313,10 @@ export function DashboardView({
               live: true,
               figure: count(risks?.highAndExtreme),
               help: risks?.proposalsHighOrExtreme
-                ? `${t.highAndExtremeHelp} · ${fill(t.proposalsHighOrExtreme, { count: numbers.format(risks.proposalsHighOrExtreme) })}`
+                ? fill(ui?.joined ?? "{first} {second}", {
+                    first: t.highAndExtremeHelp,
+                    second: fill(t.proposalsHighOrExtreme, { count: numbers.format(risks.proposalsHighOrExtreme) }),
+                  })
                 : t.highAndExtremeHelp,
               href: registerPath(lang, {}),
             },
@@ -350,7 +366,7 @@ export function DashboardView({
             figure: count(policies?.pastReview.count),
             help: policies
               ? fill(t.pastReviewHelp, {
-                  percent: policies.pastReview.percent === null ? "–" : share(policies.pastReview.percent),
+                  percent: policies.pastReview.percent === null ? noFigure : share(policies.pastReview.percent),
                   of: numbers.format(policies.pastReview.of),
                 })
               : undefined,
@@ -408,7 +424,7 @@ export function DashboardView({
               targeted: numbers.format(policies.acknowledgement.targeted),
               live:
                 policies.acknowledgement.live.percent === null
-                  ? "–"
+                  ? noFigure
                   : share(policies.acknowledgement.live.percent),
             }),
             href: `/${lang}/policies/overdue`,
@@ -431,22 +447,32 @@ export function DashboardView({
     .flatMap(({ key }) => drawn.filter((tile) => tile.key === key));
   const showRecent = hasModule(session, dashboardPanels.recentIncidents);
   // The incidents assigned to the reader, and their risk work.
-  const showTasks = hasModule(session, dashboardPanels.myTasks) || risksOn;
+  // Actions are worked by their owners whatever the modules, so everyone
+  // who works here has this panel; a reviewer from outside does not.
+  const showTasks = !isReviewer(session);
+  // Reports waiting for triage, for those who triage: theirs to do.
+  const triager = incidentsOn && can(session, "incidents.triage");
+  const triageWaiting = triager ? (summary?.awaitingTriage ?? 0) : 0;
   const nothingWaits =
-    (!incidentsOn || summary?.assignedToMe === 0) && (!risksOn || riskTasks === 0);
+    (!incidentsOn || summary?.assignedToMe === 0) &&
+    triageWaiting === 0 &&
+    (!risksOn || riskTasks === 0) &&
+    actionTasks === 0;
   // While a live figure is on its way, or could not be fetched.
   const pending = problem ? t.loadError : i.loading;
   const policiesPending = policiesProblem ? t.policiesLoadError : i.loading;
 
   // Work waiting for this person, when there is any.
-  const waiting = new Set<DashboardTileKey>(["awaitingTriage", "awaitingMyApproval", "awaitingMyAcknowledgement"]);
+  // Reports awaiting triage wait for those who triage, not for everyone who reads the figure.
+  const waiting = new Set<DashboardTileKey>([...(triager ? (["awaitingTriage"] as const) : []), "awaitingMyApproval", "awaitingMyAcknowledgement"]);
   const above = (figure: string | null | undefined) => !!figure && Number(figure.replace(/[^\d.]/g, "")) > 0;
   const attention = tiles.filter((x) => x.alert || (waiting.has(x.key) && above(x.figure)));
   const groupOrder: DashboardGroup[] = ["incidents", "actions", "documents", "risks", "training"];
   const groups = groupOrder
     .map((key) => ({
       key,
-      tiles: tiles.filter((x) => dashboardTiles.find((d) => d.key === x.key)?.group === key),
+      // A tile shown under "Needs your attention" is not shown again here.
+      tiles: tiles.filter((x) => !attention.includes(x) && dashboardTiles.find((d) => d.key === x.key)?.group === key),
     }))
     .filter((g) => g.tiles.length > 0);
 
@@ -468,7 +494,7 @@ export function DashboardView({
    */
   function TileCard({ tile }: { tile: Tile }) {
     const { key, figure, live, help, href, alert, measure } = tile;
-    const quiet = !alert && (!figure || figure === "—" || !/[1-9]/.test(figure));
+    const quiet = !alert && (!figure || figure === noFigure || !/[1-9]/.test(figure));
     return (
       <div
         className={`group relative flex min-h-32 flex-col rounded-panel border p-4 ${
@@ -532,6 +558,24 @@ export function DashboardView({
     );
   }
 
+  // The page is drawn once its figures are in (or failed), not section by
+  // section as each arrives: nothing then moves under the reader's eye.
+  const settled =
+    (!incidentsOn || !!data || problem) &&
+    (!risksOn || !!risks || risksProblem) &&
+    (!policiesOn || !!policies || policiesProblem) &&
+    (!trainingOn || trainingDone);
+  if (!settled) {
+    return (
+      <>
+        <PageHeader title={t.title} description={t.description} />
+        <div className="mt-6 -mx-4">
+          <Skeleton label={i.loading} shape="tiles" rows={8} />
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader title={t.title} description={t.description} />
@@ -588,15 +632,29 @@ export function DashboardView({
                           open: true,
                           assignedToMe: true,
                         })}
-                        className="text-accent hover:underline"
+                        className="text-accent-text hover:underline"
                       >
                         {t.viewTasks}
                       </Link>
                     </p>
                   </div>
                 ) : null)}
+              {triageWaiting > 0 && (
+                <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
+                  <p className="flex items-baseline gap-3">
+                    <span className="text-2xl font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
+                    <span className="text-sm text-muted">{t.triageWaiting}</span>
+                  </p>
+                  <p className="text-sm">
+                    <Link href={incidentsPath(lang, { status: "new", sort: "oldest" })} className="text-accent-text hover:underline">
+                      {t.viewTriage}
+                    </Link>
+                  </p>
+                </div>
+              )}
+              <ActionTasks lang={lang} t={t.actionTasks} onCount={setActionTasks} />
               {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
-              {nothingWaits && <EmptyState kind="clear">{risksOn ? t.noTasksAny : t.noTasks}</EmptyState>}
+              {nothingWaits && <EmptyState kind="clear">{t.noTasksAny}</EmptyState>}
             </Panel>
           )}
           {showRecent && (
@@ -618,7 +676,7 @@ export function DashboardView({
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                           <Link
                             href={`/${lang}/incidents/${item.id}`}
-                            className="font-medium text-accent hover:underline"
+                            className="font-medium text-accent-text hover:underline"
                           >
                             <bdi dir="ltr">{item.reference}</bdi>
                           </Link>
@@ -651,7 +709,7 @@ export function DashboardView({
                   <p className="px-4 py-3 text-sm">
                     <Link
                       href={incidentsPath(lang)}
-                      className="text-accent hover:underline"
+                      className="text-accent-text hover:underline"
                     >
                       {t.viewAll}
                     </Link>
@@ -686,16 +744,19 @@ function TileHelp({ label, text }: { label: string; text: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-label={label}
-        title={label}
-        className="absolute end-2 top-2 z-10 flex size-8 items-center justify-center rounded-control text-muted hover:bg-panel hover:text-foreground"
-      >
-        <Info className="size-4" aria-hidden />
-      </button>
+      {/* In a <dd>: a term and its descriptions are all a list may hold. */}
+      <dd className="contents">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label={label}
+          title={label}
+          className="absolute end-2 top-2 z-10 flex size-8 items-center justify-center rounded-control text-muted hover:bg-panel hover:text-foreground"
+        >
+          <Info className="size-4" aria-hidden />
+        </button>
+      </dd>
       {open && <dd className="relative z-10 mt-2 text-meta text-muted">{text}</dd>}
     </>
   );

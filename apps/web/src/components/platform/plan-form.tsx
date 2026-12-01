@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { moduleCodes, moduleRules, type ModuleCode } from "@/config/modules";
 import { locales } from "@/i18n/config";
@@ -252,15 +253,15 @@ export function PlanForm({
     void send({ active }, active ? f.reactivated : f.retiredDone, "status");
   }
 
-  if (problem) return <EmptyState>{problem}</EmptyState>;
-  if (mode === "edit" && !plan) return <EmptyState>{t.loading}</EmptyState>;
+  if (problem) return <ErrorState>{problem}</ErrorState>;
+  if (mode === "edit" && !plan) return <Skeleton label={t.loading} />;
 
   const note = (at?: Message["at"]) =>
     message &&
     message.at === at && (
       <p
         role={message.kind === "error" ? "alert" : "status"}
-        className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+        className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
       >
         {message.text}
       </p>
@@ -280,7 +281,7 @@ export function PlanForm({
         description={plan ? undefined : f.newDescription}
         actions={
           plan && (
-            <Pill tone={plan.active ? "ok" : "neutral"}>
+            <Pill tone={plan.active ? "good" : "neutral"}>
               {plan.active ? p.active : p.retired}
             </Pill>
           )
@@ -291,7 +292,7 @@ export function PlanForm({
         <form
           key={`${plan?.id ?? "new"}-${visit}`}
           onSubmit={submit}
-          className="flex flex-col gap-6 rounded-lg border border-line p-4 sm:p-6"
+          className="flex flex-col gap-6 rounded-panel border border-line p-4 sm:p-6"
         >
           <Field label={f.code} help={plan ? f.codeFixed : f.codeHelp}>
             <input
@@ -304,7 +305,7 @@ export function PlanForm({
               spellCheck={false}
               defaultValue={plan?.code}
               disabled={!!plan}
-              className={`${inputClass} disabled:bg-surface disabled:text-muted`}
+              className={`${inputClass} disabled:bg-sunken disabled:text-muted`}
             />
           </Field>
 
@@ -399,7 +400,7 @@ export function PlanForm({
                         disabled={draft.unlimited}
                         value={draft.unlimited ? "" : draft.value}
                         onChange={(e) => set({ value: e.target.value })}
-                        className={`${inputClass} tabular-nums disabled:bg-surface`}
+                        className={`${inputClass} tabular-nums disabled:bg-sunken`}
                       />
                     </Field>
                     <label className="flex items-center gap-2 text-sm">
@@ -571,7 +572,7 @@ export function PlanForm({
             </Button>
             <Link
               href={listPath}
-              className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-surface hover:text-foreground"
+              className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-hover hover:text-foreground"
             >
               {plan ? f.back : f.cancel}
             </Link>

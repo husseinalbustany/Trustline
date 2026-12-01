@@ -23,6 +23,9 @@ import { pick, readForm, type Localized } from "@/lib/localized";
 import { InsightsPanel, type InsightsText } from "@/components/ai/insights-panel";
 import { IncidentRisks } from "@/components/risks/incident-risks";
 import { IncidentActions } from "@/components/actions/incident-actions";
+import { IncidentInvestigations } from "@/components/investigations/list";
+import { hasModule } from "@/components/shell/subscription";
+import type { InvestigationsText } from "@/lib/investigations";
 import type { ActionsText } from "@/lib/actions";
 import type { RisksText } from "@/components/risks/types";
 import { IncidentDeadlines } from "./deadlines";
@@ -48,7 +51,10 @@ export function IncidentDetail({
   r,
   ai,
   a,
+  inv,
 }: IncidentsProps & {
+  /** The investigations' words, for the panel of its investigations. */
+  inv?: InvestigationsText;
   /** The actions' words, for the panel of its actions. */
   a?: ActionsText;
   /** The risks' words, for the panel of linked risks. */
@@ -314,7 +320,21 @@ export function IncidentDetail({
             <IncidentReport {...view} />
           </div>
 
-          <div className="order-3 min-w-0 lg:order-none">
+          {/* The actions it called for, for whoever reads it in full. */}
+          {a && incident.access === "full" && (
+            <div className="order-3 min-w-0 lg:order-none">
+              <IncidentActions
+                lang={lang}
+                t={a}
+                incidentId={incident.id}
+                revision={incident.revision}
+                staff={staff}
+                onAdded={() => void refresh()}
+              />
+            </div>
+          )}
+
+          <div className="order-4 min-w-0 lg:order-none">
             <IncidentComments {...view}>
               {!reviewer && <CommentBox t={t} incident={incident} onAdded={refresh} />}
             </IncidentComments>
@@ -322,7 +342,7 @@ export function IncidentDetail({
 
           {/* AI suggestions, beside the record and never mixed into it. */}
           {ai && incident.access === "full" && (
-            <div className="order-4 min-w-0 lg:order-none">
+            <div className="order-5 min-w-0 empty:hidden lg:order-none">
               <InsightsPanel
                 lang={lang}
                 t={ai}
@@ -337,17 +357,10 @@ export function IncidentDetail({
             </div>
           )}
 
-          {/* The actions it called for, for whoever reads it in full. */}
-          {a && incident.access === "full" && (
+          {/* Its investigations, where the client has them, for whoever reads it in full. */}
+          {inv && incident.access === "full" && hasModule(session, "investigations") && (
             <div className="order-5 min-w-0 lg:order-none">
-              <IncidentActions
-                lang={lang}
-                t={a}
-                incidentId={incident.id}
-                revision={incident.revision}
-                staff={staff}
-                onAdded={() => void refresh()}
-              />
+              <IncidentInvestigations lang={lang} t={inv} incident={incident} onChanged={() => void refresh()} />
             </div>
           )}
 

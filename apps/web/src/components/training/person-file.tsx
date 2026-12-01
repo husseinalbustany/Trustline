@@ -120,7 +120,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
             <li key={r.id} className={row}>
               <span className="flex flex-wrap items-center gap-2">
                 <span className={r.voided ? "line-through" : ""}>{course(r.course)}</span>
-                <Pill tone={r.voided ? "danger" : r.expired ? "warn" : "good"}>
+                <Pill tone={r.voided ? "danger" : r.expired ? "danger" : "good"}>
                   {r.voided ? t.records.standing.voided : r.expired ? t.records.standing.expired : t.records.standing.valid}
                 </Pill>
               </span>

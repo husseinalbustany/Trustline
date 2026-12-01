@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { localeSchema, localizedText, optionalLocalizedText } from '../i18n/locales.js';
-import { line } from '../i18n/text.js';
+import { line, text } from '../i18n/text.js';
 
 /**
  * What the committees' routes take (docs/specs/committees.md). Strict
@@ -22,7 +22,9 @@ export const meetingUpdateSchema = z.strictObject({
   revision,
 });
 export const attendeesSchema = z.strictObject({
-  attendees: z.array(z.strictObject({ userId: z.uuid(), status: z.enum(['present', 'apologies']) })).max(200),
+  attendees: z.array(z.strictObject({ userId: z.uuid(), status: z.enum(['present', 'apologies', 'absent']) })).max(200),
+  // Who else was there (quality review 6, C2): staff who are not members, or someone from outside by name.
+  inAttendance: z.array(z.union([z.strictObject({ userId: z.uuid() }), z.strictObject({ name: line(1, 200) })])).max(100).optional(),
   revision,
 });
 export const itemCreateSchema = z.strictObject({
@@ -49,7 +51,8 @@ const proposedAction = z.strictObject({
 export const itemActionsSchema = z.strictObject({ actions: z.array(proposedAction).max(50), revision });
 export const addActionSchema = proposedAction;
 export const sendSchema = z.strictObject({ chairId: z.uuid(), revision });
-export const returnSchema = z.strictObject({ revision });
+// Sending back says why (quality review 6, C1).
+export const returnSchema = z.strictObject({ comment: text(1, 2000), revision });
 export const signSchema = z.strictObject({ password: z.string().min(1).max(200), contentHash: z.string().regex(/^[0-9a-f]{64}$/) });
 export const cancelSchema = z.strictObject({ reason: line(1, 1000), revision });
 export const revisionQuery = z.strictObject({ revision: z.coerce.number().int().min(1) });
@@ -61,12 +64,22 @@ export const pdfQuery = z.preprocess(
 // Keeping the committees (docs/specs/committees.md, decision 2): what the
 // risk settings take, under the committees' own routes.
 const committeeCode = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/);
+// Quality review 6: how often it meets (null: as needed), its quorum (null:
+// none), and the days before minutes not sent, then not signed, are reminded.
+export const COMMITTEE_FREQUENCIES = ['monthly', 'bimonthly', 'quarterly', 'half_yearly', 'yearly'] as const;
+const settings = {
+  frequency: z.enum(COMMITTEE_FREQUENCIES).nullable().optional(),
+  quorum: z.number().int().min(1).max(200).nullable().optional(),
+  minutesDueDays: z.number().int().min(1).max(90).optional(),
+  signatureDueDays: z.number().int().min(1).max(90).optional(),
+};
 export const committeeCreateSchema = z.strictObject({
   code: committeeCode,
   name: localizedText(200),
   position: z.number().int().min(0).max(1000).default(0),
   memberRoleId: z.uuid().nullable().default(null),
   chairRoleId: z.uuid().nullable().default(null),
+  ...settings,
 });
 export const committeeUpdateSchema = z.strictObject({
   revision,
@@ -75,6 +88,7 @@ export const committeeUpdateSchema = z.strictObject({
   memberRoleId: z.uuid().nullable().optional(),
   chairRoleId: z.uuid().nullable().optional(),
   active: z.boolean().optional(),
+  ...settings,
 });
 
 export const byReferenceQuery = z.strictObject({ reference: z.string().trim().min(1).max(40) });

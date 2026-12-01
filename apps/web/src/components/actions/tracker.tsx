@@ -5,12 +5,15 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { can, useSession } from "@/components/shell/session";
+import { hasModule } from "@/components/shell/subscription";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { DataList, DensityToggle, ListEmpty, type Column } from "@/components/ui/data-list";
 import { Field, inputClass } from "@/components/ui/field";
 import { FilterChip, FilterSheet } from "@/components/ui/filter-sheet";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { PersonSelect } from "@/components/ui/person-select";
 import { Panel } from "@/components/ui/panel";
 import { Tabs } from "@/components/ui/tabs";
 import { Tag } from "@/components/ui/tag";
@@ -54,7 +57,10 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
   const n = numberFormat(lang);
   const inLang = (text: Localized | null | undefined) => pick(text, lang, session.tenant.defaultLocale);
 
-  const view: ActionView = actionViews.find((v) => v === params.get("view")) ?? "all";
+  // Without the actions module the page is "my actions": the tabs, counts,
+  // export and "New action" are the tracker's, which the API serves with it.
+  const full = hasModule(session, "actions");
+  const view: ActionView = full ? (actionViews.find((v) => v === params.get("view")) ?? "all") : "mine";
   const state = actionStates.find((s) => s === params.get("state")) ?? null;
   const page = Math.max(1, Number(params.get("page")) || 1);
   const pageSize = [25, 50, 100].includes(Number(params.get("pageSize"))) ? Number(params.get("pageSize")) : 50;
@@ -100,6 +106,7 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
 
   // The states are counted over everything, whichever of them is chosen.
   useEffect(() => {
+    if (!full) return;
     let current = true;
     api<ActionCounts>(`/actions/counts?${withoutState}`)
       .then((c) => current && setCounts(c))
@@ -107,7 +114,7 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
     return () => {
       current = false;
     };
-  }, [withoutState, round]);
+  }, [full, withoutState, round]);
 
   const list = loaded?.list ?? null;
   const known = useMemo(() => Object.entries(list?.people ?? {}).map(([id, name]) => ({ id, name })), [list]);
@@ -147,7 +154,7 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
   if (asked("dueMoved") === "true") applied.push({ key: "dueMoved", label: t.filters.dueMovedChip });
   const filtered = applied.length > 0 || !!state;
 
-  const mayAdd = can(session, "actions.manage") && !isReviewer(session);
+  const mayAdd = full && can(session, "actions.manage") && !isReviewer(session);
   const reach = session.scope?.["actions.manage"];
   const addUnits = reach === "all" ? units : units.filter((u) => Array.isArray(reach) && reach.includes(u.id));
 
@@ -170,7 +177,11 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
 
   const columns: Column<ActionListItem>[] = [
     { key: "reference", header: t.columns.reference, cell: (a) => <bdi dir="ltr">{a.reference}</bdi>, className: "whitespace-nowrap" },
-    { key: "title", header: t.columns.title, cell: (a) => <bdi className="line-clamp-2 break-words">{inLang(a.title)}</bdi>, className: "min-w-40" },
+    { key: "title", header: t.columns.title, cell: (a) => (
+        <span className="line-clamp-2 break-words">
+          <bdi>{inLang(a.title)}</bdi>
+        </span>
+      ), className: "min-w-40" },
     { key: "source", header: t.columns.source, cell: sourceCell },
     {
       // Who, and for which unit: one column, so the register fits a laptop.
@@ -178,20 +189,34 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
       header: t.columns.owner,
       cell: (a) => (
         <>
-          <bdi className="block">{personName(a.ownerId)}</bdi>
-          <bdi className="block text-meta text-muted">{unitName(a.orgUnitId)}</bdi>
+          <span className="block">
+            <bdi>{personName(a.ownerId)}</bdi>
+          </span>
+          <span className="block text-meta text-muted">
+            <bdi>{unitName(a.orgUnitId)}</bdi>
+          </span>
         </>
       ),
     },
     { key: "dueOn", header: t.columns.dueOn, cell: (a) => day(a.dueOn), className: "whitespace-nowrap" },
     { key: "strength", header: t.columns.strength, cell: (a) => t.strengthShort[a.strength] },
-    { key: "status", header: t.columns.status, cell: (a) => <StatePill t={t} action={a} /> },
+    {
+      key: "status",
+      header: t.columns.status,
+      cell: (a) => (
+        <span className="flex flex-wrap gap-1">
+          <StatePill t={t} action={a} />
+          {a.checkRequired && a.status !== "verified" && a.status !== "cancelled" && <Tag>{t.states.check_required}</Tag>}
+        </span>
+      ),
+    },
   ];
 
   const tabs = actionViews.map((v) => ({
     key: v,
     href: hrefWith({ view: v === "all" ? null : v }),
-    label: counts ? fill(t.tabs.count, { label: t.tabs[v], count: n.format(counts.views[v]) }) : t.tabs[v],
+    // Every action of the tab, as the list under it shows them.
+    label: counts ? fill(t.tabs.count, { label: t.tabs[v], count: n.format((counts.totals ?? counts.views)[v]) }) : t.tabs[v],
   }));
 
   async function exportCsv() {
@@ -244,6 +269,7 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
       <PageHeader
         title={t.title}
         description={t.description}
+        settings={can(session, "actions.manage") ? { href: `/${lang}/actions/settings`, label: t.settings.link } : undefined}
         actions={
           mayAdd && (
             <Button onClick={() => setAdding(true)}>
@@ -253,7 +279,13 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
           )
         }
       />
-      <Tabs label={t.tabs.label} tabs={tabs} current={view} />
+      {full ? (
+        <Tabs label={t.tabs.label} tabs={tabs} current={view} />
+      ) : (
+        <Banner tone="info" className="mt-4">
+          {t.mineOnly}
+        </Banner>
+      )}
 
       <Panel className="mt-4">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
@@ -294,7 +326,9 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
           >
             {select("source", t.filters.source, actionSources.map((s) => ({ value: s, label: t.sources[s] })))}
             {select("status", t.filters.status, actionStatuses.map((s) => ({ value: s, label: t.status[s] })))}
-            {select("ownerId", t.filters.owner, people.map((p) => ({ value: p.id, label: inLang(p.name) || t.someone })))}
+            <Field label={t.filters.owner}>
+              <PersonSelect name="ownerId" known={people} value={people.find((p) => p.id === asked("ownerId")) ?? null} />
+            </Field>
             {select(
               "orgUnitId",
               t.filters.unit,
@@ -309,10 +343,12 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
           </FilterSheet>
           <div className="ms-auto flex flex-wrap items-center gap-2">
             <DensityToggle />
-            <Button variant="secondary" onClick={() => void exportCsv()} busy={exporting}>
-              {!exporting && <Download className="size-4" aria-hidden />}
-              {exporting ? t.exporting : t.export}
-            </Button>
+            {full && (
+              <Button variant="secondary" onClick={() => void exportCsv()} busy={exporting}>
+                {!exporting && <Download className="size-4" aria-hidden />}
+                {exporting ? t.exporting : t.export}
+              </Button>
+            )}
           </div>
         </div>
         {exportError && (
@@ -344,8 +380,10 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
               <p className="line-clamp-2 text-sm break-words">
                 <bdi>{inLang(a.title)}</bdi>
               </p>
-              <p className="text-meta text-muted">
-                <bdi>{personName(a.ownerId)}</bdi> · {day(a.dueOn)} · {t.strengthShort[a.strength]}
+              <p className="flex flex-wrap gap-x-3 text-meta text-muted">
+                <bdi>{personName(a.ownerId)}</bdi>
+                <span>{day(a.dueOn)}</span>
+                <span>{t.strengthShort[a.strength]}</span>
               </p>
               <div className="text-meta">{sourceCell(a)}</div>
             </div>

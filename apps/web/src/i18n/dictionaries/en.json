@@ -39,15 +39,16 @@
         "label": "Theme",
         "system": "System",
         "light": "Light",
-        "dark": "Dark"
+        "dark": "Dark",
+        "current": "{label}: {choice}"
       }
     },
     "palette": {
       "open": "Search or jump to",
-      "placeholder": "A page, an action, or a reference such as RSK-2026-00001",
+      "placeholder": "A page, a shortcut, or a reference such as RSK-2026-00001",
       "hint": "↑ ↓ to move, Enter to open, Esc to close",
       "pages": "Pages",
-      "actions": "Actions",
+      "actions": "Shortcuts",
       "records": "Records",
       "openRecord": "Open {reference}",
       "notFound": "No record {reference} that you may open.",
@@ -185,7 +186,8 @@
       "due": "due {date}",
       "wasDue": "was due {date}",
       "viewAll": "My risks and actions",
-      "viewAllMore": "All {count} in My risks and actions"
+      "viewAllMore": "All {count} in My risks and actions",
+      "titleRisks": "Risk reviews and signatures"
     },
     "noTasksAny": "Nothing is waiting for you.",
     "proposalsHighOrExtreme": "plus {count} proposed, not yet on the register",
@@ -201,7 +203,18 @@
       "documents": "Documents",
       "risks": "Risks",
       "training": "Training"
-    }
+    },
+    "actionTasks": {
+      "title": "My actions",
+      "open": "Open: {count}",
+      "overdue": "Overdue: {count}",
+      "due": "due {date}",
+      "wasDue": "was due {date}",
+      "viewAll": "Open my actions",
+      "loadError": "Could not load your actions. Reload the page."
+    },
+    "triageWaiting": "Reports awaiting triage",
+    "viewTriage": "Triage them, oldest first"
   },
   "reportIncident": {
     "title": "Report an incident",
@@ -547,7 +560,8 @@
       "notFound": "This incident does not exist, or your role does not let you see it. Go back to the list.",
       "generic": "Could not save. Check your connection and try again.",
       "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator.",
-      "read_only_access": "You have read-only access as an external reviewer, so nothing was changed."
+      "read_only_access": "You have read-only access as an external reviewer, so nothing was changed.",
+      "investigation_required": "A sentinel event cannot be closed until an investigation that covers it is approved."
     },
     "inactiveUnit": "a department that is now inactive",
     "risks": {
@@ -605,7 +619,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "followUp": {
@@ -637,7 +652,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "notifications": {
@@ -712,16 +728,16 @@
         "both": "Weekly summary of overdue acknowledgements in the areas you follow: {overdue} overdue, people concerned: {people}. Approval steps overdue: {stepsOverdue}."
       },
       "review_due": {
-        "60": "{reference} is due for its periodic review on {date}, in about two months.",
-        "30": "{reference} is due for its periodic review on {date}, in about a month.",
         "7": "{reference} is due for its periodic review on {date}, in a week.",
+        "30": "{reference} is due for its periodic review on {date}, in about a month.",
+        "60": "{reference} is due for its periodic review on {date}, in about two months.",
         "other": "{reference} is due for its periodic review on {date}."
       },
       "review_overdue": "{reference} is past its periodic review date ({date}).",
       "review_due_reissue": {
-        "60": "{reference} was approved before Trustline and is due for re-issue on {date}, in about two months: start a new version and send it through the approval route.",
-        "30": "{reference} was approved before Trustline and is due for re-issue on {date}, in about a month: start a new version and send it through the approval route.",
         "7": "{reference} was approved before Trustline and is due for re-issue on {date}, in a week: start a new version and send it through the approval route.",
+        "30": "{reference} was approved before Trustline and is due for re-issue on {date}, in about a month: start a new version and send it through the approval route.",
+        "60": "{reference} was approved before Trustline and is due for re-issue on {date}, in about two months: start a new version and send it through the approval route.",
         "other": "{reference} was approved before Trustline and is due for re-issue on {date}: start a new version and send it through the approval route."
       },
       "review_overdue_reissue": "{reference} was approved before Trustline and its re-issue was due on {date}: start a new version and send it through the approval route.",
@@ -820,9 +836,9 @@
         "returned": "The report of investigation {reference} was returned with a comment.",
         "other": "A decision was made on the report of investigation {reference}."
       },
-      "investigations_overdue_digest": "{overdue} investigations in your reach are past their due day.",
+      "investigations_overdue_digest": "Investigations in your reach past their due date: {overdue}.",
       "committee_meeting_scheduled": "Committee meeting {reference} is planned for {date}.",
-      "committee_meeting_tomorrow": "Committee meeting {reference} is tomorrow, with {count} matters arising.",
+      "committee_meeting_tomorrow": "Committee meeting {reference} is tomorrow. Matters arising: {count}.",
       "committee_minutes_to_sign": "The minutes of committee meeting {reference} are waiting for your signature.",
       "committee_minutes_signed": "The minutes of committee meeting {reference} have been signed.",
       "action_check_due_soon": "The effectiveness check of action {reference} is due on {date}.",
@@ -919,7 +935,8 @@
         "label": "Theme",
         "system": "System",
         "light": "Light",
-        "dark": "Dark"
+        "dark": "Dark",
+        "current": "{label}: {choice}"
       }
     },
     "preferencesLink": "Email preferences",
@@ -1581,7 +1598,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "auth": {
@@ -1628,7 +1646,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "admin": {
@@ -2084,7 +2103,7 @@
     "versionStatus": {
       "draft": "Draft",
       "in_review": "In review",
-      "approved": "Approved",
+      "approved": "Approved, to publish",
       "published": "Published",
       "superseded": "Superseded",
       "withdrawn": "Withdrawn",
@@ -3512,6 +3531,7 @@
       "training_compliance_exported": "Training compliance exported to CSV",
       "training_online_part_completed": "Online part of a blended course completed",
       "actions_exported": "Actions exported to CSV",
+      "incident_sentinel_released": "Sentinel flag released after it was taken off",
       "investigation_opened": "Investigation opened",
       "investigation_updated": "Investigation changed",
       "investigation_members_changed": "Investigation team changed",
@@ -3739,6 +3759,18 @@
       "training.compliance": {
         "name": "Training compliance",
         "help": "At the end of the month, of the mandatory courses asked of active staff that were due or already done, the share whose person held a record that counted then. Expired training counts as not compliant at once; courses not yet due are left out."
+      },
+      "investigations.on_time": {
+        "name": "Investigations completed on time",
+        "help": "Of the investigations approved in the month and those due in it that were not approved, the share approved by their due day. Cancelled ones are left out."
+      },
+      "investigations.overdue": {
+        "name": "Open investigations past their due day",
+        "help": "At the end of the month, open investigations past their due day."
+      },
+      "investigations.sentinel_on_time": {
+        "name": "Sentinel events investigated in time",
+        "help": "Of the sentinel events whose investigation deadline fell in the month, the share covered by an investigation approved by that deadline."
       }
     },
     "current": {
@@ -4738,7 +4770,10 @@
         "risk_text": "Wording of the risk",
         "close_reason": "Reason for closing",
         "link_text": "Note of the link"
-      }
+      },
+      "mode": "Correct the wording",
+      "modeOn": "Correcting the wording: choose “Correct” beside the text to change.",
+      "modeDone": "Done"
     },
     "notes": {
       "kind": {
@@ -5612,7 +5647,8 @@
       "measures": "Measures against targets",
       "incidents": "Incidents",
       "documents": "Documents",
-      "risks": "Risks"
+      "risks": "Risks",
+      "investigations": "Investigations"
     },
     "fewerThanFive": "Fewer than 5",
     "none": "None this month.",
@@ -6320,7 +6356,7 @@
     "filled": "filled",
     "empty": "empty",
     "more": "More",
-    "moreActions": "More actions",
+    "moreActions": "More options",
     "compact": "Compact rows",
     "pagination": "Pages",
     "range": "{from}–{to} of {total}",
@@ -6333,7 +6369,16 @@
     "unsaved": "Unsaved changes",
     "signingAs": "Signing as",
     "signing": "What is signed",
-    "fingerprint": "Fingerprint"
+    "fingerprint": "Fingerprint",
+    "required": "This field is required.",
+    "labelled": "{label}: {value}",
+    "inLanguage": "{label} · {language}",
+    "joined": "{first} · {second}",
+    "noFigure": "–",
+    "personSearch": "Type a name",
+    "personLooking": "Looking…",
+    "personMore": "Only the first 50 are shown. Type more of the name.",
+    "personNone": "Nobody found."
   },
   "actions": {
     "title": "Actions",
@@ -6355,7 +6400,7 @@
     "create": "Add the action",
     "export": "Download CSV",
     "exporting": "Preparing the file…",
-    "exportError": "The file could not be made. Try again.",
+    "exportError": "The file could not be prepared. Try again.",
     "tabs": {
       "label": "Whose actions",
       "mine": "Mine",
@@ -6367,7 +6412,24 @@
       "label": "Needing attention",
       "overdue": "Overdue",
       "due_soon": "Due soon",
-      "awaiting_check": "Awaiting check"
+      "awaiting_check": "Awaiting check",
+      "check_required": "Check required"
+    },
+    "checkRequired": "Effectiveness check required",
+    "mineOnly": "Your organization does not have the actions tracker: this list shows the actions you own.",
+    "settings": {
+      "link": "Settings",
+      "title": "Action settings",
+      "description": "Reminders, escalation, and when the effectiveness check is required.",
+      "readOnly": "Only whoever manages actions for the whole organization changes these.",
+      "reminderDays": "Remind the owner, days before the due date",
+      "reminderHelp": "From 1 to 60 days.",
+      "escalateAfterDays": "Tell the managers, days after the due date",
+      "escalateHelp": "From 1 to 90 days. Also when an action counts in the weekly summary.",
+      "checkRequired": "Require the effectiveness check for actions of a sentinel event or of a risk in the two highest bands",
+      "checkRequiredHelp": "Applies to actions made from now on.",
+      "saved": "Settings saved.",
+      "loadError": "The settings could not be loaded."
     },
     "filters": {
       "search": "Search",
@@ -6377,7 +6439,7 @@
       "owner": "Owner",
       "unit": "Unit",
       "unitHelp": "With the units beneath it.",
-      "strength": "Strength",
+      "strength": "Action strength",
       "any": "Any",
       "dueMoved": "Only actions whose due date was moved",
       "dueMovedChip": "Due date moved",
@@ -6398,11 +6460,11 @@
       "owner": "Owner",
       "unit": "Unit",
       "dueOn": "Due",
-      "strength": "Strength",
+      "strength": "Action strength",
       "status": "State"
     },
     "empty": {
-      "mine": "No open action is yours.",
+      "mine": "You have no open actions.",
       "unit": "No actions in your unit.",
       "all": "No actions yet.",
       "filtered": "No action matches these filters."
@@ -6424,9 +6486,9 @@
       "weaker": "Weaker: a reminder or training alone"
     },
     "strengthShort": {
-      "stronger": "Strong",
+      "stronger": "Stronger",
       "intermediate": "Intermediate",
-      "weaker": "Weak"
+      "weaker": "Weaker"
     },
     "overdue": "Overdue",
     "awaitingCheck": "Awaiting check",
@@ -6436,7 +6498,7 @@
       "description": "More detail",
       "owner": "Owner of the action",
       "dueOn": "Due date",
-      "strength": "Strength",
+      "strength": "Action strength",
       "strengthHelp": "Stronger actions change the system; weaker ones rely on people remembering.",
       "status": "Progress",
       "unit": "Unit responsible",
@@ -6459,7 +6521,7 @@
       "moveDue": "Move the due date",
       "reassign": "Reassign",
       "start": "Mark in progress",
-      "pause": "Mark as not started"
+      "pause": "Back to open"
     },
     "movesLabel": "What you can do",
     "newDue": "New due date",
@@ -6498,8 +6560,8 @@
       "text_corrected": "Wording corrected",
       "other": "Changed"
     },
-    "allWeaker": "Only weak actions are open here. Training or reminders alone rarely stop this happening again: consider a stronger action.",
-    "allWeakerTitle": "Only weak actions",
+    "allWeaker": "Every open action here is of the weaker kind (a reminder or training alone). That rarely stops it happening again: consider a stronger one.",
+    "allWeakerTitle": "Only weaker actions",
     "notEffective": "The check found this action did not work. Look again at what it was for.",
     "done": {
       "created": "Action added.",
@@ -6532,12 +6594,15 @@
       "due_in_past": "The due date cannot be in the past.",
       "reason_required": "Say why: it is required for this change.",
       "same_person": "Someone other than the action's owner and whoever completed it must check it.",
-      "stale_action": "The action changed while you were looking at it.",
+      "stale_action": "The action changed while you were looking at it. Reload the page.",
+      "stale_settings": "The settings changed while you were looking at them. Reload the page.",
+      "unit_out_of_reach": "You do not manage actions for that unit. Choose a unit you manage, or the unit of the action's source.",
       "action_not_open": "This action is no longer open. Reload the page.",
       "action_not_completed": "This action is not completed yet.",
       "stale_incident": "The incident changed while you were looking at it. Reload the page.",
-      "incident_closed": "A closed or rejected incident takes no new action."
-    }
+      "incident_closed": "You cannot add an action to an incident that is closed or not taken forward."
+    },
+    "byline": "{name} · {date}"
   },
   "committees": {
     "title": "Committees",
@@ -6555,7 +6620,7 @@
     "list": {
       "caption": "Committees",
       "name": "Committee",
-      "role": "Your part",
+      "role": "Your role",
       "openActions": "Open actions",
       "overdue": "Overdue",
       "nextMeeting": "Next meeting",
@@ -6607,7 +6672,8 @@
       "mattersArising": "Matters arising",
       "mattersHelp": "The open actions from its signed minutes, overdue first.",
       "noMatters": "No action is open.",
-      "inactive": "This committee is switched off."
+      "inactive": "This committee is switched off.",
+      "packOf": "{number}, {month}"
     },
     "status": {
       "planned": "Planned",
@@ -6624,7 +6690,7 @@
     "meeting": {
       "title": "Meeting of {date}",
       "committee": "Committee",
-      "day": "Day",
+      "day": "Date",
       "place": "Place",
       "noPlace": "Not stated",
       "pack": "Pack presented",
@@ -6672,7 +6738,7 @@
       "discussion": "Discussion",
       "decision": "Decision",
       "decisionHelp": "Leave empty for an item noted only. Emptying it also removes its proposed actions.",
-      "noted": "Noted: no decision.",
+      "noted": "Noted; no decision.",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "remove": "Remove the item",
@@ -6761,7 +6827,7 @@
       "unknown_unit": "That unit does not exist.",
       "unknown_role": "That role does not exist.",
       "code_taken": "That code is already used. Choose another.",
-      "stale_committee": "The committee changed while you were looking at it.",
+      "stale_committee": "The committee changed while you were looking at it. Reload the page.",
       "items_mismatch": "The list of items has changed. Reload and try again.",
       "unknown_pack": "Choose an issued pack presented to this committee.",
       "committee_inactive": "This committee is switched off.",
@@ -6775,9 +6841,396 @@
       "not_the_chair": "Only the chair the minutes were sent to can sign them.",
       "content_changed": "The minutes changed after you opened them. Reload and read them again.",
       "not_signed": "Available once the minutes are signed.",
-      "cannot_change_self": "You cannot name a role you hold yourself.",
+      "cannot_change_self": "You cannot choose a role that you hold yourself.",
       "chair_is_preparer": "Send the minutes to another chair: whoever sends them cannot sign them.",
       "action_due_passed": "A proposed action's due date has passed. Send the minutes back and choose a later date."
+    }
+  },
+  "investigations": {
+    "title": "Investigations",
+    "description": "Find the real cause, not a person to blame: the team, the timeline, the causes, and what will change.",
+    "loading": "Loading…",
+    "loadError": "The investigations could not be loaded.",
+    "loadErrorOne": "This could not be loaded.",
+    "notFound": "This investigation does not exist, or you may not open it.",
+    "stale": "This changed while you were looking at it. The page now shows it as it is: check it, then make your change again.",
+    "save": "Save",
+    "saving": "Saving…",
+    "choose": "Choose…",
+    "someone": "Someone",
+    "wholeOrganization": "The whole organization",
+    "labelled": "{label}: {value}",
+    "edit": "Edit",
+    "remove": "Remove",
+    "removing": "Removing…",
+    "removed": "Removed.",
+    "saved": "Saved.",
+    "settingsLink": "Settings",
+    "writtenBy": "{name}, {date}",
+    "status": {
+      "open": "Under way",
+      "in_review": "Report in review",
+      "approved": "Report approved",
+      "cancelled": "Cancelled"
+    },
+    "sentinel": "Sentinel event",
+    "overdue": "Overdue",
+    "list": {
+      "caption": "Investigations",
+      "reference": "Reference",
+      "name": "Investigation",
+      "unit": "Unit",
+      "lead": "Lead",
+      "dueOn": "Due",
+      "incidents": "Incidents",
+      "status": "State",
+      "any": "Any",
+      "mine": "On my team",
+      "overdueOnly": "Overdue",
+      "sentinelOnly": "Sentinel events",
+      "chip": "{label}: {value}",
+      "states": "Quick filters",
+      "empty": "No investigations yet.",
+      "emptyFiltered": "No investigation matches these filters.",
+      "pageOnly": "The sentinel and lead filters look only at the investigations on this page. Narrow by state or unit to see them all."
+    },
+    "open": {
+      "button": "Open an investigation",
+      "title": "Open an investigation",
+      "intro": "One investigation can cover several incidents of the same pattern. The team is told.",
+      "incidents": "Incidents covered",
+      "incidentsHelp": "The first one chosen decides the investigation's unit.",
+      "noIncidents": "No incident you may investigate.",
+      "chooseOne": "Choose at least one incident.",
+      "name": "Title of the investigation",
+      "nameHelp": "Name the event, not a person.",
+      "lead": "Lead",
+      "members": "Team members",
+      "membersHelp": "They read the investigation and write its analysis while it is under way.",
+      "confirm": "Open the investigation",
+      "done": "Investigation opened."
+    },
+    "incident": {
+      "title": "Investigation",
+      "required": "Investigation required",
+      "requiredHelp": "This incident cannot be closed until an investigation that covers it is approved.",
+      "none": "No investigation covers this incident.",
+      "loadError": "Its investigations could not be loaded.",
+      "releasable": "The sentinel flag was taken off at triage, but the requirement stays until a second person releases it.",
+      "release": "Release the sentinel requirement",
+      "releaseBody": "The incident will no longer need an approved investigation to be closed. Your reason is kept with the incident.",
+      "releaseReason": "Why it is released",
+      "released": "Sentinel requirement released.",
+      "releaseSamePerson": "You took the flag off, so someone else releases the requirement.",
+      "releaseNotNow": "There is nothing to release now. Reload the page."
+    },
+    "facts": {
+      "unit": "Unit",
+      "lead": "Lead",
+      "dueOn": "Due",
+      "openedAt": "Opened",
+      "originalDue": "Due date moved; first due {day}",
+      "noLead": "No lead"
+    },
+    "moves": {
+      "edit": "Edit the investigation",
+      "members": "Change the team",
+      "link": "Link an incident",
+      "cancel": "Cancel the investigation",
+      "moveDue": "Move the due date",
+      "newDue": "New due date",
+      "dueReason": "Why the due date moves",
+      "dueReasonHelp": "Kept with the investigation. The first due date stays on record.",
+      "cancelBody": "The investigation is kept and shown as cancelled, with your reason. Its incidents can be investigated again.",
+      "reason": "Why",
+      "cancelledWhy": "Why it was cancelled",
+      "unlink": "Take off this investigation",
+      "unlinkBody": "The incident is no longer covered by this investigation. It can be linked again.",
+      "incidentToLink": "Incident",
+      "done": {
+        "edited": "Investigation saved.",
+        "members": "Team saved.",
+        "linked": "Incident linked.",
+        "unlinked": "Incident taken off.",
+        "cancelled": "Investigation cancelled.",
+        "dueMoved": "Due date moved."
+      }
+    },
+    "sections": {
+      "label": "Parts of the investigation",
+      "incidents": "Incidents",
+      "team": "Team",
+      "timeline": "Timeline",
+      "notes": "Notes",
+      "whys": "5 Whys",
+      "fishbone": "Fishbone",
+      "recommendations": "Recommendations",
+      "report": "Report"
+    },
+    "incidents": {
+      "title": "Incidents covered",
+      "cannotOpen": "You may not open this incident."
+    },
+    "team": {
+      "title": "Team",
+      "lead": "Lead",
+      "members": "Members",
+      "noMembers": "No other member."
+    },
+    "timeline": {
+      "title": "Timeline",
+      "add": "Add an entry",
+      "addTitle": "New timeline entry",
+      "editTitle": "Edit the timeline entry",
+      "empty": "Nothing on the timeline yet.",
+      "day": "Day",
+      "time": "Time",
+      "timeHelp": "Leave empty when only the day is known.",
+      "text": "What happened",
+      "source": "Where it comes from",
+      "sources": {
+        "statement": "A statement",
+        "record": "A record",
+        "observation": "An observation"
+      }
+    },
+    "notes": {
+      "title": "Notes",
+      "help": "Read only by the team and the managers. The report quotes what it needs.",
+      "hidden": "The notes are for the team and the managers of this investigation.",
+      "add": "Add a note",
+      "addTitle": "New note",
+      "empty": "No notes yet.",
+      "kind": "Kind of note",
+      "kinds": {
+        "interview": "Interview",
+        "evidence": "Evidence",
+        "observation": "Observation",
+        "meeting": "Meeting"
+      },
+      "language": "Written in",
+      "text": "Note",
+      "justCulture": "Describe what happened and how the system allowed it. Do not name people.",
+      "evidence": "Where the evidence is kept",
+      "evidenceHelp": "For example: camera log 12, held by Security.",
+      "correct": "Correct",
+      "correctTitle": "Correct the note",
+      "reason": "Why it is corrected",
+      "corrected": "Corrected by {name}, {date}: {reason}"
+    },
+    "whys": {
+      "title": "5 Whys",
+      "add": "Add a chain",
+      "addTitle": "New chain of whys",
+      "editTitle": "Edit the chain",
+      "empty": "No chain yet.",
+      "problem": "The problem",
+      "why": "Why {n}",
+      "whyHelp": "Up to seven, in order. Leave the rest empty.",
+      "asRoot": "Mark the last answer as a root cause",
+      "asRootDone": "Root cause added from the chain."
+    },
+    "fishbone": {
+      "title": "Fishbone",
+      "diagram": "Fishbone diagram: the causes under each category",
+      "addCategory": "Add a category",
+      "categoryName": "Name of the category",
+      "rename": "Rename the category",
+      "removeCategory": "Remove the category",
+      "noCategory": "No category",
+      "noCauses": "No cause",
+      "categories": {
+        "people": "People",
+        "tasks": "Tasks and processes",
+        "equipment": "Equipment and supplies",
+        "environment": "Environment",
+        "organization": "Organization and management",
+        "communication": "Communication",
+        "person_served": "The person served"
+      },
+      "addCause": "Add a cause",
+      "addCauseTitle": "New cause",
+      "editCauseTitle": "Edit the cause",
+      "cause": "Cause",
+      "category": "Category",
+      "chain": "From a chain of whys",
+      "none": "None",
+      "classification": "Kind of cause",
+      "classes": {
+        "none": "Not classified",
+        "contributing": "Contributing factor",
+        "root": "Root cause"
+      },
+      "counts": "Root causes: {root} · Contributing factors: {contributing}"
+    },
+    "recs": {
+      "title": "Recommendations",
+      "add": "Add a recommendation",
+      "addTitle": "New recommendation",
+      "editTitle": "Edit the recommendation",
+      "empty": "No recommendation yet.",
+      "text": "What should change",
+      "answers": "Causes it answers",
+      "needCauses": "Mark at least one cause as a root cause or a contributing factor first.",
+      "proposedOwner": "Proposed owner",
+      "proposedDue": "Proposed due date",
+      "notProposed": "Not proposed",
+      "weakOnlyTitle": "Only weak recommendations",
+      "weakOnly": "Every recommendation and action here is a weak one. Training or a reminder alone rarely prevents a repeat: look for a change to the system or the equipment.",
+      "makeAction": "Make an action",
+      "makeActionTitle": "Make an action from this recommendation",
+      "makeActionIntro": "The action joins the tracker, with this investigation as its source. Its owner is told.",
+      "actionMade": "Action made.",
+      "action": "Action",
+      "ownerDue": "{name}, due {date}"
+    },
+    "report": {
+      "title": "Report",
+      "summary": "Summary",
+      "findings": "Findings",
+      "conclusions": "Conclusions",
+      "notWritten": "Not written yet.",
+      "editDraft": "Write the report",
+      "draftHelp": "The timeline, the causes and the recommendations join the report as they stand when it is submitted. Do not name people.",
+      "draftSaved": "Draft saved.",
+      "submit": "Submit the report",
+      "submitBody": "Submitting fixes the report and its fingerprint and sends it for approval. The analysis cannot change unless the report is returned.",
+      "submitting": "Submitting…",
+      "submitted": "Report submitted.",
+      "missingTitle": "Before the report can be submitted",
+      "missing": {
+        "summary": "Write the summary.",
+        "findings": "Write the findings.",
+        "conclusions": "Write the conclusions.",
+        "root_cause": "Mark at least one root cause."
+      },
+      "notSubmitted": "The report has not been submitted yet.",
+      "asSubmitted": "The report as submitted",
+      "draft": "Draft",
+      "submissions": "Approval",
+      "submission": "Submission {n}",
+      "submissionStatus": {
+        "in_review": "In review",
+        "approved": "Approved",
+        "returned": "Returned"
+      },
+      "submittedBy": "Submitted by {name}, {date}",
+      "step": "Step {n}",
+      "stepKinds": {
+        "review": "Review",
+        "approve": "Approval"
+      },
+      "stepStatus": {
+        "waiting": "Not reached yet",
+        "pending": "Waiting for a decision",
+        "approved": "Signed",
+        "returned": "Returned",
+        "skipped": "Skipped"
+      },
+      "decidedBy": "Decided by {name}, {date}",
+      "dueAt": "Decision due {date}",
+      "fingerprint": "Fingerprint",
+      "approve": "Sign and approve",
+      "approveTitle": "Sign the investigation report",
+      "approveMeaning": "Your signature says you have read the report as submitted, with this fingerprint, and agree with its causes and recommendations. On the last step, the investigation is then closed.",
+      "approveConfirm": "Sign",
+      "comment": "Comment",
+      "returnButton": "Return with a comment",
+      "returnTitle": "Return the report to the team",
+      "returnMeaning": "The report goes back to the team, who change it and submit it again. Your comment is kept with your signature.",
+      "returnComment": "What needs to change",
+      "returnConfirm": "Sign and return",
+      "approved": "Report signed.",
+      "returned": "Report returned to the team.",
+      "blocked": {
+        "not_assignee": "This step is not yours to decide.",
+        "not_current_step": "Your step is not the one waiting now.",
+        "same_person": "You helped prepare this report, so someone else decides it."
+      },
+      "pdf": "Download the report (PDF)",
+      "pdfTitle": "Download the report",
+      "pdfLanguage": "Language",
+      "pdfSecond": "Second language, side by side",
+      "pdfNone": "None",
+      "pdfDownload": "Download",
+      "pdfMaking": "Making the PDF…",
+      "pdfError": "The PDF could not be made. Try again in a moment.",
+      "pdfNotApproved": "Until the report is approved, the PDF is marked \"Not approved\".",
+      "rootCauses": "Root causes",
+      "contributing": "Contributing factors"
+    },
+    "settings": {
+      "title": "Investigation settings",
+      "description": "The deadlines, and who approves a report.",
+      "readOnly": "Only whoever manages investigations for the whole organization changes these.",
+      "deadlines": "Deadlines",
+      "sentinelDays": "Sentinel event: days from the flag",
+      "otherDays": "Any other: days from opening",
+      "daysHelp": "From 1 to 365 days.",
+      "saved": "Deadlines saved.",
+      "route": "Approval route",
+      "routeHelp": "The steps a submitted report goes through, in order. The last step is an approval. Nobody who prepared a report decides a step of it.",
+      "noRoute": "No route is set. A report cannot be submitted.",
+      "step": "Step {n}",
+      "kind": "Kind of step",
+      "by": "Decided by",
+      "role": "Holders of a role",
+      "person": "One person",
+      "whichRole": "Role",
+      "whichPerson": "Person",
+      "dueInDays": "Days to decide",
+      "addStep": "Add a step",
+      "removeStep": "Remove this step",
+      "saveRoute": "Save the route",
+      "routeSaved": "Route saved.",
+      "rolesUnavailable": "You may not read the list of roles, so the route is shown but cannot be changed here."
+    },
+    "errors": {
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+      "notFound": "This no longer exists, or you may not open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "tooMany": "Too many tries. Wait a moment and try again.",
+      "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator.",
+      "language_mismatch": "Write names in the organization's main language, and use only the languages it works in.",
+      "unsupported_language": "Write names in the organization's main language, and use only the languages it works in.",
+      "stale_investigation": "The investigation changed while you were looking at it. The page now shows it as it is.",
+      "stale_entry": "Someone else changed this entry. The page now shows it as it is.",
+      "unknown_incident": "That incident does not exist, or you may not open it in full.",
+      "unknown_person": "Choose active members of staff.",
+      "already_investigated": "One of these incidents is already in an investigation that is under way.",
+      "last_incident": "An investigation covers at least one incident.",
+      "sentinel_needs_investigation": "A sentinel event must be investigated: this investigation cannot be cancelled, nor the event taken off it.",
+      "not_on_team": "Only the team and the managers of this investigation write its analysis.",
+      "not_open": "The investigation is no longer under way, so this cannot change.",
+      "in_future": "That moment is still to come.",
+      "starting_category": "A starting category keeps its name.",
+      "unknown_category": "That category is no longer there.",
+      "unknown_chain": "That chain is no longer there.",
+      "in_use": "Something still depends on this. Move or remove that first.",
+      "unknown_cause": "Choose causes marked as root causes or contributing factors.",
+      "due_in_past": "The due date cannot be in the past.",
+      "action_made": "An action was already made from this recommendation, so it cannot change.",
+      "owner_required": "Choose an owner for the action.",
+      "due_required": "Give the action a due date.",
+      "unknown_owner": "Choose an owner who is an active member of staff.",
+      "report_incomplete": "The report is not complete yet. What is missing is listed above.",
+      "no_route": "No approval route is set. Ask whoever manages investigations for the whole organization.",
+      "no_assignee": "Nobody can decide a step of the route. Ask whoever manages investigations for the whole organization to change it.",
+      "not_assignee": "This step is not yours to decide.",
+      "same_person": "You helped prepare this report, so someone else decides it.",
+      "not_current_step": "This step is not the one waiting now. Reload the page.",
+      "not_in_review": "The report is no longer in review. Reload the page.",
+      "not_submitted": "Available once the report is submitted.",
+      "last_step_must_approve": "The last step of a route must be an approval.",
+      "role_cannot_approve": "Holders of that role may not decide investigation reports.",
+      "user_cannot_approve": "That person may not decide investigation reports.",
+      "unknown_role": "That role does not exist.",
+      "same_person_in_two_steps": "The same person cannot decide two steps.",
+      "stale_route": "The route changed while you were looking at it.",
+      "signing_pin_required": "You sign with a signing PIN. Set one first.",
+      "signing_pin_locked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one."
     }
   }
 }

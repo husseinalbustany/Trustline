@@ -40,10 +40,10 @@ import { ActionRow } from "./risk-sections";
 import type { RisksProps, RisksText } from "./types";
 import { useExplain } from "./use-explain";
 
-const statusTone: Record<AssessmentStatus, "neutral" | "warn" | "ok"> = {
-  draft: "warn",
+const statusTone: Record<AssessmentStatus, "neutral" | "good"> = {
+  draft: "neutral",
   completed: "neutral",
-  approved: "ok",
+  approved: "good",
   superseded: "neutral",
 };
 
@@ -665,7 +665,7 @@ function RowCard({
           </h3>
           {row.answer && <Pill tone={row.answer === "risk" ? "warn" : "neutral"}>{k.answer[row.answer]}</Pill>}
           {row.risk && (
-            <Pill tone="ok">
+            <Pill tone="good">
               {row.carried === "raised" ? k.raised : k.linked}{" "}
               {row.risk.reference && <bdi dir="ltr">{row.risk.reference}</bdi>}
             </Pill>

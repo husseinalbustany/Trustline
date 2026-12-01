@@ -188,7 +188,7 @@ export function LoginForm({
               setChallenge(null);
               setError(null);
             }}
-            className="text-sm text-accent hover:underline"
+            className="text-sm text-accent-text hover:underline"
           >
             {t.login.restart}
           </button>

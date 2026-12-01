@@ -95,9 +95,9 @@ export function ActionPage({ lang, t }: RisksProps) {
     });
   const tone = {
     open: "neutral",
-    in_progress: "warn",
-    completed: "ok",
-    verified: "ok",
+    in_progress: "info",
+    completed: "good",
+    verified: "good",
     cancelled: "neutral",
   } as const;
 
@@ -218,7 +218,7 @@ export function ActionPage({ lang, t }: RisksProps) {
             <Pill tone={tone[action.status]}>{a.status[action.status]}</Pill>
             {action.overdue && <Pill tone="danger">{a.overdue}</Pill>}
             {action.effectiveness && (
-              <Pill tone={action.effectiveness === "effective" ? "ok" : "danger"}>
+              <Pill tone={action.effectiveness === "effective" ? "good" : "danger"}>
                 {a.effectiveness[action.effectiveness]}
               </Pill>
             )}

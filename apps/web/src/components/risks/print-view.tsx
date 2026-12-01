@@ -164,7 +164,7 @@ function RegisterTable({
   return (
     <table className="w-full min-w-[56rem] border-collapse text-xs print:min-w-0">
       <thead className="table-header-group">
-        <tr className="bg-surface">
+        <tr className="bg-sunken">
           {[
             c.risk,
             c.where,

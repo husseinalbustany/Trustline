@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePhoneBar, useTrail, type Crumb } from "@/components/shell/trail";
 import { Menu, type MenuItem } from "./menu";
 import { useUiWords } from "./words";
 
@@ -23,6 +24,7 @@ export function RecordHeader({
   secondary,
   more = [],
   aside,
+  trail = [],
 }: {
   reference?: string;
   title: ReactNode;
@@ -36,6 +38,8 @@ export function RecordHeader({
   more?: MenuItem[];
   /** At the inline end of the title: print, edit. */
   aside?: ReactNode;
+  /** What the record sits under, for the breadcrumb: a committee, before its meeting. */
+  trail?: Crumb[];
 }) {
   const w = useUiWords();
   const head = useRef<HTMLDivElement>(null);
@@ -50,6 +54,9 @@ export function RecordHeader({
   }, []);
 
   const hasActions = !!(primary || secondary || more.length > 0);
+  // The breadcrumb ends with the record's reference.
+  useTrail(reference ? [...trail, { text: reference }] : trail);
+  usePhoneBar(hasActions);
   // In the phone's bar at the foot of the screen, the menu opens upwards:
   // below, it would be under the bottom bar and out of reach.
   const actionsAt = (side: "bottom" | "top") => (
@@ -68,8 +75,10 @@ export function RecordHeader({
           <h1 className="min-w-0 text-title font-semibold ltr:tracking-tight">
             {/* The margin is set outside the reference, so it follows the
                 page's direction, not the reference's. */}
+            {/* The reference on its own line: beside a title written in the
+                other direction, it would land in the middle of it. */}
             {reference && (
-              <span className="me-2 whitespace-nowrap text-muted">
+              <span className="mb-0.5 block text-sm font-medium whitespace-nowrap text-muted">
                 <bdi dir="ltr">{reference}</bdi>
               </span>
             )}
@@ -100,13 +109,16 @@ export function RecordHeader({
       {away && (
         <div className="fixed inset-x-0 top-14 z-10 border-b border-line bg-panel/95 shadow-e1 backdrop-blur max-lg:hidden lg:start-64 print:hidden">
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-8">
-            <p className="min-w-0 flex-1 truncate text-sm font-medium">
+            <p className="flex min-w-0 flex-1 items-baseline gap-2 text-sm font-medium">
+              {/* Two boxes side by side, so neither runs into the other. */}
               {reference && (
-                <span className="me-2 text-muted">
+                <span className="shrink-0 text-muted">
                   <bdi dir="ltr">{reference}</bdi>
                 </span>
               )}
-              <bdi>{title}</bdi>
+              <span className="min-w-0 truncate">
+                <bdi>{title}</bdi>
+              </span>
             </p>
             {status}
             {primary}

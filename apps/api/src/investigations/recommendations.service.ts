@@ -61,14 +61,15 @@ export class RecommendationsService implements OnModuleInit {
       module: 'investigations',
       // The lead is told of its actions, but manages none by being lead (security review 28, H1).
       ownerManages: false,
-      // A sentinel event's RCA: its actions' effectiveness check is
-      // required, as a sentinel incident's (quality review 6, A1).
-      checkRequired: async (_tx, record) => record.serious,
       record: (tx, id) => this.recordOf(tx, id),
       managersOf: async (tx, record) => {
         const holders = await this.access.holders(tx, ['investigations.manage'], [record.orgUnitId]);
         return [...holders.of('investigations.manage', [record.orgUnitId])];
       },
+      // A sentinel event's investigation: its actions need their
+      // effectiveness checked, when the client's settings ask it (actions.md,
+      // "Settings"), as an incident's do. `serious` is the sentinel flag.
+      checkRequired: (_tx, record) => Promise.resolve(record.serious),
     });
   }
 
@@ -336,8 +337,12 @@ export class RecommendationsService implements OnModuleInit {
       .from(investigations)
       .where(eq(investigations.id, action.investigationId));
     if (!inv) throw new NotFoundException();
+    // Its owner reads it while it is open, in progress or completed, as the
+    // tracker and the incidents' actions allow (security review 28, L6);
+    // anyone else, and the owner after that, by reading the investigation.
+    const ownersStill = action.ownerId === auth.user.id && ['open', 'in_progress', 'completed'].includes(action.status);
     let reads = true;
-    if (action.ownerId !== auth.user.id) await this.investigations.readable(tx, auth, inv.id);
+    if (!ownersStill) await this.investigations.readable(tx, auth, inv.id);
     else reads = await this.investigations.readable(tx, auth, inv.id).then(() => true, () => false);
     const caller = this.callerFor(auth, inv.orgUnitId);
     return { action, caller, record: (await this.recordOf(tx, inv.id))!, investigation: { id: inv.id, reference: inv.reference, ...(reads ? { title: inv.title } : {}) } };

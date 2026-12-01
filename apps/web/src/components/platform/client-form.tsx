@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -68,6 +70,7 @@ export function ClientForm({
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [adminError, setAdminError] = useState<string | null>(null);
   // The client's languages and default, edited here and sent with the form.
@@ -139,7 +142,8 @@ export function ClientForm({
       }
       await platformApi(`/tenants/${id}`, { method: "PATCH", body });
       adopt(await platformApi<Loaded>(`/tenants/${id}`));
-      setMessage({ kind: "ok", text: f.saved });
+      setMessage(null);
+      toast(f.saved);
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       const code = err instanceof ApiError ? err.code : undefined;
@@ -218,8 +222,8 @@ export function ClientForm({
     void save(mode === "new" ? { slug, ...settings } : settings, form);
   }
 
-  if (problem) return <EmptyState>{problem}</EmptyState>;
-  if (mode === "edit" && !client) return <EmptyState>{t.loading}</EmptyState>;
+  if (problem) return <ErrorState>{problem}</ErrorState>;
+  if (mode === "edit" && !client) return <Skeleton label={t.loading} />;
 
   const suspended = client?.status === "suspended";
   // The portal belongs to no hospital: its own dates are on the clock of
@@ -248,7 +252,7 @@ export function ClientForm({
           <form
             key={client?.id}
             onSubmit={submit}
-            className="flex flex-col gap-5 rounded-lg border border-line p-4 sm:p-6"
+            className="flex flex-col gap-5 rounded-panel border border-line p-4 sm:p-6"
           >
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-medium">{f.locales}</legend>
@@ -295,7 +299,7 @@ export function ClientForm({
                 dir="ltr"
                 defaultValue={client?.slug}
                 disabled={mode === "edit"}
-                className={`${inputClass} disabled:bg-surface disabled:text-muted`}
+                className={`${inputClass} disabled:bg-sunken disabled:text-muted`}
               />
             </Field>
 
@@ -371,7 +375,7 @@ export function ClientForm({
             {message && (
               <p
                 role={message.kind === "error" ? "alert" : "status"}
-                className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+                className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
               >
                 {message.text}
               </p>
@@ -383,7 +387,7 @@ export function ClientForm({
               </Button>
               <Link
                 href={listPath}
-                className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-surface hover:text-foreground"
+                className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-hover hover:text-foreground"
               >
                 {mode === "new" ? f.cancel : f.back}
               </Link>

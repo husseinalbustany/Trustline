@@ -33,7 +33,7 @@ type Subscription = {
 
 export const subscriptionTone = {
   trial: "neutral",
-  active: "ok",
+  active: "good",
   past_due: "warn",
   suspended: "warn",
 } as const;
@@ -138,7 +138,7 @@ export function SubscriptionPanel({
                       {m.from === "add_on" ? w.fromAddOn : w.fromPlan}
                     </span>
                   )}
-                  <Pill tone={m.enabled ? "ok" : "neutral"}>
+                  <Pill tone={m.enabled ? "good" : "neutral"}>
                     {m.enabled ? w.on : w.off}
                   </Pill>
                 </span>

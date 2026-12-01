@@ -263,8 +263,11 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
         </div>
       )}
 
+      {/* One row on a desktop: the status chips, then search, filters and
+          density at the end; the quick filters under it. The order is the
+          table's sortable headers, and in the filters on a phone. */}
       <div className="mt-6 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
           <div
             role="group"
             aria-label={l.filterLabel}
@@ -301,59 +304,10 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               );
             })}
           </div>
-          <div className="flex flex-wrap gap-x-6">
-            <label className={check}>
-              <input
-                type="checkbox"
-                className="size-4 accent-accent"
-                checked={filters.mine}
-                onChange={(e) => ask({ mine: e.target.checked })}
-              />
-              {l.mine}
-            </label>
-            <label className={check}>
-              <input
-                type="checkbox"
-                className="size-4 accent-accent"
-                checked={filters.assignedToMe}
-                onChange={(e) => ask({ assignedToMe: e.target.checked })}
-              />
-              {l.assignedToMe}
-            </label>
-            {/* What "serious" covers is written out: a tooltip is never
-                seen on a phone or from the keyboard. */}
-            <label className="flex min-h-9 flex-wrap items-center gap-x-2 text-sm">
-              <input
-                type="checkbox"
-                className="size-4 accent-accent"
-                checked={filters.serious}
-                onChange={(e) => ask({ serious: e.target.checked })}
-              />
-              {l.serious}
-              <span className="text-xs text-muted">{l.seriousHelp}</span>
-            </label>
-            {/* Still shown to anyone whose address asks for it, so that it
-                can be taken off again. */}
-            {(handles || filters.overdue) && (
-              <label className="flex min-h-9 flex-wrap items-center gap-x-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-accent"
-                  checked={filters.overdue}
-                  onChange={(e) => ask({ overdue: e.target.checked })}
-                />
-                {l.overdue}
-                <span className="text-xs text-muted">{l.overdueHelp}</span>
-              </label>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
           <form
             role="search"
             onSubmit={search}
-            className="flex min-w-0 flex-1 basis-72 items-end gap-2 sm:max-w-sm"
+            className="flex min-w-0 flex-1 basis-64 items-end gap-2 sm:max-w-xs lg:ms-auto"
           >
             <div className="min-w-0 flex-1">
               <Field label={l.reference}>
@@ -380,28 +334,6 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               <Search className="size-4" aria-hidden />
             </button>
           </form>
-          <div className="min-w-0 flex-1 basis-40 sm:max-w-56">
-            <Field label={l.sortLabel}>
-              <select
-                value={filters.sort}
-                onChange={(e) =>
-                  ask({ sort: e.target.value as IncidentFilters["sort"] })
-                }
-                className={inputClass}
-              >
-                {sortOrders
-                  .filter(
-                    (order) =>
-                      order !== "due" || handles || filters.sort === "due",
-                  )
-                  .map((order) => (
-                    <option key={order} value={order}>
-                      {l.sort[order]}
-                    </option>
-                  ))}
-              </select>
-            </Field>
-          </div>
           <FilterSheet
             title={l.filters}
             count={inUse}
@@ -415,12 +347,28 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                 orgUnitId: String(data.get("orgUnitId") ?? ""),
                 from: String(data.get("from") ?? ""),
                 to: String(data.get("to") ?? ""),
+                sort: (String(data.get("sort") ?? "") || filters.sort) as IncidentFilters["sort"],
               })
             }
             onClear={() =>
               ask({ type: "", harmLevel: "", sentinel: "", categoryId: "", channel: "", orgUnitId: "", from: "", to: "" })
             }
           >
+            <Field label={l.sortLabel}>
+              <select name="sort" defaultValue={filters.sort} className={inputClass}>
+                {sortOrders
+                  .filter(
+                    (order) =>
+                      order !== "due" || handles || filters.sort === "due",
+                  )
+                  .map((order) => (
+                    <option key={order} value={order}>
+                      {l.sort[order]}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          
             <Field label={t.detail.type}>
               <select name="type" defaultValue={filters.type} className={inputClass}>
                 <option value="">{l.all}</option>
@@ -497,6 +445,52 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
             </button>
           )}
         </div>
+          <div className="flex flex-wrap gap-x-6">
+            <label className={check}>
+              <input
+                type="checkbox"
+                className="size-4 accent-accent"
+                checked={filters.mine}
+                onChange={(e) => ask({ mine: e.target.checked })}
+              />
+              {l.mine}
+            </label>
+            <label className={check}>
+              <input
+                type="checkbox"
+                className="size-4 accent-accent"
+                checked={filters.assignedToMe}
+                onChange={(e) => ask({ assignedToMe: e.target.checked })}
+              />
+              {l.assignedToMe}
+            </label>
+            {/* What "serious" covers is written out: a tooltip is never
+                seen on a phone or from the keyboard. */}
+            <label className="flex min-h-9 flex-wrap items-center gap-x-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-accent"
+                checked={filters.serious}
+                onChange={(e) => ask({ serious: e.target.checked })}
+              />
+              {l.serious}
+              <span className="text-xs text-muted">{l.seriousHelp}</span>
+            </label>
+            {/* Still shown to anyone whose address asks for it, so that it
+                can be taken off again. */}
+            {(handles || filters.overdue) && (
+              <label className="flex min-h-9 flex-wrap items-center gap-x-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-accent"
+                  checked={filters.overdue}
+                  onChange={(e) => ask({ overdue: e.target.checked })}
+                />
+                {l.overdue}
+                <span className="text-xs text-muted">{l.overdueHelp}</span>
+              </label>
+            )}
+          </div>
 
       </div>
 
@@ -521,10 +515,19 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                 ? { key: "reported", dir: filters.sort === "newest" ? "desc" : "asc" }
                 : filters.sort === "harm"
                   ? { key: "harm", dir: "desc" }
-                  : undefined
+                  : filters.sort === "due"
+                    ? { key: "due", dir: "asc" }
+                    : undefined
             }
             onSort={(key) =>
-              ask({ sort: key === "harm" ? "harm" : filters.sort === "newest" ? "oldest" : "newest" })
+              ask({
+                sort:
+                  key === "harm" || key === "due"
+                    ? key
+                    : filters.sort === "newest"
+                      ? "oldest"
+                      : "newest",
+              })
             }
             columns={[
               {
@@ -580,6 +583,8 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               },
               {
                 key: "deadline",
+                // The nearest deadline first, for those who handle incidents.
+                sort: handles ? "due" : undefined,
                 header: l.deadlineLabel,
                 cell: (item) => {
                   const d = deadlineOf(item);
@@ -647,7 +652,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                           </Pill>
                         )}
                         {item.assignedToMe && (
-                          <Pill tone="ok">{l.assignedToYou}</Pill>
+                          <Pill tone="good">{l.assignedToYou}</Pill>
                         )}
                         {/* Only to those told who reported it. */}
                         {item.channel === "public" && (

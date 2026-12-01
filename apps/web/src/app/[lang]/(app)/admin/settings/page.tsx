@@ -16,6 +16,8 @@ export default async function Page({ params }: { params: LangParams }) {
         risksSettings: dict.nav.items.risksSettings,
         trainingSettings: dict.nav.items.trainingSettings,
         reportsSettings: dict.reports.settingsLink,
+        actionsSettings: dict.actions.settings.title,
+        investigationsSettings: dict.investigations.settings.title,
       }}
     />
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -45,7 +46,7 @@ export function ClientsList({ lang, t }: PlatformProps) {
           {failed ? (
             <EmptyState>{t.clients.loadError}</EmptyState>
           ) : !clients ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : clients.length === 0 ? (
             <EmptyState>{t.clients.empty}</EmptyState>
           ) : (
@@ -75,7 +76,7 @@ export function ClientsList({ lang, t }: PlatformProps) {
                       <td className="px-4 py-3">
                         <Link
                           href={`/${lang}/platform/clients/${client.id}`}
-                          className="font-medium hover:text-accent hover:underline"
+                          className="font-medium hover:text-accent-text hover:underline"
                         >
                           {pick(client.name, lang, client.defaultLocale)}
                         </Link>

@@ -114,16 +114,20 @@ export class LinkedIncidents {
         id: incidents.id,
         reference: incidents.reference,
         orgUnitId: incidents.orgUnitId,
-        isSentinel: incidents.isSentinel,
+        // The memory of the flag (security review 28, M1): an incident once
+        // flagged counts as a sentinel event until its release.
+        isSentinel: incidents.sentinelFlagged,
         firstTriagedAt: incidents.firstTriagedAt,
         reportedAt: incidents.reportedAt,
         canOpen: sql<boolean>`coalesce(${visibleTo(auth)}, false)`,
       })
       .from(incidents)
       .where(inArray(incidents.id, wanted));
-    return rows.map(({ firstTriagedAt, reportedAt, ...r }) => ({
+    return rows.map(({ firstTriagedAt: _firstTriagedAt, reportedAt, ...r }) => ({
       ...r,
-      flaggedAt: r.isSentinel ? (firstTriagedAt ?? reportedAt) : null,
+      // The sentinel clock starts the day it was reported, when the
+      // organization became aware (quality review 6, decision Q2).
+      flaggedAt: r.isSentinel ? reportedAt : null,
     }));
   }
 

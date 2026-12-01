@@ -83,7 +83,16 @@ describe('investigations: sentinel events, deadlines and notifications', () => {
     // An investigation open, then in review: still not.
     const inv = (await as(lead).post('/investigations').send({ incidentIds: [id], title: { en: 'Sentinel fall' }, leadId: lead.id }).expect(201)).body;
     expect(inv).toMatchObject({ sentinel: true });
-    await as(lead).post(`/investigations/${inv.id}/causes`).send({ text: { en: 'No check of rails' }, classification: 'root' }).expect(201);
+    const cause = (await as(lead).post(`/investigations/${inv.id}/causes`).send({ text: { en: 'No check of rails' }, classification: 'root' }).expect(201)).body;
+    // A sentinel event's actions need their effectiveness checked (actions' settings).
+    const rec = (
+      await as(lead)
+        .post(`/investigations/${inv.id}/recommendations`)
+        .send({ text: { en: 'Fit rail sensors' }, strength: 'stronger', causeIds: [cause.id], proposedOwnerId: lead.id, proposedDueOn: new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10) })
+        .expect(201)
+    ).body;
+    const made = (await as(quality).post(`/investigations/${inv.id}/recommendations/${rec.id}/action`).send({ title: { en: 'Fit rail sensors' }, revision: 1 }).expect(201)).body;
+    expect(made.action.checkRequired).toBe(true);
     const draft = (
       await as(lead)
         .patch(`/investigations/${inv.id}/report`)

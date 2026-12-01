@@ -112,7 +112,7 @@ export const fr: Wording = {
     },
     committee_minutes_to_sign: {
       subject: 'En attente de votre signature : procès-verbal {reference}',
-      body: 'Le procès-verbal de la réunion de comité {reference} du {day} vous a été envoyé, en tant que président du comité, pour signature. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',
+      body: 'Le procès-verbal de la réunion de comité {reference} du {day} vous a été envoyé pour signature, au titre de la présidence du comité. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',
     },
     training_session_changed: {
       subject: 'La session de formation {reference} a changé',

@@ -39,15 +39,16 @@
         "label": "Thème",
         "system": "Système",
         "light": "Clair",
-        "dark": "Sombre"
+        "dark": "Sombre",
+        "current": "{label} : {choice}"
       }
     },
     "palette": {
       "open": "Rechercher ou aller à",
-      "placeholder": "Une page, une action ou une référence comme RSK-2026-00001",
+      "placeholder": "Une page, un raccourci ou une référence comme RSK-2026-00001",
       "hint": "↑ ↓ pour se déplacer, Entrée pour ouvrir, Échap pour fermer",
       "pages": "Pages",
-      "actions": "Actions",
+      "actions": "Raccourcis",
       "records": "Dossiers",
       "openRecord": "Ouvrir {reference}",
       "notFound": "Aucun dossier {reference} que vous puissiez ouvrir.",
@@ -185,7 +186,8 @@
       "due": "échéance le {date}",
       "wasDue": "échéance dépassée le {date}",
       "viewAll": "Mes risques et actions",
-      "viewAllMore": "Les {count} dans « Mes risques et actions »"
+      "viewAllMore": "Les {count} dans « Mes risques et actions »",
+      "titleRisks": "Revues de risques et signatures"
     },
     "noTasksAny": "Rien ne vous attend.",
     "proposalsHighOrExtreme": "plus {count} proposés, pas encore au registre",
@@ -201,7 +203,18 @@
       "documents": "Documents",
       "risks": "Risques",
       "training": "Formation"
-    }
+    },
+    "actionTasks": {
+      "title": "Mes actions",
+      "open": "Ouvertes : {count}",
+      "overdue": "En retard : {count}",
+      "due": "échéance le {date}",
+      "wasDue": "échéance dépassée le {date}",
+      "viewAll": "Ouvrir mes actions",
+      "loadError": "Impossible de charger vos actions. Rechargez la page."
+    },
+    "triageWaiting": "Déclarations en attente de tri",
+    "viewTriage": "Les trier, du plus ancien au plus récent"
   },
   "reportIncident": {
     "title": "Déclarer un incident",
@@ -547,7 +560,8 @@
       "notFound": "Cet incident n’existe pas, ou votre rôle ne vous permet pas de le consulter. Revenez à la liste.",
       "generic": "Enregistrement impossible. Vérifiez votre connexion puis réessayez.",
       "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
-      "read_only_access": "Vous avez un accès en lecture seule en tant qu’évaluateur externe : rien n’a été modifié."
+      "read_only_access": "Vous avez un accès en lecture seule en tant qu’évaluateur externe : rien n’a été modifié.",
+      "investigation_required": "Un événement sentinelle ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée."
     },
     "inactiveUnit": "un service désormais inactif",
     "risks": {
@@ -605,7 +619,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "followUp": {
@@ -637,7 +652,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "notifications": {
@@ -712,16 +728,16 @@
         "both": "Récapitulatif hebdomadaire des prises de connaissance en retard dans les entités que vous suivez : {overdue} en retard, personnes concernées : {people}. Étapes d’approbation en retard : {stepsOverdue}."
       },
       "review_due": {
-        "60": "La révision périodique du document {reference} est prévue le {date}, dans deux mois environ.",
-        "30": "La révision périodique du document {reference} est prévue le {date}, dans un mois environ.",
         "7": "La révision périodique du document {reference} est prévue le {date}, dans une semaine.",
+        "30": "La révision périodique du document {reference} est prévue le {date}, dans un mois environ.",
+        "60": "La révision périodique du document {reference} est prévue le {date}, dans deux mois environ.",
         "other": "La révision périodique du document {reference} est prévue le {date}."
       },
       "review_overdue": "La date de révision périodique du document {reference} est dépassée ({date}).",
       "review_due_reissue": {
-        "60": "Le document {reference} a été approuvé avant Trustline ; sa réédition est due le {date}, dans environ deux mois : commencez une nouvelle version et soumettez-la au circuit d’approbation.",
-        "30": "Le document {reference} a été approuvé avant Trustline ; sa réédition est due le {date}, dans environ un mois : commencez une nouvelle version et soumettez-la au circuit d’approbation.",
         "7": "Le document {reference} a été approuvé avant Trustline ; sa réédition est due le {date}, dans une semaine : commencez une nouvelle version et soumettez-la au circuit d’approbation.",
+        "30": "Le document {reference} a été approuvé avant Trustline ; sa réédition est due le {date}, dans environ un mois : commencez une nouvelle version et soumettez-la au circuit d’approbation.",
+        "60": "Le document {reference} a été approuvé avant Trustline ; sa réédition est due le {date}, dans environ deux mois : commencez une nouvelle version et soumettez-la au circuit d’approbation.",
         "other": "Le document {reference} a été approuvé avant Trustline ; sa réédition est due le {date} : commencez une nouvelle version et soumettez-la au circuit d’approbation."
       },
       "review_overdue_reissue": "Le document {reference} a été approuvé avant Trustline ; sa réédition était due le {date} : commencez une nouvelle version et soumettez-la au circuit d’approbation.",
@@ -820,9 +836,9 @@
         "returned": "Le rapport de l’enquête {reference} a été renvoyé avec un commentaire.",
         "other": "Une décision a été prise sur le rapport de l’enquête {reference}."
       },
-      "investigations_overdue_digest": "{overdue} enquêtes de votre périmètre ont dépassé leur échéance.",
+      "investigations_overdue_digest": "Enquêtes de votre périmètre en retard : {overdue}.",
       "committee_meeting_scheduled": "La réunion de comité {reference} est prévue le {date}.",
-      "committee_meeting_tomorrow": "La réunion de comité {reference} a lieu demain, avec {count} actions à suivre.",
+      "committee_meeting_tomorrow": "La réunion de comité {reference} a lieu demain. Actions à suivre : {count}.",
       "committee_minutes_to_sign": "Le procès-verbal de la réunion de comité {reference} attend votre signature.",
       "committee_minutes_signed": "Le procès-verbal de la réunion de comité {reference} a été signé.",
       "action_check_due_soon": "La vérification de l’efficacité de l’action {reference} est à faire le {date}.",
@@ -919,7 +935,8 @@
         "label": "Thème",
         "system": "Système",
         "light": "Clair",
-        "dark": "Sombre"
+        "dark": "Sombre",
+        "current": "{label} : {choice}"
       }
     },
     "preferencesLink": "Préférences d’e-⁠mail",
@@ -1581,7 +1598,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "auth": {
@@ -1628,7 +1646,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "admin": {
@@ -2084,7 +2103,7 @@
     "versionStatus": {
       "draft": "Brouillon",
       "in_review": "En vérification",
-      "approved": "Approuvée",
+      "approved": "Approuvée, à publier",
       "published": "Publiée",
       "superseded": "Remplacée",
       "withdrawn": "Abandonnée",
@@ -3512,6 +3531,7 @@
       "training_compliance_exported": "Export de la conformité de la formation en CSV",
       "training_online_part_completed": "Partie en ligne d’une formation mixte suivie",
       "actions_exported": "Export des actions en CSV",
+      "incident_sentinel_released": "Levée de la mention d’événement sentinelle après son retrait",
       "investigation_opened": "Ouverture d’une enquête",
       "investigation_updated": "Modification d’une enquête",
       "investigation_members_changed": "Modification de l’équipe d’enquête",
@@ -3739,6 +3759,18 @@
       "training.compliance": {
         "name": "Taux de conformité de la formation",
         "help": "À la fin du mois, parmi les formations obligatoires demandées au personnel actif, échues ou déjà suivies, la part dont la personne détenait alors une attestation valide. Une formation expirée est non conforme dès son expiration ; les formations pas encore échues ne sont pas comptées."
+      },
+      "investigations.on_time": {
+        "name": "Enquêtes terminées dans les délais",
+        "help": "Parmi les enquêtes approuvées dans le mois et celles à rendre dans le mois et non approuvées, la part approuvée au plus tard à leur échéance. Les enquêtes annulées ne comptent pas."
+      },
+      "investigations.overdue": {
+        "name": "Enquêtes ouvertes en retard",
+        "help": "À la fin du mois, les enquêtes ouvertes dont l’échéance est passée."
+      },
+      "investigations.sentinel_on_time": {
+        "name": "Événements sentinelles analysés dans les délais",
+        "help": "Parmi les événements sentinelles dont le délai d’enquête tombait dans le mois, la part couverte par une enquête approuvée dans ce délai."
       }
     },
     "current": {
@@ -4738,7 +4770,10 @@
         "risk_text": "Formulation du risque",
         "close_reason": "Motif de clôture",
         "link_text": "Note du lien"
-      }
+      },
+      "mode": "Corriger la formulation",
+      "modeOn": "Correction de la formulation : choisissez « Corriger » à côté du texte à modifier.",
+      "modeDone": "Terminé"
     },
     "notes": {
       "kind": {
@@ -5612,7 +5647,8 @@
       "measures": "Indicateurs et objectifs",
       "incidents": "Incidents",
       "documents": "Documents",
-      "risks": "Risques"
+      "risks": "Risques",
+      "investigations": "Enquêtes"
     },
     "fewerThanFive": "Moins de 5",
     "none": "Aucun ce mois-ci.",
@@ -6320,7 +6356,7 @@
     "filled": "rempli",
     "empty": "vide",
     "more": "Plus",
-    "moreActions": "Autres actions",
+    "moreActions": "Autres options",
     "compact": "Lignes serrées",
     "pagination": "Pages",
     "range": "{from}–{to} sur {total}",
@@ -6333,7 +6369,16 @@
     "unsaved": "Modifications non enregistrées",
     "signingAs": "Signataire",
     "signing": "Objet signé",
-    "fingerprint": "Empreinte"
+    "fingerprint": "Empreinte",
+    "required": "Ce champ est obligatoire.",
+    "labelled": "{label} : {value}",
+    "inLanguage": "{label} · {language}",
+    "joined": "{first} · {second}",
+    "noFigure": "–",
+    "personSearch": "Saisissez un nom",
+    "personLooking": "Recherche…",
+    "personMore": "Seuls les 50 premiers sont affichés. Précisez le nom.",
+    "personNone": "Aucune personne trouvée."
   },
   "actions": {
     "title": "Actions",
@@ -6367,7 +6412,24 @@
       "label": "À suivre",
       "overdue": "En retard",
       "due_soon": "Bientôt à échéance",
-      "awaiting_check": "À vérifier"
+      "awaiting_check": "À vérifier",
+      "check_required": "Vérification obligatoire"
+    },
+    "checkRequired": "Vérification de l’efficacité obligatoire",
+    "mineOnly": "Votre établissement n’a pas le suivi des actions : cette liste montre les actions qui vous sont confiées.",
+    "settings": {
+      "link": "Paramètres",
+      "title": "Paramètres des actions",
+      "description": "Les rappels, l’escalade, et quand la vérification de l’efficacité est obligatoire.",
+      "readOnly": "Seule une personne qui gère les actions pour tout l’établissement peut modifier ces paramètres.",
+      "reminderDays": "Rappel au responsable, en jours avant l’échéance",
+      "reminderHelp": "De 1 à 60 jours.",
+      "escalateAfterDays": "Prévenir les gestionnaires, en jours après l’échéance",
+      "escalateHelp": "De 1 à 90 jours. C’est aussi le moment où une action compte dans le récapitulatif hebdomadaire.",
+      "checkRequired": "Exiger la vérification de l’efficacité pour les actions d’un événement sentinelle ou d’un risque des deux niveaux les plus élevés",
+      "checkRequiredHelp": "S’applique aux actions créées à partir de maintenant.",
+      "saved": "Paramètres enregistrés.",
+      "loadError": "Impossible de charger les paramètres."
     },
     "filters": {
       "search": "Rechercher",
@@ -6377,8 +6439,8 @@
       "owner": "Responsable",
       "unit": "Unité",
       "unitHelp": "Avec les unités qui en dépendent.",
-      "strength": "Force",
-      "any": "Tous",
+      "strength": "Force de l’action",
+      "any": "Indifférent",
       "dueMoved": "Seulement les actions dont l’échéance a été déplacée",
       "dueMovedChip": "Échéance déplacée",
       "chip": "{label} : {value}"
@@ -6398,11 +6460,11 @@
       "owner": "Responsable",
       "unit": "Unité",
       "dueOn": "Échéance",
-      "strength": "Force",
+      "strength": "Force de l’action",
       "status": "État"
     },
     "empty": {
-      "mine": "Aucune action en cours ne vous est confiée.",
+      "mine": "Aucune action ouverte ne vous est confiée.",
       "unit": "Aucune action dans votre unité.",
       "all": "Aucune action pour l’instant.",
       "filtered": "Aucune action ne correspond à ces filtres."
@@ -6436,7 +6498,7 @@
       "description": "Précisions",
       "owner": "Responsable de l’action",
       "dueOn": "Échéance",
-      "strength": "Force",
+      "strength": "Force de l’action",
       "strengthHelp": "Les actions fortes modifient le système ; les faibles reposent sur la mémoire des personnes.",
       "status": "Avancement",
       "unit": "Unité responsable",
@@ -6459,7 +6521,7 @@
       "moveDue": "Déplacer l’échéance",
       "reassign": "Réattribuer",
       "start": "Marquer comme en cours",
-      "pause": "Marquer comme non commencée"
+      "pause": "Remettre à « Ouverte »"
     },
     "movesLabel": "Ce que vous pouvez faire",
     "newDue": "Nouvelle échéance",
@@ -6498,7 +6560,7 @@
       "text_corrected": "Formulation corrigée",
       "other": "Modifiée"
     },
-    "allWeaker": "Seules des actions faibles sont en cours ici. Une formation ou un rappel seuls empêchent rarement que cela se reproduise : envisagez une action plus forte.",
+    "allWeaker": "Seules des actions faibles sont ouvertes ici. Une formation ou un rappel seuls empêchent rarement que cela se reproduise : envisagez une action plus forte.",
     "allWeakerTitle": "Actions faibles uniquement",
     "notEffective": "La vérification a montré que cette action n’a pas été efficace. Réexaminez ce qu’elle visait.",
     "done": {
@@ -6527,17 +6589,20 @@
       "tooMany": "Trop d’essais. Patientez un instant puis réessayez.",
       "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
       "language_mismatch": "Rédigez les noms dans la langue principale de l’établissement, et n’utilisez que ses langues.",
-      "unknown_owner": "Choisissez un propriétaire parmi les membres actifs du personnel.",
+      "unknown_owner": "Choisissez un responsable parmi les membres actifs du personnel.",
       "unknown_unit": "Cette unité n’existe pas, ou n’est plus en service.",
       "due_in_past": "L’échéance ne peut pas être dans le passé.",
       "reason_required": "Indiquez le motif : il est obligatoire pour ce changement.",
       "same_person": "La vérification revient à une autre personne que le responsable de l’action et que celle qui l’a terminée.",
-      "stale_action": "L’action a changé pendant que vous la consultiez.",
-      "action_not_open": "Cette action n’est plus en cours. Rechargez la page.",
+      "stale_action": "L’action a changé pendant que vous la consultiez. Rechargez la page.",
+      "stale_settings": "Les paramètres ont changé pendant que vous les consultiez. Rechargez la page.",
+      "unit_out_of_reach": "Vous ne gérez pas les actions de cette unité. Choisissez une unité que vous gérez, ou celle de l’origine de l’action.",
+      "action_not_open": "Cette action n’est plus ouverte. Rechargez la page.",
       "action_not_completed": "Cette action n’est pas encore terminée.",
       "stale_incident": "L’incident a changé pendant que vous le consultiez. Rechargez la page.",
-      "incident_closed": "Un incident clos ou rejeté ne reçoit plus de nouvelle action."
-    }
+      "incident_closed": "Un incident clôturé ou classé sans suite ne reçoit plus de nouvelle action."
+    },
+    "byline": "{name} · {date}"
   },
   "committees": {
     "title": "Comités",
@@ -6556,7 +6621,7 @@
       "caption": "Comités",
       "name": "Comité",
       "role": "Votre rôle",
-      "openActions": "Actions en cours",
+      "openActions": "Actions ouvertes",
       "overdue": "En retard",
       "nextMeeting": "Prochaine réunion",
       "noMeeting": "Aucune prévue",
@@ -6584,7 +6649,7 @@
       "noRole": "Aucun rôle",
       "unchanged": "Laisser tel quel",
       "rolesUnavailable": "Vous ne pouvez pas consulter la liste des rôles : ils ne peuvent donc pas être modifiés ici. Adressez-vous à un administrateur.",
-      "active": "En service",
+      "active": "Actif",
       "activeHelp": "Un comité désactivé conserve ses réunions et n’en reçoit plus de nouvelle.",
       "create": "Ajouter le comité",
       "created": "Comité ajouté.",
@@ -6605,9 +6670,10 @@
       "noMeetings": "Aucune réunion pour l’instant.",
       "plan": "Planifier une réunion",
       "mattersArising": "Suivi des actions",
-      "mattersHelp": "Les actions en cours issues de ses procès-verbaux signés, les retards d’abord.",
-      "noMatters": "Aucune action en cours.",
-      "inactive": "Ce comité est désactivé."
+      "mattersHelp": "Les actions ouvertes issues de ses procès-verbaux signés, les retards d’abord.",
+      "noMatters": "Aucune action ouverte.",
+      "inactive": "Ce comité est désactivé.",
+      "packOf": "{number}, {month}"
     },
     "status": {
       "planned": "Planifiée",
@@ -6617,19 +6683,19 @@
       "cancelled": "Annulée"
     },
     "attendance": {
-      "present": "Présent",
-      "apologies": "Excusé",
-      "absent": "Non inscrit"
+      "present": "Présent(e)",
+      "apologies": "Excusé(e)",
+      "absent": "Non renseigné"
     },
     "meeting": {
       "title": "Réunion du {date}",
       "committee": "Comité",
-      "day": "Jour",
+      "day": "Date",
       "place": "Lieu",
       "noPlace": "Non précisé",
       "pack": "Dossier présenté",
       "noPack": "Aucun",
-      "chair": "Président signataire",
+      "chair": "Présidence (signature)",
       "notSent": "Pas encore envoyé",
       "planTitle": "Planifier une réunion",
       "planIntro": "Les membres sont informés du jour.",
@@ -6640,7 +6706,7 @@
       "saved": "Réunion enregistrée.",
       "headerOnly": "Le procès-verbal n’est pas encore signé.",
       "headerOnlyHelp": "Vous pourrez le lire une fois signé par le président.",
-      "awaiting": "En attente de signature. Président : {name}.",
+      "awaiting": "En attente de signature. Présidence : {name}.",
       "awaitingYou": "Ce procès-verbal attend votre signature. Lisez-le en entier, puis signez.",
       "signedBy": "Signé par {name}, le {date}",
       "sentTo": "Envoyé à {name}, le {date}",
@@ -6672,7 +6738,7 @@
       "discussion": "Discussion",
       "decision": "Décision",
       "decisionHelp": "Laissez vide pour un point simplement noté. Le vider retire aussi ses actions proposées.",
-      "noted": "Noté : aucune décision.",
+      "noted": "Pris acte ; pas de décision.",
       "moveUp": "Monter",
       "moveDown": "Descendre",
       "remove": "Retirer le point",
@@ -6702,16 +6768,16 @@
     },
     "matters": {
       "title": "Suivi des actions",
-      "live": "Les actions en cours des réunions précédentes, telles qu’elles sont aujourd’hui.",
+      "live": "Les actions ouvertes des réunions précédentes, telles qu’elles sont aujourd’hui.",
       "asSent": "Telles qu’elles étaient à l’envoi du procès-verbal au président.",
-      "none": "Aucune action des réunions précédentes n’est en cours.",
+      "none": "Aucune action des réunions précédentes n’est ouverte.",
       "from": "Issue de {reference}"
     },
     "send": {
       "button": "Envoyer au président",
       "title": "Envoyer le procès-verbal au président",
       "intro": "L’envoi fige le procès-verbal et son empreinte. Il ne peut plus changer, sauf s’il est renvoyé.",
-      "chair": "Président signataire",
+      "chair": "Présidence (signature)",
       "chairHelp": "La personne qui envoie le procès-verbal ne peut pas le signer.",
       "noChair": "Personne d’autre ne détient le rôle de président : le procès-verbal ne peut pas être envoyé. Demandez à un administrateur d’attribuer ce rôle.",
       "confirm": "Envoyer",
@@ -6761,7 +6827,7 @@
       "unknown_unit": "Cette unité n’existe pas.",
       "unknown_role": "Ce rôle n’existe pas.",
       "code_taken": "Ce code est déjà utilisé. Choisissez-en un autre.",
-      "stale_committee": "Le comité a changé pendant que vous le consultiez.",
+      "stale_committee": "Le comité a changé pendant que vous le consultiez. Rechargez la page.",
       "items_mismatch": "La liste des points a changé. Rechargez et réessayez.",
       "unknown_pack": "Choisissez un dossier émis présenté à ce comité.",
       "committee_inactive": "Ce comité est désactivé.",
@@ -6778,6 +6844,393 @@
       "cannot_change_self": "Vous ne pouvez pas désigner un rôle que vous détenez vous-même.",
       "chair_is_preparer": "Envoyez le procès-verbal à un autre président : celui qui l’envoie ne peut pas le signer.",
       "action_due_passed": "L’échéance d’une action proposée est passée. Renvoyez le procès-verbal et choisissez une date ultérieure."
+    }
+  },
+  "investigations": {
+    "title": "Enquêtes",
+    "description": "Trouver la cause réelle, pas un coupable : l’équipe, la chronologie, les causes et ce qui va changer.",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger les enquêtes.",
+    "loadErrorOne": "Impossible de charger cet élément.",
+    "notFound": "Cette enquête n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+    "stale": "Cela a changé pendant que vous le consultiez. La page l’affiche maintenant tel qu’il est : vérifiez-le, puis refaites votre modification.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "choose": "Choisir…",
+    "someone": "Quelqu’un",
+    "wholeOrganization": "Tout l’établissement",
+    "labelled": "{label} : {value}",
+    "edit": "Modifier",
+    "remove": "Retirer",
+    "removing": "Retrait…",
+    "removed": "Retiré.",
+    "saved": "Enregistré.",
+    "settingsLink": "Paramètres",
+    "writtenBy": "{name}, {date}",
+    "status": {
+      "open": "En cours",
+      "in_review": "Rapport en revue",
+      "approved": "Rapport approuvé",
+      "cancelled": "Annulée"
+    },
+    "sentinel": "Événement sentinelle",
+    "overdue": "En retard",
+    "list": {
+      "caption": "Enquêtes",
+      "reference": "Référence",
+      "name": "Enquête",
+      "unit": "Unité",
+      "lead": "Responsable",
+      "dueOn": "Échéance",
+      "incidents": "Incidents",
+      "status": "État",
+      "any": "Tous",
+      "mine": "Dans mon équipe",
+      "overdueOnly": "En retard",
+      "sentinelOnly": "Événements sentinelles",
+      "chip": "{label} : {value}",
+      "states": "Filtres rapides",
+      "empty": "Aucune enquête pour l’instant.",
+      "emptyFiltered": "Aucune enquête ne correspond à ces filtres.",
+      "pageOnly": "Les filtres « sentinelle » et « responsable » ne portent que sur les enquêtes de cette page. Affinez par état ou unité pour toutes les voir."
+    },
+    "open": {
+      "button": "Ouvrir une enquête",
+      "title": "Ouvrir une enquête",
+      "intro": "Une enquête peut couvrir plusieurs incidents du même type. L’équipe est prévenue.",
+      "incidents": "Incidents couverts",
+      "incidentsHelp": "Le premier choisi détermine l’unité de l’enquête.",
+      "noIncidents": "Aucun incident sur lequel vous pouvez enquêter.",
+      "chooseOne": "Choisissez au moins un incident.",
+      "name": "Titre de l’enquête",
+      "nameHelp": "Nommez l’événement, pas une personne.",
+      "lead": "Responsable de l’enquête",
+      "members": "Membres de l’équipe",
+      "membersHelp": "Ils lisent l’enquête et rédigent son analyse tant qu’elle est en cours.",
+      "confirm": "Ouvrir l’enquête",
+      "done": "Enquête ouverte."
+    },
+    "incident": {
+      "title": "Enquête",
+      "required": "Enquête obligatoire",
+      "requiredHelp": "Cet incident ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
+      "none": "Aucune enquête ne couvre cet incident.",
+      "loadError": "Impossible de charger ses enquêtes.",
+      "releasable": "Le signalement d’événement sentinelle a été retiré au tri, mais l’obligation demeure tant qu’une deuxième personne ne l’a pas levée.",
+      "release": "Lever l’obligation liée à l’événement sentinelle",
+      "releaseBody": "L’incident n’aura plus besoin d’une enquête approuvée pour être clos. Votre motif est conservé avec l’incident.",
+      "releaseReason": "Motif de la levée",
+      "released": "Obligation levée.",
+      "releaseSamePerson": "Vous avez retiré le signalement : une autre personne lève l’obligation.",
+      "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page."
+    },
+    "facts": {
+      "unit": "Unité",
+      "lead": "Responsable",
+      "dueOn": "Échéance",
+      "openedAt": "Ouverte le",
+      "originalDue": "Échéance déplacée ; initialement le {day}",
+      "noLead": "Sans responsable"
+    },
+    "moves": {
+      "edit": "Modifier l’enquête",
+      "members": "Modifier l’équipe",
+      "link": "Rattacher un incident",
+      "cancel": "Annuler l’enquête",
+      "moveDue": "Déplacer l’échéance",
+      "newDue": "Nouvelle échéance",
+      "dueReason": "Motif du changement d’échéance",
+      "dueReasonHelp": "Conservé avec l’enquête. La première échéance reste enregistrée.",
+      "cancelBody": "L’enquête est conservée et affichée comme annulée, avec votre motif. Ses incidents pourront de nouveau faire l’objet d’une enquête.",
+      "reason": "Motif",
+      "cancelledWhy": "Motif de l’annulation",
+      "unlink": "Retirer de cette enquête",
+      "unlinkBody": "L’incident n’est plus couvert par cette enquête. Il pourra être rattaché de nouveau.",
+      "incidentToLink": "Incident",
+      "done": {
+        "edited": "Enquête enregistrée.",
+        "members": "Équipe enregistrée.",
+        "linked": "Incident rattaché.",
+        "unlinked": "Incident retiré.",
+        "cancelled": "Enquête annulée.",
+        "dueMoved": "Échéance déplacée."
+      }
+    },
+    "sections": {
+      "label": "Parties de l’enquête",
+      "incidents": "Incidents",
+      "team": "Équipe",
+      "timeline": "Chronologie",
+      "notes": "Notes",
+      "whys": "5 pourquoi",
+      "fishbone": "Arêtes de poisson",
+      "recommendations": "Recommandations",
+      "report": "Rapport"
+    },
+    "incidents": {
+      "title": "Incidents couverts",
+      "cannotOpen": "Vous ne pouvez pas ouvrir cet incident."
+    },
+    "team": {
+      "title": "Équipe",
+      "lead": "Responsable",
+      "members": "Membres",
+      "noMembers": "Aucun autre membre."
+    },
+    "timeline": {
+      "title": "Chronologie",
+      "add": "Ajouter un élément",
+      "addTitle": "Nouvel élément de chronologie",
+      "editTitle": "Modifier l’élément",
+      "empty": "Rien dans la chronologie pour l’instant.",
+      "day": "Jour",
+      "time": "Heure",
+      "timeHelp": "Laissez vide si seul le jour est connu.",
+      "text": "Ce qui s’est passé",
+      "source": "D’où vient l’information",
+      "sources": {
+        "statement": "Un témoignage",
+        "record": "Un dossier ou un relevé",
+        "observation": "Une observation"
+      }
+    },
+    "notes": {
+      "title": "Notes",
+      "help": "Lues uniquement par l’équipe et les gestionnaires. Le rapport cite ce dont il a besoin.",
+      "hidden": "Les notes sont réservées à l’équipe et aux gestionnaires de cette enquête.",
+      "add": "Ajouter une note",
+      "addTitle": "Nouvelle note",
+      "empty": "Aucune note pour l’instant.",
+      "kind": "Type de note",
+      "kinds": {
+        "interview": "Entretien",
+        "evidence": "Élément de preuve",
+        "observation": "Observation",
+        "meeting": "Réunion"
+      },
+      "language": "Rédigée en",
+      "text": "Note",
+      "justCulture": "Décrivez ce qui s’est passé et comment le système l’a permis. Ne nommez personne.",
+      "evidence": "Où la preuve est conservée",
+      "evidenceHelp": "Par exemple : journal de caméra 12, conservé par la sécurité.",
+      "correct": "Corriger",
+      "correctTitle": "Corriger la note",
+      "reason": "Motif de la correction",
+      "corrected": "Corrigée par {name}, le {date} : {reason}"
+    },
+    "whys": {
+      "title": "5 pourquoi",
+      "add": "Ajouter une chaîne",
+      "addTitle": "Nouvelle chaîne de pourquoi",
+      "editTitle": "Modifier la chaîne",
+      "empty": "Aucune chaîne pour l’instant.",
+      "problem": "Le problème",
+      "why": "Pourquoi {n}",
+      "whyHelp": "Jusqu’à sept, dans l’ordre. Laissez les autres vides.",
+      "asRoot": "Retenir la dernière réponse comme cause racine",
+      "asRootDone": "Cause racine ajoutée depuis la chaîne."
+    },
+    "fishbone": {
+      "title": "Diagramme en arêtes de poisson",
+      "diagram": "Diagramme en arêtes de poisson : les causes de chaque catégorie",
+      "addCategory": "Ajouter une catégorie",
+      "categoryName": "Nom de la catégorie",
+      "rename": "Renommer la catégorie",
+      "removeCategory": "Retirer la catégorie",
+      "noCategory": "Sans catégorie",
+      "noCauses": "Aucune cause",
+      "categories": {
+        "people": "Personnes",
+        "tasks": "Tâches et processus",
+        "equipment": "Équipements et fournitures",
+        "environment": "Environnement",
+        "organization": "Organisation et management",
+        "communication": "Communication",
+        "person_served": "La personne servie"
+      },
+      "addCause": "Ajouter une cause",
+      "addCauseTitle": "Nouvelle cause",
+      "editCauseTitle": "Modifier la cause",
+      "cause": "Cause",
+      "category": "Catégorie",
+      "chain": "Issue d’une chaîne de pourquoi",
+      "none": "Aucune",
+      "classification": "Nature de la cause",
+      "classes": {
+        "none": "Non classée",
+        "contributing": "Facteur contributif",
+        "root": "Cause racine"
+      },
+      "counts": "Causes racines : {root} · Facteurs contributifs : {contributing}"
+    },
+    "recs": {
+      "title": "Recommandations",
+      "add": "Ajouter une recommandation",
+      "addTitle": "Nouvelle recommandation",
+      "editTitle": "Modifier la recommandation",
+      "empty": "Aucune recommandation pour l’instant.",
+      "text": "Ce qui doit changer",
+      "answers": "Causes auxquelles elle répond",
+      "needCauses": "Classez d’abord au moins une cause comme cause racine ou facteur contributif.",
+      "proposedOwner": "Responsable proposé",
+      "proposedDue": "Échéance proposée",
+      "notProposed": "Non proposé",
+      "weakOnlyTitle": "Recommandations faibles uniquement",
+      "weakOnly": "Toutes les recommandations et actions ici sont faibles. Une formation ou un rappel seuls empêchent rarement une répétition : cherchez un changement du système ou de l’équipement.",
+      "makeAction": "Créer une action",
+      "makeActionTitle": "Créer une action à partir de cette recommandation",
+      "makeActionIntro": "L’action rejoint le suivi, avec cette enquête pour origine. Son responsable est prévenu.",
+      "actionMade": "Action créée.",
+      "action": "Action",
+      "ownerDue": "{name}, échéance le {date}"
+    },
+    "report": {
+      "title": "Rapport",
+      "summary": "Résumé",
+      "findings": "Constats",
+      "conclusions": "Conclusions",
+      "notWritten": "Pas encore rédigé.",
+      "editDraft": "Rédiger le rapport",
+      "draftHelp": "La chronologie, les causes et les recommandations rejoignent le rapport telles qu’elles sont à la soumission. Ne nommez personne.",
+      "draftSaved": "Brouillon enregistré.",
+      "submit": "Soumettre le rapport",
+      "submitBody": "La soumission fige le rapport et son empreinte et l’envoie en approbation. L’analyse ne peut plus changer, sauf si le rapport est renvoyé.",
+      "submitting": "Soumission…",
+      "submitted": "Rapport soumis.",
+      "missingTitle": "Avant de soumettre le rapport",
+      "missing": {
+        "summary": "Rédigez le résumé.",
+        "findings": "Rédigez les constats.",
+        "conclusions": "Rédigez les conclusions.",
+        "root_cause": "Classez au moins une cause racine."
+      },
+      "notSubmitted": "Le rapport n’a pas encore été soumis.",
+      "asSubmitted": "Le rapport tel que soumis",
+      "draft": "Brouillon",
+      "submissions": "Approbation",
+      "submission": "Soumission {n}",
+      "submissionStatus": {
+        "in_review": "En revue",
+        "approved": "Approuvé",
+        "returned": "Renvoyé"
+      },
+      "submittedBy": "Soumis par {name}, le {date}",
+      "step": "Étape {n}",
+      "stepKinds": {
+        "review": "Revue",
+        "approve": "Approbation"
+      },
+      "stepStatus": {
+        "waiting": "Pas encore atteinte",
+        "pending": "En attente de décision",
+        "approved": "Signée",
+        "returned": "Renvoyée",
+        "skipped": "Passée"
+      },
+      "decidedBy": "Décidé par {name}, le {date}",
+      "dueAt": "Décision attendue le {date}",
+      "fingerprint": "Empreinte",
+      "approve": "Signer et approuver",
+      "approveTitle": "Signer le rapport d’enquête",
+      "approveMeaning": "Votre signature atteste que vous avez lu le rapport tel que soumis, avec cette empreinte, et que vous approuvez ses causes et recommandations. À la dernière étape, l’enquête est alors close.",
+      "approveConfirm": "Signer",
+      "comment": "Commentaire",
+      "returnButton": "Renvoyer avec un commentaire",
+      "returnTitle": "Renvoyer le rapport à l’équipe",
+      "returnMeaning": "Le rapport revient à l’équipe, qui le modifie et le soumet de nouveau. Votre commentaire est conservé avec votre signature.",
+      "returnComment": "Ce qui doit changer",
+      "returnConfirm": "Signer et renvoyer",
+      "approved": "Rapport signé.",
+      "returned": "Rapport renvoyé à l’équipe.",
+      "blocked": {
+        "not_assignee": "Cette étape ne vous revient pas.",
+        "not_current_step": "Votre étape n’est pas celle en attente.",
+        "same_person": "Vous avez participé à la préparation de ce rapport : une autre personne en décide."
+      },
+      "pdf": "Télécharger le rapport (PDF)",
+      "pdfTitle": "Télécharger le rapport",
+      "pdfLanguage": "Langue",
+      "pdfSecond": "Deuxième langue, côte à côte",
+      "pdfNone": "Aucune",
+      "pdfDownload": "Télécharger",
+      "pdfMaking": "Préparation du PDF…",
+      "pdfError": "Impossible de préparer le PDF. Réessayez dans un instant.",
+      "pdfNotApproved": "Tant que le rapport n’est pas approuvé, le PDF porte la mention « Non approuvé ».",
+      "rootCauses": "Causes racines",
+      "contributing": "Facteurs contributifs"
+    },
+    "settings": {
+      "title": "Paramètres des enquêtes",
+      "description": "Les délais, et qui approuve un rapport.",
+      "readOnly": "Seule une personne qui gère les enquêtes pour tout l’établissement peut modifier ces paramètres.",
+      "deadlines": "Délais",
+      "sentinelDays": "Événement sentinelle : jours à compter du signalement",
+      "otherDays": "Autres : jours à compter de l’ouverture",
+      "daysHelp": "De 1 à 365 jours.",
+      "saved": "Délais enregistrés.",
+      "route": "Circuit d’approbation",
+      "routeHelp": "Les étapes que suit un rapport soumis, dans l’ordre. La dernière est une approbation. Aucune personne ayant préparé un rapport ne décide d’une de ses étapes.",
+      "noRoute": "Aucun circuit n’est défini. Aucun rapport ne peut être soumis.",
+      "step": "Étape {n}",
+      "kind": "Type d’étape",
+      "by": "Décidée par",
+      "role": "Les détenteurs d’un rôle",
+      "person": "Une personne",
+      "whichRole": "Rôle",
+      "whichPerson": "Personne",
+      "dueInDays": "Jours pour décider",
+      "addStep": "Ajouter une étape",
+      "removeStep": "Retirer cette étape",
+      "saveRoute": "Enregistrer le circuit",
+      "routeSaved": "Circuit enregistré.",
+      "rolesUnavailable": "Vous ne pouvez pas consulter la liste des rôles : le circuit est affiché mais ne peut pas être modifié ici."
+    },
+    "errors": {
+      "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "signedOut": "Votre session a pris fin. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+      "notFound": "Cela n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas l’autorisation de faire cela. Demandez-la à votre administrateur si vous en avez besoin.",
+      "tooMany": "Trop d’essais. Patientez un instant puis réessayez.",
+      "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
+      "language_mismatch": "Rédigez les noms dans la langue principale de l’établissement, et n’utilisez que ses langues.",
+      "unsupported_language": "Rédigez les noms dans la langue principale de l’établissement, et n’utilisez que ses langues.",
+      "stale_investigation": "L’enquête a changé pendant que vous la consultiez. La page l’affiche maintenant telle qu’elle est.",
+      "stale_entry": "Quelqu’un d’autre a modifié cet élément. La page l’affiche maintenant tel qu’il est.",
+      "unknown_incident": "Cet incident n’existe pas, ou vous ne pouvez pas l’ouvrir en entier.",
+      "unknown_person": "Choisissez des membres actifs du personnel.",
+      "already_investigated": "L’un de ces incidents fait déjà l’objet d’une enquête en cours.",
+      "last_incident": "Une enquête couvre au moins un incident.",
+      "sentinel_needs_investigation": "Un événement sentinelle doit faire l’objet d’une enquête : celle-ci ne peut pas être annulée, ni l’événement en être retiré.",
+      "not_on_team": "Seuls l’équipe et les gestionnaires de cette enquête rédigent son analyse.",
+      "not_open": "L’enquête n’est plus en cours : cela ne peut plus changer.",
+      "in_future": "Ce moment n’est pas encore arrivé.",
+      "starting_category": "Une catégorie de départ garde son nom.",
+      "unknown_category": "Cette catégorie n’existe plus.",
+      "unknown_chain": "Cette chaîne n’existe plus.",
+      "in_use": "Un autre élément en dépend encore. Déplacez-le ou retirez-le d’abord.",
+      "unknown_cause": "Choisissez des causes classées comme causes racines ou facteurs contributifs.",
+      "due_in_past": "L’échéance ne peut pas être dans le passé.",
+      "action_made": "Une action a déjà été créée à partir de cette recommandation : elle ne peut plus changer.",
+      "owner_required": "Choisissez un responsable pour l’action.",
+      "due_required": "Donnez une échéance à l’action.",
+      "unknown_owner": "Choisissez un propriétaire parmi les membres actifs du personnel.",
+      "report_incomplete": "Le rapport n’est pas encore complet. Ce qui manque est indiqué ci-dessus.",
+      "no_route": "Aucun circuit d’approbation n’est défini. Adressez-vous à la personne qui gère les enquêtes pour tout l’établissement.",
+      "no_assignee": "Personne ne peut décider d’une étape du circuit. Demandez à la personne qui gère les enquêtes pour tout l’établissement de le modifier.",
+      "not_assignee": "Cette étape ne vous revient pas.",
+      "same_person": "Vous avez participé à la préparation de ce rapport : une autre personne en décide.",
+      "not_current_step": "Cette étape n’est pas celle en attente. Rechargez la page.",
+      "not_in_review": "Le rapport n’est plus en revue. Rechargez la page.",
+      "not_submitted": "Disponible une fois le rapport soumis.",
+      "last_step_must_approve": "La dernière étape d’un circuit doit être une approbation.",
+      "role_cannot_approve": "Les détenteurs de ce rôle ne peuvent pas décider des rapports d’enquête.",
+      "user_cannot_approve": "Cette personne ne peut pas décider des rapports d’enquête.",
+      "unknown_role": "Ce rôle n’existe pas.",
+      "same_person_in_two_steps": "Une même personne ne peut pas décider de deux étapes.",
+      "stale_route": "Le circuit a changé pendant que vous le consultiez.",
+      "signing_pin_required": "Vous signez avec un code de signature. Définissez-en un d’abord.",
+      "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau."
     }
   }
 }

@@ -23,10 +23,7 @@ const tones = {
   "band-4": { className: "bg-band-4 text-band-4-fg", Icon: TriangleAlert },
 } as const;
 
-/** The old names, kept until the last module pass (section 3.5). */
-const aliases = { ok: "good", alert: "critical" } as const;
-
-export type PillTone = keyof typeof tones | keyof typeof aliases;
+export type PillTone = keyof typeof tones;
 
 export function Pill({
   tone,
@@ -41,7 +38,7 @@ export function Pill({
   icon?: ReactNode;
   children: ReactNode;
 }) {
-  const { className, Icon } = tones[tone in aliases ? aliases[tone as keyof typeof aliases] : (tone as keyof typeof tones)];
+  const { className, Icon } = tones[tone];
   return (
     <span
       data-pill

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FilePenLine, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -116,7 +117,7 @@ export function DraftChoice({ lang, t }: PoliciesProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <a
           href="#write"
-          className="flex flex-col gap-1 rounded-lg border border-line p-4 hover:bg-surface"
+          className="flex flex-col gap-1 rounded-panel border border-line p-4 hover:bg-hover"
         >
           <span className="flex items-center gap-2 font-medium">
             <FilePenLine className="size-4 text-muted" aria-hidden />
@@ -126,7 +127,7 @@ export function DraftChoice({ lang, t }: PoliciesProps) {
         </a>
         <Link
           href={`/${lang}/policies/drafts/new`}
-          className="flex flex-col gap-1 rounded-lg border border-line border-s-4 border-s-ai p-4 hover:bg-ai-soft"
+          className="flex flex-col gap-1 rounded-panel border border-line border-s-4 border-s-ai p-4 hover:bg-ai-soft"
         >
           <span className="flex items-center gap-2 font-medium">
             <Sparkles className="size-4 text-ai" aria-hidden />
@@ -140,7 +141,7 @@ export function DraftChoice({ lang, t }: PoliciesProps) {
           <ul>
             {drafts.map((x) => (
               <li key={x.id} className="border-b border-line px-4 py-3 text-sm last:border-b-0">
-                <Link href={`/${lang}/policies/drafts/${x.id}`} className="font-medium text-accent hover:underline">
+                <Link href={`/${lang}/policies/drafts/${x.id}`} className="font-medium text-accent-text hover:underline">
                   <bdi dir="auto">{x.request.length > 120 ? `${x.request.slice(0, 120)}…` : x.request}</bdi>
                 </Link>
                 <p className="text-xs text-muted">
@@ -221,11 +222,11 @@ export function NewDraft({ lang, t }: PoliciesProps) {
       <PageHeader title={d.newTitle} description={d.newDescription} />
       <div className="mt-6 max-w-2xl">
         {active === null ? (
-          <EmptyState>{t.loading}</EmptyState>
+          <Skeleton label={t.loading} />
         ) : !active ? (
           <EmptyState>{d.notActive}</EmptyState>
         ) : !lists ? (
-          <EmptyState>{t.loading}</EmptyState>
+          <Skeleton label={t.loading} />
         ) : (
           <AiPanel mark={d.aiDraft} notice={d.notice}>
             <form onSubmit={start} className="flex flex-col gap-5">
@@ -284,7 +285,7 @@ function marked(t: PoliciesText, text: string): ReactNode {
     out.push(
       <mark
         key={at}
-        className={`rounded px-0.5 ${gap ? "bg-warn-soft text-warn" : "bg-surface text-muted"}`}
+        className={`rounded px-0.5 ${gap ? "bg-warn-soft text-warn" : "bg-sunken text-muted"}`}
         title={gap ? t.drafting.gap : t.drafting.assumption}
       >
         {m[0]}
@@ -335,7 +336,7 @@ export function DraftVersionView({
         ) : null,
       )}
       {version.gaps.length > 0 && (
-        <div className="rounded-md border border-warn bg-warn-soft p-3 text-sm">
+        <div className="rounded-control border border-warn bg-warn-soft p-3 text-sm">
           <p className="font-medium">{d.gaps}</p>
           <p className="text-xs">{d.gapsHelp}</p>
           <ul className="mt-1 list-disc ps-5">
@@ -350,7 +351,7 @@ export function DraftVersionView({
         </div>
       )}
       {version.assumptions.length > 0 && (
-        <div className="rounded-md border border-line bg-surface p-3 text-sm">
+        <div className="rounded-control border border-line bg-sunken p-3 text-sm">
           <p className="font-medium">{d.assumptions}</p>
           <p className="text-xs text-muted">{d.assumptionsHelp}</p>
           <ul className="mt-1 list-disc ps-5">
@@ -370,7 +371,7 @@ export function DraftVersionView({
           <ul className="mt-1 flex flex-col gap-1">
             {version.sources.map((s) => (
               <li key={s.documentId}>
-                <Link href={documentPath(lang, s.documentId)} className="text-accent hover:underline">
+                <Link href={documentPath(lang, s.documentId)} className="text-accent-text hover:underline">
                   <bdi dir="ltr" className="whitespace-nowrap">
                     {s.number}
                   </bdi>{" "}
@@ -498,8 +499,8 @@ export function DraftConversation({ lang, t }: PoliciesProps) {
     setBusy(null);
   }
 
-  if (problem) return <EmptyState>{problem}</EmptyState>;
-  if (!draft || !lists || draft.id !== id) return <EmptyState>{t.loading}</EmptyState>;
+  if (problem) return <ErrorState>{problem}</ErrorState>;
+  if (!draft || !lists || draft.id !== id) return <Skeleton label={t.loading} />;
 
   const type = lists.types.find((x) => x.id === draft.documentTypeId);
   const sectionNames = Object.fromEntries((type?.sections ?? []).map((s) => [s.key, s.name]));
@@ -595,7 +596,7 @@ export function DraftConversation({ lang, t }: PoliciesProps) {
   }
 
   const said = error && (
-    <p role="alert" className="rounded-md border border-danger bg-danger-soft px-3 py-2 text-sm">
+    <p role="alert" className="rounded-control border border-danger bg-danger-soft px-3 py-2 text-sm">
       {error}
     </p>
   );
@@ -616,11 +617,11 @@ export function DraftConversation({ lang, t }: PoliciesProps) {
         actions={<AiMark>{d.aiDraft}</AiMark>}
       />
       <div className="mt-4 flex flex-wrap gap-4 text-sm">
-        <Link href={`/${lang}/policies/new`} className="text-accent hover:underline">
+        <Link href={`/${lang}/policies/new`} className="text-accent-text hover:underline">
           {d.back}
         </Link>
         {handedOver && draft.documentId && (
-          <Link href={documentPath(lang, draft.documentId)} className="text-accent hover:underline">
+          <Link href={documentPath(lang, draft.documentId)} className="text-accent-text hover:underline">
             {d.openDocument}
           </Link>
         )}
@@ -884,15 +885,15 @@ export function DraftHistory({ lang, t }: PoliciesProps) {
       current = false;
     };
   }, [id, d, t]);
-  if (problem) return <EmptyState>{problem}</EmptyState>;
-  if (!draft || !lists) return <EmptyState>{t.loading}</EmptyState>;
+  if (problem) return <ErrorState>{problem}</ErrorState>;
+  if (!draft || !lists) return <Skeleton label={t.loading} />;
   const type = lists.types.find((x) => x.id === draft.documentTypeId);
   const sectionNames = Object.fromEntries((type?.sections ?? []).map((s) => [s.key, s.name]));
   return (
     <>
       <PageHeader title={d.historyTitle} description={d.historyDescription} actions={<AiMark>{d.aiDraft}</AiMark>} />
       <div className="mt-4">
-        <Link href={documentPath(lang, id)} className="text-sm text-accent hover:underline">
+        <Link href={documentPath(lang, id)} className="text-sm text-accent-text hover:underline">
           {d.backToDocument}
         </Link>
       </div>
@@ -914,7 +915,7 @@ export function DraftHistory({ lang, t }: PoliciesProps) {
               })}
               {draft.handedOverVersion === v.number && (
                 <span className="ms-2">
-                  <Pill tone="ok">{d.handedOverMark}</Pill>
+                  <Pill tone="good">{d.handedOverMark}</Pill>
                 </span>
               )}
             </p>

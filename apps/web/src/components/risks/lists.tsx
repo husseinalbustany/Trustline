@@ -78,7 +78,7 @@ export function MyRisks({ lang, t }: RisksProps) {
                     <Link href={riskPath(lang, s.riskId)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr">{s.reference}</bdi>
                     </Link>
-                    <Pill tone="warn">{t.approvals.subject[s.subject]}</Pill>
+                    <Pill tone="info">{t.approvals.subject[s.subject]}</Pill>
                     {s.currentBand && <BandPill band={s.currentBand} word={word} lang={lang} />}
                     {s.overdue && <Pill tone="danger">{t.approvals.overdue}</Pill>}
                   </div>

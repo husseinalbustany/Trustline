@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/format";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { THEME_KEY as KEY } from "./theme-script";
@@ -55,7 +56,7 @@ export function useTheme(): [ThemeChoice, (choice: ThemeChoice) => void] {
 /** The choice now in force in this browser. */
 export const currentTheme = (): ThemeChoice => read();
 
-export type ThemeWords = { label: string; system: string; light: string; dark: string };
+export type ThemeWords = { label: string; system: string; light: string; dark: string; current: string };
 
 const icons = { system: Monitor, light: Sun, dark: Moon };
 
@@ -106,8 +107,8 @@ export function ThemeQuick({ t }: { t: ThemeWords }) {
     <button
       type="button"
       onClick={() => choose(next)}
-      aria-label={`${t.label}: ${t[choice]}`}
-      title={`${t.label}: ${t[choice]}`}
+      aria-label={fill(t.current, { label: t.label, choice: t[choice] })}
+      title={fill(t.current, { label: t.label, choice: t[choice] })}
       className="inline-flex size-9 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground"
     >
       <Icon className="size-4" aria-hidden />

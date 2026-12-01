@@ -131,7 +131,7 @@ export function RatingPill({
 
 const statusTone = {
   proposed: "info",
-  open: "ok",
+  open: "good",
   closed: "neutral",
   rejected: "neutral",
 } as const satisfies Record<RiskStatus, string>;

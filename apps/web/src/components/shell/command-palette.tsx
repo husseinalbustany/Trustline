@@ -7,6 +7,7 @@ import { navItems, type NavItemKey } from "@/config/navigation";
 import { moduleOn } from "@/config/modules";
 import { api } from "@/lib/api";
 import { findMeeting } from "@/lib/committees";
+import { findInvestigation } from "@/lib/investigations";
 import { fill } from "@/lib/format";
 
 export type PaletteLabels = {
@@ -32,8 +33,22 @@ type Entry = { id: string; group: "actions" | "pages" | "records"; text: string;
 /** A record's reference: letters, a year and a number, or a document number. */
 const REFERENCE = /^([A-Z]{2,4})-\d{4}-\d{3,6}$/i;
 /** The prefixes the palette knows how to look up (security review 27, L7). */
-const KNOWN = new Set(["INC", "RSK", "ACT", "CMT", "TRS", "RPT", "CRT"]);
+const KNOWN = new Set(["INC", "INV", "RSK", "ACT", "CMT", "TRS", "RPT", "CRT"]);
 const DOCUMENT = /^[A-Z0-9]+(-[A-Z0-9]+)+$/i;
+
+/**
+ * What is typed and what is listed, folded alike: no case, no diacritics
+ * (French accents, Arabic short vowels and tatweel), and the Arabic letter
+ * forms people type interchangeably (أ إ آ ا, ة ه, ى ي).
+ */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\u0649/g, "\u064a")
+    .toLocaleLowerCase();
 
 /**
  * The command palette (ui-refresh 5.1), opened with Ctrl+K or ⌘K or from the
@@ -131,6 +146,9 @@ export function CommandPalette({
       } else if (prefix === "CMT") {
         const meetingId = await findMeeting(upper);
         if (meetingId) return go(`/committees/meetings/${meetingId}`);
+      } else if (prefix === "INV") {
+        const investigationId = await findInvestigation(upper);
+        if (investigationId) return go(`/investigations/${investigationId}`);
       } else {
         const r = await api<{ items: { id: string; number: string | null }[] }>(`/policies/documents?q=${encodeURIComponent(ref)}&pageSize=10`);
         const hit = r.items.find((x) => x.number?.toUpperCase() === upper);
@@ -143,7 +161,7 @@ export function CommandPalette({
   }
 
   const entries = useMemo<Entry[]>(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query.trim());
     const out: Entry[] = [];
     const typed = query.trim();
     const known = KNOWN.has(REFERENCE.exec(typed.toUpperCase())?.[1] ?? "");
@@ -167,7 +185,7 @@ export function CommandPalette({
       .map((item) => ({ id: item.key, group: "pages" as const, text: itemLabels[item.key], run: () => go(item.href) }));
     pages.push({ id: "notifications", group: "pages", text: labels.notificationsPage, run: () => go("/notifications") });
     pages.push({ id: "preferences", group: "pages", text: labels.myPreferences, run: () => go("/notifications/preferences") });
-    const match = (e: Entry) => !q || e.text.toLowerCase().includes(q);
+    const match = (e: Entry) => !q || fold(e.text).includes(q);
     return [...out, ...actions.filter(match), ...pages.filter(match)];
     // `go` and `openReference` only use what the list depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -239,8 +257,13 @@ export function CommandPalette({
           {note}
         </p>
       )}
-      <div id={list} role="listbox" aria-label={labels.open} className="max-h-[60vh] overflow-y-auto p-2">
-        {entries.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted">{labels.none}</p>}
+      {/* Nothing found is said outside the list: a list box holds options only. */}
+      {entries.length === 0 && (
+        <p role="status" className="px-4 py-6 text-center text-sm text-muted">
+          {labels.none}
+        </p>
+      )}
+      <div id={list} role="listbox" aria-label={labels.open} hidden={entries.length === 0} className="max-h-[60vh] overflow-y-auto p-2">
         {groups.map((g) => (
           <div key={g} role="group" aria-label={labels[g]} className="mb-2 last:mb-0">
             <p className="px-2 py-1 text-micro text-muted" aria-hidden>

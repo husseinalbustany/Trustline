@@ -185,7 +185,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                       ) : item.state === "overdue" ? (
                         <Pill tone="danger">{p.state.overdue}</Pill>
                       ) : (
-                        <Pill tone="warn">{p.state.pending}</Pill>
+                        <Pill tone="info">{p.state.pending}</Pill>
                       )}
                       {item.late && item.state === "acknowledged" && (
                         <Pill tone="warn">{p.late}</Pill>
