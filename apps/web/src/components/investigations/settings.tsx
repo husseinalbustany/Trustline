@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
+import { PersonSelect } from "@/components/ui/person-select";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { api, statusOf } from "@/lib/api";
@@ -227,17 +228,17 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
                       </Field>
                     ) : (
                       <Field label={s.whichPerson}>
-                        <select required value={step.userId} onChange={(e) => change(step.key, { userId: e.target.value })} disabled={!canEditRoute} className={inputClass}>
-                          <option value="" disabled>
-                            {t.choose}
-                          </option>
-                          {step.userId && !people.some((p) => p.id === step.userId) && <option value={step.userId}>{userName(step.userId)}</option>}
-                          {people.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {inLang(p.name) || t.someone}
-                            </option>
-                          ))}
-                        </select>
+                        {canEditRoute ? (
+                          <PersonSelect
+                            name={`user-${step.key}`}
+                            required
+                            known={people}
+                            value={step.userId ? { id: step.userId, name: { [lang]: userName(step.userId) } } : null}
+                            onChange={(p) => change(step.key, { userId: p?.id ?? "" })}
+                          />
+                        ) : (
+                          <input readOnly disabled value={step.userId ? userName(step.userId) : ""} className={inputClass} />
+                        )}
                       </Field>
                     )}
                   </div>

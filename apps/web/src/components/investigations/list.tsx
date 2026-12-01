@@ -13,6 +13,7 @@ import { Field, inputClass } from "@/components/ui/field";
 import { FilterChip, FilterSheet } from "@/components/ui/filter-sheet";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { PersonSelect } from "@/components/ui/person-select";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api } from "@/lib/api";
@@ -192,7 +193,9 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
           >
             {select("status", l.status, status, investigationStatuses.map((s) => ({ value: s, label: t.status[s] })))}
             {select("unitId", l.unit, unitId, unitOptions(units, (u) => inLang(u.name)).map((o) => ({ value: o.id, label: o.label })))}
-            {select("leadId", l.lead, leadId, people.map((p) => ({ value: p.id, label: inLang(p.name) || t.someone })))}
+            <Field label={l.lead}>
+              <PersonSelect name="leadId" known={people} value={people.find((p) => p.id === leadId) ?? null} />
+            </Field>
           </FilterSheet>
           <div className="ms-auto">
             <DensityToggle />

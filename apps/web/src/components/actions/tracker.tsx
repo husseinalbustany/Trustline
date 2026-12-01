@@ -13,6 +13,7 @@ import { Field, inputClass } from "@/components/ui/field";
 import { FilterChip, FilterSheet } from "@/components/ui/filter-sheet";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { PersonSelect } from "@/components/ui/person-select";
 import { Panel } from "@/components/ui/panel";
 import { Tabs } from "@/components/ui/tabs";
 import { Tag } from "@/components/ui/tag";
@@ -176,7 +177,11 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
 
   const columns: Column<ActionListItem>[] = [
     { key: "reference", header: t.columns.reference, cell: (a) => <bdi dir="ltr">{a.reference}</bdi>, className: "whitespace-nowrap" },
-    { key: "title", header: t.columns.title, cell: (a) => <bdi className="line-clamp-2 break-words">{inLang(a.title)}</bdi>, className: "min-w-40" },
+    { key: "title", header: t.columns.title, cell: (a) => (
+        <span className="line-clamp-2 break-words">
+          <bdi>{inLang(a.title)}</bdi>
+        </span>
+      ), className: "min-w-40" },
     { key: "source", header: t.columns.source, cell: sourceCell },
     {
       // Who, and for which unit: one column, so the register fits a laptop.
@@ -184,8 +189,12 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
       header: t.columns.owner,
       cell: (a) => (
         <>
-          <bdi className="block">{personName(a.ownerId)}</bdi>
-          <bdi className="block text-meta text-muted">{unitName(a.orgUnitId)}</bdi>
+          <span className="block">
+            <bdi>{personName(a.ownerId)}</bdi>
+          </span>
+          <span className="block text-meta text-muted">
+            <bdi>{unitName(a.orgUnitId)}</bdi>
+          </span>
         </>
       ),
     },
@@ -317,7 +326,9 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
           >
             {select("source", t.filters.source, actionSources.map((s) => ({ value: s, label: t.sources[s] })))}
             {select("status", t.filters.status, actionStatuses.map((s) => ({ value: s, label: t.status[s] })))}
-            {select("ownerId", t.filters.owner, people.map((p) => ({ value: p.id, label: inLang(p.name) || t.someone })))}
+            <Field label={t.filters.owner}>
+              <PersonSelect name="ownerId" known={people} value={people.find((p) => p.id === asked("ownerId")) ?? null} />
+            </Field>
             {select(
               "orgUnitId",
               t.filters.unit,
@@ -369,8 +380,10 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
               <p className="line-clamp-2 text-sm break-words">
                 <bdi>{inLang(a.title)}</bdi>
               </p>
-              <p className="text-meta text-muted">
-                <bdi>{personName(a.ownerId)}</bdi> · {day(a.dueOn)} · {t.strengthShort[a.strength]}
+              <p className="flex flex-wrap gap-x-3 text-meta text-muted">
+                <bdi>{personName(a.ownerId)}</bdi>
+                <span>{day(a.dueOn)}</span>
+                <span>{t.strengthShort[a.strength]}</span>
               </p>
               <div className="text-meta">{sourceCell(a)}</div>
             </div>

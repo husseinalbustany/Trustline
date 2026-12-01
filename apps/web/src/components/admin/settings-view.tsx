@@ -64,7 +64,7 @@ type Props = AdminProps & {
   harm: Record<HarmLevel, string>;
   moduleNames: Dictionary["moduleNames"];
   /** The names of each module's settings, listed here as well as on the module's page. */
-  moduleSettings: Record<"policiesSettings" | "risksSettings" | "trainingSettings" | "reportsSettings", string>;
+  moduleSettings: Record<"policiesSettings" | "risksSettings" | "trainingSettings" | "reportsSettings" | "actionsSettings" | "investigationsSettings", string>;
 };
 
 /** Each module's settings, for whoever may open them (ui-refresh 5.1). */
@@ -75,6 +75,9 @@ function ModuleSettings({ lang, t, names }: { lang: string; t: string; names: Pr
     { key: "risksSettings" as const, href: "/risks/settings", show: hasModule(session, "risks") && can(session, "risks.manage") },
     { key: "trainingSettings" as const, href: "/training/settings", show: hasModule(session, "training") && can(session, "training.manage") },
     { key: "reportsSettings" as const, href: "/reports/settings", show: can(session, "reports.manage") },
+    // The actions' settings are core; the investigations' come with their module.
+    { key: "actionsSettings" as const, href: "/actions/settings", show: can(session, "actions.manage") },
+    { key: "investigationsSettings" as const, href: "/investigations/settings", show: hasModule(session, "investigations") && can(session, "investigations.manage") },
   ].filter((l) => l.show);
   if (links.length === 0) return null;
   return (

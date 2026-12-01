@@ -823,7 +823,7 @@
       "training_expiring": "Your training {code} expires on {date}.",
       "training_expired": "Your training {code} expired on {date}.",
       "training_overdue_digest": "{overdue} people in your teams have training overdue or expired.",
-      "actions_overdue_digest": "{count} actions in your units are more than {days} days overdue.",
+      "actions_overdue_digest": "Actions in your units more than {days} days overdue: {count}.",
       "investigation_team_added": "You were put on the team of investigation {reference}.",
       "investigation_due_soon": "Investigation {reference} is due on {date}.",
       "investigation_overdue": "Investigation {reference} was due on {date}.",
@@ -833,9 +833,9 @@
         "returned": "The report of investigation {reference} was returned with a comment.",
         "other": "A decision was made on the report of investigation {reference}."
       },
-      "investigations_overdue_digest": "{overdue} investigations in your reach are past their due day.",
+      "investigations_overdue_digest": "Investigations in your reach past their due date: {overdue}.",
       "committee_meeting_scheduled": "Committee meeting {reference} is planned for {date}.",
-      "committee_meeting_tomorrow": "Committee meeting {reference} is tomorrow, with {count} matters arising.",
+      "committee_meeting_tomorrow": "Committee meeting {reference} is tomorrow. Matters arising: {count}.",
       "committee_minutes_to_sign": "The minutes of committee meeting {reference} are waiting for your signature.",
       "committee_minutes_signed": "The minutes of committee meeting {reference} have been signed."
     },
@@ -6344,7 +6344,11 @@
     "unsaved": "Unsaved changes",
     "signingAs": "Signing as",
     "signing": "What is signed",
-    "fingerprint": "Fingerprint"
+    "fingerprint": "Fingerprint",
+    "personSearch": "Type a name",
+    "personNone": "Nobody found.",
+    "personLooking": "Looking…",
+    "personMore": "Only the first 50 are shown. Type more of the name."
   },
   "actions": {
     "title": "Actions",
@@ -6366,7 +6370,7 @@
     "create": "Add the action",
     "export": "Download CSV",
     "exporting": "Preparing the file…",
-    "exportError": "The file could not be made. Try again.",
+    "exportError": "The file could not be prepared. Try again.",
     "tabs": {
       "label": "Whose actions",
       "mine": "Mine",
@@ -6392,7 +6396,7 @@
       "reminderHelp": "From 1 to 60 days.",
       "escalateAfterDays": "Tell the managers, days after the due date",
       "escalateHelp": "From 1 to 90 days. Also when an action counts in the weekly summary.",
-      "checkRequired": "Require the effectiveness check for actions of a sentinel event or of a High or Extreme risk",
+      "checkRequired": "Require the effectiveness check for actions of a sentinel event or of a risk in the two highest bands",
       "checkRequiredHelp": "Applies to actions made from now on.",
       "saved": "Settings saved.",
       "loadError": "The settings could not be loaded."
@@ -6405,7 +6409,7 @@
       "owner": "Owner",
       "unit": "Unit",
       "unitHelp": "With the units beneath it.",
-      "strength": "Strength",
+      "strength": "Action strength",
       "any": "Any",
       "dueMoved": "Only actions whose due date was moved",
       "dueMovedChip": "Due date moved",
@@ -6426,11 +6430,11 @@
       "owner": "Owner",
       "unit": "Unit",
       "dueOn": "Due",
-      "strength": "Strength",
+      "strength": "Action strength",
       "status": "State"
     },
     "empty": {
-      "mine": "No open action is yours.",
+      "mine": "You have no open actions.",
       "unit": "No actions in your unit.",
       "all": "No actions yet.",
       "filtered": "No action matches these filters."
@@ -6452,9 +6456,9 @@
       "weaker": "Weaker: a reminder or training alone"
     },
     "strengthShort": {
-      "stronger": "Strong",
+      "stronger": "Stronger",
       "intermediate": "Intermediate",
-      "weaker": "Weak"
+      "weaker": "Weaker"
     },
     "overdue": "Overdue",
     "awaitingCheck": "Awaiting check",
@@ -6464,7 +6468,7 @@
       "description": "More detail",
       "owner": "Owner of the action",
       "dueOn": "Due date",
-      "strength": "Strength",
+      "strength": "Action strength",
       "strengthHelp": "Stronger actions change the system; weaker ones rely on people remembering.",
       "status": "Progress",
       "unit": "Unit responsible",
@@ -6487,7 +6491,7 @@
       "moveDue": "Move the due date",
       "reassign": "Reassign",
       "start": "Mark in progress",
-      "pause": "Mark as not started"
+      "pause": "Back to open"
     },
     "movesLabel": "What you can do",
     "newDue": "New due date",
@@ -6526,8 +6530,8 @@
       "text_corrected": "Wording corrected",
       "other": "Changed"
     },
-    "allWeaker": "Only weak actions are open here. Training or reminders alone rarely stop this happening again: consider a stronger action.",
-    "allWeakerTitle": "Only weak actions",
+    "allWeaker": "Every open action here is of the weaker kind (a reminder or training alone). That rarely stops it happening again: consider a stronger one.",
+    "allWeakerTitle": "Only weaker actions",
     "notEffective": "The check found this action did not work. Look again at what it was for.",
     "done": {
       "created": "Action added.",
@@ -6560,14 +6564,15 @@
       "due_in_past": "The due date cannot be in the past.",
       "reason_required": "Say why: it is required for this change.",
       "same_person": "Someone other than the action's owner and whoever completed it must check it.",
-      "stale_action": "The action changed while you were looking at it.",
-      "stale_settings": "The settings changed while you were looking at them.",
+      "stale_action": "The action changed while you were looking at it. Reload the page.",
+      "stale_settings": "The settings changed while you were looking at them. Reload the page.",
       "unit_out_of_reach": "You do not manage actions for that unit. Choose a unit you manage, or the unit of the action's source.",
       "action_not_open": "This action is no longer open. Reload the page.",
       "action_not_completed": "This action is not completed yet.",
       "stale_incident": "The incident changed while you were looking at it. Reload the page.",
-      "incident_closed": "A closed or rejected incident takes no new action."
-    }
+      "incident_closed": "You cannot add an action to an incident that is closed or not taken forward."
+    },
+    "byline": "{name} · {date}"
   },
   "committees": {
     "title": "Committees",
@@ -6585,7 +6590,7 @@
     "list": {
       "caption": "Committees",
       "name": "Committee",
-      "role": "Your part",
+      "role": "Your role",
       "openActions": "Open actions",
       "overdue": "Overdue",
       "nextMeeting": "Next meeting",
@@ -6637,7 +6642,8 @@
       "mattersArising": "Matters arising",
       "mattersHelp": "The open actions from its signed minutes, overdue first.",
       "noMatters": "No action is open.",
-      "inactive": "This committee is switched off."
+      "inactive": "This committee is switched off.",
+      "packOf": "{number}, {month}"
     },
     "status": {
       "planned": "Planned",
@@ -6654,7 +6660,7 @@
     "meeting": {
       "title": "Meeting of {date}",
       "committee": "Committee",
-      "day": "Day",
+      "day": "Date",
       "place": "Place",
       "noPlace": "Not stated",
       "pack": "Pack presented",
@@ -6702,7 +6708,7 @@
       "discussion": "Discussion",
       "decision": "Decision",
       "decisionHelp": "Leave empty for an item noted only. Emptying it also removes its proposed actions.",
-      "noted": "Noted: no decision.",
+      "noted": "Noted; no decision.",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "remove": "Remove the item",
@@ -6791,7 +6797,7 @@
       "unknown_unit": "That unit does not exist.",
       "unknown_role": "That role does not exist.",
       "code_taken": "That code is already used. Choose another.",
-      "stale_committee": "The committee changed while you were looking at it.",
+      "stale_committee": "The committee changed while you were looking at it. Reload the page.",
       "items_mismatch": "The list of items has changed. Reload and try again.",
       "unknown_pack": "Choose an issued pack presented to this committee.",
       "committee_inactive": "This committee is switched off.",
@@ -6805,7 +6811,7 @@
       "not_the_chair": "Only the chair the minutes were sent to can sign them.",
       "content_changed": "The minutes changed after you opened them. Reload and read them again.",
       "not_signed": "Available once the minutes are signed.",
-      "cannot_change_self": "You cannot name a role you hold yourself.",
+      "cannot_change_self": "You cannot choose a role that you hold yourself.",
       "chair_is_preparer": "Send the minutes to another chair: whoever sends them cannot sign them.",
       "action_due_passed": "A proposed action's due date has passed. Send the minutes back and choose a later date."
     }

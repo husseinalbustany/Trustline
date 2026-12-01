@@ -266,7 +266,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
           </Banner>
         )}
         {meeting.cancelled && (
-          <Banner tone="warn" title={fill(t.meeting.cancelledOn, { date: moment(meeting.cancelled.at) })}>
+          <Banner tone="info" title={fill(t.meeting.cancelledOn, { date: moment(meeting.cancelled.at) })}>
             {meeting.cancelled.reason && (
               <p dir="auto" className="break-words whitespace-pre-wrap">
                 {meeting.cancelled.reason}
@@ -626,6 +626,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
           t={a}
           lang={lang}
           people={people}
+          purpose="committee"
           units={units}
           unit="optional"
           hierarchy={false}
@@ -651,7 +652,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         done={t.proposed.added}
         onSubmit={(form) => (open?.kind === "addAfter" ? change(`/items/${open.item.id}/actions`, "POST", actionInput(form)) : Promise.resolve())}
       >
-        <ActionFields t={a} lang={lang} people={people} units={units} unit="optional" hierarchy={false} defaultStrength="intermediate" />
+        <ActionFields t={a} lang={lang} people={people} purpose="committee" units={units} unit="optional" hierarchy={false} defaultStrength="intermediate" />
       </FormDialog>
 
       {/* Sending fixes the minutes; whoever sends them cannot sign them. */}

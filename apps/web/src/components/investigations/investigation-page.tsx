@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
+import { PeopleChecklist, PersonSelect } from "@/components/ui/person-select";
 import type { MenuItem } from "@/components/ui/menu";
 import { Panel } from "@/components/ui/panel";
 import { RecordHeader } from "@/components/ui/record-header";
@@ -25,7 +26,7 @@ import { pick, type Localized } from "@/lib/localized";
 import { Notes, Timeline, Whys, type Ctx } from "./analysis";
 import { Fishbone } from "./fishbone";
 import { InvestigationPills } from "./list";
-import { PeopleBoxes } from "./open-dialog";
+
 import { RecommendationsPanel } from "./recommendations";
 import { ReportPanel } from "./report";
 
@@ -116,7 +117,6 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
   };
   const may = (move: Investigation["moves"][number]) => !isReviewer(session) && inv.moves.includes(move);
   const rev = { revision: inv.revision };
-  const options = people.map((p) => ({ id: p.id, label: inLang(p.name) || t.someone }));
   const m = t.moves;
   const more: MenuItem[] = [
     ...(may("members") ? [{ key: "members", label: m.members, onSelect: () => setOpen("members") }] : []),
@@ -261,13 +261,7 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
       >
         <LocalizedField label={t.open.name} name="title" locales={locales} required={defaultLocale} maxLength={200} value={inv.title} help={t.open.nameHelp} />
         <Field label={t.open.lead}>
-          <select name="leadId" required defaultValue={inv.leadId ?? ""} className={inputClass}>
-            {options.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+          <PersonSelect name="leadId" required known={people} value={inv.lead} />
         </Field>
       </FormDialog>
 
@@ -304,7 +298,7 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
           await c.write("/members", "PUT", { memberIds: new FormData(el).getAll("memberIds").map(String), ...rev });
         }}
       >
-        <PeopleBoxes name="memberIds" people={options} chosen={inv.members.map((p) => p.id)} except={inv.leadId ?? undefined} label={t.open.members} />
+        <PeopleChecklist name="memberIds" legend={t.open.members} known={people} chosen={inv.members} exclude={inv.leadId ? [inv.leadId] : []} />
       </FormDialog>
 
       <LinkIncident c={c} open={open === "link"} onClose={() => setOpen(null)} covered={inv.incidents.map((i) => i.id)} revision={inv.revision} />

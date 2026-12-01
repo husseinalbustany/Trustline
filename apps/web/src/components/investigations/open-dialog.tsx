@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FormDialog, localizedIn, useExplain, usePeopleOptions } from "@/components/actions/parts";
 import { useSession } from "@/components/shell/session";
-import { Field, inputClass } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
+import { PeopleChecklist, PersonSelect } from "@/components/ui/person-select";
 import { Skeleton } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { fill } from "@/lib/format";
@@ -16,37 +17,6 @@ import { pick, type Localized } from "@/lib/localized";
 const NONE_CHOSEN = new Error("no incident chosen");
 
 type IncidentChoice ={ id: string; reference: string; category?: { name: Localized } | null; isSentinel?: boolean };
-
-/** A list of people to tick, in a box that scrolls: a team is a few of many. */
-export function PeopleBoxes({
-  name,
-  people,
-  chosen = [],
-  except,
-  label,
-}: {
-  name: string;
-  people: { id: string; label: string }[];
-  chosen?: string[];
-  except?: string;
-  label: string;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
-      <div className="max-h-48 overflow-y-auto rounded-control border border-line-strong bg-panel px-3 py-1">
-        {people
-          .filter((p) => p.id !== except)
-          .map((p) => (
-            <label key={p.id} className="flex min-h-9 items-center gap-3 text-sm [@media(pointer:coarse)]:min-h-11">
-              <input type="checkbox" name={name} value={p.id} defaultChecked={chosen.includes(p.id)} className="size-4 accent-accent" />
-              <bdi>{p.label}</bdi>
-            </label>
-          ))}
-      </div>
-    </fieldset>
-  );
-}
 
 /**
  * Opens an investigation (docs/specs/investigations.md, decision 5): from
@@ -87,7 +57,6 @@ export function OpenInvestigation({
     };
   }, [open, preset]);
 
-  const options = people.map((p) => ({ id: p.id, label: inLang(p.name) || t.someone }));
 
   return (
     <FormDialog
@@ -137,19 +106,10 @@ export function OpenInvestigation({
       )}
       <LocalizedField label={o.name} name="title" locales={session.tenant.locales} required={session.tenant.defaultLocale} maxLength={200} help={o.nameHelp} />
       <Field label={o.lead}>
-        <select name="leadId" required defaultValue="" className={inputClass}>
-          <option value="" disabled>
-            {t.choose}
-          </option>
-          {options.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        <PersonSelect name="leadId" required known={people} />
       </Field>
       <div>
-        <PeopleBoxes name="memberIds" people={options} label={o.members} />
+        <PeopleChecklist name="memberIds" legend={o.members} known={people} />
         <p className="mt-1.5 text-meta text-muted">{o.membersHelp}</p>
       </div>
     </FormDialog>
