@@ -1246,6 +1246,14 @@ export const notificationKind = pgEnum('notification_kind', [
   // their reach are overdue or expired past the escalation days. About no
   // one assignment.
   'training_overdue_digest',
+  // Committees (docs/specs/committees.md, decision 9): a meeting planned or
+  // moved, and the day before it, to the members; minutes waiting for the
+  // chair's signature; minutes signed, to those present. About no one
+  // record of another table: the meeting is in `data`.
+  'committee_meeting_scheduled',
+  'committee_meeting_tomorrow',
+  'committee_minutes_to_sign',
+  'committee_minutes_signed',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1336,7 +1344,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed'))`,
     ),
     tenantIsolation(),
   ],
@@ -1857,6 +1865,9 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   // The chair's signature that the pack was presented to and reviewed by
   // its committee at its meeting (quality review 4, P1; migration 0099).
   'pack_reviewed_by_committee',
+  // A committee chair's signature of a meeting's minutes, which freezes
+  // them and creates the actions arising (docs/specs/committees.md).
+  'committee_minutes_signed',
   // Training (docs/specs/training.md, decision 7): a course version
   // published by a manager of the course, signed.
   'training_version_published',
@@ -4120,6 +4131,164 @@ export const committees = pgTable(
       foreignColumns: [roles.tenantId, roles.id],
     }),
     check('committees_code_shape', sql`${t.code} ~ '^[a-z][a-z0-9_]{1,39}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// A committee's meeting (docs/specs/committees.md): its day, the pack
+// presented, and its minutes; sent to a chair with its content fixed and
+// hashed, then signed, after which nothing of it changes (a trigger refuses
+// it). `matters_arising` is the list of the committee's open actions as it
+// stood when the minutes were sent, part of what is signed.
+export const committeeMeetings = pgTable(
+  'committee_meetings',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    committeeId: uuid().notNull(),
+    // `CMT-2026-00004`.
+    reference: text().notNull(),
+    meetingOn: date({ mode: 'string' }).notNull(),
+    place: jsonb().$type<Localized>(),
+    packId: uuid(),
+    // planned, draft, awaiting_signature, signed, cancelled.
+    status: text().notNull().default('planned'),
+    chairId: uuid(),
+    contentHash: text(),
+    contentSalt: text(),
+    mattersArising: jsonb().$type<Record<string, unknown>[]>(),
+    sentAt: timestamp({ withTimezone: true }),
+    sentBy: uuid(),
+    signatureId: uuid(),
+    signedAt: timestamp({ withTimezone: true }),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelledBy: uuid(),
+    cancelledReason: text(),
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('committee_meetings_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('committee_meetings_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'committee_meetings_committee_fk', columns: [t.tenantId, t.committeeId], foreignColumns: [committees.tenantId, committees.id] }),
+    foreignKey({ name: 'committee_meetings_pack_fk', columns: [t.tenantId, t.packId], foreignColumns: [reportPacks.tenantId, reportPacks.id] }),
+    foreignKey({ name: 'committee_meetings_chair_fk', columns: [t.tenantId, t.chairId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'committee_meetings_sent_by_fk', columns: [t.tenantId, t.sentBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'committee_meetings_cancelled_by_fk', columns: [t.tenantId, t.cancelledBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'committee_meetings_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'committee_meetings_signature_fk', columns: [t.tenantId, t.signatureId], foreignColumns: [signatures.tenantId, signatures.id] }),
+    index('committee_meetings_committee_idx').on(t.tenantId, t.committeeId, t.meetingOn),
+    check('committee_meetings_status', sql`${t.status} in ('planned', 'draft', 'awaiting_signature', 'signed', 'cancelled')`),
+    check('committee_meetings_hash_shape', sql`${t.contentHash} is null or ${t.contentHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'committee_meetings_sent',
+      sql`(${t.status} in ('awaiting_signature', 'signed')) = (${t.contentHash} is not null and ${t.chairId} is not null and ${t.sentAt} is not null)`,
+    ),
+    check('committee_meetings_signed', sql`(${t.status} = 'signed') = (${t.signatureId} is not null and ${t.signedAt} is not null)`),
+    check('committee_meetings_cancelled', sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null and ${t.cancelledReason} is not null)`),
+    tenantIsolation(),
+  ],
+);
+
+// The day-before reminder of a meeting, claimed once per meeting and day
+// (a meeting moved to another day is reminded again). Written, never changed.
+export const committeeMeetingReminders = pgTable(
+  'committee_meeting_reminders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    meetingId: uuid().notNull(),
+    day: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('committee_meeting_reminders_once_key').on(t.tenantId, t.meetingId, t.day),
+    foreignKey({ name: 'committee_meeting_reminders_meeting_fk', columns: [t.tenantId, t.meetingId], foreignColumns: [committeeMeetings.tenantId, committeeMeetings.id] }),
+    tenantIsolation(),
+  ],
+);
+
+// Who attended a meeting, from its committee's members: present, or sent
+// apologies.
+export const committeeMeetingAttendees = pgTable(
+  'committee_meeting_attendees',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    meetingId: uuid().notNull(),
+    userId: uuid().notNull(),
+    status: text().notNull(),
+  },
+  (t) => [
+    unique('committee_meeting_attendees_once_key').on(t.tenantId, t.meetingId, t.userId),
+    foreignKey({ name: 'committee_meeting_attendees_meeting_fk', columns: [t.tenantId, t.meetingId], foreignColumns: [committeeMeetings.tenantId, committeeMeetings.id] }),
+    foreignKey({ name: 'committee_meeting_attendees_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }),
+    check('committee_meeting_attendees_status', sql`${t.status} in ('present', 'apologies')`),
+    tenantIsolation(),
+  ],
+);
+
+// The minutes of a meeting, item by item: what it was, the discussion and
+// the decision (none: noted only), each per language.
+export const committeeMinuteItems = pgTable(
+  'committee_minute_items',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    meetingId: uuid().notNull(),
+    position: integer().notNull(),
+    title: jsonb().$type<Localized>().notNull(),
+    discussion: jsonb().$type<Localized>(),
+    decision: jsonb().$type<Localized>(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('committee_minute_items_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('committee_minute_items_meeting_id_key').on(t.tenantId, t.meetingId, t.id),
+    foreignKey({ name: 'committee_minute_items_meeting_fk', columns: [t.tenantId, t.meetingId], foreignColumns: [committeeMeetings.tenantId, committeeMeetings.id] }),
+    index('committee_minute_items_meeting_idx').on(t.tenantId, t.meetingId, t.position),
+    tenantIsolation(),
+  ],
+);
+
+// The actions a decision calls for, as the minutes propose them: created by
+// the actions engine when the chair signs (`action_id`, no foreign key: the
+// engine's table is its own).
+export const committeeProposedActions = pgTable(
+  'committee_proposed_actions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    meetingId: uuid().notNull(),
+    itemId: uuid().notNull(),
+    position: integer().notNull(),
+    title: jsonb().$type<Localized>().notNull(),
+    description: jsonb().$type<Localized>(),
+    ownerId: uuid().notNull(),
+    dueOn: date({ mode: 'string' }).notNull(),
+    orgUnitId: uuid(),
+    strength: text().notNull().default('intermediate'),
+    actionId: uuid(),
+  },
+  (t) => [
+    unique('committee_proposed_actions_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({ name: 'committee_proposed_actions_item_fk', columns: [t.tenantId, t.meetingId, t.itemId], foreignColumns: [committeeMinuteItems.tenantId, committeeMinuteItems.meetingId, committeeMinuteItems.id] }),
+    foreignKey({ name: 'committee_proposed_actions_owner_fk', columns: [t.tenantId, t.ownerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'committee_proposed_actions_unit_fk', columns: [t.tenantId, t.orgUnitId], foreignColumns: [orgUnits.tenantId, orgUnits.id] }),
+    check('committee_proposed_actions_strength', sql`${t.strength} in ('stronger', 'intermediate', 'weaker')`),
     tenantIsolation(),
   ],
 );
