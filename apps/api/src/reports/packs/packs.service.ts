@@ -17,7 +17,7 @@ import { reachOf } from '../../identity/scope.js';
 import { PdfRenderer } from '../../policies/pdf/renderer.js';
 import { firstDay, ReportsService } from '../reports.service.js';
 import { monthOf, nextMonth } from '../snapshots.service.js';
-import { hiddenKeys, incidentsAsRead, trainingAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
+import { hiddenKeys, incidentsAsRead, investigationsAsRead, trainingAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
 import { packPdfHtml } from './pdf.js';
 import { ActionsService } from '../../actions/actions.service.js';
 import { committeeActionsSection } from '../../committees/pack-section.js';
@@ -660,8 +660,12 @@ export class PacksService {
       unitName: unit?.name ?? null,
       status: pack.status,
       asAt: pack.asAt,
-      content: trainingAsRead(
-        incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId, await this.hiddenBelow(tx, auth, pack)),
+      content: investigationsAsRead(
+        trainingAsRead(
+          incidentsAsRead(this.withinReach(pack, auth), auth, pack.orgUnitId, await this.hiddenBelow(tx, auth, pack)),
+          auth,
+          pack.orgUnitId,
+        ),
         auth,
         pack.orgUnitId,
       ),

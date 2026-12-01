@@ -3756,6 +3756,18 @@
       "training.compliance": {
         "name": "Taux de conformité de la formation",
         "help": "À la fin du mois, parmi les formations obligatoires demandées au personnel actif, échues ou déjà suivies, la part dont la personne détenait alors une attestation valide. Une formation expirée est non conforme dès son expiration ; les formations pas encore échues ne sont pas comptées."
+      },
+      "investigations.on_time": {
+        "name": "Enquêtes terminées dans les délais",
+        "help": "Parmi les enquêtes approuvées dans le mois et celles à rendre dans le mois et non approuvées, la part approuvée au plus tard à leur échéance. Les enquêtes annulées ne comptent pas."
+      },
+      "investigations.overdue": {
+        "name": "Enquêtes ouvertes en retard",
+        "help": "À la fin du mois, les enquêtes ouvertes dont l’échéance est passée."
+      },
+      "investigations.sentinel_on_time": {
+        "name": "Événements sentinelles analysés dans les délais",
+        "help": "Parmi les événements sentinelles dont le délai d’enquête tombait dans le mois, la part couverte par une enquête approuvée dans ce délai."
       }
     },
     "current": {
@@ -5632,7 +5644,8 @@
       "measures": "Indicateurs et objectifs",
       "incidents": "Incidents",
       "documents": "Documents",
-      "risks": "Risques"
+      "risks": "Risques",
+      "investigations": "Enquêtes"
     },
     "fewerThanFive": "Moins de 5",
     "none": "Aucun ce mois-ci.",

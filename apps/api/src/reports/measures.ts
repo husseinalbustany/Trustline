@@ -20,7 +20,7 @@ import type { RiskFigures } from './risk-measures.js';
 export type MeasureDefinition = {
   code: MeasureCode;
   /** The module whose client sees it; `actions.overdue` is the risks module's while every action is a risk's. */
-  module: 'incidents' | 'policies' | 'risks' | 'training' | 'actions';
+  module: 'incidents' | 'policies' | 'risks' | 'training' | 'actions' | 'investigations';
   /** The business's target; null: the client's baseline (reporting volume). */
   target: number | null;
   /** Met when the value is `below`, `at_least`, `above` or `at_most` the target. */
@@ -28,7 +28,7 @@ export type MeasureDefinition = {
   /** What the value is counted in. */
   valueUnit: 'seconds' | 'percent' | 'count';
   /** Which unit a record counts for: for risks and their actions, the risk's. */
-  unitBasis: 'occurred_in' | 'owner' | 'person' | 'risk_unit';
+  unitBasis: 'occurred_in' | 'owner' | 'person' | 'risk_unit' | 'investigation_unit';
   definitionVersion: number;
   /** Not taken yet: its module does not exist. */
   taken: boolean;
@@ -44,6 +44,9 @@ export const MEASURE_CODES = [
   'risks.past_review',
   'risks.not_addressed',
   'training.compliance',
+  'investigations.on_time',
+  'investigations.overdue',
+  'investigations.sentinel_on_time',
 ] as const;
 export type MeasureCode = (typeof MEASURE_CODES)[number];
 
@@ -162,6 +165,43 @@ export const MEASURE_DEFINITIONS: Record<MeasureCode, MeasureDefinition> = {
     direction: 'at_least',
     valueUnit: 'percent',
     unitBasis: 'person',
+    definitionVersion: 1,
+    taken: true,
+  },
+  // Investigations (investigation-measures.ts): of those approved in the
+  // month and those due in it and not approved, the share approved by their
+  // due day: 90% or more. Under the investigation's unit.
+  'investigations.on_time': {
+    code: 'investigations.on_time',
+    module: 'investigations',
+    target: 90,
+    direction: 'at_least',
+    valueUnit: 'percent',
+    unitBasis: 'investigation_unit',
+    definitionVersion: 1,
+    taken: true,
+  },
+  // At the end of the month, open investigations past their due day: none.
+  'investigations.overdue': {
+    code: 'investigations.overdue',
+    module: 'investigations',
+    target: 0,
+    direction: 'at_most',
+    valueUnit: 'count',
+    unitBasis: 'investigation_unit',
+    definitionVersion: 1,
+    taken: true,
+  },
+  // Sentinel events whose deadline fell in the month, the share with an
+  // approved investigation by then: all of them (decision 6). Where the
+  // incident happened.
+  'investigations.sentinel_on_time': {
+    code: 'investigations.sentinel_on_time',
+    module: 'investigations',
+    target: 100,
+    direction: 'at_least',
+    valueUnit: 'percent',
+    unitBasis: 'occurred_in',
     definitionVersion: 1,
     taken: true,
   },

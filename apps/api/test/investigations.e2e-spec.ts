@@ -120,6 +120,10 @@ describe('investigations: opening, team and incidents', () => {
     await as(otherQuality).get(`/investigations/${made.id}`).expect(404);
     await http().get(`/investigations/${made.id}`).expect(401);
     expect((await as(member).get('/investigations?mine=true').expect(200)).body.items.map((i: { id: string }) => i.id)).toEqual([made.id]);
+    // The list counts the incidents covered, as the detail does.
+    expect((await as(quality).get(`/investigations?incidentId=${incidentA.id}`).expect(200)).body.items).toEqual([
+      expect.objectContaining({ id: made.id, incidentCount: 1 }),
+    ]);
     expect((await as(d2Manager).get('/investigations').expect(200)).body.total).toBe(0);
     const [entry] = await bench.owner.db.select().from(auditLog).where(and(eq(auditLog.action, 'investigation_opened'), eq(auditLog.entityId, made.id)));
     expect(entry.changes).toMatchObject({ incidentIds: [incidentA.id], leadId: d1Manager.id });
