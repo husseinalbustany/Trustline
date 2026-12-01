@@ -331,8 +331,12 @@ export class RecommendationsService implements OnModuleInit {
       .from(investigations)
       .where(eq(investigations.id, action.investigationId));
     if (!inv) throw new NotFoundException();
+    // Its owner reads it while it is open, in progress or completed, as the
+    // tracker and the incidents' actions allow (security review 28, L6);
+    // anyone else, and the owner after that, by reading the investigation.
+    const ownersStill = action.ownerId === auth.user.id && ['open', 'in_progress', 'completed'].includes(action.status);
     let reads = true;
-    if (action.ownerId !== auth.user.id) await this.investigations.readable(tx, auth, inv.id);
+    if (!ownersStill) await this.investigations.readable(tx, auth, inv.id);
     else reads = await this.investigations.readable(tx, auth, inv.id).then(() => true, () => false);
     const caller = this.callerFor(auth, inv.orgUnitId);
     return { action, caller, record: (await this.recordOf(tx, inv.id))!, investigation: { id: inv.id, reference: inv.reference, ...(reads ? { title: inv.title } : {}) } };

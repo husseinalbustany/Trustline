@@ -5,6 +5,7 @@ import {
   investigationCategories,
   investigationCauses,
   investigationNotes,
+  investigationNoteVersions,
   investigationRecommendationCauses,
   investigationRecommendations,
   investigationTimeline,
@@ -244,7 +245,18 @@ export class AnalysisService {
         set.evidenceReference = input.evidenceReference;
         changed.push('evidenceReference');
       }
-      if (changed.length > 0) Object.assign(set, { correctedAt: new Date(), correctedBy: auth.user.id, correctionReason: input.reason });
+      if (changed.length > 0) {
+        Object.assign(set, { correctedAt: new Date(), correctedBy: auth.user.id, correctionReason: input.reason });
+        // What it said before, kept (security review 28, L3).
+        await tx.insert(investigationNoteVersions).values({
+          tenantId: auth.tenant.id,
+          noteId,
+          text: entry.text,
+          evidenceReference: entry.evidenceReference,
+          revision: entry.revision,
+          replacedBy: auth.user.id,
+        });
+      }
       return this.changed(tx, auth, id, 'note', investigationNotes, noteId, entry.revision, set, changed, { reasonGiven: true });
     });
   }

@@ -141,6 +141,7 @@ import {
   investigationCauses,
   investigationRecommendations,
   investigationRecommendationCauses,
+  investigationNoteVersions,
   investigationReports,
   investigationDueChanges,
   investigationReminders,
@@ -346,6 +347,7 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         reportPacks,
         // Investigations, after their actions and before the incidents and
         // people they name; reports before their approval runs.
+        investigationNoteVersions,
         investigationReports,
         investigationDueChanges,
         investigationReminders,

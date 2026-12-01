@@ -114,7 +114,9 @@ export class LinkedIncidents {
         id: incidents.id,
         reference: incidents.reference,
         orgUnitId: incidents.orgUnitId,
-        isSentinel: incidents.isSentinel,
+        // The memory of the flag (security review 28, M1): an incident once
+        // flagged counts as a sentinel event until its release.
+        isSentinel: incidents.sentinelFlagged,
         firstTriagedAt: incidents.firstTriagedAt,
         reportedAt: incidents.reportedAt,
         canOpen: sql<boolean>`coalesce(${visibleTo(auth)}, false)`,

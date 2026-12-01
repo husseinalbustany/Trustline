@@ -352,6 +352,8 @@ export const AUDIT_ACTIONS = {
   training_certificate_printed: code('training', 'training_course', ['recordId', 'certificateNumber', 'languages', 'pages', 'sha256']),
 
   // Investigations and root cause analysis (docs/specs/investigations.md).
+  // Security review 28, M1: the memory of a sentinel flag released by a second person.
+  incident_sentinel_released: code('incidents', 'incident', ['clearedBy', 'reasonGiven']),
   investigation_opened: code('investigations', 'investigation', ['reference', 'incidentIds', 'leadId', 'memberIds', 'orgUnitId', 'dueOn', 'sentinel']),
   investigation_updated: code('investigations', 'investigation', ['changed', 'leadId', 'dueOn', 'reasonGiven', 'noteId']),
   investigation_members_changed: code('investigations', 'investigation', ['before', 'memberIds']),
