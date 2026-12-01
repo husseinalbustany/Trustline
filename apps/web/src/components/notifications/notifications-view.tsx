@@ -12,7 +12,9 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Pill } from "@/components/ui/pill";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
+import { Pagination } from "@/components/ui/pagination";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { api } from "@/lib/api";
@@ -89,15 +91,9 @@ const aboutAi = new Set(["ai_provider_changed", "ai_allowance_warning", "ai_allo
 export function NotificationsView({
   lang,
   t,
-  paging,
 }: {
   lang: Locale;
   t: Dictionary["notifications"];
-  /** The words of the page turner, shared with the incidents list. */
-  paging: Pick<
-    Dictionary["incidents"]["list"],
-    "pagination" | "page" | "total" | "previous" | "next"
-  >;
 }) {
   const session = useSession();
   const reviewer = isReviewer(session);
@@ -248,8 +244,8 @@ export function NotificationsView({
     "inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap";
   const chipTone = (on: boolean) =>
     on
-      ? "border-accent bg-accent-soft font-medium text-accent"
-      : "border-line text-muted hover:bg-surface hover:text-foreground";
+      ? "border-accent bg-accent-soft font-medium text-accent-text"
+      : "border-line text-muted hover:bg-hover hover:text-foreground";
   // Something is unread, here or on another page of the list.
   const anyUnread =
     (unreadCount ?? 0) > 0 || !!data?.items.some((n) => !n.readAt);
@@ -409,7 +405,7 @@ export function NotificationsView({
             {serious && (
               <span className="me-1 inline-block align-middle">
                 <Pill
-                  tone="alert"
+                  tone="critical"
                   icon={
                     <TriangleAlert className="size-3 shrink-0" aria-hidden />
                   }
@@ -425,7 +421,7 @@ export function NotificationsView({
                 onClick={() => {
                   if (unread) void markRead(n.id);
                 }}
-                className="text-accent hover:underline"
+                className="text-accent-text hover:underline"
               >
                 {sentence}
               </Link>
@@ -450,7 +446,7 @@ export function NotificationsView({
                 onClick={() => {
                   if (unread) void markRead(n.id);
                 }}
-                className="text-accent hover:underline"
+                className="text-accent-text hover:underline"
               >
                 {t.openSettings}
               </Link>
@@ -537,11 +533,11 @@ export function NotificationsView({
       <div className="mt-4">
         <Panel>
           {problem ? (
-            <EmptyState>{t.loadError}</EmptyState>
+            <ErrorState>{t.loadError}</ErrorState>
           ) : !data || !answer || pastTheEnd ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} rows={5} />
           ) : data.items.length === 0 ? (
-            <EmptyState>
+            <EmptyState kind={asked.unread ? "clear" : "first"}>
               {asked.unread
                 ? t.emptyUnread
                 : aboutIncidents
@@ -549,46 +545,16 @@ export function NotificationsView({
                   : t.emptyGeneral}
             </EmptyState>
           ) : (
-            <ul className="overflow-hidden rounded-lg">
+            <ul className="overflow-hidden rounded-panel">
               {data.items.map((n) => row(n, now > answer.at ? now : answer.at))}
             </ul>
+          )}
+          {data && data.total > 0 && !pastTheEnd && (
+            <Pagination lang={lang} page={asked.page} pageSize={PAGE_SIZE} total={data.total} onPage={turnTo} />
           )}
         </Panel>
       </div>
 
-      {data && data.total > 0 && !pastTheEnd && (
-        <nav
-          aria-label={paging.pagination}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted"
-        >
-          <span>
-            {fill(paging.page, {
-              page: numbers.format(asked.page),
-              pages: numbers.format(pages),
-            })}{" "}
-            <span className="inline-block">
-              {"· "}
-              {fill(paging.total, { total: numbers.format(data.total) })}
-            </span>
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="secondary"
-              disabled={asked.page <= 1}
-              onClick={() => turnTo(asked.page - 1)}
-            >
-              {paging.previous}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={asked.page >= pages}
-              onClick={() => turnTo(asked.page + 1)}
-            >
-              {paging.next}
-            </Button>
-          </span>
-        </nav>
-      )}
     </>
   );
 }

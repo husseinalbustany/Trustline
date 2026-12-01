@@ -15,7 +15,9 @@ import { ThemeControl } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
+import { ErrorState, Skeleton } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { hasLocale, localeNames, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { api, codeOf, statusOf } from "@/lib/api";
@@ -89,11 +91,11 @@ export function NotificationPreferences({
         </Panel>
         {problem ? (
           <Panel>
-            <EmptyState>{t.loadError}</EmptyState>
+            <ErrorState>{t.loadError}</ErrorState>
           </Panel>
         ) : !saved ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : (
           <>
@@ -113,7 +115,7 @@ export function NotificationPreferences({
                     <p>
                       <Link
                         href={`/${lang}/admin/settings`}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-accent-text hover:underline"
                       >
                         {t.openSettings}
                       </Link>
@@ -137,7 +139,7 @@ export function NotificationPreferences({
         <p className="text-sm">
           <Link
             href={`/${lang}/notifications`}
-            className="text-accent hover:underline"
+            className="text-accent-text hover:underline"
           >
             {t.back}
           </Link>
@@ -168,6 +170,7 @@ function PreferencesForm({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
+  const toast = useToast();
   // Visited pages stay mounted: "Saved." does not wait there.
   useLayoutEffect(() => () => setMessage(null), []);
 
@@ -192,7 +195,8 @@ function PreferencesForm({
       setImmediate(answer.immediate);
       setDigest(answer.digest);
       setLanguage(answer.language ?? "");
-      setMessage({ ok: true, text: t.saved });
+      setMessage(null);
+      toast(t.saved);
     } catch (err) {
       setMessage({
         ok: false,
@@ -248,7 +252,7 @@ function PreferencesForm({
             {(saved.alwaysOn?.length ?? 0) > 0 && (
               <div
                 role="note"
-                className="mt-1 flex flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-foreground"
+                className="mt-1 flex flex-col gap-1 rounded-md border border-line bg-sunken px-3 py-2 text-sm text-foreground"
               >
                 <p className="font-medium">{t.alwaysOnTitle}</p>
                 <ul className="flex list-disc flex-col gap-0.5 ps-5">
@@ -316,7 +320,7 @@ function PreferencesForm({
       {message && (
         <p
           role={message.ok ? "status" : "alert"}
-          className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
+          className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}
         >
           {message.text}
         </p>
@@ -347,7 +351,7 @@ function Switch({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-line p-4">
+    <div className="flex flex-col gap-2 rounded-panel border border-line p-4">
       <label className="flex cursor-pointer items-center justify-between gap-4">
         <span className="text-sm font-medium">{label}</span>
         <span className="flex shrink-0 items-center gap-2 text-sm text-muted">
@@ -361,7 +365,7 @@ function Switch({
           />
           <span
             aria-hidden
-            className="relative inline-flex h-6 w-11 shrink-0 rounded-full bg-line transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:absolute after:top-0.5 after:start-0.5 after:size-5 after:rounded-full after:bg-background after:shadow after:transition-transform peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5"
+            className="relative inline-flex h-6 w-11 shrink-0 rounded-full bg-line transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:absolute after:top-0.5 after:start-0.5 after:size-5 after:rounded-full after:bg-panel after:shadow after:transition-transform peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5"
           />
         </span>
       </label>
@@ -392,6 +396,7 @@ function SigningPin({ lang, t }: { lang: Locale; t: Text }) {
   const has = session.signingMethod === "pin";
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   // Locked after too many wrong PINs, until an administrator resets it.
   const [locked, setLocked] = useState(false);
   // Visited pages stay mounted: nothing typed, and no message, waits there.
@@ -414,7 +419,8 @@ function SigningPin({ lang, t }: { lang: Locale; t: Text }) {
         method: "PUT",
         body: has ? { pin, currentPin } : { pin },
       });
-      setMessage({ ok: true, text: has ? t.pinChanged : t.pinSaved });
+      setMessage(null);
+      toast(has ? t.pinChanged : t.pinSaved);
       await refreshSession();
     } catch (err) {
       const refusal = await afterSigningRefusal(err, lang);
@@ -515,7 +521,7 @@ function SigningPin({ lang, t }: { lang: Locale; t: Text }) {
           {message && (
             <p
               role={message.ok ? "status" : "alert"}
-              className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
+              className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}
             >
               {message.text}
             </p>
