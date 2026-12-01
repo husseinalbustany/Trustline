@@ -137,12 +137,36 @@ Every table has `tenant_id` and the tenant isolation policy. Once a meeting is s
 ## Built (1 December 2026)
 
 - **As specified, with these differences:**
-  - Committees are still created and edited through the risk settings (`/risks/settings/committees`, `risks.manage`). `POST/PATCH /committees` is not built.
+  - Committees are created and edited under `/committees` (`POST /committees`, `PATCH /committees/:id`, `committees.manage`). The risk settings' routes still work, and both follow the same rule: naming a member or chair role needs `committees.manage`, and never a role the caller holds (security review 27, M1).
   - "Matters arising" on the committee page is the same list as its open actions.
+- **Quality review 6 (1 December 2026):**
+  - **C1, minutes that stall.**
+    - Minutes not sent `minutes_due_days` after the meeting (14 by default) are reminded to whoever planned the meeting, or to those who keep committees if that person has left (`committee_minutes_not_sent`).
+    - Minutes not signed `signature_due_days` after sending (7 by default) are reminded to the chair (`committee_minutes_signature_due`).
+    - Each reminder is sent once per meeting and day.
+    - Sending back needs a comment. It is kept on the meeting, shown to those who prepare and to the chair, and never written to the audit trail. Whoever sent the minutes is told (`committee_minutes_returned`).
+  - **C2, attendance.**
+    - Members are `present`, `apologies` or `absent`.
+    - "In attendance" lists staff who are not members, or people from outside by name.
+    - A committee may set a quorum. The meeting shows the members present against it, and the quorum asked when the minutes were sent is kept with them and signed.
+    - "Prepared by" is whoever sent the minutes (before that, whoever planned the meeting).
+  - **C3, names as signed.**
+    - The signed content holds the names of the committee and of everyone the minutes name. The meeting keeps what was signed (`signed_content`, without the salt), and signed minutes show and print those names.
+    - The PDF says how many actions were added after signing, and uses the screen's status words ("Effectiveness checked").
+  - **C4:** the committee page lists `allActions`, every action it decided, whatever its status. The tracker filters by `committeeId`.
+  - **C5:**
+    - A committee may meet `monthly`, `bimonthly`, `quarterly`, `half_yearly` or `yearly`.
+    - Its page shows the last meeting, the day the next was due by, and `notMet` once that day has passed.
+    - Those who keep committees, and its chairs, are told once per day it fell due (`committee_not_met`).
 - **Migrations:**
   - 0104: the tables, the freeze triggers, the notification kinds and the grants for the built-in roles;
-  - pending `committee_minutes_signatures.sql`: a signature's subject may be `committee_meeting`.
+  - 0107: a signature's subject may be `committee_meeting`;
+  - 0109: security review 27's database guards;
+  - 0113: quality review 6.
 - **The actions engine:**
   - source `committee`, module `core`, so a source rule's `module` may now be `core`;
   - the meeting is the source record, with the item as `rowId`.
-- **Tests:** `apps/api/test/committees.e2e-spec.ts`.
+- **Tests:**
+  - `apps/api/test/committees.e2e-spec.ts`;
+  - `committees-keeping`, `committees-security-27`, `committees-screens`, `committees-quality-6`;
+  - `src/committees/minutes-pdf.spec.ts`.

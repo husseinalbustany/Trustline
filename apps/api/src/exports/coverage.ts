@@ -218,6 +218,8 @@ export const COVERAGE: Record<string, Coverage> = {
   committee_minute_items: exported('committees/minute_items'),
   committee_proposed_actions: exported('committees/proposed_actions'),
   committee_meeting_reminders: exported('committees/meeting_reminders'),
+  committee_reminders: exported('committees/committee_reminders'),
+  committee_meeting_guests: exported('committees/meeting_guests'),
 
   // AI (docs/specs/ai-providers-and-allowances.md, ai-policy-drafting.md).
   // A request is recorded without its text, so its record goes whole.
