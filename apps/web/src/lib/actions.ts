@@ -17,7 +17,7 @@ export type ActionStatus = (typeof actionStatuses)[number];
 export const actionStrengths = ["stronger", "intermediate", "weaker"] as const;
 export type ActionStrength = (typeof actionStrengths)[number];
 
-export const actionStates = ["overdue", "due_soon", "awaiting_check"] as const;
+export const actionStates = ["overdue", "due_soon", "awaiting_check", "check_required"] as const;
 export type ActionState = (typeof actionStates)[number];
 
 export const actionViews = ["mine", "unit", "all"] as const;
@@ -47,13 +47,18 @@ export type ActionListItem = {
   effectiveness: "effective" | "not_effective" | null;
   overdue: boolean;
   awaitingCheck: boolean;
+  /** The effectiveness check is required of it (a sentinel event, a High or Extreme risk). */
+  checkRequired?: boolean;
   revision: number;
 };
 
 export type ActionList = Names & { items: ActionListItem[]; total: number; page: number; pageSize: number };
 
 export type ActionCounts = {
+  /** Open ones (open or in progress) per tab. */
   views: Record<ActionView, number>;
+  /** Every action of each tab, as the list shows them. */
+  totals?: Record<ActionView, number>;
   states: Record<ActionState, number>;
 };
 
@@ -91,19 +96,14 @@ export type IncidentActions = Names & {
   mayAdd: boolean;
 };
 
-/**
- * Which routes serve an action: the tracker's, with the actions module, or
- * the incidents module's own, which work without it.
- */
-export type ActionBase = "/actions" | "/incidents/actions";
+/** The routes that serve an action: core, whatever the client's modules. */
+export type ActionBase = "/actions";
 
-/** The page of an action, in the tracker when the client has it. */
-export const actionPath = (lang: string, id: string, trackerOn: boolean, sourceType?: ActionSource) =>
-  trackerOn
-    ? `/${lang}/actions/${id}`
-    : sourceType === "incident"
-      ? `/${lang}/incidents/actions/${id}`
-      : `/${lang}/risks/actions/${id}`;
+/**
+ * The page of an action. It is core: an action's owner and its source's
+ * managers and readers open and work it with or without the actions module.
+ */
+export const actionPath = (lang: string, id: string) => `/${lang}/actions/${id}`;
 
 /** The page of the record an action came from; null when it has none of its own here. */
 export function sourcePath(lang: string, source: { type: ActionSource; id: string } | null): string | null {
@@ -114,6 +114,8 @@ export function sourcePath(lang: string, source: { type: ActionSource; id: strin
       return `/${lang}/risks/assessments/${source.id}`;
     case "incident":
       return `/${lang}/incidents/${source.id}`;
+    case "investigation":
+      return `/${lang}/investigations/${source.id}`;
     case "committee":
       return `/${lang}/committees/meetings/${source.id}`;
     default:

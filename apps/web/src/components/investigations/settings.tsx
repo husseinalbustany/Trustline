@@ -45,7 +45,7 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
   const [error, setError] = useState<{ at: "deadlines" | "route"; text: string } | null>(null);
 
   const rolesFrom =
-    can(session, "users.manage") || can(session, "roles.manage") ? "/roles" : hasModule(session, "risks") && can(session, "risks.manage") ? "/risks/settings/roles" : null;
+    can(session, "users.manage") || can(session, "roles.manage") ? "/roles" : hasModule(session, "risks") && can(session, "risks.manage") ? "/risks/roles" : null;
 
   useEffect(() => {
     let current = true;

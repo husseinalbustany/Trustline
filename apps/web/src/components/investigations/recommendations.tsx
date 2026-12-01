@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ActionFields, FormDialog, StatePill, actionInput, localizedIn, type Person } from "@/components/actions/parts";
-import { useSession } from "@/components/shell/session";
-import { hasModule } from "@/components/shell/subscription";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -25,9 +23,7 @@ import { AddButton, RemoveEntry, type Ctx } from "./analysis";
  * recommendation and action is a weak one.
  */
 export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx; a: ActionsText; recs: Loaded; analysis: Analysis; people: Person[] }) {
-  const session = useSession();
   const w = c.t.recs;
-  const trackerOn = hasModule(session, "actions");
   const [form, setForm] = useState<{ rec: Recommendation | null } | null>(null);
   const [making, setMaking] = useState<Recommendation | null>(null);
   const [removing, setRemoving] = useState<Recommendation | null>(null);
@@ -83,15 +79,9 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
                   {action ? (
                     <p className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="text-muted">{w.action}</span>
-                      {trackerOn ? (
-                        <Link href={`/${c.lang}/actions/${action.id}`} className="font-medium text-accent-text hover:underline">
-                          <bdi dir="ltr">{action.reference}</bdi>
-                        </Link>
-                      ) : (
-                        <bdi dir="ltr" className="font-medium">
-                          {action.reference}
-                        </bdi>
-                      )}
+                      <Link href={`/${c.lang}/actions/${action.id}`} className="font-medium text-accent-text hover:underline">
+                        <bdi dir="ltr">{action.reference}</bdi>
+                      </Link>
                       <StatePill t={a} action={{ ...action, awaitingCheck: action.status === "completed" }} />
                     </p>
                   ) : (

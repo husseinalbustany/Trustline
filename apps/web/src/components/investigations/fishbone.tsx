@@ -110,7 +110,8 @@ export function Fishbone({ c, analysis, head }: { c: Ctx; analysis: Analysis; he
       </svg>
       <div className={`relative flex h-full flex-col gap-2 ${above ? "justify-start" : "justify-end"}`}>
         <div className={above ? "" : "order-last"}>
-          <div className="rounded-control bg-sunken px-2 py-1">{heading(category)}</div>
+          {/* Smaller on a bone, so a long name ("Communication") is not broken mid-word. */}
+          <div className="rounded-control bg-sunken px-2 py-1 [&_h3]:text-meta">{heading(category)}</div>
         </div>
         <div className="max-w-[85%]">{causesOf(category)}</div>
       </div>

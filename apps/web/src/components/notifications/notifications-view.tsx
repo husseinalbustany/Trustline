@@ -272,13 +272,10 @@ export function NotificationsView({
     const opens = n.incident?.canOpen
       ? `/${lang}/incidents/${n.incident.id}`
       : n.action?.canOpen
-        ? // In the tracker where the client has it; else under the module
-          // of its source, which serves its own actions.
-          hasModule(session, "actions")
-          ? `/${lang}/actions/${n.action.id}`
-          : n.action.riskId
-            ? `/${lang}/risks/actions/${n.action.id}`
-            : `/${lang}/incidents/actions/${n.action.id}`
+        ? // An action's page is core: its owner opens it whatever the modules.
+          `/${lang}/actions/${n.action.id}`
+        : n.kind === "actions_overdue_digest" && hasModule(session, "actions")
+          ? `/${lang}/actions?state=overdue`
         : // A committee's meeting: planned, tomorrow, minutes to sign or signed.
           n.kind.startsWith("committee_") && n.data?.meetingId
           ? `/${lang}/committees/meetings/${n.data.meetingId}`

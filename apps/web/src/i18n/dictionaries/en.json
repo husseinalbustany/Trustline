@@ -6366,7 +6366,24 @@
       "label": "Needing attention",
       "overdue": "Overdue",
       "due_soon": "Due soon",
-      "awaiting_check": "Awaiting check"
+      "awaiting_check": "Awaiting check",
+      "check_required": "Check required"
+    },
+    "checkRequired": "Effectiveness check required",
+    "mineOnly": "Your organization does not have the actions tracker: this list shows the actions you own.",
+    "settings": {
+      "link": "Settings",
+      "title": "Action settings",
+      "description": "Reminders, escalation, and when the effectiveness check is required.",
+      "readOnly": "Only whoever manages actions for the whole organization changes these.",
+      "reminderDays": "Remind the owner, days before the due date",
+      "reminderHelp": "From 1 to 60 days.",
+      "escalateAfterDays": "Tell the managers, days after the due date",
+      "escalateHelp": "From 1 to 90 days. Also when an action counts in the weekly summary.",
+      "checkRequired": "Require the effectiveness check for actions of a sentinel event or of a High or Extreme risk",
+      "checkRequiredHelp": "Applies to actions made from now on.",
+      "saved": "Settings saved.",
+      "loadError": "The settings could not be loaded."
     },
     "filters": {
       "search": "Search",
@@ -6532,6 +6549,8 @@
       "reason_required": "Say why: it is required for this change.",
       "same_person": "Someone other than the action's owner and whoever completed it must check it.",
       "stale_action": "The action changed while you were looking at it.",
+      "stale_settings": "The settings changed while you were looking at them.",
+      "unit_out_of_reach": "You do not manage actions for that unit. Choose a unit you manage, or the unit of the action's source.",
       "action_not_open": "This action is no longer open. Reload the page.",
       "action_not_completed": "This action is not completed yet.",
       "stale_incident": "The incident changed while you were looking at it. Reload the page.",

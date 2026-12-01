@@ -142,7 +142,9 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
         key: "actions",
         href: "/actions",
         icon: ListChecks,
-        module: "actions",
+        // Core: an action's owner opens and works it whatever the client's
+        // modules. The tracker's tabs, counts, export and "New action" come
+        // with the actions module; the page shows "mine" without it.
       },
     ],
   },

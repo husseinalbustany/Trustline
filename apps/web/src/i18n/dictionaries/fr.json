@@ -6366,7 +6366,24 @@
       "label": "À suivre",
       "overdue": "En retard",
       "due_soon": "Bientôt à échéance",
-      "awaiting_check": "À vérifier"
+      "awaiting_check": "À vérifier",
+      "check_required": "Vérification obligatoire"
+    },
+    "checkRequired": "Vérification de l’efficacité obligatoire",
+    "mineOnly": "Votre établissement n’a pas le suivi des actions : cette liste montre les actions qui vous sont confiées.",
+    "settings": {
+      "link": "Paramètres",
+      "title": "Paramètres des actions",
+      "description": "Les rappels, l’escalade, et quand la vérification de l’efficacité est obligatoire.",
+      "readOnly": "Seule une personne qui gère les actions pour tout l’établissement peut modifier ces paramètres.",
+      "reminderDays": "Rappel au responsable, en jours avant l’échéance",
+      "reminderHelp": "De 1 à 60 jours.",
+      "escalateAfterDays": "Prévenir les gestionnaires, en jours après l’échéance",
+      "escalateHelp": "De 1 à 90 jours. C’est aussi le moment où une action compte dans le récapitulatif hebdomadaire.",
+      "checkRequired": "Exiger la vérification de l’efficacité pour les actions d’un événement sentinelle ou d’un risque élevé ou extrême",
+      "checkRequiredHelp": "S’applique aux actions créées à partir de maintenant.",
+      "saved": "Paramètres enregistrés.",
+      "loadError": "Impossible de charger les paramètres."
     },
     "filters": {
       "search": "Rechercher",
@@ -6532,6 +6549,8 @@
       "reason_required": "Indiquez le motif : il est obligatoire pour ce changement.",
       "same_person": "La vérification revient à une autre personne que le responsable de l’action et que celle qui l’a terminée.",
       "stale_action": "L’action a changé pendant que vous la consultiez.",
+      "stale_settings": "Les paramètres ont changé pendant que vous les consultiez.",
+      "unit_out_of_reach": "Vous ne gérez pas les actions de cette unité. Choisissez une unité que vous gérez, ou celle de l’origine de l’action.",
       "action_not_open": "Cette action n’est plus en cours. Rechargez la page.",
       "action_not_completed": "Cette action n’est pas encore terminée.",
       "stale_incident": "L’incident a changé pendant que vous le consultiez. Rechargez la page.",

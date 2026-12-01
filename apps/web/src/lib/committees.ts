@@ -44,7 +44,16 @@ export type ActionArising = {
 };
 
 export type CommitteePage = {
-  committee: { id: string; code: string; name: Localized; active: boolean; revision: number };
+  committee: {
+    id: string;
+    code: string;
+    name: Localized;
+    active: boolean;
+    revision: number;
+    /** Its roles: only to whoever holds `committees.manage` for the whole organization. */
+    memberRoleId?: string | null;
+    chairRoleId?: string | null;
+  };
   members: { chairs: Named[]; members: Named[] };
   you: { reads: true; prepares: boolean; chairs: boolean };
   packs: { id: string; number: string; month: string; status: "issued"; meetingOn: string | null }[];
@@ -95,7 +104,7 @@ export type Meeting = {
   signedAt: string | null;
   signatureId: string | null;
   cancelled: { at: string; reason: string | null } | null;
-  you: { prepares: boolean; signs: boolean; addsActions: boolean };
+  you: { prepares: boolean; signs: boolean; addsActions: boolean; maySendBack: boolean; mayCancel: boolean };
   /** A reader who is neither a member nor a preparer, before signing: no minutes. */
   headerOnly?: boolean;
   revision: number;
@@ -115,14 +124,10 @@ export const meetingPath = (lang: string, id: string) => `/${lang}/committees/me
 
 /**
  * The meeting behind a reference such as `CMT-2026-00004`, among the
- * committees the person reads; null when there is none they may open.
- * The API has no lookup by reference, so their meetings are listed.
+ * committees the person reads; null when there is none they may open
+ * (the API answers an empty list, never a refusal).
  */
 export async function findMeeting(reference: string): Promise<string | null> {
-  const wanted = reference.toUpperCase();
-  const { items } = await api<{ items: CommitteeRow[] }>("/committees");
-  const lists = await Promise.all(
-    items.map((c) => api<{ items: MeetingRow[] }>(`/committees/${c.id}/meetings`).catch(() => ({ items: [] as MeetingRow[] }))),
-  );
-  return lists.flatMap((l) => l.items).find((m) => m.reference.toUpperCase() === wanted)?.id ?? null;
+  const { items } = await api<{ items: MeetingRow[] }>(`/committees/meetings?reference=${encodeURIComponent(reference.toUpperCase())}`);
+  return items[0]?.id ?? null;
 }
