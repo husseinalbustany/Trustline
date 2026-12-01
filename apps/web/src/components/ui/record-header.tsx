@@ -75,8 +75,10 @@ export function RecordHeader({
           <h1 className="min-w-0 text-title font-semibold ltr:tracking-tight">
             {/* The margin is set outside the reference, so it follows the
                 page's direction, not the reference's. */}
+            {/* The reference on its own line: beside a title written in the
+                other direction, it would land in the middle of it. */}
             {reference && (
-              <span className="me-2 whitespace-nowrap text-muted">
+              <span className="mb-0.5 block text-sm font-medium whitespace-nowrap text-muted">
                 <bdi dir="ltr">{reference}</bdi>
               </span>
             )}
@@ -107,13 +109,16 @@ export function RecordHeader({
       {away && (
         <div className="fixed inset-x-0 top-14 z-10 border-b border-line bg-panel/95 shadow-e1 backdrop-blur max-lg:hidden lg:start-64 print:hidden">
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-8">
-            <p className="min-w-0 flex-1 truncate text-sm font-medium">
+            <p className="flex min-w-0 flex-1 items-baseline gap-2 text-sm font-medium">
+              {/* Two boxes side by side, so neither runs into the other. */}
               {reference && (
-                <span className="me-2 text-muted">
+                <span className="shrink-0 text-muted">
                   <bdi dir="ltr">{reference}</bdi>
                 </span>
               )}
-              <bdi>{title}</bdi>
+              <span className="min-w-0 truncate">
+                <bdi>{title}</bdi>
+              </span>
             </p>
             {status}
             {primary}

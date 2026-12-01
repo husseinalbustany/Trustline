@@ -44,10 +44,10 @@
     },
     "palette": {
       "open": "Rechercher ou aller à",
-      "placeholder": "Une page, une action ou une référence comme RSK-2026-00001",
+      "placeholder": "Une page, un raccourci ou une référence comme RSK-2026-00001",
       "hint": "↑ ↓ pour se déplacer, Entrée pour ouvrir, Échap pour fermer",
       "pages": "Pages",
-      "actions": "Actions",
+      "actions": "Raccourcis",
       "records": "Dossiers",
       "openRecord": "Ouvrir {reference}",
       "notFound": "Aucun dossier {reference} que vous puissiez ouvrir.",
@@ -212,7 +212,7 @@
       "viewAll": "Ouvrir mes actions",
       "loadError": "Impossible de charger vos actions. Rechargez la page."
     },
-    "triageWaiting": "Signalements en attente de tri",
+    "triageWaiting": "Déclarations en attente de tri",
     "viewTriage": "Les trier, du plus ancien au plus récent"
   },
   "reportIncident": {
@@ -2094,7 +2094,7 @@
     "versionStatus": {
       "draft": "Brouillon",
       "in_review": "En vérification",
-      "approved": "Approuvée",
+      "approved": "Approuvée, à publier",
       "published": "Publiée",
       "superseded": "Remplacée",
       "withdrawn": "Abandonnée",
@@ -6334,7 +6334,7 @@
     "filled": "rempli",
     "empty": "vide",
     "more": "Plus",
-    "moreActions": "Autres actions",
+    "moreActions": "Autres options",
     "compact": "Lignes serrées",
     "pagination": "Pages",
     "range": "{from}–{to} sur {total}",
@@ -6347,7 +6347,8 @@
     "unsaved": "Modifications non enregistrées",
     "signingAs": "Signataire",
     "signing": "Objet signé",
-    "fingerprint": "Empreinte"
+    "fingerprint": "Empreinte",
+    "required": "Ce champ est obligatoire."
   },
   "actions": {
     "title": "Actions",

@@ -234,7 +234,9 @@ describe("a hospital's own calendar", () => {
           }
         }
       }
-    });
+      // Some 80,000 moments: the work is the point of the test, and takes
+      // seconds when the machine is busy.
+    }, 60_000);
   });
 
   describe('counting in days', () => {
