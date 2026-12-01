@@ -207,10 +207,6 @@
   --color-chart-4: var(--foreground);
   --color-chart-grid: var(--line);
   --color-chart-target: var(--muted);
-  /* Old names, kept until the last module pass (section 3.5): `background`
-     was the panel, `surface` was "set back". */
-  --color-background: var(--panel);
-  --color-surface: var(--sunken);
 
   --radius-control: 0.5rem;
   --radius-panel: 0.75rem;

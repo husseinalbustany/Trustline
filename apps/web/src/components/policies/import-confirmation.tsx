@@ -35,7 +35,7 @@ export function ConfirmationStatePill({
   state: ConfirmationState;
 }) {
   return (
-    <Pill tone={state === "overdue" ? "danger" : state === "awaiting" ? "warn" : "ok"}>
+    <Pill tone={state === "overdue" ? "danger" : state === "awaiting" ? "warn" : "good"}>
       {t.confirmation.pill[state]}
     </Pill>
   );

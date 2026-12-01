@@ -23,6 +23,7 @@ export default async function PortalLayout({
         appName={dict.app.name}
         signOutFailed={dict.shell.signOutFailed}
         sessionError={dict.shell.sessionError}
+        ui={dict.ui}
       >
         {children}
       </PortalFrame>

@@ -163,7 +163,7 @@ export function TimeZoneField({
             id={listId}
             role="listbox"
             aria-label={t.list}
-            className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-md border border-line bg-background py-1 text-sm shadow-lg"
+            className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-md border border-line bg-panel py-1 text-sm shadow-lg"
           >
             {matches.map((name, index) => (
               <li
@@ -177,7 +177,7 @@ export function TimeZoneField({
                 onClick={() => choose(name)}
                 onMouseEnter={() => setActive(index)}
                 className={`flex cursor-pointer items-baseline justify-between gap-3 px-3 py-1.5 ${
-                  index === active ? "bg-accent-soft text-accent" : ""
+                  index === active ? "bg-accent-soft text-accent-text" : ""
                 } ${name === value ? "font-medium" : ""}`}
               >
                 <bdi dir="ltr">{name}</bdi>

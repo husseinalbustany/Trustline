@@ -6,6 +6,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
 import { ThemeQuick } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
+import { ToastProvider } from "@/components/ui/toast";
+import { UiWordsContext, type UiWords } from "@/components/ui/words";
 import { statusOf } from "@/lib/api";
 import { platformApi, type Admin } from "@/lib/platform-api";
 import type { PlatformProps } from "./types";
@@ -20,7 +22,10 @@ export function PortalFrame({
   children,
   signOutFailed,
   sessionError,
+  ui,
 }: PlatformProps & {
+  /** The words of the shared components: dialogs, lists, toasts. */
+  ui: UiWords;
   language: string;
   /** The product's name, which is all of the title that fits on a phone. */
   appName: string;
@@ -66,6 +71,8 @@ export function PortalFrame({
   }
 
   return (
+    <UiWordsContext.Provider value={ui}>
+    <ToastProvider>
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-line bg-sunken">
         {/* Closer together on a phone, as in the app's bar, so that the
@@ -78,7 +85,7 @@ export function PortalFrame({
             className="flex min-w-0 items-center gap-2 font-semibold ltr:tracking-tight"
           >
             <span
-              className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-sm text-accent-fg"
+              className="flex size-7 shrink-0 items-center justify-center rounded-control bg-accent text-sm text-accent-fg"
               aria-hidden
             >
               T
@@ -123,7 +130,7 @@ export function PortalFrame({
                 aria-current={current ? "page" : undefined}
                 className={`-mb-px border-b-2 px-3 py-2 text-sm ${
                   current
-                    ? "border-accent font-medium text-accent"
+                    ? "border-accent font-medium text-accent-text"
                     : "border-transparent text-muted hover:text-foreground"
                 }`}
               >
@@ -137,5 +144,7 @@ export function PortalFrame({
         <div className="mx-auto w-full max-w-6xl">{children}</div>
       </main>
     </div>
+    </ToastProvider>
+    </UiWordsContext.Provider>
   );
 }

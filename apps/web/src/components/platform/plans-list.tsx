@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
@@ -95,7 +96,7 @@ export function PlansList({
           {failed ? (
             <EmptyState>{p.loadError}</EmptyState>
           ) : !plans ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : plans.length === 0 ? (
             <EmptyState>{p.empty}</EmptyState>
           ) : (
@@ -108,14 +109,14 @@ export function PlansList({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link
                       href={`/${lang}/platform/plans/${plan.id}`}
-                      className={`font-medium hover:text-accent hover:underline ${plan.active ? "" : "text-muted"}`}
+                      className={`font-medium hover:text-accent-text hover:underline ${plan.active ? "" : "text-muted"}`}
                     >
                       <bdi>{pick(plan.name, lang)}</bdi>
                     </Link>
                     <bdi dir="ltr" className="font-mono text-xs text-muted">
                       {plan.code}
                     </bdi>
-                    <Pill tone={plan.active ? "ok" : "neutral"}>
+                    <Pill tone={plan.active ? "good" : "neutral"}>
                       {plan.active ? p.active : p.retired}
                     </Pill>
                     <span className="ms-auto text-sm text-muted tabular-nums">

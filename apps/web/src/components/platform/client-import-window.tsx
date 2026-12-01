@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import {
   useEffect,
   useLayoutEffect,
@@ -8,7 +9,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { codeOf, detailsOf, statusOf } from "@/lib/api";
 import { dateTimeFormat, dayFormat, fill } from "@/lib/format";
@@ -127,7 +128,7 @@ export function ClientImportWindow({
   if (problem || !shown) {
     return (
       <Panel title={w.title}>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
+        {problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />}
       </Panel>
     );
   }
@@ -150,7 +151,7 @@ export function ClientImportWindow({
     <Panel>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="text-sm font-medium">{w.title}</h2>
-        <Pill tone={shown.open ? "ok" : "neutral"}>
+        <Pill tone={shown.open ? "good" : "neutral"}>
           {shown.open ? w.open : w.closed}
         </Pill>
       </div>
@@ -215,7 +216,7 @@ export function ClientImportWindow({
           {message && (
             <p
               role={message.kind === "error" ? "alert" : "status"}
-              className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+              className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
             >
               {message.text}
             </p>

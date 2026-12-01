@@ -915,7 +915,7 @@ export function DraftHistory({ lang, t }: PoliciesProps) {
               })}
               {draft.handedOverVersion === v.number && (
                 <span className="ms-2">
-                  <Pill tone="ok">{d.handedOverMark}</Pill>
+                  <Pill tone="good">{d.handedOverMark}</Pill>
                 </span>
               )}
             </p>

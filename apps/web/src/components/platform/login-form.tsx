@@ -51,13 +51,13 @@ export function LoginForm({ lang, t }: PlatformProps) {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-surface px-4 py-12">
+    <main className="flex flex-1 items-center justify-center bg-sunken px-4 py-12">
       <form
         onSubmit={submit}
-        className="flex w-full max-w-sm flex-col gap-5 rounded-lg border border-line bg-background p-6"
+        className="flex w-full max-w-sm flex-col gap-5 rounded-panel border border-line bg-panel p-6"
       >
         <div>
-          <p className="text-sm font-medium text-accent">{t.title}</p>
+          <p className="text-sm font-medium text-accent-text">{t.title}</p>
           <h1 className="mt-1 text-xl font-semibold ltr:tracking-tight">
             {t.login.title}
           </h1>

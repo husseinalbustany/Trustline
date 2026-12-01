@@ -647,7 +647,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                           </Pill>
                         )}
                         {item.assignedToMe && (
-                          <Pill tone="ok">{l.assignedToYou}</Pill>
+                          <Pill tone="good">{l.assignedToYou}</Pill>
                         )}
                         {/* Only to those told who reported it. */}
                         {item.channel === "public" && (

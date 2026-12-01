@@ -318,7 +318,7 @@ function ControlRow({
   const doc = control.document;
   const tone = {
     not_assessed: "neutral",
-    effective: "ok",
+    effective: "good",
     partly_effective: "warn",
     ineffective: "danger",
   } as const;
@@ -402,8 +402,8 @@ export function ControlsSection({
 const actionTone = {
   open: "neutral",
   in_progress: "warn",
-  completed: "ok",
-  verified: "ok",
+  completed: "good",
+  verified: "good",
   cancelled: "neutral",
 } as const;
 
@@ -436,7 +436,7 @@ export function ActionRow({
         <Pill tone={actionTone[action.status]}>{a.status[action.status]}</Pill>
         {action.overdue && <Pill tone="danger">{a.overdue}</Pill>}
         {action.effectiveness && (
-          <Pill tone={action.effectiveness === "effective" ? "ok" : "danger"}>
+          <Pill tone={action.effectiveness === "effective" ? "good" : "danger"}>
             {a.effectiveness[action.effectiveness]}
           </Pill>
         )}
@@ -554,7 +554,7 @@ function RunSteps({ c, run, signatures }: Props & { run: Run; signatures: { id: 
               <span className="font-medium">
                 {fill(s.position, { position: c.number(step.position) })} · {s.kind[step.kind]}
               </span>
-              <Pill tone={step.status === "approved" ? "ok" : step.status === "returned" ? "danger" : "neutral"}>
+              <Pill tone={step.status === "approved" ? "good" : step.status === "returned" ? "danger" : "neutral"}>
                 {(s.status as Record<string, string>)[step.status] ?? s.status.other}
               </Pill>
             </span>
@@ -590,7 +590,7 @@ function RunSteps({ c, run, signatures }: Props & { run: Run; signatures: { id: 
 
 const acceptanceTone = {
   in_approval: "warn",
-  accepted: "ok",
+  accepted: "good",
   returned: "danger",
   withdrawn: "neutral",
   lapsed: "neutral",

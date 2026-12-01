@@ -1,9 +1,11 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { codeOf, statusOf } from "@/lib/api";
 import { dateTimeFormat, dayFormat, fill, numberFormat } from "@/lib/format";
@@ -105,6 +107,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string; at: string } | null>(null);
+  const toast = useToast();
   const [recording, setRecording] = useState<string | null>(null);
   useLayoutEffect(() => () => setMessage(null), []);
 
@@ -130,7 +133,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
       setView(await platformApi<Contract>(`/tenants/${tenantId}${path}`, { method, body }));
       form?.reset();
       setRecording(null);
-      setMessage({ ok: true, text: done, at });
+      toast(done);
     } catch (err) {
       setMessage({ ok: false, text: explain(t, err, at), at });
     }
@@ -139,7 +142,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
 
   const said = (at: string) =>
     message?.at === at && (
-      <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+      <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
         {message.text}
       </p>
     );
@@ -147,7 +150,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
   if (problem || !view) {
     return (
       <Panel title={c.title}>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
+        {problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />}
       </Panel>
     );
   }
@@ -192,7 +195,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
       <div className="flex flex-col gap-6 p-4 text-sm">
         <div className="flex flex-wrap gap-2">
           {view.exitWindowOpen && <Pill tone="warn">{c.exitOpen}</Pill>}
-          <Pill tone={view.exportDownloaded ? "ok" : "neutral"}>
+          <Pill tone={view.exportDownloaded ? "good" : "neutral"}>
             {view.exportDownloaded ? c.exportDownloaded : c.noExportDownloaded}
           </Pill>
         </div>
@@ -269,7 +272,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                               form,
                             );
                           }}
-                          className="flex flex-col gap-3 rounded-md bg-surface p-3"
+                          className="flex flex-col gap-3 rounded-md bg-sunken p-3"
                         >
                           <p className="font-medium">{c.recordTitle}</p>
                           {requestFields(true)}
@@ -310,7 +313,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
           {d && d.status !== "cancelled" ? (
             <div className="flex flex-col gap-2 rounded-md border border-line p-3">
               <p>
-                <Pill tone={d.status === "done" ? "ok" : "warn"}>{(c.deletionStatus as Record<string, string>)[d.status] ?? d.status}</Pill>
+                <Pill tone={d.status === "done" ? "good" : "info"}>{(c.deletionStatus as Record<string, string>)[d.status] ?? d.status}</Pill>
               </p>
               <p dir="auto">{fill(c.deletionReason, { reason: d.reason })}</p>
               {d.writtenInstruction && (
@@ -335,7 +338,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
               {d.status === "approved" && (
                 <>
                   <p>{c.runIt}</p>
-                  <code dir="ltr" className="block rounded-md bg-surface px-2 py-1 text-xs break-all">
+                  <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-xs break-all">
                     {`pnpm --filter api platform:delete-client --deletion ${d.id} --backups-expire-on <YYYY-MM-DD>`}
                   </code>
                   <div>
@@ -351,7 +354,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                   {d.certificateSha256 && (
                     <>
                       <p className="text-muted">{c.certificateSha}</p>
-                      <code dir="ltr" className="block rounded-md bg-surface px-2 py-1 text-xs break-all">
+                      <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-xs break-all">
                         {d.certificateSha256}
                       </code>
                     </>
@@ -359,7 +362,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                   {d.certificateText ? (
                     <>
                       <p className="text-muted">{c.certificateTextLabel}</p>
-                      <pre dir="ltr" className="max-h-80 overflow-auto rounded-md bg-surface p-2 text-start text-xs whitespace-pre-wrap">
+                      <pre dir="ltr" className="max-h-80 overflow-auto rounded-md bg-sunken p-2 text-start text-xs whitespace-pre-wrap">
                         {d.certificateText}
                       </pre>
                       {d.signature?.keyId && (

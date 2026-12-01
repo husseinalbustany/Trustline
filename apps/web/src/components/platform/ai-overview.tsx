@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -101,6 +103,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [tested, setTested] = useState<Record<string, string>>({});
   useLayoutEffect(
     () => () => {
@@ -145,7 +148,8 @@ export function AiOverview({ lang, t }: PlatformProps) {
           body: { monthlySpendingLimitUsd: raw === "" ? null : Math.round(Number(raw) * 100) / 100 },
         }),
       );
-      setMessage({ ok: true, text: a.limitSaved });
+      setMessage(null);
+      toast(a.limitSaved);
     } catch (err) {
       setMessage({ ok: false, text: aiRefusal(t, err) });
     }
@@ -183,9 +187,9 @@ export function AiOverview({ lang, t }: PlatformProps) {
     <>
       <PageHeader title={a.title} description={a.description} />
       {problem ? (
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       ) : !settings || !connections || !usage ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <div className="mt-6 flex flex-col gap-6">
           {settings.mode === "fake" && (
@@ -214,7 +218,8 @@ export function AiOverview({ lang, t }: PlatformProps) {
                         body: clear ? { cleared: true, basis: "legal_review", reference } : { cleared: false },
                       }),
                     );
-                    setMessage({ ok: true, text: a.clearance.saved });
+                    setMessage(null);
+                    toast(a.clearance.saved);
                   } catch (err) {
                     setMessage({ ok: false, text: aiRefusal(t, err) });
                   }
@@ -267,7 +272,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
                 />
               </Field>
               {message && (
-                <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+                <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
                   {message.text}
                 </p>
               )}
@@ -290,7 +295,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
                       <span className="font-medium">
                         <bdi dir="auto">{c.name}</bdi>
                       </span>
-                      <Pill tone={c.active ? "ok" : "neutral"}>{c.active ? a.active : a.inactive}</Pill>
+                      <Pill tone={c.active ? "good" : "neutral"}>{c.active ? a.active : a.inactive}</Pill>
                     </div>
                     <p className="text-muted">
                       {(a.kinds as Record<string, string>)[c.kind] ?? c.kind}
@@ -376,7 +381,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
                       return (
                         <tr key={u.tenantId} className="border-b border-line last:border-b-0">
                           <th scope="row" className="px-4 py-2 text-start font-normal">
-                            <Link href={`/${lang}/platform/clients/${u.tenantId}`} className="text-accent hover:underline">
+                            <Link href={`/${lang}/platform/clients/${u.tenantId}`} className="text-accent-text hover:underline">
                               <bdi>{pick(u.name, lang, "en")}</bdi>
                             </Link>
                             <span className="block text-xs text-muted" dir="ltr">
@@ -405,7 +410,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
                               ) : u.near ? (
                                 <Pill tone="warn">{a.near}</Pill>
                               ) : null}
-                              <Pill tone={u.enabled ? "ok" : "neutral"}>{u.enabled ? a.clientOn : a.clientOff}</Pill>
+                              <Pill tone={u.enabled ? "good" : "neutral"}>{u.enabled ? a.clientOn : a.clientOff}</Pill>
                             </div>
                           </td>
                         </tr>
@@ -482,7 +487,7 @@ function ConnectionForm({
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-4 rounded-md border border-line bg-surface p-3">
+    <form onSubmit={save} className="flex flex-col gap-4 rounded-md border border-line bg-sunken p-3">
       <p className="text-sm font-medium">{c ? a.editConnection : a.addConnection}</p>
       <Field label={a.name}>
         <input name="name" required maxLength={100} defaultValue={c?.name ?? ""} dir="auto" className={inputClass} />

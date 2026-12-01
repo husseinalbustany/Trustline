@@ -26,7 +26,7 @@ export function CopyLink({
       <div className="flex flex-wrap items-center gap-2">
         <code
           dir="ltr"
-          className={`min-w-0 flex-1 basis-64 rounded-md border border-line bg-surface px-3 break-all select-all ${
+          className={`min-w-0 flex-1 basis-64 rounded-md border border-line bg-sunken px-3 break-all select-all ${
             roomy ? "py-3 text-sm" : "py-2 text-xs"
           }`}
         >

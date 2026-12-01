@@ -746,7 +746,7 @@ function StepList({
               <Pill
                 tone={
                   step.status === "approved"
-                    ? "ok"
+                    ? "good"
                     : step.status === "returned"
                       ? "warn"
                       : step.overdue

@@ -246,7 +246,7 @@ function EmailPanel({ lang, t }: Props) {
     <Panel>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="text-sm font-medium">{e.title}</h2>
-        <Pill tone={on ? "ok" : "neutral"}>{on ? e.on : e.off}</Pill>
+        <Pill tone={on ? "good" : "neutral"}>{on ? e.on : e.off}</Pill>
       </div>
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-2 text-sm">
@@ -449,7 +449,7 @@ function ReportingPanel({ t }: Props) {
     <Panel>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="text-sm font-medium">{r.title}</h2>
-        <Pill tone={on ? "ok" : "neutral"}>{on ? r.on : r.off}</Pill>
+        <Pill tone={on ? "good" : "neutral"}>{on ? r.on : r.off}</Pill>
       </div>
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-2 text-sm">

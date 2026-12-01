@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import {
   useEffect,
   useLayoutEffect,
@@ -10,7 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { UsageMeter } from "@/components/ui/usage-meter";
 import { moduleCodes, moduleRules, type ModuleCode } from "@/config/modules";
@@ -73,7 +75,7 @@ const draftOf = (s: TenantSubscription): Draft => ({
 
 export const statusTone = {
   trial: "neutral",
-  active: "ok",
+  active: "good",
   past_due: "warn",
   suspended: "warn",
   cancelled: "danger",
@@ -110,6 +112,7 @@ export function ClientSubscription({
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const [confirming, setConfirming] = useState<SubscriptionStatus | null>(null);
   const w = t.subscription;
   const numbers = numberFormat(lang);
@@ -154,7 +157,7 @@ export function ClientSubscription({
   if (problem || !stored || !plans || !draft) {
     return (
       <Panel title={w.title}>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
+        {problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />}
       </Panel>
     );
   }
@@ -235,7 +238,8 @@ export function ClientSubscription({
       );
       setStored(saved);
       setDraft(draftOf(saved));
-      setMessage({ kind: "ok", text: w.saved });
+      setMessage(null);
+      toast(w.saved);
       onChanged();
     } catch (err) {
       setMessage({ kind: "error", text: explain(err) });
@@ -274,7 +278,7 @@ export function ClientSubscription({
             const on = effective.modules.includes(m);
             return (
               <li key={m}>
-                <Pill tone={on ? "ok" : "neutral"}>
+                <Pill tone={on ? "good" : "neutral"}>
                   {fill(on ? w.moduleOn : w.moduleOff, {
                     module: moduleNames[m],
                   })}
@@ -502,7 +506,7 @@ export function ClientSubscription({
         {message && (
           <p
             role={message.kind === "error" ? "alert" : "status"}
-            className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+            className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
           >
             {message.text}
           </p>
