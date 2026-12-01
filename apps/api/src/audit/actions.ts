@@ -34,6 +34,7 @@ export const AUDIT_AREAS = [
   'audit',
   'reports',
   'training',
+  'investigations',
 ] as const;
 export type AuditArea = (typeof AUDIT_AREAS)[number];
 
@@ -62,14 +63,15 @@ export type AuditEntityType =
   | 'training_requirement'
   | 'training_assignment'
   | 'training_record'
-  | 'training_session';
+  | 'training_session'
+  | 'investigation';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
  * is not shown in the viewer, as the module's routes answer as if they did
  * not exist. It stays in the chain, and in the chain file as a seal only.
  */
-export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training';
+export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training' | 'investigations';
 
 type ActionInfo = {
   area: AuditArea;
@@ -346,6 +348,15 @@ export const AUDIT_ACTIONS = {
   training_file_exported: code('training', 'user', ['format', 'locale', 'pages', 'sha256']),
   training_certificate_printed: code('training', 'training_course', ['recordId', 'certificateNumber', 'languages', 'pages', 'sha256']),
 
+  // Investigations and root cause analysis (docs/specs/investigations.md).
+  investigation_opened: code('investigations', 'investigation', ['reference', 'incidentIds', 'leadId', 'memberIds', 'orgUnitId', 'dueOn', 'sentinel']),
+  investigation_updated: code('investigations', 'investigation', ['changed', 'leadId', 'dueOn', 'reasonGiven']),
+  investigation_members_changed: code('investigations', 'investigation', ['before', 'memberIds']),
+  investigation_incident_linked: code('investigations', 'investigation', ['incidentId', 'sentinel', 'dueOn']),
+  investigation_incident_unlinked: code('investigations', 'investigation', ['incidentId']),
+  investigation_cancelled: code('investigations', 'investigation', ['reasonGiven']),
+  investigation_settings_changed: code('investigations', 'tenant', ['sentinelDays', 'otherDays']),
+
   // The shared actions engine (docs/specs/actions.md).
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
   action_updated: code('actions', 'action', ['title', 'description', 'ownerId', 'orgUnitId', 'strength', 'hierarchy', 'status']),
@@ -457,6 +468,7 @@ const AREA_MODULE: Record<AuditArea, AuditModule> = {
   audit: 'core',
   reports: 'core',
   training: 'training',
+  investigations: 'investigations',
 };
 
 /** The module an action's entries belong to. */

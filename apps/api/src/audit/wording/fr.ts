@@ -234,6 +234,13 @@ export const fr: AuditWording = {
     training_certificate_printed: "Impression d’une attestation de formation en PDF",
     training_file_exported: "Exportation d’un dossier de formation",
     training_attendance_exported: "Exportation d’une feuille d’émargement",
+    investigation_opened: "Ouverture d’une enquête",
+    investigation_updated: "Modification d’une enquête",
+    investigation_members_changed: "Modification de l’équipe d’enquête",
+    investigation_incident_linked: "Ajout d’un incident à une enquête",
+    investigation_incident_unlinked: "Retrait d’un incident d’une enquête",
+    investigation_cancelled: "Annulation d’une enquête",
+    investigation_settings_changed: "Modification des paramètres des enquêtes",
   },
   areas: {
     sign_in: 'Connexion',
@@ -248,6 +255,7 @@ export const fr: AuditWording = {
     risks: 'Risques',
     actions: 'Actions',
     training: "Formation",
+    investigations: "Enquêtes",
   },
   entities: {
     report_pack: "Dossier de comité",
@@ -275,6 +283,7 @@ export const fr: AuditWording = {
     training_assignment: "Inscription à une formation",
     training_record: "Attestation de formation",
     training_session: "Session de formation",
+    investigation: "Enquête",
   },
   csv: {
     seq: "N° d’entrée",
@@ -306,6 +315,12 @@ export const fr: AuditWording = {
     units: { percent: "{value} %", seconds: "{value} s" },
     languages: { en: "anglais", ar: "arabe", fr: "français" },
     fields: {
+      incidentIds: "Incidents",
+      leadId: "Responsable",
+      memberIds: "Équipe",
+      sentinel: "Événement sentinelle",
+      sentinelDays: "Jours pour un événement sentinelle",
+      otherDays: "Jours pour les autres",
       passMark: "Seuil de réussite",
       questionsPerAttempt: "Questions par tentative",
       maxAttempts: "Tentatives",

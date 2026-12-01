@@ -46,6 +46,11 @@ const TRUSTLINE_AI = 'Which of Trustline’s own provider connections served it:
 const RISK_BAND = 'The code of a band of the risk matrix (low, medium, high, extreme), not a secret.';
 
 export const COVERAGE: Record<string, Coverage> = {
+  // Investigations and root cause analysis (docs/specs/investigations.md).
+  investigation_settings: exported('investigations/settings'),
+  investigations: exported('investigations/investigations'),
+  investigation_members: exported('investigations/members'),
+  investigation_incidents: exported('investigations/incidents'),
   // Structure, people, settings.
   org_units: exported('structure/org_units', { keep: { code: CODES } }),
   users: exported('people/users', {

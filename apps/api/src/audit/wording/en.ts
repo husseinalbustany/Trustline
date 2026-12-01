@@ -234,6 +234,13 @@ export const en: AuditWording = {
     training_certificate_printed: "Training certificate printed to PDF",
     training_file_exported: "Training file exported",
     training_attendance_exported: "Attendance sheet exported",
+    investigation_opened: "Investigation opened",
+    investigation_updated: "Investigation changed",
+    investigation_members_changed: "Investigation team changed",
+    investigation_incident_linked: "Incident added to an investigation",
+    investigation_incident_unlinked: "Incident taken off an investigation",
+    investigation_cancelled: "Investigation cancelled",
+    investigation_settings_changed: "Investigation settings changed",
   },
   areas: {
     sign_in: 'Sign-in',
@@ -248,6 +255,7 @@ export const en: AuditWording = {
     risks: 'Risks',
     actions: 'Actions',
     training: "Training",
+    investigations: "Investigations",
   },
   entities: {
     report_pack: "Committee pack",
@@ -275,6 +283,7 @@ export const en: AuditWording = {
     training_assignment: "Training assignment",
     training_record: "Training record",
     training_session: "Training session",
+    investigation: "Investigation",
   },
   csv: {
     seq: "Entry no.",
@@ -306,6 +315,12 @@ export const en: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} s" },
     languages: { en: "English", ar: "Arabic", fr: "French" },
     fields: {
+      incidentIds: "Incidents",
+      leadId: "Lead",
+      memberIds: "Team",
+      sentinel: "Sentinel event",
+      sentinelDays: "Days for a sentinel event",
+      otherDays: "Days for any other",
       passMark: "Pass mark",
       questionsPerAttempt: "Questions per attempt",
       maxAttempts: "Attempts",

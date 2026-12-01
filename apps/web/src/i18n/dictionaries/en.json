@@ -1866,7 +1866,9 @@
       "risks.manage": "Manage risks, and for the whole organization the risk settings",
       "risks.approve": "Sign the acceptance or closure of risks when named in a step of a route",
       "training.view": "View the training records and compliance of people",
-      "training.manage": "Manage training: the catalogue, the matrix and assignments, and for the whole organization the training settings"
+      "training.manage": "Manage training: the catalogue, the matrix and assignments, and for the whole organization the training settings",
+      "investigations.view": "View the investigations of their units",
+      "investigations.manage": "Open and run investigations, and for the whole organization their settings"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -3394,7 +3396,14 @@
       "training_attendance_exported": "Attendance sheet exported",
       "training_record_imported": "Past training record imported",
       "training_compliance_exported": "Training compliance exported to CSV",
-      "training_online_part_completed": "Online part of a blended course completed"
+      "training_online_part_completed": "Online part of a blended course completed",
+      "investigation_opened": "Investigation opened",
+      "investigation_updated": "Investigation changed",
+      "investigation_members_changed": "Investigation team changed",
+      "investigation_incident_linked": "Incident added to an investigation",
+      "investigation_incident_unlinked": "Incident taken off an investigation",
+      "investigation_cancelled": "Investigation cancelled",
+      "investigation_settings_changed": "Investigation settings changed"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3408,7 +3417,8 @@
       "reports": "Reports",
       "risks": "Risks",
       "actions": "Actions",
-      "training": "Training"
+      "training": "Training",
+      "investigations": "Investigations"
     },
     "entities": {
       "user": "Person",
@@ -3435,7 +3445,8 @@
       "training_requirement": "Training requirement",
       "training_assignment": "Training assignment",
       "training_record": "Training record",
-      "training_session": "Training session"
+      "training_session": "Training session",
+      "investigation": "Investigation"
     },
     "actors": {
       "system": "System",

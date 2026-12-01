@@ -234,6 +234,13 @@ export const ar: AuditWording = {
     training_certificate_printed: "إعداد ملف PDF لشهادة تدريب",
     training_file_exported: "تصدير ملف تدريبي",
     training_attendance_exported: "تصدير كشف حضور",
+    investigation_opened: "فتح تحقيق",
+    investigation_updated: "تعديل تحقيق",
+    investigation_members_changed: "تعديل فريق التحقيق",
+    investigation_incident_linked: "إضافة حادث إلى تحقيق",
+    investigation_incident_unlinked: "إزالة حادث من تحقيق",
+    investigation_cancelled: "إلغاء تحقيق",
+    investigation_settings_changed: "تعديل إعدادات التحقيقات",
   },
   areas: {
     sign_in: 'تسجيل الدخول',
@@ -248,6 +255,7 @@ export const ar: AuditWording = {
     risks: 'المخاطر',
     actions: 'الإجراءات',
     training: "التدريب",
+    investigations: "التحقيقات",
   },
   entities: {
     report_pack: "تقرير اللجنة",
@@ -275,6 +283,7 @@ export const ar: AuditWording = {
     training_assignment: "التكليف بالتدريب",
     training_record: "سجل تدريب",
     training_session: "الجلسة التدريبية",
+    investigation: "التحقيق",
   },
   csv: {
     seq: 'رقم القيد',
@@ -306,6 +315,12 @@ export const ar: AuditWording = {
     units: { percent: "{value}%", seconds: "{value} ثانية" },
     languages: { en: "الإنجليزية", ar: "العربية", fr: "الفرنسية" },
     fields: {
+      incidentIds: "الحوادث",
+      leadId: "قائد التحقيق",
+      memberIds: "الفريق",
+      sentinel: "حدث جسيم",
+      sentinelDays: "الأيام للحدث الجسيم",
+      otherDays: "الأيام لغيره",
       passMark: "درجة النجاح",
       questionsPerAttempt: "عدد الأسئلة في كل محاولة",
       maxAttempts: "عدد المحاولات",

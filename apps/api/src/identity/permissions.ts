@@ -71,6 +71,13 @@ export const PERMISSIONS = [
   // kept there, assignments. For the whole organization, also the
   // module's settings and the requirements for everyone.
   'training.manage',
+  // Investigations and root cause analysis (docs/specs/investigations.md).
+  // Read the investigations of the units a grant covers.
+  'investigations.view',
+  // Open and run them there, link incidents, change the team, cancel; for
+  // the whole organization, also the settings. The approval route of the
+  // report names roles holding it (decision 2).
+  'investigations.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -92,6 +99,8 @@ export const READ_ONLY_PERMISSIONS: readonly Permission[] = [
   // Training records and compliance, as evidence for a survey (training,
   // decision 19).
   'training.view',
+  // Investigations, read only (investigations, decision 3).
+  'investigations.view',
 ];
 
 /**
@@ -129,6 +138,8 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'risks.approve': 'risks',
   'training.view': 'training',
   'training.manage': 'training',
+  'investigations.view': 'investigations',
+  'investigations.manage': 'investigations',
 };
 
 /** Whether a permission does anything for a client with these modules. */
@@ -205,6 +216,8 @@ export const SYSTEM_ROLES: {
       'risks.approve',
       'training.view',
       'training.manage',
+      'investigations.view',
+      'investigations.manage',
     ],
   },
   {
@@ -227,6 +240,8 @@ export const SYSTEM_ROLES: {
       'risks.manage',
       'training.view',
       'training.manage',
+      'investigations.view',
+      'investigations.manage',
     ],
   },
   {
@@ -282,6 +297,6 @@ export const SYSTEM_ROLES: {
     },
     // `risks.view` from migration 0075 (risk management, decision 17).
     // `training.view` from the training module's migration (decision 19).
-    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view'],
+    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view', 'investigations.view'],
   },
 ];

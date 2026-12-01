@@ -37,7 +37,7 @@ export type ModuleRule = {
 export const MODULE_RULES: Record<ModuleCode, ModuleRule> = {
   incidents: { built: true, requiresAnyOf: [] },
   // Root cause analysis of incidents: nothing to analyse without them.
-  investigations: { built: false, requiresAnyOf: ['incidents'] },
+  investigations: { built: true, requiresAnyOf: ['incidents'] },
   // Fed by any other module that is on, but a tracker on its own works.
   actions: { built: false, requiresAnyOf: [] },
   policies: { built: true, requiresAnyOf: [] },
