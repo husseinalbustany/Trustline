@@ -168,9 +168,9 @@ export function IncidentBreakdowns({
             </span>
           </div>
           {/* The bar says the share again; the figures say it in words. */}
-          <div className="mt-1 h-2 rounded-full bg-surface" aria-hidden>
+          <div className="mt-1 h-2 rounded-full bg-sunken" aria-hidden>
             <div
-              className={`h-2 rounded-full ${row.here ? "bg-muted" : "bg-accent"}`}
+              className={`h-2 rounded-full ${row.here ? "bg-chart-2" : "bg-chart-1"}`}
               style={{ inlineSize: `${Math.min(100, row.share ?? 0)}%` }}
             />
           </div>

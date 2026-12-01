@@ -823,7 +823,14 @@
       "pinStale": "Votre code de signature a été modifié ou réinitialisé entre-temps, peut-être dans un autre onglet ou par un administrateur. Vérifiez le formulaire ci-dessous, puis réessayez.",
       "pinUnavailable": "Les codes de signature ne peuvent pas être définis pour le moment : le serveur n’est pas configuré pour cela. Prévenez votre administrateur.",
       "pinChanged": "Votre code de signature est modifié, et vos autres sessions ont été déconnectées.",
-      "pinEmailed": "Vous êtes toujours prévenu par e-⁠mail lorsque votre code est défini, modifié, réinitialisé ou bloqué, quels que soient vos réglages d’e-⁠mail."
+      "pinEmailed": "Vous êtes toujours prévenu par e-⁠mail lorsque votre code est défini, modifié, réinitialisé ou bloqué, quels que soient vos réglages d’e-⁠mail.",
+      "appearance": "Apparence",
+      "theme": {
+        "label": "Thème",
+        "system": "Système",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
     },
     "preferencesLink": "Préférences d’e-⁠mail",
     "auditBreaks": {

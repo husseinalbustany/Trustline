@@ -1,8 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { direction, hasLocale, locales } from "@/i18n/config";
+import { themeScript } from "@/components/shell/theme-script";
 import { getDictionary } from "@/i18n/dictionaries";
 import "../globals.css";
+
+// The phone's browser bars match the page, in either theme.
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f7f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1318" },
+  ],
+};
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -25,7 +35,12 @@ export default async function RootLayout({
   if (!hasLocale(lang)) notFound();
 
   return (
-    <html lang={lang} dir={direction(lang)} className="h-full antialiased">
+    // The theme script sets data-theme before the first paint, so the
+    // server's <html> and the one React finds differ by design.
+    <html lang={lang} dir={direction(lang)} className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

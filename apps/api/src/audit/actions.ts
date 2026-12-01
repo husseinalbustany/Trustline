@@ -62,7 +62,8 @@ export type AuditEntityType =
   | 'training_requirement'
   | 'training_assignment'
   | 'training_record'
-  | 'training_session';
+  | 'training_session'
+  | 'committee_meeting';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
@@ -414,6 +415,21 @@ export const AUDIT_ACTIONS = {
   report_pack_created: code('reports', 'report_pack', ['number', 'month', 'unitId', 'sections']),
   report_pack_refreshed: code('reports', 'report_pack', ['number', 'sections']),
   report_pack_commentary_changed: code('reports', 'report_pack', ['number', 'sections']),
+  // Committees (docs/specs/committees.md): a meeting planned, its minutes
+  // written, sent to the chair, signed or the meeting cancelled; printed.
+  committee_meeting_planned: code('reports', 'committee_meeting', ['reference', 'committeeId', 'meetingOn', 'packId']),
+  committee_meeting_updated: code('reports', 'committee_meeting', ['meetingOn', 'place', 'packId']),
+  committee_attendees_set: code('reports', 'committee_meeting', ['present', 'apologies']),
+  committee_item_added: code('reports', 'committee_meeting', ['itemId', 'position', 'title']),
+  committee_item_updated: code('reports', 'committee_meeting', ['itemId', 'title', 'discussion', 'decision']),
+  committee_item_removed: code('reports', 'committee_meeting', ['itemId']),
+  committee_items_reordered: code('reports', 'committee_meeting', ['itemIds']),
+  committee_item_actions_set: code('reports', 'committee_meeting', ['itemId', 'actions']),
+  committee_minutes_sent: code('reports', 'committee_meeting', ['reference', 'contentHash', 'chairId']),
+  committee_minutes_returned: code('reports', 'committee_meeting', ['reference']),
+  committee_minutes_signed: code('reports', 'committee_meeting', ['reference', 'contentHash', 'signatureId', 'actionIds']),
+  committee_meeting_cancelled: code('reports', 'committee_meeting', ['reference', 'reason']),
+  committee_minutes_printed: code('reports', 'committee_meeting', ['reference', 'locale', 'pages', 'sha256']),
   report_pack_sent_for_signature: code('reports', 'report_pack', ['number', 'contentHash', 'chairId', 'committeeId', 'meetingOn']),
   report_pack_sent_back: code('reports', 'report_pack', ['number', 'reason']),
   report_pack_issued: code('reports', 'report_pack', ['number', 'contentHash', 'signatureId']),

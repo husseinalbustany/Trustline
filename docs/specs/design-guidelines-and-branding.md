@@ -29,7 +29,8 @@ branding, are published as the "Trustline Design Preview" page.
 - **App shell:** a sidebar with the modules, a top bar with the main action,
   notifications and the user. On a phone the sidebar becomes a menu.
 - **Page:** a header (title, one line of description, the main action), then
-  panels. Lists are rows, not tables, so they reflow on a phone.
+  panels. Lists are tables on wide screens (1024 pixels and wider) and
+  cards on narrow ones (ui-refresh, 5.3).
 - **Width:** content up to about 1100 pixels; running text up to about 65
   characters a line.
 - **Spacing:** a 4-pixel scale (4, 8, 12, 16, 24, 32, 48). Gaps between
@@ -39,19 +40,20 @@ branding, are published as the "Trustline Design Preview" page.
 
 ### Colour
 
-Colours are tokens. Components use the token, never a literal colour.
+Colours are tokens. Components use the token, never a literal colour. The
+full set, with their light and dark values and contrast ratios, is in
+`ui-refresh.md`, section 3.2; it replaces the table that was here.
 
-| Token | Use | Default |
-|---|---|---|
-| `accent` | Main buttons, links, the selected item | Teal `#0F6B6B` |
-| `accent-soft` | Selected backgrounds, quiet highlights | Derived from accent |
-| `ink` | Text | Slate `#12202B` |
-| `muted` | Secondary text | `#55636F` |
-| `surface` | Panels | `#FDFEFE` |
-| `canvas` | Page background | `#F7F9FA` |
-| `line` | Borders | `#D5DEE3` |
-| `good` / `warn` / `alert` | Status only: done, attention, serious or overdue | Green, amber, red |
-| `ai` | The mark and panel edge of AI content | Violet `#5B4BC4` |
+| Token | Use |
+|---|---|
+| `canvas`, `panel`, `sunken`, `raised` | The page, panels, set-back frames, what floats |
+| `foreground`, `muted`, `subtle` | Text, secondary text, placeholders only |
+| `line`, `line-strong` | Dividers; the edge of anything typed in or ticked (3:1) |
+| `accent` and its family | "You can act here" or "you are here": buttons, links, the selected item |
+| `neutral`, `info`, `good`, `warn`, `danger`, `critical` | Status only, each with a fixed icon shape |
+| `band-1` to `band-4` | Risk bands only |
+| `chart-1` to `chart-4` | Chart series |
+| `ai` | The mark and panel edge of AI content |
 
 Rules:
 
@@ -60,14 +62,20 @@ Rules:
 - **Status colours mean one thing each** and are never used for decoration
   or branding.
 - **The AI colour is used only for AI content**, so it stays recognisable.
-- Light and dark themes are both designed; a token has a value in each.
+- Light and dark themes are both designed; a token has a value in each,
+  written once with `light-dark()`. People choose System, Light or Dark.
+  Paper and its previews are always light.
+- **Never colour alone:** every state has a word, an icon of a fixed shape
+  per tone, and a colour.
 
 ### Type
 
-- **Interface:** Inter, with a system fallback. Arabic uses a face designed
-  for Arabic (IBM Plex Sans Arabic), not a Latin font's fallback.
-- **Scale:** 12, 14 (body), 16, 20, 24, 30. Body never below 14; public
-  pages 16.
+- **Interface:** the system stack for now; self-hosted Inter and IBM Plex
+  Sans Arabic come later (ui-refresh, step 5).
+- **Scale:** the named sizes of `ui-refresh.md` 3.3: display 30, title 24,
+  section 18, panel 16, body 14, label 14, meta 13, micro 12 (inside pills
+  and badges only). Body never below 14; public pages 16. In Arabic the two
+  small sizes are one pixel larger and lines are 1.6.
 - Headings in sentence case. No all-capitals for sentences.
 - Numbers in tables and counts use tabular figures.
 - Western digits in every language.

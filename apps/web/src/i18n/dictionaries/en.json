@@ -823,7 +823,14 @@
       "pinStale": "Your signing PIN was changed or reset in the meantime, perhaps in another tab or by an administrator. Check the form below, then try again.",
       "pinUnavailable": "Signing PINs cannot be set at the moment: the server is not set up for them. Tell your administrator.",
       "pinChanged": "Your signing PIN is changed, and your other sessions were signed out.",
-      "pinEmailed": "You are always told by email when your PIN is set, changed, reset or locked, whatever your email settings."
+      "pinEmailed": "You are always told by email when your PIN is set, changed, reset or locked, whatever your email settings.",
+      "appearance": "Appearance",
+      "theme": {
+        "label": "Theme",
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      }
     },
     "preferencesLink": "Email preferences",
     "auditBreaks": {

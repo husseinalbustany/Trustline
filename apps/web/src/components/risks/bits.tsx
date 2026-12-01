@@ -4,7 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarClock,
-  TriangleAlert,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -93,14 +92,7 @@ export function BandPill({
       ? name
       : `${name} · ${numberFormat(lang).format(score)}`;
   return (
-    <Pill
-      tone={bandTone[band]}
-      icon={
-        band === "extreme" ? (
-          <TriangleAlert className="size-3 shrink-0" aria-hidden />
-        ) : undefined
-      }
-    >
+    <Pill tone={bandTone[band]}>
       {label ? (
         <>
           <span className="font-normal">{label}</span>

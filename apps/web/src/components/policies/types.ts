@@ -217,4 +217,4 @@ export const isStale = (err: unknown) =>
   ].includes(codeOf(err) ?? "");
 
 export const textareaClass =
-  "w-full rounded-md border border-line bg-background px-3 py-2 text-sm font-normal";
+  "w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm font-normal";

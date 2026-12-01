@@ -65,7 +65,7 @@ function CheckInCode({ t, lang, id }: { t: TrainingText; lang: string; id: strin
   const url = `${window.location.origin}/${lang}/training/check-in/${id}?c=${encodeURIComponent(code.code)}`;
   return (
     <div className="flex flex-col items-center gap-2 p-4">
-      <div className="rounded-lg bg-white p-3">
+      <div className="qr-plate">
         <QRCodeSVG value={url} size={240} marginSize={1} />
       </div>
       <p className="max-w-sm text-center text-sm text-muted">{t.sessions.qrHelp}</p>

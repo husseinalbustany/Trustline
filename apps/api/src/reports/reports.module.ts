@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ActionsModule } from '../actions/actions.module.js';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { PoliciesModule } from '../policies/policies.module.js';
 import { PacksController } from './packs/packs.controller.js';
@@ -10,7 +11,7 @@ import { MeasureSnapshots } from './snapshots.service.js';
 
 /** Reports and measures over time (docs/specs/reports-and-measures.md). */
 @Module({
-  imports: [ApprovalsModule, PoliciesModule],
+  imports: [ApprovalsModule, PoliciesModule, ActionsModule],
   controllers: [ReportsController, PacksController],
   providers: [MeasureSnapshots, MeasureSnapshotCheck, ReportsService, PacksService],
   exports: [MeasureSnapshotCheck],

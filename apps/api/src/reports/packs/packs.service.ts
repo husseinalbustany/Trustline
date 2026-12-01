@@ -19,6 +19,8 @@ import { firstDay, ReportsService } from '../reports.service.js';
 import { monthOf, nextMonth } from '../snapshots.service.js';
 import { hiddenKeys, incidentsAsRead, trainingAsRead, packContent, PACK_SECTIONS, sectionsFor, type PackSection } from './content.js';
 import { packPdfHtml } from './pdf.js';
+import { ActionsService } from '../../actions/actions.service.js';
+import { committeeActionsSection } from '../../committees/pack-section.js';
 
 type Reach = 'all' | string[];
 const reaches = (r: Reach, unitId: string | null) => r === 'all' || (unitId !== null && r.includes(unitId));
@@ -95,6 +97,7 @@ export class PacksService {
     private readonly renderer: PdfRenderer,
     private readonly mail: MailQueue,
     private readonly entitlements: EntitlementsService,
+    private readonly engine: ActionsService,
   ) {}
 
   private prepares(auth: AuthContext, unitId: string | null) {
@@ -298,12 +301,24 @@ export class PacksService {
       const mine = sectionsFor(auth, pack.orgUnitId);
       const beyond = (pack.content.sections as PackSection[]).filter((sec) => !mine.includes(sec));
       if (beyond.length > 0) throw new ConflictException({ code: 'section_out_of_reach', sections: beyond });
+      // The committee's actions as they stand now (docs/specs/committees.md,
+      // decision 8): part of what the chair signs.
+      const content = {
+        ...pack.content,
+        committeeActions: await committeeActionsSection(tx, this.engine, {
+          committeeId: committee.id,
+          month: pack.month,
+          today: dayOf(new Date(), auth.tenant.timeZone),
+          asAt: new Date(),
+        }),
+      };
       const salt = randomBytes(32).toString('hex');
-      const hash = contentHash(signed({ ...pack, committeeId: committee.id, meetingOn: input.meetingOn }, salt));
+      const hash = contentHash(signed({ ...pack, content, committeeId: committee.id, meetingOn: input.meetingOn }, salt));
       const [saved] = await tx
         .update(reportPacks)
         .set({
           status: 'awaiting_signature',
+          content,
           contentHash: hash,
           contentSalt: salt,
           committeeId: committee.id,
@@ -415,7 +430,7 @@ export class PacksService {
       if (pack.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
       const [saved] = await tx
         .update(reportPacks)
-        .set({ status: 'draft', contentHash: null, contentSalt: null, chairId: null, committeeId: null, meetingOn: null, submittedBy: null, submittedAt: null, revision: pack.revision + 1, updatedAt: new Date() })
+        .set({ status: 'draft', content: Object.fromEntries(Object.entries(pack.content).filter(([k]) => k !== 'committeeActions')), contentHash: null, contentSalt: null, chairId: null, committeeId: null, meetingOn: null, submittedBy: null, submittedAt: null, revision: pack.revision + 1, updatedAt: new Date() })
         .where(eq(reportPacks.id, id))
         .returning();
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'report_pack_sent_back', 'report_pack', id, {

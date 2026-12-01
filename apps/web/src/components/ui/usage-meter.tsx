@@ -50,10 +50,10 @@ export function UsageMeter({
       {max !== null && (
         <div
           aria-hidden
-          className="h-2 overflow-hidden rounded-full border border-line bg-surface"
+          className="h-2 overflow-hidden rounded-full border border-line bg-sunken"
         >
           <div
-            className={`h-full rounded-full ${reached ? "bg-warn" : "bg-accent"}`}
+            className={`h-full rounded-full ${reached ? "bg-warn" : "bg-chart-1"}`}
             style={{ width: `${share}%` }}
           />
         </div>
