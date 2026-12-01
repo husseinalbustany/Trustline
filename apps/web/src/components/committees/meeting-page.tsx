@@ -90,10 +90,10 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
   }, [id, round]);
 
   const sitting: Person[] = committee ? [...committee.members.chairs, ...committee.members.members] : [];
-  const people = usePeopleOptions([
-    ...sitting,
-    ...(meeting?.items.flatMap((i) => i.proposedActions.map((p) => ({ id: p.owner.id, name: p.owner.name ?? {} }))) ?? []),
-  ]);
+  const people = usePeopleOptions(
+    [...sitting, ...(meeting?.items.flatMap((i) => i.proposedActions.map((p) => ({ id: p.owner.id, name: p.owner.name ?? {} }))) ?? [])],
+    "committee",
+  );
 
   if (problem || !meeting || meeting.id !== id) {
     return problem ? (
@@ -107,13 +107,11 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
 
   const reviewer = isReviewer(session);
   const prepares = meeting.you.prepares && !reviewer;
-  // Once sent, the meeting's own `you.prepares` is false: sending back and
-  // cancelling are then the committee's preparers', and the chair's.
-  const preparesCommittee = !!committee?.you.prepares && !reviewer;
   const awaiting = meeting.status === "awaiting_signature";
   const signed = meeting.status === "signed";
-  const maySendBack = awaiting && (meeting.you.signs || preparesCommittee);
-  const mayCancel = prepares || (awaiting && preparesCommittee);
+  // Sending back and cancelling, as the API says the caller may.
+  const maySendBack = meeting.you.maySendBack && !reviewer;
+  const mayCancel = meeting.you.mayCancel && !reviewer;
   const moment = (iso: string | null | undefined) => {
     const at = momentFrom(iso);
     return at ? moments.format(at) : "";
@@ -199,6 +197,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
       <RecordHeader
         reference={meeting.reference}
         title={inLang(meeting.committee.name)}
+        trail={[{ text: inLang(meeting.committee.name), href: `/committees/${meeting.committee.id}` }]}
         status={<MeetingPill t={t} status={meeting.status} />}
         facts={[
           { label: t.meeting.day, value: day(meeting.meetingOn) },

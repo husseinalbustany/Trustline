@@ -44,8 +44,8 @@ export type ModuleRule = {
 
 export const moduleRules: Record<ModuleCode, ModuleRule> = {
   incidents: { built: true, requiresAnyOf: [] },
-  investigations: { built: false, requiresAnyOf: ["incidents"] },
-  actions: { built: false, requiresAnyOf: [] },
+  investigations: { built: true, requiresAnyOf: ["incidents"] },
+  actions: { built: true, requiresAnyOf: [] },
   policies: { built: true, requiresAnyOf: [] },
   risks: { built: false, requiresAnyOf: [] },
   training: { built: true, requiresAnyOf: [] },

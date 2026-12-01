@@ -73,6 +73,8 @@ export function InsightsPanel({
   const session = useSession();
   const on = hasModule(session, "ai_assistant") && session.permissions.includes("incidents.triage");
   const [panel, setPanel] = useState<InsightPanel | null>(null);
+  // AI not offered here, or switched off: the panel is left out altogether.
+  const [absent, setAbsent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [causes, setCauses] = useState(false);
   const [round, setRound] = useState(0);
@@ -104,9 +106,11 @@ export function InsightsPanel({
         if (!current) return;
         setPanel(next);
         setProblem(null);
+        setAbsent(!next.used && next.reason !== "medical_decision");
       })
       .catch((err) => {
         if (!current) return;
+        if (codeOf(err) === "ai_not_offered") return setAbsent(true);
         // Insights not offered or switched off are said plainly, not as faults.
         setProblem(explain(err));
       });
@@ -117,7 +121,7 @@ export function InsightsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, incidentId, causes, round]);
 
-  if (!on) return null;
+  if (!on || absent) return null;
 
   async function ask(kind: SuggestionKind, ownView?: string) {
     setBusy(kind);

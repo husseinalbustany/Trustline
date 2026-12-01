@@ -56,6 +56,8 @@ export type Notification = {
   person?: { id: string; name: Localized | null } | null;
   /** With the training session ones: which session. */
   trainingSession?: { id: string } | null;
+  /** With the investigation ones: which; its reference is `data.reference`. */
+  investigation?: { id: string } | null;
   data: {
     reference?: string;
     /** With the training ones: the course's code. */
@@ -201,6 +203,7 @@ const detailOf = {
   risk_step_assigned: "subject",
   risk_step_overdue: "subject",
   risk_acceptance_lapsed: "reason",
+  investigation_decided: "outcome",
 } as const;
 
 /** The weekly summary of risk work: to the reviews due, for managers. */

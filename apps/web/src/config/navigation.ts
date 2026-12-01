@@ -69,7 +69,7 @@ export type NavItemKey = "dashboard" | "assistant" | "committees" | ModuleKey | 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "actions" | "policies" | "risks" | "training" | "organization" | "users" | "audit" | "dataExport" | "settings"
+  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "organization" | "users" | "audit" | "dataExport" | "settings"
 >;
 
 /**
@@ -134,14 +134,17 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
         key: "investigations",
         href: "/investigations",
         icon: SearchCheck,
-        phase: 2,
+        // A team's members hold no permission of their own: the list
+        // answers with what each reader may read.
         module: "investigations",
       },
       {
         key: "actions",
         href: "/actions",
         icon: ListChecks,
-        module: "actions",
+        // Core: an action's owner opens and works it whatever the client's
+        // modules. The tracker's tabs, counts, export and "New action" come
+        // with the actions module; the page shows "mine" without it.
       },
     ],
   },

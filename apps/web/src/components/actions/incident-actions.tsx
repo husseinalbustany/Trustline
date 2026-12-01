@@ -4,7 +4,6 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
-import { hasModule } from "@/components/shell/subscription";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -42,7 +41,6 @@ export function IncidentActions({
   onAdded: () => void;
 }) {
   const session = useSession();
-  const trackerOn = hasModule(session, "actions");
   const [data, setData] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<"hidden" | "failed" | null>(null);
   const [round, setRound] = useState(0);
@@ -100,7 +98,7 @@ export function IncidentActions({
               {data.items.map((a) => (
                 <li key={a.id} className="flex flex-col gap-1 border-b border-line px-4 py-3 last:border-b-0 lg:px-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link href={actionPath(lang, a.id, trackerOn, "incident")} className="font-medium text-accent-text hover:underline">
+                    <Link href={actionPath(lang, a.id)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr">{a.reference}</bdi>
                     </Link>
                     <StatePill t={t} action={a} />

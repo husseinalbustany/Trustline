@@ -93,6 +93,7 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
     <>
       <RecordHeader
         title={inLang(committee.name)}
+        trail={[{ text: inLang(committee.name) }]}
         status={!committee.active && <Pill tone="neutral">{t.list.inactive}</Pill>}
         facts={[
           {

@@ -125,7 +125,12 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
             <Pill tone={action.effectiveness === "effective" ? "good" : "danger"}>{t.effectiveness[action.effectiveness]}</Pill>
           )
         }
-        tags={<Tag>{t.sources[action.sourceType]}</Tag>}
+        tags={
+          <>
+            <Tag>{t.sources[action.sourceType]}</Tag>
+            {action.checkRequired && action.status !== "verified" && action.status !== "cancelled" && <Tag>{t.checkRequired}</Tag>}
+          </>
+        }
         facts={[
           { label: t.fields.owner, value: <bdi>{person(action.ownerId)}</bdi> },
           { label: t.fields.dueOn, value: day(action.dueOn) },

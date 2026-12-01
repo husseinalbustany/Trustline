@@ -2,8 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { localizedIn, useExplain } from "@/components/actions/parts";
-import { can, useSession } from "@/components/shell/session";
-import { hasModule } from "@/components/shell/subscription";
+import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
@@ -17,7 +16,7 @@ import type { CommitteePage, CommitteesText } from "@/lib/committees";
 import { fill } from "@/lib/format";
 import { pick, readForm, type Localized } from "@/lib/localized";
 
-type RoleOption = { id: string; name: Localized; code: string };
+type RoleOption = { id: string; name: Localized; code?: string };
 type Current = { memberRoleId: string | null; chairRoleId: string | null };
 const KEEP = "keep";
 
@@ -27,9 +26,7 @@ const KEEP = "keep";
  * `committees.manage` for the whole organization. In a drawer, so the list
  * stays where it is.
  *
- * The committees' own routes say neither which roles a committee has nor
- * which roles exist, so both are read where the person's other rights
- * allow; where they do not, the roles are left as they are.
+ * Where the roles could not be read, they are left as they are.
  */
 export function CommitteeForm({
   lang,
@@ -58,35 +55,22 @@ export function CommitteeForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const rolesFrom =
-    can(session, "users.manage") || can(session, "roles.manage")
-      ? "/roles"
-      : hasModule(session, "risks") && can(session, "risks.manage")
-        ? "/risks/settings/roles"
-        : null;
-  // Which roles a committee has now is said only by the risk settings.
-  const currentFrom = hasModule(session, "risks")
-    ? `/risks/settings/committees${can(session, "risks.manage") ? "?includeInactive=true" : ""}`
-    : null;
-
   useEffect(() => {
     if (!open) return;
     let current = true;
-    if (rolesFrom) {
-      // The roles' own route answers `{ roles }`; the risk settings', a list.
-      api<RoleOption[] | { roles: RoleOption[] }>(rolesFrom)
-        .then((list) => current && setRoles(Array.isArray(list) ? list : list.roles))
-        .catch(() => current && setRoles([]));
-    }
+    // The roles a committee may name, and the ones it has: the committees' own routes say both.
+    api<{ items: RoleOption[] }>("/committees/roles")
+      .then((list) => current && setRoles(list.items))
+      .catch(() => current && setRoles([]));
     if (editing) {
-      Promise.all([
-        api<CommitteePage>(`/committees/${editing}`),
-        currentFrom ? api<(Current & { id: string })[]>(currentFrom).catch(() => []) : Promise.resolve([]),
-      ])
-        .then(([page, all]) => {
+      api<CommitteePage>(`/committees/${editing}`)
+        .then(({ committee: c }) => {
           if (!current) return;
-          const found = all.find((c) => c.id === editing);
-          setLoaded({ id: editing, committee: page.committee, current: found ? { memberRoleId: found.memberRoleId, chairRoleId: found.chairRoleId } : null });
+          setLoaded({
+            id: editing,
+            committee: c,
+            current: c.memberRoleId !== undefined && c.chairRoleId !== undefined ? { memberRoleId: c.memberRoleId, chairRoleId: c.chairRoleId } : null,
+          });
           setProblem(null);
         })
         .catch((err) => current && setProblem(statusOf(err) === 404 ? t.notFound : t.loadErrorOne));
@@ -94,7 +78,7 @@ export function CommitteeForm({
     return () => {
       current = false;
     };
-  }, [open, editing, rolesFrom, currentFrom, t]);
+  }, [open, editing, t]);
 
   const close = () => {
     setError(null);
@@ -104,7 +88,7 @@ export function CommitteeForm({
   const current = editing && loaded?.id === editing ? loaded.current : null;
   const ready = !editing || !!committee;
   const roleList = roles ?? [];
-  const noRoles = !rolesFrom || (roles !== null && roles.length === 0);
+  const noRoles = roles !== null && roles.length === 0;
 
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
