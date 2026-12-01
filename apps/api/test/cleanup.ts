@@ -22,6 +22,11 @@ import {
   actionNotes,
   actionReminders,
   actions,
+  committeeMeetingAttendees,
+  committeeMeetingReminders,
+  committeeMeetings,
+  committeeMinuteItems,
+  committeeProposedActions,
   approvalRoutes,
   approvalRouteSteps,
   approvalRuns,
@@ -235,8 +240,6 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         .update(documents)
         .set({ aiDraftSessionId: null })
         .where(inArray(documents.tenantId, ids));
-      // Committee packs, before the signatures, people and units they name.
-      await tx.delete(reportPacks).where(inArray(reportPacks.tenantId, ids));
       for (const table of [
         // A drafting conversation points at its document, type, design and
         // author; its turns and versions at it, and at their AI requests.
@@ -317,6 +320,15 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         actionEvents,
         actionNotes,
         actions,
+        // Committee meetings, after the actions that name them and before
+        // the packs they present; committee packs before the signatures,
+        // people and units they name.
+        committeeProposedActions,
+        committeeMeetingAttendees,
+        committeeMeetingReminders,
+        committeeMinuteItems,
+        committeeMeetings,
+        reportPacks,
         // A row names its risk; an assessment its form and the one before it.
         riskAssessmentRows,
         riskAssessments,

@@ -108,6 +108,10 @@ export const en: Wording = {
       subject: 'Waiting for your signature: committee pack {number}',
       body: 'Committee pack {number} has been sent to you, as the committee’s chair, to sign. Open it in Trustline to read it and sign it, or send it back.',
     },
+    committee_minutes_to_sign: {
+      subject: 'Waiting for your signature: minutes {reference}',
+      body: 'The minutes of committee meeting {reference} on {day} have been sent to you, as the committee’s chair, to sign. Open them in Trustline to read them and sign them, or send them back.',
+    },
     training_session_changed: {
       subject: 'Training session {reference} has changed',
       body: 'The time or place of training session {reference} ({code}) has changed. You receive this because you are on its list or teach it. Open it in Trustline to see when and where it is now.',

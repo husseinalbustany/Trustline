@@ -2,8 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { isOverdue, type ActionsService } from '../actions/actions.service.js';
 import type { Transaction } from '../database/client.js';
 import { committeeMeetings } from '../database/schema.js';
-import { namesOf } from './access.js';
-import { COMMITTEE_ACTION_SOURCE } from './access.js';
+import { COMMITTEE_ACTION_SOURCE, namesOf } from './access.js';
 
 /**
  * The committee pack's "Actions from the committee" section

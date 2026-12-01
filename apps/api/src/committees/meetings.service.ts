@@ -195,7 +195,7 @@ export class CommitteeMeetings {
    * holds them: each with its meeting, its item, and whether it was added
    * after the minutes were signed.
    */
-  async arising(tx: Transaction, auth: AuthContext, meetings: { id: string; reference: string; meetingOn: string }[]): Promise<ActionArising[]> {
+  async arising(tx: Transaction, zone: string, meetings: { id: string; reference: string; meetingOn: string }[]): Promise<ActionArising[]> {
     if (meetings.length === 0) return [];
     const rows: ActionRow[] = [];
     for (const m of meetings) rows.push(...(await this.engine.listOf(tx, COMMITTEE_ACTION_SOURCE, m.id)));
@@ -210,7 +210,7 @@ export class CommitteeMeetings {
       .where(inArray(committeeProposedActions.meetingId, meetings.map((m) => m.id)));
     const fromMinutes = new Set(proposed.map((p) => p.actionId));
     const names = await namesOf(tx, rows.map((r) => r.ownerId));
-    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const today = dayOf(new Date(), zone);
     const byId = new Map(meetings.map((m) => [m.id, m]));
     return rows.map((r) => {
       const m = byId.get(r.committeeMeetingId!)!;
@@ -232,7 +232,7 @@ export class CommitteeMeetings {
   }
 
   /** Open actions first overdue, then by due day. */
-  static byUrgency(a: ActionArising, b: ActionArising) {
+  static byUrgency(this: void, a: ActionArising, b: ActionArising) {
     return Number(b.overdue) - Number(a.overdue) || a.dueOn.localeCompare(b.dueOn) || a.reference.localeCompare(b.reference);
   }
 
@@ -246,15 +246,15 @@ export class CommitteeMeetings {
   }
 
   /** Matters arising: the open actions of the committee's meetings signed before this day, overdue first. */
-  async mattersArising(tx: Transaction, auth: AuthContext, committeeId: string, before?: string) {
-    const all = await this.arising(tx, auth, await this.signedBefore(tx, committeeId, before));
+  async mattersArising(tx: Transaction, zone: string, committeeId: string, before?: string) {
+    const all = await this.arising(tx, zone, await this.signedBefore(tx, committeeId, before));
     return all.filter((a) => OPEN.includes(a.status)).sort(CommitteeMeetings.byUrgency);
   }
 
   private async view(tx: Transaction, auth: AuthContext, meeting: Meeting, committee: Committee, standing: Standing) {
     const minutes = await this.minutesOf(tx, meeting.id);
     const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
-    const actions = meeting.status === 'signed' ? await this.arising(tx, auth, [meeting]) : [];
+    const actions = meeting.status === 'signed' ? await this.arising(tx, auth.tenant.timeZone, [meeting]) : [];
     const signer = meeting.signatureId ? meeting.chairId : null;
     const names = await namesOf(tx, [
       ...minutes.attendees.map((a) => a.userId),
@@ -262,7 +262,7 @@ export class CommitteeMeetings {
       meeting.chairId,
     ]);
     const frozen = meeting.mattersArising !== null && meeting.status !== 'draft' && meeting.status !== 'planned';
-    const matters = frozen ? (meeting.mattersArising as unknown as ActionArising[]) : await this.mattersArising(tx, auth, committee.id, meeting.meetingOn);
+    const matters = frozen ? (meeting.mattersArising as unknown as ActionArising[]) : await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn);
     const refs = new Map(actions.map((a) => [a.id, a.reference]));
     return {
       id: meeting.id,
@@ -560,7 +560,7 @@ export class CommitteeMeetings {
       const minutes = await this.minutesOf(tx, id);
       if (minutes.items.length === 0) throw new ConflictException({ code: 'no_items' });
       if (!minutes.attendees.some((a) => a.status === 'present')) throw new ConflictException({ code: 'no_attendees' });
-      const matters = await this.mattersArising(tx, auth, committee.id, meeting.meetingOn);
+      const matters = await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn);
       const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
       const salt = randomBytes(32).toString('hex');
       const now = new Date();
@@ -708,7 +708,7 @@ export class CommitteeMeetings {
         strength: input.strength ?? 'intermediate',
         hierarchy: null,
       });
-      const [arising] = (await this.arising(tx, auth, [meeting])).filter((a) => a.id === created.id);
+      const [arising] = (await this.arising(tx, auth.tenant.timeZone, [meeting])).filter((a) => a.id === created.id);
       return arising;
     });
   }

@@ -46,6 +46,9 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   risk_step_assigned: 'always',
   // A committee pack waits for the chair's signature: as an approval step.
   report_pack_to_sign: 'always',
+  // A committee's minutes wait for the chair's signature: as an approval
+  // step (docs/specs/committees.md, decision 9).
+  committee_minutes_to_sign: 'always',
   // A training session moved or cancelled (docs/specs/training.md,
   // "Notifications and email"): to its list and trainers, at once, since a
   // person may come to a session that moved. The person may switch it off.
@@ -68,6 +71,7 @@ export type ImmediateKind =
   | 'risk_escalated'
   | 'risk_step_assigned'
   | 'report_pack_to_sign'
+  | 'committee_minutes_to_sign'
   | 'training_session_changed';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
@@ -148,6 +152,7 @@ export const COMPULSORY_FOR_ASSIGNEES: NotificationKind[] = [
   'review_approval_requested',
   'risk_step_assigned',
   'report_pack_to_sign',
+  'committee_minutes_to_sign',
 ];
 /**
  * Security notices about the person's own signing PIN, for everyone; and

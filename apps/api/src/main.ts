@@ -18,6 +18,7 @@ import { PdfRenderer } from './policies/pdf/renderer.js';
 import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exports/storage.js';
 import { RiskCheck } from './risks/risk-check.service.js';
 import { TrainingCheck } from './training/training-check.service.js';
+import { CommitteeCheck } from './committees/committee-check.service.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -67,6 +68,8 @@ async function bootstrap() {
   app.get(RiskCheck, { strict: false }).start();
   app.get(ActionCheck, { strict: false }).start();
   app.get(TrainingCheck, { strict: false }).start();
+  // The day before a committee meeting, its members (docs/specs/committees.md).
+  app.get(CommitteeCheck, { strict: false }).start();
   // Email (docs/specs/email.md): sends the queue every 30 seconds, and
   // queues each organization's daily digest. Says once how mail is sent, or
   // that it is not configured and kept in the outbox. Safe in every process.

@@ -68,7 +68,7 @@ export class CommitteesService implements OnModuleInit {
       for (const c of all) {
         const standing = standingOf(auth, c, held);
         if (!standing.reads) continue;
-        const open = (await this.meetings.arising(tx, auth, await this.meetings.signedBefore(tx, c.id))).filter((a) => OPEN.includes(a.status));
+        const open = (await this.meetings.arising(tx, auth.tenant.timeZone, await this.meetings.signedBefore(tx, c.id))).filter((a) => OPEN.includes(a.status));
         const [next] = await tx
           .select({ id: committeeMeetings.id, meetingOn: committeeMeetings.meetingOn })
           .from(committeeMeetings)
@@ -98,7 +98,7 @@ export class CommitteesService implements OnModuleInit {
       // The risks escalated to it: for its members (who read them) and for
       // those who read every risk; when the client has risk management.
       const readsRisks = auth.tenant.modules.includes('risks') && (standing.member || covers(auth, 'risks.view', null));
-      const open = (await this.meetings.arising(tx, auth, await this.meetings.signedBefore(tx, id)))
+      const open = (await this.meetings.arising(tx, auth.tenant.timeZone, await this.meetings.signedBefore(tx, id)))
         .filter((a) => OPEN.includes(a.status))
         .sort(CommitteeMeetings.byUrgency);
       return {
