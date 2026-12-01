@@ -49,6 +49,8 @@ export type RiskContext = {
   months: (n: number) => string;
   /** The documents module is on: controls may name a procedure. */
   policiesOn: boolean;
+  /** Correcting the wording: the "Correct" links are shown. */
+  correcting?: boolean;
 };
 
 /**

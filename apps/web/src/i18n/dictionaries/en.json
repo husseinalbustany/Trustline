@@ -44,10 +44,10 @@
     },
     "palette": {
       "open": "Search or jump to",
-      "placeholder": "A page, an action, or a reference such as RSK-2026-00001",
+      "placeholder": "A page, a shortcut, or a reference such as RSK-2026-00001",
       "hint": "↑ ↓ to move, Enter to open, Esc to close",
       "pages": "Pages",
-      "actions": "Actions",
+      "actions": "Shortcuts",
       "records": "Records",
       "openRecord": "Open {reference}",
       "notFound": "No record {reference} that you may open.",
@@ -2094,7 +2094,7 @@
     "versionStatus": {
       "draft": "Draft",
       "in_review": "In review",
-      "approved": "Approved",
+      "approved": "Approved, to publish",
       "published": "Published",
       "superseded": "Superseded",
       "withdrawn": "Withdrawn",
@@ -4749,7 +4749,10 @@
         "risk_text": "Wording of the risk",
         "close_reason": "Reason for closing",
         "link_text": "Note of the link"
-      }
+      },
+      "mode": "Correct the wording",
+      "modeOn": "Correcting the wording: choose “Correct” beside the text to change.",
+      "modeDone": "Done"
     },
     "notes": {
       "kind": {
@@ -6331,7 +6334,7 @@
     "filled": "filled",
     "empty": "empty",
     "more": "More",
-    "moreActions": "More actions",
+    "moreActions": "More options",
     "compact": "Compact rows",
     "pagination": "Pages",
     "range": "{from}–{to} of {total}",
@@ -6345,10 +6348,11 @@
     "signingAs": "Signing as",
     "signing": "What is signed",
     "fingerprint": "Fingerprint",
+    "required": "This field is required.",
     "personSearch": "Type a name",
-    "personNone": "Nobody found.",
     "personLooking": "Looking…",
-    "personMore": "Only the first 50 are shown. Type more of the name."
+    "personMore": "Only the first 50 are shown. Type more of the name.",
+    "personNone": "Nobody found."
   },
   "actions": {
     "title": "Actions",

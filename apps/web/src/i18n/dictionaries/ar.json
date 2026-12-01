@@ -44,10 +44,10 @@
     },
     "palette": {
       "open": "البحث أو الانتقال",
-      "placeholder": "صفحة أو إجراء أو مرجع مثل RSK-2026-00001",
-      "hint": "↑ ↓ للتنقل، وEnter للفتح، وEsc للإغلاق",
+      "placeholder": "صفحة أو اختصار أو مرجع مثل RSK-2026-00001",
+      "hint": "↑ ↓ للتنقل، Enter للفتح، Esc للإغلاق",
       "pages": "الصفحات",
-      "actions": "الإجراءات",
+      "actions": "اختصارات",
       "records": "السجلات",
       "openRecord": "فتح {reference}",
       "notFound": "لا سجل {reference} يمكنك فتحه.",
@@ -165,7 +165,7 @@
     "highAndExtremeHelp": "المخاطر المفتوحة التي تطّلع عليها، حسب تقييمها الحالي",
     "risksNotAddressedHelp": "لا قبول ساريًا ولا خفض جاريًا إلى ما دون حدّ التحمّل",
     "risksPastReviewHelp": "{count} من المخاطر المفتوحة ({of})",
-    "atMostTarget": "الهدف: {target} أو أقل",
+    "atMostTarget": "المستهدف: {target} أو أقل",
     "riskTasks": {
       "title": "المخاطر والإجراءات",
       "loadError": "تعذّر تحميل مهامك في المخاطر. أعد تحميل الصفحة.",
@@ -192,9 +192,9 @@
     "proposalsHighOrExtreme": "إضافةً إلى {count} مقترحة لم تُدرج في السجل بعد",
     "trainingComplianceHelp": "التدريب المطلوب الذي يُحتسب اليوم، للأشخاص ضمن نطاقك",
     "trainingExpiringHelp": "ما زال يُحتسب، ويلزم تجديده قبل انتهاء صلاحيته",
-    "trainingTarget": "الهدف: {target} فأكثر",
-    "attention": "يحتاج إلى انتباهك",
-    "nothingNeedsYou": "لا شيء يحتاج إلى انتباهك الآن.",
+    "trainingTarget": "المستهدف: {target} أو أكثر",
+    "attention": "ما يحتاج إلى متابعتك",
+    "nothingNeedsYou": "لا شيء يحتاج إلى متابعتك الآن.",
     "aboutFigure": "عن هذا الرقم",
     "groups": {
       "incidents": "الحوادث",
@@ -207,8 +207,8 @@
       "title": "إجراءاتي",
       "open": "مفتوحة: {count}",
       "overdue": "متأخرة: {count}",
-      "due": "تستحق في {date}",
-      "wasDue": "كان موعدها {date}",
+      "due": "موعد الاستحقاق: {date}",
+      "wasDue": "كان موعد الاستحقاق: {date}",
       "viewAll": "فتح إجراءاتي",
       "loadError": "تعذّر تحميل إجراءاتك. أعد تحميل الصفحة."
     },
@@ -2094,7 +2094,7 @@
     "versionStatus": {
       "draft": "مسودة",
       "in_review": "قيد المراجعة",
-      "approved": "معتمد",
+      "approved": "معتمد بانتظار النشر",
       "published": "منشور",
       "superseded": "حلّ محله إصدار أحدث",
       "withdrawn": "مسحوب",
@@ -4749,7 +4749,10 @@
         "risk_text": "صياغة الخطر",
         "close_reason": "سبب الإغلاق",
         "link_text": "ملاحظة الربط"
-      }
+      },
+      "mode": "تصحيح الصياغة",
+      "modeOn": "تصحيح الصياغة: اختر «تصحيح» بجانب النص المراد تغييره.",
+      "modeDone": "تم"
     },
     "notes": {
       "kind": {
@@ -6331,10 +6334,10 @@
     "filled": "مُعبّأ",
     "empty": "فارغ",
     "more": "المزيد",
-    "moreActions": "إجراءات أخرى",
+    "moreActions": "خيارات أخرى",
     "compact": "صفوف متقاربة",
     "pagination": "الصفحات",
-    "range": "{from}–{to} من {total}",
+    "range": "{from} إلى {to} من {total}",
     "rowsPerPage": "الصفوف في الصفحة",
     "previous": "السابق",
     "next": "التالي",
@@ -6344,11 +6347,12 @@
     "unsaved": "تغييرات غير محفوظة",
     "signingAs": "التوقيع باسم",
     "signing": "ما يُوقَّع عليه",
-    "fingerprint": "البصمة",
+    "fingerprint": "البصمة الرقمية",
+    "required": "هذا الحقل مطلوب.",
     "personSearch": "اكتب اسمًا",
-    "personNone": "لم يُعثر على أحد.",
     "personLooking": "جارٍ البحث…",
-    "personMore": "تُعرض أول 50 فقط. اكتب جزءًا أكبر من الاسم."
+    "personMore": "تُعرض أول 50 فقط. اكتب جزءًا أكبر من الاسم.",
+    "personNone": "لم يُعثر على أحد."
   },
   "actions": {
     "title": "الإجراءات",

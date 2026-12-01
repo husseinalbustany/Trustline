@@ -32,7 +32,11 @@ type Tasks = {
   }[];
 };
 
-/** The risk part of "My tasks": what waits for the reader, counted, and the soonest of it. */
+/**
+ * The risk part of "My tasks": reviews and signatures waiting for the
+ * reader, counted, and the soonest of them. Actions, risk actions among
+ * them, are counted with all the others under "My actions".
+ */
 export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["dashboard"]["riskTasks"]; onCount: (n: number | null) => void }) {
   const session = useSession();
   const [tasks, setTasks] = useState<Tasks | null>(null);
@@ -47,7 +51,7 @@ export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["d
       .then((next) => {
         if (!current) return;
         setTasks(next);
-        onCount(next.total);
+        onCount(next.items.filter((x) => x.kind !== "action").length + next.counts.reviewsOverdue + next.counts.reviewsDue + next.counts.signatures);
       })
       .catch(() => {
         if (!current) return;
@@ -60,20 +64,19 @@ export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["d
   }, [onCount]);
 
   if (failed) return <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>;
-  if (!tasks || tasks.total === 0) return null;
+  const items = tasks?.items.filter((x) => x.kind !== "action") ?? [];
+  if (!tasks || items.length === 0) return null;
   const c = tasks.counts;
   const counts = (
     [
       ["reviewsOverdue", c.reviewsOverdue, true],
       ["reviewsDue", c.reviewsDue, false],
-      ["actionsOverdue", c.actionsOverdue, true],
-      ["actionsOpen", c.actionsOpen, false],
       ["signatures", c.signatures, false],
     ] as const
   ).filter(([, n]) => n > 0);
   return (
     <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
-      <h3 className="text-sm font-medium">{t.title}</h3>
+      <h3 className="text-sm font-medium">{t.titleRisks}</h3>
       <ul className="flex flex-wrap gap-2 text-sm">
         {counts.map(([k, n, bad]) => (
           <li key={k}>
@@ -82,7 +85,7 @@ export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["d
         ))}
       </ul>
       <ul className="flex flex-col">
-        {tasks.items.map((x) => {
+        {items.map((x) => {
           const href = x.kind === "action" && x.actionId ? actionPath(lang, x.actionId) : x.riskId ? riskPath(lang, x.riskId) : null;
           return (
             <li key={`${x.kind}-${x.actionId ?? x.riskId}-${x.reference}`} className="flex flex-col gap-0.5 border-b border-line py-2 text-sm last:border-b-0">
