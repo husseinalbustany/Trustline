@@ -1,5 +1,5 @@
 import { escapeHtml } from '../exports/html.js';
-import { wordDay } from '../i18n/dates.js';
+import { wordDay, wordMonth } from '../i18n/dates.js';
 import { directionOf, pickText, type Locale, type Localized } from '../i18n/locales.js';
 import { momentIn } from '../i18n/time-zones.js';
 
@@ -11,9 +11,16 @@ export type MinutesWording = {
   place: string;
   pack: string;
   packOf: string;
+  noPack: string;
   present: string;
   apologies: string;
+  absent: string;
+  inAttendance: string;
   nobody: string;
+  quorum: string;
+  quorumMet: string;
+  quorumNotMet: string;
+  preparedBy: string;
   mattersArising: string;
   noMatters: string;
   items: string;
@@ -21,6 +28,7 @@ export type MinutesWording = {
   decision: string;
   noted: string;
   actions: string;
+  addedAfterSigning: string;
   action: string;
   owner: string;
   due: string;
@@ -33,18 +41,28 @@ export type MinutesWording = {
   pageOf: string;
 };
 
+// Language review 16 (H1-H3, M2-M4): the committee pack is «تقرير اللجنة»,
+// the due date «موعد الاستحقاق», the signature a noun pattern, and the
+// status words those of the screens.
 export const MINUTES_WORDING: Record<Locale, MinutesWording> = {
   en: {
     title: 'Minutes',
     committee: 'Committee',
     reference: 'Reference',
-    day: 'Meeting',
+    day: 'Date',
     place: 'Place',
     pack: 'Pack presented',
     packOf: 'Committee pack {number}, {month}',
+    noPack: 'None',
     present: 'Present',
     apologies: 'Apologies',
+    absent: 'Absent',
+    inAttendance: 'In attendance',
     nobody: 'None',
+    quorum: 'Quorum',
+    quorumMet: '{present} of the {required} members required present: quorum met',
+    quorumNotMet: '{present} of the {required} members required present: quorum not met',
+    preparedBy: 'Prepared by',
     mattersArising: 'Matters arising',
     noMatters: 'No open action from earlier meetings.',
     items: 'Items',
@@ -52,12 +70,13 @@ export const MINUTES_WORDING: Record<Locale, MinutesWording> = {
     decision: 'Decision',
     noted: 'Noted; no decision.',
     actions: 'Actions arising',
+    addedAfterSigning: 'Actions added after the minutes were signed, not part of them: {count}',
     action: 'Action',
     owner: 'Owner',
-    due: 'Due',
+    due: 'Due date',
     status: 'Status',
     overdue: 'Overdue',
-    statuses: { open: 'Open', in_progress: 'In progress', completed: 'Completed', verified: 'Verified', cancelled: 'Cancelled' },
+    statuses: { open: 'Open', in_progress: 'In progress', completed: 'Completed', verified: 'Effectiveness checked', cancelled: 'Cancelled' },
     signedBy: 'Signed by {name}, chair, on {time}.',
     fingerprint: 'Fingerprint (SHA-256)',
     printedOn: 'Printed on {date}',
@@ -67,27 +86,35 @@ export const MINUTES_WORDING: Record<Locale, MinutesWording> = {
     title: 'محضر الاجتماع',
     committee: 'اللجنة',
     reference: 'المرجع',
-    day: 'الاجتماع',
+    day: 'تاريخ الاجتماع',
     place: 'المكان',
-    pack: 'الحزمة المعروضة',
-    packOf: 'حزمة اللجنة {number}، {month}',
-    present: 'الحاضرون',
-    apologies: 'المعتذرون',
+    pack: 'تقرير اللجنة المعروض',
+    packOf: 'تقرير اللجنة {number}، {month}',
+    noPack: 'لا يوجد',
+    present: 'الحضور',
+    apologies: 'الاعتذار',
+    absent: 'الغياب',
+    inAttendance: 'المدعوون من غير الأعضاء',
     nobody: 'لا أحد',
-    mattersArising: 'المسائل الناشئة',
+    quorum: 'النصاب',
+    quorumMet: 'حضر {present} من {required} عضوًا مطلوبًا: النصاب مكتمل',
+    quorumNotMet: 'حضر {present} من {required} عضوًا مطلوبًا: النصاب غير مكتمل',
+    preparedBy: 'إعداد',
+    mattersArising: 'متابعة الإجراءات السابقة',
     noMatters: 'لا توجد إجراءات مفتوحة من الاجتماعات السابقة.',
     items: 'البنود',
     discussion: 'المناقشة',
     decision: 'القرار',
     noted: 'أُحيط به علمًا؛ دون قرار.',
-    actions: 'الإجراءات الناشئة',
+    actions: 'الإجراءات المترتبة على القرار',
+    addedAfterSigning: 'إجراءات أُضيفت بعد توقيع المحضر ولا تدخل فيه: {count}',
     action: 'الإجراء',
     owner: 'المسؤول',
-    due: 'تاريخ الاستحقاق',
+    due: 'موعد الاستحقاق',
     status: 'الحالة',
     overdue: 'متأخر',
-    statuses: { open: 'مفتوح', in_progress: 'قيد التنفيذ', completed: 'منجز', verified: 'تم التحقق منه', cancelled: 'ملغى' },
-    signedBy: 'وقّعه {name}، رئيس اللجنة، في {time}.',
+    statuses: { open: 'مفتوح', in_progress: 'قيد التنفيذ', completed: 'منجز', verified: 'تُحقّق من فعاليته', cancelled: 'ملغى' },
+    signedBy: 'التوقيع: {name}، رئاسة اللجنة، {time}.',
     fingerprint: 'البصمة (SHA-256)',
     printedOn: 'طُبع في {date}',
     pageOf: 'الصفحة {page} من {pages}',
@@ -96,27 +123,35 @@ export const MINUTES_WORDING: Record<Locale, MinutesWording> = {
     title: 'Procès-verbal',
     committee: 'Comité',
     reference: 'Référence',
-    day: 'Réunion',
+    day: 'Date',
     place: 'Lieu',
     pack: 'Dossier présenté',
     packOf: 'Dossier du comité {number}, {month}',
+    noPack: 'Aucun',
     present: 'Présents',
     apologies: 'Excusés',
+    absent: 'Absents',
+    inAttendance: 'Assistent également',
     nobody: 'Aucun',
+    quorum: 'Quorum',
+    quorumMet: '{present} membres présents sur {required} requis : quorum atteint',
+    quorumNotMet: '{present} membres présents sur {required} requis : quorum non atteint',
+    preparedBy: 'Rédaction',
     mattersArising: 'Suivi des actions',
     noMatters: 'Aucune action ouverte des réunions précédentes.',
     items: 'Points',
     discussion: 'Discussion',
     decision: 'Décision',
-    noted: 'Pris acte ; pas de décision.',
+    noted: 'Pris acte ; pas de décision.',
     actions: 'Actions décidées',
+    addedAfterSigning: 'Actions ajoutées après la signature du procès-verbal, qui n’en font pas partie : {count}',
     action: 'Action',
     owner: 'Responsable',
     due: 'Échéance',
     status: 'Statut',
     overdue: 'En retard',
-    statuses: { open: 'Ouverte', in_progress: 'En cours', completed: 'Terminée', verified: 'Vérifiée', cancelled: 'Annulée' },
-    signedBy: 'Signé par {name}, président, le {time}.',
+    statuses: { open: 'Ouverte', in_progress: 'En cours', completed: 'Terminée', verified: 'Efficacité vérifiée', cancelled: 'Annulée' },
+    signedBy: 'Signé par {name}, présidence du comité, le {time}.',
     fingerprint: 'Empreinte (SHA-256)',
     printedOn: 'Imprimé le {date}',
     pageOf: 'Page {page} sur {pages}',
@@ -138,6 +173,10 @@ export type SignedMinutes = {
   place: Localized | null;
   pack: { number: string; month: string } | null;
   attendees: { name: Localized | null; status: string }[];
+  inAttendance: { name: Localized | string | null }[];
+  quorum: { required: number | null; present: number; met: boolean | null } | null;
+  preparedBy: { name: Localized | null } | null;
+  addedAfterSigning: number;
   mattersArising: ActionLine[];
   items: { position: number; title: Localized; discussion: Localized | null; decision: Localized | null; actions: ActionLine[] }[];
   signedBy: { name: Localized | null } | null;
@@ -169,11 +208,10 @@ export function minutesPdfHtml(m: SignedMinutes, o: { locale: Locale; defaultLoc
           )}</td></tr>`,
       )
       .join('')}</tbody></table>`;
-  const names = (status: string) =>
-    m.attendees
-      .filter((a) => a.status === status)
-      .map((a) => pick(a.name))
-      .join(', ') || w.nobody;
+  // Joined as each language joins a list (language review 16, L10).
+  const list = (items: string[]) => (items.length === 0 ? w.nobody : new Intl.ListFormat(o.locale, { type: 'unit' }).format(items));
+  const names = (status: string) => list(m.attendees.filter((a) => a.status === status).map((a) => pick(a.name)));
+  const guest = (g: { name: Localized | string | null }) => (typeof g.name === 'string' ? g.name : pick(g.name));
   const box = `font-family: ${FONT}; font-size: 8pt; color: #000; direction: ${dir};`;
   const pageOf = w.pageOf
     .split(/(\{page\}|\{pages\})/)
@@ -185,9 +223,15 @@ export function minutesPdfHtml(m: SignedMinutes, o: { locale: Locale; defaultLoc
     [w.reference, ref(m.reference)],
     [w.day, wordDay(m.meetingOn, o.locale)],
     ...(m.place ? [[w.place, pick(m.place)]] : []),
-    [w.pack, m.pack ? fill(w.packOf, { number: ref(m.pack.number), month: m.pack.month }) : w.nobody],
+    [w.pack, m.pack ? fill(w.packOf, { number: ref(m.pack.number), month: wordMonth(m.pack.month, o.locale) }) : w.noPack],
     [w.present, names('present')],
     [w.apologies, names('apologies')],
+    ...(m.attendees.some((a) => a.status === 'absent') ? [[w.absent, names('absent')]] : []),
+    ...(m.inAttendance.length > 0 ? [[w.inAttendance, list(m.inAttendance.map(guest))]] : []),
+    ...(m.quorum && m.quorum.required !== null
+      ? [[w.quorum, fill(m.quorum.met ? w.quorumMet : w.quorumNotMet, { present: String(m.quorum.present), required: String(m.quorum.required) })]]
+      : []),
+    ...(m.preparedBy ? [[w.preparedBy, pick(m.preparedBy.name)]] : []),
   ];
   return [
     '<!doctype html>',
@@ -217,6 +261,7 @@ thead th { border-block-end: 0.4mm solid #000; } tr { break-inside: avoid; } .he
           i.actions.length > 0 ? `<h4>${e(w.actions)}</h4>${actionTable(i.actions)}` : ''
         }</div>`,
     ),
+    m.addedAfterSigning > 0 ? `<p>${e(fill(w.addedAfterSigning, { count: String(m.addedAfterSigning) }))}</p>` : '',
     m.signedBy && m.signedAt ? `<p>${e(fill(w.signedBy, { name: pick(m.signedBy.name), time: momentIn(new Date(m.signedAt), o.zone) }))}</p>` : '',
     `<table class="head"><tr><th scope="row">${e(w.fingerprint)}</th><td class="hash">${e(m.contentHash ?? '')}</td></tr></table>`,
     '</body></html>',

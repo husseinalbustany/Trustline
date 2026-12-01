@@ -25,8 +25,10 @@ import {
   actionSettings,
   actions,
   committeeMeetingAttendees,
+  committeeMeetingGuests,
   committeeMeetingReminders,
   committeeMeetings,
+  committeeReminders,
   committeeMinuteItems,
   committeeProposedActions,
   approvalRoutes,
@@ -341,9 +343,11 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // the packs they present; committee packs before the signatures,
         // people and units they name.
         committeeMeetingAttendees,
+        committeeMeetingGuests,
         committeeMeetingReminders,
         committeeMinuteItems,
         committeeMeetings,
+        committeeReminders,
         reportPacks,
         // Investigations, after their actions and before the incidents and
         // people they name; reports before their approval runs.

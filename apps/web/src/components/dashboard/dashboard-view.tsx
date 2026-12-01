@@ -463,7 +463,8 @@ export function DashboardView({
   const policiesPending = policiesProblem ? t.policiesLoadError : i.loading;
 
   // Work waiting for this person, when there is any.
-  const waiting = new Set<DashboardTileKey>(["awaitingTriage", "awaitingMyApproval", "awaitingMyAcknowledgement"]);
+  // Reports awaiting triage wait for those who triage, not for everyone who reads the figure.
+  const waiting = new Set<DashboardTileKey>([...(triager ? (["awaitingTriage"] as const) : []), "awaitingMyApproval", "awaitingMyAcknowledgement"]);
   const above = (figure: string | null | undefined) => !!figure && Number(figure.replace(/[^\d.]/g, "")) > 0;
   const attention = tiles.filter((x) => x.alert || (waiting.has(x.key) && above(x.figure)));
   const groupOrder: DashboardGroup[] = ["incidents", "actions", "documents", "risks", "training"];

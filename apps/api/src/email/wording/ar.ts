@@ -110,7 +110,7 @@ export const ar: Wording = {
     },
     committee_minutes_to_sign: {
       subject: 'بانتظار توقيعك: المحضر {reference}',
-      body: 'أُرسل إليك محضر اجتماع اللجنة {reference} بتاريخ {day} بصفتك رئيس اللجنة لتوقيعه. افتحه في Trustline لقراءته وتوقيعه أو إعادته.',
+      body: 'أُرسل إليك محضر اجتماع اللجنة {reference} بتاريخ {day} لتوقيعه بصفتك رئاسة اللجنة. افتحه في Trustline لقراءته وتوقيعه أو إعادته.',
     },
     training_session_changed: {
       subject: 'تغيّر موعد الجلسة التدريبية {reference} أو مكانها',
