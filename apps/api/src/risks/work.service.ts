@@ -10,6 +10,7 @@ import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { ActionsService, type ActionRow } from '../actions/actions.service.js';
 import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
 import { overdueActions } from '../actions/measures.js';
+import type { ActionSourceType } from '../actions/sources.js';
 import { MEASURE_DEFINITIONS, metOf, ORGANIZATION_KEY, riskMeasures } from '../reports/measures.js';
 import { riskFigures } from '../reports/risk-measures.js';
 import { MeasureSnapshots, monthOf } from '../reports/snapshots.service.js';
@@ -57,6 +58,8 @@ import { manages, riskViewerOf, roleOf, visible, type RiskViewer } from './visib
 export const REVIEW_DUE_DAYS = REVIEW_LEAD_DAYS;
 /** How far ahead the digest counts an action as due. */
 export const ACTION_DUE_DAYS = 7;
+/** The actions the risks module keeps: its risks' and its assessments' (others are their own module's). */
+const RISK_SOURCES: ActionSourceType[] = ['risk', 'assessment'];
 /** How many of the caller's tasks the dashboard shows. */
 export const TASKS_SHOWN = 10;
 
@@ -438,7 +441,7 @@ export class RiskWorkService implements OnModuleInit {
         [sql`${risks.nextReviewOn} asc nulls last`, asc(risks.reference)],
         200,
       );
-      const myActions = await this.engine.mine(tx, auth.user.id);
+      const myActions = await this.engine.mine(tx, auth.user.id, RISK_SOURCES);
       const riskIds = [...new Set(myActions.map((a) => a.riskId).filter((r): r is string => !!r))];
       const served = riskIds.length
         ? await tx
@@ -506,7 +509,7 @@ export class RiskWorkService implements OnModuleInit {
         200,
       );
       const reviews = owned.map((r) => summaryOf(r, today, null)).filter((s) => s.review !== null);
-      const myActions = await this.engine.mine(tx, auth.user.id);
+      const myActions = await this.engine.mine(tx, auth.user.id, RISK_SOURCES);
       const steps = await this.approvals.stepsFor(tx, auth, viewer);
       const items = [
         ...reviews.map((s) => ({
@@ -690,7 +693,7 @@ export class RiskWorkService implements OnModuleInit {
           ),
         )
         .orderBy(asc(risks.nextReviewOn), asc(risks.reference));
-      const due = (await this.engine.mine(tx, auth.user.id)).filter((a) => a.dueOn <= shiftDay(today, ACTION_DUE_DAYS));
+      const due = (await this.engine.mine(tx, auth.user.id, RISK_SOURCES)).filter((a) => a.dueOn <= shiftDay(today, ACTION_DUE_DAYS));
       const proposals =
         viewer.manageReach === 'all' || viewer.manageReach.length > 0
           ? await tx

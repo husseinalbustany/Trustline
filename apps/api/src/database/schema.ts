@@ -4860,7 +4860,9 @@ export const riskReminders = pgTable(
 // a column of its own, a composite key with the tenant, so that an action
 // never points at another client's record. Nothing is deleted.
 
-export const actionSource = pgEnum('action_source', ['risk', 'assessment']);
+// Every source at once (migration 0105), so that no module alters the enum
+// again: `standalone` is an improvement idea tied to no record.
+export const actionSource = pgEnum('action_source', ['risk', 'assessment', 'incident', 'investigation', 'committee', 'standalone']);
 export const actionStrength = pgEnum('action_strength', [
   'stronger',
   'intermediate',
@@ -4910,6 +4912,14 @@ export const actions = pgTable(
     // An action from a row of a risk assessment (risk management, step 10).
     assessmentId: uuid(),
     assessmentRowId: uuid(),
+    // An incident's action (actions.md, "Incidents").
+    incidentId: uuid(),
+    // An investigation's and a committee meeting's: their keys come with
+    // their tables.
+    investigationId: uuid(),
+    committeeMeetingId: uuid(),
+    // The minute item it arose from, as an assessment's action names its row.
+    committeeItemId: uuid(),
     title: jsonb().$type<Localized>().notNull(),
     description: jsonb().$type<Localized>(),
     ownerId: uuid().notNull(),
@@ -4944,6 +4954,11 @@ export const actions = pgTable(
       foreignColumns: [risks.tenantId, risks.id],
     }),
     foreignKey({
+      name: 'actions_incident_fk',
+      columns: [t.tenantId, t.incidentId],
+      foreignColumns: [incidents.tenantId, incidents.id],
+    }),
+    foreignKey({
       name: 'actions_owner_fk',
       columns: [t.tenantId, t.ownerId],
       foreignColumns: [users.tenantId, users.id],
@@ -4971,10 +4986,15 @@ export const actions = pgTable(
     // Exactly the column of its source.
     check(
       'actions_source_column',
-      // As text: the value `assessment` is added in the same migration.
+      // As text: new values are added in the same migration. A standalone
+      // action has none.
       sql`(${t.sourceType}::text = 'risk') = (${t.riskId} is not null)
         and (${t.sourceType}::text = 'assessment') = (${t.assessmentId} is not null)
-        and (${t.assessmentRowId} is null or ${t.assessmentId} is not null)`,
+        and (${t.assessmentRowId} is null or ${t.assessmentId} is not null)
+        and (${t.sourceType}::text = 'incident') = (${t.incidentId} is not null)
+        and (${t.sourceType}::text = 'investigation') = (${t.investigationId} is not null)
+        and (${t.sourceType}::text = 'committee') = (${t.committeeMeetingId} is not null)
+        and (${t.committeeItemId} is null or ${t.committeeMeetingId} is not null)`,
     ),
     check(
       'actions_completed_with_note',
@@ -4987,6 +5007,11 @@ export const actions = pgTable(
     check('actions_cancelled_with_reason', sql`${t.status} <> 'cancelled' or ${t.cancelReason} is not null`),
     check('actions_reference_shape', sql`${t.reference} ~ '^ACT-[0-9]{4}-[0-9]{5,}$'`),
     index('actions_risk_idx').on(t.tenantId, t.riskId),
+    index('actions_incident_idx').on(t.tenantId, t.incidentId),
+    index('actions_investigation_idx').on(t.tenantId, t.investigationId),
+    index('actions_committee_meeting_idx').on(t.tenantId, t.committeeMeetingId),
+    index('actions_committee_item_idx').on(t.tenantId, t.committeeItemId),
+    index('actions_unit_idx').on(t.tenantId, t.orgUnitId, t.status),
     index('actions_owner_idx').on(t.tenantId, t.ownerId, t.status),
     index('actions_due_idx').on(t.tenantId, t.status, t.dueOn),
     tenantIsolation(),

@@ -9,7 +9,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { ActionNotifier, type ActionNotice } from './action-notifier.js';
-import { ActionsService } from './actions.service.js';
+import { ActionsService, sourceIdOf } from './actions.service.js';
 
 /** Every fifteen minutes, as the other checks: a day starts at a different moment for each client. */
 export const ACTION_CHECK_EVERY_MS = 15 * 60_000;
@@ -178,7 +178,18 @@ export class ActionCheck implements OnModuleDestroy {
     const rules = this.engine.rulesOf(type);
     return this.inClient(tenantId, async (tx) => {
       const claimed = await tx
-        .select({ id: actions.id, reference: actions.reference, ownerId: actions.ownerId, dueOn: actions.dueOn, riskId: actions.riskId, assessmentId: actions.assessmentId })
+        .select({
+          id: actions.id,
+          reference: actions.reference,
+          ownerId: actions.ownerId,
+          dueOn: actions.dueOn,
+          sourceType: actions.sourceType,
+          riskId: actions.riskId,
+          assessmentId: actions.assessmentId,
+          incidentId: actions.incidentId,
+          investigationId: actions.investigationId,
+          committeeMeetingId: actions.committeeMeetingId,
+        })
         .from(actions)
         .where(
           and(
@@ -200,7 +211,7 @@ export class ActionCheck implements OnModuleDestroy {
           .onConflictDoNothing()
           .returning({ actionId: actionReminders.actionId });
         if (!added) continue;
-        const record = await rules.record(tx, (action.riskId ?? action.assessmentId)!);
+        const record = await rules.record(tx, sourceIdOf(action));
         if (!record) continue;
         const notice: ActionNotice =
           reminder === 'due_soon'
