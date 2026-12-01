@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { ErrorState } from "@/components/ui/states";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
@@ -103,6 +104,7 @@ function useSave(t: ReportsText, settings: ReportSettings, onSaved: (s: ReportSe
   const s = t.settings;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setMessage(null), []);
   const save = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -112,7 +114,8 @@ function useSave(t: ReportsText, settings: ReportSettings, onSaved: (s: ReportSe
         method: "PATCH",
         body: { ...body, revision: settings.revision },
       });
-      setMessage({ ok: true, text: saved.revision === settings.revision ? s.unchanged : s.saved });
+      setMessage(null);
+      toast(saved.revision === settings.revision ? s.unchanged : s.saved);
       onSaved(saved);
     } catch (err) {
       const code = codeOf(err);
@@ -319,6 +322,7 @@ function Correction({
   const [units, setUnits] = useState<OrgUnit[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  const toast = useToast();
   const [lines, setLines] = useState<string[]>([]);
   useLayoutEffect(
     () => () => {
@@ -377,7 +381,8 @@ function Correction({
       const unitName = (id: string | null) =>
         id ? inLang(units.find((u) => u.id === id)?.name) || id : t.organization;
       const unitOfMeasure = (code: string) => known.find((k) => k.code === code)?.valueUnit ?? "count";
-      setMessage({ ok: true, text: c.done });
+      setMessage(null);
+      toast(c.done);
       setLines(
         done.revisions.map((r) =>
           fill(c.line, {
