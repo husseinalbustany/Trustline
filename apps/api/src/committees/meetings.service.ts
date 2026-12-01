@@ -397,7 +397,10 @@ export class CommitteeMeetings {
           strength: p.strength,
           action: p.actionId ? { id: p.actionId, reference: refs.get(p.actionId) ?? null } : null,
         })),
-        actions: actions.filter((a) => a.item?.id === i.id),
+        // Those the minutes created name their owners as signed (C3).
+        actions: actions
+          .filter((a) => a.item?.id === i.id)
+          .map((a) => (!a.addedAfterSigning && signedNames?.people[a.owner.id] ? { ...a, owner: { id: a.owner.id, name: signedNames.people[a.owner.id] } } : a)),
       })),
       mattersArising: matters,
       // Actions added to its items once signed (C3): not in the minutes signed.
