@@ -1,6 +1,6 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, sql, asc } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { echo, fakeAi } from '../src/ai/fake-provider.js';
 import { sampleAnswer } from '../src/ai/fake-script.js';
 import type { ProviderRequest } from '../src/ai/provider.js';
