@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { CheckCircle2, CircleDashed, Download, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -76,7 +77,7 @@ const wordsOf = (t: ReportsText, code: string) =>
 /** Met, not met, or not judged: in colour, with an icon and a word. */
 export function MetPill({ t, met }: { t: ReportsText; met: boolean | null }) {
   return met === true ? (
-    <Pill tone="ok" icon={<CheckCircle2 className="size-3.5 shrink-0" aria-hidden />}>
+    <Pill tone="good" icon={<CheckCircle2 className="size-3.5 shrink-0" aria-hidden />}>
       {t.target.met}
     </Pill>
   ) : met === false ? (
@@ -249,11 +250,11 @@ export function ReportsView({ lang, t }: { lang: string; t: ReportsText }) {
           </div>
           {problem ? (
             <Panel>
-              <EmptyState>{problem}</EmptyState>
+              <ErrorState>{problem}</ErrorState>
             </Panel>
           ) : !series || waiting ? (
             <Panel>
-              <EmptyState>{t.loading}</EmptyState>
+              <Skeleton label={t.loading} />
             </Panel>
           ) : series.measures.length === 0 ? (
             <Panel>
@@ -379,7 +380,7 @@ function MeasurePanel({
   const c = m.current;
 
   return (
-    <section aria-labelledby={`measure-${m.code}`} className="flex min-w-0 flex-col rounded-lg border border-line bg-background">
+    <section aria-labelledby={`measure-${m.code}`} className="flex min-w-0 flex-col rounded-panel border border-line bg-panel">
       <div className="border-b border-line px-4 py-3">
         <h2 id={`measure-${m.code}`} className="font-semibold">
           {words.name}
@@ -388,7 +389,7 @@ function MeasurePanel({
       </div>
       <div className="flex min-w-0 flex-col gap-4 p-4">
         {/* The month so far, against the target in force now. */}
-        <div className="flex flex-col gap-2 rounded-md bg-surface p-3">
+        <div className="flex flex-col gap-2 rounded-md bg-sunken p-3">
           <p className="text-xs font-medium text-muted">{t.current.title}</p>
           {c && c.value !== null ? (
             <>
@@ -444,7 +445,7 @@ function MeasurePanel({
               />
               )}
               <details className="min-w-0 text-sm">
-                <summary className="cursor-pointer text-accent">{t.trend.figures}</summary>
+                <summary className="cursor-pointer text-accent-text">{t.trend.figures}</summary>
                 <MonthsTable
                   lang={lang}
                   t={t}
@@ -492,7 +493,7 @@ function MonthsTable({
           <thead className="text-xs text-muted">
             <tr className="border-b border-line">
               {/* The month stays in view while the figures scroll beside it. */}
-              <th scope="col" className="sticky start-0 bg-background py-2 pe-3 text-start font-medium">{tr.month}</th>
+              <th scope="col" className="sticky start-0 bg-panel py-2 pe-3 text-start font-medium">{tr.month}</th>
               <th scope="col" className="py-2 pe-3 text-start font-medium">{tr.value}</th>
               <th scope="col" className="py-2 pe-3 text-start font-medium">{tr.counted}</th>
               <th scope="col" className="py-2 pe-3 text-start font-medium">{tr.target}</th>
@@ -503,7 +504,7 @@ function MonthsTable({
           <tbody>
             {months.map((x) => (
               <tr key={x.month} className="border-b border-line align-top last:border-b-0">
-                <th scope="row" className="sticky start-0 bg-background py-2 pe-3 text-start font-normal whitespace-nowrap">
+                <th scope="row" className="sticky start-0 bg-panel py-2 pe-3 text-start font-normal whitespace-nowrap">
                   {f.month(x.month)}
                 </th>
                 <td className="py-2 pe-3 whitespace-nowrap tabular-nums">{f.value(m.valueUnit, x.value)}</td>
@@ -528,7 +529,7 @@ function MonthsTable({
                         {fill(t.marks.corrected, { date: f.moment(x.correctedAt) })}
                       </span>
                     ) : x.method === "reconstructed" ? (
-                      <span className="rounded-md bg-surface px-2 py-0.5 text-xs font-medium text-muted">
+                      <span className="rounded-md bg-sunken px-2 py-0.5 text-xs font-medium text-muted">
                         {t.marks.reconstructed}
                       </span>
                     ) : (
@@ -539,7 +540,7 @@ function MonthsTable({
                       type="button"
                       onClick={() => onOpen(open === x.month ? null : x.month)}
                       aria-expanded={open === x.month}
-                      className="text-xs text-accent hover:underline"
+                      className="text-xs text-accent-text hover:underline"
                     >
                       {fill(tr.openRevisions, { month: f.month(x.month) })}
                     </button>
@@ -602,7 +603,7 @@ function Revisions({
     <div role="region" aria-label={fill(h.title, { month: f.month(month) })} className="flex min-w-0 flex-col gap-2 rounded-md border border-line p-3 break-words">
       <div className="flex items-center justify-between gap-2">
         <p className="font-medium">{fill(h.title, { month: f.month(month) })}</p>
-        <button type="button" onClick={onClose} className="text-xs text-accent hover:underline">
+        <button type="button" onClick={onClose} className="text-xs text-accent-text hover:underline">
           {h.close}
         </button>
       </div>

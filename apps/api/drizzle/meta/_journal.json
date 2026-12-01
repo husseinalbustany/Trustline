@@ -778,6 +778,20 @@
       "when": 1796142853111,
       "tag": "0110_investigations_analysis_to_deadlines",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796144766002,
+      "tag": "0111_action_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796144914963,
+      "tag": "0112_investigations_security_28",
+      "breakpoints": true
     }
   ]
 }

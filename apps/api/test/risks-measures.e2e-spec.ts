@@ -132,7 +132,8 @@ describe('risk management: measures', () => {
   it('defines the risk measures beside the others, with the targets of decision 23', () => {
     expect(MEASURE_DEFINITIONS['risks.past_review']).toMatchObject({ module: 'risks', target: 5, direction: 'below', valueUnit: 'percent', unitBasis: 'risk_unit', taken: true });
     expect(MEASURE_DEFINITIONS['risks.not_addressed']).toMatchObject({ module: 'risks', target: 0, direction: 'at_most', valueUnit: 'count', taken: true });
-    expect(MEASURE_DEFINITIONS['actions.overdue']).toMatchObject({ module: 'risks', target: 10, unitBasis: 'risk_unit', taken: true });
+    // Every source's actions: the actions module's measure, taken for every client.
+    expect(MEASURE_DEFINITIONS['actions.overdue']).toMatchObject({ module: 'actions', target: 10, unitBasis: 'risk_unit', taken: true });
     expect([metOf('at_most', 0, 0), metOf('at_most', 1, 0), metOf('at_most', null, 0)]).toEqual([true, false, null]);
   });
 
@@ -173,7 +174,11 @@ describe('risk management: measures', () => {
     await http().patch(`/platform/tenants/${h.id}/subscription`).set('Cookie', bench.platform).send({ planId: plan.body.id }).expect(200);
     try {
       const codes = (await measuresOf(quality, months(thisMonth, thisMonth))).measures.map((m) => m.code);
-      for (const code of RISK_MEASURES) expect(codes).not.toContain(code);
+      for (const code of ['risks.past_review', 'risks.not_addressed']) expect(codes).not.toContain(code);
+      // Overdue actions stay: every source's, for whoever manages actions.
+      expect(codes).toContain('actions.overdue');
+      const analysts = (await measuresOf(analyst, months(thisMonth, thisMonth))).measures.map((m) => m.code);
+      expect(analysts).not.toContain('actions.overdue');
     } finally {
       await http().patch(`/platform/tenants/${h.id}/subscription`).set('Cookie', bench.platform).send({ planId: everything.id }).expect(200);
     }
@@ -187,7 +192,7 @@ describe('risk management: measures', () => {
     await bench.owner.db.execute(sql`update risk_ratings set rated_at = rated_at - ${back} where tenant_id = ${h.id}`);
     await bench.owner.db.execute(sql`update action_events set occurred_at = occurred_at - ${back} where tenant_id = ${h.id}`);
     await bench.owner.db.execute(sql`
-      insert into module_starts (tenant_id, module, started_on) values (${h.id}, 'risks', ${shiftDay(lastMonth, -20)}::date)
+      insert into module_starts (tenant_id, module, started_on) values (${h.id}, 'risks', ${shiftDay(lastMonth, -20)}::date), (${h.id}, 'actions', ${shiftDay(lastMonth, -20)}::date)
       on conflict (tenant_id, module) do update set started_on = excluded.started_on`);
     const done = await check.run(new Date(), [h.id]);
     expect(done.failed).toBe(0);

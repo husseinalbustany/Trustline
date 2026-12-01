@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -129,9 +130,9 @@ export function AuditViewer({ lang, t }: { lang: string; t: AuditText }) {
           <Filters lang={lang} t={t} asked={asked} page={page} onApply={(q) => go(q)} />
           <Panel>
             {problem ? (
-              <EmptyState>{problem}</EmptyState>
+              <ErrorState>{problem}</ErrorState>
             ) : !page ? (
-              <EmptyState>{t.loading}</EmptyState>
+              <Skeleton label={t.loading} />
             ) : page.items.length === 0 ? (
               <EmptyState>{filtered ? t.emptyFiltered : t.empty}</EmptyState>
             ) : (
@@ -237,7 +238,7 @@ function EntryRow({
         type="button"
         onClick={() => onPerson(actor.id)}
         title={t.filters.onlyPerson}
-        className="font-medium text-accent hover:underline"
+        className="font-medium text-accent-text hover:underline"
       >
         <bdi>
           {actor.external
@@ -280,7 +281,7 @@ function EntryRow({
             {entities[e.type] ?? e.type}{" "}
             {label &&
               (opens ? (
-                <Link href={opens} className="text-accent hover:underline">
+                <Link href={opens} className="text-accent-text hover:underline">
                   {label}
                 </Link>
               ) : (
@@ -289,7 +290,7 @@ function EntryRow({
             <button
               type="button"
               onClick={() => onRecord(e.type, e.id)}
-              className="text-xs text-accent hover:underline"
+              className="text-xs text-accent-text hover:underline"
             >
               {t.filters.onlyRecord}
             </button>
@@ -371,10 +372,10 @@ function ChainStatus({ lang, t }: { lang: string; t: AuditText }) {
       )}
       <section
         aria-label={s.title}
-        className="flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm"
+        className="flex items-start gap-3 rounded-panel border border-line bg-sunken px-4 py-3 text-sm"
       >
         <ShieldCheck
-          className={`mt-0.5 size-5 shrink-0 ${broken ? "text-muted" : "text-accent"}`}
+          className={`mt-0.5 size-5 shrink-0 ${broken ? "text-muted" : "text-accent-text"}`}
           aria-hidden
         />
         <div className="flex flex-col gap-1">
@@ -472,12 +473,12 @@ function Filters({
       : inLang(record.label)
     : "";
   const chip = (text: ReactNode, clear: Partial<AuditQuery>) => (
-    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-sm">
+    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-sunken px-3 py-1 text-sm">
       {text}
       <button
         type="button"
         onClick={() => onApply({ ...asked, ...clear })}
-        className="text-xs text-accent hover:underline"
+        className="text-xs text-accent-text hover:underline"
       >
         {f.remove}
       </button>
@@ -572,7 +573,7 @@ function Filters({
                 reference: "",
               })
             }
-            className="text-sm text-accent hover:underline"
+            className="text-sm text-accent-text hover:underline"
           >
             {f.clear}
           </button>
@@ -722,7 +723,7 @@ function Downloads({ lang, t, asked }: { lang: string; t: AuditText; asked: Audi
             <li>{d.step4}</li>
           </ol>
           <p className="text-muted">{d.script}</p>
-          <code dir="ltr" className="block rounded-md bg-surface px-3 py-2 text-xs break-all">
+          <code dir="ltr" className="block rounded-md bg-sunken px-3 py-2 text-xs break-all">
             {d.command}
           </code>
           <div>

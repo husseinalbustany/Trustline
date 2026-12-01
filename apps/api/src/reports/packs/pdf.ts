@@ -245,6 +245,40 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
     );
   }
 
+  // Every source's actions (actions.md, "The measure"): counts, and the
+  // overdue ones by reference.
+  if (sections.includes('actions') && c.actions) {
+    const a = c.actions as Any;
+    const wa = w.actions;
+    const row = (label: string, s: Any) => [
+      label,
+      String(s.open),
+      String(s.overdue),
+      String(s.weaker),
+      String(s.completed),
+      String(s.verifiedEffective),
+      String(s.verifiedNotEffective),
+    ];
+    body.push(
+      `<section><h2>${e(w.sections.actions)}</h2>`,
+      `<h3>${e(wa.bySource)}</h3>${table(
+        [wa.source, wa.open, wa.overdue, wa.weaker, wa.completed, wa.effective, wa.notEffective],
+        [
+          ...(a.bySource as Any[]).map((s) => row(wa.sources[s.source as keyof typeof wa.sources] ?? s.source, s)),
+          ...((a.bySource as Any[]).length > 0 ? [row(wa.total, a.total)] : []),
+        ],
+      )}`,
+      `<p>${e(fill(wa.moved, { count: String(a.dueDaysMoved) }))}</p>`,
+      `<p>${e(fill(wa.checks, { count: String(a.checksToDo) }))}</p>`,
+      `<h3>${e(wa.overdueList)}</h3>${table(
+        [wa.reference, wa.source, wa.due],
+        (a.overdue as Any[]).map((o) => [ref(o.reference), wa.sources[o.source as keyof typeof wa.sources] ?? o.source, day(o.dueOn)]),
+      )}`,
+      a.overdueMore > 0 ? `<p>${e(fill(wa.more, { count: String(a.overdueMore) }))}</p>` : '',
+      `${commentary('actions')}</section>`,
+    );
+  }
+
   // Actions from the committee (docs/specs/committees.md, decision 8): as
   // they stood when the pack was sent to its chair.
   if (c.committeeActions) {

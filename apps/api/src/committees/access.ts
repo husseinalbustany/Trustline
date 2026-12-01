@@ -121,3 +121,14 @@ export async function assertMayNameRoles(tx: Transaction, auth: AuthContext, rol
     .limit(1);
   if (held) throw new ForbiddenException({ code: 'cannot_change_self' });
 }
+
+/** Whether a person holds the chair role of any active committee, for the whole organization. */
+export async function chairsACommittee(tx: Transaction, userId: string) {
+  const [row] = await tx
+    .select({ id: committees.id })
+    .from(committees)
+    .innerJoin(roleAssignments, and(eq(roleAssignments.roleId, committees.chairRoleId), eq(roleAssignments.userId, userId), isNull(roleAssignments.orgUnitId)))
+    .where(eq(committees.active, true))
+    .limit(1);
+  return !!row;
+}

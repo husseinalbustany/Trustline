@@ -8,6 +8,7 @@ import {
   addActionSchema,
   attendeesSchema,
   cancelSchema,
+  byReferenceQuery,
   committeeCreateSchema,
   committeeUpdateSchema,
   itemActionsSchema,
@@ -51,6 +52,19 @@ export class CommitteesController {
   create(@Body() body: unknown, @Req() req: AuthedRequest) {
     requireEverywhere(req, 'committees.manage');
     return this.committees.create(req.auth, parse(committeeCreateSchema, body));
+  }
+
+  /** The client's roles by id and name, for the committee form: committees.manage. */
+  @Get('roles')
+  roles(@Req() req: AuthedRequest) {
+    requireEverywhere(req, 'committees.manage');
+    return this.committees.roles(req.auth);
+  }
+
+  /** A meeting by its reference (the command palette): `{ items }`, empty when not read, never 404. */
+  @Get('meetings')
+  byReference(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.meetings.byReference(req.auth, parse(byReferenceQuery, query).reference);
   }
 
   // Meetings, declared before ':id' as a habit.

@@ -337,7 +337,9 @@ describe('reports and measures', () => {
       ).body as { id: string };
       await http().patch(`/platform/tenants/${c.id}/subscription`).set('Cookie', bench.platform).send({ planId: plan.id }).expect(200);
       const off = await measuresOf(c.cookie, months(lastMonth, lastMonth));
-      expect(off.measures.map((m) => m.code)).toEqual(['policies.past_review', 'policies.acknowledged']);
+      // Every client has an action source (committees are core), so its
+      // overdue actions are measured for whoever manages actions (actions.md).
+      expect(off.measures.map((m) => m.code)).toEqual(['actions.overdue', 'policies.past_review', 'policies.acknowledged']);
     });
 
     it('gives the Approving authority the document measures, and the risk measures it reads the register for, only', async () => {

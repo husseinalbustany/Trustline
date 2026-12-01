@@ -62,6 +62,7 @@ export const COVERAGE: Record<string, Coverage> = {
   investigation_due_changes: exported('investigations/due-changes'),
   investigation_reminders: exported('investigations/reminders'),
   investigation_weekly_digests: exported('investigations/weekly-digests'),
+  investigation_note_versions: exported('investigations/note-versions'),
   // Structure, people, settings.
   org_units: exported('structure/org_units', { keep: { code: CODES } }),
   users: exported('people/users', {
@@ -191,6 +192,8 @@ export const COVERAGE: Record<string, Coverage> = {
   action_events: exported('actions/events'),
   action_notes: exported('actions/notes'),
   action_reminders: exported('actions/reminders'),
+  action_settings: exported('actions/settings'),
+  action_digests: exported('actions/digests'),
 
   // Notifications and reports.
   notifications: exported('notifications/notifications'),

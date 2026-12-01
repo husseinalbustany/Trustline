@@ -20,7 +20,7 @@ import type { RiskFigures } from './risk-measures.js';
 export type MeasureDefinition = {
   code: MeasureCode;
   /** The module whose client sees it; `actions.overdue` is the risks module's while every action is a risk's. */
-  module: 'incidents' | 'policies' | 'risks' | 'training';
+  module: 'incidents' | 'policies' | 'risks' | 'training' | 'actions';
   /** The business's target; null: the client's baseline (reporting volume). */
   target: number | null;
   /** Met when the value is `below`, `at_least`, `above` or `at_most` the target. */
@@ -87,9 +87,11 @@ export const MEASURE_DEFINITIONS: Record<MeasureCode, MeasureDefinition> = {
   // due day, as a share of open actions: under 10%. Counted under their
   // risk's unit, and the risks module's while every action is a risk's
   // (risk management, decision 1).
+  // Every source's actions (actions.md, "The measure"): its own module,
+  // taken for every client, as committees (core) make actions everywhere.
   'actions.overdue': {
     code: 'actions.overdue',
-    module: 'risks',
+    module: 'actions',
     target: 10,
     direction: 'below',
     valueUnit: 'percent',

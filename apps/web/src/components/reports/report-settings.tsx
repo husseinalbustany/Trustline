@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState } from "@/components/ui/states";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
@@ -66,7 +68,7 @@ export function ReportSettingsView({ lang, t }: { lang: string; t: ReportsText }
     <>
       <PageHeader title={s.title} description={s.description} />
       <div className="mt-4">
-        <Link href={`/${lang}/reports`} className="text-sm text-accent hover:underline">
+        <Link href={`/${lang}/reports`} className="text-sm text-accent-text hover:underline">
           {s.back}
         </Link>
       </div>
@@ -77,7 +79,7 @@ export function ReportSettingsView({ lang, t }: { lang: string; t: ReportsText }
           </Panel>
         ) : problem ? (
           <Panel>
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           </Panel>
         ) : !settings ? (
           <Panel>
@@ -102,6 +104,7 @@ function useSave(t: ReportsText, settings: ReportSettings, onSaved: (s: ReportSe
   const s = t.settings;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setMessage(null), []);
   const save = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -111,7 +114,8 @@ function useSave(t: ReportsText, settings: ReportSettings, onSaved: (s: ReportSe
         method: "PATCH",
         body: { ...body, revision: settings.revision },
       });
-      setMessage({ ok: true, text: saved.revision === settings.revision ? s.unchanged : s.saved });
+      setMessage(null);
+      toast(saved.revision === settings.revision ? s.unchanged : s.saved);
       onSaved(saved);
     } catch (err) {
       const code = codeOf(err);
@@ -138,7 +142,7 @@ function useSave(t: ReportsText, settings: ReportSettings, onSaved: (s: ReportSe
 
 const Said = ({ message }: { message: Message }) =>
   message && (
-    <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+    <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
       {message.text}
     </p>
   );
@@ -318,6 +322,7 @@ function Correction({
   const [units, setUnits] = useState<OrgUnit[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  const toast = useToast();
   const [lines, setLines] = useState<string[]>([]);
   useLayoutEffect(
     () => () => {
@@ -376,7 +381,8 @@ function Correction({
       const unitName = (id: string | null) =>
         id ? inLang(units.find((u) => u.id === id)?.name) || id : t.organization;
       const unitOfMeasure = (code: string) => known.find((k) => k.code === code)?.valueUnit ?? "count";
-      setMessage({ ok: true, text: c.done });
+      setMessage(null);
+      toast(c.done);
       setLines(
         done.revisions.map((r) =>
           fill(c.line, {
@@ -442,7 +448,7 @@ function Correction({
         </Field>
         {message && (
           <div role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "" : "text-danger"}`}>
-            <p className={message.ok ? "font-medium text-accent" : ""}>{message.text}</p>
+            <p className={message.ok ? "font-medium text-accent-text" : ""}>{message.text}</p>
             {lines.length > 0 && (
               <ul className="mt-1 list-disc ps-5">
                 {lines.map((l, i) => (

@@ -61,6 +61,12 @@ export class IncidentActionsService implements OnModuleInit {
         const holders = await this.holders.holders(tx, ['incidents.triage'], [i.orgUnitId, i.ownerUnitId]);
         return [...new Set([...holders.of('incidents.triage', [i.orgUnitId, i.ownerUnitId]), ...(i.assignedTo ? [i.assignedTo] : [])])];
       },
+      // A sentinel event's actions need their effectiveness checked when the
+      // client's settings ask it (actions.md, "Settings").
+      checkRequired: async (tx, record) => {
+        const [i] = await tx.select({ sentinel: incidents.isSentinel }).from(incidents).where(eq(incidents.id, record.id));
+        return !!i?.sentinel;
+      },
     });
   }
 

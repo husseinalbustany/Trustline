@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -7,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/panel";
 import { api, codeOf, statusOf } from "@/lib/api";
 import type { Role } from "@/lib/identity";
 import { pick, readForm } from "@/lib/localized";
@@ -38,6 +39,7 @@ export function RoleForm({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const [confirming, setConfirming] = useState(false);
   const session = useSession();
   const languages = session.tenant;
@@ -119,7 +121,8 @@ export function RoleForm({
         body,
       });
       setRole({ ...updated, assignments: role?.assignments ?? 0 });
-      setMessage({ kind: "ok", text: f.saved });
+      setMessage(null);
+      toast(f.saved);
     });
   }
 
@@ -133,8 +136,8 @@ export function RoleForm({
     }, f.deleteError);
   };
 
-  if (problem) return <EmptyState>{problem}</EmptyState>;
-  if (!ready) return <EmptyState>{t.loading}</EmptyState>;
+  if (problem) return <ErrorState>{problem}</ErrorState>;
+  if (!ready) return <Skeleton label={t.loading} />;
 
   return (
     <>
@@ -150,7 +153,7 @@ export function RoleForm({
       <form
         key={role?.id}
         onSubmit={submit}
-        className="mt-6 flex max-w-3xl flex-col gap-5 rounded-lg border border-line p-4 sm:p-6"
+        className="mt-6 flex max-w-3xl flex-col gap-5 rounded-panel border border-line p-4 sm:p-6"
       >
         <fieldset
           disabled={locked || (readOnly && mode === "new")}
@@ -247,7 +250,7 @@ export function RoleForm({
         {message && (
           <p
             role={message.kind === "error" ? "alert" : "status"}
-            className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+            className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
           >
             {message.text}
           </p>
@@ -268,7 +271,7 @@ export function RoleForm({
           )}
           <Link
             href={listPath}
-            className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-surface hover:text-foreground"
+            className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-hover hover:text-foreground"
           >
             {mode === "new" ? f.cancel : f.back}
           </Link>

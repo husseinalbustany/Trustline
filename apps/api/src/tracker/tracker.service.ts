@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, type OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { ActionAccess, type Readable } from '../actions/access.service.js';
 import { actionColumns, ActionsService, sourceIdOf, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
@@ -27,7 +27,7 @@ export type TrackerFilters = {
   view?: 'mine' | 'unit' | 'all';
   source?: ActionSourceType;
   status?: 'open' | 'in_progress' | 'completed' | 'verified' | 'cancelled';
-  state?: 'overdue' | 'due_soon' | 'awaiting_check';
+  state?: 'overdue' | 'due_soon' | 'awaiting_check' | 'check_required';
   ownerId?: string;
   orgUnitId?: string;
   strength?: 'stronger' | 'intermediate' | 'weaker';
@@ -97,7 +97,8 @@ export class ActionTrackerService implements OnModuleInit {
   private async reach(tx: Transaction, auth: AuthContext): Promise<SQL> {
     const sources = this.sourcesOn(auth);
     if (sources.length === 0) return sql`false`;
-    const manage = reachOf(auth, ['actions.manage']);
+    // `actions.manage` reaches the tracker's actions only with the actions module.
+    const manage = (auth.tenant.modules as string[]).includes('actions') ? reachOf(auth, ['actions.manage']) : [];
     const parts: SQL[] = [
       and(eq(actions.ownerId, auth.user.id), inArray(actions.status, ['open', 'in_progress', 'completed']))!,
     ];
@@ -144,6 +145,8 @@ export class ActionTrackerService implements OnModuleInit {
         ? and(inArray(actions.status, [...OPEN]), sql`${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date`)
         : undefined,
       f.state === 'awaiting_check' ? eq(actions.status, 'completed') : undefined,
+      // Completed, and its effectiveness check is required (actions.md, "Settings").
+      f.state === 'check_required' ? and(eq(actions.status, 'completed'), eq(actions.checkRequired, true)) : undefined,
       f.ownerId ? eq(actions.ownerId, f.ownerId) : undefined,
       f.orgUnitId ? sql`${actions.orgUnitId} in ${below(f.orgUnitId)}` : undefined,
       f.strength ? eq(actions.strength, f.strength) : undefined,
@@ -201,12 +204,15 @@ export class ActionTrackerService implements OnModuleInit {
       effectiveness: a.effectiveness,
       overdue: (OPEN as readonly string[]).includes(a.status) && a.dueOn < today,
       awaitingCheck: a.status === 'completed',
+      checkRequired: a.checkRequired,
       revision: a.revision,
     };
   }
 
   /** `GET /actions`: the actions the caller reads, under the filters, overdue first. */
   list(auth: AuthContext, f: TrackerFilters & { page: number; pageSize: number }) {
+    // Without the actions module, only one's own actions: the full tracker is the module's.
+    if (!(auth.tenant.modules as string[]).includes('actions') && f.view !== 'mine') throw new NotFoundException();
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = this.today(auth);
       const where = and(await this.reach(tx, auth), this.filters(auth, f, today, true));
@@ -233,7 +239,7 @@ export class ActionTrackerService implements OnModuleInit {
     });
   }
 
-  /** `GET /actions/counts`: how many open per tab, and per state over everything the caller reads. */
+  /** `GET /actions/counts`: how many open per tab (`views`), how many in all (`totals`, as the list shows), and per state over everything the caller reads. */
   counts(auth: AuthContext, f: TrackerFilters) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = this.today(auth);
@@ -249,12 +255,18 @@ export class ActionTrackerService implements OnModuleInit {
           overdue: sql<number>`(count(*) filter (where ${open} and ${actions.dueOn} < ${today}::date))::int`,
           dueSoon: sql<number>`(count(*) filter (where ${open} and ${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date))::int`,
           awaitingCheck: sql<number>`(count(*) filter (where ${actions.status} = 'completed'))::int`,
+          mineTotal: sql<number>`(count(*) filter (where ${actions.ownerId} = ${auth.user.id}))::int`,
+          unitTotal: myUnit ? sql<number>`(count(*) filter (where ${actions.orgUnitId} in ${below(myUnit)}))::int` : sql<number>`0`,
+          allTotal: sql<number>`count(*)::int`,
+          checkRequired: sql<number>`(count(*) filter (where ${actions.status} = 'completed' and ${actions.checkRequired}))::int`,
         })
         .from(actions)
         .where(base);
       return {
         views: { mine: Number(row.mine), unit: Number(row.unit), all: Number(row.all) },
-        states: { overdue: Number(row.overdue), due_soon: Number(row.dueSoon), awaiting_check: Number(row.awaitingCheck) },
+        // Every status, as the list shows them; `views` counts open ones only.
+        totals: { mine: Number(row.mineTotal), unit: Number(row.unitTotal), all: Number(row.allTotal) },
+        states: { overdue: Number(row.overdue), due_soon: Number(row.dueSoon), awaiting_check: Number(row.awaitingCheck), check_required: Number(row.checkRequired) },
       };
     });
   }

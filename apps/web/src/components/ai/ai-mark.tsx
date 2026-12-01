@@ -28,7 +28,7 @@ export function AiPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-line border-s-4 border-s-ai bg-background p-4">
+    <section className="flex flex-col gap-3 rounded-panel border border-line border-s-4 border-s-ai bg-panel p-4">
       <div className="flex flex-col gap-2">
         <AiMark>{mark}</AiMark>
         <p className="text-sm text-muted">{notice}</p>

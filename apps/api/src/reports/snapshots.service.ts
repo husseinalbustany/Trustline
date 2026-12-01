@@ -20,7 +20,7 @@ import { trainingFigures, trainingMeasures } from './training-measures.js';
 import { shiftDay } from '../i18n/time-zones.js';
 
 /** A module whose measures are taken. */
-export type SnapshotModule = 'incidents' | 'policies' | 'risks' | 'training';
+export type SnapshotModule = 'incidents' | 'policies' | 'risks' | 'training' | 'actions';
 
 /** The measures taken for a module. */
 export const MODULE_MEASURES: Record<SnapshotModule, MeasureCode[]> = {
@@ -28,10 +28,18 @@ export const MODULE_MEASURES: Record<SnapshotModule, MeasureCode[]> = {
   policies: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'policies' && MEASURE_DEFINITIONS[c].taken),
   risks: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'risks' && MEASURE_DEFINITIONS[c].taken),
   training: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'training' && MEASURE_DEFINITIONS[c].taken),
+  actions: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'actions' && MEASURE_DEFINITIONS[c].taken),
 };
 
 /** Every module whose measures are taken, in the order the check takes them. */
-export const SNAPSHOT_MODULES: SnapshotModule[] = ['incidents', 'policies', 'risks', 'training'];
+export const SNAPSHOT_MODULES: SnapshotModule[] = ['incidents', 'policies', 'risks', 'training', 'actions'];
+
+/**
+ * Whether a client's measures of a module are taken: `actions` for every
+ * client, as any source makes actions (committees are core); the others
+ * while the client has the module.
+ */
+export const alwaysTaken = (module: SnapshotModule) => module === 'actions';
 
 /** The first day of the month a day is in. */
 export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
@@ -230,9 +238,15 @@ export class MeasureSnapshots {
     } else {
       // As documents are: the stock before the day after the month, from
       // history when taken late; what happened over the month.
+      // The risks module's measures, or `actions.overdue` alone for the
+      // actions module (every source's actions, every client).
       const at = { day: nextMonth(input.month), at: input.history ? asAt : null, from, until: asAt };
-      for (const [key, f] of await riskFigures(tx, { units: null, ...at })) push(key, riskMeasures(f));
-      for (const [key, f] of await riskFigures(tx, { ...scope, ...at })) push(key, riskMeasures(f));
+      const mine = (all: ReturnType<typeof riskMeasures>) =>
+        Object.fromEntries(Object.entries(all).filter(([code]) => MODULE_MEASURES[input.module].includes(code as MeasureCode))) as Partial<
+          Record<MeasureCode, MeasureValue>
+        >;
+      for (const [key, f] of await riskFigures(tx, { units: null, ...at })) push(key, mine(riskMeasures(f)));
+      for (const [key, f] of await riskFigures(tx, { ...scope, ...at })) push(key, mine(riskMeasures(f)));
     }
     return rows;
   }

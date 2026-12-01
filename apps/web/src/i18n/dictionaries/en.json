@@ -811,6 +811,7 @@
       "training_expiring": "Your training {code} expires on {date}.",
       "training_expired": "Your training {code} expired on {date}.",
       "training_overdue_digest": "{overdue} people in your teams have training overdue or expired.",
+      "actions_overdue_digest": "{count} actions in your units are more than {days} days overdue.",
       "investigation_team_added": "You were put on the team of investigation {reference}.",
       "investigation_due_soon": "Investigation {reference} is due on {date}.",
       "investigation_overdue": "Investigation {reference} was due on {date}.",
@@ -3509,6 +3510,7 @@
       "training_compliance_exported": "Training compliance exported to CSV",
       "training_online_part_completed": "Online part of a blended course completed",
       "actions_exported": "Actions exported to CSV",
+      "incident_sentinel_released": "Sentinel flag released after it was taken off",
       "investigation_opened": "Investigation opened",
       "investigation_updated": "Investigation changed",
       "investigation_members_changed": "Investigation team changed",
@@ -3516,6 +3518,7 @@
       "investigation_incident_unlinked": "Incident taken off an investigation",
       "investigation_cancelled": "Investigation cancelled",
       "investigation_settings_changed": "Investigation settings changed",
+      "action_settings_changed": "Action settings changed",
       "investigation_route_changed": "Approval route of investigation reports changed",
       "investigation_entry_added": "Entry added to an investigation's analysis",
       "investigation_entry_changed": "Entry in an investigation's analysis changed",
@@ -3529,7 +3532,8 @@
       "investigation_step_decided": "Decision on an investigation report",
       "investigation_approved": "Investigation report approved",
       "investigation_returned": "Investigation report returned for changes",
-      "investigation_report_printed": "Investigation report printed to PDF"
+      "investigation_report_printed": "Investigation report printed to PDF",
+      "user_theme_changed": "Theme changed"
     },
     "areas": {
       "sign_in": "Sign-in",

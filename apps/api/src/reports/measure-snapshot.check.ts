@@ -12,6 +12,7 @@ import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { ORGANIZATION_KEY } from './measures.js';
 import {
   MeasureSnapshots,
+  alwaysTaken,
   monthLock,
   monthOf,
   monthsBetween,
@@ -174,7 +175,7 @@ export class MeasureSnapshotCheck implements OnModuleDestroy {
     for (const module of SNAPSHOT_MODULES) {
       const plan = await this.tenantDb.withTenant(client.id, async (tx) => {
         await this.limitStatements(tx);
-        if (!(await this.entitlements.mayUse(tx, client.id, module))) return [];
+        if (!alwaysTaken(module) && !(await this.entitlements.mayUse(tx, client.id, module))) return [];
         const { rows } = await tx.execute<{ started_on: string }>(
           sql`select started_on::text from module_starts where module = ${module}`,
         );

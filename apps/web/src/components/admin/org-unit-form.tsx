@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -38,7 +39,7 @@ import { UnitPoster, UnitReporting } from "./unit-reporting";
 
 type Message = { kind: "ok" | "error"; text: string; at?: "status" };
 
-const fixedClass = `${inputClass} disabled:bg-surface disabled:text-muted`;
+const fixedClass = `${inputClass} disabled:bg-sunken disabled:text-muted`;
 
 /** Codes are capitals: uppercases what is typed, keeping the caret in place. */
 function uppercase(e: FormEvent<HTMLInputElement>) {
@@ -86,6 +87,7 @@ export function OrgUnitForm({
   const [visit, setVisit] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const languages = session.tenant;
   const o = t.organization;
   const f = o.form;
@@ -162,7 +164,7 @@ export function OrgUnitForm({
       <EmptyState>{text}</EmptyState>
       {back && (
         <p className="text-center text-sm">
-          <Link href={listPath} className="text-accent hover:underline">
+          <Link href={listPath} className="text-accent-text hover:underline">
             {o.back}
           </Link>
         </p>
@@ -209,7 +211,8 @@ export function OrgUnitForm({
           body: { name, parentId },
         }),
       );
-      setMessage({ kind: "ok", text: f.saved });
+      setMessage(null);
+      toast(f.saved);
     });
   }
 
@@ -262,7 +265,7 @@ export function OrgUnitForm({
     message.at === at && (
       <p
         role={message.kind === "error" ? "alert" : "status"}
-        className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+        className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
       >
         {message.text}
       </p>
@@ -303,7 +306,7 @@ export function OrgUnitForm({
           <form
             key={unit?.id ?? visit}
             onSubmit={submit}
-            className="flex flex-col gap-5 rounded-lg border border-line p-4 sm:p-6"
+            className="flex flex-col gap-5 rounded-panel border border-line p-4 sm:p-6"
           >
             <ReadOnlyFieldset>
               <LocalizedField
@@ -402,7 +405,7 @@ export function OrgUnitForm({
                 </Button>
                 <Link
                   href={listPath}
-                  className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-surface hover:text-foreground"
+                  className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-hover hover:text-foreground"
                 >
                   {unit ? o.back : f.cancel}
                 </Link>

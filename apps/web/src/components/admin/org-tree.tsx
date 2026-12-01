@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -108,9 +109,9 @@ export function OrgTree({ lang, t }: AdminProps) {
       <div className="mt-4">
         <Panel>
           {problem ? (
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           ) : !loaded ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : units.length === 0 ? (
             <div className="flex flex-col items-center pb-10">
               <EmptyState>
@@ -136,7 +137,7 @@ export function OrgTree({ lang, t }: AdminProps) {
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <Link
                           href={`${base}/${unit.id}`}
-                          className={`font-medium break-words hover:text-accent hover:underline ${unit.active ? "" : "text-muted"}`}
+                          className={`font-medium break-words hover:text-accent-text hover:underline ${unit.active ? "" : "text-muted"}`}
                         >
                           {/* A name a client wrote keeps its own direction. */}
                           <bdi>

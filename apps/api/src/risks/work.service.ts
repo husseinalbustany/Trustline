@@ -96,6 +96,12 @@ export class RiskWorkService implements OnModuleInit {
         return r ? { id: r.id, reference: r.reference, orgUnitId: r.orgUnitId, ownerId: r.ownerId, serious: isSerious(r.band) } : null;
       },
       managersOf: (tx, record) => this.notifier.managersOf(tx, record.orgUnitId),
+      // A High or Extreme risk's actions need their effectiveness checked
+      // when the client's settings ask it (actions.md, "Settings").
+      checkRequired: async (tx, record) => {
+        const [r] = await tx.select({ band: risks.currentBand }).from(risks).where(eq(risks.id, record.id));
+        return r?.band === 'high' || r?.band === 'extreme';
+      },
     });
   }
 

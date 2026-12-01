@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { actions, orgUnits, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
+import { covers } from '../identity/scope.js';
 import type { Localized } from '../i18n/locales.js';
 import { actionColumns, ActionsService, sourceCondition, sourceIdOf, type ActionCaller, type ActionRow } from './actions.service.js';
 import type { CreateActionInput, UpdateActionInput } from './input.js';
@@ -45,7 +46,8 @@ export class ActionAccess {
       tenant: auth.tenant,
       userId: auth.user.id,
       manages: managers.includes(auth.user.id),
-      ownsSource: record.ownerId === auth.user.id,
+      // As the source's own route says (security review 28, H1).
+      ownsSource: rules.ownerManages !== false && record.ownerId === auth.user.id,
       suspended: auth.tenant.subscription.status === 'suspended',
     };
     return { caller, record, rules };
@@ -143,7 +145,24 @@ export class ActionAccess {
   }
 
   update(auth: AuthContext, id: string, readable: Readable, input: UpdateActionInput, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {
-    return this.change(auth, id, readable, (tx, f) => this.engine.update(tx, f.caller, f.action, f.record, input), after);
+    return this.change(
+      auth,
+      id,
+      readable,
+      (tx, f) => {
+        // The unit decides which `actions.manage` holders read and manage it
+        // (security review 28, L1): a standalone action moves only into a
+        // unit the caller manages actions over; a sourced one to its
+        // source's unit or such a unit.
+        const unit = input.orgUnitId;
+        if (unit !== undefined && unit !== f.action.orgUnitId) {
+          const mayMove = covers(auth, 'actions.manage', unit) || (f.action.sourceType !== 'standalone' && unit === f.record.orgUnitId);
+          if (!mayMove) throw new ForbiddenException({ code: 'unit_out_of_reach' });
+        }
+        return this.engine.update(tx, f.caller, f.action, f.record, input);
+      },
+      after,
+    );
   }
 
   complete(auth: AuthContext, id: string, readable: Readable, input: { revision: number; note: string }, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {

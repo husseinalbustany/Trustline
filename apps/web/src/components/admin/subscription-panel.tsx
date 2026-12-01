@@ -1,8 +1,9 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { UsageMeter } from "@/components/ui/usage-meter";
 import { moduleRules, type ModuleCode } from "@/config/modules";
@@ -74,7 +75,7 @@ export function SubscriptionPanel({
   if (problem || !loaded) {
     return (
       <Panel title={w.title}>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
+        {problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />}
       </Panel>
     );
   }

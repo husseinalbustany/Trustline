@@ -1,11 +1,12 @@
 "use client";
 
+import { DataList } from "@/components/ui/data-list";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/button-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api, statusOf } from "@/lib/api";
 import { fill } from "@/lib/format";
@@ -17,8 +18,8 @@ import { AdminTabs } from "./admin-tabs";
 import type { AdminProps } from "./types";
 
 export const statusTone = {
-  active: "ok",
-  invited: "neutral",
+  active: "good",
+  invited: "info",
   disabled: "danger",
 } as const;
 
@@ -57,6 +58,7 @@ export function UsersList({ lang, t }: AdminProps) {
     );
   };
   const c = t.users.columns;
+  const roles = (user: User) => roleList.format([...new Set(user.roles.map((r) => inLang(r.name)))]);
 
   return (
     <>
@@ -75,60 +77,54 @@ export function UsersList({ lang, t }: AdminProps) {
       <AdminTabs lang={lang} t={t} current="users" />
       <div className="mt-6">
         <Panel>
-          {problem ? (
-            <EmptyState>{problem}</EmptyState>
-          ) : !users ? (
-            <EmptyState>{t.loading}</EmptyState>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line text-muted">
-                    {[c.name, c.department, c.roles, c.status].map((h) => (
-                      <th
-                        key={h}
-                        scope="col"
-                        className="px-4 py-3 text-start font-medium whitespace-nowrap"
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr
-                      key={user.id}
-                      className="border-b border-line last:border-0"
-                    >
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/${lang}/admin/users/${user.id}`}
-                          className="font-medium hover:text-accent hover:underline"
-                        >
-                          {inLang(user.name)}
-                        </Link>
-                        <div className="text-xs text-muted">
-                          <span dir="ltr">{user.email}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">{unitName(user)}</td>
-                      <td className="px-4 py-3">
-                        {roleList.format([
-                          ...new Set(user.roles.map((r) => inLang(r.name))),
-                        ])}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Pill tone={statusTone[user.status]}>
-                          {t.users.status[user.status]}
-                        </Pill>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataList
+            caption={t.title}
+            rows={users ?? []}
+            rowKey={(user) => user.id}
+            rowHref={(user) => `/${lang}/admin/users/${user.id}`}
+            state={problem ? "error" : !users ? "loading" : "ready"}
+            loadingLabel={t.loading}
+            error={problem}
+            empty={null}
+            columns={[
+              {
+                key: "name",
+                header: c.name,
+                cell: (user) => (
+                  <span>
+                    <bdi className="font-medium">{inLang(user.name)}</bdi>
+                    <span className="block text-xs text-muted" dir="ltr">
+                      {user.email}
+                    </span>
+                  </span>
+                ),
+              },
+              { key: "unit", header: c.department, cell: (user) => unitName(user) },
+              { key: "roles", header: c.roles, cell: (user) => roles(user) },
+              {
+                key: "status",
+                header: c.status,
+                cell: (user) => <Pill tone={statusTone[user.status]}>{t.users.status[user.status]}</Pill>,
+              },
+            ]}
+            card={(user) => (
+              <div className="flex flex-col gap-1 px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <Link href={`/${lang}/admin/users/${user.id}`} className="font-medium text-accent-text hover:underline">
+                    <bdi>{inLang(user.name)}</bdi>
+                  </Link>
+                  <Pill tone={statusTone[user.status]}>{t.users.status[user.status]}</Pill>
+                </div>
+                <p className="text-xs text-muted" dir="ltr">
+                  {user.email}
+                </p>
+                <p className="text-muted">
+                  {unitName(user)}
+                  {user.roles.length > 0 && <> · {roles(user)}</>}
+                </p>
+              </div>
+            )}
+          />
         </Panel>
       </div>
     </>

@@ -769,6 +769,17 @@ export const incidents = pgTable(
     // A report through the public link is not set by the sender's own harm
     // level: only once a triager has graded it (`first_triaged_at`).
     signOffNeeded: boolean().notNull().default(false),
+    // Set whenever the incident is flagged sentinel, and kept when the flag
+    // is taken off (security review 28, M1): what the investigation rule
+    // judges by (docs/specs/investigations.md, decision 6). Cleared only by
+    // a release, a separate step by a second person (`sentinel_released_*`);
+    // the database keeps it otherwise (trigger `incidents_keep_sentinel_flagged`).
+    sentinelFlagged: boolean().notNull().default(false),
+    // Who took the flag off at triage, last: never the one who releases.
+    sentinelClearedBy: uuid(),
+    sentinelReleasedAt: timestamp({ withTimezone: true }),
+    sentinelReleasedBy: uuid(),
+    sentinelReleaseReason: text(),
     status: incidentStatus().notNull().default('new'),
     // The department responsible, and the person in it. Both set at triage.
     ownerUnitId: uuid(),
@@ -876,6 +887,12 @@ export const incidents = pgTable(
       columns: [t.tenantId, t.assignedTo],
       foreignColumns: [users.tenantId, users.id],
     }),
+    foreignKey({ name: 'incidents_sentinel_cleared_by_fk', columns: [t.tenantId, t.sentinelClearedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'incidents_sentinel_released_by_fk', columns: [t.tenantId, t.sentinelReleasedBy], foreignColumns: [users.tenantId, users.id] }),
+    check(
+      'incidents_sentinel_release_said',
+      sql`(${t.sentinelReleasedAt} is null) = (${t.sentinelReleasedBy} is null) and (${t.sentinelReleasedAt} is null) = (${t.sentinelReleaseReason} is null)`,
+    ),
     foreignKey({
       name: 'incidents_triaged_by_fk',
       columns: [t.tenantId, t.triagedBy],
@@ -1258,6 +1275,10 @@ export const notificationKind = pgEnum('notification_kind', [
   'committee_meeting_tomorrow',
   'committee_minutes_to_sign',
   'committee_minutes_signed',
+  // Once a week, to those who manage actions over a unit: how many actions
+  // of their units are overdue past the escalation days (actions.md,
+  // "Settings"). About no one action.
+  'actions_overdue_digest',
   // Investigations (docs/specs/investigations.md, decision 7 and "Audit,
   // notifications, export"), about one investigation (`investigation_id`):
   // put on its team; its due day in 7 days, and passed (to its team); a
@@ -1368,7 +1389,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest'))`,
     ),
     tenantIsolation(),
   ],
@@ -5140,6 +5161,10 @@ export const actions = pgTable(
     createdBy: uuid().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Its effectiveness is to be checked (actions.md, "Settings"): set when
+    // it is made, from the settings and its source (a sentinel incident, a
+    // High or Extreme risk).
+    checkRequired: boolean().notNull().default(false),
     // Raised by every change (409 `stale_action`).
     revision: integer().notNull().default(1),
   },
@@ -5212,6 +5237,54 @@ export const actions = pgTable(
     index('actions_unit_idx').on(t.tenantId, t.orgUnitId, t.status),
     index('actions_owner_idx').on(t.tenantId, t.ownerId, t.status),
     index('actions_due_idx').on(t.tenantId, t.status, t.dueOn),
+    tenantIsolation(),
+  ],
+);
+
+// The client's settings for actions (actions.md, "Settings"): one row, or
+// none for the defaults. Changed with `actions.manage` for the whole
+// organization, audited.
+export const actionSettings = pgTable(
+  'action_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    // Days before the due day the owner is reminded.
+    reminderDays: integer().notNull().default(7),
+    // Days overdue after which the unit's managers count it in their week.
+    escalateAfterDays: integer().notNull().default(14),
+    // The effectiveness check is required of a sentinel incident's and a
+    // High or Extreme risk's actions.
+    checkRequiredWhenSerious: boolean().notNull().default(true),
+    revision: integer().notNull().default(1),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'action_settings_updated_by_fk', columns: [t.tenantId, t.updatedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('action_settings_reminder_days', sql`${t.reminderDays} between 1 and 60`),
+    check('action_settings_escalate_after_days', sql`${t.escalateAfterDays} between 1 and 90`),
+    tenantIsolation(),
+  ],
+);
+
+// The weekly count of overdue actions, claimed once per manager and ISO
+// week (`2026-W49`), so that any number of API processes tell each once.
+export const actionDigests = pgTable(
+  'action_digests',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    week: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('action_digests_once_key').on(t.tenantId, t.userId, t.week),
+    foreignKey({ name: 'action_digests_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }),
     tenantIsolation(),
   ],
 );
@@ -7746,6 +7819,11 @@ export const investigationReports = pgTable(
     submittedBy: uuid().notNull(),
     submittedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     runId: uuid().notNull(),
+    // Everyone who prepared it, as at its submission (security review 28,
+    // M2): its team past and present, whoever wrote, changed or took off
+    // an entry of its analysis or a recommendation, saved its draft, or
+    // submitted it. None of them decides a step of it.
+    preparedBy: uuid().array().notNull(),
     status: investigationReportStatus().notNull().default('in_review'),
     decidedAt: timestamp({ withTimezone: true }),
   },
@@ -7838,6 +7916,31 @@ export const investigationWeeklyDigests = pgTable(
   (t) => [
     unique('investigation_weekly_digests_once_key').on(t.tenantId, t.week),
     check('investigation_weekly_digests_week', sql`${t.week} ~ '^[0-9]{4}-W[0-9]{2}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// A note's earlier text, kept when it is corrected (security review 28,
+// L3): insert-only.
+export const investigationNoteVersions = pgTable(
+  'investigation_note_versions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    noteId: uuid().notNull(),
+    text: jsonb().$type<Localized>().notNull(),
+    evidenceReference: text(),
+    // The note's revision this text was.
+    revision: integer().notNull(),
+    replacedBy: uuid().notNull(),
+    replacedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'investigation_note_versions_note_fk', columns: [t.tenantId, t.noteId], foreignColumns: [investigationNotes.tenantId, investigationNotes.id] }),
+    foreignKey({ name: 'investigation_note_versions_replaced_by_fk', columns: [t.tenantId, t.replacedBy], foreignColumns: [users.tenantId, users.id] }),
+    unique('investigation_note_versions_once_key').on(t.tenantId, t.noteId, t.revision),
     tenantIsolation(),
   ],
 );

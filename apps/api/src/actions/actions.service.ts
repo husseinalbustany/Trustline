@@ -13,6 +13,7 @@ import { fitsLanguages, type LanguageSettings, type Localized } from '../i18n/lo
 import { dayOf } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import { ActionNotifier } from './action-notifier.js';
+import { actionSettingsOf } from './settings.service.js';
 import type { CreateActionInput, UpdateActionInput } from './input.js';
 import type { ActionSourceRules, ActionSourceType, SourceRecord } from './sources.js';
 
@@ -58,6 +59,7 @@ export const actionColumns = {
   verifiedAt: actions.verifiedAt,
   verificationNote: actions.verificationNote,
   cancelReason: actions.cancelReason,
+  checkRequired: actions.checkRequired,
   createdBy: actions.createdBy,
   createdAt: actions.createdAt,
   updatedAt: actions.updatedAt,
@@ -325,6 +327,11 @@ export class ActionsService {
     const orgUnitId = input.orgUnitId === undefined ? source.record.orgUnitId : input.orgUnitId;
     await this.assertUnit(tx, orgUnitId);
     const today = dayOf(new Date(), who.tenant.timeZone);
+    // Its effectiveness check, required of a serious record's actions when
+    // the client's settings ask it (actions.md, "Settings").
+    const rules = this.sources.get(source.type);
+    const checkRequired =
+      !!rules?.checkRequired && (await actionSettingsOf(tx)).checkRequiredWhenSerious && (await rules.checkRequired(tx, source.record));
     const reference = await nextReference(tx, who.tenant.id, 'ACT', Number(today.slice(0, 4)));
     const [created] = await tx
       .insert(actions)
@@ -342,6 +349,7 @@ export class ActionsService {
         originalDueOn: input.dueOn,
         strength: input.strength,
         hierarchy: input.hierarchy,
+        checkRequired,
         createdBy: who.userId,
       })
       .returning(actionColumns);
@@ -380,6 +388,8 @@ export class ActionsService {
     source: SourceRecord,
     input: UpdateActionInput,
   ) {
+    // While suspended, only completing (security review 28, L2).
+    if (who.suspended) throw forbidden('subscription_suspended');
     const manager = who.manages || who.ownsSource;
     const owner = action.ownerId === who.userId;
     if (!manager && !owner) throw forbidden();
@@ -476,6 +486,7 @@ export class ActionsService {
     action: ActionRow,
     input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string },
   ) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     if (action.ownerId === who.userId || action.completedBy === who.userId) throw forbidden('same_person');
     this.assertFresh(action, input.revision);
@@ -502,6 +513,7 @@ export class ActionsService {
 
   /** Cancels an open action, with a reason, for a manager. */
   async cancel(tx: Transaction, who: ActionCaller, action: ActionRow, input: { revision: number; reason: string }) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     if (!isOpen(action.status)) throw new ConflictException({ code: 'action_not_open' });
@@ -522,6 +534,7 @@ export class ActionsService {
    * without the text.
    */
   async reopen(tx: Transaction, who: ActionCaller, action: ActionRow, input: { revision: number; reason: string }) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     if (isOpen(action.status)) throw new ConflictException({ code: 'action_open' });
@@ -589,6 +602,7 @@ export class ActionsService {
       | { revision: number; field: 'title' | 'description'; text: Localized }
       | { revision: number; field: 'note'; noteId: string; text: string },
   ) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     let details: Record<string, unknown> = { field: input.field };

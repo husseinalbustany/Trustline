@@ -811,6 +811,7 @@
       "training_expiring": "التدريب {code}: تنتهي صلاحيته في {date}.",
       "training_expired": "التدريب {code}: انتهت صلاحيته في {date}.",
       "training_overdue_digest": "لدى {overdue} من أفراد فرقك تدريب متأخر أو منتهي الصلاحية.",
+      "actions_overdue_digest": "إجراءات في وحداتك متأخرة أكثر من {days} يومًا: {count}.",
       "investigation_team_added": "أُضفت إلى فريق التحقيق {reference}.",
       "investigation_due_soon": "يستحق التحقيق {reference} في {date}.",
       "investigation_overdue": "كان التحقيق {reference} مستحقًا في {date}.",
@@ -3509,6 +3510,7 @@
       "training_compliance_exported": "تصدير الالتزام بالتدريب إلى ملف CSV",
       "training_online_part_completed": "إتمام الجزء الإلكتروني من دورة مدمجة",
       "actions_exported": "تصدير الإجراءات إلى ملف CSV",
+      "incident_sentinel_released": "رفع أثر تصنيف الحدث الجسيم بعد إزالته",
       "investigation_opened": "فتح تحقيق",
       "investigation_updated": "تعديل تحقيق",
       "investigation_members_changed": "تعديل فريق التحقيق",
@@ -3516,6 +3518,7 @@
       "investigation_incident_unlinked": "إزالة حادث من تحقيق",
       "investigation_cancelled": "إلغاء تحقيق",
       "investigation_settings_changed": "تعديل إعدادات التحقيقات",
+      "action_settings_changed": "تعديل إعدادات الإجراءات",
       "investigation_route_changed": "تعديل مسار اعتماد تقارير التحقيق",
       "investigation_entry_added": "إضافة عنصر إلى تحليل تحقيق",
       "investigation_entry_changed": "تعديل عنصر في تحليل تحقيق",
@@ -3529,7 +3532,8 @@
       "investigation_step_decided": "قرار بشأن تقرير تحقيق",
       "investigation_approved": "اعتماد تقرير تحقيق",
       "investigation_returned": "إعادة تقرير تحقيق للتعديل",
-      "investigation_report_printed": "طباعة تقرير تحقيق بصيغة PDF"
+      "investigation_report_printed": "طباعة تقرير تحقيق بصيغة PDF",
+      "user_theme_changed": "تغيير السمة"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

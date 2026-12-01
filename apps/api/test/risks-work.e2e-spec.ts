@@ -491,7 +491,7 @@ describe('risk management: reviews, actions, escalation', () => {
       expect(await noticesOf(d1Manager.id, 'action_escalated', { actionId: late.id })).toHaveLength(1);
       expect(await noticesOf(doer.id, 'action_escalated', { actionId: late.id })).toHaveLength(0);
       const [notice] = await noticesOf(doer.id, 'action_due_soon', { actionId: soon.id });
-      expect(notice.data).toEqual({ reference: soon.reference, sourceReference: r.reference, serious: false, dueOn: shiftDay(today(), 3) });
+      expect(notice.data).toEqual({ reference: soon.reference, sourceType: 'risk', sourceReference: r.reference, serious: false, dueOn: shiftDay(today(), 3) });
     });
   });
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { ShieldAlert } from "lucide-react";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
@@ -51,11 +53,11 @@ type Export = {
   may: { approve: boolean; refuse: boolean; cancel: boolean; download: boolean };
 };
 
-const tones: Record<string, "ok" | "warn" | "danger" | "neutral"> = {
+const tones: Record<string, "good" | "info" | "warn" | "danger" | "neutral"> = {
   requested: "warn",
-  approved: "neutral",
-  making: "neutral",
-  ready: "ok",
+  approved: "info",
+  making: "info",
+  ready: "good",
   refused: "danger",
   failed: "danger",
   lapsed: "neutral",
@@ -96,6 +98,7 @@ export function DataExport({ lang, t }: { lang: string; t: Text }) {
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setMessage(null), []);
   const languageName = languageNameIn(lang);
   const { locales, defaultLocale } = session.tenant;
@@ -142,7 +145,8 @@ export function DataExport({ lang, t }: { lang: string; t: Text }) {
         },
       });
       form.reset();
-      setMessage({ ok: true, text: t.requested });
+      setMessage(null);
+      toast(t.requested);
       setRound((n) => n + 1);
     } catch (err) {
       const input = form.elements.namedItem("password");
@@ -220,7 +224,7 @@ export function DataExport({ lang, t }: { lang: string; t: Text }) {
                 </>
               )}
               {message && (
-                <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+                <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
                   {message.text}
                 </p>
               )}
@@ -229,9 +233,9 @@ export function DataExport({ lang, t }: { lang: string; t: Text }) {
 
           <Panel title={t.list.title}>
             {problem ? (
-              <EmptyState>{problem}</EmptyState>
+              <ErrorState>{problem}</ErrorState>
             ) : !items ? (
-              <EmptyState>{t.loading}</EmptyState>
+              <Skeleton label={t.loading} />
             ) : items.length === 0 ? (
               <EmptyState>{t.list.empty}</EmptyState>
             ) : (
@@ -268,6 +272,7 @@ function ExportRow({
   const [open, setOpen] = useState<"approve" | "refuse" | "download" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [fingerprint, setFingerprint] = useState<string | null>(null);
   useLayoutEffect(() => () => setMessage(null), []);
   const name = (p: Named) => pick(p?.name, lang, session.tenant.defaultLocale) || t.formerUser;
@@ -288,7 +293,8 @@ function ExportRow({
       await api(`/exports/${x.id}/${path}`, { method: "POST", body });
       form?.reset();
       setOpen(null);
-      setMessage({ ok: true, text: done });
+      setMessage(null);
+      toast(done);
       onChanged();
     } catch (err) {
       const input = form?.elements.namedItem("password");
@@ -330,7 +336,8 @@ function ExportRow({
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setOpen(null);
-      setMessage({ ok: true, text: t.download.done });
+      setMessage(null);
+      toast(t.download.done);
       onChanged();
     } catch (err) {
       setMessage({ ok: false, text: explain(t, err) });
@@ -398,13 +405,13 @@ function ExportRow({
       {(fingerprint ?? x.archiveSha256) && (
         <div className="flex flex-col gap-1">
           <p className="text-xs text-muted">{t.list.sha}</p>
-          <code dir="ltr" className="block rounded-md bg-surface px-2 py-1 text-xs break-all select-all">
+          <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-xs break-all select-all">
             {fingerprint ?? x.archiveSha256}
           </code>
         </div>
       )}
       {message && (
-        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-accent" : "text-danger"}>
+        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-accent-text" : "text-danger"}>
           {message.text}
         </p>
       )}
@@ -431,7 +438,7 @@ function ExportRow({
             const form = e.currentTarget;
             void send("approve", { password: String(new FormData(form).get("password") ?? ""), revision: x.revision }, t.approve.done, form);
           }}
-          className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3"
+          className="flex flex-col gap-3 rounded-md border border-line bg-sunken p-3"
         >
           <p>{t.approve.intro}</p>
           {passwordField}
@@ -452,7 +459,7 @@ function ExportRow({
             const form = e.currentTarget;
             void send("refuse", { reason: String(new FormData(form).get("reason") ?? "").trim(), revision: x.revision }, t.refuse.done, form);
           }}
-          className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3"
+          className="flex flex-col gap-3 rounded-md border border-line bg-sunken p-3"
         >
           <Field label={t.refuse.reason} help={t.refuse.reasonHelp}>
             <textarea name="reason" required maxLength={1000} rows={2} dir="auto" className={`${inputClass} h-auto py-2`} />
@@ -468,7 +475,7 @@ function ExportRow({
         </form>
       )}
       {open === "download" && (
-        <form onSubmit={download} className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3">
+        <form onSubmit={download} className="flex flex-col gap-3 rounded-md border border-line bg-sunken p-3">
           <p>{t.download.intro}</p>
           {passwordField}
           <div className="flex flex-wrap gap-2">
@@ -510,7 +517,7 @@ function CheckHelp({ t }: { t: Text }) {
     <Panel title={t.check.title}>
       <div className="flex flex-col gap-2 p-4 text-sm text-muted">
         <p>{t.check.fingerprint}</p>
-        <code dir="ltr" className="block rounded-md bg-surface px-3 py-2 text-xs">
+        <code dir="ltr" className="block rounded-md bg-sunken px-3 py-2 text-xs">
           {t.check.command}
         </code>
         <p>{t.check.manifest}</p>

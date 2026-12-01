@@ -9,10 +9,11 @@ import { within } from '../../risks/visibility.js';
 import { incidentBreakdown } from '../breakdowns.js';
 import { firstDay } from '../reports.service.js';
 import { judgedPairs } from '../training-measures.js';
+import { actionsPackSection } from './actions-section.js';
 import { monthsBetween, nextMonth } from '../snapshots.service.js';
 
 /** The sections a pack may hold, in order; each with its own commentary. */
-export const PACK_SECTIONS = ['measures', 'incidents', 'documents', 'risks', 'training'] as const;
+export const PACK_SECTIONS = ['measures', 'incidents', 'documents', 'risks', 'training', 'actions'] as const;
 export type PackSection = (typeof PACK_SECTIONS)[number];
 
 type Reach = 'all' | string[];
@@ -34,6 +35,9 @@ export function sectionsFor(auth: AuthContext, unitId: string | null): PackSecti
   if (has('risks') && reaches(reachOf(auth, ['risks.view', 'risks.manage']), unitId)) out.push('risks');
   // Quality review 4, S1: who is trained, within the training module's reach.
   if (has('training') && reaches(reachOf(auth, ['training.view', 'training.manage']), unitId)) out.push('training');
+  // Every source's actions, counts and references only: for whoever
+  // manages actions over the scope, or reads its risk register.
+  if (reaches(reachOf(auth, ['actions.manage']), unitId) || (has('risks') && reaches(reachOf(auth, ['risks.view', 'risks.manage']), unitId))) out.push('actions');
   return out;
 }
 
@@ -199,6 +203,10 @@ export async function packContent(
     // Beside the risks section (quality review 4, S1): each risk before a
     // committee, and when that committee last reviewed it.
     content.beforeCommittees = await beforeCommittees(tx, { unitId: unit, reach, until });
+  }
+
+  if (input.sections.includes('actions')) {
+    content.actions = await actionsPackSection(tx, { from, until, untilDay, unitId: unit, subtree });
   }
 
   if (input.sections.includes('training')) {

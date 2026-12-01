@@ -70,6 +70,7 @@ export class CommitteesService implements OnModuleInit {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const all = await tx.select(committeeFields).from(committees).orderBy(asc(committees.position), asc(committees.code));
       const held = await rolesHeld(tx, auth.user.id);
+      const roleNames = await this.roleNames(tx, auth);
       const items = [];
       for (const c of all) {
         const standing = standingOf(auth, c, held);
@@ -90,6 +91,7 @@ export class CommitteesService implements OnModuleInit {
           openActions: open.length,
           overdueActions: open.filter((a) => a.overdue).length,
           nextMeeting: next ?? null,
+          ...(roleNames && this.rolesOf(c, roleNames)),
         });
       }
       return { items };
@@ -100,6 +102,7 @@ export class CommitteesService implements OnModuleInit {
   page(auth: AuthContext, id: string) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { committee, standing } = await this.meetings.committeeFor(tx, auth, id);
+      const roleNames = await this.roleNames(tx, auth);
       const members = await membersOf(tx, committee);
       // The risks escalated to it: for its members (who read them) and for
       // those who read every risk; when the client has risk management.
@@ -108,7 +111,14 @@ export class CommitteesService implements OnModuleInit {
         .filter((a) => OPEN.includes(a.status))
         .sort(CommitteeMeetings.byUrgency);
       return {
-        committee: { id: committee.id, code: committee.code, name: committee.name, active: committee.active, revision: committee.revision },
+        committee: {
+          id: committee.id,
+          code: committee.code,
+          name: committee.name,
+          active: committee.active,
+          revision: committee.revision,
+          ...(roleNames && this.rolesOf(committee, roleNames)),
+        },
         members,
         you: { reads: true, prepares: standing.prepares, chairs: standing.chairs },
         packs: await packsOfCommittee(tx, id),
@@ -191,5 +201,30 @@ export class CommitteesService implements OnModuleInit {
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_updated', 'risk_committee', id, changes);
       return after;
     });
+  }
+
+  // Its roles, for the form (Omar's screens): to holders of committees.manage only.
+
+  /** The client's roles by id and name, for one who keeps committees; null for anyone else. */
+  private async roleNames(tx: Transaction, auth: AuthContext) {
+    if (!covers(auth, 'committees.manage', null)) return null;
+    const rows = await tx.select({ id: roles.id, name: roles.name }).from(roles);
+    return new Map(rows.map((r) => [r.id, r.name]));
+  }
+
+  private rolesOf(c: { memberRoleId: string | null; chairRoleId: string | null }, names: Map<string, Localized>) {
+    return {
+      memberRoleId: c.memberRoleId,
+      chairRoleId: c.chairRoleId,
+      memberRole: c.memberRoleId ? { id: c.memberRoleId, name: names.get(c.memberRoleId) ?? null } : null,
+      chairRole: c.chairRoleId ? { id: c.chairRoleId, name: names.get(c.chairRoleId) ?? null } : null,
+    };
+  }
+
+  /** `GET /committees/roles`: the roles a committee may name, by id and name; for committees.manage. */
+  roles(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => ({
+      items: await tx.select({ id: roles.id, name: roles.name }).from(roles).orderBy(asc(roles.code)),
+    }));
   }
 }

@@ -4,9 +4,12 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../database/client.js';
 import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
-import { actionReminders, actions, tenants } from '../database/schema.js';
+import { randomUUID } from 'node:crypto';
+import { actionDigests, actionReminders, actions, notifications, tenants } from '../database/schema.js';
+import { AccessService } from '../identity/access.service.js';
+import { actionSettingsOf } from './settings.service.js';
 import { TenantDb } from '../database/tenant-db.service.js';
-import { dayOf, shiftDay } from '../i18n/time-zones.js';
+import { dayOf, isoWeekOf, shiftDay } from '../i18n/time-zones.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { ActionNotifier, type ActionNotice } from './action-notifier.js';
 import { ActionsService, sourceIdOf } from './actions.service.js';
@@ -16,7 +19,7 @@ export const ACTION_CHECK_EVERY_MS = 15 * 60_000;
 /** Actions handled in one transaction. */
 const BATCH = 100;
 export const ACTION_CHECK_STATEMENT_TIMEOUT_MS = 30_000;
-/** Days before the due day for "due soon", and days overdue to escalate. */
+/** The defaults of the days before the due day for "due soon", and overdue to escalate: the client's settings decide. */
 export const DUE_SOON_DAYS = 7;
 export const ESCALATE_AFTER_DAYS = 14;
 
@@ -68,6 +71,7 @@ export class ActionCheck implements OnModuleDestroy {
     private readonly entitlements: EntitlementsService,
     private readonly engine: ActionsService,
     private readonly notifier: ActionNotifier,
+    private readonly access: AccessService,
   ) {}
 
   start(everyMs = ACTION_CHECK_EVERY_MS) {
@@ -151,6 +155,8 @@ export class ActionCheck implements OnModuleDestroy {
 
   async checkClient(client: { id: string; timeZone: string }, now: Date) {
     const today = dayOf(now, client.timeZone);
+    // The client's days (actions.md, "Settings").
+    const settings = await this.inClient(client.id, (tx) => actionSettingsOf(tx));
     let notified = 0;
     for (const [type, rules] of this.engine.registered()) {
       const inUse = await this.inClient(client.id, (tx) => this.entitlements.mayUse(tx, client.id, rules.module));
@@ -158,23 +164,54 @@ export class ActionCheck implements OnModuleDestroy {
       for (const reminder of ['overdue', 'escalated', 'due_soon'] as const) {
         for (let claimed = BATCH; claimed >= BATCH; ) {
           if (this.stopping) return notified;
-          const done = await this.remind(client.id, type, reminder, today);
+          const done = await this.remind(client.id, type, reminder, today, settings);
           claimed = done.claimed;
           notified += done.notified;
         }
       }
     }
+    if (this.stopping) return notified;
+    notified += await this.digest(client.id, today, settings.escalateAfterDays);
     return notified;
   }
 
+  /**
+   * Once a week (ISO week, from its first run), to each active person who
+   * holds `actions.manage` over a unit: how many actions of their units, of
+   * any source, are overdue past the escalation days. Claimed once per
+   * person and week in `action_digests`. About no one action: never a
+   * title or a name.
+   */
+  private digest(tenantId: string, today: string, days: number) {
+    const week = isoWeekOf(today);
+    return this.inClient(tenantId, async (tx) => {
+      const { rows } = await tx.execute<{ unit: string | null; n: number }>(sql`
+        select ${actions.orgUnitId} as unit, count(*)::int as n from ${actions}
+        where ${actions.status} in ('open', 'in_progress') and ${actions.dueOn} < ${shiftDay(today, -days)}::date
+        group by 1`);
+      if (rows.length === 0) return 0;
+      const holders = await this.access.holders(tx, ['actions.manage'], rows.map((r) => r.unit));
+      const counts = new Map<string, number>();
+      for (const r of rows) for (const userId of holders.of('actions.manage', [r.unit])) counts.set(userId, (counts.get(userId) ?? 0) + r.n);
+      const told: (typeof notifications.$inferInsert & { id: string })[] = [];
+      for (const [userId, count] of counts) {
+        const [claimed] = await tx.insert(actionDigests).values({ tenantId, userId, week }).onConflictDoNothing().returning({ id: actionDigests.id });
+        if (!claimed) continue;
+        told.push({ id: randomUUID(), tenantId, userId, kind: 'actions_overdue_digest', data: { count, days, serious: false } });
+      }
+      if (told.length > 0) await tx.insert(notifications).values(told);
+      return told.length;
+    });
+  }
+
   /** Claims up to BATCH actions of a source for one reminder, and tells their people. */
-  private remind(tenantId: string, type: ActionSourceType, reminder: Reminder, today: string) {
+  private remind(tenantId: string, type: ActionSourceType, reminder: Reminder, today: string, days: { reminderDays: number; escalateAfterDays: number }) {
     const due =
       reminder === 'due_soon'
-        ? sql`${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date`
+        ? sql`${actions.dueOn} between ${today}::date and ${shiftDay(today, days.reminderDays)}::date`
         : reminder === 'overdue'
           ? sql`${actions.dueOn} < ${today}::date`
-          : sql`${actions.dueOn} < ${shiftDay(today, -ESCALATE_AFTER_DAYS)}::date`;
+          : sql`${actions.dueOn} < ${shiftDay(today, -days.escalateAfterDays)}::date`;
     const rules = this.engine.rulesOf(type);
     return this.inClient(tenantId, async (tx) => {
       const claimed = await tx
