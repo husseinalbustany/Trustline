@@ -31,6 +31,11 @@ export type InvestigationSummary = {
   incidentCount: number;
   openedAt: string;
   revision: number;
+  /** The sentinel deadline, from the day the event was reported: it never moves. */
+  sentinelDueOn?: string | null;
+  /** With each row of the list: the names, so they show without a people picker. */
+  lead?: Named | null;
+  unit?: { id: string; name: Localized } | null;
 };
 
 export type InvestigationList = { today: string; items: InvestigationSummary[]; total: number };
@@ -119,7 +124,14 @@ export type Recommendations = {
   canMakeActions: boolean;
 };
 
-export type ReportText = { summary: Localized | null; findings: Localized | null; conclusions: Localized | null };
+export type ReportText = {
+  summary: Localized | null;
+  findings: Localized | null;
+  conclusions: Localized | null;
+  /** Why a root cause has no recommendation, and why a sentinel RCA has no stronger or intermediate action. */
+  noRecommendationReason?: Localized | null;
+  noStrongActionReason?: Localized | null;
+};
 export type ReportCause = { id: string; text: Localized; category: { code: CategoryCode | null; name: Localized | null } | null };
 export type ReportContent = ReportText & {
   reference: string;
@@ -148,6 +160,8 @@ export type Report = {
   canEdit: boolean;
   canSubmit: boolean;
   missing: string[];
+  /** Every recommendation and action is of the weaker kind: submitting then needs an acknowledgement. Null for readers. */
+  weakOnly?: boolean | null;
   canDecide: boolean;
   decisionBlocked: "not_assignee" | "not_current_step" | "same_person" | null;
   current: { id: string; number: number; status: "in_review" | "approved"; contentHash: string; content: ReportContent } | null;
@@ -171,16 +185,10 @@ export const investigationPath = (lang: string, id: string) => `/${lang}/investi
 
 /**
  * The investigation behind a reference such as `INV-2026-00012`, among
- * those the person reads; null when there is none they may open. The API
- * has no lookup by reference, so their list is read, a hundred at a time.
+ * those the person reads; null when there is none they may open (the API
+ * answers an empty list, never a refusal).
  */
 export async function findInvestigation(reference: string): Promise<string | null> {
-  const wanted = reference.toUpperCase();
-  for (let page = 1; page <= 5; page++) {
-    const list = await api<InvestigationList>(`/investigations?page=${page}&pageSize=100`);
-    const hit = list.items.find((i) => i.reference.toUpperCase() === wanted);
-    if (hit) return hit.id;
-    if (page * 100 >= list.total) break;
-  }
-  return null;
+  const list = await api<InvestigationList>(`/investigations?reference=${encodeURIComponent(reference.toUpperCase())}`);
+  return list.items[0]?.id ?? null;
 }

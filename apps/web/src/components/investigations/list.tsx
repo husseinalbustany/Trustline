@@ -46,8 +46,7 @@ export function InvestigationPills({ t, item }: { t: InvestigationsText; item: P
 /**
  * The investigations the reader may read: their team's, and those of the
  * units their rights cover. Filters live in the address. The API filters
- * by state, unit, overdue and "on my team"; sentinel and lead are looked
- * for among the hundred the page then loads, and the page says so.
+ * by state, unit, lead, overdue, sentinel and "on my team".
  */
 export function InvestigationsList({ lang, t }: { lang: string; t: InvestigationsText }) {
   const session = useSession();
@@ -67,14 +66,15 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
   const mine = params.get("mine") === "true";
   const overdue = params.get("overdue") === "true";
   const sentinel = params.get("sentinel") === "true";
-  const local = sentinel || !!leadId;
-  const page = local ? 1 : Math.max(1, Number(params.get("page")) || 1);
-  const pageSize = local ? 100 : 25;
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const pageSize = 25;
   const query = new URLSearchParams({
     ...(status ? { status } : {}),
     ...(unitId ? { unitId } : {}),
     ...(mine ? { mine: "true" } : {}),
     ...(overdue ? { overdue: "true" } : {}),
+    ...(sentinel ? { sentinel: "true" } : {}),
+    ...(leadId ? { leadId } : {}),
     page: String(page),
     pageSize: String(pageSize),
   }).toString();
@@ -110,9 +110,11 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
   };
   const clear = () => go({ status: null, unitId: null, leadId: null, mine: null, overdue: null, sentinel: null });
 
-  const rows = (loaded?.items ?? []).filter((i) => (!sentinel || i.sentinel) && (!leadId || i.leadId === leadId));
-  const personName = (id: string | null) => (id ? inLang(people.find((p) => p.id === id)?.name) || t.someone : t.facts.noLead);
-  const unitName = (id: string | null) => (id ? inLang(units.find((u) => u.id === id)?.name) : t.wholeOrganization);
+  const rows = loaded?.items ?? [];
+  // Names come with each row; a filter's chip uses a row's, else what the pickers know.
+  const personName = (id: string | null) =>
+    id ? inLang(rows.find((i) => i.lead?.id === id)?.lead?.name ?? people.find((p) => p.id === id)?.name) || t.someone : t.facts.noLead;
+  const unitName = (id: string | null) => (id ? inLang(rows.find((i) => i.unit?.id === id)?.unit?.name ?? units.find((u) => u.id === id)?.name) : t.wholeOrganization);
   const chip = (label: string, value: string) => fill(l.chip, { label, value });
   const applied = [
     ...(status ? [{ key: "status", label: chip(l.status, t.status[status]) }] : []),
@@ -136,10 +138,10 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
       cell: (i) => (
         <>
           <span className="block">
-            <bdi>{personName(i.leadId)}</bdi>
+            <bdi>{i.lead ? inLang(i.lead.name) || t.someone : personName(i.leadId)}</bdi>
           </span>
           <span className="block text-meta text-muted">
-            <bdi>{unitName(i.orgUnitId)}</bdi>
+            <bdi>{i.unit ? inLang(i.unit.name) : unitName(i.orgUnitId)}</bdi>
           </span>
         </>
       ),
@@ -218,11 +220,6 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
             ))}
           </div>
         )}
-        {local && loaded && loaded.total > loaded.items.length && (
-          <Banner tone="info" className="m-4">
-            {l.pageOnly}
-          </Banner>
-        )}
         <DataList
           caption={l.caption}
           rows={rows}
@@ -243,8 +240,8 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
                 <bdi>{inLang(i.title)}</bdi>
               </p>
               <p className="flex flex-wrap gap-x-3 text-meta text-muted">
-                <bdi>{personName(i.leadId)}</bdi>
-                <bdi>{unitName(i.orgUnitId)}</bdi>
+                <bdi>{i.lead ? inLang(i.lead.name) || t.someone : personName(i.leadId)}</bdi>
+                <bdi>{i.unit ? inLang(i.unit.name) : unitName(i.orgUnitId)}</bdi>
                 <span>{day(i.dueOn)}</span>
               </p>
             </div>
@@ -259,7 +256,7 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
             </ListEmpty>
           }
         />
-        {loaded && !local && <Pagination lang={lang} page={page} pageSize={pageSize} total={loaded.total} onPage={(p) => go({ page: p > 1 ? String(p) : null })} />}
+        {loaded && <Pagination lang={lang} page={page} pageSize={pageSize} total={loaded.total} onPage={(p) => go({ page: p > 1 ? String(p) : null })} />}
       </Panel>
       {mayOpen && <OpenInvestigation lang={lang} t={t} open={opening} onClose={() => setOpening(false)} />}
     </>

@@ -847,7 +847,8 @@
       "committee_not_met": {
         "since": "Committee {code} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
         "other": "Committee {code} has not met: a meeting was due by {dueBy}."
-      }
+      },
+      "sentinel_without_investigation": "Sentinel event {reference} has no investigation after {days} days."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -6961,7 +6962,8 @@
       "releaseReason": "Why it is released",
       "released": "Sentinel requirement released.",
       "releaseSamePerson": "You took the flag off, so someone else releases the requirement.",
-      "releaseNotNow": "There is nothing to release now. Reload the page."
+      "releaseNotNow": "There is nothing to release now. Reload the page.",
+      "notTracked": "No root cause analysis is tracked for this sentinel event: your organization does not have the investigations module."
     },
     "facts": {
       "unit": "Unit",
@@ -6969,7 +6971,9 @@
       "dueOn": "Due",
       "openedAt": "Opened",
       "originalDue": "Due date moved; first due {day}",
-      "noLead": "No lead"
+      "noLead": "No lead",
+      "sentinelDueOn": "Sentinel deadline",
+      "sentinelDue": "Sentinel deadline: {day}. It does not move."
     },
     "moves": {
       "edit": "Edit the investigation",
@@ -7145,7 +7149,9 @@
         "findings": "Write the findings.",
         "conclusions": "Write the conclusions.",
         "root_cause": "Mark at least one root cause.",
-        "other": "Something is still missing from the report."
+        "other": "Something is still missing from the report.",
+        "recommendation_for_root_cause": "Give each root cause a recommendation, or say why one has none.",
+        "strong_action": "A sentinel event needs an action of the stronger or intermediate kind made from it, or a stated reason."
       },
       "notSubmitted": "The report has not been submitted yet.",
       "asSubmitted": "The report as submitted",
@@ -7200,7 +7206,16 @@
       "pdfError": "The PDF could not be made. Try again in a moment.",
       "pdfNotApproved": "Until the report is approved, the PDF is marked \"Not approved\".",
       "rootCauses": "Root causes",
-      "contributing": "Contributing factors"
+      "contributing": "Contributing factors",
+      "noRecommendationReason": "Why a root cause has no recommendation",
+      "noStrongActionReason": "Why there is no stronger or intermediate action",
+      "reasonHelp": "Leave empty unless it applies. It is part of what the approver signs.",
+      "acknowledgeWeakOnly": "I understand that every recommendation and action here is of the weaker kind, and submit the report as it is.",
+      "noAssignee": {
+        "prepared": "Everyone who could decide a step helped prepare this report. Ask whoever manages investigations for the whole organization to name a second approver in the route.",
+        "none_eligible": "Nobody holds what a step of the route names. Ask whoever manages investigations for the whole organization to change the route.",
+        "not_enough_people": "Each step needs its own person, and there are too few. Ask whoever manages investigations for the whole organization to change the route."
+      }
     },
     "settings": {
       "title": "Investigation settings",
@@ -7226,7 +7241,9 @@
       "removeStep": "Remove this step",
       "saveRoute": "Save the route",
       "routeSaved": "Route saved.",
-      "rolesUnavailable": "You may not read the list of roles, so the route is shown but cannot be changed here."
+      "rolesUnavailable": "You may not read the list of roles, so the route is shown but cannot be changed here.",
+      "untrackedAlertDays": "Sentinel event with no investigation: days before the managers are told",
+      "untrackedHelp": "From 1 to 90 days."
     },
     "errors": {
       "generic": "Something went wrong and nothing was changed. Try again.",
@@ -7273,7 +7290,17 @@
       "same_person_in_two_steps": "The same person cannot decide two steps.",
       "stale_route": "The route changed while you were looking at it.",
       "signing_pin_required": "You sign with a signing PIN. Set one first.",
-      "signing_pin_locked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one."
+      "signing_pin_locked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one.",
+      "weak_only_unacknowledged": "Tick the box about weaker recommendations before submitting."
+    },
+    "untracked": {
+      "title": "Sentinel events with no approved investigation",
+      "none": "Every sentinel event has an approved investigation.",
+      "reported": "Reported {date}",
+      "deadline": "Investigation due by {date}",
+      "past": "Deadline passed",
+      "noInvestigation": "No investigation yet",
+      "loadError": "The sentinel events could not be loaded."
     }
   }
 }

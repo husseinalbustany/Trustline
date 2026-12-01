@@ -847,7 +847,8 @@
       "committee_not_met": {
         "since": "Le comité {code} ne s’est pas réuni depuis le {lastMetOn} : une réunion était attendue au plus tard le {dueBy}.",
         "other": "Le comité {code} ne s’est pas encore réuni : une réunion était attendue au plus tard le {dueBy}."
-      }
+      },
+      "sentinel_without_investigation": "Événement sentinelle {reference} : aucune enquête après {days} jours."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -6961,7 +6962,8 @@
       "releaseReason": "Motif de la levée",
       "released": "Obligation liée à l’événement sentinelle levée.",
       "releaseSamePerson": "Vous avez retiré le signalement : une autre personne lève l’obligation.",
-      "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page."
+      "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page.",
+      "notTracked": "Aucune analyse des causes profondes n’est suivie pour cet événement sentinelle : votre établissement n’a pas le module Enquêtes."
     },
     "facts": {
       "unit": "Unité",
@@ -6969,7 +6971,9 @@
       "dueOn": "Échéance",
       "openedAt": "Ouverte le",
       "originalDue": "Échéance déplacée ; initialement le {day}",
-      "noLead": "Sans responsable d’enquête"
+      "noLead": "Sans responsable d’enquête",
+      "sentinelDueOn": "Échéance sentinelle",
+      "sentinelDue": "Échéance sentinelle : {day}. Elle ne bouge pas."
     },
     "moves": {
       "edit": "Modifier l’enquête",
@@ -7145,7 +7149,9 @@
         "findings": "Rédigez les constats.",
         "conclusions": "Rédigez les conclusions.",
         "root_cause": "Classez au moins une cause profonde.",
-        "other": "Il manque encore un élément au rapport."
+        "other": "Il manque encore un élément au rapport.",
+        "recommendation_for_root_cause": "Donnez une recommandation à chaque cause profonde, ou indiquez pourquoi l’une n’en a pas.",
+        "strong_action": "Un événement sentinelle exige une action forte ou intermédiaire créée à partir de l’enquête, ou un motif écrit."
       },
       "notSubmitted": "Le rapport n’a pas encore été soumis.",
       "asSubmitted": "Le rapport tel que soumis",
@@ -7200,7 +7206,16 @@
       "pdfError": "Impossible de préparer le PDF. Réessayez dans un instant.",
       "pdfNotApproved": "Tant que le rapport n’est pas approuvé, le PDF porte la mention « Non approuvé ».",
       "rootCauses": "Causes profondes",
-      "contributing": "Facteurs contributifs"
+      "contributing": "Facteurs contributifs",
+      "noRecommendationReason": "Pourquoi une cause profonde n’a pas de recommandation",
+      "noStrongActionReason": "Pourquoi il n’y a pas d’action forte ou intermédiaire",
+      "reasonHelp": "Laissez vide si cela ne s’applique pas. Il fait partie de ce que signe l’approbateur.",
+      "acknowledgeWeakOnly": "Je comprends que toutes les recommandations et actions ici sont de type faible, et je soumets le rapport tel quel.",
+      "noAssignee": {
+        "prepared": "Toutes les personnes pouvant décider d’une étape ont participé à la préparation de ce rapport. Demandez à la personne qui gère les enquêtes pour tout l’établissement de désigner un second approbateur dans le circuit.",
+        "none_eligible": "Personne ne détient ce que désigne une étape du circuit. Demandez à la personne qui gère les enquêtes pour tout l’établissement de modifier le circuit.",
+        "not_enough_people": "Chaque étape exige une personne différente, et il n’y en a pas assez. Demandez à la personne qui gère les enquêtes pour tout l’établissement de modifier le circuit."
+      }
     },
     "settings": {
       "title": "Paramètres des enquêtes",
@@ -7226,7 +7241,9 @@
       "removeStep": "Retirer cette étape",
       "saveRoute": "Enregistrer le circuit",
       "routeSaved": "Circuit enregistré.",
-      "rolesUnavailable": "Vous ne pouvez pas consulter la liste des rôles : le circuit est affiché mais ne peut pas être modifié ici."
+      "rolesUnavailable": "Vous ne pouvez pas consulter la liste des rôles : le circuit est affiché mais ne peut pas être modifié ici.",
+      "untrackedAlertDays": "Événement sentinelle sans enquête : jours avant d’alerter les gestionnaires",
+      "untrackedHelp": "De 1 à 90 jours."
     },
     "errors": {
       "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
@@ -7273,7 +7290,17 @@
       "same_person_in_two_steps": "Une même personne ne peut pas décider de deux étapes.",
       "stale_route": "Le circuit a changé pendant que vous le consultiez.",
       "signing_pin_required": "Vous signez avec un code de signature. Définissez-en un d’abord.",
-      "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau."
+      "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau.",
+      "weak_only_unacknowledged": "Cochez la case relative aux recommandations faibles avant de soumettre."
+    },
+    "untracked": {
+      "title": "Événements sentinelles sans enquête approuvée",
+      "none": "Chaque événement sentinelle a une enquête approuvée.",
+      "reported": "Déclaré le {date}",
+      "deadline": "Enquête attendue au plus tard le {date}",
+      "past": "Délai dépassé",
+      "noInvestigation": "Pas encore d’enquête",
+      "loadError": "Impossible de charger les événements sentinelles."
     }
   }
 }

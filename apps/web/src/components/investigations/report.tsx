@@ -8,19 +8,20 @@ import type { SignatureWords } from "@/components/signing/signature-prompt";
 import { SigningDialog } from "@/components/signing/signing-dialog";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Tag } from "@/components/ui/tag";
-import { download, statusOf } from "@/lib/api";
+import { codeOf, detailsOf, download, statusOf } from "@/lib/api";
 import { fill, languageNameIn } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import type { Report, ReportText } from "@/lib/investigations";
 import type { Ctx } from "./analysis";
 
 const parts = ["summary", "findings", "conclusions"] as const;
+const reasons = ["noRecommendationReason", "noStrongActionReason"] as const;
 const submissionTone = { in_review: "info", approved: "good", returned: "warn" } as const;
 const stepTone = { waiting: "neutral", pending: "info", approved: "good", returned: "warn", skipped: "neutral" } as const;
 const short = (hash: string) => `${hash.slice(0, 8)}…${hash.slice(-8)}`;
@@ -96,6 +97,18 @@ export function ReportPanel({ c, report, reference, signature }: { c: Ctx; repor
                 )}
               </div>
             ))}
+            {/* The stated reasons, where the report has them: part of what is signed. */}
+            {reasons.map(
+              (part) =>
+                c.inLang(text[part]) && (
+                  <div key={part} className="max-w-3xl">
+                    <h3 className="text-sm font-semibold">{w[part]}</h3>
+                    <p className="mt-1 text-sm break-words whitespace-pre-wrap">
+                      <bdi>{c.inLang(text[part])}</bdi>
+                    </p>
+                  </div>
+                ),
+            )}
           </>
         )}
 
@@ -183,28 +196,41 @@ export function ReportPanel({ c, report, reference, signature }: { c: Ctx; repor
         explain={c.explain}
         done={w.draftSaved}
         onSubmit={async (data) => {
-          await c.write("/report", "PATCH", { ...Object.fromEntries(parts.map((p) => [p, localizedIn(data[p])])), revision: report.revision });
+          await c.write("/report", "PATCH", { ...Object.fromEntries([...parts, ...reasons].map((p) => [p, localizedIn(data[p])])), revision: report.revision });
         }}
       >
         {parts.map((part) => (
           <LocalizedField key={part} label={w[part]} name={part} locales={c.locales} multiline maxLength={20000} value={report.draft?.[part]} />
         ))}
+        {reasons.map((part) => (
+          <LocalizedField key={part} label={w[part]} name={part} locales={c.locales} multiline maxLength={2000} value={report.draft?.[part]} help={w.reasonHelp} />
+        ))}
       </FormDialog>
 
-      <ConfirmDialog
+      <FormDialog
         open={open === "submit"}
         onClose={() => setOpen(null)}
         title={w.submit}
+        intro={w.submitBody}
         confirm={w.submit}
         busyLabel={w.submitting}
-        explain={c.explain}
-        onConfirm={async () => {
-          await c.write("/report/submit", "POST", { revision: report.revision });
-          c.toast(w.submitted);
+        // Nobody left to decide a step: said with its reason.
+        explain={(err) => {
+          const reason = codeOf(err) === "no_assignee" ? detailsOf(err).reason : null;
+          return typeof reason === "string" && Object.hasOwn(w.noAssignee, reason) ? w.noAssignee[reason as keyof typeof w.noAssignee] : c.explain(err);
+        }}
+        done={w.submitted}
+        onSubmit={async (data) => {
+          await c.write("/report/submit", "POST", { revision: report.revision, ...(data.acknowledgeWeakOnly ? { acknowledgeWeakOnly: true } : {}) });
         }}
       >
-        {w.submitBody}
-      </ConfirmDialog>
+        {report.weakOnly && (
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="acknowledgeWeakOnly" required className="mt-0.5 size-4 shrink-0 accent-accent" />
+            {w.acknowledgeWeakOnly}
+          </label>
+        )}
+      </FormDialog>
 
       <SigningDialog
         open={open === "approve"}

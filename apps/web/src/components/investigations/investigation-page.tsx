@@ -156,6 +156,7 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
 
       <div className="mt-4 flex flex-col gap-3 empty:hidden">
         {inv.dueOn !== inv.originalDueOn && <p className="text-meta text-muted">{fill(t.facts.originalDue, { day: day(inv.originalDueOn) ?? "" })}</p>}
+        {inv.sentinelDueOn && <p className="text-meta text-muted">{fill(t.facts.sentinelDue, { day: day(inv.sentinelDueOn) ?? "" })}</p>}
         {inv.status === "cancelled" && (
           <Banner tone="warn" title={t.status.cancelled}>
             {inv.cancelReason && (

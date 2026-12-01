@@ -3,8 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useExplain, usePeopleOptions } from "@/components/actions/parts";
-import { can, useSession } from "@/components/shell/session";
-import { hasModule } from "@/components/shell/subscription";
+import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -45,8 +44,6 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
   const [busy, setBusy] = useState<"deadlines" | "route" | null>(null);
   const [error, setError] = useState<{ at: "deadlines" | "route"; text: string } | null>(null);
 
-  const rolesFrom =
-    can(session, "users.manage") || can(session, "roles.manage") ? "/roles" : hasModule(session, "risks") && can(session, "risks.manage") ? "/risks/roles" : null;
 
   useEffect(() => {
     let current = true;
@@ -59,15 +56,14 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
         setProblem(null);
       })
       .catch((err) => current && setProblem(statusOf(err) === 403 ? "denied" : "failed"));
-    if (rolesFrom) {
-      api<Role[] | { roles: Role[] }>(rolesFrom)
-        .then((list) => current && setRoles(Array.isArray(list) ? list : list.roles))
-        .catch(() => current && setRoles([]));
-    }
+    // The roles a step may name: those that hold investigations.manage.
+    api<{ items: Role[] }>("/investigations/settings/route/roles")
+      .then((list) => current && setRoles(list.items))
+      .catch(() => current && setRoles([]));
     return () => {
       current = false;
     };
-  }, [round, rolesFrom]);
+  }, [round]);
 
   if (problem || !settings || !route) {
     return (
