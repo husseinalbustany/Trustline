@@ -237,7 +237,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                     <Pill tone={item.state === "overdue" ? "danger" : "warn"}>
                       {item.reissue ? t.reissue.pill : t.reviewState[item.state]}
                     </Pill>
-                    {item.mine && <Pill tone="ok">{a.youOwn}</Pill>}
+                    {item.mine && <Pill tone="good">{a.youOwn}</Pill>}
                   </div>
                   <p className="mt-1 text-sm">
                     <bdi>{inLang(item.title)}</bdi>{" "}

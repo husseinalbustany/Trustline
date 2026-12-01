@@ -6,7 +6,6 @@ import {
   ListChecks,
   Plus,
   Search,
-  SlidersHorizontal,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -22,7 +21,11 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
+import { FilterSheet } from "@/components/ui/filter-sheet";
+import { Pagination } from "@/components/ui/pagination";
+import { Panel } from "@/components/ui/panel";
+import { useToast } from "@/components/ui/toast";
 import { Pill } from "@/components/ui/pill";
 import { ConfirmationStatePill } from "./import-confirmation";
 import { api, download } from "@/lib/api";
@@ -78,7 +81,7 @@ export function Library({ lang, t }: PoliciesProps) {
   const [types, setTypes] = useState<DocumentType[]>([]);
   const [categories, setCategories] = useState<DocumentCategory[]>([]);
   const [units, setUnits] = useState<OrgUnit[]>([]);
-  const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
+  const [round, setRound] = useState(0);
   // Importing is offered only while the organization's window is open.
   // The register is for those who manage documents for all of it; importing,
   // for those who hold the import permission for all of it.
@@ -110,6 +113,7 @@ export function Library({ lang, t }: PoliciesProps) {
   );
   useLayoutEffect(() => () => setExported(null), []);
   const explainError = useExplain(t, lang);
+  const toast = useToast();
   const l = t.list;
   // The file is in the reader's language when the client uses it.
   const fileLocale = session.tenant.locales.includes(lang) ? lang : null;
@@ -119,7 +123,7 @@ export function Library({ lang, t }: PoliciesProps) {
     setExported(null);
     try {
       await download(documentsExportPath(filters, fileLocale));
-      setExported({ ok: true, text: t.export.done });
+      toast(t.export.done);
     } catch (err) {
       setExported({ ok: false, text: explainError(err) });
     }
@@ -150,7 +154,7 @@ export function Library({ lang, t }: PoliciesProps) {
     return () => {
       current = false;
     };
-  }, [query]);
+  }, [query, round]);
 
   // What to filter by. The list works without them.
   useEffect(() => {
@@ -203,7 +207,6 @@ export function Library({ lang, t }: PoliciesProps) {
     filters.source,
     filters.reissueDue,
   ].filter(Boolean).length;
-  const showMore = moreOpen ?? inUse > 0;
   const narrowed =
     libraryQuery({ ...filters, sort: "number", page: 1 }) !== "";
   const unitChoices = unitOptions(
@@ -211,6 +214,28 @@ export function Library({ lang, t }: PoliciesProps) {
     (u) => inLang(u.name),
     filters.ownerUnitId ? { id: filters.ownerUnitId, label: l.inactive } : null,
   );
+
+  // Where it stands, beside its title: only what is not plain "in force".
+  const marks = (item: DocumentList["items"][number]) => (
+    <>
+      {item.status !== "active" && <DocumentStatusPill t={t} status={item.status} />}
+      {/* In force as imported: its review is a re-issue, said once. */}
+      {item.source === "imported" && item.status === "active" ? (
+        item.review && <ReissuePill t={t} review={item.review} />
+      ) : (
+        <ReviewPill t={t} review={item.review} />
+      )}
+      {item.source === "imported" && <ImportedPill t={t} />}
+      {item.confirmation && <ConfirmationStatePill t={t} state={item.confirmation} />}
+      {item.confidentiality === "restricted" && <RestrictedPill t={t} />}
+    </>
+  );
+  const inForce = (item: DocumentList["items"][number]) =>
+    item.status === "retired"
+      ? t.status.retired
+      : item.version === null
+        ? l.notPublished
+        : fill(l.versionEffective, { version: numbers.format(item.version), date: day(item.effectiveOn) ?? "" });
 
   const chip =
     "inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap";
@@ -347,17 +372,71 @@ export function Library({ lang, t }: PoliciesProps) {
               </select>
             </Field>
           </div>
-          <button
-            type="button"
-            aria-expanded={showMore}
-            onClick={() => setMoreOpen(!showMore)}
-            className={`${tool} border border-line aria-expanded:bg-sunken`}
+          <FilterSheet
+            title={l.filters}
+            count={inUse}
+            onApply={(form) =>
+              ask({
+                typeId: String(form.get("typeId") ?? ""),
+                categoryId: String(form.get("categoryId") ?? ""),
+                ownerUnitId: String(form.get("ownerUnitId") ?? ""),
+                review: String(form.get("review") ?? "") as LibraryFilters["review"],
+                source: String(form.get("source") ?? "") as LibraryFilters["source"],
+                reissueDue: form.get("reissueDue") === "on",
+              })
+            }
+            onClear={() => ask({ typeId: "", categoryId: "", ownerUnitId: "", review: "", source: "", reissueDue: false })}
           >
-            <SlidersHorizontal className="size-4" aria-hidden />
-            {inUse > 0
-              ? fill(l.filtersCount, { count: numbers.format(inUse) })
-              : l.filters}
-          </button>
+            <Field label={l.type}>
+              <select name="typeId" defaultValue={filters.typeId} className={inputClass}>
+                <option value="">{l.all}</option>
+                {types.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {inLang(type.name)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={l.category}>
+              <select name="categoryId" defaultValue={filters.categoryId} className={inputClass}>
+                <option value="">{l.all}</option>
+                {categoriesInOrder(categories).map(({ category, depth }) => (
+                  <option key={category.id} value={category.id}>
+                    {`${"— ".repeat(depth)}${inLang(category.name)}`}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={l.ownerUnit} help={l.ownerUnitHelp}>
+              <select name="ownerUnitId" defaultValue={filters.ownerUnitId} className={inputClass}>
+                <option value="">{l.all}</option>
+                {unitChoices.map((unit) => (
+                  <option key={unit.id} value={unit.id}>
+                    {unit.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={l.reviewLabel}>
+              <select name="review" defaultValue={filters.review} className={inputClass}>
+                <option value="">{l.all}</option>
+                <option value="due">{l.reviewDue}</option>
+                <option value="overdue">{l.reviewOverdue}</option>
+              </select>
+            </Field>
+            <Field label={l.sourceLabel}>
+              <select name="source" defaultValue={filters.source} className={inputClass}>
+                <option value="">{l.all}</option>
+                <option value="imported">{l.sourceImported}</option>
+                <option value="written">{l.sourceWritten}</option>
+              </select>
+            </Field>
+            <label className={check}>
+              <input type="checkbox" name="reissueDue" defaultChecked={filters.reissueDue} className="size-4 accent-accent" />
+              {fill(l.reissueDue, { days: numbers.format(REISSUE_DUE_DAYS) })}
+            </label>
+          </FilterSheet>
+          <DensityToggle />
           {narrowed && (
             <button
               type="button"
@@ -369,235 +448,164 @@ export function Library({ lang, t }: PoliciesProps) {
           )}
         </div>
 
-        {showMore && (
-          <div className="grid grid-cols-1 gap-3 rounded-panel border border-line bg-sunken p-3 min-[30rem]:grid-cols-2 sm:p-4 lg:grid-cols-4">
-            <Field label={l.type}>
-              <select
-                value={filters.typeId}
-                onChange={(e) => ask({ typeId: e.target.value })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                {types.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {inLang(type.name)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={l.category}>
-              <select
-                value={filters.categoryId}
-                onChange={(e) => ask({ categoryId: e.target.value })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                {categoriesInOrder(categories).map(({ category, depth }) => (
-                  <option key={category.id} value={category.id}>
-                    {`${"— ".repeat(depth)}${inLang(category.name)}`}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={l.ownerUnit} help={l.ownerUnitHelp}>
-              <select
-                value={filters.ownerUnitId}
-                onChange={(e) => ask({ ownerUnitId: e.target.value })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                {unitChoices.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={l.reviewLabel}>
-              <select
-                value={filters.review}
-                onChange={(e) =>
-                  ask({ review: e.target.value as LibraryFilters["review"] })
-                }
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                <option value="due">{l.reviewDue}</option>
-                <option value="overdue">{l.reviewOverdue}</option>
-              </select>
-            </Field>
-            <Field label={l.sourceLabel}>
-              <select
-                value={filters.source}
-                onChange={(e) =>
-                  ask({ source: e.target.value as LibraryFilters["source"] })
-                }
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                <option value="imported">{l.sourceImported}</option>
-                <option value="written">{l.sourceWritten}</option>
-              </select>
-            </Field>
-            <label className={`${check} min-[30rem]:col-span-2 lg:col-span-4`}>
-              <input
-                type="checkbox"
-                className="size-4 accent-accent"
-                checked={filters.reissueDue}
-                onChange={(e) => ask({ reissueDue: e.target.checked })}
-              />
-              {fill(l.reissueDue, { days: numbers.format(REISSUE_DUE_DAYS) })}
-            </label>
-          </div>
-        )}
       </div>
 
       <div className="mt-4">
         <Panel>
-          {problem ? (
-            <EmptyState>{t.loadError}</EmptyState>
-          ) : !data || pastTheEnd ? (
-            <EmptyState>{t.loading}</EmptyState>
-          ) : data.items.length === 0 ? (
-            <EmptyState>{narrowed ? l.emptyFiltered : l.empty}</EmptyState>
-          ) : (
-            <ul className="overflow-hidden rounded-lg">
-              {data.items.map((item) => {
-                const ack = item.myAcknowledgement;
-                return (
-                  <li
-                    key={item.id}
-                    className={`border-b border-line py-3 pe-4 last:border-b-0 ${
-                      ack ? "border-s-4 border-s-accent ps-3" : "ps-4"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <Link
-                        href={documentPath(lang, item.id)}
-                        className="font-medium text-accent-text hover:underline"
-                      >
-                        <bdi dir="ltr" className="whitespace-nowrap">
-                          {item.number}
-                        </bdi>
-                      </Link>
+          <DataList
+            caption={t.title}
+            rows={data && !pastTheEnd ? data.items : []}
+            rowKey={(item) => item.id}
+            rowHref={(item) => documentPath(lang, item.id)}
+            state={problem ? "error" : !data || pastTheEnd ? "loading" : "ready"}
+            loadingLabel={t.loading}
+            error={t.loadError}
+            onRetry={() => setRound((n) => n + 1)}
+            empty={
+              <ListEmpty filtered={narrowed} onClear={() => ask({ ...noLibraryFilters, sort: filters.sort })}>
+                {narrowed ? l.emptyFiltered : l.empty}
+              </ListEmpty>
+            }
+            sort={
+              filters.sort === "number"
+                ? { key: "number", dir: "asc" }
+                : filters.sort === "title"
+                  ? { key: "title", dir: "asc" }
+                  : filters.sort === "next_review"
+                    ? { key: "next_review", dir: "asc" }
+                    : undefined
+            }
+            onSort={(key) => ask({ sort: key as LibraryFilters["sort"] })}
+            columns={[
+              {
+                key: "number",
+                header: t.document.number,
+                sort: "number",
+                cell: (item) => (
+                  <bdi dir="ltr" className="whitespace-nowrap">
+                    {item.number}
+                  </bdi>
+                ),
+              },
+              {
+                key: "title",
+                header: t.form.title,
+                sort: "title",
+                cell: (item) => (
+                  <div className="min-w-0 max-w-sm">
+                    <bdi className="break-words">{inLang(item.title)}</bdi>
+                    <span className="mt-1 flex flex-wrap gap-1.5">
                       <Pill tone="neutral">{inLang(item.type.name)}</Pill>
-                      {item.status !== "active" && (
-                        <DocumentStatusPill t={t} status={item.status} />
+                      {marks(item)}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                key: "owner",
+                header: t.document.ownerUnit,
+                cell: (item) => <bdi>{inLang(item.ownerUnit.name)}</bdi>,
+              },
+              {
+                key: "version",
+                header: t.document.version,
+                cell: (item) => <span className="text-muted">{inForce(item)}</span>,
+              },
+              {
+                key: "next_review",
+                header: t.document.nextReviewOn,
+                sort: "next_review",
+                align: "end",
+                cell: (item) =>
+                  item.nextReviewOn && item.status === "active" ? (
+                    <span className={item.review === "overdue" ? "font-medium text-danger" : ""}>{day(item.nextReviewOn)}</span>
+                  ) : (
+                    <span className="text-muted">–</span>
+                  ),
+              },
+              {
+                key: "ack",
+                header: l.ackLabel,
+                cell: (item) =>
+                  item.myAcknowledgement ? (
+                    <span className="flex flex-col items-start gap-1">
+                      <Pill tone={item.myAcknowledgement.overdue ? "danger" : "warn"}>
+                        {item.myAcknowledgement.overdue ? l.acknowledgeOverdue : l.acknowledge}
+                      </Pill>
+                      {item.myAcknowledgement.dueOn && (
+                        <span className={`text-xs ${item.myAcknowledgement.overdue ? "font-medium text-danger" : "text-muted"}`}>
+                          {fill(item.myAcknowledgement.overdue ? l.ackWasDue : l.ackDue, { date: day(item.myAcknowledgement.dueOn) ?? "" })}
+                        </span>
                       )}
-                      {/* In force as imported: its review is a re-issue, said once. */}
-                      {item.source === "imported" && item.status === "active" ? (
-                        item.review && <ReissuePill t={t} review={item.review} />
-                      ) : (
-                        <ReviewPill t={t} review={item.review} />
-                      )}
-                      {item.source === "imported" && <ImportedPill t={t} />}
-                      {item.confirmation && (
-                        <ConfirmationStatePill t={t} state={item.confirmation} />
-                      )}
-                      {item.confidentiality === "restricted" && (
-                        <RestrictedPill t={t} />
-                      )}
-                      {ack && (
-                        <Pill tone={ack.overdue ? "danger" : "ok"}>
-                          {ack.overdue ? l.acknowledgeOverdue : l.acknowledge}
-                        </Pill>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-sm font-medium break-words">
-                      <Link
-                        href={documentPath(lang, item.id)}
-                        className="hover:underline"
-                      >
-                        <bdi>{inLang(item.title)}</bdi>
-                      </Link>
-                    </p>
-                    <p className="mt-1 text-sm text-muted">
-                      <bdi>{inLang(item.ownerUnit.name)}</bdi>{" "}
-                      <span className="inline-block">
-                        {"· "}
-                        <bdi>{inLang(item.category.name)}</bdi>
-                      </span>{" "}
-                      <span className="inline-block">
-                        {"· "}
-                        {item.status === "retired"
-                          ? t.status.retired
-                          : item.version === null
-                          ? l.notPublished
-                          : fill(l.versionEffective, {
-                              version: numbers.format(item.version),
-                              date: day(item.effectiveOn) ?? "",
-                            })}
-                      </span>
-                      {item.nextReviewOn && item.status === "active" && (
-                        <>
-                          {" "}
-                          <span className="inline-block">
-                            {"· "}
-                            {fill(l.nextReview, {
-                              date: day(item.nextReviewOn) ?? "",
-                            })}
-                          </span>
-                        </>
-                      )}
-                    </p>
-                    {item.inProgress && (
-                      <p className="mt-1 text-xs text-muted">
-                        {fill(l.inProgress, {
-                          version: numbers.format(item.inProgress.version),
-                          status: versionStatusWord(t, item.inProgress.status),
-                        })}
-                      </p>
+                    </span>
+                  ) : (
+                    <span className="text-muted">–</span>
+                  ),
+              },
+            ]}
+            card={(item) => {
+              const ack = item.myAcknowledgement;
+              return (
+                <div className={`py-3 pe-4 ${ack ? "border-s-4 border-s-accent ps-3" : "ps-4"}`}>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <Link href={documentPath(lang, item.id)} className="font-medium text-accent-text hover:underline">
+                      <bdi dir="ltr" className="whitespace-nowrap">
+                        {item.number}
+                      </bdi>
+                    </Link>
+                    <Pill tone="neutral">{inLang(item.type.name)}</Pill>
+                    {marks(item)}
+                    {ack && (
+                      <Pill tone={ack.overdue ? "danger" : "warn"}>{ack.overdue ? l.acknowledgeOverdue : l.acknowledge}</Pill>
                     )}
-                    {ack?.dueOn && (
-                      <p
-                        className={`mt-1 text-xs font-medium ${ack.overdue ? "text-danger" : ""}`}
-                      >
-                        {fill(ack.overdue ? l.ackWasDue : l.ackDue, {
-                          date: day(ack.dueOn) ?? "",
-                        })}
-                      </p>
+                  </div>
+                  <p className="mt-1.5 text-sm font-medium break-words">
+                    <Link href={documentPath(lang, item.id)} className="hover:underline">
+                      <bdi>{inLang(item.title)}</bdi>
+                    </Link>
+                  </p>
+                  <p className="mt-1 text-sm text-muted">
+                    <bdi>{inLang(item.ownerUnit.name)}</bdi>{" "}
+                    <span className="inline-block">
+                      {"· "}
+                      <bdi>{inLang(item.category.name)}</bdi>
+                    </span>{" "}
+                    <span className="inline-block">
+                      {"· "}
+                      {inForce(item)}
+                    </span>
+                    {item.nextReviewOn && item.status === "active" && (
+                      <>
+                        {" "}
+                        <span className="inline-block">
+                          {"· "}
+                          {fill(l.nextReview, { date: day(item.nextReviewOn) ?? "" })}
+                        </span>
+                      </>
                     )}
-                  </li>
-                );
-              })}
-            </ul>
+                  </p>
+                  {item.inProgress && (
+                    <p className="mt-1 text-xs text-muted">
+                      {fill(l.inProgress, {
+                        version: numbers.format(item.inProgress.version),
+                        status: versionStatusWord(t, item.inProgress.status),
+                      })}
+                    </p>
+                  )}
+                  {ack?.dueOn && (
+                    <p className={`mt-1 text-xs font-medium ${ack.overdue ? "text-danger" : ""}`}>
+                      {fill(ack.overdue ? l.ackWasDue : l.ackDue, { date: day(ack.dueOn) ?? "" })}
+                    </p>
+                  )}
+                </div>
+              );
+            }}
+          />
+          {data && data.total > 0 && !pastTheEnd && (
+            <Pagination lang={lang} page={filters.page} pageSize={PAGE_SIZE} total={data.total} onPage={(page) => ask({ page })} />
           )}
         </Panel>
       </div>
-
-      {data && data.total > 0 && !pastTheEnd && (
-        <nav
-          aria-label={l.pagination}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted"
-        >
-          <span>
-            {fill(l.page, {
-              page: numbers.format(filters.page),
-              pages: numbers.format(pages),
-            })}{" "}
-            <span className="inline-block">
-              {"· "}
-              {fill(l.total, { total: numbers.format(data.total) })}
-            </span>
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="secondary"
-              disabled={filters.page <= 1}
-              onClick={() => ask({ page: filters.page - 1 })}
-            >
-              {l.previous}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={filters.page >= pages}
-              onClick={() => ask({ page: filters.page + 1 })}
-            >
-              {l.next}
-            </Button>
-          </span>
-        </nav>
-      )}
 
       {data && data.total > 0 && (
         <div className="mt-6 flex flex-col items-start gap-1 print:hidden">

@@ -467,7 +467,7 @@ function Batches({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
               {!state ? (
                 <Pill tone="neutral">{m.checking}</Pill>
               ) : ok ? (
-                <Pill tone="ok">{m.readyToSign}</Pill>
+                <Pill tone="good">{m.readyToSign}</Pill>
               ) : state.status === "refused" ? (
                 <Pill tone="danger">
                   {fill(m.problemsCount, { count: numbers.format(problems.length) })}

@@ -353,12 +353,26 @@ export const AUDIT_ACTIONS = {
 
   // Investigations and root cause analysis (docs/specs/investigations.md).
   investigation_opened: code('investigations', 'investigation', ['reference', 'incidentIds', 'leadId', 'memberIds', 'orgUnitId', 'dueOn', 'sentinel']),
-  investigation_updated: code('investigations', 'investigation', ['changed', 'leadId', 'dueOn', 'reasonGiven']),
+  investigation_updated: code('investigations', 'investigation', ['changed', 'leadId', 'dueOn', 'reasonGiven', 'noteId']),
   investigation_members_changed: code('investigations', 'investigation', ['before', 'memberIds']),
   investigation_incident_linked: code('investigations', 'investigation', ['incidentId', 'sentinel', 'dueOn']),
   investigation_incident_unlinked: code('investigations', 'investigation', ['incidentId']),
   investigation_cancelled: code('investigations', 'investigation', ['reasonGiven']),
   investigation_settings_changed: code('investigations', 'tenant', ['sentinelDays', 'otherDays']),
+  investigation_route_changed: code('investigations', 'approval_route', ['steps', 'name']),
+  investigation_entry_added: code('investigations', 'investigation', ['entry', 'entryId', 'noteKind', 'whys', 'classification']),
+  investigation_entry_changed: code('investigations', 'investigation', ['entry', 'entryId', 'changed', 'reasonGiven', 'whys', 'classification']),
+  investigation_entry_removed: code('investigations', 'investigation', ['entry', 'entryId']),
+  investigation_recommendation_added: code('investigations', 'investigation', ['recommendationId', 'strength', 'hierarchy', 'causeIds']),
+  investigation_recommendation_changed: code('investigations', 'investigation', ['recommendationId', 'changed', 'strength', 'hierarchy', 'causeIds']),
+  investigation_recommendation_removed: code('investigations', 'investigation', ['recommendationId']),
+  investigation_action_made: code('investigations', 'investigation', ['recommendationId', 'actionId', 'reference', 'strength']),
+  investigation_report_saved: code('investigations', 'investigation', ['changed']),
+  investigation_report_submitted: code('investigations', 'investigation', ['runId', 'contentHash', 'rootCauses', 'recommendations']),
+  investigation_step_decided: code('investigations', 'investigation', ['runId', 'step', 'decision', 'signatureId', 'contentHash']),
+  investigation_approved: code('investigations', 'investigation', ['runId', 'contentHash']),
+  investigation_returned: code('investigations', 'investigation', ['runId', 'step', 'reasonGiven']),
+  investigation_report_printed: code('investigations', 'investigation', ['locale', 'languages', 'pages', 'sha256']),
 
   // The shared actions engine (docs/specs/actions.md).
   // The tracker's list exported to CSV (actions.md, "The actions module"): its filters, never the search text.

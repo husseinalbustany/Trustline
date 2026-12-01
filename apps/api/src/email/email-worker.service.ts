@@ -707,6 +707,7 @@ export class EmailWorker implements OnModuleDestroy {
               riskId: notifications.riskId,
               trainingSessionId: notifications.trainingSessionId,
               actionSource: actions.sourceType,
+              investigationId: notifications.investigationId,
             })
             .from(notifications)
             .leftJoin(actions, eq(actions.id, notifications.actionId))
@@ -786,7 +787,7 @@ export class EmailWorker implements OnModuleDestroy {
       if (built.category === 'weekly_digest' && suspended) {
         // Risk reviews and actions wait too, as approval steps do.
         // Training's escalation waits too: managing training does while suspended.
-        if (built.topic === 'risks' || built.topic === 'training' || built.overdue === 0) return { skip: 'suspended' };
+        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.overdue === 0) return { skip: 'suspended' };
         built.stepsOverdue = 0;
       }
       content = built;
@@ -838,6 +839,7 @@ export class EmailWorker implements OnModuleDestroy {
       documentId: string | null;
       riskId?: string | null;
       trainingSessionId?: string | null;
+      investigationId?: string | null;
     },
     link: (path: string) => string,
   ): MailContent | null {
@@ -862,6 +864,14 @@ export class EmailWorker implements OnModuleDestroy {
         topic: 'training',
         trainingOverdue: Number(data.overdue) || 0,
         href: link('/training/compliance'),
+      };
+    }
+    if (kind === 'investigations_overdue_digest') {
+      return {
+        category: 'weekly_digest',
+        topic: 'investigations',
+        investigationsOverdue: Number(data.overdue) || 0,
+        href: link('/investigations?overdue=true'),
       };
     }
     if (kind === 'risks_overdue_digest') {
@@ -930,6 +940,11 @@ export class EmailWorker implements OnModuleDestroy {
       const day = typeof data.meetingOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.meetingOn) ? data.meetingOn : undefined;
       if (!reference || !meetingId) return null;
       return { category: 'immediate', kind, reference, day, href: link(`/committees/meetings/${meetingId}`) };
+    }
+    if (kind === 'investigation_step_assigned') {
+      const reference = short(data.reference);
+      if (!reference || !notification.investigationId) return null;
+      return { category: 'immediate', kind, reference, href: link(`/investigations/${notification.investigationId}`) };
     }
     if (kind === 'report_pack_to_sign') {
       const number = short(data.number);

@@ -178,7 +178,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                     )}
                     <span className="flex flex-wrap gap-1.5">
                       {item.state === "acknowledged" ? (
-                        <Pill tone="ok">{p.state.acknowledged}</Pill>
+                        <Pill tone="good">{p.state.acknowledged}</Pill>
                       ) : item.state === "overdue" ? (
                         <Pill tone="danger">{p.state.overdue}</Pill>
                       ) : (

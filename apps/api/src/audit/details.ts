@@ -34,6 +34,8 @@ const CODED = new Set([
   'kinds', 'runs', 'trigger',
   // A module, and how a month's figures were taken (language review 11).
   'module', 'method',
+  // An investigation's analysis: what kind of entry, of note, of cause.
+  'entry', 'noteKind', 'classification',
 ]);
 
 /** A measure's name in this language, or its code if it is none. */

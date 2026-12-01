@@ -57,9 +57,12 @@ export type Wording = {
     committee_minutes_to_sign: { subject: string; body: string };
     training_session_changed: { subject: string; body: string };
     training_session_cancelled: { subject: string; body: string };
+    investigation_step_assigned: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };
+  /** The weekly email to those who manage investigations. */
+  weeklyInvestigations: { subject: string; body: string; overdue: string; open: string };
   weeklyRisks: {
     subject: string;
     body: string;

@@ -46,8 +46,8 @@ import { addDays } from '../i18n/time-zones.js';
  * caller's, in the same transaction.
  */
 
-export type RouteSubject = 'document' | 'risk_acceptance' | 'risk_closure';
-export type RunSubject = 'document_version' | 'risk_acceptance' | 'risk';
+export type RouteSubject = 'document' | 'risk_acceptance' | 'risk_closure' | 'investigation';
+export type RunSubject = 'document_version' | 'risk_acceptance' | 'risk' | 'investigation_report';
 export type StepKind = (typeof approvalRunSteps.kind.enumValues)[number];
 export type RunStatus = (typeof approvalRuns.status.enumValues)[number];
 export type RunStepStatus = (typeof approvalRunSteps.status.enumValues)[number];

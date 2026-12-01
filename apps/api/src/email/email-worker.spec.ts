@@ -66,7 +66,7 @@ describe('what is emailed at once', () => {
     // Approvals wait: a step, a "no change" review (business decision 6),
     // and a committee pack or committee minutes to sign, which cannot be
     // signed while suspended.
-    const approvals = ['document_step_assigned', 'review_approval_requested', 'risk_step_assigned', 'report_pack_to_sign', 'committee_minutes_to_sign'];
+    const approvals = ['document_step_assigned', 'review_approval_requested', 'risk_step_assigned', 'report_pack_to_sign', 'committee_minutes_to_sign', 'investigation_step_assigned'];
     for (const kind of IMMEDIATE_KINDS.filter((k) => !approvals.includes(k))) {
       expect(SAFETY_WHILE_SUSPENDED).toContain(kind);
     }

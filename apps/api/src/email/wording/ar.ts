@@ -120,6 +120,10 @@ export const ar: Wording = {
       subject: 'أُلغيت الجلسة التدريبية {reference}',
       body: 'أُلغيت الجلسة التدريبية {reference} ({code}). تصلك هذه الرسالة لأنك على قائمتها أو تدرّب فيها.',
     },
+    investigation_step_assigned: {
+      subject: "بانتظار قرارك: التحقيق {reference}",
+      body: "خطوة من اعتماد تقرير التحقيق {reference} بانتظار قرارك. افتحه في Trustline لقراءة التقرير واعتماده أو إعادته، مع توقيعك.",
+    },
   },
   bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'بالغ الخطورة' },
   passwordReset: {
@@ -145,6 +149,12 @@ export const ar: Wording = {
     openSteps: 'الاطلاع على الخطوات المتأخرة في Trustline',
     stepsBody: 'في الوثائق التي تديرها خطوات اعتماد تجاوزت موعدها.',
     stepsOverdue: 'خطوات اعتماد تجاوزت موعدها: {count}',
+  },
+  weeklyInvestigations: {
+    subject: "تحقيقات متأخرة",
+    body: "هذا هو العدد الأسبوعي للتحقيقات التي تجاوزت تاريخ استحقاقها ضمن نطاقك.",
+    overdue: "التحقيقات المتأخرة: {count}",
+    open: "عرض التحقيقات المتأخرة",
   },
   weeklyTraining: {
     subject: 'تدريب متأخر هذا الأسبوع',

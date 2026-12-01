@@ -808,7 +808,17 @@
       "training_session_not_signed_off": "الجلسة التدريبية {reference} ({code}): انتهت منذ يومين ولم تُعتمد بعد.",
       "training_expiring": "التدريب {code}: تنتهي صلاحيته في {date}.",
       "training_expired": "التدريب {code}: انتهت صلاحيته في {date}.",
-      "training_overdue_digest": "لدى {overdue} من أفراد فرقك تدريب متأخر أو منتهي الصلاحية."
+      "training_overdue_digest": "لدى {overdue} من أفراد فرقك تدريب متأخر أو منتهي الصلاحية.",
+      "investigation_team_added": "أُضفت إلى فريق التحقيق {reference}.",
+      "investigation_due_soon": "يستحق التحقيق {reference} في {date}.",
+      "investigation_overdue": "كان التحقيق {reference} مستحقًا في {date}.",
+      "investigation_step_assigned": "تقرير التحقيق {reference} بانتظار قرارك.",
+      "investigation_decided": {
+        "approved": "اعتُمد تقرير التحقيق {reference}.",
+        "returned": "أُعيد تقرير التحقيق {reference} مع تعليق.",
+        "other": "صدر قرار بشأن تقرير التحقيق {reference}."
+      },
+      "investigations_overdue_digest": "{overdue} من التحقيقات ضمن نطاقك تجاوزت تاريخ استحقاقها."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -2148,7 +2158,8 @@
       "sourceLabel": "المصدر",
       "sourceImported": "معتمدة قبل Trustline",
       "sourceWritten": "مكتوبة في Trustline",
-      "reissueDue": "إعادة الإصدار مستحقة خلال {days} يومًا أو فات موعدها"
+      "reissueDue": "إعادة الإصدار مستحقة خلال {days} يومًا أو فات موعدها",
+      "ackLabel": "إقرارك بالاطلاع"
     },
     "document": {
       "controlBlock": "وثيقة مضبوطة",
@@ -3496,7 +3507,21 @@
       "investigation_incident_linked": "إضافة حادث إلى تحقيق",
       "investigation_incident_unlinked": "إزالة حادث من تحقيق",
       "investigation_cancelled": "إلغاء تحقيق",
-      "investigation_settings_changed": "تعديل إعدادات التحقيقات"
+      "investigation_settings_changed": "تعديل إعدادات التحقيقات",
+      "investigation_route_changed": "تعديل مسار اعتماد تقارير التحقيق",
+      "investigation_entry_added": "إضافة عنصر إلى تحليل تحقيق",
+      "investigation_entry_changed": "تعديل عنصر في تحليل تحقيق",
+      "investigation_entry_removed": "حذف عنصر من تحليل تحقيق",
+      "investigation_recommendation_added": "إضافة توصية إلى تحقيق",
+      "investigation_recommendation_changed": "تعديل توصية تحقيق",
+      "investigation_recommendation_removed": "حذف توصية من تحقيق",
+      "investigation_action_made": "إنشاء إجراء من توصية تحقيق",
+      "investigation_report_saved": "تعديل تقرير تحقيق",
+      "investigation_report_submitted": "تقديم تقرير تحقيق للاعتماد",
+      "investigation_step_decided": "قرار بشأن تقرير تحقيق",
+      "investigation_approved": "اعتماد تقرير تحقيق",
+      "investigation_returned": "إعادة تقرير تحقيق للتعديل",
+      "investigation_report_printed": "طباعة تقرير تحقيق بصيغة PDF"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

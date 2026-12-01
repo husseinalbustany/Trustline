@@ -366,7 +366,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
                       )}
                     </span>
                     {p.acknowledgedAt ? (
-                      <Pill tone="ok">
+                      <Pill tone="good">
                         {fill(k.acknowledgedOn, {
                           date: moments.format(new Date(p.acknowledgedAt)),
                         })}

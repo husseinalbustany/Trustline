@@ -191,6 +191,35 @@ export async function testBench(tag: string, run: string) {
     return { id, email, name: `Person ${name}`, cookie };
   }
 
+  /**
+   * Moves a hospital to a plan of every module but these (made once per
+   * bench, under its prefix): for tests of what one module's absence leaves
+   * alone, such as closing a sentinel event without the investigations
+   * module (docs/specs/investigations.md, decision 6).
+   */
+  const plansWithout = new Map<string, string>();
+  async function withoutModules(hospital: Hospital, modules: string[]) {
+    const key = [...modules].sort().join(',');
+    let planId = plansWithout.get(key);
+    if (!planId) {
+      const { MODULES } = await import('../../src/subscriptions/modules.js');
+      const plan = await http()
+        .post('/platform/plans')
+        .set('Cookie', platform)
+        .send({
+          code: `${prefix}-no-${key.replace(/,/g, '-')}`,
+          name: { en: `Without ${key}`, ar: `دون ${key}`, fr: `Sans ${key}` },
+          modules: MODULES.filter((m) => !modules.includes(m)),
+          limits: { users: null, sites: null, storageMb: null, aiCreditsPerMonth: null },
+          extras: { sso: false, publicReporting: false, clinicalAiSuggestions: false },
+        })
+        .expect(201);
+      planId = plan.body.id as string;
+      plansWithout.set(key, planId);
+    }
+    await http().patch(`/platform/tenants/${hospital.id}/subscription`).set('Cookie', platform).send({ planId }).expect(200);
+  }
+
   async function close() {
     await removeTestData(prefix, staffEmail);
     await owner.pool.end();
@@ -209,6 +238,7 @@ export async function testBench(tag: string, run: string) {
     createUnit,
     createRole,
     createStaff,
+    withoutModules,
     close,
   };
 }

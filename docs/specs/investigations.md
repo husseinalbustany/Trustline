@@ -84,6 +84,11 @@ section later.
 6. **Required for sentinel events:** an incident flagged sentinel cannot be
    closed (409 `investigation_required`) until an investigation that
    covers it is approved. The deadline starts when it was flagged.
+   (As built: the closing itself is refused, outright or by the second
+   sign-off; asking for the sign-off stays open. Only where the client has
+   the investigations module and is not suspended. An investigation covering a sentinel event
+   is never cancelled, and the sentinel event is never taken off it:
+   security review 27, M6.)
 7. **Deadlines, as settings:** a sentinel event's RCA within 45 days of the
    flag; any other within 60 days of opening (`sentinelDays`,
    `otherDays`). Reminders 7 days before and when overdue; managers told
