@@ -12,7 +12,7 @@ import { Pill } from "@/components/ui/pill";
 import { Tag } from "@/components/ui/tag";
 import { api } from "@/lib/api";
 import { committeePath, type CommitteeRow, type CommitteesText } from "@/lib/committees";
-import { dayFormat, numberFormat } from "@/lib/format";
+import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { CommitteeForm } from "./committee-form";
 import { useInLang } from "./parts";
@@ -86,12 +86,16 @@ export function CommitteesList({ lang, t }: { lang: string; t: CommitteesText })
                 </Link>
                 <Tag>{t.roles[c.role]}</Tag>
               </div>
-              <p className="text-meta text-muted">
-                {t.list.openActions}: {n.format(c.openActions)} · {t.list.overdue}: {overdue(c)}
+              <p className="flex flex-wrap gap-x-3 text-meta text-muted">
+                <span>{fill(t.labelled, { label: t.list.openActions, value: n.format(c.openActions) })}</span>
+                <span className={c.overdueActions > 0 ? "font-medium text-danger" : ""}>
+                  {fill(t.labelled, { label: t.list.overdue, value: n.format(c.overdueActions) })}
+                </span>
               </p>
-              <p className="text-meta text-muted">
-                {t.list.nextMeeting}: {next(c)}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-2 text-meta text-muted">
+                <span>{t.list.nextMeeting}</span>
+                {next(c)}
+              </div>
             </div>
           )}
           state={failed ? "error" : rows ? "ready" : "loading"}

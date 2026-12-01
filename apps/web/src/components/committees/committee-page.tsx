@@ -107,9 +107,7 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
               <>
                 {n.format(data.mattersArising.length)}
                 {overdue > 0 && (
-                  <span className="ms-2 text-danger">
-                    {t.list.overdue}: {n.format(overdue)}
-                  </span>
+                  <span className="ms-2 text-danger">{fill(t.labelled, { label: t.list.overdue, value: n.format(overdue) })}</span>
                 )}
               </>
             ),

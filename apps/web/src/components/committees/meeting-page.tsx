@@ -307,7 +307,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                           </h3>
                           {prepares && (
                             <div className="flex shrink-0 items-center">
-                              <button type="button" className={quiet} disabled={working || index === 0} onClick={() => void move(index, -1)} aria-label={`${t.items.moveUp}: ${label}`} title={t.items.moveUp}>
+                              <button type="button" className={quiet} disabled={working || index === 0} onClick={() => void move(index, -1)} aria-label={fill(t.labelled, { label: t.items.moveUp, value: label })} title={t.items.moveUp}>
                                 <ArrowUp className="size-4" aria-hidden />
                               </button>
                               <button
@@ -315,7 +315,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                                 className={quiet}
                                 disabled={working || index === meeting.items.length - 1}
                                 onClick={() => void move(index, 1)}
-                                aria-label={`${t.items.moveDown}: ${label}`}
+                                aria-label={fill(t.labelled, { label: t.items.moveDown, value: label })}
                                 title={t.items.moveDown}
                               >
                                 <ArrowDown className="size-4" aria-hidden />

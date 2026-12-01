@@ -6357,7 +6357,7 @@
       "incident": "Incident",
       "investigation": "Investigation",
       "committee": "Committee meeting",
-      "standalone": "Improvement action"
+      "standalone": "Improvement idea"
     },
     "columns": {
       "reference": "Reference",
@@ -6446,7 +6446,7 @@
     "reopenIntro": "The action goes back to open. What was recorded stays in its timeline.",
     "details": "The action",
     "source": "Source",
-    "standaloneSource": "An improvement action, tied to no record",
+    "standaloneSource": "An improvement idea, tied to no record",
     "completedByOn": "Completed by {name}, {date}",
     "verifiedByOn": "Checked by {name}, {date}",
     "cancelReason": "Why it was cancelled",
@@ -6519,6 +6519,7 @@
     "saving": "Saving…",
     "choose": "Choose…",
     "someone": "Someone",
+    "labelled": "{label}: {value}",
     "list": {
       "caption": "Committees",
       "name": "Committee",

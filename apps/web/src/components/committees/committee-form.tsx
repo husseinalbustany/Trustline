@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { useUiWords } from "@/components/ui/words";
 import { api, statusOf } from "@/lib/api";
 import type { CommitteePage, CommitteesText } from "@/lib/committees";
+import { fill } from "@/lib/format";
 import { pick, readForm, type Localized } from "@/lib/localized";
 
 type RoleOption = { id: string; name: Localized; code: string };
@@ -168,9 +169,7 @@ export function CommitteeForm({
       ) : (
         <form key={committee ? `${committee.id}-${committee.revision}` : "new"} onSubmit={(e) => void send(e)} className="flex flex-col gap-5">
           {committee ? (
-            <p className="text-sm text-muted">
-              {f.code}: <bdi dir="ltr">{committee.code}</bdi>
-            </p>
+            <p className="text-sm text-muted">{fill(t.labelled, { label: f.code, value: committee.code })}</p>
           ) : (
             <Field label={f.code} help={f.codeHelp}>
               <input name="code" required pattern="[a-z][a-z0-9_]{1,39}" maxLength={40} dir="ltr" autoCapitalize="none" spellCheck={false} className={inputClass} />

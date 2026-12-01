@@ -170,10 +170,19 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
 
   const columns: Column<ActionListItem>[] = [
     { key: "reference", header: t.columns.reference, cell: (a) => <bdi dir="ltr">{a.reference}</bdi>, className: "whitespace-nowrap" },
-    { key: "title", header: t.columns.title, cell: (a) => <bdi className="line-clamp-2 break-words">{inLang(a.title)}</bdi>, className: "min-w-48" },
+    { key: "title", header: t.columns.title, cell: (a) => <bdi className="line-clamp-2 break-words">{inLang(a.title)}</bdi>, className: "min-w-40" },
     { key: "source", header: t.columns.source, cell: sourceCell },
-    { key: "owner", header: t.columns.owner, cell: (a) => <bdi>{personName(a.ownerId)}</bdi> },
-    { key: "unit", header: t.columns.unit, cell: (a) => <bdi>{unitName(a.orgUnitId)}</bdi> },
+    {
+      // Who, and for which unit: one column, so the register fits a laptop.
+      key: "owner",
+      header: t.columns.owner,
+      cell: (a) => (
+        <>
+          <bdi className="block">{personName(a.ownerId)}</bdi>
+          <bdi className="block text-meta text-muted">{unitName(a.orgUnitId)}</bdi>
+        </>
+      ),
+    },
     { key: "dueOn", header: t.columns.dueOn, cell: (a) => day(a.dueOn), className: "whitespace-nowrap" },
     { key: "strength", header: t.columns.strength, cell: (a) => t.strengthShort[a.strength] },
     { key: "status", header: t.columns.status, cell: (a) => <StatePill t={t} action={a} /> },

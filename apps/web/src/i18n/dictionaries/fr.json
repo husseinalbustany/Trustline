@@ -6357,7 +6357,7 @@
       "incident": "Incident",
       "investigation": "Enquête",
       "committee": "Réunion de comité",
-      "standalone": "Action d’amélioration"
+      "standalone": "Idée d’amélioration"
     },
     "columns": {
       "reference": "Référence",
@@ -6446,7 +6446,7 @@
     "reopenIntro": "L’action redevient ouverte. Ce qui a été enregistré reste dans son historique.",
     "details": "L’action",
     "source": "Origine",
-    "standaloneSource": "Une action d’amélioration, sans dossier d’origine",
+    "standaloneSource": "Une idée d’amélioration, sans dossier d’origine",
     "completedByOn": "Terminée par {name}, {date}",
     "verifiedByOn": "Vérifiée par {name}, {date}",
     "cancelReason": "Motif de l’annulation",
@@ -6519,6 +6519,7 @@
     "saving": "Enregistrement…",
     "choose": "Choisir…",
     "someone": "Quelqu’un",
+    "labelled": "{label} : {value}",
     "list": {
       "caption": "Comités",
       "name": "Comité",
