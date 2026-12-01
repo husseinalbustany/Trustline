@@ -263,7 +263,8 @@ export class ActionsService {
     const [found] = await tx
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, userId), eq(users.status, 'active')));
+      // Active staff only: an External reviewer reads and never works an action (security review 27, L4).
+      .where(and(eq(users.id, userId), eq(users.status, 'active'), eq(users.kind, 'staff')));
     if (!found) throw new BadRequestException({ code: 'unknown_owner' });
   }
 
