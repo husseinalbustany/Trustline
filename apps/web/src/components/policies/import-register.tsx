@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
   const [problem, setProblem] = useState<{ page: number; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [exported, setExported] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setExported(null), []);
   const explainError = useExplain(t, lang);
   const confirmationLine = useConfirmationLine(lang, t);
@@ -80,7 +82,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
     setExported(null);
     try {
       await download(`/policies/exports/imports${fileLocale ? `?locale=${fileLocale}` : ""}`);
-      setExported({ ok: true, text: t.export.done });
+      toast(t.export.done);
     } catch (err) {
       setExported({ ok: false, text: explainError(err) });
     }

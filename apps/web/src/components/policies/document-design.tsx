@@ -1,11 +1,12 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api, codeOf, detailsOf, statusOf } from "@/lib/api";
 import { fill, languageNameIn } from "@/lib/format";
@@ -131,6 +132,7 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [rules, setRules] = useState<Record<string, string>>({});
   const [never, setNever] = useState<Record<string, string>>({});
   useLayoutEffect(() => () => setMessage(null), []);
@@ -178,7 +180,7 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
         },
       });
       setDesign(saved);
-      setMessage({ ok: true, text: s.saved });
+      toast(s.saved);
     } catch (err) {
       const code = codeOf(err);
       setMessage({

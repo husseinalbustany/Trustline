@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
@@ -38,6 +39,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
   const [problem, setProblem] = useState<{ key: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [exported, setExported] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setExported(null), []);
   const explainError = useExplain(t, lang);
   const numbers = numberFormat(lang);
@@ -82,7 +84,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
       await download(
         `/policies/people/${userId}/acknowledgements/export${fileLocale ? `?locale=${fileLocale}` : ""}`,
       );
-      setExported({ ok: true, text: t.export.done });
+      toast(t.export.done);
     } catch (err) {
       setExported({ ok: false, text: explainError(err) });
     }

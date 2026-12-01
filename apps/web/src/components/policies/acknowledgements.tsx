@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
@@ -64,6 +65,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
   const [exported, setExported] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
+  const toast = useToast();
   const [answer, setAnswer] = useState<{
     key: string;
     figures: AcknowledgementFigures;
@@ -129,7 +131,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
           locale ? `?${new URLSearchParams({ locale })}` : ""
         }`,
       );
-      setExported({ ok: true, text: t.export.done });
+      toast(t.export.done);
     } catch (err) {
       setExported({ ok: false, text: explainError(err) });
     }

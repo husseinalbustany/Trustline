@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
@@ -41,6 +42,7 @@ export function OverdueAcknowledgements({ lang, t }: PoliciesProps) {
   const explainError = useExplain(t, lang);
   const [busy, setBusy] = useState(false);
   const [exported, setExported] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setExported(null), []);
   // The file is in the reader's language when the client uses it.
   const fileLocale = session.tenant.locales.includes(lang) ? lang : null;
@@ -57,7 +59,7 @@ export function OverdueAcknowledgements({ lang, t }: PoliciesProps) {
       await download(
         `/policies/exports/acknowledgements/overdue${fileLocale ? `?locale=${fileLocale}` : ""}`,
       );
-      setExported({ ok: true, text: t.export.done });
+      toast(t.export.done);
     } catch (err) {
       setExported({ ok: false, text: explainError(err) });
     }
