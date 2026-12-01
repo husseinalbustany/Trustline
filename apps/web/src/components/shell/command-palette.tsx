@@ -30,6 +30,8 @@ type Entry = { id: string; group: "actions" | "pages" | "records"; text: string;
 
 /** A record's reference: letters, a year and a number, or a document number. */
 const REFERENCE = /^([A-Z]{2,4})-\d{4}-\d{3,6}$/i;
+/** The prefixes the palette knows how to look up (security review 27, L7). */
+const KNOWN = new Set(["INC", "RSK", "ACT", "TRS", "RPT", "CRT"]);
 const DOCUMENT = /^[A-Z0-9]+(-[A-Z0-9]+)+$/i;
 
 /**
@@ -67,6 +69,16 @@ export function CommandPalette({
   const [index, setIndex] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const list = useId();
+  const [documentPrefixes, setDocumentPrefixes] = useState<string[]>([]);
+  const askedTypes = useRef(false);
+  useEffect(() => {
+    if (!open || askedTypes.current || !moduleOn(modules, "policies")) return;
+    askedTypes.current = true;
+    api<{ numberPrefix: string | null }[]>("/policies/types").then(
+      (types) => setDocumentPrefixes(types.map((t) => t.numberPrefix).filter((p): p is string => !!p)),
+      () => {},
+    );
+  }, [open, modules]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -100,6 +112,13 @@ export function CommandPalette({
         const r = await api<{ items: { id: string; reference: string }[] }>(`/risks?q=${encodeURIComponent(upper)}&pageSize=5`);
         const hit = r.items.find((x) => x.reference.toUpperCase() === upper);
         if (hit) return go(`/risks/${hit.id}`);
+      } else if (prefix === "ACT") {
+        const r = await api<{ items: { id: string; reference: string; sourceType: string; source: { type: string; id: string } | null }[] }>(
+          `/actions?reference=${encodeURIComponent(upper)}`,
+        );
+        const hit = r.items.find((x) => x.reference.toUpperCase() === upper);
+        // An action on a risk has its page there; any other is found in the tracker.
+        if (hit) return go(hit.sourceType === "risk" ? `/risks/actions/${hit.id}` : `/actions?reference=${encodeURIComponent(upper)}`);
       } else if (prefix === "TRS") {
         const r = await api<{ items: { id: string; reference: string }[] }>(`/training/sessions?pageSize=100`);
         const hit = r.items.find((x) => x.reference.toUpperCase() === upper);
@@ -122,7 +141,13 @@ export function CommandPalette({
   const entries = useMemo<Entry[]>(() => {
     const q = query.trim().toLowerCase();
     const out: Entry[] = [];
-    if (REFERENCE.test(query.trim()) || (DOCUMENT.test(query.trim()) && /\d/.test(query))) {
+    const typed = query.trim();
+    const known = KNOWN.has(REFERENCE.exec(typed.toUpperCase())?.[1] ?? "");
+    // A document number only in the client's own numbering: one of its
+    // document types' prefixes, then the rest of the number.
+    const documentNumber =
+      DOCUMENT.test(typed) && /\d/.test(typed) && documentPrefixes.some((p) => typed.toUpperCase().startsWith(`${p.toUpperCase()}-`));
+    if (known || documentNumber) {
       const ref = query.trim();
       out.push({ id: "ref", group: "records", text: fill(labels.openRecord, { reference: ref.toUpperCase() }), run: () => openReference(ref) });
     }
@@ -142,7 +167,7 @@ export function CommandPalette({
     return [...out, ...actions.filter(match), ...pages.filter(match)];
     // `go` and `openReference` only use what the list depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, canReport, canAddRisk, modules, permissions, itemLabels, labels, lang]);
+  }, [query, canReport, canAddRisk, modules, permissions, itemLabels, labels, lang, documentPrefixes]);
 
   const chosen = Math.min(index, Math.max(0, entries.length - 1));
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {

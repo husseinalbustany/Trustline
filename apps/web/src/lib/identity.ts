@@ -46,6 +46,8 @@ export type Session = {
     kind?: "staff" | "external_reviewer";
     /** An external reviewer's first and last day; null for staff. */
     access?: { from: string; until: string } | null;
+    /** The person's theme, kept on their account (ui-refresh step 1b). */
+    theme?: "system" | "light" | "dark";
   };
   permissions: string[];
   /**

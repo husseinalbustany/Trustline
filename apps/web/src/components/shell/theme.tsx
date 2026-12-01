@@ -19,8 +19,18 @@ const read = (): ThemeChoice => {
   return c === "light" || c === "dark" ? c : "system";
 };
 
-/** Applies a choice at once, without colours fading one by one. */
-export function applyTheme(choice: ThemeChoice) {
+/**
+ * Where a choice is also kept beyond this browser: the signed-in person's
+ * account (ui-refresh step 1b), set by the app's frame. The browser copy
+ * stays, for a first paint without a flash.
+ */
+let saveToAccount: ((choice: ThemeChoice) => void) | null = null;
+export function keepThemeOnAccount(save: ((choice: ThemeChoice) => void) | null) {
+  saveToAccount = save;
+}
+
+/** Applies a choice at once, without colours fading one by one, and keeps it. */
+export function applyTheme(choice: ThemeChoice, fromAccount = false) {
   const root = document.documentElement;
   try {
     if (choice === "system") localStorage.removeItem(KEY);
@@ -33,13 +43,17 @@ export function applyTheme(choice: ThemeChoice) {
   const dark = choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   root.setAttribute("data-theme", dark ? "dark" : "light");
   requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute("data-theme-switching")));
+  if (!fromAccount) saveToAccount?.(choice);
 }
 
 /** The current choice, kept in step with <html>. */
 export function useTheme(): [ThemeChoice, (choice: ThemeChoice) => void] {
   const choice = useSyncExternalStore(subscribe, read, () => "system" as ThemeChoice);
-  return [choice, applyTheme];
+  return [choice, (c: ThemeChoice) => applyTheme(c)];
 }
+
+/** The choice now in force in this browser. */
+export const currentTheme = (): ThemeChoice => read();
 
 export type ThemeWords = { label: string; system: string; light: string; dark: string };
 
