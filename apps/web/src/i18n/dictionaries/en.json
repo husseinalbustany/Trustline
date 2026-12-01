@@ -841,14 +841,17 @@
       "committee_meeting_tomorrow": "Committee meeting {reference} is tomorrow. Matters arising: {count}.",
       "committee_minutes_to_sign": "The minutes of committee meeting {reference} are waiting for your signature.",
       "committee_minutes_signed": "The minutes of committee meeting {reference} have been signed.",
+      "action_check_due_soon": "The effectiveness check of action {reference} is due on {date}.",
+      "action_check_overdue": "The effectiveness check of action {reference} was due on {date}.",
+      "action_check_escalated": "The effectiveness check of action {reference} is overdue and was brought to your attention.",
+      "sentinel_without_investigation": "Sentinel event {reference} has no investigation after {days} days.",
       "committee_minutes_not_sent": "The minutes of committee meeting {reference} have not been sent {days} days after the meeting.",
       "committee_minutes_signature_due": "The minutes of committee meeting {reference} have been waiting for your signature for {days} days.",
       "committee_minutes_returned": "The minutes of committee meeting {reference} were sent back to draft, with a comment.",
       "committee_not_met": {
         "since": "Committee {code} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
         "other": "Committee {code} has not met: a meeting was due by {dueBy}."
-      },
-      "sentinel_without_investigation": "Sentinel event {reference} has no investigation after {days} days."
+      }
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",

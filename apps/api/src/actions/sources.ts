@@ -61,4 +61,11 @@ export type ActionSourceRules = {
    * says (an investigation's lead).
    */
   ownerManages?: boolean;
+  /**
+   * Whether its actions may be put in any unit by whoever manages them
+   * (a committee's: its managers are the whole organization's). Left out: an
+   * action goes to its source's unit, or a unit the caller holds
+   * `actions.manage` over.
+   */
+  anyUnit?: boolean;
 };

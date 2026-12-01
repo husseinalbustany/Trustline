@@ -13,7 +13,14 @@ import { inChunks, type NotificationKind } from '../incidents/notifier.js';
 export type ActionNotice = {
   kind: Extract<
     NotificationKind,
-    'action_assigned' | 'action_due_soon' | 'action_overdue' | 'action_escalated' | 'action_completed'
+    | 'action_assigned'
+    | 'action_due_soon'
+    | 'action_overdue'
+    | 'action_escalated'
+    | 'action_completed'
+    | 'action_check_due_soon'
+    | 'action_check_overdue'
+    | 'action_check_escalated'
   >;
   to: Iterable<string | null>;
   /** Short values only: a day. Never a title or a name. */

@@ -378,7 +378,8 @@ describe('risk management: reviews, actions, escalation', () => {
         .from(auditLog)
         .where(and(eq(auditLog.action, 'action_due_changed'), eq(auditLog.entityId, action.id)));
       // The reason is a note on the action, named by its id (security review 17, L5).
-      expect(due.changes).toEqual({ from: action.dueOn, to: shiftDay(today(), 40), noteId: expect.any(String), originalDueOn: action.dueOn });
+      // Moved by its owner, not as a manager: once (quality review 6, A5).
+      expect(due.changes).toEqual({ from: action.dueOn, to: shiftDay(today(), 40), noteId: expect.any(String), originalDueOn: action.dueOn, byOwner: true });
       expect(JSON.stringify(due.changes)).not.toContain(secret);
       const stale = await as(doer).post(`/risks/actions/${action.id}/complete`).send({ revision: action.revision, note: 'Done' }).expect(409);
       expect(stale.body.code).toBe('stale_action');
@@ -408,7 +409,12 @@ describe('risk management: reviews, actions, escalation', () => {
       const same = await as(owner).post(`/risks/actions/${theirs.body.id}/verify`).send({ revision: finished.body.revision, outcome: 'effective' }).expect(403);
       expect(same.body.code).toBe('same_person');
       await as(doer).post(`/risks/actions/${action.id}/verify`).send({ revision: action.revision, outcome: 'effective' }).expect(403);
-      const verified = await as(owner).post(`/risks/actions/${action.id}/verify`).send({ revision: action.revision, outcome: 'not_effective' }).expect(200);
+      // Not effective says why (quality review 6, A1).
+      expect((await as(owner).post(`/risks/actions/${action.id}/verify`).send({ revision: action.revision, outcome: 'not_effective' }).expect(400)).body.code).toBe('note_required');
+      const verified = await as(owner)
+        .post(`/risks/actions/${action.id}/verify`)
+        .send({ revision: action.revision, outcome: 'not_effective', note: 'Falls went on.' })
+        .expect(200);
       expect(verified.body).toMatchObject({ status: 'verified', effectiveness: 'not_effective', verifiedBy: owner.id });
       await as(owner).post(`/risks/actions/${action.id}/reopen`).send({ revision: verified.body.revision }).expect(400);
       const reopened = await as(d1Manager).post(`/risks/actions/${action.id}/reopen`).send({ revision: verified.body.revision, reason: 'It did not work.' }).expect(200);

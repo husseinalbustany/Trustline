@@ -195,6 +195,8 @@ export const COVERAGE: Record<string, Coverage> = {
   action_reminders: exported('actions/reminders'),
   action_settings: exported('actions/settings'),
   action_digests: exported('actions/digests'),
+  // Corrected and earlier text, kept (decision Q8): in the full export only.
+  action_text_versions: exported('actions/text_versions'),
 
   // Notifications and reports.
   notifications: exported('notifications/notifications'),

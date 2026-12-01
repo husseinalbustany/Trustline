@@ -1,8 +1,8 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
-import { ActionAccess, type Readable } from '../actions/access.service.js';
+import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
 import { ActionsService, type ActionCaller } from '../actions/actions.service.js';
-import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
+import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
 import type { SourceRecord } from '../actions/sources.js';
 import type { Transaction } from '../database/client.js';
 import { incidents } from '../database/schema.js';
@@ -122,6 +122,7 @@ export class IncidentActionsService implements OnModuleInit {
       manages: covers(auth, 'incidents.triage', i.orgUnitId) || (i.ownerUnitId !== null && covers(auth, 'incidents.triage', i.ownerUnitId)),
       ownsSource: i.assignedTo === auth.user.id,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
   }
 
@@ -161,11 +162,11 @@ export class IncidentActionsService implements OnModuleInit {
     return this.access.update(auth, actionId, this.readable(auth), input);
   }
 
-  complete(auth: AuthContext, actionId: string, input: { revision: number; note: string }) {
+  complete(auth: AuthContext, actionId: string, input: CompleteActionInput) {
     return this.access.complete(auth, actionId, this.readable(auth), input);
   }
 
-  verify(auth: AuthContext, actionId: string, input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string }) {
+  verify(auth: AuthContext, actionId: string, input: VerifyActionInput) {
     return this.access.verify(auth, actionId, this.readable(auth), input);
   }
 

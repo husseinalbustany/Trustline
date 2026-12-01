@@ -2,7 +2,8 @@ import type { Locale } from '../i18n/locales.js';
 
 /**
  * The words of the actions CSV (docs/specs/actions.md, "The actions
- * module"), in the client's languages, as the screens say them.
+ * module"), in the client's languages, as the screens say them (language
+ * review 16: "State" / « État », « Inefficace », «موعد الاستحقاق»).
  */
 type Words = {
   reference: string;
@@ -18,6 +19,12 @@ type Words = {
   overdue: string;
   effectiveness: string;
   completedAt: string;
+  completionNote: string;
+  evidenceReference: string;
+  checkRequired: string;
+  checkDueOn: string;
+  checkedBy: string;
+  checkedOn: string;
   wholeOrganization: string;
   yes: string;
   no: string;
@@ -35,13 +42,19 @@ export const TRACKER_WORDS: Record<Locale, Words> = {
     sourceReference: 'Source reference',
     owner: 'Owner',
     unit: 'Unit',
-    dueOn: 'Due on',
-    originalDueOn: 'First due on',
+    dueOn: 'Due date',
+    originalDueOn: 'First due date',
     strength: 'Strength',
-    status: 'Status',
+    status: 'State',
     overdue: 'Overdue',
     effectiveness: 'Effectiveness',
     completedAt: 'Completed on',
+    completionNote: 'What was done',
+    evidenceReference: 'Evidence reference',
+    checkRequired: 'Effectiveness check required',
+    checkDueOn: 'Check due date',
+    checkedBy: 'Checked by',
+    checkedOn: 'Checked on',
     wholeOrganization: 'Whole organization',
     yes: 'Yes',
     no: 'No',
@@ -57,13 +70,19 @@ export const TRACKER_WORDS: Record<Locale, Words> = {
     sourceReference: 'مرجع المصدر',
     owner: 'المسؤول',
     unit: 'الوحدة',
-    dueOn: 'تاريخ الاستحقاق',
-    originalDueOn: 'تاريخ الاستحقاق الأول',
+    dueOn: 'موعد الاستحقاق',
+    originalDueOn: 'موعد الاستحقاق الأصلي',
     strength: 'قوة الإجراء',
     status: 'الحالة',
     overdue: 'متأخر',
     effectiveness: 'الفعالية',
     completedAt: 'تاريخ الإنجاز',
+    completionNote: 'ما أُنجز',
+    evidenceReference: 'مرجع الدليل',
+    checkRequired: 'التحقق من الفعالية مطلوب',
+    checkDueOn: 'موعد استحقاق التحقق',
+    checkedBy: 'تحقّق منه',
+    checkedOn: 'تاريخ التحقق',
     wholeOrganization: 'المنشأة كلها',
     yes: 'نعم',
     no: 'لا',
@@ -82,16 +101,22 @@ export const TRACKER_WORDS: Record<Locale, Words> = {
     dueOn: 'Échéance',
     originalDueOn: 'Première échéance',
     strength: 'Force',
-    status: 'Statut',
+    status: 'État',
     overdue: 'En retard',
     effectiveness: 'Efficacité',
     completedAt: 'Terminée le',
+    completionNote: 'Ce qui a été fait',
+    evidenceReference: 'Référence de la preuve',
+    checkRequired: 'Vérification d’efficacité requise',
+    checkDueOn: 'Échéance de la vérification',
+    checkedBy: 'Vérifiée par',
+    checkedOn: 'Vérifiée le',
     wholeOrganization: 'Tout l’établissement',
     yes: 'Oui',
     no: 'Non',
     sources: { risk: 'Risque', assessment: 'Évaluation des risques', incident: 'Incident', investigation: 'Enquête', committee: 'Réunion de comité', standalone: 'Idée d’amélioration' },
     strengths: { stronger: 'Forte', intermediate: 'Intermédiaire', weaker: 'Faible' },
     statuses: { open: 'Ouverte', in_progress: 'En cours', completed: 'Terminée', verified: 'Efficacité vérifiée', cancelled: 'Annulée' },
-    effectivenesses: { effective: 'Efficace', not_effective: 'Non efficace' },
+    effectivenesses: { effective: 'Efficace', not_effective: 'Inefficace' },
   },
 };
