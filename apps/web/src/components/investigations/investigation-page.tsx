@@ -1,0 +1,397 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { FormDialog, areaClass, localizedIn, useExplain, usePeopleOptions, useUnits } from "@/components/actions/parts";
+import { useSession } from "@/components/shell/session";
+import type { SignatureWords } from "@/components/signing/signature-prompt";
+import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { Field, inputClass } from "@/components/ui/field";
+import { LocalizedField } from "@/components/ui/localized-field";
+import type { MenuItem } from "@/components/ui/menu";
+import { Panel } from "@/components/ui/panel";
+import { RecordHeader } from "@/components/ui/record-header";
+import { ErrorState, Skeleton } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
+import type { ActionsText } from "@/lib/actions";
+import { api, codeOf, statusOf } from "@/lib/api";
+import { dateTimeFormat, dayFormat, fill, momentFrom } from "@/lib/format";
+import { isReviewer } from "@/lib/identity";
+import type { Analysis, Investigation, InvestigationsText, Recommendations, Report } from "@/lib/investigations";
+import { pick, type Localized } from "@/lib/localized";
+import { Notes, Timeline, Whys, type Ctx } from "./analysis";
+import { Fishbone } from "./fishbone";
+import { InvestigationPills } from "./list";
+import { PeopleBoxes } from "./open-dialog";
+import { RecommendationsPanel } from "./recommendations";
+import { ReportPanel } from "./report";
+
+type Loaded = { investigation: Investigation; analysis: Analysis; recs: Recommendations; report: Report };
+type Open = "edit" | "due" | "members" | "link" | "cancel" | null;
+
+/** The answers that mean the page is behind what is stored. */
+const BEHIND = ["stale_investigation", "stale_entry", "not_open", "action_made", "not_current_step", "not_in_review", "in_use", "report_incomplete"];
+const sectionKeys = ["incidents", "timeline", "notes", "whys", "fishbone", "recommendations", "report"] as const;
+
+/**
+ * One investigation (docs/specs/investigations.md): the incidents it
+ * covers, its team, the analysis (timeline, notes, 5 Whys, fishbone and
+ * causes), the recommendations, and the report with its approval. A long
+ * page read top to bottom, with links to its parts; not tabs, so that
+ * everything is found by searching the page and printed whole.
+ */
+export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: InvestigationsText; a: ActionsText; signature: SignatureWords }) {
+  const session = useSession();
+  const toast = useToast();
+  const { id } = useParams<{ id: string }>();
+  const explain = useExplain(t.errors);
+  const { locales, defaultLocale, timeZone } = session.tenant;
+  const inLang = (text: Localized | null | undefined) => pick(text, lang, defaultLocale);
+  const day = dayFormat(lang);
+  const moments = dateTimeFormat(lang, timeZone);
+  const [data, setData] = useState<Loaded | null>(null);
+  const [problem, setProblem] = useState<"missing" | "failed" | null>(null);
+  const [round, setRound] = useState(0);
+  const [open, setOpen] = useState<Open>(null);
+  const [unlinking, setUnlinking] = useState<{ id: string; reference: string } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const units = useUnits();
+
+  useEffect(() => {
+    let current = true;
+    const base = `/investigations/${id}`;
+    Promise.all([api<Investigation>(base), api<Analysis>(`${base}/analysis`), api<Recommendations>(`${base}/recommendations`), api<Report>(`${base}/report`)])
+      .then(([investigation, analysis, recs, report]) => {
+        if (!current) return;
+        setData({ investigation, analysis, recs, report });
+        setProblem(null);
+      })
+      .catch((err) => current && setProblem(statusOf(err) === 404 ? "missing" : "failed"));
+    return () => {
+      current = false;
+    };
+  }, [id, round]);
+
+  const known = data ? [...(data.investigation.lead ? [data.investigation.lead] : []), ...data.investigation.members].map((p) => ({ id: p.id, name: p.name ?? {} })) : [];
+  const people = usePeopleOptions(known);
+
+  if (problem || !data || data.investigation.id !== id) {
+    return problem ? (
+      <ErrorState onRetry={problem === "failed" ? () => setRound((r) => r + 1) : undefined}>{problem === "missing" ? t.notFound : t.loadErrorOne}</ErrorState>
+    ) : (
+      <Skeleton label={t.loading} rows={8} />
+    );
+  }
+
+  const { investigation: inv, analysis, recs, report } = data;
+  const refresh = () => setRound((r) => r + 1);
+  const c: Ctx = {
+    lang,
+    t,
+    id,
+    locales,
+    defaultLocale,
+    timeZone,
+    inLang,
+    day,
+    moment: (iso) => {
+      const at = momentFrom(iso);
+      return at ? moments.format(at) : "";
+    },
+    explain,
+    toast,
+    write: async <T,>(path: string, method: string, body?: Record<string, unknown>) => {
+      try {
+        const answer = await api<T>(`/investigations/${id}${path}`, { method, body });
+        refresh();
+        return answer;
+      } catch (err) {
+        if (BEHIND.includes(codeOf(err) ?? "")) refresh();
+        throw err;
+      }
+    },
+  };
+  const may = (move: Investigation["moves"][number]) => !isReviewer(session) && inv.moves.includes(move);
+  const rev = { revision: inv.revision };
+  const options = people.map((p) => ({ id: p.id, label: inLang(p.name) || t.someone }));
+  const m = t.moves;
+  const more: MenuItem[] = [
+    ...(may("members") ? [{ key: "members", label: m.members, onSelect: () => setOpen("members") }] : []),
+    ...(may("link") ? [{ key: "link", label: m.link, onSelect: () => setOpen("link") }] : []),
+    ...(may("cancel") ? [{ key: "cancel", label: m.cancel, danger: true, onSelect: () => setOpen("cancel") }] : []),
+  ];
+  const jump = (key: string) => root.current?.querySelector(`[data-section="${key}"]`)?.scrollIntoView({ block: "start" });
+
+  return (
+    <div ref={root}>
+      <RecordHeader
+        reference={inv.reference}
+        title={inLang(inv.title)}
+        status={<InvestigationPills t={t} item={inv} />}
+        facts={[
+          { label: t.facts.lead, value: inv.lead ? <bdi>{inLang(inv.lead.name) || t.someone}</bdi> : t.facts.noLead },
+          { label: t.facts.unit, value: <bdi>{inv.orgUnitId ? inLang(units.find((u) => u.id === inv.orgUnitId)?.name) : t.wholeOrganization}</bdi> },
+          { label: t.facts.dueOn, value: day(inv.dueOn) },
+          { label: t.facts.openedAt, value: c.moment(inv.openedAt) },
+        ]}
+        secondary={
+          <>
+            {may("edit") && (
+              <Button variant="secondary" onClick={() => setOpen("edit")}>
+                {m.edit}
+              </Button>
+            )}
+            {may("edit") && (
+              <Button variant="secondary" onClick={() => setOpen("due")}>
+                {m.moveDue}
+              </Button>
+            )}
+          </>
+        }
+        more={more}
+      />
+
+      <div className="mt-4 flex flex-col gap-3 empty:hidden">
+        {inv.dueOn !== inv.originalDueOn && <p className="text-meta text-muted">{fill(t.facts.originalDue, { day: day(inv.originalDueOn) ?? "" })}</p>}
+        {inv.status === "cancelled" && (
+          <Banner tone="warn" title={t.status.cancelled}>
+            {inv.cancelReason && (
+              <p dir="auto" className="break-words whitespace-pre-wrap">
+                {inv.cancelReason}
+              </p>
+            )}
+          </Banner>
+        )}
+      </div>
+
+      <nav aria-label={t.sections.label} className="sticky top-14 z-[5] -mx-1 mt-4 flex gap-1 overflow-x-auto border-b border-line bg-canvas px-1 print:hidden">
+        {sectionKeys.map((key) => (
+          <button key={key} type="button" onClick={() => jump(key)} className="rounded-t-control px-3 py-2.5 text-sm whitespace-nowrap text-muted hover:bg-hover hover:text-foreground">
+            {t.sections[key]}
+          </button>
+        ))}
+      </nav>
+
+      <div className="mt-6 flex flex-col gap-6 [&_[data-section]]:scroll-mt-28">
+        <div data-section="incidents" className="grid items-start gap-6 lg:grid-cols-2">
+          <Panel title={t.incidents.title}>
+            <ul>
+              {inv.incidents.map((incident) => (
+                <li key={incident.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 text-sm last:border-b-0 lg:px-5">
+                  {incident.canOpen ? (
+                    <Link href={`/${lang}/incidents/${incident.id}`} className="font-medium text-accent-text hover:underline">
+                      <bdi dir="ltr">{incident.reference}</bdi>
+                    </Link>
+                  ) : (
+                    <span title={t.incidents.cannotOpen}>
+                      <bdi dir="ltr" className="font-medium">
+                        {incident.reference}
+                      </bdi>
+                      <span className="sr-only"> {t.incidents.cannotOpen}</span>
+                    </span>
+                  )}
+                  {may("link") && inv.incidents.length > 1 && (
+                    <Button variant="quiet" size="sm" onClick={() => setUnlinking(incident)}>
+                      {m.unlink}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          <Panel title={t.team.title}>
+            <dl className="flex flex-col gap-3 p-4 text-sm lg:p-5">
+              <div>
+                <dt className="text-meta text-muted">{t.team.lead}</dt>
+                <dd>{inv.lead ? <bdi>{inLang(inv.lead.name) || t.someone}</bdi> : t.facts.noLead}</dd>
+              </div>
+              <div>
+                <dt className="text-meta text-muted">{t.team.members}</dt>
+                <dd>
+                  {inv.members.length === 0 ? (
+                    <span className="text-muted">{t.team.noMembers}</span>
+                  ) : (
+                    <ul>
+                      {inv.members.map((p) => (
+                        <li key={p.id}>
+                          <bdi>{inLang(p.name) || t.someone}</bdi>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </Panel>
+        </div>
+        <div data-section="timeline">
+          <Timeline c={c} analysis={analysis} />
+        </div>
+        <div data-section="notes">
+          <Notes c={c} analysis={analysis} />
+        </div>
+        <div data-section="whys">
+          <Whys c={c} analysis={analysis} />
+        </div>
+        <div data-section="fishbone">
+          <Fishbone c={c} analysis={analysis} head={inLang(inv.title)} />
+        </div>
+        <div data-section="recommendations">
+          <RecommendationsPanel c={c} a={a} recs={recs} analysis={analysis} people={people} />
+        </div>
+        <div data-section="report">
+          <ReportPanel c={c} report={report} reference={inv.reference} signature={signature} />
+        </div>
+      </div>
+
+      <FormDialog
+        open={open === "edit"}
+        onClose={() => setOpen(null)}
+        title={m.edit}
+        confirm={t.save}
+        busyLabel={t.saving}
+        explain={explain}
+        done={m.done.edited}
+        onSubmit={async (form) => {
+          await c.write("", "PATCH", { title: localizedIn(form.title) ?? {}, ...(form.leadId && form.leadId !== inv.leadId ? { leadId: form.leadId } : {}), ...rev });
+        }}
+      >
+        <LocalizedField label={t.open.name} name="title" locales={locales} required={defaultLocale} maxLength={200} value={inv.title} help={t.open.nameHelp} />
+        <Field label={t.open.lead}>
+          <select name="leadId" required defaultValue={inv.leadId ?? ""} className={inputClass}>
+            {options.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={open === "due"}
+        onClose={() => setOpen(null)}
+        title={m.moveDue}
+        confirm={m.moveDue}
+        busyLabel={t.saving}
+        explain={explain}
+        done={m.done.dueMoved}
+        onSubmit={async (form) => {
+          await c.write("", "PATCH", { dueOn: form.dueOn, dueReason: form.dueReason, ...rev });
+        }}
+      >
+        <Field label={m.newDue}>
+          <input type="date" name="dueOn" required defaultValue={inv.dueOn} dir="ltr" className={`${inputClass} sm:max-w-56`} />
+        </Field>
+        <Field label={m.dueReason} help={m.dueReasonHelp}>
+          <textarea name="dueReason" required rows={3} maxLength={2000} dir="auto" className={areaClass} />
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={open === "members"}
+        onClose={() => setOpen(null)}
+        title={m.members}
+        intro={t.open.membersHelp}
+        confirm={t.save}
+        busyLabel={t.saving}
+        explain={explain}
+        done={m.done.members}
+        onSubmit={async (_, el) => {
+          await c.write("/members", "PUT", { memberIds: new FormData(el).getAll("memberIds").map(String), ...rev });
+        }}
+      >
+        <PeopleBoxes name="memberIds" people={options} chosen={inv.members.map((p) => p.id)} except={inv.leadId ?? undefined} label={t.open.members} />
+      </FormDialog>
+
+      <LinkIncident c={c} open={open === "link"} onClose={() => setOpen(null)} covered={inv.incidents.map((i) => i.id)} revision={inv.revision} />
+
+      <ConfirmDialog
+        open={open === "cancel"}
+        onClose={() => setOpen(null)}
+        title={m.cancel}
+        confirm={m.cancel}
+        busyLabel={t.saving}
+        danger
+        reason={{ label: m.reason }}
+        explain={explain}
+        onConfirm={async (reason) => {
+          await c.write("/cancel", "POST", { reason, ...rev });
+          toast(m.done.cancelled);
+        }}
+      >
+        {m.cancelBody}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={!!unlinking}
+        onClose={() => setUnlinking(null)}
+        title={m.unlink}
+        confirm={m.unlink}
+        busyLabel={t.removing}
+        danger
+        explain={explain}
+        onConfirm={async () => {
+          if (!unlinking) return;
+          await c.write(`/incidents/${unlinking.id}?revision=${inv.revision}`, "DELETE");
+          toast(m.done.unlinked);
+        }}
+      >
+        <p>
+          <bdi dir="ltr" className="font-medium">
+            {unlinking?.reference}
+          </bdi>
+        </p>
+        <p className="mt-1">{m.unlinkBody}</p>
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+/** Another incident of the same pattern, put under this investigation. */
+function LinkIncident({ c, open, onClose, covered, revision }: { c: Ctx; open: boolean; onClose: () => void; covered: string[]; revision: number }) {
+  const [incidents, setIncidents] = useState<{ id: string; reference: string }[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    api<{ items: { id: string; reference: string }[] }>("/incidents?page=1&pageSize=50")
+      .then((list) => current && setIncidents(list.items))
+      .catch(() => current && setIncidents([]));
+    return () => {
+      current = false;
+    };
+  }, [open]);
+  const m = c.t.moves;
+  const choices = (incidents ?? []).filter((i) => !covered.includes(i.id));
+  return (
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={m.link}
+      confirm={m.link}
+      busyLabel={c.t.saving}
+      explain={c.explain}
+      done={m.done.linked}
+      onSubmit={async (form) => {
+        await c.write("/incidents", "POST", { incidentId: form.incidentId, revision });
+      }}
+    >
+      {incidents && choices.length === 0 && <p className="text-sm text-muted">{c.t.open.noIncidents}</p>}
+      <Field label={m.incidentToLink}>
+        <select name="incidentId" required defaultValue="" disabled={choices.length === 0} className={inputClass}>
+          <option value="" disabled>
+            {c.t.choose}
+          </option>
+          {choices.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.reference}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </FormDialog>
+  );
+}
