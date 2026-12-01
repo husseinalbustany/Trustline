@@ -826,7 +826,7 @@
       "training_expiring": "Votre formation {code} expire le {date}.",
       "training_expired": "Votre formation {code} a expiré le {date}.",
       "training_overdue_digest": "{overdue} personnes de vos équipes ont une formation en retard ou expirée.",
-      "actions_overdue_digest": "{count} actions de vos unités ont plus de {days} jours de retard.",
+      "actions_overdue_digest": "Actions de vos unités en retard de plus de {days} jours : {count}.",
       "investigation_team_added": "Vous avez été ajouté à l’équipe de l’enquête {reference}.",
       "investigation_due_soon": "L’enquête {reference} est à rendre le {date}.",
       "investigation_overdue": "L’enquête {reference} était à rendre le {date}.",
@@ -836,9 +836,9 @@
         "returned": "Le rapport de l’enquête {reference} a été renvoyé avec un commentaire.",
         "other": "Une décision a été prise sur le rapport de l’enquête {reference}."
       },
-      "investigations_overdue_digest": "{overdue} enquêtes de votre périmètre ont dépassé leur échéance.",
+      "investigations_overdue_digest": "Enquêtes de votre périmètre en retard : {overdue}.",
       "committee_meeting_scheduled": "La réunion de comité {reference} est prévue le {date}.",
-      "committee_meeting_tomorrow": "La réunion de comité {reference} a lieu demain, avec {count} actions à suivre.",
+      "committee_meeting_tomorrow": "La réunion de comité {reference} a lieu demain. Actions à suivre : {count}.",
       "committee_minutes_to_sign": "Le procès-verbal de la réunion de comité {reference} attend votre signature.",
       "committee_minutes_signed": "Le procès-verbal de la réunion de comité {reference} a été signé."
     },
@@ -6371,7 +6371,11 @@
     "labelled": "{label} : {value}",
     "inLanguage": "{label} · {language}",
     "joined": "{first} · {second}",
-    "noFigure": "–"
+    "noFigure": "–",
+    "personSearch": "Saisissez un nom",
+    "personLooking": "Recherche…",
+    "personMore": "Seuls les 50 premiers sont affichés. Précisez le nom.",
+    "personNone": "Aucune personne trouvée."
   },
   "actions": {
     "title": "Actions",
@@ -6419,7 +6423,7 @@
       "reminderHelp": "De 1 à 60 jours.",
       "escalateAfterDays": "Prévenir les gestionnaires, en jours après l’échéance",
       "escalateHelp": "De 1 à 90 jours. C’est aussi le moment où une action compte dans le récapitulatif hebdomadaire.",
-      "checkRequired": "Exiger la vérification de l’efficacité pour les actions d’un événement sentinelle ou d’un risque élevé ou extrême",
+      "checkRequired": "Exiger la vérification de l’efficacité pour les actions d’un événement sentinelle ou d’un risque des deux niveaux les plus élevés",
       "checkRequiredHelp": "S’applique aux actions créées à partir de maintenant.",
       "saved": "Paramètres enregistrés.",
       "loadError": "Impossible de charger les paramètres."
@@ -6432,8 +6436,8 @@
       "owner": "Responsable",
       "unit": "Unité",
       "unitHelp": "Avec les unités qui en dépendent.",
-      "strength": "Force",
-      "any": "Tous",
+      "strength": "Force de l’action",
+      "any": "Indifférent",
       "dueMoved": "Seulement les actions dont l’échéance a été déplacée",
       "dueMovedChip": "Échéance déplacée",
       "chip": "{label} : {value}"
@@ -6453,11 +6457,11 @@
       "owner": "Responsable",
       "unit": "Unité",
       "dueOn": "Échéance",
-      "strength": "Force",
+      "strength": "Force de l’action",
       "status": "État"
     },
     "empty": {
-      "mine": "Aucune action en cours ne vous est confiée.",
+      "mine": "Aucune action ouverte ne vous est confiée.",
       "unit": "Aucune action dans votre unité.",
       "all": "Aucune action pour l’instant.",
       "filtered": "Aucune action ne correspond à ces filtres."
@@ -6491,7 +6495,7 @@
       "description": "Précisions",
       "owner": "Responsable de l’action",
       "dueOn": "Échéance",
-      "strength": "Force",
+      "strength": "Force de l’action",
       "strengthHelp": "Les actions fortes modifient le système ; les faibles reposent sur la mémoire des personnes.",
       "status": "Avancement",
       "unit": "Unité responsable",
@@ -6514,7 +6518,7 @@
       "moveDue": "Déplacer l’échéance",
       "reassign": "Réattribuer",
       "start": "Marquer comme en cours",
-      "pause": "Marquer comme non commencée"
+      "pause": "Remettre à « Ouverte »"
     },
     "movesLabel": "Ce que vous pouvez faire",
     "newDue": "Nouvelle échéance",
@@ -6553,7 +6557,7 @@
       "text_corrected": "Formulation corrigée",
       "other": "Modifiée"
     },
-    "allWeaker": "Seules des actions faibles sont en cours ici. Une formation ou un rappel seuls empêchent rarement que cela se reproduise : envisagez une action plus forte.",
+    "allWeaker": "Seules des actions faibles sont ouvertes ici. Une formation ou un rappel seuls empêchent rarement que cela se reproduise : envisagez une action plus forte.",
     "allWeakerTitle": "Actions faibles uniquement",
     "notEffective": "La vérification a montré que cette action n’a pas été efficace. Réexaminez ce qu’elle visait.",
     "done": {
@@ -6582,19 +6586,20 @@
       "tooMany": "Trop d’essais. Patientez un instant puis réessayez.",
       "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
       "language_mismatch": "Rédigez les noms dans la langue principale de l’établissement, et n’utilisez que ses langues.",
-      "unknown_owner": "Choisissez un propriétaire parmi les membres actifs du personnel.",
+      "unknown_owner": "Choisissez un responsable parmi les membres actifs du personnel.",
       "unknown_unit": "Cette unité n’existe pas, ou n’est plus en service.",
       "due_in_past": "L’échéance ne peut pas être dans le passé.",
       "reason_required": "Indiquez le motif : il est obligatoire pour ce changement.",
       "same_person": "La vérification revient à une autre personne que le responsable de l’action et que celle qui l’a terminée.",
-      "stale_action": "L’action a changé pendant que vous la consultiez.",
-      "stale_settings": "Les paramètres ont changé pendant que vous les consultiez.",
+      "stale_action": "L’action a changé pendant que vous la consultiez. Rechargez la page.",
+      "stale_settings": "Les paramètres ont changé pendant que vous les consultiez. Rechargez la page.",
       "unit_out_of_reach": "Vous ne gérez pas les actions de cette unité. Choisissez une unité que vous gérez, ou celle de l’origine de l’action.",
-      "action_not_open": "Cette action n’est plus en cours. Rechargez la page.",
+      "action_not_open": "Cette action n’est plus ouverte. Rechargez la page.",
       "action_not_completed": "Cette action n’est pas encore terminée.",
       "stale_incident": "L’incident a changé pendant que vous le consultiez. Rechargez la page.",
-      "incident_closed": "Un incident clos ou rejeté ne reçoit plus de nouvelle action."
-    }
+      "incident_closed": "Un incident clôturé ou classé sans suite ne reçoit plus de nouvelle action."
+    },
+    "byline": "{name} · {date}"
   },
   "committees": {
     "title": "Comités",
@@ -6613,7 +6618,7 @@
       "caption": "Comités",
       "name": "Comité",
       "role": "Votre rôle",
-      "openActions": "Actions en cours",
+      "openActions": "Actions ouvertes",
       "overdue": "En retard",
       "nextMeeting": "Prochaine réunion",
       "noMeeting": "Aucune prévue",
@@ -6641,7 +6646,7 @@
       "noRole": "Aucun rôle",
       "unchanged": "Laisser tel quel",
       "rolesUnavailable": "Vous ne pouvez pas consulter la liste des rôles : ils ne peuvent donc pas être modifiés ici. Adressez-vous à un administrateur.",
-      "active": "En service",
+      "active": "Actif",
       "activeHelp": "Un comité désactivé conserve ses réunions et n’en reçoit plus de nouvelle.",
       "create": "Ajouter le comité",
       "created": "Comité ajouté.",
@@ -6662,9 +6667,10 @@
       "noMeetings": "Aucune réunion pour l’instant.",
       "plan": "Planifier une réunion",
       "mattersArising": "Suivi des actions",
-      "mattersHelp": "Les actions en cours issues de ses procès-verbaux signés, les retards d’abord.",
-      "noMatters": "Aucune action en cours.",
-      "inactive": "Ce comité est désactivé."
+      "mattersHelp": "Les actions ouvertes issues de ses procès-verbaux signés, les retards d’abord.",
+      "noMatters": "Aucune action ouverte.",
+      "inactive": "Ce comité est désactivé.",
+      "packOf": "{number}, {month}"
     },
     "status": {
       "planned": "Planifiée",
@@ -6674,19 +6680,19 @@
       "cancelled": "Annulée"
     },
     "attendance": {
-      "present": "Présent",
-      "apologies": "Excusé",
-      "absent": "Non inscrit"
+      "present": "Présent(e)",
+      "apologies": "Excusé(e)",
+      "absent": "Non renseigné"
     },
     "meeting": {
       "title": "Réunion du {date}",
       "committee": "Comité",
-      "day": "Jour",
+      "day": "Date",
       "place": "Lieu",
       "noPlace": "Non précisé",
       "pack": "Dossier présenté",
       "noPack": "Aucun",
-      "chair": "Président signataire",
+      "chair": "Présidence (signature)",
       "notSent": "Pas encore envoyé",
       "planTitle": "Planifier une réunion",
       "planIntro": "Les membres sont informés du jour.",
@@ -6697,7 +6703,7 @@
       "saved": "Réunion enregistrée.",
       "headerOnly": "Le procès-verbal n’est pas encore signé.",
       "headerOnlyHelp": "Vous pourrez le lire une fois signé par le président.",
-      "awaiting": "En attente de signature. Président : {name}.",
+      "awaiting": "En attente de signature. Présidence : {name}.",
       "awaitingYou": "Ce procès-verbal attend votre signature. Lisez-le en entier, puis signez.",
       "signedBy": "Signé par {name}, le {date}",
       "sentTo": "Envoyé à {name}, le {date}",
@@ -6729,7 +6735,7 @@
       "discussion": "Discussion",
       "decision": "Décision",
       "decisionHelp": "Laissez vide pour un point simplement noté. Le vider retire aussi ses actions proposées.",
-      "noted": "Noté : aucune décision.",
+      "noted": "Pris acte ; pas de décision.",
       "moveUp": "Monter",
       "moveDown": "Descendre",
       "remove": "Retirer le point",
@@ -6759,16 +6765,16 @@
     },
     "matters": {
       "title": "Suivi des actions",
-      "live": "Les actions en cours des réunions précédentes, telles qu’elles sont aujourd’hui.",
+      "live": "Les actions ouvertes des réunions précédentes, telles qu’elles sont aujourd’hui.",
       "asSent": "Telles qu’elles étaient à l’envoi du procès-verbal au président.",
-      "none": "Aucune action des réunions précédentes n’est en cours.",
+      "none": "Aucune action des réunions précédentes n’est ouverte.",
       "from": "Issue de {reference}"
     },
     "send": {
       "button": "Envoyer au président",
       "title": "Envoyer le procès-verbal au président",
       "intro": "L’envoi fige le procès-verbal et son empreinte. Il ne peut plus changer, sauf s’il est renvoyé.",
-      "chair": "Président signataire",
+      "chair": "Présidence (signature)",
       "chairHelp": "La personne qui envoie le procès-verbal ne peut pas le signer.",
       "noChair": "Personne d’autre ne détient le rôle de président : le procès-verbal ne peut pas être envoyé. Demandez à un administrateur d’attribuer ce rôle.",
       "confirm": "Envoyer",
@@ -6818,7 +6824,7 @@
       "unknown_unit": "Cette unité n’existe pas.",
       "unknown_role": "Ce rôle n’existe pas.",
       "code_taken": "Ce code est déjà utilisé. Choisissez-en un autre.",
-      "stale_committee": "Le comité a changé pendant que vous le consultiez.",
+      "stale_committee": "Le comité a changé pendant que vous le consultiez. Rechargez la page.",
       "items_mismatch": "La liste des points a changé. Rechargez et réessayez.",
       "unknown_pack": "Choisissez un dossier émis présenté à ce comité.",
       "committee_inactive": "Ce comité est désactivé.",
@@ -6904,9 +6910,16 @@
     "incident": {
       "title": "Enquête",
       "required": "Enquête obligatoire",
-      "requiredHelp": "Il s’agit d’un événement sentinelle. Il ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
+      "requiredHelp": "Cet incident ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
       "none": "Aucune enquête ne couvre cet incident.",
-      "loadError": "Impossible de charger ses enquêtes."
+      "loadError": "Impossible de charger ses enquêtes.",
+      "releasable": "Le signalement d’événement sentinelle a été retiré au tri, mais l’obligation demeure tant qu’une deuxième personne ne l’a pas levée.",
+      "release": "Lever l’obligation liée à l’événement sentinelle",
+      "releaseBody": "L’incident n’aura plus besoin d’une enquête approuvée pour être clos. Votre motif est conservé avec l’incident.",
+      "releaseReason": "Motif de la levée",
+      "released": "Obligation levée.",
+      "releaseSamePerson": "Vous avez retiré le signalement : une autre personne lève l’obligation.",
+      "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page."
     },
     "facts": {
       "unit": "Unité",

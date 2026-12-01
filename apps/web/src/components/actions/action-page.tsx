@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import type { MenuItem } from "@/components/ui/menu";
 import { EmptyState, Panel } from "@/components/ui/panel";
+import { PersonSelect } from "@/components/ui/person-select";
 import { Pill } from "@/components/ui/pill";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
@@ -280,7 +281,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                     )}
                     {(!!d.reasonGiven || !!d.noteId) && <p className="text-sm text-muted">{t.reasonGiven}</p>}
                     <p className="text-meta text-muted">
-                      <bdi>{person(event.actorId)}</bdi> · {moment(event.occurredAt)}
+                      {fill(t.byline, { name: person(event.actorId), date: moment(event.occurredAt) })}
                     </p>
                   </li>
                 );
@@ -359,18 +360,8 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         onSubmit={(data) => change("", { ownerId: data.ownerId }, "PATCH")}
       >
         <Field label={t.newOwner} help={t.reassignHelp}>
-          <select name="ownerId" required defaultValue="" className={inputClass}>
-            <option value="" disabled>
-              {t.choose}
-            </option>
-            {people
-              .filter((p) => p.id !== action.ownerId)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {inLang(p.name) || t.someone}
-                </option>
-              ))}
-          </select>
+          {/* A committee's action may go to anyone; any other, within the caller's reach. */}
+          <PersonSelect name="ownerId" required purpose={action.sourceType === "committee" ? "committee" : "action"} known={people} exclude={[action.ownerId]} />
         </Field>
       </FormDialog>
 

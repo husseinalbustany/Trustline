@@ -106,9 +106,9 @@ export function IncidentActions({
                   <p className="text-sm break-words">
                     <bdi>{inLang(a.title)}</bdi>
                   </p>
-                  <p className="text-meta text-muted">
-                    {fill(t.panel.ownerDue, { name: inLang(data.people[a.ownerId]) || t.someone, date: day(a.dueOn) ?? "" })} ·{" "}
-                    {t.strengthShort[a.strength]}
+                  <p className="flex flex-wrap gap-x-3 text-meta text-muted">
+                    <span>{fill(t.panel.ownerDue, { name: inLang(data.people[a.ownerId]) || t.someone, date: day(a.dueOn) ?? "" })}</span>
+                    <span>{t.strengthShort[a.strength]}</span>
                   </p>
                 </li>
               ))}

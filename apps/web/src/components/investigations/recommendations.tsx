@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { Menu } from "@/components/ui/menu";
+import { PersonSelect } from "@/components/ui/person-select";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Tag } from "@/components/ui/tag";
 import { actionHierarchies, actionStrengths, type ActionsText } from "@/lib/actions";
@@ -30,7 +31,6 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
   const rec = form?.rec ?? null;
   const answerable = analysis.causes.filter((x) => x.classification !== "none");
   const causeText = (id: string) => c.inLang(analysis.causes.find((x) => x.id === id)?.text);
-  const options = people.map((p) => ({ id: p.id, label: c.inLang(p.name) || c.t.someone }));
 
   return (
     <Panel title={w.title} actions={recs.canWrite && <AddButton onClick={() => setForm({ rec: null })}>{w.add}</AddButton>}>
@@ -162,14 +162,7 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={w.proposedOwner} optional>
-            <select name="proposedOwnerId" defaultValue={rec?.proposedOwnerId ?? ""} className={inputClass}>
-              <option value="">{w.notProposed}</option>
-              {options.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+            <PersonSelect name="proposedOwnerId" known={people} value={rec?.proposedOwner ?? null} />
           </Field>
           <Field label={w.proposedDue} optional>
             <input type="date" name="proposedDueOn" min={todayIn(c.timeZone)} defaultValue={rec?.proposedDueOn ?? ""} dir="ltr" className={inputClass} />

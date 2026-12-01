@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
+import { PersonSelect, type PeoplePurpose } from "@/components/ui/person-select";
 import { Pill } from "@/components/ui/pill";
 import { useToast } from "@/components/ui/toast";
 import { useUiWords } from "@/components/ui/words";
@@ -47,12 +48,12 @@ export function useExplain(errors: Record<string, string>) {
  * oneself, are always offered. The picker answers fifty at a time, by
  * name; the API still decides who may be named.
  */
-export function usePeopleOptions(known: Person[] = [], purpose: "action" | "committee" = "action"): Person[] {
+export function usePeopleOptions(known: Person[] = [], purpose: "action" | "committee" = "action", on = true): Person[] {
   const session = useSession();
   const [listed, setListed] = useState<Person[] | null>(null);
   // Asked only of someone who assigns: the API refuses anyone else. Who
   // chairs a committee is not in the session, so that one is always asked.
-  const asks = purpose === "committee" || ASSIGNERS.some((p) => session.permissions.includes(p));
+  const asks = on && (purpose === "committee" || ASSIGNERS.some((p) => session.permissions.includes(p)));
   useEffect(() => {
     if (!asks) return;
     let current = true;
@@ -213,10 +214,14 @@ export function ActionFields({
   due = true,
   owner = true,
   defaultStrength,
+  purpose = "action",
 }: {
   t: ActionsText;
   lang: string;
+  /** Those the page already names, always offered as an owner; others are found by typing. */
   people: Person[];
+  /** Whom the people search answers for: a committee's actions go to anyone. */
+  purpose?: PeoplePurpose;
   /** With `unit`: the units to choose from. */
   units?: OrgUnit[];
   value?: {
@@ -249,16 +254,7 @@ export function ActionFields({
       <div className="grid gap-5 sm:grid-cols-2">
         {owner && (
           <Field label={t.fields.owner}>
-            <select name="ownerId" required defaultValue={value?.ownerId ?? ""} className={inputClass}>
-              <option value="" disabled>
-                {t.choose}
-              </option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {name(p.name) || t.someone}
-                </option>
-              ))}
-            </select>
+            <PersonSelect name="ownerId" required purpose={purpose} known={people} value={people.find((p) => p.id === value?.ownerId) ?? null} />
           </Field>
         )}
         {due && (
