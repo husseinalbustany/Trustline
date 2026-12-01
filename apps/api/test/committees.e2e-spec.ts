@@ -207,7 +207,7 @@ describe('committees: meetings, minutes and actions arising', () => {
     expect(second.mattersArising.map((a) => a.id)).toEqual(page.openActions.map((a: { id: string }) => a.id));
     second = (await as(chair).put(`/committees/meetings/${second.id}/attendees`).send({ attendees: [{ userId: chair.id, status: 'present' }], revision: second.revision }).expect(200)).body;
     second = (await as(chair).post(`/committees/meetings/${second.id}/items`).send({ title: { en: 'Matters arising' }, decision: { en: 'Noted.' }, revision: second.revision }).expect(201)).body;
-    second = (await as(chair).post(`/committees/meetings/${second.id}/send`).send({ chairId: chair.id, revision: second.revision }).expect(200)).body;
+    second = (await as(quality).post(`/committees/meetings/${second.id}/send`).send({ chairId: chair.id, revision: second.revision }).expect(200)).body;
     // Completing one now does not change the list sent.
     await bench.owner.db.update(actions).set({ dueOn: day(5) }).where(eq(actions.id, late.id));
     const kept = (await as(member).get(`/committees/meetings/${second.id}`).expect(200)).body as Meeting;

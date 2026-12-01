@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
+import { assertMayNameRoles } from '../committees/access.js';
 import { pgErrorCode } from '../database/errors.js';
 import {
   riskBands,
@@ -1006,6 +1007,9 @@ export class RiskSettingsService {
     try {
       return await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
         await this.assertRoles(tx, [input.memberRoleId, input.chairRoleId]);
+        // Who sits on it decides who reads and signs its minutes (security
+        // review 27, M1): committees.manage, and never one's own role.
+        await assertMayNameRoles(tx, auth, [input.memberRoleId, input.chairRoleId].filter((r) => r !== null));
         const [created] = await tx
           .insert(riskCommittees)
           .values({ ...input, tenantId: auth.tenant.id })
@@ -1049,6 +1053,11 @@ export class RiskSettingsService {
       await this.assertRoles(tx, [fields.memberRoleId, fields.chairRoleId]);
       const changes = changesOf(before, fields);
       if (Object.keys(changes).length === 0) return before;
+      await assertMayNameRoles(
+        tx,
+        auth,
+        (['memberRoleId', 'chairRoleId'] as const).filter((k) => k in changes).map((k) => (fields[k] ?? null) as string | null),
+      );
       if (fields.active === false && before.active) {
         const [used] = await tx
           .select({ id: riskBands.id })

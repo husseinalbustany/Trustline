@@ -252,6 +252,33 @@ export class CommitteeMeetings {
   }
 
   private async view(tx: Transaction, auth: AuthContext, meeting: Meeting, committee: Committee, standing: Standing) {
+    // A reader who is neither a member nor one who prepares (committees.view,
+    // the External reviewer) reads signed minutes only (security review 27,
+    // M5): of any other, its header and nothing else.
+    if (!standing.member && !standing.prepares && meeting.status !== 'signed') {
+      return {
+        id: meeting.id,
+        reference: meeting.reference,
+        committee: { id: committee.id, code: committee.code, name: committee.name },
+        meetingOn: meeting.meetingOn,
+        place: null,
+        status: meeting.status as Status,
+        pack: null,
+        attendees: [],
+        items: [],
+        mattersArising: [],
+        chair: null,
+        contentHash: null,
+        sentAt: null,
+        signedBy: null,
+        signedAt: null,
+        signatureId: null,
+        cancelled: meeting.cancelledAt ? { at: meeting.cancelledAt.toISOString(), reason: null } : null,
+        you: { prepares: false, signs: false, addsActions: false },
+        revision: meeting.revision,
+        headerOnly: true as const,
+      };
+    }
     const minutes = await this.minutesOf(tx, meeting.id);
     const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
     const actions = meeting.status === 'signed' ? await this.arising(tx, auth.tenant.timeZone, [meeting]) : [];
@@ -365,7 +392,11 @@ export class CommitteeMeetings {
       if (input.packId !== undefined && input.packId !== meeting.packId) changes.packId = input.packId;
       if (Object.keys(changes).length > 0) {
         await this.touch(tx, meeting, changes as Partial<typeof committeeMeetings.$inferInsert>, false);
-        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_meeting_updated', 'committee_meeting', id, changes);
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_meeting_updated', 'committee_meeting', id, {
+          ...('meetingOn' in changes && { meetingOn: changes.meetingOn }),
+          ...('packId' in changes && { packId: changes.packId }),
+          changed: Object.keys(changes).sort(),
+        });
         if (changes.meetingOn) await this.tellMembers(tx, auth, committee, { ...meeting, meetingOn: input.meetingOn! }, 'committee_meeting_scheduled');
       }
       return this.reread(tx, auth, id);
@@ -411,7 +442,7 @@ export class CommitteeMeetings {
         .values({ tenantId: auth.tenant.id, meetingId: id, position: Number(next), title: input.title, discussion: input.discussion ?? null, decision: input.decision ?? null })
         .returning({ id: committeeMinuteItems.id });
       await this.touch(tx, meeting);
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_item_added', 'committee_meeting', id, { itemId: item.id, position: Number(next), title: input.title });
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_item_added', 'committee_meeting', id, { itemId: item.id, position: Number(next) });
       return this.reread(tx, auth, id);
     });
   }
@@ -442,7 +473,7 @@ export class CommitteeMeetings {
         }
         await tx.update(committeeMinuteItems).set({ ...changes, updatedAt: new Date() }).where(eq(committeeMinuteItems.id, itemId));
         await this.touch(tx, meeting);
-        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_item_updated', 'committee_meeting', id, { itemId, ...changes });
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_item_updated', 'committee_meeting', id, { itemId, changed: Object.keys(changes).sort() });
       }
       return this.reread(tx, auth, id);
     });
@@ -556,6 +587,9 @@ export class CommitteeMeetings {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { meeting, committee } = await this.writable(tx, auth, id, input.revision);
       if (meeting.meetingOn > dayOf(new Date(), auth.tenant.timeZone)) throw new ConflictException({ code: 'meeting_not_held' });
+      // Who sends the minutes does not sign them (security review 27, M3):
+      // as for packs, two people stand behind the committee's decisions.
+      if (input.chairId === auth.user.id) throw new ConflictException({ code: 'chair_is_preparer', field: 'chairId' });
       if (!(await mayChair(tx, input.chairId, committee.chairRoleId))) throw new BadRequestException({ code: 'chair_not_eligible', field: 'chairId' });
       const minutes = await this.minutesOf(tx, id);
       if (minutes.items.length === 0) throw new ConflictException({ code: 'no_items' });
@@ -624,6 +658,7 @@ export class CommitteeMeetings {
       const { meeting } = await this.meetingFor(tx, auth, id);
       if (meeting.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
       if (meeting.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
+      await this.assertDueDaysAhead(tx, auth, id);
     });
     await this.authService.confirmPassword(auth, input.password, 'committee_minutes', ip);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -631,6 +666,7 @@ export class CommitteeMeetings {
       if (meeting.chairId !== auth.user.id) throw new ForbiddenException({ code: 'not_the_chair' });
       if (meeting.status !== 'awaiting_signature') throw new ConflictException({ code: 'not_awaiting_signature' });
       if (!committee.active || !(await mayChair(tx, auth.user.id, committee.chairRoleId))) throw new ForbiddenException({ code: 'chair_not_eligible' });
+      await this.assertDueDaysAhead(tx, auth, id);
       const minutes = await this.minutesOf(tx, id);
       const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
       const content = this.signedContent(meeting, pack, minutes, meeting.contentSalt ?? '');
@@ -678,6 +714,21 @@ export class CommitteeMeetings {
     });
   }
 
+  /**
+   * A proposed action whose due day has passed since the minutes were sent
+   * cannot be created when they are signed (security review 27, L6): said
+   * before the password and the signature, 409 `action_due_passed` with the
+   * items concerned; the minutes go back to draft for a new day.
+   */
+  private async assertDueDaysAhead(tx: Transaction, auth: AuthContext, meetingId: string) {
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const late = await tx
+      .select({ itemId: committeeProposedActions.itemId })
+      .from(committeeProposedActions)
+      .where(and(eq(committeeProposedActions.meetingId, meetingId), lt(committeeProposedActions.dueOn, today)));
+    if (late.length > 0) throw new ConflictException({ code: 'action_due_passed', itemIds: [...new Set(late.map((l) => l.itemId))] });
+  }
+
   /** Cancelled before its minutes are signed, with a reason. */
   cancel(auth: AuthContext, id: string, input: { reason: string; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -686,7 +737,7 @@ export class CommitteeMeetings {
       if (meeting.revision !== input.revision) throw new ConflictException({ code: 'stale_meeting' });
       if (meeting.status === 'signed' || meeting.status === 'cancelled') throw new ConflictException({ code: 'minutes_frozen' });
       await this.touch(tx, meeting, { status: 'cancelled', cancelledAt: new Date(), cancelledBy: auth.user.id, cancelledReason: input.reason, chairId: null, contentHash: null, contentSalt: null, sentAt: null, sentBy: null }, false);
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_meeting_cancelled', 'committee_meeting', id, { reference: meeting.reference, reason: input.reason });
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_meeting_cancelled', 'committee_meeting', id, { reference: meeting.reference, reasonGiven: true });
       return this.reread(tx, auth, id);
     });
   }

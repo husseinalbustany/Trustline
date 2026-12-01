@@ -303,15 +303,20 @@ export class PacksService {
       if (beyond.length > 0) throw new ConflictException({ code: 'section_out_of_reach', sections: beyond });
       // The committee's actions as they stand now (docs/specs/committees.md,
       // decision 8): part of what the chair signs.
-      const content = {
-        ...pack.content,
-        committeeActions: await committeeActionsSection(tx, this.engine, {
-          committeeId: committee.id,
-          month: pack.month,
-          today: dayOf(new Date(), auth.tenant.timeZone),
-          asAt: new Date(),
-        }),
-      };
+      // Only in the organization's pack (security review 27, M4): a unit's
+      // pack is read over that unit, and the committee's actions are the
+      // whole organization's.
+      const content = pack.orgUnitId
+        ? pack.content
+        : {
+            ...pack.content,
+            committeeActions: await committeeActionsSection(tx, this.engine, {
+              committeeId: committee.id,
+              month: pack.month,
+              today: dayOf(new Date(), auth.tenant.timeZone),
+              asAt: new Date(),
+            }),
+          };
       const salt = randomBytes(32).toString('hex');
       const hash = contentHash(signed({ ...pack, content, committeeId: committee.id, meetingOn: input.meetingOn }, salt));
       const [saved] = await tx

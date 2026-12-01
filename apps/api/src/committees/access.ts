@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { committees, roleAssignments, users } from '../database/schema.js';
@@ -95,4 +96,28 @@ export async function namesOf(tx: Transaction, ids: (string | null | undefined)[
   if (wanted.length === 0) return new Map<string, Localized>();
   const rows = await tx.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, wanted));
   return new Map(rows.map((r) => [r.id, r.name]));
+}
+
+/**
+ * Naming a committee's member or chair role (security review 27, M1): it
+ * decides who reads, prepares and signs the committee's minutes, so it
+ * needs `committees.manage` for the whole organization (403
+ * `missing_permission`), whichever route changes it, and is never a role
+ * the caller holds, anywhere (403 `cannot_change_self`): nobody makes
+ * themselves a committee's member or chair. `roleIds` are the roles being
+ * set (null: a role taken away).
+ */
+export async function assertMayNameRoles(tx: Transaction, auth: AuthContext, roleIds: (string | null)[]) {
+  if (roleIds.length === 0) return;
+  if (!covers(auth, 'committees.manage', null)) {
+    throw new ForbiddenException({ code: 'missing_permission', permission: 'committees.manage' });
+  }
+  const named = roleIds.filter((r): r is string => !!r);
+  if (named.length === 0) return;
+  const [held] = await tx
+    .select({ roleId: roleAssignments.roleId })
+    .from(roleAssignments)
+    .where(and(eq(roleAssignments.userId, auth.user.id), inArray(roleAssignments.roleId, named)))
+    .limit(1);
+  if (held) throw new ForbiddenException({ code: 'cannot_change_self' });
 }

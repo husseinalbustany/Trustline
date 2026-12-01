@@ -93,7 +93,7 @@ describe('committees without risk management, action notifications, and the them
       m = (await as(chair).put(`/committees/meetings/${m.id}/attendees`).send({ attendees: [{ userId: chair.id, status: 'present' }], revision: m.revision }).expect(200)).body;
       m = (await as(chair).post(`/committees/meetings/${m.id}/items`).send({ title: { en: 'Falls' }, decision: { en: 'Act.' }, revision: m.revision }).expect(201)).body;
       m = (await as(chair).put(`/committees/meetings/${m.id}/items/${m.items[0].id}/actions`).send({ actions: [{ title: { en: 'Review the rota' }, ownerId: member.id, dueOn: shiftDay(today, 10) }], revision: m.revision }).expect(200)).body;
-      m = (await as(chair).post(`/committees/meetings/${m.id}/send`).send({ chairId: chair.id, revision: m.revision }).expect(200)).body;
+      m = (await as(quality).post(`/committees/meetings/${m.id}/send`).send({ chairId: chair.id, revision: m.revision }).expect(200)).body;
       m = (await as(chair).post(`/committees/meetings/${m.id}/sign`).send({ password, contentHash: m.contentHash }).expect(200)).body;
       const reference = m.items[0].proposedActions[0].action.reference as string;
       const listed = (await as(member).get('/notifications').expect(200)).body.items as { kind: string; action: { reference: string; canOpen: boolean } | null }[];

@@ -13,7 +13,7 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { covers } from '../identity/scope.js';
 import { packsOfCommittee } from '../reports/packs/committee-packs.js';
 import { risksBeforeCommittee } from '../risks/committee-risks.js';
-import { COMMITTEE_ACTION_SOURCE, committeeFields, membersOf, rolesHeld, standingOf } from './access.js';
+import { assertMayNameRoles, COMMITTEE_ACTION_SOURCE, committeeFields, membersOf, rolesHeld, standingOf } from './access.js';
 import { CommitteeMeetings } from './meetings.service.js';
 
 const OPEN = ['open', 'in_progress'];
@@ -138,6 +138,7 @@ export class CommitteesService implements OnModuleInit {
     try {
       return await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
         await this.assertRoles(tx, [input.memberRoleId, input.chairRoleId]);
+        await assertMayNameRoles(tx, auth, [input.memberRoleId, input.chairRoleId].filter((r) => r !== null));
         const [created] = await tx.insert(committees).values({ ...input, tenantId: auth.tenant.id }).returning(committeeFields);
         await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_created', 'risk_committee', created.id, input);
         return { ...created, position: input.position };
@@ -173,6 +174,7 @@ export class CommitteesService implements OnModuleInit {
         if (!same) changes[k] = v;
       }
       if (Object.keys(changes).length === 0) return before;
+      await assertMayNameRoles(tx, auth, (['memberRoleId', 'chairRoleId'] as const).filter((k) => k in changes).map((k) => changes[k] as string | null));
       if (changes.active === false) {
         const [pending] = await tx
           .select({ id: committeeMeetings.id })
