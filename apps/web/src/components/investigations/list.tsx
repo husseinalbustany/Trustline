@@ -4,11 +4,12 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { usePeopleOptions, useUnits } from "@/components/actions/parts";
+import { useExplain, usePeopleOptions, useUnits } from "@/components/actions/parts";
 import { can, useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { DataList, DensityToggle, ListEmpty, type Column } from "@/components/ui/data-list";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { FilterChip, FilterSheet } from "@/components/ui/filter-sheet";
 import { PageHeader } from "@/components/ui/page-header";
@@ -16,7 +17,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { PersonSelect } from "@/components/ui/person-select";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
-import { api } from "@/lib/api";
+import { useToast } from "@/components/ui/toast";
+import { api, codeOf, statusOf } from "@/lib/api";
 import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import {
@@ -255,28 +257,40 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
 }
 
 /**
- * On an incident's page: the investigations that cover it, "Open an
- * investigation" for whoever manages them, and, for a sentinel event not
- * yet covered by an approved one, that an investigation is required
- * before it can be closed. Drawn only where the client has the module.
+ * On an incident's page: the investigations that cover it, and what the
+ * API says of the incident: that an investigation is required before it
+ * can be closed (`investigationRequired`), that the reader may open one
+ * (`canOpenInvestigation`), and that the sentinel requirement, kept after
+ * the flag was taken off, may be released by a second person
+ * (`sentinelReleasable`). Drawn only where the client has the module.
  */
 export function IncidentInvestigations({
   lang,
   t,
   incident,
-  required,
+  onChanged,
 }: {
   lang: string;
   t: InvestigationsText;
-  incident: { id: string; reference: string };
-  /** A sentinel event: an approved investigation is needed to close it. */
-  required: boolean;
+  incident: { id: string; reference: string; revision: number; investigationRequired?: boolean; canOpenInvestigation?: boolean; sentinelReleasable?: boolean };
+  /** The incident changed (a release): read it again. */
+  onChanged: () => void;
 }) {
   const session = useSession();
+  const toast = useToast();
+  const refusal = useExplain(t.errors);
   const day = dayFormat(lang);
   const [items, setItems] = useState<InvestigationSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const w = t.incident;
+  // The release is the right of whoever signs off incidents; the API says by whom it may not be.
+  const mayRelease = !!incident.sentinelReleasable && can(session, "incidents.sign_off") && !isReviewer(session);
+  const explain = (err: unknown) => {
+    const code = codeOf(err);
+    return code === "same_person" ? w.releaseSamePerson : code === "still_flagged" || code === "not_flagged" ? w.releaseNotNow : refusal(err);
+  };
   const inLang = (text: Localized | null | undefined) => pick(text, lang, session.tenant.defaultLocale);
 
   useEffect(() => {
@@ -293,8 +307,7 @@ export function IncidentInvestigations({
     };
   }, [incident.id]);
 
-  const mayOpen = can(session, "investigations.manage") && !isReviewer(session) && !items?.some((i) => i.status === "open" || i.status === "in_review");
-  const met = !!items?.some((i) => i.status === "approved");
+  const mayOpen = !!incident.canOpenInvestigation && !isReviewer(session);
   return (
     <Panel
       title={t.incident.title}
@@ -307,11 +320,41 @@ export function IncidentInvestigations({
         )
       }
     >
-      {required && !met && (
-        <Banner tone="warn" title={t.incident.required} className="m-4">
-          <p>{t.incident.requiredHelp}</p>
+      {incident.investigationRequired && (
+        <Banner tone="warn" title={w.required} className="m-4">
+          <p>{w.requiredHelp}</p>
+          {incident.sentinelReleasable && <p>{w.releasable}</p>}
+          {mayRelease && (
+            <div>
+              <Button variant="secondary" size="sm" onClick={() => setReleasing(true)}>
+                {w.release}
+              </Button>
+            </div>
+          )}
         </Banner>
       )}
+      <ConfirmDialog
+        open={releasing}
+        onClose={() => setReleasing(false)}
+        title={w.release}
+        confirm={w.release}
+        busyLabel={t.saving}
+        reason={{ label: w.releaseReason }}
+        explain={explain}
+        onConfirm={async (reason) => {
+          try {
+            await api(`/incidents/${incident.id}/sentinel-release`, { method: "POST", body: { reason, revision: incident.revision } });
+          } catch (err) {
+            // The incident moved on meanwhile: read again, so the next try can pass.
+            if (statusOf(err) === 409) onChanged();
+            throw err;
+          }
+          toast(w.released);
+          onChanged();
+        }}
+      >
+        {w.releaseBody}
+      </ConfirmDialog>
       {failed ? (
         <p role="alert" className="px-4 py-6 text-center text-sm">
           {t.incident.loadError}

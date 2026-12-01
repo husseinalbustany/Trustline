@@ -360,7 +360,7 @@ export function IncidentDetail({
           {/* Its investigations, where the client has them, for whoever reads it in full. */}
           {inv && incident.access === "full" && hasModule(session, "investigations") && (
             <div className="order-5 min-w-0 lg:order-none">
-              <IncidentInvestigations lang={lang} t={inv} incident={incident} required={incident.isSentinel} />
+              <IncidentInvestigations lang={lang} t={inv} incident={incident} onChanged={() => void refresh()} />
             </div>
           )}
 

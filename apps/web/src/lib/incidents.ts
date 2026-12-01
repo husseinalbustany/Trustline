@@ -277,6 +277,16 @@ export type Incident = Omit<
    * so a decision made on a stale page is refused.
    */
   revision: number;
+  /**
+   * With the investigations module, for whoever sees it in full: the
+   * investigation that covers it, whether one is required before it can
+   * be closed, whether the reader may open one, and whether the sentinel
+   * requirement, kept after the flag was taken off, waits for a release.
+   */
+  investigation?: { id: string; reference: string; status: string; canOpen: boolean } | null;
+  investigationRequired?: boolean;
+  canOpenInvestigation?: boolean;
+  sentinelReleasable?: boolean;
   /** Names for the ids its events mention, including ones no longer listed. */
   people: Record<string, Localized>;
   units: Record<string, Localized>;

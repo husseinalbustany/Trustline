@@ -6910,9 +6910,16 @@
     "incident": {
       "title": "Enquête",
       "required": "Enquête obligatoire",
-      "requiredHelp": "Il s’agit d’un événement sentinelle. Il ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
+      "requiredHelp": "Cet incident ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
       "none": "Aucune enquête ne couvre cet incident.",
-      "loadError": "Impossible de charger ses enquêtes."
+      "loadError": "Impossible de charger ses enquêtes.",
+      "releasable": "Le signalement d’événement sentinelle a été retiré au tri, mais l’obligation demeure tant qu’une deuxième personne ne l’a pas levée.",
+      "release": "Lever l’obligation liée à l’événement sentinelle",
+      "releaseBody": "L’incident n’aura plus besoin d’une enquête approuvée pour être clos. Votre motif est conservé avec l’incident.",
+      "releaseReason": "Motif de la levée",
+      "released": "Obligation levée.",
+      "releaseSamePerson": "Vous avez retiré le signalement : une autre personne lève l’obligation.",
+      "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page."
     },
     "facts": {
       "unit": "Unité",

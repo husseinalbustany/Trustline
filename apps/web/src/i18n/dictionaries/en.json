@@ -6910,9 +6910,16 @@
     "incident": {
       "title": "Investigation",
       "required": "Investigation required",
-      "requiredHelp": "This is a sentinel event. It cannot be closed until an investigation that covers it is approved.",
+      "requiredHelp": "This incident cannot be closed until an investigation that covers it is approved.",
       "none": "No investigation covers this incident.",
-      "loadError": "Its investigations could not be loaded."
+      "loadError": "Its investigations could not be loaded.",
+      "releasable": "The sentinel flag was taken off at triage, but the requirement stays until a second person releases it.",
+      "release": "Release the sentinel requirement",
+      "releaseBody": "The incident will no longer need an approved investigation to be closed. Your reason is kept with the incident.",
+      "releaseReason": "Why it is released",
+      "released": "Sentinel requirement released.",
+      "releaseSamePerson": "You took the flag off, so someone else releases the requirement.",
+      "releaseNotNow": "There is nothing to release now. Reload the page."
     },
     "facts": {
       "unit": "Unit",
