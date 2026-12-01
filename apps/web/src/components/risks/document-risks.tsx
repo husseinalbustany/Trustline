@@ -51,7 +51,7 @@ export function DocumentRisks({
         <ul className="flex flex-col gap-0.5">
           {data.items.map((r) => (
             <li key={r.id}>
-              <Link href={riskPath(lang, r.id)} className="text-accent hover:underline">
+              <Link href={riskPath(lang, r.id)} className="text-accent-text hover:underline">
                 <bdi dir="ltr">{r.reference}</bdi>{" "}
                 <bdi>{pick(r.title, lang, session.tenant.defaultLocale)}</bdi>
               </Link>

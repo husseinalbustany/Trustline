@@ -75,7 +75,7 @@ export function MyRisks({ lang, t }: RisksProps) {
               {data.steps.map((s) => (
                 <li key={`${s.runId}-${s.position}`} className="border-b border-line px-4 py-3 last:border-b-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={riskPath(lang, s.riskId)} className="font-medium text-accent hover:underline">
+                    <Link href={riskPath(lang, s.riskId)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr">{s.reference}</bdi>
                     </Link>
                     <Pill tone="warn">{t.approvals.subject[s.subject]}</Pill>
@@ -123,11 +123,11 @@ export function MyRisks({ lang, t }: RisksProps) {
                   inLang={inLang}
                   extra={
                     action.risk ? (
-                      <Link href={riskPath(lang, action.risk.id)} className="text-xs text-accent hover:underline">
+                      <Link href={riskPath(lang, action.risk.id)} className="text-xs text-accent-text hover:underline">
                         <bdi dir="ltr">{action.risk.reference}</bdi>
                       </Link>
                     ) : action.assessment ? (
-                      <Link href={assessmentPath(lang, action.assessment.id)} className="text-xs text-accent hover:underline">
+                      <Link href={assessmentPath(lang, action.assessment.id)} className="text-xs text-accent-text hover:underline">
                         <bdi dir="ltr">{action.assessment.reference}</bdi>
                       </Link>
                     ) : null
@@ -142,7 +142,7 @@ export function MyRisks({ lang, t }: RisksProps) {
             <ul>
               {data.committees.map((x) => (
                 <li key={x.id} className="border-b border-line px-4 py-3 last:border-b-0">
-                  <Link href={committeePath(lang, x.id)} className="font-medium text-accent hover:underline">
+                  <Link href={committeePath(lang, x.id)} className="font-medium text-accent-text hover:underline">
                     <bdi>{inLang(x.name)}</bdi>
                   </Link>
                   <span className="ms-2 text-sm text-muted">
@@ -294,7 +294,7 @@ export function CommitteeRisks({ lang, t }: RisksProps) {
         description={t.committee.description}
       />
       {!data.committee.active && (
-        <p className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">{t.committee.inactive}</p>
+        <p className="mt-4 rounded-md border border-line bg-sunken px-3 py-2 text-sm">{t.committee.inactive}</p>
       )}
       <div className="mt-6">
         <Panel title={t.committee.risks}>

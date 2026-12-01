@@ -8,7 +8,10 @@ import { useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
+import { Banner } from "@/components/ui/banner";
 import { PageHeader } from "@/components/ui/page-header";
+import { RecordHeader } from "@/components/ui/record-header";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { api, statusOf } from "@/lib/api";
 import {
@@ -146,7 +149,7 @@ export function RiskPage({ lang, t }: RisksProps) {
 
   const back = (
     <p className="mt-6 text-sm">
-      <Link href={`/${lang}/risks`} className="text-accent hover:underline">
+      <Link href={`/${lang}/risks`} className="text-accent-text hover:underline">
         {t.back}
       </Link>
     </p>
@@ -154,11 +157,13 @@ export function RiskPage({ lang, t }: RisksProps) {
 
   const shown = answer?.id === id ? answer : null;
   if (problem || !shown) {
-    return (
+    return problem ? (
       <>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
-        {problem && <div className="text-center">{back}</div>}
+        <ErrorState>{problem}</ErrorState>
+        <div className="text-center">{back}</div>
       </>
+    ) : (
+      <Skeleton label={t.loading} rows={6} />
     );
   }
   if (shown.access === "none") return <Gone t={t} lang={lang} risk={shown} back={back} />;
@@ -196,6 +201,8 @@ export function RiskPage({ lang, t }: RisksProps) {
     setOpen(null);
     setEditing(null);
   };
+  const moveName = (move: string) =>
+    move === "close" ? t.closure.close : move === "request_closure" ? t.closure.request : t.moves[move as keyof typeof t.moves];
   const choose = (move: FormMove) => {
     setEditing(null);
     setOpen(move);
@@ -205,33 +212,41 @@ export function RiskPage({ lang, t }: RisksProps) {
 
   return (
     <>
-      <PageHeader
-        title={
-          <span className="flex flex-wrap items-baseline gap-x-3">
-            <bdi dir="ltr" className="whitespace-nowrap text-muted">
-              {risk.reference}
-            </bdi>
-            <bdi className="break-words">{inLang(risk.title)}</bdi>
-          </span>
+      <RecordHeader
+        reference={risk.reference}
+        title={inLang(risk.title)}
+        status={<StatusPill t={t} status={risk.status} />}
+        severity={
+          risk.current ? (
+            <RatingPill rating={risk.current} word={word} lang={lang} label={t.ratingKind.current} />
+          ) : (
+            <span className="text-sm text-muted">{t.notRated}</span>
+          )
         }
-        description={
-          <span className="mt-1 flex flex-wrap items-center gap-2">
-            <StatusPill t={t} status={risk.status} />
-            {risk.current ? (
-              <RatingPill rating={risk.current} word={word} lang={lang} label={t.ratingKind.current} />
-            ) : (
-              <span>{t.notRated}</span>
-            )}
-            {risk.target && <RatingPill rating={risk.target} word={word} lang={lang} label={t.ratingKind.target} />}
+        tags={
+          <>
             <StandingPill t={t} standing={risk.status === "open" ? risk.standing : null} acceptedUntil={risk.acceptedUntil} lang={lang} />
             <ReviewPill t={t} review={risk.review} />
-            {risk.escalatedToCommitteeId && (
-              <CommitteeMark name={name.committee(risk.escalatedToCommitteeId)} />
-            )}
-          </span>
+            {risk.escalatedToCommitteeId && <CommitteeMark name={name.committee(risk.escalatedToCommitteeId)} />}
+          </>
         }
-        actions={
-          <div className="flex flex-wrap gap-2">
+        facts={[
+          { label: t.fields.owner, value: <bdi>{name.person(risk.ownerId)}</bdi> },
+          { label: t.fields.unit, value: <bdi>{name.unit(risk.orgUnitId)}</bdi> },
+          {
+            label: t.list.nextReviewLabel,
+            value: risk.nextReviewOn && risk.status === "open" ? day(risk.nextReviewOn) : "–",
+          },
+          {
+            label: t.list.openActionsLabel,
+            // On a risk's page its actions come as a list.
+            value: numbers.format(
+              (risk.actions as unknown as { status: string }[]).filter((a) => a.status === "open" || a.status === "in_progress").length,
+            ),
+          },
+        ]}
+        aside={
+          <>
             <ButtonLink variant="secondary" href={`/${lang}/risks/${risk.id}/print`}>
               <Printer className="size-4" aria-hidden />
               {t.print.risk}
@@ -241,45 +256,50 @@ export function RiskPage({ lang, t }: RisksProps) {
                 {t.moves.edit}
               </ButtonLink>
             )}
-          </div>
+          </>
         }
+        primary={
+          moves[0] && (
+            <Button aria-expanded={open === moves[0]} onClick={() => (open === moves[0] ? close() : choose(moves[0] as FormMove))}>
+              {moveName(moves[0])}
+            </Button>
+          )
+        }
+        secondary={moves.slice(1, 3).map((move) => (
+          <Button
+            key={move}
+            variant="secondary"
+            aria-expanded={open === move}
+            onClick={() => (open === move ? close() : choose(move as FormMove))}
+          >
+            {moveName(move)}
+          </Button>
+        ))}
+        more={moves.slice(3).map((move) => ({ key: move, label: moveName(move), onSelect: () => choose(move as FormMove) }))}
       />
 
       {stale && (
-        <p role="status" className="mt-4 rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">
-          {t.stale}
-        </p>
+        <Banner tone="warn" className="mt-4">
+          <p>{t.stale}</p>
+        </Banner>
       )}
       {behind && (
-        <p role="alert" className="mt-4 rounded-md border border-danger bg-danger-soft px-3 py-2 text-sm">
-          {t.behind}
-        </p>
+        <Banner tone="danger" className="mt-4">
+          <p role="alert">{t.behind}</p>
+        </Banner>
       )}
       {risk.status === "proposed" && (
-        <p className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">{t.proposal.waiting}</p>
+        <Banner tone="info" className="mt-4">
+          <p>{t.proposal.waiting}</p>
+        </Banner>
       )}
       {risk.status === "rejected" && (
-        <div className="mt-4 rounded-md border border-line bg-surface px-3 py-2">
-          <p className="text-sm font-medium">{t.proposal.rejected}</p>
+        <Banner tone="info" className="mt-4" title={t.proposal.rejected}>
           {risk.rejectReason && <Plain text={risk.rejectReason} />}
           {risk.rejectReason && <Correct c={c} what={{ kind: "reject_reason", value: risk.rejectReason }} />}
-        </div>
+        </Banner>
       )}
 
-      {moves.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t.movesLabel}>
-          {moves.map((move, i) => (
-            <Button
-              key={move}
-              variant={i === 0 ? "primary" : "secondary"}
-              aria-expanded={open === move}
-              onClick={() => (open === move ? close() : choose(move as FormMove))}
-            >
-              {move === "close" ? t.closure.close : move === "request_closure" ? t.closure.request : t.moves[move as keyof typeof t.moves]}
-            </Button>
-          ))}
-        </div>
-      )}
       {form && <div className="mt-4">{form}</div>}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -353,7 +373,7 @@ function InBrief({
           </span>
         }
       />
-      <p className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">{t.inBrief}</p>
+      <p className="mt-4 rounded-md border border-line bg-sunken px-3 py-2 text-sm">{t.inBrief}</p>
       <div className="mt-6">
         <Panel title={t.actions.yours}>
           {risk.actions.length === 0 ? (
@@ -382,12 +402,12 @@ function Gone({
   return (
     <>
       <PageHeader title={<bdi dir="ltr">{risk.reference}</bdi>} />
-      <p role="status" className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">
+      <p role="status" className="mt-4 rounded-md border border-line bg-sunken px-3 py-2 text-sm">
         {t.gone}
       </p>
       {back}
       <p className="text-sm">
-        <Link href={`/${lang}/risks/mine`} className="text-accent hover:underline">
+        <Link href={`/${lang}/risks/mine`} className="text-accent-text hover:underline">
           {t.mine.title}
         </Link>
       </p>

@@ -856,7 +856,7 @@ export function LinkIncidentForm({ c, onClose }: Props) {
             const input = e.currentTarget.form?.elements.namedItem("q");
             if (input instanceof HTMLInputElement) void look(input.value);
           }}
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-line px-3 hover:bg-background"
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-line px-3 hover:bg-panel"
         >
           <Search className="size-4" aria-hidden />
         </button>
@@ -1033,7 +1033,7 @@ export function CloseForm({ c, onClose, asks }: Props & { asks: boolean }) {
       </fieldset>
       <TextBox label={k.reason} help={t.form.noPersonalDetails} name="reason" />
       {basis === "merged" && (
-      <div className="rounded-md border border-line bg-background p-3">
+      <div className="rounded-md border border-line bg-panel p-3">
         <p className="text-sm font-medium">{k.merge}</p>
         <div className="mt-3 flex flex-col gap-3">
           <Field label={k.mergeFind}>

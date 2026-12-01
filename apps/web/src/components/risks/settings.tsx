@@ -78,7 +78,7 @@ export function RiskSettingsPage({ lang, t }: RisksProps) {
   return (
     <>
       <PageHeader title={s.title} description={s.description} />
-      {!writes && <p className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">{s.wholeOnly}</p>}
+      {!writes && <p className="mt-4 rounded-md border border-line bg-sunken px-3 py-2 text-sm">{s.wholeOnly}</p>}
       <nav aria-label={s.tabsLabel} className="mt-4 flex flex-wrap gap-x-1 border-b border-line">
         {tabs.map((x) => (
           <Link
@@ -86,7 +86,7 @@ export function RiskSettingsPage({ lang, t }: RisksProps) {
             href={`/${lang}/risks/settings${x === "general" ? "" : `?tab=${x}`}`}
             aria-current={tab === x ? "page" : undefined}
             className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${
-              tab === x ? "border-accent font-medium text-accent" : "border-transparent text-muted hover:text-foreground"
+              tab === x ? "border-accent font-medium text-accent-text" : "border-transparent text-muted hover:text-foreground"
             }`}
           >
             {s.tabs[x]}
@@ -168,7 +168,7 @@ function SettingsForm({
         {children}
       </fieldset>
       {said && (
-        <p role={said.ok ? "status" : "alert"} className={`text-sm ${said.ok ? "text-accent" : "text-danger"}`}>
+        <p role={said.ok ? "status" : "alert"} className={`text-sm ${said.ok ? "text-accent-text" : "text-danger"}`}>
           {said.text}
         </p>
       )}
@@ -304,7 +304,7 @@ function General({
                 </select>
               </Field>
               {doc && doc.title && (
-                <Link href={`/${lang}/policies/${doc.id}`} className="text-sm text-accent hover:underline">
+                <Link href={`/${lang}/policies/${doc.id}`} className="text-sm text-accent-text hover:underline">
                   {s.frameworkOpen}
                 </Link>
               )}
@@ -413,7 +413,7 @@ function Matrices({
                 type="button"
                 onClick={() => setChosen(h.id)}
                 aria-current={shownId === h.id ? "true" : undefined}
-                className="text-sm font-medium text-accent hover:underline aria-[current]:underline"
+                className="text-sm font-medium text-accent-text hover:underline aria-[current]:underline"
               >
                 {fill(s.version, { version: numbers.format(h.version) })}
               </button>
@@ -772,7 +772,7 @@ function MatrixEditor({
                                     ),
                                   )
                                 }
-                                className="h-9 rounded border border-line bg-background px-1 text-xs"
+                                className="h-9 rounded border border-line bg-panel px-1 text-xs"
                               >
                                 {bands.map((x) => (
                                   <option key={x} value={x}>
@@ -975,7 +975,7 @@ function Categories({
   );
   return (
     <Panel title={t.settings.tabs.categories}>
-      {saved && <p role="status" className="px-4 pt-3 text-sm text-accent">{t.saved}</p>}
+      {saved && <p role="status" className="px-4 pt-3 text-sm text-accent-text">{t.saved}</p>}
       <ul>
         {list.map((c) => (
           <li key={c.id} className="border-b border-line px-4 py-3">
@@ -989,7 +989,7 @@ function Categories({
               <button type="button" onClick={() => {
                   setEditing(c);
                   setSaved(false);
-                }} className="mt-1 text-xs font-medium text-accent hover:underline">
+                }} className="mt-1 text-xs font-medium text-accent-text hover:underline">
                 {t.moves.edit}
               </button>
             )}
@@ -1116,12 +1116,12 @@ function Committees({
   );
   return (
     <Panel title={t.settings.tabs.committees}>
-      {saved && <p role="status" className="px-4 pt-3 text-sm text-accent">{t.saved}</p>}
+      {saved && <p role="status" className="px-4 pt-3 text-sm text-accent-text">{t.saved}</p>}
       <ul>
         {list.map((c) => (
           <li key={c.id} className="border-b border-line px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/${lang}/risks/committees/${c.id}`} className="text-sm font-medium text-accent hover:underline">
+              <Link href={`/${lang}/risks/committees/${c.id}`} className="text-sm font-medium text-accent-text hover:underline">
                 <bdi>{inLang(c.name)}</bdi>
               </Link>
               {!c.active && <Pill tone="neutral">{t.settings.categories.inactive}</Pill>}
@@ -1138,7 +1138,7 @@ function Committees({
               <button type="button" onClick={() => {
                   setEditing(c);
                   setSaved(false);
-                }} className="mt-1 text-xs font-medium text-accent hover:underline">
+                }} className="mt-1 text-xs font-medium text-accent-text hover:underline">
                 {t.moves.edit}
               </button>
             )}
@@ -1229,7 +1229,7 @@ function Routes({ t, lang, writes }: RisksProps & { writes: boolean }) {
                 <p className="text-sm text-muted">{s.none}</p>
               )}
               {writes && editing !== key && (
-                <button type="button" onClick={() => setEditing(key)} className="mt-2 text-xs font-medium text-accent hover:underline">
+                <button type="button" onClick={() => setEditing(key)} className="mt-2 text-xs font-medium text-accent-text hover:underline">
                   {route ? t.moves.edit : s.add}
                 </button>
               )}
