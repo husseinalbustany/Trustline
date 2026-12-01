@@ -26,6 +26,28 @@ export type ReportContent = {
   timeline: { id: string; at: string; on: string; precision: 'day' | 'minute'; text: Localized; source: 'statement' | 'record' | 'observation' }[];
   rootCauses: Cause[];
   contributingFactors: Cause[];
-  recommendations: { id: string; text: Localized; strength: Strength; hierarchy: Hierarchy | null; causeIds: string[]; action: { id: string; reference: string } | null }[];
+  recommendations: {
+    id: string;
+    text: Localized;
+    strength: Strength;
+    hierarchy: Hierarchy | null;
+    causeIds: string[];
+    /** Quality review 6, I3: who and when, proposed; and the action's, once made. */
+    proposedOwner?: { id: string; name: Localized } | null;
+    proposedDueOn?: string | null;
+    action: { id: string; reference: string; owner?: { id: string; name: Localized } | null; dueOn?: string; strength?: Strength } | null;
+  }[];
   weakOnly: boolean;
+  /** Quality review 6, I2: the reasons stated, and the submitter's acknowledgement of "weak only". */
+  noRecommendationReason?: Localized | null;
+  noStrongActionReason?: Localized | null;
+  weakOnlyAcknowledged?: boolean;
+  /** Quality review 6, I3: the deadline evidence, as at submission. */
+  sentinelSince?: string | null;
+  dueOn?: string;
+  originalDueOn?: string;
+  sentinelDueOn?: string | null;
+  /** The 5 Whys and the fishbone, as lists. */
+  chains?: { problem: Localized; whys: Localized[] }[];
+  fishbone?: { category: { code: StartingCategory | null; name: Localized | null }; causes: { text: Localized; classification: 'none' | 'contributing' | 'root' }[] }[];
 };

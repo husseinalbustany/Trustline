@@ -18,7 +18,7 @@ import {
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
-import { covers } from '../identity/scope.js';
+import { covers, reachOf } from '../identity/scope.js';
 import { LinkedIncidents } from '../incidents/linked-incidents.js';
 import { nextReference } from '../incidents/reference.js';
 import { fitsLanguages, sameText, type Localized } from '../i18n/locales.js';
@@ -29,11 +29,16 @@ import { InvestigationNotifier } from './notifier.js';
 import { managesUnit, readsUnit, unitWithin } from './visibility.js';
 
 /** The starting values of a client with no `investigation_settings` row (decision 7). */
-export const DEFAULT_INVESTIGATION_SETTINGS = { sentinelDays: 45, otherDays: 60, revision: 1 };
+export const DEFAULT_INVESTIGATION_SETTINGS = { sentinelDays: 45, otherDays: 60, untrackedAlertDays: 7, revision: 1 };
 
 export async function investigationSettingsOf(tx: Transaction, lock = false) {
   const query = tx
-    .select({ sentinelDays: investigationSettings.sentinelDays, otherDays: investigationSettings.otherDays, revision: investigationSettings.revision })
+    .select({
+      sentinelDays: investigationSettings.sentinelDays,
+      otherDays: investigationSettings.otherDays,
+      untrackedAlertDays: investigationSettings.untrackedAlertDays,
+      revision: investigationSettings.revision,
+    })
     .from(investigationSettings);
   const [row] = lock ? await query.for('update') : await query;
   return row ?? { ...DEFAULT_INVESTIGATION_SETTINGS };
@@ -49,6 +54,7 @@ const fields = {
   sentinel: investigations.sentinel,
   dueOn: investigations.dueOn,
   originalDueOn: investigations.originalDueOn,
+  sentinelDueOn: investigations.sentinelDueOn,
   openedBy: investigations.openedBy,
   openedAt: investigations.openedAt,
   cancelledAt: investigations.cancelledAt,
@@ -57,8 +63,16 @@ const fields = {
 };
 type Row = Pick<
   typeof investigations.$inferSelect,
-  'id' | 'reference' | 'title' | 'orgUnitId' | 'status' | 'sentinel' | 'dueOn' | 'leadId' | 'openedAt' | 'revision'
+  'id' | 'reference' | 'title' | 'orgUnitId' | 'status' | 'sentinel' | 'dueOn' | 'sentinelDueOn' | 'leadId' | 'openedAt' | 'revision'
 >;
+
+/**
+ * The day an investigation is judged late against: its due day, or a
+ * sentinel event's deadline if earlier, which moving the due day does not
+ * move (quality review 6, I1).
+ */
+export const deadlineOf = (r: { dueOn: string; sentinelDueOn: string | null }) =>
+  r.sentinelDueOn && r.sentinelDueOn < r.dueOn ? r.sentinelDueOn : r.dueOn;
 
 /** Incidents still covered by an open or in-review investigation. */
 const ACTIVE = ['open', 'in_review'] as const;
@@ -86,13 +100,14 @@ export class InvestigationsService {
     return this.tenantDb.withTenant(auth.tenant.id, (tx) => investigationSettingsOf(tx));
   }
 
-  updateSettings(auth: AuthContext, input: { sentinelDays?: number; otherDays?: number; revision: number }) {
+  updateSettings(auth: AuthContext, input: { sentinelDays?: number; otherDays?: number; untrackedAlertDays?: number; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const before = await investigationSettingsOf(tx, true);
       if (before.revision !== input.revision) throw new ConflictException({ code: 'stale_settings' });
       const next = {
         sentinelDays: input.sentinelDays ?? before.sentinelDays,
         otherDays: input.otherDays ?? before.otherDays,
+        untrackedAlertDays: input.untrackedAlertDays ?? before.untrackedAlertDays,
         revision: before.revision + 1,
       };
       await tx
@@ -102,6 +117,7 @@ export class InvestigationsService {
       const changes: Record<string, { from: number; to: number }> = {};
       if (next.sentinelDays !== before.sentinelDays) changes.sentinelDays = { from: before.sentinelDays, to: next.sentinelDays };
       if (next.otherDays !== before.otherDays) changes.otherDays = { from: before.otherDays, to: next.otherDays };
+      if (next.untrackedAlertDays !== before.untrackedAlertDays) changes.untrackedAlertDays = { from: before.untrackedAlertDays, to: next.untrackedAlertDays };
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_settings_changed', 'tenant', auth.tenant.id, changes);
       return next;
     });
@@ -135,6 +151,7 @@ export class InvestigationsService {
           sentinel: due.sentinel,
           dueOn: due.dueOn,
           originalDueOn: due.dueOn,
+          sentinelDueOn: due.sentinel ? due.dueOn : null,
           openedBy: auth.user.id,
         })
         .returning({ id: investigations.id });
@@ -280,6 +297,7 @@ export class InvestigationsService {
         const due = shiftDay(dayOf(basic.flaggedAt, auth.tenant.timeZone), settings.sentinelDays);
         set.sentinel = true;
         if (due < row.dueOn) set.dueOn = due;
+        if (!row.sentinelDueOn || due < row.sentinelDueOn) set.sentinelDueOn = due;
       }
       await tx.update(investigations).set({ ...set, revision: row.revision + 1, updatedAt: new Date() }).where(eq(investigations.id, id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_incident_linked', 'investigation', id, {
@@ -311,7 +329,12 @@ export class InvestigationsService {
       const rest = await this.linked.forInvestigation(tx, auth, current.filter((c) => c !== incidentId));
       await tx
         .update(investigations)
-        .set({ sentinel: rest.some((r) => r.isSentinel), revision: row.revision + 1, updatedAt: new Date() })
+        .set({
+          sentinel: rest.some((r) => r.isSentinel),
+          sentinelDueOn: await this.sentinelDeadline(tx, auth, rest),
+          revision: row.revision + 1,
+          updatedAt: new Date(),
+        })
         .where(eq(investigations.id, id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_incident_unlinked', 'investigation', id, { incidentId });
       return this.view(tx, auth, id);
@@ -369,7 +392,9 @@ export class InvestigationsService {
         query.incidentId
           ? sql`exists (select from investigation_incidents i where i.investigation_id = "investigations"."id" and i.incident_id = ${query.incidentId}::uuid and i.unlinked_at is null)`
           : undefined,
-        query.overdue ? sql`(${investigations.status} in ('open', 'in_review') and ${investigations.dueOn} < ${today}::date)` : undefined,
+        query.overdue
+          ? sql`(${investigations.status} in ('open', 'in_review') and least(${investigations.dueOn}, coalesce(${investigations.sentinelDueOn}, ${investigations.dueOn})) < ${today}::date)`
+          : undefined,
         query.sentinel !== undefined ? eq(investigations.sentinel, query.sentinel) : undefined,
         query.leadId ? eq(investigations.leadId, query.leadId) : undefined,
         query.reference ? eq(investigations.reference, query.reference) : undefined,
@@ -396,6 +421,48 @@ export class InvestigationsService {
         })),
         total,
       };
+    });
+  }
+
+  /**
+   * The sentinel events without an approved investigation, in the caller's
+   * reach of investigations (quality review 6, I1): each with the day it
+   * was reported, its deadline (that day plus the sentinel days), whether
+   * that has passed, and the investigation under way if any. The earliest
+   * deadline first. Incidents' references only; `canOpen` as the incident's
+   * page would answer.
+   */
+  sentinelEvents(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const reach = reachOf(auth, ['investigations.view', 'investigations.manage']);
+      if (reach !== 'all' && reach.length === 0) return { items: [], total: 0 };
+      const { sentinelDays } = await investigationSettingsOf(tx);
+      const zone = auth.tenant.timeZone;
+      const today = dayOf(new Date(), zone);
+      const inReach = reach === 'all' ? sql`true` : sql`n.org_unit_id = any(array[${sql.join(reach.map((id) => sql`${id}`), sql`, `)}]::uuid[])`;
+      const { rows } = await tx.execute<{ id: string; reported_on: string; deadline: string; investigation_id: string | null; investigation_reference: string | null; investigation_status: string | null }>(sql`
+        select n.id, (n.reported_at at time zone ${zone})::date::text as reported_on,
+          ((n.reported_at at time zone ${zone})::date + ${sentinelDays}::int)::text as deadline,
+          v.id as investigation_id, v.reference as investigation_reference, v.status::text as investigation_status
+        from incidents n
+        left join lateral (
+          select i.id, i.reference, i.status from investigation_incidents l join investigations i on i.id = l.investigation_id
+          where l.incident_id = n.id and l.unlinked_at is null and i.status <> 'cancelled'
+          order by i.opened_at desc limit 1) v on true
+        where n.sentinel_flagged and n.status <> 'rejected' and ${inReach}
+          and (v.status is null or v.status <> 'approved')
+        order by 3, n.reported_at
+        limit 500`);
+      const incidents = await this.linked.forInvestigation(tx, auth, rows.map((r) => r.id));
+      const byId = new Map(incidents.map((i) => [i.id, i]));
+      const items = rows.map((r) => ({
+        incident: { id: r.id, reference: byId.get(r.id)?.reference ?? null, canOpen: byId.get(r.id)?.canOpen ?? false },
+        reportedOn: r.reported_on,
+        deadline: r.deadline,
+        pastDeadline: r.deadline < today,
+        investigation: r.investigation_id ? { id: r.investigation_id, reference: r.investigation_reference, status: r.investigation_status } : null,
+      }));
+      return { today, items, total: items.length };
     });
   }
 
@@ -456,7 +523,9 @@ export class InvestigationsService {
       status: r.status,
       sentinel: r.sentinel,
       dueOn: r.dueOn,
-      overdue: (ACTIVE as readonly string[]).includes(r.status) && r.dueOn < today,
+      // Against the sentinel deadline too, whatever the due day was moved to (quality review 6, I1).
+      sentinelDueOn: r.sentinelDueOn,
+      overdue: (ACTIVE as readonly string[]).includes(r.status) && deadlineOf(r) < today,
       leadId: r.leadId,
       incidentCount: r.incidentCount,
       openedAt: r.openedAt,
@@ -493,6 +562,54 @@ export class InvestigationsService {
         throw e;
       },
     );
+  }
+
+  /** The day the earliest sentinel event it covers was reported (the clock's start, decision Q2), or null. */
+  async sentinelSince(tx: Transaction, auth: AuthContext, id: string) {
+    const basics = await this.linked.forInvestigation(tx, auth, await this.incidentIdsOf(tx, id));
+    const days = basics.filter((b) => b.isSentinel && b.flaggedAt).map((b) => dayOf(b.flaggedAt!, auth.tenant.timeZone)).sort();
+    return days[0] ?? null;
+  }
+
+  /** The earliest sentinel deadline of these incidents (reported day plus the setting), or null. */
+  private async sentinelDeadline(tx: Transaction, auth: AuthContext, basics: { isSentinel: boolean; flaggedAt: Date | null }[]) {
+    const { sentinelDays } = await investigationSettingsOf(tx);
+    const days = basics
+      .filter((b) => b.isSentinel && b.flaggedAt)
+      .map((b) => shiftDay(dayOf(b.flaggedAt!, auth.tenant.timeZone), sentinelDays))
+      .sort();
+    return days[0] ?? null;
+  }
+
+  /**
+   * An incident flagged sentinel after its investigation was opened (from
+   * triage, through the incidents module's hook): each open or in-review
+   * investigation covering it becomes a sentinel event's, its deadline set
+   * and its due day brought forward to it if later (quality review 6, I1).
+   * Audited as a change of the investigation, by whoever flagged it.
+   */
+  async incidentFlagged(tx: Transaction, auth: AuthContext, incidentId: string) {
+    const covering = await tx
+      .select({ id: investigations.id, dueOn: investigations.dueOn, sentinelDueOn: investigations.sentinelDueOn, revision: investigations.revision })
+      .from(investigationIncidents)
+      .innerJoin(investigations, eq(investigations.id, investigationIncidents.investigationId))
+      .where(and(eq(investigationIncidents.incidentId, incidentId), isNull(investigationIncidents.unlinkedAt), inArray(investigations.status, [...ACTIVE])));
+    if (covering.length === 0) return;
+    const deadline = await this.sentinelDeadline(tx, auth, await this.linked.forInvestigation(tx, auth, [incidentId]));
+    if (!deadline) return;
+    for (const inv of covering) {
+      const sentinelDueOn = inv.sentinelDueOn && inv.sentinelDueOn < deadline ? inv.sentinelDueOn : deadline;
+      const dueOn = inv.dueOn < sentinelDueOn ? inv.dueOn : sentinelDueOn;
+      await tx
+        .update(investigations)
+        .set({ sentinel: true, sentinelDueOn, dueOn, revision: inv.revision + 1, updatedAt: new Date() })
+        .where(eq(investigations.id, inv.id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_updated', 'investigation', inv.id, {
+        changed: ['sentinel', ...(dueOn !== inv.dueOn ? ['dueOn'] : [])],
+        incidentId,
+        ...(dueOn !== inv.dueOn && { dueOn: { from: inv.dueOn, to: dueOn } }),
+      });
+    }
   }
 
   /** Whether any incident the investigation covers is flagged sentinel, as it stands now. */

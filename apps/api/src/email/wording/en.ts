@@ -152,7 +152,7 @@ export const en: Wording = {
   },
   weeklyInvestigations: {
     subject: "Investigations overdue",
-    body: "This is the weekly count of investigations past their due day in your reach.",
+    body: "This is the weekly count of investigations past their due date in your reach.",
     overdue: "Investigations overdue: {count}",
     open: "See the overdue investigations",
   },

@@ -13,7 +13,7 @@ export const fr: ReportsWording = {
     'training.compliance': 'Taux de conformité de la formation',
     'investigations.on_time': "Enquêtes terminées dans les délais",
     'investigations.overdue': "Enquêtes ouvertes en retard",
-    'investigations.sentinel_on_time': "Événements sentinelles analysés dans les délais",
+    'investigations.sentinel_on_time': "Événements sentinelles ayant fait l’objet d’une enquête dans les délais",
   },
   csv: {
     month: 'Mois',

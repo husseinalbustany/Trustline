@@ -101,11 +101,18 @@ describe('investigations: the report and its approval', () => {
     });
     saved = (await as(lead).patch(url).send({ findings: { en: 'Rails were loose.' }, conclusions: { en: 'No check of rails.' }, revision }).expect(200)).body;
     revision = saved.revision;
-    await as(member).post(`/investigations/${inv.id}/causes`).send({ text: { en: 'No check of bed rails' }, classification: 'root' }).expect(201);
+    const cause = (await as(member).post(`/investigations/${inv.id}/causes`).send({ text: { en: 'No check of bed rails' }, classification: 'root' }).expect(201)).body;
+    // Quality review 6, I2: each root cause answered by a recommendation, or a reason stated.
     report = (await as(member).get(url).expect(200)).body;
-    expect(report).toMatchObject({ canSubmit: true, missing: [] });
+    expect(report).toMatchObject({ canSubmit: false, missing: ['recommendation_for_root_cause'] });
+    await as(member).post(`/investigations/${inv.id}/recommendations`).send({ text: { en: 'Remind staff to check rails' }, strength: 'weaker', causeIds: [cause.id] }).expect(201);
+    report = (await as(member).get(url).expect(200)).body;
+    expect(report).toMatchObject({ canSubmit: true, missing: [], weakOnly: true });
     await as(reader).post(`${url}/submit`).send({ revision }).expect(403);
-    const submitted = (await as(member).post(`${url}/submit`).send({ revision }).expect(200)).body;
+    // Only weaker recommendations: the submitter acknowledges it.
+    expect((await as(member).post(`${url}/submit`).send({ revision }).expect(409)).body.code).toBe('weak_only_unacknowledged');
+    await as(member).post(`${url}/submit`).send({ revision, acknowledgeWeakOnly: false }).expect(400);
+    const submitted = (await as(member).post(`${url}/submit`).send({ revision, acknowledgeWeakOnly: true }).expect(200)).body;
     expect(submitted.status).toBe('in_review');
     // Fixed: the analysis and the draft change no more.
     expect((await as(member).post(`/investigations/${inv.id}/notes`).send({ kind: 'meeting', text: { en: 'Late' } }).expect(409)).body.code).toBe('not_open');
@@ -113,9 +120,10 @@ describe('investigations: the report and its approval', () => {
     const [row] = await bench.owner.db.select().from(investigationReports).where(eq(investigationReports.investigationId, inv.id));
     expect(row).toMatchObject({ number: 1, status: 'in_review', submittedBy: member.id });
     expect(row.contentHash).toBe(contentHash(row.content));
+    expect(row.content).toMatchObject({ weakOnly: true, weakOnlyAcknowledged: true, dueOn: expect.any(String), originalDueOn: expect.any(String), sentinelDueOn: null });
     expect(JSON.stringify(row.content)).not.toContain('A fall near the bed.');
     const [entry] = await audits('investigation_report_submitted', inv.id);
-    expect(entry.changes).toMatchObject({ contentHash: row.contentHash, rootCauses: 1, recommendations: 0 });
+    expect(entry.changes).toMatchObject({ contentHash: row.contentHash, rootCauses: 1, recommendations: 1 });
     // The step's assignees are told at once; nobody who prepared it is.
     const told = await bench.owner.db
       .select({ userId: notifications.userId })
@@ -147,7 +155,7 @@ describe('investigations: the report and its approval', () => {
     // Changed and submitted again: a second report.
     revision = back.revision;
     const saved = (await as(member).patch(url).send({ findings: { en: 'Rails were loose; the night shift was short.' }, revision }).expect(200)).body;
-    const again = (await as(lead).post(`${url}/submit`).send({ revision: saved.revision }).expect(200)).body;
+    const again = (await as(lead).post(`${url}/submit`).send({ revision: saved.revision, acknowledgeWeakOnly: true }).expect(200)).body;
     // A team member who is a Quality officer would not decide either; the
     // one who returned it may decide the new run.
     const approved = (await as(quality2).post(`${url}/approve`).send({ revision: again.revision, password }).expect(200)).body;

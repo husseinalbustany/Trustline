@@ -50,10 +50,10 @@ export async function investigationsPackSection(
     select i.reference,
       (i.opened_at >= ${from} and i.opened_at < ${until}) as opened,
       (i.approved_at >= ${from} and i.approved_at < ${until}) as approved,
-      coalesce((i.approved_at at time zone ${input.zone})::date <= i.due_on, false) as on_time,
+      coalesce((i.approved_at at time zone ${input.zone})::date <= least(i.due_on, coalesce(i.sentinel_due_on, i.due_on)), false) as on_time,
       (i.opened_at < ${until} and (i.cancelled_at is null or i.cancelled_at >= ${until})
-        and (i.approved_at is null or i.approved_at >= ${until}) and i.due_on < ${untilDay}::date) as overdue,
-      i.due_on::text as due_on, i.sentinel
+        and (i.approved_at is null or i.approved_at >= ${until}) and least(i.due_on, coalesce(i.sentinel_due_on, i.due_on)) < ${untilDay}::date) as overdue,
+      least(i.due_on, coalesce(i.sentinel_due_on, i.due_on))::text as due_on, i.sentinel
     from investigations i
     where ${inv} and i.opened_at < ${until}
     order by i.reference`);
@@ -62,7 +62,7 @@ export async function investigationsPackSection(
   const overdue = rows.filter((r) => r.overdue).map((r) => ({ reference: r.reference, dueOn: r.due_on, sentinel: r.sentinel }));
 
   const inc = sql`${inReach(input.reach, sql`n.org_unit_id`)} and ${inReach(input.incidentReach, sql`n.org_unit_id`)} ${input.unitId ? sql`and ${below(input.unitId, sql`n.org_unit_id`)}` : sql``}`;
-  const flagged = sql`coalesce(n.first_triaged_at, n.reported_at)`;
+  const flagged = sql`n.reported_at`;
   const { rows: sentinel } = await tx.execute<{ reference: string; deadline: string; investigation: string | null }>(sql`
     select n.reference,
       ((${flagged} at time zone ${input.zone})::date + ${input.sentinelDays}::int)::text as deadline,
