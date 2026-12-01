@@ -1,7 +1,12 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { ActionsService } from '../actions/actions.service.js';
-import { committeeMeetings, committees, roleAssignments, users } from '../database/schema.js';
+import { committeeMeetings, committees, roleAssignments, roles, users } from '../database/schema.js';
+import { pgErrorCode } from '../database/errors.js';
+import { ProvisioningService } from '../identity/provisioning.service.js';
+import { fitsLanguages, sameText, type Localized } from '../i18n/locales.js';
+import { committeeUsedByRisks } from '../risks/committee-risks.js';
+import type { Transaction } from '../database/client.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
@@ -28,6 +33,7 @@ export class CommitteesService implements OnModuleInit {
     private readonly engine: ActionsService,
     private readonly meetings: CommitteeMeetings,
     private readonly access: AccessService,
+    private readonly provisioning: ProvisioningService,
   ) {}
 
   onModuleInit() {
@@ -111,6 +117,77 @@ export class CommitteesService implements OnModuleInit {
         openActions: open,
         mattersArising: open,
       };
+    });
+  }
+
+  // Keeping the committees (decision 2): `committees.manage` for the whole
+  // organization, checked by the route. The risk settings' routes change
+  // the same rows.
+
+  /** 400 `unknown_role` for a role the client does not have. */
+  private async assertRoles(tx: Transaction, ids: (string | null | undefined)[]) {
+    const wanted = [...new Set(ids.filter((id): id is string => !!id))];
+    if (wanted.length === 0) return;
+    const found = await tx.select({ id: roles.id }).from(roles).where(inArray(roles.id, wanted));
+    if (found.length !== wanted.length) throw new BadRequestException({ code: 'unknown_role' });
+  }
+
+  /** A new committee; 409 `code_taken` for a code in use. Audited. */
+  async create(auth: AuthContext, input: { code: string; name: Localized; position: number; memberRoleId: string | null; chairRoleId: string | null }) {
+    if (!fitsLanguages(input.name, auth.tenant)) throw new BadRequestException({ code: 'language_mismatch' });
+    try {
+      return await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+        await this.assertRoles(tx, [input.memberRoleId, input.chairRoleId]);
+        const [created] = await tx.insert(committees).values({ ...input, tenantId: auth.tenant.id }).returning(committeeFields);
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_created', 'risk_committee', created.id, input);
+        return { ...created, position: input.position };
+      });
+    } catch (e) {
+      if (pgErrorCode(e) === '23505') throw new ConflictException({ code: 'code_taken' });
+      throw e;
+    }
+  }
+
+  /**
+   * Changes a committee at its revision (409 `stale_committee`). One the
+   * risk module relies on, or with a meeting not yet signed or cancelled,
+   * is not switched off (409 `committee_in_use`). Audited with what changed.
+   */
+  update(
+    auth: AuthContext,
+    id: string,
+    input: { name?: Localized; position?: number; memberRoleId?: string | null; chairRoleId?: string | null; active?: boolean; revision: number },
+  ) {
+    if (input.name && !fitsLanguages(input.name, auth.tenant)) throw new BadRequestException({ code: 'language_mismatch' });
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const [before] = await tx.select({ ...committeeFields, position: committees.position }).from(committees).where(eq(committees.id, id)).for('update');
+      if (!before) throw new NotFoundException();
+      if (before.revision !== input.revision) throw new ConflictException({ code: 'stale_committee' });
+      const { revision: _revision, ...fields } = input;
+      await this.assertRoles(tx, [fields.memberRoleId, fields.chairRoleId]);
+      const changes: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(fields) as [keyof typeof fields, unknown][]) {
+        if (v === undefined) continue;
+        const was = before[k as keyof typeof before];
+        const same = k === 'name' ? sameText(v as Localized, was as Localized) : v === was;
+        if (!same) changes[k] = v;
+      }
+      if (Object.keys(changes).length === 0) return before;
+      if (changes.active === false) {
+        const [pending] = await tx
+          .select({ id: committeeMeetings.id })
+          .from(committeeMeetings)
+          .where(and(eq(committeeMeetings.committeeId, id), inArray(committeeMeetings.status, ['planned', 'draft', 'awaiting_signature'])))
+          .limit(1);
+        if (pending || (await committeeUsedByRisks(tx, id))) throw new ConflictException({ code: 'committee_in_use' });
+      }
+      const [after] = await tx
+        .update(committees)
+        .set({ ...changes, revision: before.revision + 1, updatedAt: new Date() })
+        .where(eq(committees.id, id))
+        .returning({ ...committeeFields, position: committees.position });
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_updated', 'risk_committee', id, changes);
+      return after;
     });
   }
 }

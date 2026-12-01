@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { ApprovalEngine } from '../approvals/approval-engine.service.js';
 import { actions, documents, incidents, notifications, risks, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -13,7 +13,7 @@ import {
   riskViewerOf,
   visible as riskVisible,
 } from '../risks/visibility.js';
-import { kindsInUse } from './notifier.js';
+import { ACTION_NOTIFICATION_KINDS, actionSourcesInUse, kindsInUse } from './notifier.js';
 import { visibleTo } from './visibility.js';
 
 /**
@@ -34,10 +34,19 @@ export class NotificationsService {
    * neither shown, counted nor marked while the module is off.
    */
   private mine(auth: AuthContext, unread = false) {
-    const kinds = kindsInUse(auth.tenant.modules);
+    const kinds = kindsInUse(auth.tenant.modules).filter((k) => !ACTION_NOTIFICATION_KINDS.includes(k));
+    // One about an action: of the module of the action's source
+    // (docs/specs/actions.md, decision 3).
+    const sources = actionSourcesInUse(auth.tenant.modules);
+    const aboutAction = sources.length
+      ? and(
+          inArray(notifications.kind, ACTION_NOTIFICATION_KINDS),
+          sql`exists (select from ${actions} a where a.id = ${notifications.actionId} and a.source_type::text in (${sql.join(sources.map((t) => sql`${t}`), sql`, `)}))`,
+        )
+      : sql`false`;
     return and(
       eq(notifications.userId, auth.user.id),
-      kinds.length > 0 ? inArray(notifications.kind, kinds) : sql`false`,
+      or(kinds.length > 0 ? and(inArray(notifications.kind, kinds), notInArray(notifications.kind, ACTION_NOTIFICATION_KINDS)) : sql`false`, aboutAction),
       unread ? isNull(notifications.readAt) : undefined,
     );
   }
@@ -73,9 +82,11 @@ export class NotificationsService {
       const riskViewer = auth.tenant.modules.includes('risks') ? await riskViewerOf(tx, auth) : null;
       const seesRisk = riskViewer ? riskVisible(riskViewer) : sql`false`;
       const opensRisk = riskViewer ? sql`(${riskVisible(riskViewer)} or ${readsAsActionOwner(riskViewer)})` : sql`false`;
+      // An action's owner opens it, whatever its source; a risk's, those who
+      // read the risk.
       const seesAction = riskViewer
         ? sql`(${actions.ownerId} = ${auth.user.id} or exists (select from ${risks} where ${risks.id} = ${actions.riskId} and ${riskVisible(riskViewer)}))`
-        : sql`false`;
+        : sql`(${actions.ownerId} = ${auth.user.id})`;
       const rows = await tx
         .select({
           id: notifications.id,

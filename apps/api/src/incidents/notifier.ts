@@ -10,6 +10,7 @@ import {
 import { MailQueue } from '../email/mail-queue.service.js';
 import { AccessService } from '../identity/access.service.js';
 import type { Permission } from '../identity/permissions.js';
+import type { ActionSourceType } from '../actions/sources.js';
 import type { ModuleCode, ModuleKey } from '../subscriptions/modules.js';
 import { isSerious, type HarmLevel } from './status.js';
 
@@ -88,13 +89,15 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   risk_escalated: 'risks',
   risk_de_escalated: 'risks',
   risks_overdue_digest: 'risks',
-  // Of the module of their source (docs/specs/actions.md): every action is
-  // a risk's so far.
-  action_assigned: 'risks',
-  action_due_soon: 'risks',
-  action_overdue: 'risks',
-  action_escalated: 'risks',
-  action_completed: 'risks',
+  // About an action: of the module of the action's source
+  // (docs/specs/actions.md, decision 3), checked per notification
+  // (`ACTION_SOURCE_MODULE`); core here, so that the kind itself is never
+  // what hides one.
+  action_assigned: 'core',
+  action_due_soon: 'core',
+  action_overdue: 'core',
+  action_escalated: 'core',
+  action_completed: 'core',
   risk_step_assigned: 'risks',
   risk_step_overdue: 'risks',
   risk_acceptance_decided: 'risks',
@@ -114,6 +117,35 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   committee_minutes_to_sign: 'core',
   committee_minutes_signed: 'core',
 };
+
+/** The kinds of notification about an action, which follow the action's source. */
+export const ACTION_NOTIFICATION_KINDS: NotificationKind[] = ['action_assigned', 'action_due_soon', 'action_overdue', 'action_escalated', 'action_completed'];
+
+/**
+ * The module of an action's source, which its notifications belong to
+ * (docs/specs/actions.md, decision 3): a risk's or an assessment's, risk
+ * management; an incident's, incidents; an investigation's, investigations;
+ * a committee's and a standalone one, core.
+ */
+export const ACTION_SOURCE_MODULE: Record<ActionSourceType, ModuleKey> = {
+  risk: 'risks',
+  assessment: 'risks',
+  incident: 'incidents',
+  investigation: 'investigations',
+  committee: 'core',
+  standalone: 'core',
+};
+
+/** The action sources whose notifications a client with these modules is shown. */
+export const actionSourcesInUse = (modules: readonly ModuleCode[]) =>
+  (Object.keys(ACTION_SOURCE_MODULE) as ActionSourceType[]).filter((type) => {
+    const module = ACTION_SOURCE_MODULE[type];
+    return module === 'core' || modules.includes(module);
+  });
+
+/** The module a notification belongs to: its kind's, or for one about an action, its source's. */
+export const moduleOfNotification = (kind: NotificationKind, actionSource?: ActionSourceType | null): ModuleKey =>
+  ACTION_NOTIFICATION_KINDS.includes(kind) && actionSource ? ACTION_SOURCE_MODULE[actionSource] : NOTIFICATION_MODULE[kind];
 
 /** The kinds a client with these modules is shown. */
 export const kindsInUse = (modules: readonly ModuleCode[]) =>

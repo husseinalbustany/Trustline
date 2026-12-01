@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
-import { SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
+import { requireEverywhere, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse, parseId } from '../training/input.js';
 import { CommitteesService } from './committees.service.js';
@@ -8,6 +8,8 @@ import {
   addActionSchema,
   attendeesSchema,
   cancelSchema,
+  committeeCreateSchema,
+  committeeUpdateSchema,
   itemActionsSchema,
   itemCreateSchema,
   itemUpdateSchema,
@@ -42,6 +44,13 @@ export class CommitteesController {
   @Get()
   list(@Req() req: AuthedRequest) {
     return this.committees.list(req.auth);
+  }
+
+  /** A new committee: `committees.manage` for the whole organization. */
+  @Post()
+  create(@Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'committees.manage');
+    return this.committees.create(req.auth, parse(committeeCreateSchema, body));
   }
 
   // Meetings, declared before ':id' as a habit.
@@ -150,6 +159,14 @@ export class CommitteesController {
   @Get(':id')
   page(@Param('id') id: string, @Req() req: AuthedRequest) {
     return this.committees.page(req.auth, parseId(id));
+  }
+
+  /** Its name, roles, order, or switched off: `committees.manage` for the whole organization. */
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requireEverywhere(req, 'committees.manage');
+    const committeeId = parseId(id);
+    return this.committees.update(req.auth, committeeId, parse(committeeUpdateSchema, body));
   }
 
   @Get(':id/meetings')

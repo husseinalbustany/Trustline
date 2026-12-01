@@ -11,7 +11,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Banner } from "@/components/ui/banner";
 import { ButtonLink } from "@/components/ui/button-link";
+import { ToastProvider } from "@/components/ui/toast";
+import { UiWordsContext, type UiWords } from "@/components/ui/words";
 import type { Locale } from "@/i18n/config";
 import { api, statusOf } from "@/lib/api";
 import { dayFormat, fill, numberFormat } from "@/lib/format";
@@ -41,6 +44,7 @@ import { moduleOfPath } from "@/config/navigation";
 import { loadPage, signInFor } from "@/lib/navigate";
 
 export type ShellLabels = SidebarLabels & {
+  ui: UiWords;
   user: UserMenuLabels;
   palette: PaletteLabels;
   bottom: MobileNavLabels;
@@ -279,6 +283,8 @@ export function AppShell({
     : labels.notifications;
 
   return (
+    <UiWordsContext.Provider value={labels.ui}>
+    <ToastProvider>
     <SessionContext.Provider value={session}>
       <SessionRefreshContext.Provider value={refresh}>
         <SubscriptionTextContext.Provider value={subscriptionText}>
@@ -419,33 +425,26 @@ export function AppShell({
                     {/* Someone from outside, for a few days: what they may
                     do, and until when. */}
                     {isReviewer(session) && session.user.access && (
-                      <div
-                        role="note"
-                        className="mb-6 flex items-start gap-3 rounded-lg border border-warn bg-warn-soft px-4 py-3 text-sm print:hidden"
+                      <Banner
+                        tone="warn"
+                        icon={<Eye className="size-4" />}
+                        className="mb-6 print:hidden"
+                        title={fill(labels.reviewerTitle, {
+                          date: dayFormat(lang)(session.user.access.until) ?? "",
+                        })}
                       >
-                        <Eye className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
-                        <div className="flex flex-col gap-1">
-                          <p className="font-medium">
-                            {fill(labels.reviewerTitle, {
-                              date: dayFormat(lang)(session.user.access.until) ?? "",
-                            })}
-                          </p>
-                          <p>{labels.reviewerHelp}</p>
-                        </div>
-                      </div>
+                        <p>{labels.reviewerHelp}</p>
+                      </Banner>
                     )}
                     {/* The contract has ended: its data can still be exported,
                     and nothing else is open. */}
                     {exit && (
-                      <div
-                        role="note"
-                        className="mb-6 flex items-start gap-3 rounded-lg border border-warn bg-warn-soft px-4 py-3 text-sm print:hidden"
-                      >
-                        <LockKeyhole className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
-                        <p className="font-medium">
-                          {fill(labels.exitTitle, { day: dayFormat(lang)(exit.until) ?? "" })}
-                        </p>
-                      </div>
+                      <Banner
+                        tone="warn"
+                        icon={<LockKeyhole className="size-4" />}
+                        className="mb-6 print:hidden"
+                        title={fill(labels.exitTitle, { day: dayFormat(lang)(exit.until) ?? "" })}
+                      />
                     )}
                     {exit && !onExportPage ? (
                       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
@@ -490,5 +489,7 @@ export function AppShell({
         </SubscriptionTextContext.Provider>
       </SessionRefreshContext.Provider>
     </SessionContext.Provider>
+    </ToastProvider>
+    </UiWordsContext.Provider>
   );
 }

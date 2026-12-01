@@ -520,7 +520,7 @@ export class ArchiveBuilder {
         subscription: { status: 'active', notice: null },
         exit: null,
       },
-      user: { id: userId, name: {}, email: '', orgUnitId: null, kind: 'staff', access: null },
+      user: { id: userId, name: {}, email: '', orgUnitId: null, kind: 'staff', access: null, theme: 'system' },
       permissions: [...PERMISSIONS],
       scope: Object.fromEntries(PERMISSIONS.map((p) => [p, 'all' as const])),
     };

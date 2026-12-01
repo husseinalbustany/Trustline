@@ -51,7 +51,10 @@ export function SignaturePrompt({
   comment,
   children,
   explainError,
+  bare = false,
 }: {
+  /** Inside a SigningDialog: no panel of its own. */
+  bare?: boolean;
   words: SignatureWords;
   /** What is being signed, in a sentence. */
   intro: ReactNode;
@@ -130,7 +133,7 @@ export function SignaturePrompt({
       ref={form}
       method="post"
       onSubmit={send}
-      className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+      className={bare ? "flex flex-col gap-4" : "flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"}
     >
       <div className="text-sm">{intro}</div>
       {children}

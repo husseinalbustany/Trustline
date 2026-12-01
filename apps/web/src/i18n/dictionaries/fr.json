@@ -6250,5 +6250,30 @@
       "truncated": "Les premières sur {total} : le CSV les contient toutes."
     },
     "settingsButton": "Paramètres"
+  },
+  "ui": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "tryAgain": "Réessayer",
+    "clearFilters": "Effacer les filtres",
+    "optional": "(facultatif)",
+    "allLanguages": "Afficher toutes les langues",
+    "filled": "rempli",
+    "empty": "vide",
+    "more": "Plus",
+    "moreActions": "Autres actions",
+    "compact": "Lignes serrées",
+    "pagination": "Pages",
+    "range": "{from}–{to} sur {total}",
+    "rowsPerPage": "Lignes par page",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "filters": "Filtres",
+    "showResults": "Afficher les résultats",
+    "remove": "Retirer",
+    "unsaved": "Modifications non enregistrées",
+    "signingAs": "Signataire",
+    "signing": "Objet signé",
+    "fingerprint": "Empreinte"
   }
 }

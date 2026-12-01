@@ -14,6 +14,7 @@ import type { Database, Transaction } from '../database/client.js';
 import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
 import {
+  actions,
   emailOutbox,
   emailPreferences,
   emailQueue,
@@ -27,7 +28,7 @@ import { pickText, type Localized, type Locale } from '../i18n/locales.js';
 import { momentIn } from '../i18n/time-zones.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import {
-  NOTIFICATION_MODULE,
+  moduleOfNotification,
   type NotificationKind,
 } from '../incidents/notifier.js';
 import {
@@ -705,8 +706,10 @@ export class EmailWorker implements OnModuleDestroy {
               documentId: notifications.documentId,
               riskId: notifications.riskId,
               trainingSessionId: notifications.trainingSessionId,
+              actionSource: actions.sourceType,
             })
             .from(notifications)
+            .leftJoin(actions, eq(actions.id, notifications.actionId))
             .where(eq(notifications.id, row.notificationId))
         : [];
       // Whether the person triages incidents: some emails are always on
@@ -769,7 +772,7 @@ export class EmailWorker implements OnModuleDestroy {
       // In a cancelled client's exit window, the exports' own emails go
       // on (docs/specs/data-export.md); nothing else does.
       const exitOpen = !!exitWindowOf(entitlements, momentIn(now, client.timeZone).slice(0, 10));
-      if (!allows(entitlements, NOTIFICATION_MODULE[kind]) && !(exitOpen && OPEN_IN_EXIT_WINDOW.includes(kind))) {
+      if (!allows(entitlements, moduleOfNotification(kind, notification.actionSource)) && !(exitOpen && OPEN_IN_EXIT_WINDOW.includes(kind))) {
         return { skip: 'module_off' };
       }
       if (suspended && !SAFETY_WHILE_SUSPENDED.includes(kind)) {

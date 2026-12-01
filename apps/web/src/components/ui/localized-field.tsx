@@ -1,10 +1,23 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { flushSync } from "react-dom";
 import { direction, hasLocale, localeNames } from "@/i18n/config";
 import type { Localized } from "@/lib/localized";
 import { Field, inputClass } from "./field";
+import { OptionalMark } from "./optional-mark";
+import { useUiWords } from "./words";
+
+const areaClass =
+  "w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm font-normal read-only:bg-sunken read-only:text-muted";
 
 /**
- * One input per language the client works in, for a name or a description.
- * The form receives them as `name.en`, `name.fr`, and so on.
+ * A text in each language the client works in (ui-refresh 5.4): one field
+ * with a tab per language. The reader's language is open; each tab says
+ * whether it is filled. "Show all languages" stacks them for someone
+ * translating. Every box stays in the form, so what is sent does not
+ * change (`name.en`, `name.fr`, …); a problem in a hidden tab opens it.
  */
 export function LocalizedField({
   label,
@@ -15,6 +28,7 @@ export function LocalizedField({
   maxLength = 200,
   readOnly = false,
   multiline = false,
+  help,
 }: {
   label: string;
   name: string;
@@ -31,44 +45,112 @@ export function LocalizedField({
   readOnly?: boolean;
   /** Several lines each: a note rather than a name. */
   multiline?: boolean;
+  help?: string;
 }) {
+  const w = useUiWords();
+  const { lang } = useParams<{ lang?: string }>();
+  const [active, setActive] = useState(() => (lang && locales.includes(lang) ? lang : locales[0]));
+  const [all, setAll] = useState(false);
+  const [filled, setFilled] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(locales.map((l) => [l, !!value?.[l]?.trim()])),
+  );
+  const nameOf = (l: string) => (hasLocale(l) ? localeNames[l] : l);
+  const isRequired = (l: string) => required === true || l === required;
+  const anyRequired = required !== undefined;
+
+  const control = (locale: string) =>
+    multiline ? (
+      <textarea
+        name={`${name}.${locale}`}
+        required={isRequired(locale)}
+        maxLength={maxLength}
+        lang={locale}
+        dir={direction(locale)}
+        rows={3}
+        defaultValue={value?.[locale] ?? ""}
+        readOnly={readOnly}
+        onInput={(e) => setFilled((f) => ({ ...f, [locale]: !!e.currentTarget.value.trim() }))}
+        className={areaClass}
+      />
+    ) : (
+      <input
+        name={`${name}.${locale}`}
+        required={isRequired(locale)}
+        maxLength={maxLength}
+        lang={locale}
+        dir={direction(locale)}
+        defaultValue={value?.[locale] ?? ""}
+        readOnly={readOnly}
+        onInput={(e) => setFilled((f) => ({ ...f, [locale]: !!e.currentTarget.value.trim() }))}
+        className={`${inputClass} read-only:bg-sunken read-only:text-muted`}
+      />
+    );
+
+  // One language, or no words for the tabs: the plain fields, as before.
+  if (locales.length < 2 || !w) {
+    return (
+      <div className="grid gap-5 sm:grid-cols-2">
+        {locales.map((locale) => (
+          <Field key={locale} label={locales.length > 1 ? `${label} · ${nameOf(locale)}` : label} help={help} optional={!anyRequired}>
+            {control(locale)}
+          </Field>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      {locales.map((locale) => (
-        <Field
-          key={locale}
-          label={
-            locales.length > 1 && hasLocale(locale)
-              ? `${label} · ${localeNames[locale]}`
-              : label
-          }
-        >
-          {multiline ? (
-            <textarea
-              name={`${name}.${locale}`}
-              required={required === true || locale === required}
-              maxLength={maxLength}
-              lang={locale}
-              dir={direction(locale)}
-              rows={3}
-              defaultValue={value?.[locale] ?? ""}
-              readOnly={readOnly}
-              className="w-full rounded-md border border-line bg-background px-3 py-2 text-sm font-normal read-only:bg-surface read-only:text-muted"
-            />
-          ) : (
-            <input
-              name={`${name}.${locale}`}
-              required={required === true || locale === required}
-              maxLength={maxLength}
-              lang={locale}
-              dir={direction(locale)}
-              defaultValue={value?.[locale] ?? ""}
-              readOnly={readOnly}
-              className={`${inputClass} read-only:bg-surface read-only:text-muted`}
-            />
-          )}
-        </Field>
-      ))}
+    <div
+      className="flex flex-col gap-1.5 text-sm"
+      // A required box left empty in a hidden tab: open that tab before the
+      // browser points at it.
+      onInvalidCapture={(e) => {
+        const l = (e.target as HTMLElement).getAttribute("lang");
+        if (l && !all && l !== active) flushSync(() => setActive(l));
+      }}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <span className="font-medium">
+          {label}
+          {!anyRequired && <OptionalMark />}
+        </span>
+        <label className="flex items-center gap-2 text-meta text-muted">
+          <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="size-4 accent-accent" />
+          {w.allLanguages}
+        </label>
+      </div>
+      {help && <span className="text-meta text-muted">{help}</span>}
+      {!all && (
+        <div role="tablist" aria-label={label} className="flex flex-wrap gap-1">
+          {locales.map((locale) => (
+            <button
+              key={locale}
+              type="button"
+              role="tab"
+              aria-selected={locale === active}
+              onClick={() => setActive(locale)}
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-control border px-2.5 text-meta ${
+                locale === active ? "border-accent bg-accent-soft font-medium text-accent-text" : "border-line text-muted hover:bg-hover"
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`size-2 rounded-full ${filled[locale] ? "bg-good" : "border border-line-strong"}`}
+              />
+              <span lang={locale}>{nameOf(locale)}</span>
+              <span className="sr-only">{filled[locale] ? w.filled : w.empty}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={all ? "grid gap-4 sm:grid-cols-2" : ""}>
+        {locales.map((locale) => (
+          <label key={locale} hidden={!all && locale !== active} className="flex flex-col gap-1.5">
+            <span className={all ? "text-meta font-medium" : "sr-only"}>{`${label} · ${nameOf(locale)}`}</span>
+            {control(locale)}
+          </label>
+        ))}
+      </div>
     </div>
   );
 }

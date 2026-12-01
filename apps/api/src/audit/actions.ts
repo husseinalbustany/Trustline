@@ -143,6 +143,8 @@ export const AUDIT_ACTIONS = {
   public_reporting_changed: code('organization', 'tenant', ['from', 'to']),
   response_rules_changed: code('organization', 'tenant', ['none', 'mild', 'moderate', 'severe', 'death']),
   email_setting_changed: code('organization', 'tenant', ['enabled']),
+  // The person's theme for the screens (UI refresh, step 1b).
+  user_theme_changed: code('accounts', 'user', ['theme']),
   notification_preferences_changed: code('organization', 'user', ['immediate', 'digest', 'weekly', 'language', 'via']),
   // The organization's profile (docs/specs/ai-policy-drafting.md): which
   // of its parts changed.
@@ -428,6 +430,9 @@ export const AUDIT_ACTIONS = {
   report_pack_commentary_changed: code('reports', 'report_pack', ['number', 'sections']),
   // Committees (docs/specs/committees.md): a meeting planned, its minutes
   // written, sent to the chair, signed or the meeting cancelled; printed.
+  // The committees themselves, kept under their own routes (decision 2).
+  committee_created: code('organization', 'risk_committee', ['code', 'name', 'position', 'memberRoleId', 'chairRoleId']),
+  committee_updated: code('organization', 'risk_committee', ['name', 'position', 'memberRoleId', 'chairRoleId', 'active']),
   committee_meeting_planned: code('reports', 'committee_meeting', ['reference', 'committeeId', 'meetingOn', 'packId']),
   committee_meeting_updated: code('reports', 'committee_meeting', ['meetingOn', 'place', 'packId']),
   committee_attendees_set: code('reports', 'committee_meeting', ['present', 'apologies']),

@@ -123,6 +123,10 @@ const LOCK_MINUTES = 15;
 export const SESSION_HOURS = 8;
 export const MIN_PASSWORD_LENGTH = 12;
 
+/** The themes a person may choose: the system's, light or dark. */
+export const USER_THEMES = ['system', 'light', 'dark'] as const;
+export type UserTheme = (typeof USER_THEMES)[number];
+
 export type AuthContext = {
   token: string;
   tenant: {
@@ -174,6 +178,8 @@ export type AuthContext = {
      */
     kind: 'staff' | 'external_reviewer';
     access: { from: string; until: string } | null;
+    /** Their theme for the screens (docs/specs/ui-refresh.md, step 1b). */
+    theme: UserTheme;
   };
   /** Everything the user's roles allow, wherever they were granted. */
   permissions: string[];
@@ -609,6 +615,7 @@ export class AuthService {
           user.kind === 'external_reviewer' && user.accessFrom && user.accessUntil
             ? { from: user.accessFrom, until: user.accessUntil }
             : null,
+        theme: user.theme as UserTheme,
       },
       ...access,
     };
@@ -762,6 +769,22 @@ export class AuthService {
     );
     if (user?.passwordHash) return 'password';
     return user?.signingPinHash ? 'pin' : 'none';
+  }
+
+  /**
+   * The person's own theme for the screens (docs/specs/ui-refresh.md, step
+   * 1b): `system`, `light` or `dark`. A change to their account, audited
+   * (`user_theme_changed`); the same value again changes nothing.
+   */
+  async setTheme(auth: AuthContext, theme: UserTheme, ip: string | null) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const [before] = await tx.select({ theme: users.theme }).from(users).where(eq(users.id, auth.user.id)).for('update');
+      if (before && before.theme !== theme) {
+        await tx.update(users).set({ theme, updatedAt: new Date() }).where(eq(users.id, auth.user.id));
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'user_theme_changed', 'user', auth.user.id, { theme: { from: before.theme, to: theme } }, ip);
+      }
+      return { theme };
+    });
   }
 
   /**

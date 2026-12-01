@@ -20,6 +20,7 @@ import {
   AuthService,
   MIN_PASSWORD_LENGTH,
   SESSION_HOURS,
+  USER_THEMES,
 } from './auth.service.js';
 import {
   ForModule,
@@ -174,6 +175,8 @@ export class AuthController {
 }
 
 // The current PIN is asked to change one (security review 11).
+const themeSchema = z.strictObject({ theme: z.enum(USER_THEMES) });
+
 const signingPinSchema = z.strictObject({
   pin: z.string().max(40),
   currentPin: z.string().max(40).optional(),
@@ -190,6 +193,15 @@ const signingPinSchema = z.strictObject({
 @ForModule('core')
 export class SigningPinController {
   constructor(private readonly auth: AuthService) {}
+
+  /** The person's own theme (UI refresh, step 1b): `system`, `light` or `dark`. Audited. */
+  @Put('theme')
+  @OpenWhileSuspended()
+  async theme(@Body() body: unknown, @Req() req: AuthedRequest) {
+    const parsed = themeSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.auth.setTheme(req.auth, parsed.data.theme, req.ip ?? null);
+  }
 
   @Put('signing-pin')
   @HttpCode(204)

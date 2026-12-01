@@ -236,6 +236,9 @@ export const users = pgTable(
     phone: text(),
     jobTitle: text(),
     preferredLocale: text(),
+    // The person's theme for the screens (docs/specs/ui-refresh.md, step
+    // 1b): `system`, `light` or `dark`; follows them to every device.
+    theme: text().notNull().default('system'),
     status: userStatus().notNull().default('invited'),
     // Null until the user sets a password, and for single sign-on only users.
     passwordHash: text(),
@@ -285,6 +288,7 @@ export const users = pgTable(
       'users_external_access',
       sql`(${t.kind} = 'external_reviewer') = (${t.accessFrom} is not null and ${t.accessUntil} is not null)`,
     ),
+    check('users_theme', sql`${t.theme} in ('system', 'light', 'dark')`),
     tenantIsolation(),
   ],
 );

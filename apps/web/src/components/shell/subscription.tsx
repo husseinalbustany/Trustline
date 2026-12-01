@@ -1,5 +1,6 @@
 "use client";
 
+import { Banner } from "@/components/ui/banner";
 import { Info, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, type ReactNode } from "react";
@@ -96,10 +97,9 @@ export function SubscriptionBanner({
   const notice = session.tenant.subscription?.notice;
   if (notice === "past_due") {
     return (
-      <div className="mb-6 flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm print:hidden">
-        <Info className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+      <Banner tone="info" icon={<Info className="size-4" />} className="mb-6 print:hidden">
         <p>{t.pastDue}</p>
-      </div>
+      </Banner>
     );
   }
   if (notice === "suspended") {
@@ -107,15 +107,11 @@ export function SubscriptionBanner({
     // only mentioned to a client that has incidents.
     const reports = hasModule(session, "incidents");
     return (
-      <div className="mb-6 flex items-start gap-3 rounded-lg border border-warn bg-warn-soft px-4 py-3 text-sm print:hidden">
-        <LockKeyhole className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
-        <div className="flex flex-col gap-1">
-          <p className="font-medium">{t.suspendedTitle}</p>
-          <p>{reports ? t.suspended : t.suspendedNoReporting}</p>
-          {/* Acknowledging a document is safety work too, and stays open. */}
-          {hasModule(session, "policies") && <p>{t.suspendedAcknowledge}</p>}
-        </div>
-      </div>
+      <Banner tone="warn" icon={<LockKeyhole className="size-4" />} className="mb-6 print:hidden" title={t.suspendedTitle}>
+        <p>{reports ? t.suspended : t.suspendedNoReporting}</p>
+        {/* Acknowledging a document is safety work too, and stays open. */}
+        {hasModule(session, "policies") && <p>{t.suspendedAcknowledge}</p>}
+      </Banner>
     );
   }
   return null;

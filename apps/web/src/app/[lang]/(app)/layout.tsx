@@ -24,6 +24,7 @@ export default async function AppLayout({
           ...dict.shell,
           ...dict.nav,
           subscription: dict.subscription,
+          ui: dict.ui,
         }}
       >
         {children}

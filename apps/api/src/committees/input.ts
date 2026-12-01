@@ -57,3 +57,22 @@ export const pdfQuery = z.preprocess(
   (q) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q),
   z.strictObject({ locale: localeSchema.optional() }),
 );
+
+// Keeping the committees (docs/specs/committees.md, decision 2): what the
+// risk settings take, under the committees' own routes.
+const committeeCode = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/);
+export const committeeCreateSchema = z.strictObject({
+  code: committeeCode,
+  name: localizedText(200),
+  position: z.number().int().min(0).max(1000).default(0),
+  memberRoleId: z.uuid().nullable().default(null),
+  chairRoleId: z.uuid().nullable().default(null),
+});
+export const committeeUpdateSchema = z.strictObject({
+  revision,
+  name: localizedText(200).optional(),
+  position: z.number().int().min(0).max(1000).optional(),
+  memberRoleId: z.uuid().nullable().optional(),
+  chairRoleId: z.uuid().nullable().optional(),
+  active: z.boolean().optional(),
+});

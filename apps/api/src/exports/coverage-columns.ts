@@ -11,7 +11,7 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   investigation_members: ['id', 'tenant_id', 'investigation_id', 'user_id', 'role', 'added_by', 'added_at', 'removed_at', 'removed_by'],
   investigation_incidents: ['id', 'tenant_id', 'investigation_id', 'incident_id', 'linked_by', 'linked_at', 'unlinked_at', 'unlinked_by'],
   org_units: ['id', 'tenant_id', 'parent_id', 'type', 'code', 'created_at', 'name', 'active', 'updated_at'],
-  users: ['id', 'tenant_id', 'org_unit_id', 'employee_number', 'email', 'phone', 'job_title', 'preferred_locale', 'status', 'password_changed_at', 'sso_subject', 'last_sign_in_at', 'created_at', 'updated_at', 'name', 'signing_pin_set_at', 'kind', 'access_from', 'access_until', 'access_organization', 'access_purpose', 'access_extended_at', 'access_extension_reason', 'access_ended_at', 'access_revision'],
+  users: ['id', 'tenant_id', 'org_unit_id', 'employee_number', 'email', 'phone', 'job_title', 'preferred_locale', 'theme', 'status', 'password_changed_at', 'sso_subject', 'last_sign_in_at', 'created_at', 'updated_at', 'name', 'signing_pin_set_at', 'kind', 'access_from', 'access_until', 'access_organization', 'access_purpose', 'access_extended_at', 'access_extension_reason', 'access_ended_at', 'access_revision'],
   roles: ['id', 'tenant_id', 'code', 'description', 'is_system', 'permissions', 'created_at', 'name'],
   role_assignments: ['id', 'tenant_id', 'user_id', 'role_id', 'org_unit_id', 'granted_by', 'granted_at'],
   email_preferences: ['tenant_id', 'user_id', 'immediate', 'digest', 'updated_at', 'immediate_on_since', 'digest_on_since'],

@@ -6250,5 +6250,30 @@
       "truncated": "الأوائل من {total}: ملف CSV يتضمنهم جميعًا."
     },
     "settingsButton": "الإعدادات"
+  },
+  "ui": {
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "tryAgain": "حاول مرة أخرى",
+    "clearFilters": "مسح عوامل التصفية",
+    "optional": "(اختياري)",
+    "allLanguages": "عرض كل اللغات",
+    "filled": "مُعبّأ",
+    "empty": "فارغ",
+    "more": "المزيد",
+    "moreActions": "إجراءات أخرى",
+    "compact": "صفوف متقاربة",
+    "pagination": "الصفحات",
+    "range": "{from}–{to} من {total}",
+    "rowsPerPage": "الصفوف في الصفحة",
+    "previous": "السابق",
+    "next": "التالي",
+    "filters": "عوامل التصفية",
+    "showResults": "عرض النتائج",
+    "remove": "إزالة",
+    "unsaved": "تغييرات غير محفوظة",
+    "signingAs": "التوقيع باسم",
+    "signing": "ما يُوقَّع عليه",
+    "fingerprint": "البصمة"
   }
 }

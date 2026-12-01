@@ -24,3 +24,18 @@ export async function risksBeforeCommittee(tx: Transaction, committeeId: string)
     lastReviewedOn: r.last_reviewed_on,
   }));
 }
+
+/**
+ * Whether the risk module still relies on a committee (security review 17,
+ * L3): a band of the matrix in use or of the draft escalates to it, or open
+ * risks are before it. Such a committee is not switched off.
+ */
+export async function committeeUsedByRisks(tx: Transaction, committeeId: string) {
+  const { rows } = await tx.execute(sql`
+    select from risk_bands b join risk_matrices m on m.id = b.matrix_id
+      where b.escalate_to_committee_id = ${committeeId}::uuid and m.status in ('in_use', 'draft')
+    union all
+    select from risks r where r.escalated_to_committee_id = ${committeeId}::uuid and r.status = 'open'
+    limit 1`);
+  return rows.length > 0;
+}

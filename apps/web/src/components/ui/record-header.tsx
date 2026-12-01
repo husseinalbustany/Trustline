@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Menu, type MenuItem } from "./menu";
+import { useUiWords } from "./words";
+
+/**
+ * The head of a record (ui-refresh 5.5): reference and title; one status
+ * pill and, where it applies, one severity or band pill; then up to four
+ * key facts as label and value. Its actions: one primary, at most two
+ * secondary, the rest in "More actions". When it scrolls away, a slim
+ * version stays under the top bar; on a phone the actions sit in a bar at
+ * the bottom.
+ */
+export function RecordHeader({
+  reference,
+  title,
+  status,
+  severity,
+  tags,
+  facts = [],
+  primary,
+  secondary,
+  more = [],
+  aside,
+}: {
+  reference?: string;
+  title: ReactNode;
+  status?: ReactNode;
+  severity?: ReactNode;
+  /** Kinds, not states: shown as tags after the pills. */
+  tags?: ReactNode;
+  facts?: { label: string; value: ReactNode }[];
+  primary?: ReactNode;
+  secondary?: ReactNode;
+  more?: MenuItem[];
+  /** At the inline end of the title: print, edit. */
+  aside?: ReactNode;
+}) {
+  const w = useUiWords();
+  const head = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+
+  useEffect(() => {
+    const el = head.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const watch = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: "-56px 0px 0px 0px" });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  const actions = (primary || secondary || more.length > 0) && (
+    <div className="flex flex-wrap items-center gap-2">
+      {primary}
+      {secondary}
+      {more.length > 0 && w && <Menu label={w.moreActions} items={more} trigger={<>{w.moreActions}</>} />}
+    </div>
+  );
+
+  return (
+    <>
+      <div ref={head} className="flex flex-col gap-3 border-b border-line pb-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="min-w-0 text-title font-semibold ltr:tracking-tight">
+            {reference && (
+              <bdi dir="ltr" className="me-2 whitespace-nowrap text-muted">
+                {reference}
+              </bdi>
+            )}
+            <bdi>{title}</bdi>
+          </h1>
+          {aside && <div className="flex shrink-0 flex-wrap gap-2 print:hidden">{aside}</div>}
+        </div>
+        {(status || severity || tags) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {status}
+            {severity}
+            {tags}
+          </div>
+        )}
+        {facts.length > 0 && (
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+            {facts.slice(0, 4).map((f) => (
+              <div key={f.label} className="min-w-0">
+                <dt className="text-meta text-muted">{f.label}</dt>
+                <dd className="truncate text-sm">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {actions && <div className="max-lg:hidden print:hidden">{actions}</div>}
+      </div>
+      {/* Scrolled away: what you are looking at, and its next step. */}
+      {away && (
+        <div className="fixed inset-x-0 top-14 z-10 border-b border-line bg-panel/95 shadow-e1 backdrop-blur max-lg:hidden lg:start-64 print:hidden">
+          <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-8">
+            <p className="min-w-0 flex-1 truncate text-sm font-medium">
+              {reference && (
+                <bdi dir="ltr" className="me-2 text-muted">
+                  {reference}
+                </bdi>
+              )}
+              <bdi>{title}</bdi>
+            </p>
+            {status}
+            {primary}
+          </div>
+        </div>
+      )}
+      {/* On a phone the actions sit at the bottom, above the bottom bar. */}
+      {actions && (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-panel px-4 py-2 shadow-e2 lg:hidden print:hidden">
+          {actions}
+        </div>
+      )}
+    </>
+  );
+}

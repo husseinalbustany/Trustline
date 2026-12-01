@@ -3,6 +3,11 @@
 import Link from "next/link";
 import type { KeyboardEvent } from "react";
 
+/** On a narrow screen, the current tab in view, once, when the bar appears. */
+function currentInView(nav: HTMLElement | null) {
+  nav?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 /**
  * One style of tab (ui-refresh A18): an underline under the current one.
  * As links between pages, so each tab has its own address. Arrow keys move
@@ -31,7 +36,7 @@ export function Tabs({
     <nav
       aria-label={label}
       onKeyDown={move}
-      ref={(nav) => nav?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" })}
+      ref={currentInView}
       className="mt-4 flex gap-1 overflow-x-auto border-b border-line"
     >
       {tabs.map((tab) => (
