@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,7 @@ export function TrainingSettingsPage({ lang, t }: { lang: string; t: TrainingTex
   const [settings, setSettings] = useState<TrainingSettings | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const explain = useExplain(t);
   const s = t.settings;
@@ -55,7 +58,8 @@ export function TrainingSettingsPage({ lang, t }: { lang: string; t: TrainingTex
       if (v !== settings[f]) body[f] = v;
     }
     if (Object.keys(body).length === 1) {
-      setSaid({ ok: true, text: s.unchanged });
+      setSaid(null);
+      toast(s.unchanged);
       return;
     }
     setBusy(true);
@@ -63,7 +67,8 @@ export function TrainingSettingsPage({ lang, t }: { lang: string; t: TrainingTex
     try {
       const next = await api<TrainingSettings>("/training/settings", { method: "PATCH", body });
       setSettings(next);
-      setSaid({ ok: true, text: t.saved });
+      setSaid(null);
+      toast(t.saved);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
     }
@@ -77,7 +82,7 @@ export function TrainingSettingsPage({ lang, t }: { lang: string; t: TrainingTex
       <PageHeader title={s.title} description={s.description} />
       <div className="mt-6 max-w-2xl">
         {said && (
-          <p role={said.ok ? "status" : "alert"} className={`mb-4 text-sm ${said.ok ? "text-accent" : "text-danger"}`}>
+          <p role={said.ok ? "status" : "alert"} className={`mb-4 text-sm ${said.ok ? "text-accent-text" : "text-danger"}`}>
             {said.text}
           </p>
         )}
@@ -85,9 +90,9 @@ export function TrainingSettingsPage({ lang, t }: { lang: string; t: TrainingTex
           {!reads ? (
             <EmptyState>{t.errors.missing_permission}</EmptyState>
           ) : failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !settings ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : writes ? (
             <form key={settings.revision} onSubmit={save} className="flex flex-col gap-4 p-4">
               {fields.map((f) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -61,7 +62,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
     };
   }, [id, t, f.notFound]);
 
-  if (problem || !file || file.person.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
+  if (problem || !file || file.person.id !== id) return problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} rows={6} />;
   const p = file.person;
   const course = (c: Named) => (
     <>
@@ -119,7 +120,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
             <li key={r.id} className={row}>
               <span className="flex flex-wrap items-center gap-2">
                 <span className={r.voided ? "line-through" : ""}>{course(r.course)}</span>
-                <Pill tone={r.voided ? "danger" : r.expired ? "warn" : "ok"}>
+                <Pill tone={r.voided ? "danger" : r.expired ? "warn" : "good"}>
                   {r.voided ? t.records.standing.voided : r.expired ? t.records.standing.expired : t.records.standing.valid}
                 </Pill>
               </span>
@@ -133,7 +134,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
               </span>
               <span className="text-xs text-muted">
                 {t.records.certificate}{" "}
-                <Link href={`/${lang}/training/certificates/${r.certificateNumber}`} className="text-accent hover:underline">
+                <Link href={`/${lang}/training/certificates/${r.certificateNumber}`} className="text-accent-text hover:underline">
                   <bdi dir="ltr" className="whitespace-nowrap">
                     {r.certificateNumber}
                   </bdi>
@@ -149,7 +150,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
           file.attendance.map((a) => (
             <li key={a.id} className={row}>
               <span className="flex flex-wrap items-center gap-2">
-                <Link href={sessionPath(lang, a.session.id)} className="text-accent hover:underline">
+                <Link href={sessionPath(lang, a.session.id)} className="text-accent-text hover:underline">
                   <bdi dir="ltr" className="whitespace-nowrap">
                     {a.session.reference}
                   </bdi>

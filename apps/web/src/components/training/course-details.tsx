@@ -106,7 +106,7 @@ export function CourseDetailsForm({
     (u) => u.id === course.ownerUnitId || reach === "all" || (Array.isArray(reach) && reach.includes(u.id)),
   );
   return (
-    <form onSubmit={save} className="mt-4 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+    <form onSubmit={save} className="mt-4 flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
       <h2 className="text-base font-semibold">{c.editDetails}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={c.delivery}>

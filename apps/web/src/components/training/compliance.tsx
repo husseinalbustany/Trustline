@@ -1,12 +1,13 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api, download } from "@/lib/api";
 import { dayFormat, fill, numberFormat } from "@/lib/format";
@@ -157,9 +158,9 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-4 flex flex-col gap-6">
         <Panel>
           {failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !summary ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : (
             <div className="flex flex-col gap-3 p-4 text-sm">
               <p className="flex flex-wrap items-center gap-3">
@@ -167,7 +168,7 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
                 <span className="text-muted">
                   {fill(c.overall, { compliant: numbers.format(summary.total.compliant), counted: numbers.format(summary.total.counted) })}
                 </span>
-                <Pill tone={summary.measure.met === false ? "danger" : summary.measure.met ? "ok" : "neutral"}>
+                <Pill tone={summary.measure.met === false ? "danger" : summary.measure.met ? "good" : "neutral"}>
                   {fill(c.target, { target: numbers.format(summary.measure.target) })}
                 </Pill>
               </p>
@@ -198,7 +199,7 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
                               {share(r.share)}
                             </td>
                             <td className={cell}>
-                              {figure(r.key, label, "compliant", r.compliant, "text-accent")}
+                              {figure(r.key, label, "compliant", r.compliant, "text-accent-text")}
                               <span className="text-xs text-muted"> / {numbers.format(r.counted)}</span>
                             </td>
                             <td className={cell}>{figure(r.key, label, "overdue", r.overdue, "text-danger")}</td>
@@ -235,7 +236,7 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
                   {people.items.map((p, i) => (
                     <li key={`${p.person.id}-${p.course.id}-${i}`} className="flex flex-col gap-0.5 border-b border-line py-2 last:border-b-0">
                       <span className="flex flex-wrap items-center gap-2">
-                        <a href={personFilePath(lang, p.person.id)} className="font-medium text-accent hover:underline">
+                        <a href={personFilePath(lang, p.person.id)} className="font-medium text-accent-text hover:underline">
                           <bdi>{inLang(p.person.name)}</bdi>
                         </a>
                         {p.person.employeeNumber && <bdi dir="ltr" className="text-xs text-muted">{p.person.employeeNumber}</bdi>}

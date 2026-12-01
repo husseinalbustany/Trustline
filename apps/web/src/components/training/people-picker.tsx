@@ -134,7 +134,7 @@ export function PeoplePicker({
               <input type="checkbox" checked={chosen.has(x.id)} onChange={(e) => toggle(x, e.target.checked)} className="size-4 accent-accent" />
               <bdi>{inLang(x.name)}</bdi>
             </label>
-            <Link href={`/${lang}/training/people/${x.id}`} target="_blank" rel="noopener" className="text-xs text-accent hover:underline">
+            <Link href={`/${lang}/training/people/${x.id}`} target="_blank" rel="noopener" className="text-xs text-accent-text hover:underline">
               {p.file}
             </Link>
           </div>

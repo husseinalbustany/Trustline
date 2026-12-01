@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -127,7 +129,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
         }
       />
       {creating && (
-        <form onSubmit={create} className="mt-6 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+        <form onSubmit={create} className="mt-6 flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
           <h2 className="text-base font-semibold">{c.new}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={c.code} help={c.codeHelp}>
@@ -217,9 +219,9 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-4">
         <Panel>
           {failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !items ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : items.length === 0 ? (
             <EmptyState>{c.empty}</EmptyState>
           ) : (
@@ -227,7 +229,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
               {items.map((x) => (
                 <li key={x.id} className="border-b border-line px-4 py-3 last:border-b-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <Link href={coursePath(lang, x.id)} className="font-medium text-accent hover:underline">
+                    <Link href={coursePath(lang, x.id)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr">{x.code}</bdi>
                     </Link>
                     <Pill tone="neutral">{t.delivery[x.delivery]}</Pill>
@@ -261,6 +263,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   const [changing, setChanging] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [blocks, setBlocks] = useState<number>(1);
   const [retrain, setRetrain] = useState(false);
   // An open assignment of this course for the reader: online, they complete it here.
@@ -305,7 +308,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
     };
   }, [id, round]);
 
-  if (problem || !course || course.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
+  if (problem || !course || course.id !== id) return problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} rows={6} />;
   const reloadCourse = () =>
     void api<Course>(`/training/courses/${id}`).then(
       (next) => setCourse(next),
@@ -335,7 +338,8 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
       });
       setCourse(next);
       setEditing(false);
-      setSaid({ ok: true, text: t.saved });
+      setSaid(null);
+      toast(t.saved);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
     }
@@ -354,7 +358,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <Pill tone="neutral">{t.delivery[course.delivery]}</Pill>
             {course.published ? (
-              <Pill tone="ok">{fill(c.versionPublished, { version: numberFormat(lang).format(course.published.version) })}</Pill>
+              <Pill tone="good">{fill(c.versionPublished, { version: numberFormat(lang).format(course.published.version) })}</Pill>
             ) : (
               <Pill tone="warn">{c.unpublished}</Pill>
             )}
@@ -402,17 +406,18 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
           onSaved={(next) => {
             setCourse(next);
             setChanging(false);
-            setSaid({ ok: true, text: c.detailsSaved });
+            setSaid(null);
+            toast(c.detailsSaved);
           }}
         />
       )}
       {editing && (
-        <form onSubmit={saveDraft} className="mt-4 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+        <form onSubmit={saveDraft} className="mt-4 flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
           <h2 className="text-base font-semibold">{course.draft ? c.editDraft : c.startDraft}</h2>
           <p className="text-sm text-muted">{c.draftHelp}</p>
           <LocalizedField label={c.name} name="name" locales={locales} required maxLength={200} value={(course.draft ?? course.published)?.name ?? course.name} />
           {Array.from({ length: blocks }, (_, i) => (
-            <fieldset key={i} className="flex flex-col gap-3 rounded-md border border-line bg-background p-3">
+            <fieldset key={i} className="flex flex-col gap-3 rounded-md border border-line bg-panel p-3">
               <legend className="px-1 text-sm font-medium">{fill(c.part, { n: numberFormat(lang).format(i + 1) })}</legend>
               <LocalizedField label={c.heading} name={`heading${i}`} locales={locales} maxLength={200} value={(course.draft ?? course.published)?.content[i]?.heading ?? null} />
               <LocalizedField label={c.text} name={`text${i}`} locales={locales} multiline maxLength={8000} value={(course.draft ?? course.published)?.content[i]?.text ?? null} />
@@ -452,7 +457,8 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
               });
               setCourse(next);
               setPublishing(false);
-              setSaid({ ok: true, text: c.published });
+              setSaid(null);
+              toast(c.published);
             }}
           >
             {course.published && (
@@ -510,7 +516,8 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
                       version: numberFormat(lang).format(course.published.version),
                     })}
                     onDone={() => {
-                      setSaid({ ok: true, text: t.records.completed });
+                      setSaid(null);
+                      toast(t.records.completed);
                       setRound((n) => n + 1);
                     }}
                   />
@@ -546,7 +553,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
                 {course.documents!.map((d) => (
                   <li key={d.id}>
                     {d.title ? (
-                      <Link href={`/${lang}/policies/${d.id}`} className="text-accent hover:underline">
+                      <Link href={`/${lang}/policies/${d.id}`} className="text-accent-text hover:underline">
                         <bdi dir="ltr">{d.number}</bdi> <bdi>{inLang(d.title)}</bdi>
                       </Link>
                     ) : (

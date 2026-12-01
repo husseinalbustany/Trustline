@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
@@ -53,9 +54,9 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-6 flex flex-col gap-4">
         <Panel>
           {failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !items ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : sorted.length === 0 ? (
             <EmptyState>{m.empty}</EmptyState>
           ) : (
@@ -63,7 +64,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
               {sorted.map((a) => (
                 <li key={a.id} className="border-b border-line px-4 py-3 last:border-b-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <Link href={coursePath(lang, a.course.id)} className="font-medium text-accent hover:underline">
+                    <Link href={coursePath(lang, a.course.id)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr">{a.course.code}</bdi>
                     </Link>
                     <StatePill t={t} state={a.state} />
@@ -86,7 +87,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                   {(a.state === "due" || a.state === "overdue" || a.state === "expired") &&
                     (a.course.delivery === "online" || a.course.delivery === "blended") && (
                       <p className="mt-2 text-sm">
-                        <Link href={`${coursePath(lang, a.course.id)}#complete`} className="font-medium text-accent hover:underline">
+                        <Link href={`${coursePath(lang, a.course.id)}#complete`} className="font-medium text-accent-text hover:underline">
                           {m.openToComplete}
                         </Link>
                       </p>
@@ -186,12 +187,12 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
         actions={manages && !adding && <Button onClick={() => setAdding(true)}>{r.add}</Button>}
       />
       {said && (
-        <p role={said.ok ? "status" : "alert"} className={`mt-4 text-sm ${said.ok ? "text-accent" : "text-danger"}`}>
+        <p role={said.ok ? "status" : "alert"} className={`mt-4 text-sm ${said.ok ? "text-accent-text" : "text-danger"}`}>
           {said.text}
         </p>
       )}
       {adding && (
-        <form onSubmit={add} className="mt-6 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+        <form onSubmit={add} className="mt-6 flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
           <h2 className="text-base font-semibold">{r.add}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={r.course}>
@@ -253,9 +254,9 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-6">
         <Panel>
           {failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !items ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : items.length === 0 ? (
             <EmptyState>{r.empty}</EmptyState>
           ) : (
@@ -263,7 +264,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
               {items.map((x) => (
                 <li key={x.id} className="flex flex-col gap-2 border-b border-line px-4 py-3 last:border-b-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                    <Link href={coursePath(lang, x.courseId)} className="font-medium text-accent hover:underline">
+                    <Link href={coursePath(lang, x.courseId)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr">{x.course.code}</bdi>
                     </Link>
                     <bdi>{inLang(x.course.name)}</bdi>
@@ -278,7 +279,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
                   </p>
                   {x.manages && !x.endedAt && !isReviewer(session) && (
                     <div>
-                      <button type="button" onClick={() => setEnding(x.id)} className="text-xs font-medium text-accent hover:underline">
+                      <button type="button" onClick={() => setEnding(x.id)} className="text-xs font-medium text-accent-text hover:underline">
                         {r.end}
                       </button>
                     </div>
@@ -425,12 +426,12 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
         actions={manages && !assigning && <Button onClick={() => setAssigning(true)}>{a.assign}</Button>}
       />
       {said && (
-        <p role={said.ok ? "status" : "alert"} className={`mt-4 text-sm ${said.ok ? "text-accent" : "text-danger"}`}>
+        <p role={said.ok ? "status" : "alert"} className={`mt-4 text-sm ${said.ok ? "text-accent-text" : "text-danger"}`}>
           {said.text}
         </p>
       )}
       {assigning && (
-        <form onSubmit={assign} className="mt-6 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+        <form onSubmit={assign} className="mt-6 flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
           <h2 className="text-base font-semibold">{a.assign}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={a.course}>
@@ -478,9 +479,9 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-4">
         <Panel>
           {failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !items ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : items.length === 0 ? (
             <EmptyState>{a.empty}</EmptyState>
           ) : (
@@ -492,7 +493,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
                     <StatePill t={t} state={x.state} />
                   </div>
                   <p className="text-sm">
-                    <Link href={coursePath(lang, x.course.id)} className="text-accent hover:underline">
+                    <Link href={coursePath(lang, x.course.id)} className="text-accent-text hover:underline">
                       <bdi dir="ltr">{x.course.code}</bdi>
                     </Link>{" "}
                     <bdi>{inLang(x.course.name)}</bdi>
@@ -527,10 +528,10 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
                       </form>
                     ) : (
                       <div className="flex flex-wrap gap-x-4">
-                        <button type="button" onClick={() => setOpen({ id: x.id, what: "due" })} className="text-xs font-medium text-accent hover:underline">
+                        <button type="button" onClick={() => setOpen({ id: x.id, what: "due" })} className="text-xs font-medium text-accent-text hover:underline">
                           {a.moveDue}
                         </button>
-                        <button type="button" onClick={() => setOpen({ id: x.id, what: "withdraw" })} className="text-xs font-medium text-accent hover:underline">
+                        <button type="button" onClick={() => setOpen({ id: x.id, what: "withdraw" })} className="text-xs font-medium text-accent-text hover:underline">
                           {a.withdraw}
                         </button>
                       </div>

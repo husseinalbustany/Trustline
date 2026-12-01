@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -42,12 +43,12 @@ export function CheckIn({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-6 max-w-xl">
         {problem || !s || s.id !== sessionId ? (
           <Panel>
-            <EmptyState>{problem ?? t.loading}</EmptyState>
+            {problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />}
           </Panel>
         ) : done || signedAlready ? (
           <p role="status" className="rounded-md border border-accent bg-accent-soft px-3 py-2 text-sm">
             {done ?? x.alreadySigned}{" "}
-            <Link href={sessionPath(lang, s.id)} className="text-accent hover:underline">
+            <Link href={sessionPath(lang, s.id)} className="text-accent-text hover:underline">
               {x.open}
             </Link>
           </p>

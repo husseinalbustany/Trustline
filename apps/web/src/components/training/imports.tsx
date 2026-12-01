@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { useLayoutEffect, useState, type ChangeEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { SignaturePrompt } from "@/components/signing/signature-prompt";
@@ -41,6 +42,7 @@ function Import({ lang, t, kind }: { lang: string; t: TrainingText; kind: "jobRo
   const [fileName, setFileName] = useState("");
   const [checked, setChecked] = useState<Checked | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [signing, setSigning] = useState(false);
   const explain = useExplain(t);
@@ -96,7 +98,8 @@ function Import({ lang, t, kind }: { lang: string; t: TrainingText; kind: "jobRo
     setChecked(null);
     setSigning(false);
     setFileName("");
-    setSaid({ ok: true, text });
+    setSaid(null);
+    toast(text);
   };
 
   async function importRoles() {
@@ -139,7 +142,7 @@ function Import({ lang, t, kind }: { lang: string; t: TrainingText; kind: "jobRo
           </Button>
         </div>
         {said && (
-          <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent" : "text-danger"}>
+          <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent-text" : "text-danger"}>
             {said.text}
           </p>
         )}
@@ -150,7 +153,7 @@ function Import({ lang, t, kind }: { lang: string; t: TrainingText; kind: "jobRo
               {checked.problems > 0 ? (
                 <Pill tone="danger">{fill(im.problemRows, { count: numbers.format(checked.problems) })}</Pill>
               ) : (
-                <Pill tone="ok">{im.noProblems}</Pill>
+                <Pill tone="good">{im.noProblems}</Pill>
               )}
             </p>
             {checked.problems > 0 && <p className="text-muted">{im.fixFirst}</p>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ import { sessionPath, type Course, type SessionInList, type SessionStatus } from
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 import { PeoplePicker } from "./people-picker";
 
-export const statusTone = { planned: "neutral", signing: "warn", held: "ok", cancelled: "neutral" } as const;
+export const statusTone = { planned: "info", signing: "info", held: "good", cancelled: "neutral" } as const;
 
 const localizedOf = (data: FormData, name: string, locales: string[]): Localized | null => {
   const out: Localized = {};
@@ -157,7 +158,7 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
         }
       />
       {creating && (
-        <form onSubmit={create} className="mt-6 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+        <form onSubmit={create} className="mt-6 flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
           <h2 className="text-base font-semibold">{s.new}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={s.course} help={s.courseHelp}>
@@ -242,9 +243,9 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
       <div className="mt-4">
         <Panel>
           {failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !items ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : items.length === 0 ? (
             <EmptyState>{s.empty}</EmptyState>
           ) : (
@@ -252,7 +253,7 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
               {items.map((x) => (
                 <li key={x.id} className="flex flex-col gap-1 border-b border-line px-4 py-3 text-sm last:border-b-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <Link href={sessionPath(lang, x.id)} className="font-medium text-accent hover:underline">
+                    <Link href={sessionPath(lang, x.id)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr" className="whitespace-nowrap">
                         {x.reference}
                       </bdi>

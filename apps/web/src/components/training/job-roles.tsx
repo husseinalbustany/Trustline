@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { SettingsTabs } from "@/components/admin/settings-tabs";
 import { useSession } from "@/components/shell/session";
@@ -38,6 +40,7 @@ export function JobRoleSettings({
   const [round, setRound] = useState(0);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const explain = useExplain(t);
   const inLang = (x: JobRole["name"]) => pick(x, lang, session.tenant.defaultLocale);
   const j = t.jobRoles;
@@ -73,7 +76,8 @@ export function JobRoleSettings({
         await api("/job-roles", { method: "POST", body: { code: data.code, name: data.name } });
       }
       setEditing(null);
-      setSaid({ ok: true, text: t.saved });
+      setSaid(null);
+      toast(t.saved);
       setRound((n) => n + 1);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
@@ -81,7 +85,7 @@ export function JobRoleSettings({
   }
 
   const form = (role: JobRole | null) => (
-    <form onSubmit={(e) => void save(e, role)} className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3">
+    <form onSubmit={(e) => void save(e, role)} className="flex flex-col gap-3 rounded-md border border-line bg-sunken p-3">
       {!role && (
         <Field label={j.code} help={j.codeHelp}>
           <input name="code" required pattern="[a-z][a-z0-9_]{1,39}" maxLength={40} dir="ltr" className={`${inputClass} sm:max-w-64`} />
@@ -109,7 +113,7 @@ export function JobRoleSettings({
       <SettingsTabs lang={lang} t={tabs} current="jobRoles" />
       <div className="mt-6 flex flex-col gap-4">
         {said && (
-          <p role={said.ok ? "status" : "alert"} className={`text-sm ${said.ok ? "text-accent" : "text-danger"}`}>
+          <p role={said.ok ? "status" : "alert"} className={`text-sm ${said.ok ? "text-accent-text" : "text-danger"}`}>
             {said.text}
           </p>
         )}
@@ -117,9 +121,9 @@ export function JobRoleSettings({
           {!writes && !isReviewer(session) ? (
             <EmptyState>{t.errors.missing_permission}</EmptyState>
           ) : failed ? (
-            <EmptyState>{problemText(t, failed)}</EmptyState>
+            <ErrorState>{problemText(t, failed)}</ErrorState>
           ) : !items ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : items.length === 0 ? (
             <EmptyState>{j.empty}</EmptyState>
           ) : (
@@ -131,7 +135,7 @@ export function JobRoleSettings({
                     <bdi dir="ltr" className="text-xs text-muted">{r.code}</bdi>
                     {!r.active && <Pill tone="neutral">{j.inactive}</Pill>}
                     {writes && editing !== r.id && (
-                      <button type="button" onClick={() => setEditing(r.id)} className="ms-auto text-xs font-medium text-accent hover:underline">
+                      <button type="button" onClick={() => setEditing(r.id)} className="ms-auto text-xs font-medium text-accent-text hover:underline">
                         {t.edit}
                       </button>
                     )}
@@ -164,6 +168,7 @@ export function PersonJobRoles({ lang, t, userId }: { lang: string; t: TrainingT
   const [failed, setFailed] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const explain = useExplain(t);
   const day = dayFormat(lang);
   const inLang = (x: JobRole["name"]) => pick(x, lang, session.tenant.defaultLocale);
@@ -202,7 +207,7 @@ export function PersonJobRoles({ lang, t, userId }: { lang: string; t: TrainingT
           </ul>
         )}
         {said && (
-          <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent" : "text-danger"}>
+          <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent-text" : "text-danger"}>
             {said.text}
           </p>
         )}
@@ -220,7 +225,8 @@ export function PersonJobRoles({ lang, t, userId }: { lang: string; t: TrainingT
                   });
                   setMine(next.items);
                   setEditing(false);
-                  setSaid({ ok: true, text: t.saved });
+                  setSaid(null);
+                  toast(t.saved);
                 } catch (err) {
                   setSaid({ ok: false, text: explain(err) });
                 }

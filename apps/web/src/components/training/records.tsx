@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -17,7 +18,7 @@ import { todayIn } from "@/lib/policies";
 import { recordStanding, type Course, type TrainingRecord } from "@/lib/training";
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 
-const tones = { valid: "ok", expired: "warn", superseded: "neutral", voided: "danger" } as const;
+const tones = { valid: "good", expired: "warn", superseded: "neutral", voided: "danger" } as const;
 
 /**
  * "Complete" at the end of an online or blended course's page: the person
@@ -181,14 +182,14 @@ export function TrainingRecords({
   return (
     <Panel title={title}>
       {said && (
-        <p role="status" className="px-4 pt-3 text-sm text-accent">
+        <p role="status" className="px-4 pt-3 text-sm text-accent-text">
           {said}
         </p>
       )}
       {failed ? (
-        <EmptyState>{problemText(t, failed)}</EmptyState>
+        <ErrorState>{problemText(t, failed)}</ErrorState>
       ) : !items ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : items.length === 0 ? (
         <EmptyState>{r.empty}</EmptyState>
       ) : (
@@ -226,7 +227,7 @@ export function TrainingRecords({
                       <button
                         type="button"
                         onClick={() => setCertificate(x.id)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-accent-text hover:underline"
                       >
                         <FileDown className="size-3.5" aria-hidden />
                         {r.download}
@@ -259,7 +260,7 @@ export function TrainingRecords({
                           setSaid(null);
                           setVoiding(x.id);
                         }}
-                        className="text-xs font-medium text-accent hover:underline"
+                        className="text-xs font-medium text-accent-text hover:underline"
                       >
                         {r.void}
                       </button>
@@ -271,7 +272,7 @@ export function TrainingRecords({
         </ul>
       )}
       <p className="border-t border-line px-4 py-3 text-sm">
-        <Link href={`/${lang}/training/people/${userId}`} className="text-accent hover:underline">
+        <Link href={`/${lang}/training/people/${userId}`} className="text-accent-text hover:underline">
           {r.openFile}
         </Link>
       </p>
@@ -319,13 +320,13 @@ export function PersonTrainingRecords({ lang, t, userId }: { lang: string; t: Tr
     <div className="flex flex-col gap-3">
       <TrainingRecords lang={lang} t={t} userId={userId} round={round} title={r.ofPerson} quietWhenRefused />
       {said && (
-        <p role="status" className="text-sm text-accent">
+        <p role="status" className="text-sm text-accent-text">
           {said}
         </p>
       )}
       {mayRecord &&
         (adding ? (
-          <div className="rounded-lg border border-line bg-surface p-4">
+          <div className="rounded-panel border border-line bg-sunken p-4">
             <h3 className="mb-3 text-sm font-semibold">{r.external}</h3>
             <SignaturePrompt
               words={{ ...t.signature, cancel: t.cancel }}

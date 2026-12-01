@@ -1,11 +1,12 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api, statusOf } from "@/lib/api";
 import { dayFormat, fill, numberFormat } from "@/lib/format";
@@ -22,7 +23,7 @@ type Check = {
   recordId: string;
 };
 
-const tones = { valid: "ok", expired: "warn", voided: "danger" } as const;
+const tones = { valid: "good", expired: "warn", voided: "danger" } as const;
 
 /**
  * Where the QR code on a certificate leads: whether the certificate is
@@ -54,7 +55,7 @@ export function CertificateCheck({ lang, t }: { lang: string; t: TrainingText })
       <div className="mt-6 max-w-2xl">
         <Panel>
           {problem || !check || check.certificateNumber !== decodeURIComponent(number) ? (
-            <EmptyState>{problem ?? t.loading}</EmptyState>
+            problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />
           ) : (
             <div className="flex flex-col gap-4 p-4 text-sm">
               <p className="flex flex-wrap items-center gap-3">
@@ -88,7 +89,7 @@ export function CertificateCheck({ lang, t }: { lang: string; t: TrainingText })
                 </div>
               </dl>
               <p>
-                <Link href={`/${lang}/training`} className="text-accent hover:underline">
+                <Link href={`/${lang}/training`} className="text-accent-text hover:underline">
                   {c.back}
                 </Link>
               </p>

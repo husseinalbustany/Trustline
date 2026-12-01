@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
@@ -9,7 +10,7 @@ import { SignaturePrompt } from "@/components/signing/signature-prompt";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
-import { PageHeader } from "@/components/ui/page-header";
+import { RecordHeader } from "@/components/ui/record-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { useToast } from "@/components/ui/toast";
@@ -23,7 +24,7 @@ import { PeoplePicker } from "./people-picker";
 import { SessionSheet } from "./session-sheet";
 import { statusTone } from "./sessions";
 
-const personTone = { invited: "neutral", attended: "ok", absent: "danger", excused: "neutral", not_yet: "warn" } as const;
+const personTone = { invited: "neutral", attended: "good", absent: "danger", excused: "neutral", not_yet: "warn" } as const;
 
 /** The sentence an attendee signs, in the reader's language. */
 export function useStatement(t: TrainingText, lang: string, s: TrainingSession | null) {
@@ -114,7 +115,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
     };
   }, [id, t, x.notFound]);
 
-  if (problem || !s || s.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
+  if (problem || !s || s.id !== id) return problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} rows={6} />;
   const moves = isReviewer(session) ? [] : s.moves;
   const current = s;
 
@@ -151,56 +152,60 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
   const stateWord = (st: SessionPersonState) => (observed && st === "not_yet" ? x.notYetCompetent : x.personState[st]);
   const signedOffBy = s.signedOffBy ? s.trainers.find((tr) => tr.id === s.signedOffBy) : null;
   const waiting = (s.list ?? []).filter((p) => p.state === "invited" || p.state === "not_yet");
+  // What the API offers now, the signing moves first.
+  const offered: { key: string; label: string; run: () => void; expands?: boolean }[] = [
+    ...(moves.includes("sign") ? [{ key: "sign", label: x.signMine, run: () => toggle("sign") }] : []),
+    ...(moves.includes("sign_off") ? [{ key: "signOff", label: x.signOff, run: () => toggle("signOff") }] : []),
+    ...(moves.includes("open_signing")
+      ? [{ key: "open_signing", label: x.openSigning, run: () => void step("/signing/open", {}, x.signingOpened) }]
+      : []),
+    ...(moves.includes("qr") ? [{ key: "qr", label: x.showQr, run: () => toggle("qr"), expands: true }] : []),
+    ...(moves.includes("sign_for_attendee") ? [{ key: "shared", label: x.sharedDevice, run: () => toggle("shared"), expands: true }] : []),
+    ...(moves.includes("people") ? [{ key: "people", label: x.changeList, run: () => toggle("people"), expands: true }] : []),
+    ...(moves.includes("cancel") ? [{ key: "cancel", label: x.cancel, run: () => toggle("cancel") }] : []),
+  ];
+  const button = (m: (typeof offered)[number], variant: "primary" | "secondary") => (
+    <Button
+      key={m.key}
+      variant={variant}
+      disabled={busy && m.key === "open_signing"}
+      aria-expanded={m.expands ? open === m.key : undefined}
+      onClick={m.run}
+    >
+      {m.label}
+    </Button>
+  );
 
   return (
     <>
-      <PageHeader
-        title={
-          <>
-            <bdi dir="ltr" className="text-muted">
-              {s.reference}
-            </bdi>{" "}
-            <bdi>{inLang(s.course.name)}</bdi>
-          </>
-        }
-        description={
-          <span className="mt-1 flex flex-wrap items-center gap-2">
-            <Pill tone={statusTone[s.status]}>{x.status[s.status]}</Pill>
-            <span>
-              {fill(x.when, { starts: moments.format(momentFrom(s.startsAt) ?? new Date()), place: inLang(s.place) })}
-            </span>
-            {s.status === "held" && s.signedOffAt && (
-              <span>
-                {fill(x.signedOffBy, {
-                  name: signedOffBy ? inLang(signedOffBy.name) : t.someone,
-                  at: moments.format(momentFrom(s.signedOffAt) ?? new Date()),
-                })}
-              </span>
-            )}
-          </span>
-        }
+      <RecordHeader
+        reference={s.reference}
+        title={inLang(s.course.name)}
+        status={<Pill tone={statusTone[s.status]}>{x.status[s.status]}</Pill>}
+        facts={[
+          { label: x.startsAt, value: moments.format(momentFrom(s.startsAt) ?? new Date()) },
+          { label: x.place, value: <bdi>{inLang(s.place)}</bdi> },
+          {
+            label: x.trainers,
+            value: s.trainers.length ? s.trainers.map((tr) => inLang(tr.name)).join(t.separator) : "–",
+          },
+        ]}
+        primary={offered[0] && button(offered[0], "primary")}
+        secondary={offered.slice(1, 3).map((m) => button(m, "secondary"))}
+        more={offered.slice(3).map((m) => ({ key: m.key, label: m.label, onSelect: m.run }))}
       />
-      {said && (
-        <p role={said.ok ? "status" : "alert"} className={`mt-4 rounded-md border px-3 py-2 text-sm ${said.ok ? "border-accent bg-accent-soft" : "border-danger bg-danger-soft"}`}>
-          {said.text}
+      {s.status === "held" && s.signedOffAt && (
+        <p className="mt-4 text-sm text-muted">
+          {fill(x.signedOffBy, {
+            name: signedOffBy ? inLang(signedOffBy.name) : t.someone,
+            at: moments.format(momentFrom(s.signedOffAt) ?? new Date()),
+          })}
         </p>
       )}
-      {moves.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {moves.includes("sign") && <Button onClick={() => toggle("sign")} aria-expanded={open === "sign"}>{x.signMine}</Button>}
-          {moves.includes("open_signing") && (
-            <Button disabled={busy} onClick={() => void step("/signing/open", {}, x.signingOpened)}>
-              {x.openSigning}
-            </Button>
-          )}
-          {moves.includes("qr") && <Button variant="secondary" onClick={() => toggle("qr")} aria-expanded={open === "qr"}>{x.showQr}</Button>}
-          {moves.includes("sign_for_attendee") && (
-            <Button variant="secondary" onClick={() => toggle("shared")} aria-expanded={open === "shared"}>{x.sharedDevice}</Button>
-          )}
-          {moves.includes("people") && <Button variant="secondary" onClick={() => toggle("people")} aria-expanded={open === "people"}>{x.changeList}</Button>}
-          {moves.includes("sign_off") && <Button onClick={() => toggle("signOff")} aria-expanded={open === "signOff"}>{x.signOff}</Button>}
-          {moves.includes("cancel") && <Button variant="secondary" onClick={() => toggle("cancel")} aria-expanded={open === "cancel"}>{x.cancel}</Button>}
-        </div>
+      {said && !said.ok && (
+        <p role="alert" className="mt-4 rounded-control border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">
+          {said.text}
+        </p>
       )}
 
       {open === "sign" && (
@@ -228,7 +233,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
         </div>
       )}
       {open === "shared" && (
-        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+        <div className="mt-4 flex flex-col gap-3 rounded-panel border border-line bg-sunken p-4">
           <p className="text-sm text-muted">{x.sharedHelp}</p>
           <Field label={x.who}>
             <select value={signer} onChange={(e) => setSigner(e.target.value)} className={`${inputClass} sm:max-w-md`}>
@@ -269,7 +274,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
             const remove = (s.list ?? []).filter((p) => data.get(`p-${p.userId}`) !== "on").map((p) => p.userId);
             void step("/people", { add, remove, ...(data.get("fromAssignments") === "on" ? { fromAssignments: true } : {}) }, x.listSaved);
           }}
-          className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+          className="mt-4 flex flex-col gap-3 rounded-panel border border-line bg-sunken p-4"
         >
           <label className="flex min-h-9 items-center gap-2 text-sm">
             <input type="checkbox" name="fromAssignments" className="size-4 accent-accent" />
@@ -456,17 +461,17 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                   ) : (
                     <div className="flex flex-wrap gap-x-4">
                       {moves.includes("strike") && p.attendanceId && !p.struck && (
-                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "strike" })} className="text-xs font-medium text-accent hover:underline">
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "strike" })} className="text-xs font-medium text-accent-text hover:underline">
                           {x.strike}
                         </button>
                       )}
                       {moves.includes("paper") && !p.attendanceId && (
-                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "paper" })} className="text-xs font-medium text-accent hover:underline">
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "paper" })} className="text-xs font-medium text-accent-text hover:underline">
                           {x.paper}
                         </button>
                       )}
                       {moves.includes("states") && !p.attendanceId && (
-                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "state" })} className="text-xs font-medium text-accent hover:underline">
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "state" })} className="text-xs font-medium text-accent-text hover:underline">
                           {x.markAs}
                         </button>
                       )}
@@ -482,7 +487,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
             <div>
               <dt className="text-xs text-muted">{x.course}</dt>
               <dd>
-                <Link href={coursePath(lang, s.course.id)} className="text-accent hover:underline">
+                <Link href={coursePath(lang, s.course.id)} className="text-accent-text hover:underline">
                   <bdi dir="ltr">{s.course.code}</bdi>
                 </Link>{" "}
                 {fill(x.version, { version: numberFormat(lang).format(s.course.version) })}

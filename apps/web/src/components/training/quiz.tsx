@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
@@ -117,7 +118,7 @@ function QuizEditor({
         const n = s.kind === "true_false" ? 2 : s.options;
         const was = old(i);
         return (
-          <fieldset key={i} className="flex flex-col gap-3 rounded-md border border-line bg-background p-3">
+          <fieldset key={i} className="flex flex-col gap-3 rounded-md border border-line bg-panel p-3">
             <legend className="px-1 text-sm font-medium">{fill(q.question, { n: String(i + 1) })}</legend>
             <Field label={q.kind}>
               <select
@@ -355,6 +356,7 @@ export function QuizPanel({ lang, t, course, onCourseChanged }: { lang: string; 
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const explain = useExplain(t);
   const numbers = numberFormat(lang);
   const q = t.quiz;
@@ -409,7 +411,7 @@ export function QuizPanel({ lang, t, course, onCourseChanged }: { lang: string; 
   return (
     <Panel title={q.title}>
       {said && (
-        <p role={said.ok ? "status" : "alert"} className={`px-4 pt-3 text-sm ${said.ok ? "text-accent" : "text-danger"}`}>
+        <p role={said.ok ? "status" : "alert"} className={`px-4 pt-3 text-sm ${said.ok ? "text-accent-text" : "text-danger"}`}>
           {said.text}
         </p>
       )}
@@ -421,7 +423,8 @@ export function QuizPanel({ lang, t, course, onCourseChanged }: { lang: string; 
           onCancel={() => setEditing(false)}
           onSaved={() => {
             setEditing(false);
-            setSaid({ ok: true, text: q.saved });
+            setSaid(null);
+            toast(q.saved);
             setRound((n) => n + 1);
             onCourseChanged();
           }}
@@ -467,7 +470,7 @@ export function QuizPanel({ lang, t, course, onCourseChanged }: { lang: string; 
           {mine && (
             <div className="flex flex-col gap-1">
               <p className="flex flex-wrap items-center gap-2">
-                {mine.passed ? <Pill tone="ok">{q.youPassed}</Pill> : <span>{fill(q.left, { left: numbers.format(mine.left), allowed: numbers.format(mine.allowed) })}</span>}
+                {mine.passed ? <Pill tone="good">{q.youPassed}</Pill> : <span>{fill(q.left, { left: numbers.format(mine.left), allowed: numbers.format(mine.allowed) })}</span>}
               </p>
               {mine.attempts.filter((a) => a.submittedAt).length > 0 && (
                 <ul className="text-xs text-muted">
@@ -503,7 +506,10 @@ export function QuizPanel({ lang, t, course, onCourseChanged }: { lang: string; 
         </div>
       )}
       {state.manages && !reviewer && quiz && !editing && !attempt && (
-        <GrantAttempts lang={lang} t={t} courseId={course.id} onDone={(text) => setSaid({ ok: true, text })} />
+        <GrantAttempts lang={lang} t={t} courseId={course.id} onDone={(text) => {
+          setSaid(null);
+          toast(text);
+        }} />
       )}
     </Panel>
   );

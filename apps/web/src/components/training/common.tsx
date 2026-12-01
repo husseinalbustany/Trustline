@@ -24,7 +24,7 @@ export function useExplain(t: TrainingText) {
   };
 }
 
-const stateTone = { due: "warn", overdue: "danger", expired: "danger", completed: "ok", withdrawn: "neutral" } as const;
+const stateTone = { due: "warn", overdue: "danger", expired: "danger", completed: "good", withdrawn: "neutral" } as const;
 
 export function StatePill({ t, state }: { t: TrainingText; state: AssignmentState }) {
   return <Pill tone={stateTone[state] ?? "neutral"}>{t.state[state] ?? state}</Pill>;
