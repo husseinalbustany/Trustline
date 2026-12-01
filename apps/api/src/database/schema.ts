@@ -7624,3 +7624,67 @@ export const investigationCauses = pgTable(
     tenantIsolation(),
   ],
 );
+
+// Recommendations (docs/specs/investigations.md, step 3, decision 13): what
+// the team proposes against its causes, with a strength, an optional place
+// in the hierarchy of controls, a proposed owner and due day; made into an
+// action of the shared engine by a manager (`action_id`, once).
+export const investigationRecommendations = pgTable(
+  'investigation_recommendations',
+  {
+    ...analysisColumns,
+    text: jsonb().$type<Localized>().notNull(),
+    strength: actionStrength().notNull(),
+    hierarchy: actionHierarchy(),
+    proposedOwnerId: uuid(),
+    proposedDueOn: date({ mode: 'string' }),
+    actionId: uuid(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    unique('investigation_recommendations_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_recommendations_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_recommendations_owner_fk', columns: [t.tenantId, t.proposedOwnerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_recommendations_action_fk', columns: [t.tenantId, t.actionId], foreignColumns: [actions.tenantId, actions.id] }),
+    foreignKey({ name: 'investigation_recommendations_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_recommendations_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    uniqueIndex('investigation_recommendations_action_key').on(t.tenantId, t.actionId),
+    index('investigation_recommendations_investigation_idx').on(t.tenantId, t.investigationId),
+    check('investigation_recommendations_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    // A recommendation made into an action stays.
+    check('investigation_recommendations_kept', sql`${t.actionId} is null or ${t.removedAt} is null`),
+    tenantIsolation(),
+  ],
+);
+
+// The causes a recommendation answers.
+export const investigationRecommendationCauses = pgTable(
+  'investigation_recommendation_causes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    recommendationId: uuid().notNull(),
+    causeId: uuid().notNull(),
+  },
+  (t) => [
+    unique('investigation_recommendation_causes_key').on(t.tenantId, t.recommendationId, t.causeId),
+    foreignKey({
+      name: 'investigation_recommendation_causes_recommendation_fk',
+      columns: [t.tenantId, t.recommendationId],
+      foreignColumns: [investigationRecommendations.tenantId, investigationRecommendations.id],
+    }),
+    foreignKey({
+      name: 'investigation_recommendation_causes_cause_fk',
+      columns: [t.tenantId, t.causeId],
+      foreignColumns: [investigationCauses.tenantId, investigationCauses.id],
+    }),
+    index('investigation_recommendation_causes_cause_idx').on(t.tenantId, t.causeId),
+    tenantIsolation(),
+  ],
+);

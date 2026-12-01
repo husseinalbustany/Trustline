@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
+import { actionHierarchy, actionStrength } from '../database/schema.js';
 import { localizedText, optionalLocalizedText, type Localized } from '../i18n/locales.js';
 import { optionalLine, text } from '../i18n/text.js';
 
@@ -133,3 +134,49 @@ export const causeUpdateSchema = z
     revision,
   })
   .refine((v) => v.text !== undefined || v.categoryId !== undefined || v.chainId !== undefined || v.classification !== undefined);
+
+// Recommendations (step 3).
+
+const strength = z.enum(actionStrength.enumValues);
+const hierarchy = z.enum(actionHierarchy.enumValues);
+const causeIds = z.array(z.uuid()).min(1).max(50);
+
+export const recommendationSchema = z.strictObject({
+  text: paragraph(2000),
+  strength,
+  hierarchy: hierarchy.nullish(),
+  causeIds,
+  proposedOwnerId: z.uuid().nullish(),
+  proposedDueOn: z.iso.date().nullish(),
+});
+export type RecommendationInput = z.infer<typeof recommendationSchema>;
+
+export const recommendationUpdateSchema = z
+  .strictObject({
+    text: paragraph(2000).optional(),
+    strength: strength.optional(),
+    hierarchy: hierarchy.nullable().optional(),
+    causeIds: causeIds.optional(),
+    proposedOwnerId: z.uuid().nullable().optional(),
+    proposedDueOn: z.iso.date().nullable().optional(),
+    revision,
+  })
+  .refine((v) => Object.keys(v).some((k) => k !== 'revision'));
+export type RecommendationUpdate = z.infer<typeof recommendationUpdateSchema>;
+
+/**
+ * "Make an action" of a recommendation: the action's title, and what is not
+ * taken from the recommendation (its owner, due day, strength and place in
+ * the hierarchy, unless given). `revision` is the recommendation's.
+ */
+export const makeActionSchema = z.strictObject({
+  title: localizedText(300),
+  description: optionalLocalizedText(4000),
+  ownerId: z.uuid().optional(),
+  dueOn: z.iso.date().optional(),
+  orgUnitId: z.uuid().nullable().optional(),
+  strength: strength.optional(),
+  hierarchy: hierarchy.nullable().optional(),
+  revision,
+});
+export type MakeActionInput = z.infer<typeof makeActionSchema>;

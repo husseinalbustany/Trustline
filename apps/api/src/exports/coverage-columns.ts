@@ -15,6 +15,8 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   investigation_why_chains: ['id', 'tenant_id', 'investigation_id', 'written_by', 'written_at', 'updated_at', 'removed_at', 'removed_by', 'revision', 'problem', 'whys', 'position'],
   investigation_categories: ['id', 'tenant_id', 'investigation_id', 'written_by', 'written_at', 'updated_at', 'removed_at', 'removed_by', 'revision', 'code', 'name', 'position'],
   investigation_causes: ['id', 'tenant_id', 'investigation_id', 'written_by', 'written_at', 'updated_at', 'removed_at', 'removed_by', 'revision', 'category_id', 'chain_id', 'text', 'classification'],
+  investigation_recommendations: ['id', 'tenant_id', 'investigation_id', 'written_by', 'written_at', 'updated_at', 'removed_at', 'removed_by', 'revision', 'text', 'strength', 'hierarchy', 'proposed_owner_id', 'proposed_due_on', 'action_id', 'position'],
+  investigation_recommendation_causes: ['id', 'tenant_id', 'recommendation_id', 'cause_id'],
   org_units: ['id', 'tenant_id', 'parent_id', 'type', 'code', 'created_at', 'name', 'active', 'updated_at'],
   users: ['id', 'tenant_id', 'org_unit_id', 'employee_number', 'email', 'phone', 'job_title', 'preferred_locale', 'status', 'password_changed_at', 'sso_subject', 'last_sign_in_at', 'created_at', 'updated_at', 'name', 'signing_pin_set_at', 'kind', 'access_from', 'access_until', 'access_organization', 'access_purpose', 'access_extended_at', 'access_extension_reason', 'access_ended_at', 'access_revision'],
   roles: ['id', 'tenant_id', 'code', 'description', 'is_system', 'permissions', 'created_at', 'name'],

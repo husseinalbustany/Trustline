@@ -5,6 +5,8 @@ import {
   investigationCategories,
   investigationCauses,
   investigationNotes,
+  investigationRecommendationCauses,
+  investigationRecommendations,
   investigationTimeline,
   investigationWhyChains,
   users,
@@ -410,6 +412,15 @@ export class AnalysisService {
           .where(and(eq(investigationCauses.investigationId, id), eq(column, entryId), isNull(investigationCauses.removedAt)))
           .limit(1);
         if (used) throw new ConflictException({ code: 'in_use' });
+      }
+      if (kind === 'cause') {
+        const [answered] = await tx
+          .select({ id: investigationRecommendations.id })
+          .from(investigationRecommendationCauses)
+          .innerJoin(investigationRecommendations, eq(investigationRecommendations.id, investigationRecommendationCauses.recommendationId))
+          .where(and(eq(investigationRecommendationCauses.causeId, entryId), isNull(investigationRecommendations.removedAt)))
+          .limit(1);
+        if (answered) throw new ConflictException({ code: 'in_use' });
       }
       await tx
         .update(table)

@@ -132,6 +132,8 @@ import {
   investigationWhyChains,
   investigationCategories,
   investigationCauses,
+  investigationRecommendations,
+  investigationRecommendationCauses,
   investigationIncidents,
   investigationMembers,
   investigations,
@@ -275,16 +277,9 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         policyImportWindows,
         notifications,
         policyReminders,
-        // Investigations, before the incidents and people they name.
-        investigationCauses,
-        investigationCategories,
-        investigationWhyChains,
-        investigationNotes,
-        investigationTimeline,
-        investigationIncidents,
-        investigationMembers,
-        investigations,
-        investigationSettings,
+        // An investigation's recommendations, before the actions made of them.
+        investigationRecommendationCauses,
+        investigationRecommendations,
         // Training (docs/specs/training.md): reminders and timelines before
         // their assignments, assignments before requirements, requirements
         // before their notes and job roles, versions before their
@@ -327,6 +322,17 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         actionEvents,
         actionNotes,
         actions,
+        // Investigations, after their actions and before the incidents and
+        // people they name.
+        investigationCauses,
+        investigationCategories,
+        investigationWhyChains,
+        investigationNotes,
+        investigationTimeline,
+        investigationIncidents,
+        investigationMembers,
+        investigations,
+        investigationSettings,
         // A row names its risk; an assessment its form and the one before it.
         riskAssessmentRows,
         riskAssessments,
