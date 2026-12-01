@@ -316,6 +316,8 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // it, ratings before reviews, risks before their categories,
         // committees and matrix cells, cells before bands, bands before
         // committees; all before documents, users, roles and units.
+        // A committee's proposed action names the action made of it.
+        committeeProposedActions,
         actionReminders,
         actionEvents,
         actionNotes,
@@ -323,7 +325,6 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // Committee meetings, after the actions that name them and before
         // the packs they present; committee packs before the signatures,
         // people and units they name.
-        committeeProposedActions,
         committeeMeetingAttendees,
         committeeMeetingReminders,
         committeeMinuteItems,

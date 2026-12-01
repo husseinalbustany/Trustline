@@ -4267,8 +4267,9 @@ export const committeeMinuteItems = pgTable(
 );
 
 // The actions a decision calls for, as the minutes propose them: created by
-// the actions engine when the chair signs (`action_id`, no foreign key: the
-// engine's table is its own).
+// the actions engine when the chair signs (`action_id`; its key to `actions`
+// is in the migration only, as `actions` is defined further on: security
+// review 27, L2).
 export const committeeProposedActions = pgTable(
   'committee_proposed_actions',
   {
