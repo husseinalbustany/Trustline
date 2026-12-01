@@ -204,6 +204,7 @@ export const auditActionsByArea: Record<AuditArea, readonly string[]> = {
     "user_created",
     "user_updated",
     "user_roles_changed",
+    "user_theme_changed",
     "sign_in_link_created",
     "role_created",
     "role_updated",

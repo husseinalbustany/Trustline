@@ -18,9 +18,11 @@ import {
   aiProviderConnections,
   aiRequests,
   aiUsageNotices,
+  actionDigests,
   actionEvents,
   actionNotes,
   actionReminders,
+  actionSettings,
   actions,
   committeeMeetingAttendees,
   committeeMeetingReminders,
@@ -331,6 +333,9 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         actionEvents,
         actionNotes,
         actions,
+        // The client's action settings and weekly counts name people.
+        actionDigests,
+        actionSettings,
         // Committee meetings, after the actions that name them and before
         // the packs they present; committee packs before the signatures,
         // people and units they name.

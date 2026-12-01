@@ -106,6 +106,7 @@ export const en: AuditWording = {
     risk_escalated: 'Risk escalated to a committee',
     risk_de_escalated: 'Risk taken off a committee’s list',
     actions_exported: 'Actions exported to CSV',
+    action_settings_changed: 'Action settings changed',
     action_created: 'Action added',
     action_updated: 'Action changed',
     action_due_changed: 'Action’s due date moved',

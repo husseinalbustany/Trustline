@@ -191,6 +191,8 @@ export const COVERAGE: Record<string, Coverage> = {
   action_events: exported('actions/events'),
   action_notes: exported('actions/notes'),
   action_reminders: exported('actions/reminders'),
+  action_settings: exported('actions/settings'),
+  action_digests: exported('actions/digests'),
 
   // Notifications and reports.
   notifications: exported('notifications/notifications'),
