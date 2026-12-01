@@ -51,6 +51,11 @@ export const COVERAGE: Record<string, Coverage> = {
   investigations: exported('investigations/investigations'),
   investigation_members: exported('investigations/members'),
   investigation_incidents: exported('investigations/incidents'),
+  investigation_timeline: exported('investigations/timeline'),
+  investigation_notes: exported('investigations/notes'),
+  investigation_why_chains: exported('investigations/why-chains'),
+  investigation_categories: exported('investigations/categories', { keep: { code: 'Which starting category of the fishbone it is, not a secret.' } }),
+  investigation_causes: exported('investigations/causes'),
   // Structure, people, settings.
   org_units: exported('structure/org_units', { keep: { code: CODES } }),
   users: exported('people/users', {

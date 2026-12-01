@@ -22,6 +22,7 @@ import { LinkedIncidents } from '../incidents/linked-incidents.js';
 import { nextReference } from '../incidents/reference.js';
 import { fitsLanguages, sameText } from '../i18n/locales.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
+import { addStartingCategories } from './categories.js';
 import type { OpenInput, UpdateInput } from './input.js';
 import { managesUnit, readsUnit, unitWithin } from './visibility.js';
 
@@ -141,6 +142,7 @@ export class InvestigationsService {
       await tx
         .insert(investigationIncidents)
         .values(incidentIds.map((incidentId) => ({ tenantId: auth.tenant.id, investigationId: made.id, incidentId, linkedBy: auth.user.id })));
+      await addStartingCategories(tx, auth.tenant.id, made.id, auth.user.id);
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_opened', 'investigation', made.id, {
         reference,
         incidentIds,

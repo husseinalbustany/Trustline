@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { localizedText } from '../i18n/locales.js';
-import { text } from '../i18n/text.js';
+import { localizedText, optionalLocalizedText, type Localized } from '../i18n/locales.js';
+import { optionalLine, text } from '../i18n/text.js';
 
 /**
  * What the routes of investigations take (docs/specs/investigations.md):
@@ -73,3 +73,63 @@ export const listQuery = z.preprocess(
     pageSize: z.coerce.number().int().min(1).max(100).default(25),
   }),
 );
+
+// The analysis (step 2).
+
+/** A localized text over several lines, required. */
+const paragraph = (max: number) =>
+  optionalLocalizedText(max)
+    .refine((v) => v !== null)
+    .transform((v) => v as Localized);
+
+/** When something happened: to the day, or to the minute (decision 9). */
+const moment = z.discriminatedUnion('precision', [
+  z.strictObject({ precision: z.literal('day'), on: z.iso.date() }),
+  z.strictObject({ precision: z.literal('minute'), at: z.iso.datetime({ offset: true }) }),
+]);
+export type MomentInput = z.infer<typeof moment>;
+const timelineSource = z.enum(['statement', 'record', 'observation']);
+
+export const timelineSchema = z.strictObject({ moment, text: paragraph(2000), source: timelineSource });
+export const timelineUpdateSchema = z
+  .strictObject({ moment: moment.optional(), text: paragraph(2000).optional(), source: timelineSource.optional(), revision })
+  .refine((v) => v.moment !== undefined || v.text !== undefined || v.source !== undefined);
+
+/** A note is written in one language (decision 8). */
+const noteText = paragraph(10_000).refine((v) => Object.keys(v).length === 1);
+const evidenceReference = optionalLine(500);
+export const noteSchema = z.strictObject({
+  kind: z.enum(['interview', 'evidence', 'observation', 'meeting']),
+  text: noteText,
+  evidenceReference: evidenceReference.optional(),
+});
+/** A note is corrected with a reason: its text and its evidence reference only. */
+export const noteUpdateSchema = z
+  .strictObject({ text: noteText.optional(), evidenceReference: evidenceReference.optional(), reason: text(1, 2000), revision })
+  .refine((v) => v.text !== undefined || v.evidenceReference !== undefined);
+
+const why = paragraph(1000);
+export const chainSchema = z.strictObject({ problem: paragraph(1000), whys: z.array(why).min(1).max(7) });
+export const chainUpdateSchema = z
+  .strictObject({ problem: paragraph(1000).optional(), whys: z.array(why).min(1).max(7).optional(), revision })
+  .refine((v) => v.problem !== undefined || v.whys !== undefined);
+
+export const categorySchema = z.strictObject({ name: localizedText(200) });
+export const categoryUpdateSchema = z.strictObject({ name: localizedText(200), revision });
+
+const classification = z.enum(['none', 'contributing', 'root']);
+export const causeSchema = z.strictObject({
+  text: paragraph(1000),
+  categoryId: z.uuid().nullish(),
+  chainId: z.uuid().nullish(),
+  classification: classification.default('none'),
+});
+export const causeUpdateSchema = z
+  .strictObject({
+    text: paragraph(1000).optional(),
+    categoryId: z.uuid().nullable().optional(),
+    chainId: z.uuid().nullable().optional(),
+    classification: classification.optional(),
+    revision,
+  })
+  .refine((v) => v.text !== undefined || v.categoryId !== undefined || v.chainId !== undefined || v.classification !== undefined);

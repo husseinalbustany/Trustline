@@ -3410,7 +3410,20 @@
       "investigation_incident_linked": "Incident added to an investigation",
       "investigation_incident_unlinked": "Incident taken off an investigation",
       "investigation_cancelled": "Investigation cancelled",
-      "investigation_settings_changed": "Investigation settings changed"
+      "investigation_settings_changed": "Investigation settings changed",
+      "investigation_entry_added": "Entry added to an investigation's analysis",
+      "investigation_entry_changed": "Entry in an investigation's analysis changed",
+      "investigation_entry_removed": "Entry taken off an investigation's analysis",
+      "investigation_recommendation_added": "Recommendation added to an investigation",
+      "investigation_recommendation_changed": "Investigation recommendation changed",
+      "investigation_recommendation_removed": "Recommendation taken off an investigation",
+      "investigation_action_made": "Action made from an investigation's recommendation",
+      "investigation_report_saved": "Investigation report changed",
+      "investigation_report_submitted": "Investigation report submitted for approval",
+      "investigation_step_decided": "Decision on an investigation report",
+      "investigation_approved": "Investigation report approved",
+      "investigation_returned": "Investigation report returned for changes",
+      "investigation_report_printed": "Investigation report printed to PDF"
     },
     "areas": {
       "sign_in": "Sign-in",

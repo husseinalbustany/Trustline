@@ -3410,7 +3410,20 @@
       "investigation_incident_linked": "Ajout d’un incident à une enquête",
       "investigation_incident_unlinked": "Retrait d’un incident d’une enquête",
       "investigation_cancelled": "Annulation d’une enquête",
-      "investigation_settings_changed": "Modification des paramètres des enquêtes"
+      "investigation_settings_changed": "Modification des paramètres des enquêtes",
+      "investigation_entry_added": "Ajout d’un élément à l’analyse d’une enquête",
+      "investigation_entry_changed": "Modification d’un élément de l’analyse d’une enquête",
+      "investigation_entry_removed": "Retrait d’un élément de l’analyse d’une enquête",
+      "investigation_recommendation_added": "Ajout d’une recommandation à une enquête",
+      "investigation_recommendation_changed": "Modification d’une recommandation d’enquête",
+      "investigation_recommendation_removed": "Retrait d’une recommandation d’enquête",
+      "investigation_action_made": "Création d’une action à partir d’une recommandation d’enquête",
+      "investigation_report_saved": "Modification du rapport d’enquête",
+      "investigation_report_submitted": "Soumission du rapport d’enquête pour approbation",
+      "investigation_step_decided": "Décision sur un rapport d’enquête",
+      "investigation_approved": "Approbation du rapport d’enquête",
+      "investigation_returned": "Renvoi du rapport d’enquête pour modification",
+      "investigation_report_printed": "Impression du rapport d’enquête en PDF"
     },
     "areas": {
       "sign_in": "Connexion",

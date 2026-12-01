@@ -7454,3 +7454,173 @@ export const investigationIncidents = pgTable(
     tenantIsolation(),
   ],
 );
+
+// The analysis of an investigation (docs/specs/investigations.md, step 2).
+// Each entry is written while the investigation is open, by its team or a
+// manager; taken off with when and by whom, never deleted.
+const analysisColumns = {
+  id: uuid().primaryKey().defaultRandom(),
+  tenantId: uuid()
+    .notNull()
+    .references(() => tenants.id),
+  investigationId: uuid().notNull(),
+  writtenBy: uuid().notNull(),
+  writtenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp({ withTimezone: true }),
+  removedBy: uuid(),
+  revision: integer().notNull().default(1),
+};
+
+export const investigationTimelineSource = pgEnum('investigation_timeline_source', ['statement', 'record', 'observation']);
+
+// The timeline: what happened, when, and where that is known from.
+export const investigationTimeline = pgTable(
+  'investigation_timeline',
+  {
+    ...analysisColumns,
+    at: timestamp({ withTimezone: true }).notNull(),
+    // Known to the day, or to the minute.
+    precision: text().notNull(),
+    text: jsonb().$type<Localized>().notNull(),
+    source: investigationTimelineSource().notNull(),
+  },
+  (t) => [
+    unique('investigation_timeline_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_timeline_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_timeline_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_timeline_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    index('investigation_timeline_investigation_idx').on(t.tenantId, t.investigationId, t.at),
+    check('investigation_timeline_precision', sql`${t.precision} in ('day', 'minute')`),
+    check('investigation_timeline_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+export const investigationNoteKind = pgEnum('investigation_note_kind', ['interview', 'evidence', 'observation', 'meeting']);
+
+// Notes: interviews, evidence (by reference: no files), observations,
+// meetings. For the team and the managers only (decision 8).
+export const investigationNotes = pgTable(
+  'investigation_notes',
+  {
+    ...analysisColumns,
+    kind: investigationNoteKind().notNull(),
+    text: jsonb().$type<Localized>().notNull(),
+    // Where the evidence is kept, and by whom.
+    evidenceReference: text(),
+    // Corrected with a reason: the last correction's.
+    correctedAt: timestamp({ withTimezone: true }),
+    correctedBy: uuid(),
+    correctionReason: text(),
+  },
+  (t) => [
+    unique('investigation_notes_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_notes_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_notes_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_notes_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_notes_corrected_by_fk', columns: [t.tenantId, t.correctedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('investigation_notes_corrected', sql`(${t.correctedAt} is null) = (${t.correctedBy} is null) and (${t.correctedAt} is null) = (${t.correctionReason} is null)`),
+    check(
+      'investigation_notes_one_language',
+      sql`(${t.text} ? 'en')::int + (${t.text} ? 'ar')::int + (${t.text} ? 'fr')::int = 1 and ${t.text} - 'en' - 'ar' - 'fr' = '{}'::jsonb`,
+    ),
+    index('investigation_notes_investigation_idx').on(t.tenantId, t.investigationId),
+    check('investigation_notes_reference', sql`${t.evidenceReference} is null or length(${t.evidenceReference}) between 1 and 500`),
+    check('investigation_notes_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// A chain of 5 Whys: a problem and up to seven answers, in order.
+export const investigationWhyChains = pgTable(
+  'investigation_why_chains',
+  {
+    ...analysisColumns,
+    problem: jsonb().$type<Localized>().notNull(),
+    whys: jsonb().$type<Localized[]>().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    unique('investigation_why_chains_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_why_chains_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_why_chains_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_why_chains_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('investigation_why_chains_count', sql`jsonb_array_length(${t.whys}) between 1 and 7`),
+    check('investigation_why_chains_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// The fishbone's categories: the starting ones (by code), and the team's own.
+export const investigationCategories = pgTable(
+  'investigation_categories',
+  {
+    ...analysisColumns,
+    // The starting category's code; null for the team's own.
+    code: text(),
+    // The team's own category's name; a starting one is worded by its code.
+    name: jsonb().$type<Localized>(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    unique('investigation_categories_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_categories_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_categories_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_categories_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('investigation_categories_named', sql`(${t.code} is null) <> (${t.name} is null)`),
+    check(
+      'investigation_categories_code',
+      sql`${t.code} is null or ${t.code} in ('people', 'tasks', 'equipment', 'environment', 'organization', 'communication', 'person_served')`,
+    ),
+    uniqueIndex('investigation_categories_code_key').on(t.tenantId, t.investigationId, t.code).where(sql`${t.code} is not null and ${t.removedAt} is null`),
+    check('investigation_categories_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+export const investigationCauseClass = pgEnum('investigation_cause_class', ['none', 'contributing', 'root']);
+
+// A cause: under a fishbone category, or from a chain of whys, or on its
+// own; marked as a contributing factor or a root cause (decision 12).
+export const investigationCauses = pgTable(
+  'investigation_causes',
+  {
+    ...analysisColumns,
+    categoryId: uuid(),
+    chainId: uuid(),
+    text: jsonb().$type<Localized>().notNull(),
+    classification: investigationCauseClass().notNull().default('none'),
+  },
+  (t) => [
+    unique('investigation_causes_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_causes_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_causes_category_fk', columns: [t.tenantId, t.categoryId], foreignColumns: [investigationCategories.tenantId, investigationCategories.id] }),
+    foreignKey({ name: 'investigation_causes_chain_fk', columns: [t.tenantId, t.chainId], foreignColumns: [investigationWhyChains.tenantId, investigationWhyChains.id] }),
+    foreignKey({ name: 'investigation_causes_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_causes_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    index('investigation_causes_investigation_idx').on(t.tenantId, t.investigationId),
+    check('investigation_causes_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);

@@ -3410,7 +3410,20 @@
       "investigation_incident_linked": "إضافة حادث إلى تحقيق",
       "investigation_incident_unlinked": "إزالة حادث من تحقيق",
       "investigation_cancelled": "إلغاء تحقيق",
-      "investigation_settings_changed": "تعديل إعدادات التحقيقات"
+      "investigation_settings_changed": "تعديل إعدادات التحقيقات",
+      "investigation_entry_added": "إضافة عنصر إلى تحليل تحقيق",
+      "investigation_entry_changed": "تعديل عنصر في تحليل تحقيق",
+      "investigation_entry_removed": "حذف عنصر من تحليل تحقيق",
+      "investigation_recommendation_added": "إضافة توصية إلى تحقيق",
+      "investigation_recommendation_changed": "تعديل توصية تحقيق",
+      "investigation_recommendation_removed": "حذف توصية من تحقيق",
+      "investigation_action_made": "إنشاء إجراء من توصية تحقيق",
+      "investigation_report_saved": "تعديل تقرير تحقيق",
+      "investigation_report_submitted": "تقديم تقرير تحقيق للاعتماد",
+      "investigation_step_decided": "قرار بشأن تقرير تحقيق",
+      "investigation_approved": "اعتماد تقرير تحقيق",
+      "investigation_returned": "إعادة تقرير تحقيق للتعديل",
+      "investigation_report_printed": "طباعة تقرير تحقيق بصيغة PDF"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
