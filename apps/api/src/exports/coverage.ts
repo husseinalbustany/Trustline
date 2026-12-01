@@ -188,6 +188,18 @@ export const COVERAGE: Record<string, Coverage> = {
     },
   }),
 
+  // Committees (docs/specs/committees.md): meetings, minutes, actions proposed.
+  committee_meetings: exported('committees/meetings', {
+    keep: {
+      content_hash: 'The SHA-256 of the minutes the committee chair signed, to check them against: not a secret.',
+      content_salt: 'The minutes’ salt: with the minutes in this archive, it lets the organization recompute the fingerprint the chair signed.',
+    },
+  }),
+  committee_meeting_attendees: exported('committees/meeting_attendees'),
+  committee_minute_items: exported('committees/minute_items'),
+  committee_proposed_actions: exported('committees/proposed_actions'),
+  committee_meeting_reminders: exported('committees/meeting_reminders'),
+
   // AI (docs/specs/ai-providers-and-allowances.md, ai-policy-drafting.md).
   // A request is recorded without its text, so its record goes whole.
   ai_client_settings: exported('ai/settings', {
