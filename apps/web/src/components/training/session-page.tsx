@@ -7,10 +7,12 @@ import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { SignaturePrompt } from "@/components/signing/signature-prompt";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
+import { useToast } from "@/components/ui/toast";
 import { api, statusOf } from "@/lib/api";
 import { dateTimeFormat, fill, momentFrom, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
@@ -85,6 +87,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
   const [signer, setSigner] = useState("");
   const [busy, setBusy] = useState(false);
   const explain = useExplain(t);
+  const toast = useToast();
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const statement = useStatement(t, lang, s);
@@ -115,19 +118,24 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
   const moves = isReviewer(session) ? [] : s.moves;
   const current = s;
 
+  /** Sends a move; throws what the API answered. */
+  async function send(path: string, body: Record<string, unknown>) {
+    const next = await api<TrainingSession>(`/training/sessions/${current.id}${path}`, {
+      method: path === "/people" || path === "/states" ? "PUT" : path === "" ? "PATCH" : "POST",
+      body: { ...body, revision: current.revision },
+    });
+    setS(next);
+    setOpen(null);
+    setRow(null);
+    setAdding(new Map());
+  }
+
   async function step(path: string, body: Record<string, unknown>, done: string) {
     setBusy(true);
     setSaid(null);
     try {
-      const next = await api<TrainingSession>(`/training/sessions/${current.id}${path}`, {
-        method: path === "/people" || path === "/states" ? "PUT" : path === "" ? "PATCH" : "POST",
-        body: { ...body, revision: current.revision },
-      });
-      setS(next);
-      setOpen(null);
-      setRow(null);
-      setAdding(new Map());
-      setSaid({ ok: true, text: done });
+      await send(path, body);
+      toast(done);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
     }
@@ -206,7 +214,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
             submit={async (password) => {
               await api(`/training/sessions/${current.id}/attendance`, { method: "POST", body: { password } });
               setOpen(null);
-              setSaid({ ok: true, text: x.signed });
+              toast(x.signed);
               await reload();
             }}
           />
@@ -244,7 +252,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                 await api(`/training/sessions/${current.id}/attendance`, { method: "POST", body: { userId: signer, password } });
                 // Nothing of the last person stays on the shared screen.
                 setSigner("");
-                setSaid({ ok: true, text: x.sharedSigned });
+                toast(x.sharedSigned);
                 await reload();
               }}
             />
@@ -309,29 +317,66 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
               });
               setS(next);
               setOpen(null);
-              setSaid({ ok: true, text: x.signedOff });
+              toast(x.signedOff);
             }}
           />
         </div>
       )}
-      {open === "cancel" && (
-        <form
-          onSubmit={(e: FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            const reason = String(new FormData(e.currentTarget).get("reason") ?? "").trim();
-            void step("/cancel", { reason }, x.cancelled);
-          }}
-          className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
-        >
-          <Field label={x.cancelReason}>
-            <input name="reason" required maxLength={1000} dir="auto" className={inputClass} />
-          </Field>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy}>{x.cancel}</Button>
-            <Button variant="secondary" onClick={() => setOpen(null)}>{t.cancel}</Button>
-          </div>
-        </form>
-      )}
+      <ConfirmDialog
+        open={open === "cancel"}
+        onClose={() => setOpen(null)}
+        title={x.cancel}
+        confirm={x.cancel}
+        danger
+        reason={{ label: x.cancelReason }}
+        explain={explain}
+        onConfirm={async (reason) => {
+          await send("/cancel", { reason });
+          setSaid(null);
+          toast(x.cancelled);
+        }}
+      >
+        <p>
+          <bdi dir="ltr" className="font-medium">{s.reference}</bdi> <bdi>{inLang(s.course.name)}</bdi>
+          <span className="block text-muted">
+            {fill(x.when, { starts: moments.format(momentFrom(s.startsAt) ?? new Date()), place: inLang(s.place) })}
+          </span>
+        </p>
+      </ConfirmDialog>
+      {(() => {
+        const p = row?.what === "strike" ? (s.list ?? []).find((q) => q.userId === row.userId) : undefined;
+        return (
+          <ConfirmDialog
+            open={!!p}
+            onClose={() => setRow(null)}
+            title={x.strike}
+            confirm={x.strike}
+            danger
+            reason={{ label: x.strikeReason }}
+            explain={explain}
+            onConfirm={async (reason) => {
+              if (!p) return;
+              await send(`/attendance/${p.attendanceId}/strike`, { reason });
+              setSaid(null);
+              toast(x.struckDone);
+            }}
+          >
+            {p && (
+              <p>
+                <bdi className="font-medium">{inLang(p.name)}</bdi>
+                {p.signedAt && (
+                  <span className="block text-muted">
+                    {fill(p.how === "paper" ? x.enteredAt : x.signedAt, {
+                      at: moments.format(momentFrom(p.signedAt) ?? new Date()),
+                      how: (x.how as Record<string, string>)[p.how ?? ""] ?? "",
+                    })}
+                  </span>
+                )}
+              </p>
+            )}
+          </ConfirmDialog>
+        );
+      })()}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title={x.list}>
@@ -374,24 +419,17 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                   {p.struck && p.strikeReason && (
                     <p className="text-xs text-muted">{fill(x.struckBecause, { reason: p.strikeReason })}</p>
                   )}
-                  {row?.userId === p.userId ? (
+                  {row?.userId === p.userId && row.what !== "strike" ? (
                     <form
                       onSubmit={(e: FormEvent<HTMLFormElement>) => {
                         e.preventDefault();
                         const data = new FormData(e.currentTarget);
-                        if (row.what === "strike")
-                          void step(`/attendance/${p.attendanceId}/strike`, { reason: String(data.get("reason") ?? "").trim() }, x.struckDone);
-                        else if (row.what === "paper")
+                        if (row.what === "paper")
                           void step("/paper", { userId: p.userId, paperReference: String(data.get("paperReference") ?? "").trim() }, x.paperDone);
                         else void step("/states", { states: [{ userId: p.userId, state: String(data.get("state")) }] }, t.saved);
                       }}
                       className="flex flex-col gap-2"
                     >
-                      {row.what === "strike" && (
-                        <Field label={x.strikeReason}>
-                          <input name="reason" required maxLength={1000} dir="auto" className={inputClass} />
-                        </Field>
-                      )}
                       {row.what === "paper" && (
                         <Field label={x.paperReference} help={x.paperHelp}>
                           <input name="paperReference" required maxLength={100} dir="ltr" className={`${inputClass} sm:max-w-64`} />
@@ -410,7 +448,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                       )}
                       <div className="flex flex-wrap gap-2">
                         <Button type="submit" variant="secondary" disabled={busy}>
-                          {row.what === "strike" ? x.strike : row.what === "paper" ? x.paper : t.save}
+                          {row.what === "paper" ? x.paper : t.save}
                         </Button>
                         <Button variant="secondary" onClick={() => setRow(null)}>{t.cancel}</Button>
                       </div>

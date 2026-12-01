@@ -5,7 +5,8 @@ import { useLayoutEffect, useState, type FormEvent } from "react";
 import { canIn, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
-import { Panel } from "@/components/ui/panel";
+import { Drawer } from "@/components/ui/drawer";
+import { useToast } from "@/components/ui/toast";
 import { api, codeOf } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
 import { tellHandOff } from "@/lib/hand-off";
@@ -23,16 +24,20 @@ import { pick, readForm, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import { explain, textareaClass, whoReads, type IncidentsProps } from "./types";
 
+/** Why a triage or a status change was refused. (Success is a toast.) */
+type Message = { kind: "error"; text: string };
+
 /**
- * What a triage or a status change answered. A "saved" note belongs to the
- * version of the incident it produced, and is not shown over a later one.
+ * What is open in the drawer: the triage, or one status move, named by its
+ * kind and where it leads (two moves can lead to the same status, and the
+ * list may change under it).
  */
-type Message = {
-  kind: "ok" | "error";
-  text: string;
-  at: "triage" | "status";
-  revision?: number;
-};
+export type Doing = "triage" | `${string}>${string}` | null;
+export const moveKey = (m: StatusMove) => `${m.kind}>${m.to}` as const;
+
+/** A move's name, by its kind; one this app has no words for yet is "Move to …". */
+export const moveLabel = (t: IncidentsProps["t"], m: StatusMove) =>
+  wordFor(t.actions.kinds, m.kind, fill(t.actions.moveTo, { status: wordFor(t.status, m.to, t.statusOther) }));
 
 /**
  * The incident is no longer as this page shows it, or the page offered
@@ -56,8 +61,8 @@ function Note({ message }: { message: Message | null | false }) {
   if (!message) return null;
   return (
     <p
-      role={message.kind === "error" ? "alert" : "status"}
-      className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
+      role="alert"
+      className="text-sm text-danger"
     >
       {message.text}
     </p>
@@ -87,65 +92,78 @@ type Lists = {
 type Part = Shared & {
   message: Message | null | false;
   say: (message: Message | null) => void;
+  /** Done: says so, and puts the drawer away. */
+  done: (text: string) => void;
 };
 
 /**
- * What someone with triage rights over this incident can do with it now.
- * The API says what that is: `canRetriage` for the triage form, `moves` for
- * the status changes. Nothing here knows the rules.
+ * What someone with triage rights over this incident can do with it now,
+ * one move at a time in a drawer over the record (ui-refresh 5.4). The API
+ * says what that is: `canRetriage` for the triage form, `moves` for the
+ * status changes. Nothing here knows the rules.
  */
-export function TriagePanel({
+export function MoveDrawer({
+  doing,
+  onClose,
   units,
   categories,
   staff,
   staffProblem,
   ...shared
-}: Shared & Lists) {
-  const { incident } = shared;
+}: Shared & Lists & { doing: Doing; onClose: () => void }) {
+  const { incident, t } = shared;
   const [said, say] = useState<Message | null>(null);
+  const toast = useToast();
 
-  // Visited pages stay mounted: "Triage saved." must not be waiting here
-  // when the page is shown again.
+  // Visited pages stay mounted: a refusal must not be waiting here when the
+  // page is shown again.
   useLayoutEffect(() => () => say(null), []);
 
-  const message =
-    said && (said.kind === "error" || said.revision === incident.revision)
-      ? said
-      : null;
-  const about = (at: Message["at"]) => message?.at === at && message;
+  const close = () => {
+    say(null);
+    onClose();
+  };
+  const done = (text: string) => {
+    say(null);
+    onClose();
+    toast(text);
+  };
+  const move = doing && doing !== "triage" ? incident.moves.find((m) => moveKey(m) === doing) : undefined;
+  const title =
+    doing === "triage"
+      ? incident.status === "new" ? t.triage.title : t.triage.retitle
+      : move ? moveLabel(t, move) : t.actions.title;
 
   return (
-    <div className="flex flex-col gap-6">
-      {incident.canRetriage ? (
-        <TriageForm
-          // Starts again from what is stored whenever the incident is
-          // triaged or changes status, here or by someone else. A comment
-          // does not raise the revision, so it leaves unsaved choices alone.
-          // (The two keys differ: these are children of the same element.)
-          key={`triage:${incident.revision}:${shared.draft?.key ?? ""}`}
-          {...shared}
-          units={units}
-          categories={categories}
-          staff={staff}
-          staffProblem={staffProblem}
-          message={about("triage")}
-          say={say}
-        />
-      ) : (
-        // Triage was refused because the incident has since moved on.
-        <Note message={about("triage")} />
-      )}
-      {incident.moves.length > 0 ? (
-        <StatusActions
-          key={`status:${incident.revision}`}
-          {...shared}
-          message={about("status")}
-          say={say}
-        />
-      ) : (
-        <Note message={about("status")} />
-      )}
-    </div>
+    <Drawer open={doing !== null} onClose={close} title={title}>
+      {doing === "triage" &&
+        (incident.canRetriage ? (
+          <TriageForm
+            // Starts again from what is stored whenever the incident is
+            // triaged or changes status, here or by someone else. A comment
+            // does not raise the revision, so it leaves unsaved choices alone.
+            key={`triage:${incident.revision}:${shared.draft?.key ?? ""}`}
+            {...shared}
+            units={units}
+            categories={categories}
+            staff={staff}
+            staffProblem={staffProblem}
+            message={said}
+            say={say}
+            done={done}
+          />
+        ) : (
+          // Triage was refused because the incident has since moved on.
+          <Note message={said} />
+        ))}
+      {doing !== null && doing !== "triage" &&
+        (move ? (
+          <StatusForm key={`status:${incident.revision}`} {...shared} move={move} message={said} say={say} done={done} onCancel={close} />
+        ) : (
+          // The move is no longer offered: the incident has moved on.
+          <Note message={said} />
+        ))}
+    </Drawer>
   );
 }
 
@@ -161,6 +179,7 @@ function TriageForm({
   staffProblem,
   message,
   say,
+  done,
   draft,
 }: Part & Lists) {
   const session = useSession();
@@ -251,24 +270,17 @@ function TriageForm({
         setBusy(false);
         return router.replace(`/${lang}/incidents`);
       }
-      // Said before the incident is replaced: this form is then put away.
-      say({
-        kind: "ok",
-        text: g.saved,
-        at: "triage",
-        revision: result.revision,
-      });
       onChange(result);
+      done(g.saved);
     } catch (err) {
       if (isStale(err)) onStale();
-      say({ kind: "error", text: explain(err, t.errors), at: "triage" });
+      say({ kind: "error", text: explain(err, t.errors) });
     }
     setBusy(false);
   }
 
   return (
-    <Panel title={incident.status === "new" ? g.title : g.retitle}>
-      <form onSubmit={submit} className="flex flex-col gap-4 p-4">
+    <form onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm text-muted">{g.help}</p>
         {!noHarm && (
           <>
@@ -394,13 +406,12 @@ function TriageForm({
             {g.submit}
           </Button>
         </div>
-      </form>
-    </Panel>
+    </form>
   );
 }
 
-/** The status changes the API offers this user for this incident now. */
-function StatusActions({
+/** One status change the API offers this user for this incident now. */
+function StatusForm({
   lang,
   t,
   incident,
@@ -408,23 +419,13 @@ function StatusActions({
   onStale,
   message,
   say,
-}: Part) {
-  // Which of the offered moves was picked, by its place in the list.
-  const [chosen, setChosen] = useState<number | null>(null);
+  done,
+  move,
+  onCancel,
+}: Part & { move: StatusMove; onCancel: () => void }) {
   const [busy, setBusy] = useState(false);
   const a = t.actions;
-  const { moves } = incident;
-  const move = chosen === null ? undefined : moves[chosen];
 
-  // Wording only, by the kind of move the API names. A kind this app has
-  // no words for yet (added to the API since) is still offered, as
-  // "Change status to …".
-  const label = (m: StatusMove) =>
-    wordFor(
-      a.kinds,
-      m.kind,
-      fill(a.moveTo, { status: wordFor(t.status, m.to, t.statusOther) }),
-    );
   const noteLabel = (m: StatusMove) =>
     wordFor(a.note, m.kind, m.noteRequired ? a.note.required : a.note.optional);
   // What the move means, for the ones that are not said by their name.
@@ -442,11 +443,12 @@ function StatusActions({
   // Before asking for sign-off: who else could give it. Asking when nobody
   // can leaves the incident waiting, so that is said first.
   const others =
-    move?.kind === "request_sign_off" ? incident.signOff?.others : undefined;
+    move.kind === "request_sign_off" ? incident.signOff?.others : undefined;
+  // Setting a report aside, or taking a request back, ends something.
+  const ends = move.kind === "reject" || move.kind === "withdraw";
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!move) return;
     const { note } = readForm(e.currentTarget);
     setBusy(true);
     say(null);
@@ -464,106 +466,68 @@ function StatusActions({
           revision: incident.revision,
         },
       });
-      // Said before the incident is replaced: this panel then starts again,
-      // with the moves open from the new status and an empty note.
-      say({
-        kind: "ok",
-        text: a.done,
-        at: "status",
-        revision: result.revision,
-      });
       onChange(result);
+      done(a.done);
     } catch (err) {
-      if (isStale(err)) {
-        setChosen(null);
-        onStale();
-      }
-      say({ kind: "error", text: explain(err, t.errors), at: "status" });
+      if (isStale(err)) onStale();
+      say({ kind: "error", text: explain(err, t.errors) });
     }
     setBusy(false);
   }
 
   return (
-    <Panel title={a.title}>
-      <div className="flex flex-col gap-4 p-4">
-        {!move && (
-          <div className="flex flex-wrap gap-2">
-            {moves.map((m, index) => (
-              <Button
-                // Two moves can lead to the same status.
-                key={`${m.kind}:${index}`}
-                variant="secondary"
-                onClick={() => {
-                  say(null);
-                  setChosen(index);
-                }}
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      {(help(move) || move.revisionRequired || others !== undefined) && (
+        <div>
+          {help(move) && <p className="text-sm text-muted">{help(move)}</p>}
+          {/* What the decision covers, where the API insists on being
+              told which version of the incident it was taken on. */}
+          {move.revisionRequired && (
+            <p className="mt-1 text-sm text-muted">{a.revisionHelp}</p>
+          )}
+          {others !== undefined &&
+            (others === 0 ? (
+              <p
+                role="alert"
+                className="mt-2 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger"
               >
-                {label(m)}
-              </Button>
+                {t.signOff.nobodyBefore}
+              </p>
+            ) : (
+              <p className="mt-1 text-sm">
+                {fill(t.signOff.othersBefore, {
+                  count: numberFormat(lang).format(others),
+                })}
+              </p>
             ))}
-          </div>
-        )}
-        {move && (
-          <form onSubmit={submit} className="flex flex-col gap-4">
-            <div>
-              <p className="text-sm font-medium">{label(move)}</p>
-              {help(move) && (
-                <p className="mt-1 text-sm text-muted">{help(move)}</p>
-              )}
-              {/* What the decision covers, where the API insists on being
-                  told which version of the incident it was taken on. */}
-              {move.revisionRequired && (
-                <p className="mt-1 text-sm text-muted">{a.revisionHelp}</p>
-              )}
-              {others !== undefined &&
-                (others === 0 ? (
-                  <p
-                    role="alert"
-                    className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger"
-                  >
-                    {t.signOff.nobodyBefore}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-sm">
-                    {fill(t.signOff.othersBefore, {
-                      count: numberFormat(lang).format(others),
-                    })}
-                  </p>
-                ))}
-            </div>
-            <Field
-              label={noteLabel(move)}
-              help={
-                reader && !internalNote(move)
-                  ? `${noteHelp(move)} ${reader}`
-                  : noteHelp(move)
-              }
-            >
-              <textarea
-                name="note"
-                rows={3}
-                maxLength={2000}
-                required={move.noteRequired}
-                dir="auto"
-                className={textareaClass}
-              />
-            </Field>
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy}>
-                {a.confirm}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => setChosen(null)}
-              >
-                {a.cancel}
-              </Button>
-            </div>
-          </form>
-        )}
-        <Note message={message} />
+        </div>
+      )}
+      <Field
+        label={noteLabel(move)}
+        help={
+          reader && !internalNote(move)
+            ? `${noteHelp(move)} ${reader}`
+            : noteHelp(move)
+        }
+      >
+        <textarea
+          name="note"
+          rows={4}
+          maxLength={2000}
+          required={move.noteRequired}
+          dir="auto"
+          className={textareaClass}
+        />
+      </Field>
+      <Note message={message} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant={ends ? "danger" : "primary"} busy={busy}>
+          {a.confirm}
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={onCancel}>
+          {a.cancel}
+        </Button>
       </div>
-    </Panel>
+    </form>
   );
 }

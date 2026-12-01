@@ -14,6 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { codeOf } from "@/lib/api";
 import { afterSigningRefusal } from "@/lib/signing";
+import { pick } from "@/lib/localized";
+import { Dialog } from "@/components/ui/dialog";
+import { useUiWords } from "@/components/ui/words";
+import type { ComponentProps } from "react";
 
 /** The words of a signature, in the reader's language. */
 export type SignatureWords = {
@@ -42,7 +46,7 @@ const textareaClass =
  * by script), and the input is emptied as soon as the answer comes, right
  * or wrong, and whenever the page is hidden.
  */
-export function SignaturePrompt({
+function PromptForm({
   words: w,
   intro,
   confirm,
@@ -198,5 +202,31 @@ export function SignaturePrompt({
         )}
       </div>
     </form>
+  );
+}
+
+/**
+ * A signature. Where it can be cancelled it opens over the page (ui-refresh
+ * 5.9): the act as the title, who signs, what the signature means, then
+ * the password or PIN, the same on every screen. Where it cannot (the
+ * check-in page, which is nothing else), it stays in the page. Everything
+ * done with the secret is in the form inside, unchanged.
+ */
+export function SignaturePrompt(props: ComponentProps<typeof PromptForm>) {
+  const w = useUiWords();
+  const session = useSession();
+  const { lang } = useParams<{ lang: string }>();
+  const { onCancel, bare } = props;
+  if (!onCancel || bare || !w) return <PromptForm {...props} />;
+  return (
+    <Dialog open onClose={onCancel} title={props.confirm}>
+      <div className="flex flex-col gap-4">
+        <p className="text-sm">
+          <span className="text-muted">{w.signingAs}</span>{" "}
+          <span className="font-medium">{pick(session.user.name, lang, session.tenant.defaultLocale)}</span>
+        </p>
+        <PromptForm {...props} bare />
+      </div>
+    </Dialog>
   );
 }

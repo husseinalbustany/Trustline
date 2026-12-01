@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Banner } from "@/components/ui/banner";
 import { PageHeader } from "@/components/ui/page-header";
+import { Drawer } from "@/components/ui/drawer";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -44,6 +45,7 @@ import {
 import { RiskAssessments } from "./assessments";
 import type { RiskContext } from "./context";
 import { ControlForm, LinkIncidentForm, AddActionForm, MoveFormFor, type FormMove } from "./risk-moves";
+import { InDrawer } from "./move-form";
 import {
   ActionRow,
   ActionsSection,
@@ -300,7 +302,11 @@ export function RiskPage({ lang, t }: RisksProps) {
         </Banner>
       )}
 
-      {form && <div className="mt-4">{form}</div>}
+      {/* A move opens over the page, from the inline end; the record stays
+          where it is (ui-refresh 5.4). */}
+      <Drawer open={!!form} onClose={close} title={open ? moveName(open) : ""}>
+        <InDrawer.Provider value>{form}</InDrawer.Provider>
+      </Drawer>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-6">

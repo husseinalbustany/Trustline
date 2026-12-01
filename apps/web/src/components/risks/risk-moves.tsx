@@ -666,6 +666,7 @@ export function ReasonForm({
   path,
   field = "reason",
   intro,
+  danger,
 }: Props & {
   title: string;
   label: string;
@@ -674,6 +675,7 @@ export function ReasonForm({
   path: string;
   field?: "reason" | "comment";
   intro?: string;
+  danger?: boolean;
 }) {
   const { risk } = c;
   return (
@@ -682,6 +684,7 @@ export function ReasonForm({
       title={title}
       intro={intro}
       confirm={confirm}
+      danger={danger}
       onSubmit={(data) =>
         post(`/risks/${risk.id}/${path}`, {
           revision: risk.revision,
@@ -1152,6 +1155,7 @@ export function MoveFormFor({
           label={t.proposal.rejectReason}
           confirm={t.moves.reject_proposal}
           path="proposal/reject"
+          danger
         />
       );
     case "link_incident":
@@ -1167,6 +1171,7 @@ export function MoveFormFor({
           label={t.acceptance.withdrawReason}
           confirm={t.acceptance.withdraw}
           path="acceptance/withdraw"
+          danger
         />
       );
     case "approve_acceptance":
