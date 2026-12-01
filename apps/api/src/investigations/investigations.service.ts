@@ -21,7 +21,7 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
 import { LinkedIncidents } from '../incidents/linked-incidents.js';
 import { nextReference } from '../incidents/reference.js';
-import { fitsLanguages, sameText } from '../i18n/locales.js';
+import { fitsLanguages, sameText, type Localized } from '../i18n/locales.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { addStartingCategories } from './categories.js';
 import type { OpenInput, UpdateInput } from './input.js';
@@ -338,7 +338,27 @@ export class InvestigationsService {
 
   // Reading.
 
-  list(auth: AuthContext, query: { status?: string; unitId?: string; incidentId?: string; mine?: boolean; overdue?: boolean; page: number; pageSize: number }) {
+  /**
+   * The investigations the caller reads (or is on the team of), newest
+   * first, filtered; each with its lead's and unit's names, so that a
+   * reader without the people picker sees who. `reference` looks one up:
+   * one item or none, never 404.
+   */
+  list(
+    auth: AuthContext,
+    query: {
+      status?: string;
+      unitId?: string;
+      incidentId?: string;
+      mine?: boolean;
+      overdue?: boolean;
+      sentinel?: boolean;
+      leadId?: string;
+      reference?: string;
+      page: number;
+      pageSize: number;
+    },
+  ) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = dayOf(new Date(), auth.tenant.timeZone);
       const onTeam = sql`exists (select from investigation_members m where m.investigation_id = "investigations"."id" and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
@@ -350,19 +370,32 @@ export class InvestigationsService {
           ? sql`exists (select from investigation_incidents i where i.investigation_id = "investigations"."id" and i.incident_id = ${query.incidentId}::uuid and i.unlinked_at is null)`
           : undefined,
         query.overdue ? sql`(${investigations.status} in ('open', 'in_review') and ${investigations.dueOn} < ${today}::date)` : undefined,
+        query.sentinel !== undefined ? eq(investigations.sentinel, query.sentinel) : undefined,
+        query.leadId ? eq(investigations.leadId, query.leadId) : undefined,
+        query.reference ? eq(investigations.reference, query.reference) : undefined,
       );
       const [{ total }] = await tx.select({ total: count() }).from(investigations).where(where);
       const rows = await tx
         .select({
           ...fields,
           incidentCount: sql<number>`(select count(*)::int from investigation_incidents i where i.investigation_id = "investigations"."id" and i.unlinked_at is null)`,
+          leadName: sql<Localized | null>`(select u.name from users u where u.id = "investigations"."lead_id")`,
+          unitName: sql<Localized | null>`(select o.name from org_units o where o.id = "investigations"."org_unit_id")`,
         })
         .from(investigations)
         .where(where)
         .orderBy(desc(investigations.openedAt), desc(investigations.id))
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize);
-      return { today, items: rows.map((r) => this.summary(r, today)), total };
+      return {
+        today,
+        items: rows.map(({ leadName, unitName, ...r }) => ({
+          ...this.summary(r, today),
+          lead: { id: r.leadId, name: leadName },
+          unit: r.orgUnitId ? { id: r.orgUnitId, name: unitName } : null,
+        })),
+        total,
+      };
     });
   }
 

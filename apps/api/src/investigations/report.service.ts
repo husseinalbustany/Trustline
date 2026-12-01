@@ -509,6 +509,17 @@ export class ReportService {
 
   // The route, in the investigations settings.
 
+  /** The client's roles that hold `investigations.manage`, which a step of the route may name. */
+  routeRoles(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => ({
+      items: await tx
+        .select({ id: roles.id, name: roles.name })
+        .from(roles)
+        .where(sql`${SIGNER} = any(${roles.permissions})`)
+        .orderBy(asc(roles.code)),
+    }));
+  }
+
   route(auth: AuthContext) {
     return this.tenantDb.withTenant(auth.tenant.id, (tx) => this.routeView(tx));
   }

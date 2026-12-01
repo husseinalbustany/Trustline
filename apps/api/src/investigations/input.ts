@@ -70,6 +70,10 @@ export const listQuery = z.preprocess(
     incidentId: z.uuid().optional(),
     mine: flag.optional(),
     overdue: flag.optional(),
+    // Omar's screens: a sentinel event's investigations, a lead's, and one by its reference.
+    sentinel: flag.optional(),
+    leadId: z.uuid().optional(),
+    reference: z.string().trim().min(1).max(40).optional(),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(25),
   }),
