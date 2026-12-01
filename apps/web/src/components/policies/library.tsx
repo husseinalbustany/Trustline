@@ -216,11 +216,11 @@ export function Library({ lang, t }: PoliciesProps) {
     "inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap";
   const chipTone = (on: boolean) =>
     on
-      ? "border-accent bg-accent-soft font-medium text-accent"
-      : "border-line text-muted hover:bg-surface hover:text-foreground";
+      ? "border-accent bg-accent-soft font-medium text-accent-text"
+      : "border-line text-muted hover:bg-hover hover:text-foreground";
   const check = "flex min-h-9 items-center gap-2 text-sm";
   const tool =
-    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap hover:bg-surface";
+    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap hover:bg-hover";
 
   return (
     <>
@@ -351,7 +351,7 @@ export function Library({ lang, t }: PoliciesProps) {
             type="button"
             aria-expanded={showMore}
             onClick={() => setMoreOpen(!showMore)}
-            className={`${tool} border border-line aria-expanded:bg-surface`}
+            className={`${tool} border border-line aria-expanded:bg-sunken`}
           >
             <SlidersHorizontal className="size-4" aria-hidden />
             {inUse > 0
@@ -362,7 +362,7 @@ export function Library({ lang, t }: PoliciesProps) {
             <button
               type="button"
               onClick={() => ask({ ...noLibraryFilters, sort: filters.sort })}
-              className={`${tool} text-accent`}
+              className={`${tool} text-accent-text`}
             >
               {l.clear}
             </button>
@@ -370,7 +370,7 @@ export function Library({ lang, t }: PoliciesProps) {
         </div>
 
         {showMore && (
-          <div className="grid grid-cols-1 gap-3 rounded-lg border border-line bg-surface p-3 min-[30rem]:grid-cols-2 sm:p-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 rounded-panel border border-line bg-sunken p-3 min-[30rem]:grid-cols-2 sm:p-4 lg:grid-cols-4">
             <Field label={l.type}>
               <select
                 value={filters.typeId}
@@ -474,7 +474,7 @@ export function Library({ lang, t }: PoliciesProps) {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <Link
                         href={documentPath(lang, item.id)}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-accent-text hover:underline"
                       >
                         <bdi dir="ltr" className="whitespace-nowrap">
                           {item.number}
@@ -617,7 +617,7 @@ export function Library({ lang, t }: PoliciesProps) {
           {exported && (
             <p
               role={exported.ok ? "status" : "alert"}
-              className={`text-xs ${exported.ok ? "text-accent" : "text-danger"}`}
+              className={`text-xs ${exported.ok ? "text-accent-text" : "text-danger"}`}
             >
               {exported.text}
             </p>

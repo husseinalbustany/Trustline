@@ -96,7 +96,7 @@ export function OverdueSteps({ lang, t }: PoliciesProps) {
                         {item.document.canOpen ? (
                           <Link
                             href={`${documentPath(lang, item.document.id)}/versions/${item.version.id}`}
-                            className="font-medium text-accent hover:underline"
+                            className="font-medium text-accent-text hover:underline"
                           >
                             {number}
                           </Link>

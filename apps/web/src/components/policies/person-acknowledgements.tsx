@@ -127,7 +127,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
       {exported && (
         <p
           role={exported.ok ? "status" : "alert"}
-          className={`mt-3 text-sm ${exported.ok ? "text-accent" : "text-danger"}`}
+          className={`mt-3 text-sm ${exported.ok ? "text-accent-text" : "text-danger"}`}
         >
           {exported.text}
         </p>
@@ -158,7 +158,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                       <span>
                         <Link
                           href={`${documentPath(lang, item.document.id)}/versions/${item.version.id}`}
-                          className="font-medium text-accent hover:underline"
+                          className="font-medium text-accent-text hover:underline"
                         >
                           <bdi dir="ltr" className="whitespace-nowrap">
                             {item.document.number}

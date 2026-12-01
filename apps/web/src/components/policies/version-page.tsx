@@ -125,7 +125,7 @@ export function VersionPage({ lang, t }: PoliciesProps) {
         <p className="text-sm text-muted">{t.review.outOfSight}</p>
         <Link
           href={`/${lang}/policies/awaiting`}
-          className="text-sm text-accent hover:underline"
+          className="text-sm text-accent-text hover:underline"
         >
           {t.awaiting.title}
         </Link>
@@ -138,7 +138,7 @@ export function VersionPage({ lang, t }: PoliciesProps) {
         <EmptyState>{problem ?? t.loading}</EmptyState>
         {problem && (
           <p className="text-center text-sm">
-            <Link href={`/${lang}/policies`} className="text-accent hover:underline">
+            <Link href={`/${lang}/policies`} className="text-accent-text hover:underline">
               {t.back}
             </Link>
           </p>
@@ -219,8 +219,8 @@ function VersionView({
   const chip = (on: boolean) =>
     `inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap ${
       on
-        ? "border-accent bg-accent-soft font-medium text-accent"
-        : "border-line text-muted hover:bg-surface hover:text-foreground"
+        ? "border-accent bg-accent-soft font-medium text-accent-text"
+        : "border-line text-muted hover:bg-hover hover:text-foreground"
     }`;
 
   return (
@@ -501,7 +501,7 @@ function VersionView({
       </div>
 
       <p className="mt-6 text-sm">
-        <Link href={documentPath(lang, doc.id)} className="text-accent hover:underline">
+        <Link href={documentPath(lang, doc.id)} className="text-accent-text hover:underline">
           {r.backToDocument}
         </Link>
       </p>
@@ -663,7 +663,7 @@ function Comparison({
                     <summary
                       lang={lang}
                       dir={direction(lang)}
-                      className="cursor-pointer text-sm text-accent"
+                      className="cursor-pointer text-sm text-accent-text"
                     >
                       {r.showText}
                     </summary>
@@ -1151,14 +1151,14 @@ function VersionActions({
           {message && (
             <p
               role={message.ok ? "status" : "alert"}
-              className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
+              className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}
             >
               {message.text}
             </p>
           )}
           {message?.ok && version.status === "published" && (
             <p className="text-sm">
-              <Link href={documentPath(lang, doc.id)} className="text-accent hover:underline">
+              <Link href={documentPath(lang, doc.id)} className="text-accent-text hover:underline">
                 {r.backToDocument}
               </Link>
             </p>

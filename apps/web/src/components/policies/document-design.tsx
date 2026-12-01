@@ -407,7 +407,7 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
           </Panel>
 
           {message && (
-            <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+            <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
               {message.text}
             </p>
           )}

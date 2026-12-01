@@ -106,7 +106,7 @@ export function OverdueAcknowledgements({ lang, t }: PoliciesProps) {
       {exported && (
         <p
           role={exported.ok ? "status" : "alert"}
-          className={`mt-3 text-sm ${exported.ok ? "text-accent" : "text-danger"}`}
+          className={`mt-3 text-sm ${exported.ok ? "text-accent-text" : "text-danger"}`}
         >
           {exported.text}
         </p>
@@ -133,7 +133,7 @@ export function OverdueAcknowledgements({ lang, t }: PoliciesProps) {
                       {opensPerson(item.orgUnit?.id) ? (
                         <Link
                           href={personPath(lang, item.user.id)}
-                          className="font-medium text-accent hover:underline"
+                          className="font-medium text-accent-text hover:underline"
                         >
                           <bdi>{inLang(item.user.name) || t.document.unknownPerson}</bdi>
                         </Link>
@@ -162,7 +162,7 @@ export function OverdueAcknowledgements({ lang, t }: PoliciesProps) {
                         {item.document.canOpen ? (
                           <Link
                             href={documentPath(lang, item.document.id)}
-                            className="text-accent hover:underline"
+                            className="text-accent-text hover:underline"
                           >
                             <bdi dir="ltr" className="whitespace-nowrap">
                               {item.document.number}

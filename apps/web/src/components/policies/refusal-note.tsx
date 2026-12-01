@@ -24,7 +24,7 @@ export function RefusalNote({ refusal }: { refusal: SubmitRefusal }) {
         <p>{refusal.text}</p>
         {refusal.link && (
           <p>
-            <Link href={refusal.link.href} className="font-medium text-accent hover:underline">
+            <Link href={refusal.link.href} className="font-medium text-accent-text hover:underline">
               {refusal.link.label}
             </Link>
           </p>

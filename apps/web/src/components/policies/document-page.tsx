@@ -150,7 +150,7 @@ export function DocumentPage({ lang, t }: PoliciesProps) {
         <EmptyState>{problem ?? t.loading}</EmptyState>
         {problem && (
           <p className="text-center text-sm">
-            <Link href={`/${lang}/policies`} className="text-accent hover:underline">
+            <Link href={`/${lang}/policies`} className="text-accent-text hover:underline">
               {t.back}
             </Link>
           </p>
@@ -232,7 +232,7 @@ function DocumentView({
             {session.scope?.["audit.view"] === "all" && (
               <Link
                 href={auditPathFor(lang, "document", doc.id)}
-                className="text-sm text-accent hover:underline"
+                className="text-sm text-accent-text hover:underline"
               >
                 {t.document.auditTrail}
               </Link>
@@ -251,7 +251,7 @@ function DocumentView({
       )}
 
       {doc.status === "retired" && (
-        <div className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">
+        <div className="mt-4 rounded-md border border-line bg-sunken px-3 py-2 text-sm">
           <p className="font-medium">
             {fill(d.retiredOn, {
               date: doc.retiredAt
@@ -280,7 +280,7 @@ function DocumentView({
               ? "border-danger bg-danger-soft"
               : doc.review
                 ? "border-warn bg-warn-soft"
-                : "border-line bg-surface"
+                : "border-line bg-sunken"
           }`}
         >
           <p className="font-medium">
@@ -317,7 +317,7 @@ function DocumentView({
               ? "border-danger bg-danger-soft"
               : doc.importConfirmation.state === "awaiting"
                 ? "border-warn bg-warn-soft"
-                : "border-line bg-surface"
+                : "border-line bg-sunken"
           }`}
         >
           <ConfirmationPill t={t} c={doc.importConfirmation} />
@@ -334,7 +334,7 @@ function DocumentView({
             className={`mt-4 flex flex-col gap-1 rounded-lg border px-4 py-3 text-sm print:hidden ${
               doc.reviewApproval.status === "returned"
                 ? "border-warn bg-warn-soft"
-                : "border-line bg-surface"
+                : "border-line bg-sunken"
             }`}
           >
             <p className="font-medium">
@@ -363,7 +363,7 @@ function DocumentView({
         )}
 
       {said && (
-        <p role="status" className="mt-4 text-sm font-medium text-accent print:hidden">
+        <p role="status" className="mt-4 text-sm font-medium text-accent-text print:hidden">
           {said}
         </p>
       )}
@@ -448,7 +448,7 @@ function DocumentView({
               <p className="px-4 py-3 text-sm">
                 <Link
                   href={`/${lang}/policies/${doc.id}/acknowledgements`}
-                  className="text-accent hover:underline"
+                  className="text-accent-text hover:underline"
                 >
                   {d.openAcknowledgements}
                 </Link>
@@ -473,7 +473,7 @@ function DocumentView({
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <Link
                         href={versionPath(lang, doc.id, v.id)}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-accent-text hover:underline"
                       >
                         {fill(t.versionNumber, {
                           version: numbers.format(v.version),
@@ -764,7 +764,7 @@ function InProgress({
   return (
     <div
       className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm print:hidden ${
-        mine ? "border-accent bg-accent-soft" : "border-line bg-surface"
+        mine ? "border-accent bg-accent-soft" : "border-line bg-sunken"
       }`}
     >
       <div className="flex flex-col gap-1">
@@ -1143,7 +1143,7 @@ function DocumentActions({
                   })}
                 </p>
                 {doc.reviewApproval.comment && (
-                  <p dir="auto" className="rounded-md bg-surface px-3 py-2 text-sm whitespace-pre-wrap">
+                  <p dir="auto" className="rounded-md bg-sunken px-3 py-2 text-sm whitespace-pre-wrap">
                     {doc.reviewApproval.comment}
                   </p>
                 )}
@@ -1361,7 +1361,7 @@ function DocumentActions({
           {message && (
             <p
               role={message.ok ? "status" : "alert"}
-              className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
+              className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}
             >
               {message.text}
             </p>
@@ -1392,7 +1392,7 @@ function OriginalSummary({
       : [[m.differences, t.importing.noDifferences] as [string, string]]),
   ];
   return (
-    <dl className="mt-2 flex flex-col gap-1 rounded-md border border-line bg-background px-3 py-2 text-sm">
+    <dl className="mt-2 flex flex-col gap-1 rounded-md border border-line bg-panel px-3 py-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="flex flex-wrap gap-x-2">
           <dt className="text-muted">{label}</dt>
@@ -1441,7 +1441,7 @@ function AiDraftNote({
   }
 
   const history = draft.sessionId && (
-    <Link href={`/${lang}/policies/${doc.id}/ai-draft`} className="text-sm text-accent hover:underline">
+    <Link href={`/${lang}/policies/${doc.id}/ai-draft`} className="text-sm text-accent-text hover:underline">
       {d.historyLink}
     </Link>
   );
@@ -1459,7 +1459,7 @@ function AiDraftNote({
     );
   }
   return (
-    <div className="mt-4 flex flex-col gap-2 rounded-lg border border-line border-s-4 border-s-ai px-4 py-3 text-sm print:hidden">
+    <div className="mt-4 flex flex-col gap-2 rounded-panel border border-line border-s-4 border-s-ai px-4 py-3 text-sm print:hidden">
       <AiMark>{d.aiDraft}</AiMark>
       <p>{d.notOwned}</p>
       {error && (

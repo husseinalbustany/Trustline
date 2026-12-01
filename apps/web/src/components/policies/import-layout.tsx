@@ -72,7 +72,7 @@ export function ImportLayout({
     });
 
   const code = (text: ReactNode) => (
-    <code dir="ltr" className="rounded bg-surface px-1.5 py-0.5 font-mono text-xs break-all">
+    <code dir="ltr" className="rounded bg-sunken px-1.5 py-0.5 font-mono text-xs break-all">
       {text}
     </code>
   );

@@ -147,7 +147,7 @@ export function EditDocument({ lang, t }: PoliciesProps) {
         <p className="text-center text-sm">
           <Link
             href={documentPath(lang, shown.doc.id)}
-            className="text-accent hover:underline"
+            className="text-accent-text hover:underline"
           >
             {t.review.backToDocument}
           </Link>
@@ -296,7 +296,7 @@ function DocumentForm({
         </Button>
         <Link
           href={doc ? documentPath(lang, doc.id) : `/${lang}/policies`}
-          className="text-sm text-accent hover:underline"
+          className="text-sm text-accent-text hover:underline"
         >
           {t.actions.cancel}
         </Link>

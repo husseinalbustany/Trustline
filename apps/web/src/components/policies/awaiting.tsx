@@ -109,7 +109,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <Link
                         href={versionPath(lang, item.document.id, item.version.id)}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-accent-text hover:underline"
                       >
                         {number(item.document.number)}
                       </Link>
@@ -153,7 +153,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link
                       href={documentPath(lang, item.documentId)}
-                      className="font-medium text-accent hover:underline"
+                      className="font-medium text-accent-text hover:underline"
                     >
                       {number(item.number)}
                     </Link>
@@ -192,7 +192,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                 >
                   <Link
                     href={documentPath(lang, item.id)}
-                    className="font-medium text-accent hover:underline"
+                    className="font-medium text-accent-text hover:underline"
                   >
                     {number(item.number)}
                   </Link>
@@ -229,7 +229,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link
                       href={documentPath(lang, item.id)}
-                      className="font-medium text-accent hover:underline"
+                      className="font-medium text-accent-text hover:underline"
                     >
                       {number(item.number)}
                     </Link>
