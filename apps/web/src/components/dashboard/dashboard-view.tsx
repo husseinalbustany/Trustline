@@ -596,7 +596,7 @@ export function DashboardView({
                   </div>
                 ) : null)}
               {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
-              {nothingWaits && <EmptyState>{risksOn ? t.noTasksAny : t.noTasks}</EmptyState>}
+              {nothingWaits && <EmptyState kind="clear">{risksOn ? t.noTasksAny : t.noTasks}</EmptyState>}
             </Panel>
           )}
           {showRecent && (
