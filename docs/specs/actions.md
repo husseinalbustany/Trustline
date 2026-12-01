@@ -140,9 +140,10 @@ the source's module, suspended by Trustline or cancelled.
 
 | Kind | When | To |
 |---|---|---|
-| `action_due_soon` | 7 days before the due day | the action's owner |
+| `action_due_soon` | the client's reminder days (7 by default) before the due day | the action's owner |
 | `action_overdue` | the day after the due day | the action's owner and the source's owner |
-| `action_escalated` | 14 days overdue | the managers of the source |
+| `action_escalated` | the client's escalation days (14 by default) overdue | the managers of the source |
+| `actions_overdue_digest` | once a week (ISO week), when any are past the escalation days | each holder of `actions.manage` over their units: how many, `{count, days}`; claimed in `action_digests`; in the app, not emailed |
 
 And, written by the engine in the change's transaction:
 
@@ -186,15 +187,26 @@ with the actions or the risks module. The month-end snapshots come with
   module's route, whatever its source. Its caller is worked out from the
   source's registered rules (managers, owner); who reads it is the serving
   module's.
-- **The tracker** (`/api/v1/actions`, `@ForModule('actions')`, `tracker/`):
+- **Working an action without the module.** An action's owner, and its
+  source's managers and readers, open and work it whatever the client's
+  modules: `GET /actions?view=mine`, `GET /actions/:id` and its changes
+  (`PATCH`, `complete`, `verify`, `cancel`, `reopen`), and the settings, are
+  core routes. The actions module gates the full tracker only: the views
+  `unit` and `all` (404 without it), the counts, the CSV and standalone
+  actions; and `actions.manage` over a unit reaches that unit's actions only
+  with the module.
+- **The tracker** (`/api/v1/actions`, `@ForModule('actions')` for the full
+  tracker, `tracker/`):
   - **reads** an action: its owner while in hand (open, in progress,
     completed); `actions.manage` over its unit (an action of the whole
-    organization: a grant for the whole organization); and whoever reads its
-    source in its own module (a risk's readers, an incident's in full). Only
-    the sources whose module the client has;
+    organization: a grant for the whole organization), with the module; and
+    whoever reads its source in its own module (a risk's readers, an
+    incident's in full, a committee's, an investigation's). Only the sources
+    whose module the client has (committees are core);
   - **filters:** view (`mine`, `unit`: the caller's unit and beneath, `all`),
     source, status, state (`overdue`, `due_soon` within 7 days,
-    `awaiting_check`), owner, unit (and beneath), strength, moved due days,
+    `awaiting_check`, `check_required`: completed with its check required),
+    reference, owner, unit (and beneath), strength, moved due days,
     search; overdue first;
   - **tab counts**, a **CSV** (audited as `actions_exported`, never the
     search text), an action's page (its source with the strength check, its
@@ -206,9 +218,28 @@ with the actions or the risks module. The month-end snapshots come with
   says so (`allWeaker`) on its actions and on each action's page.
 - **Decided, recommended:** no new permission: `actions.manage` (which the
   Quality officer and the Department manager hold) is the tracker's
-  manager's right; the settings (reminder days, escalation, a required
-  effectiveness check) wait for a client asking, the engine's defaults
-  standing (decision 2 below).
+  manager's right.
+
+## Settings (built)
+
+One row per client in `action_settings` (none: the defaults), at
+`GET`/`PUT /actions/settings`, core routes. Anyone signed in reads them
+(`mayChange` says whether they may change them); changing them needs
+`actions.manage` for the whole organization (403 otherwise), the revision
+read (409 `stale_settings`), and is audited as `action_settings_changed`
+with each field's from and to.
+
+| Setting | Default | Range |
+|---|---|---|
+| `reminderDays`: the due-soon reminder, days before the due day | 7 | 1 to 60 |
+| `escalateAfterDays`: the escalation to the source's managers, and the weekly count to the unit's managers, days overdue | 14 | 1 to 90 |
+| `checkRequiredWhenSerious`: an effectiveness check required of the actions of a sentinel incident, and of a risk whose current band is High or Extreme | on | |
+
+The check is required when the action is made (`actions.check_required`),
+as its source then stood; a later change of setting or band does not change
+it. A completed action whose check is required is in the tracker's state
+`check_required` and counted in the pack's "checks to do"; it is still
+verified as any other.
 
 ## Incidents (built)
 
@@ -231,8 +262,21 @@ with the actions or the risks module. The month-end snapshots come with
 - **The measure** (`actions.overdue`) counts every source's actions: those of
   a risk or an assessment under its unit, the others under their own; live,
   the others count where the reader manages actions. It is shown with the
-  actions module too, to whoever manages actions over the unit. Its
-  month-end snapshot is still taken with the risks module only.
+  actions module too, to whoever manages actions over the unit. It is the
+  `actions` measure (no longer the risks module's), shown to whoever reads
+  the risk register (with risks) or manages actions over the unit, and its
+  month-end snapshot is taken for every client, since every client has an
+  action source (committees are core): from the client's `actions` module
+  start, else its creation. Months already taken with the risks module are
+  kept as they are.
+- **The committee pack's Actions section** (`reports/packs/actions-section.ts`),
+  for a preparer who manages actions or reads the risk register over the
+  pack's scope: by source, the actions open at the month's end, overdue,
+  open and weaker, completed in the month, checked effective and not
+  effective; the total with the overdue share; the due days moved in the
+  month; the completed actions whose required check is still to do; and the
+  overdue ones (the 20 oldest, then how many more), by reference, source and
+  due day only: never a title, a note or a name.
 
 ## Data outline
 
@@ -248,6 +292,10 @@ with the actions or the risks module. The month-end snapshots come with
   `reopen_reason`), `text`, `written_by`, `written_at`, `corrected_by`,
   `corrected_at`; inserted, and only its text corrected.
 - `action_reminders` (insert-only claims): `kind`, `action_id`, `period`.
+- `actions.check_required`: set when the action is made.
+- `action_settings`: one row per client (`drizzle/pending/action_settings.sql`).
+- `action_digests` (insert-only claims): `user_id`, `week`, once per person
+  and week.
 
 Each has `tenant_id`, `tenant_isolation`, composite keys and grants for
 `trustline_app`.
@@ -257,7 +305,8 @@ Each has `tenant_id`, `tenant_isolation`, composite keys and grants for
 `action_created`, `action_updated`, `action_due_changed` (from, to, the
 note's id), `action_completed`, `action_verified` (outcome),
 `action_cancelled` (that a reason was given), `action_reopened` (the note's
-id), `action_text_corrected` (which field), in a new audit area of their
+id), `action_text_corrected` (which field), `action_settings_changed` (each
+field's from and to), `actions_exported`, in a new audit area of their
 own, entity type `action`, worded in every language. Never the text people
 wrote.
 
@@ -269,7 +318,8 @@ Taken here, and open to the business before the pilot:
 1. **An action's owner moves its own due day** with a reason, rather than
    asking for it: the move is audited, kept on the timeline and visible in
    "due days moved" beside the measure.
-2. **The effectiveness check is offered, not required,** until the
-   actions module's settings exist.
+2. **The effectiveness check is required** of the actions of a sentinel
+   incident and of a High or Extreme risk, unless the client turns it off
+   (Settings); offered for the others.
 3. **Action notifications belong to the module of their source:** today all
    are the risks module's.

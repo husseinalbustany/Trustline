@@ -808,7 +808,8 @@
       "training_session_not_signed_off": "Training session {reference} ({code}) ended two days ago and is not signed off.",
       "training_expiring": "Your training {code} expires on {date}.",
       "training_expired": "Your training {code} expired on {date}.",
-      "training_overdue_digest": "{overdue} people in your teams have training overdue or expired."
+      "training_overdue_digest": "{overdue} people in your teams have training overdue or expired.",
+      "actions_overdue_digest": "{count} actions in your units are more than {days} days overdue."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -3496,7 +3497,8 @@
       "investigation_incident_linked": "Incident added to an investigation",
       "investigation_incident_unlinked": "Incident taken off an investigation",
       "investigation_cancelled": "Investigation cancelled",
-      "investigation_settings_changed": "Investigation settings changed"
+      "investigation_settings_changed": "Investigation settings changed",
+      "action_settings_changed": "Action settings changed"
     },
     "areas": {
       "sign_in": "Sign-in",

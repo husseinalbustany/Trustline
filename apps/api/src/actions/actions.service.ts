@@ -13,6 +13,7 @@ import { fitsLanguages, type LanguageSettings, type Localized } from '../i18n/lo
 import { dayOf } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import { ActionNotifier } from './action-notifier.js';
+import { actionSettingsOf } from './settings.service.js';
 import type { CreateActionInput, UpdateActionInput } from './input.js';
 import type { ActionSourceRules, ActionSourceType, SourceRecord } from './sources.js';
 
@@ -58,6 +59,7 @@ export const actionColumns = {
   verifiedAt: actions.verifiedAt,
   verificationNote: actions.verificationNote,
   cancelReason: actions.cancelReason,
+  checkRequired: actions.checkRequired,
   createdBy: actions.createdBy,
   createdAt: actions.createdAt,
   updatedAt: actions.updatedAt,
@@ -325,6 +327,11 @@ export class ActionsService {
     const orgUnitId = input.orgUnitId === undefined ? source.record.orgUnitId : input.orgUnitId;
     await this.assertUnit(tx, orgUnitId);
     const today = dayOf(new Date(), who.tenant.timeZone);
+    // Its effectiveness check, required of a serious record's actions when
+    // the client's settings ask it (actions.md, "Settings").
+    const rules = this.sources.get(source.type);
+    const checkRequired =
+      !!rules?.checkRequired && (await actionSettingsOf(tx)).checkRequiredWhenSerious && (await rules.checkRequired(tx, source.record));
     const reference = await nextReference(tx, who.tenant.id, 'ACT', Number(today.slice(0, 4)));
     const [created] = await tx
       .insert(actions)
@@ -342,6 +349,7 @@ export class ActionsService {
         originalDueOn: input.dueOn,
         strength: input.strength,
         hierarchy: input.hierarchy,
+        checkRequired,
         createdBy: who.userId,
       })
       .returning(actionColumns);

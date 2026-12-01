@@ -116,6 +116,8 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   committee_meeting_tomorrow: 'core',
   committee_minutes_to_sign: 'core',
   committee_minutes_signed: 'core',
+  // The weekly count of overdue actions, to their units' managers: core, as actions are every module's.
+  actions_overdue_digest: 'core',
 };
 
 /** The kinds of notification about an action, which follow the action's source. */

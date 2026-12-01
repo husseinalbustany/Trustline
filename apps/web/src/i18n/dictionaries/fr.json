@@ -808,7 +808,8 @@
       "training_session_not_signed_off": "La session de formation {reference} ({code}) s’est terminée il y a deux jours et n’est pas validée.",
       "training_expiring": "Votre formation {code} expire le {date}.",
       "training_expired": "Votre formation {code} a expiré le {date}.",
-      "training_overdue_digest": "{overdue} personnes de vos équipes ont une formation en retard ou expirée."
+      "training_overdue_digest": "{overdue} personnes de vos équipes ont une formation en retard ou expirée.",
+      "actions_overdue_digest": "{count} actions de vos unités ont plus de {days} jours de retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -3496,7 +3497,8 @@
       "investigation_incident_linked": "Ajout d’un incident à une enquête",
       "investigation_incident_unlinked": "Retrait d’un incident d’une enquête",
       "investigation_cancelled": "Annulation d’une enquête",
-      "investigation_settings_changed": "Modification des paramètres des enquêtes"
+      "investigation_settings_changed": "Modification des paramètres des enquêtes",
+      "action_settings_changed": "Modification des réglages des actions"
     },
     "areas": {
       "sign_in": "Connexion",

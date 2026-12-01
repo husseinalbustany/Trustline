@@ -87,9 +87,16 @@ export class ReportsService {
     const has = (m: string) => (auth.tenant.modules as string[]).includes(m);
     const visible = MEASURE_CODES.filter((code) => {
       const def = MEASURE_DEFINITIONS[code];
-      // Overdue actions count every source's: shown with the actions module
-      // too, to whoever manages actions over the unit (actions.md, "The measure").
-      if (code === 'actions.overdue' && def.taken && has('actions') && reaches(reachOf(auth, ['actions.manage']), unit)) return true;
+      // Overdue actions count every source's: to readers of the risk
+      // register and to whoever manages actions over the unit (actions.md,
+      // "The measure").
+      if (def.module === 'actions') {
+        return (
+          def.taken &&
+          ((has('risks') && reaches(reachOf(auth, ['risks.view', 'risks.manage']), unit)) ||
+            reaches(reachOf(auth, ['actions.manage']), unit))
+        );
+      }
       if (!def.taken || !has(def.module)) return false;
       if (def.module === 'incidents') return reaches(reachOf(auth, ['incidents.view', 'incidents.triage']), unit);
       if (def.module === 'policies') return reaches(reachOf(auth, ['policies.manage', 'policies.view_all']), unit);
@@ -179,7 +186,7 @@ export class ReportsService {
       const f = (await documentFigures(tx, { ...scope, day: today, asAt: null })).get(key)!;
       Object.assign(out, documentMeasures(f));
     }
-    if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'risks')) {
+    if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'risks' || MEASURE_DEFINITIONS[m].module === 'actions')) {
       const f = (await riskFigures(tx, { ...scope, day: today, at: null, from: startOfDay(monthOf(today), zone), until: new Date(now.getTime() + 60_000) })).get(key)!;
       Object.assign(out, riskMeasures(f));
     }

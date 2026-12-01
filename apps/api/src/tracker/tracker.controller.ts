@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { ActionSettingsService } from '../actions/settings.service.js';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { completeActionSchema, createActionSchema, reasonSchema, updateActionSchema, verifyActionSchema } from '../actions/input.js';
@@ -26,7 +27,7 @@ const filters = {
   view: z.enum(['mine', 'unit', 'all']).optional(),
   source: z.enum(actionSource.enumValues).optional(),
   status: z.enum(actionStatus.enumValues).optional(),
-  state: z.enum(['overdue', 'due_soon', 'awaiting_check']).optional(),
+  state: z.enum(['overdue', 'due_soon', 'awaiting_check', 'check_required']).optional(),
   ownerId: z.uuid().optional(),
   orgUnitId: z.uuid().optional(),
   strength: z.enum(actionStrength.enumValues).optional(),
@@ -42,24 +43,29 @@ export const listQuery = z.preprocess(
 // The tabs' counts are over every view: `view` is taken and left aside.
 export const countsQuery = z.preprocess(blank, z.strictObject(filters));
 export const exportQuery = z.preprocess(blank, z.strictObject({ ...filters, locale: z.enum(SUPPORTED_LOCALES).optional() }));
+// The action settings, on the revision read; at least one change.
+export const settingsSchema = z
+  .strictObject({
+    reminderDays: z.number().int().min(1).max(60).optional(),
+    escalateAfterDays: z.number().int().min(1).max(90).optional(),
+    checkRequiredWhenSerious: z.boolean().optional(),
+    revision: z.number().int().min(0),
+  })
+  .refine((v) => Object.keys(v).length > 1);
 // A standalone action: no source; its unit is required (null: the whole organization).
 export const standaloneSchema = createActionSchema.omit({ revision: true, orgUnitId: true }).extend({ orgUnitId: z.uuid().nullable() });
 
 /**
  * The actions module's tracker (docs/specs/actions.md, "The actions
- * module"): every action of every source the client has, standalone
- * actions, and an action's page and changes, whatever its source.
+ * module"): its tab counts, its CSV and standalone actions, while the
+ * client has the module. Registered before `ActionWorkController`, so that
+ * `/actions/export` is never taken for an action's id.
  */
 @Controller('actions')
 @UseGuards(SessionGuard)
 @ForModule('actions')
 export class ActionTrackerController {
   constructor(private readonly tracker: ActionTrackerService) {}
-
-  @Get()
-  list(@Query() query: unknown, @Req() req: AuthedRequest) {
-    return this.tracker.list(req.auth, parse(listQuery, query));
-  }
 
   @Get('counts')
   counts(@Query() query: unknown, @Req() req: AuthedRequest) {
@@ -80,6 +86,37 @@ export class ActionTrackerController {
   @Post()
   create(@Body() body: unknown, @Req() req: AuthedRequest) {
     return this.tracker.create(req.auth, parse(standaloneSchema, body));
+  }
+}
+
+/**
+ * Working an action, whatever the client's modules (core): its owner and
+ * its source's managers open and work it; the list answers `view=mine` to
+ * everyone and the other views with the actions module only; the action
+ * settings, for `actions.manage` over the whole organization.
+ */
+@Controller('actions')
+@UseGuards(SessionGuard)
+@ForModule('core')
+export class ActionWorkController {
+  constructor(
+    private readonly tracker: ActionTrackerService,
+    private readonly settings: ActionSettingsService,
+  ) {}
+
+  @Get('settings')
+  readSettings(@Req() req: AuthedRequest) {
+    return this.settings.read(req.auth);
+  }
+
+  @Put('settings')
+  writeSettings(@Body() body: unknown, @Req() req: AuthedRequest) {
+    return this.settings.write(req.auth, parse(settingsSchema, body));
+  }
+
+  @Get()
+  list(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.tracker.list(req.auth, parse(listQuery, query));
   }
 
   @Get(':id')

@@ -363,6 +363,8 @@ export const AUDIT_ACTIONS = {
   // The shared actions engine (docs/specs/actions.md).
   // The tracker's list exported to CSV (actions.md, "The actions module"): its filters, never the search text.
   actions_exported: code('actions', 'tenant', ['filters', 'locale', 'rows']),
+  // The client's action settings changed (actions.md, "Settings"): what changed, from and to.
+  action_settings_changed: code('actions', 'tenant', ['changes']),
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
   action_updated: code('actions', 'action', ['title', 'description', 'ownerId', 'orgUnitId', 'strength', 'hierarchy', 'status']),
   action_due_changed: code('actions', 'action', ['from', 'to', 'reasonGiven', 'noteId', 'originalDueOn']),

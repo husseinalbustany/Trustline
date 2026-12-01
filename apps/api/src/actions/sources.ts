@@ -47,4 +47,10 @@ export type ActionSourceRules = {
   record(tx: Transaction, id: string): Promise<SourceRecord | null>;
   /** The active people who manage actions of this record. */
   managersOf(tx: Transaction, record: SourceRecord): Promise<string[]>;
+  /**
+   * Whether this record's actions need their effectiveness checked when the
+   * client's settings ask it of serious records (a sentinel incident, a High
+   * or Extreme risk). Left out: never.
+   */
+  checkRequired?(tx: Transaction, record: SourceRecord): Promise<boolean>;
 };

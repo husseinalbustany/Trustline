@@ -808,7 +808,8 @@
       "training_session_not_signed_off": "الجلسة التدريبية {reference} ({code}): انتهت منذ يومين ولم تُعتمد بعد.",
       "training_expiring": "التدريب {code}: تنتهي صلاحيته في {date}.",
       "training_expired": "التدريب {code}: انتهت صلاحيته في {date}.",
-      "training_overdue_digest": "لدى {overdue} من أفراد فرقك تدريب متأخر أو منتهي الصلاحية."
+      "training_overdue_digest": "لدى {overdue} من أفراد فرقك تدريب متأخر أو منتهي الصلاحية.",
+      "actions_overdue_digest": "إجراءات في وحداتك متأخرة أكثر من {days} يومًا: {count}."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -3496,7 +3497,8 @@
       "investigation_incident_linked": "إضافة حادث إلى تحقيق",
       "investigation_incident_unlinked": "إزالة حادث من تحقيق",
       "investigation_cancelled": "إلغاء تحقيق",
-      "investigation_settings_changed": "تعديل إعدادات التحقيقات"
+      "investigation_settings_changed": "تعديل إعدادات التحقيقات",
+      "action_settings_changed": "تعديل إعدادات الإجراءات"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

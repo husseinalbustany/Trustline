@@ -3,6 +3,7 @@ import { ActionAccess } from './access.service.js';
 import { ActionCheck } from './action-check.service.js';
 import { ActionNotifier } from './action-notifier.js';
 import { ActionsService } from './actions.service.js';
+import { ActionSettingsService } from './settings.service.js';
 
 /**
  * The shared actions engine (docs/specs/actions.md): no routes of its own.
@@ -11,7 +12,7 @@ import { ActionsService } from './actions.service.js';
  * module. The reminders are `ActionCheck`, started by `main.ts`.
  */
 @Module({
-  providers: [ActionsService, ActionNotifier, ActionCheck, ActionAccess],
-  exports: [ActionsService, ActionCheck, ActionAccess],
+  providers: [ActionsService, ActionNotifier, ActionCheck, ActionAccess, ActionSettingsService],
+  exports: [ActionsService, ActionCheck, ActionAccess, ActionSettingsService],
 })
 export class ActionsModule {}
