@@ -5,7 +5,7 @@ import { IncidentActionsController } from './incident-actions.controller.js';
 import { IncidentActionsService } from './incident-actions.service.js';
 import { OrganizationModule } from '../organization/organization.module.js';
 import { IncidentAiSources } from './ai-sources.service.js';
-import { ClosureGuards } from './closure-guards.js';
+import { ClosureGuards, IncidentInvestigations } from './closure-guards.js';
 import { DeadlineCheck } from './deadline-check.service.js';
 import {
   IncidentCategoriesController,
@@ -39,6 +39,7 @@ import { IncidentSettingsController } from './settings.controller.js';
   ],
   providers: [
     ClosureGuards,
+    IncidentInvestigations,
     DeadlineCheck,
     IncidentAiSources,
     IncidentActionsService,
@@ -55,6 +56,6 @@ import { IncidentSettingsController } from './settings.controller.js';
   // And for the AI assistant (insights/, assistant/): what it may read of
   // an incident.
   // And the guards that may stop a closure (closure-guards.ts).
-  exports: [IncidentsService, LinkedIncidents, IncidentAiSources, ClosureGuards],
+  exports: [IncidentsService, LinkedIncidents, IncidentAiSources, ClosureGuards, IncidentInvestigations],
 })
 export class IncidentsModule {}

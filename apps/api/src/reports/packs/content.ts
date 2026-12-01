@@ -5,6 +5,8 @@ import { shiftDay, startOfDay } from '../../i18n/time-zones.js';
 import type { AuthContext } from '../../identity/auth.service.js';
 import { reachOf } from '../../identity/scope.js';
 import { riskPackSection } from '../../risks/pack-section.js';
+import { investigationsPackSection } from '../../investigations/pack-section.js';
+import { investigationSettingsOf } from '../../investigations/investigations.service.js';
 import { within } from '../../risks/visibility.js';
 import { incidentBreakdown } from '../breakdowns.js';
 import { firstDay } from '../reports.service.js';
@@ -12,7 +14,7 @@ import { judgedPairs } from '../training-measures.js';
 import { monthsBetween, nextMonth } from '../snapshots.service.js';
 
 /** The sections a pack may hold, in order; each with its own commentary. */
-export const PACK_SECTIONS = ['measures', 'incidents', 'documents', 'risks', 'training'] as const;
+export const PACK_SECTIONS = ['measures', 'incidents', 'documents', 'risks', 'training', 'investigations'] as const;
 export type PackSection = (typeof PACK_SECTIONS)[number];
 
 type Reach = 'all' | string[];
@@ -34,6 +36,8 @@ export function sectionsFor(auth: AuthContext, unitId: string | null): PackSecti
   if (has('risks') && reaches(reachOf(auth, ['risks.view', 'risks.manage']), unitId)) out.push('risks');
   // Quality review 4, S1: who is trained, within the training module's reach.
   if (has('training') && reaches(reachOf(auth, ['training.view', 'training.manage']), unitId)) out.push('training');
+  // Investigations (docs/specs/investigations.md): reading them over the scope.
+  if (has('investigations') && reaches(reachOf(auth, ['investigations.view', 'investigations.manage']), unitId)) out.push('investigations');
   return out;
 }
 
@@ -203,6 +207,18 @@ export async function packContent(
 
   if (input.sections.includes('training')) {
     content.training = await trainingSection(tx, { unitId: unit, untilDay, until });
+  }
+
+  if (input.sections.includes('investigations')) {
+    const { sentinelDays } = await investigationSettingsOf(tx);
+    content.investigations = await investigationsPackSection(tx, {
+      month,
+      zone,
+      unitId: unit,
+      reach: reachOf(auth, ['investigations.view', 'investigations.manage']),
+      incidentReach: reachOf(auth, ['incidents.view', 'incidents.triage']),
+      sentinelDays,
+    });
   }
   return content;
 }
@@ -424,6 +440,31 @@ async function trainingSection(tx: Transaction, input: { unitId: string | null; 
  * the smallest other one. The courses expiring next month, likewise for a
  * reader without training reach over the pack's scope.
  */
+/**
+ * The investigations section as a reader of an issued pack may see it: its
+ * counts always; the references only with `investigations.view` or
+ * `.manage` over the pack's scope, and the sentinel events' with
+ * `incidents.view` too.
+ */
+export function investigationsAsRead(content: Record<string, unknown>, auth: AuthContext, unitId: string | null) {
+  type Part = { count: number; list: unknown[] };
+  const inv = content.investigations as { opened: Part; approved: Part & { onTime: number }; overdue: Part; sentinelWithoutApproved: Part } | undefined;
+  if (!inv) return content;
+  const reads = reaches(reachOf(auth, ['investigations.view', 'investigations.manage']), unitId);
+  const seesIncidents = reads && reaches(reachOf(auth, ['incidents.view', 'incidents.triage']), unitId);
+  if (reads && seesIncidents) return content;
+  const bare = (p: Part) => ({ ...p, list: [], listHidden: true });
+  return {
+    ...content,
+    investigations: {
+      opened: reads ? inv.opened : bare(inv.opened),
+      approved: reads ? inv.approved : bare(inv.approved),
+      overdue: reads ? inv.overdue : bare(inv.overdue),
+      sentinelWithoutApproved: bare(inv.sentinelWithoutApproved),
+    },
+  };
+}
+
 export function trainingAsRead(content: Record<string, unknown>, auth: AuthContext, unitId: string | null) {
   type Row = { unitId: string | null; due: number | null; completed: number | null; share: number | null; overdue: number | null; fewerThanFive?: true };
   const training = content.training as { byUnit: Row[]; expiringNextMonth: { code: string; count: number | null }[] } | undefined;

@@ -13,7 +13,10 @@ import {
 } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
-import { ClosureGuards } from '../incidents/closure-guards.js';
+import { ClosureGuards, IncidentInvestigations } from '../incidents/closure-guards.js';
+import type { AuthContext } from '../identity/auth.service.js';
+import { InvestigationsService } from './investigations.service.js';
+import { managesUnit } from './visibility.js';
 import { dayOf, isoWeekOf, shiftDay } from '../i18n/time-zones.js';
 import { allows, EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { InvestigationNotifier } from './notifier.js';
@@ -74,10 +77,39 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
     private readonly access: AccessService,
     private readonly notifier: InvestigationNotifier,
     private readonly guards: ClosureGuards,
+    private readonly lookup: IncidentInvestigations,
+    private readonly reads: InvestigationsService,
   ) {}
 
   onModuleInit() {
     this.guards.register((tx, tenantId, incident) => this.sentinelRefusal(tx, tenantId, incident));
+    this.lookup.register((tx, auth, incident) => this.investigationOf(tx, auth, incident));
+  }
+
+  /**
+   * What an incident's page says of its investigation (decisions 5 and 6),
+   * for a reader who sees all of it: the latest investigation covering it
+   * not cancelled (its reference and status, and whether the reader may
+   * open it), whether one is required (a sentinel event with none approved,
+   * as the closing rule judges it), and whether the reader may open one
+   * from it now (managing investigations over its unit, none under way).
+   * Null where the client has no investigations module.
+   */
+  private async investigationOf(tx: Transaction, auth: AuthContext, incident: { id: string; isSentinel: boolean; orgUnitId: string }) {
+    if (!(await this.entitlements.mayUse(tx, auth.tenant.id, 'investigations'))) return null;
+    const [covering] = await tx
+      .select({ id: investigations.id, reference: investigations.reference, status: investigations.status })
+      .from(investigationIncidents)
+      .innerJoin(investigations, eq(investigations.id, investigationIncidents.investigationId))
+      .where(and(eq(investigationIncidents.incidentId, incident.id), isNull(investigationIncidents.unlinkedAt), sql`${investigations.status} <> 'cancelled'`))
+      .orderBy(sql`${investigations.openedAt} desc`)
+      .limit(1);
+    const underWay = covering && (covering.status === 'open' || covering.status === 'in_review');
+    return {
+      investigation: covering ? { ...covering, canOpen: await this.reads.readsInvestigation(tx, auth, covering.id) } : null,
+      required: (await this.sentinelRefusal(tx, auth.tenant.id, incident)) !== null,
+      canStart: !underWay && managesUnit(auth, incident.orgUnitId),
+    };
   }
 
   /**

@@ -17,10 +17,12 @@ import {
 } from './measures.js';
 import { riskFigures } from './risk-measures.js';
 import { trainingFigures, trainingMeasures } from './training-measures.js';
+import { investigationFigures, investigationMeasures } from './investigation-measures.js';
+import { investigationSettingsOf } from '../investigations/investigations.service.js';
 import { shiftDay } from '../i18n/time-zones.js';
 
 /** A module whose measures are taken. */
-export type SnapshotModule = 'incidents' | 'policies' | 'risks' | 'training';
+export type SnapshotModule = 'incidents' | 'policies' | 'risks' | 'training' | 'investigations';
 
 /** The measures taken for a module. */
 export const MODULE_MEASURES: Record<SnapshotModule, MeasureCode[]> = {
@@ -28,10 +30,11 @@ export const MODULE_MEASURES: Record<SnapshotModule, MeasureCode[]> = {
   policies: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'policies' && MEASURE_DEFINITIONS[c].taken),
   risks: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'risks' && MEASURE_DEFINITIONS[c].taken),
   training: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'training' && MEASURE_DEFINITIONS[c].taken),
+  investigations: MEASURE_CODES.filter((c) => MEASURE_DEFINITIONS[c].module === 'investigations' && MEASURE_DEFINITIONS[c].taken),
 };
 
 /** Every module whose measures are taken, in the order the check takes them. */
-export const SNAPSHOT_MODULES: SnapshotModule[] = ['incidents', 'policies', 'risks', 'training'];
+export const SNAPSHOT_MODULES: SnapshotModule[] = ['incidents', 'policies', 'risks', 'training', 'investigations'];
 
 /** The first day of the month a day is in. */
 export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
@@ -221,6 +224,12 @@ export class MeasureSnapshots {
       const at = { day: nextMonth(input.month), asAt: input.history ? asAt : null };
       for (const [key, f] of await documentFigures(tx, { units: null, ...at })) push(key, documentMeasures(f));
       for (const [key, f] of await documentFigures(tx, { ...scope, ...at })) push(key, documentMeasures(f));
+    } else if (input.module === 'investigations') {
+      // Over the month, as the timestamps stood at its end.
+      const { sentinelDays } = await investigationSettingsOf(tx);
+      const range = { from, until: asAt, zone: input.zone, sentinelDays };
+      for (const [key, f] of await investigationFigures(tx, { units: null, ...range })) push(key, investigationMeasures(f));
+      for (const [key, f] of await investigationFigures(tx, { ...scope, ...range })) push(key, investigationMeasures(f));
     } else if (input.module === 'training') {
       // On the month's last day, as the records stood when it ended (or as
       // they stand, taken late): always from the history.

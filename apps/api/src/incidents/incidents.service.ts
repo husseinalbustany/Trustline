@@ -1,4 +1,4 @@
-import { ClosureGuards } from './closure-guards.js';
+import { ClosureGuards, IncidentInvestigations } from './closure-guards.js';
 import {
   BadRequestException,
   ConflictException,
@@ -275,6 +275,7 @@ export class IncidentsService {
     private readonly notifier: Notifier,
     private readonly access: AccessService,
     private readonly closureGuards: ClosureGuards,
+    private readonly investigations: IncidentInvestigations,
   ) {}
 
   /**
@@ -939,7 +940,14 @@ export class IncidentsService {
   private async detail(tx: Transaction, auth: AuthContext, id: string) {
     const found = await this.find(tx, auth, id);
     if (!found) throw new NotFoundException();
-    return found;
+    // The investigation covering it, and whether one is required, for
+    // those who see all of it (docs/specs/investigations.md, decisions 5
+    // and 6); null without the investigations module.
+    const investigation =
+      found.access === 'full' && found.id
+        ? await this.investigations.of(tx, auth, { id: found.id, isSentinel: found.isSentinel, orgUnitId: found.orgUnit.id })
+        : null;
+    return { ...found, investigation };
   }
 
   /** One incident as this user may see it, or null if they may not. */
