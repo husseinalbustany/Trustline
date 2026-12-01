@@ -1873,7 +1873,9 @@
       "risks.manage": "إدارة المخاطر، وإعدادات المخاطر على مستوى المنشأة كلها",
       "risks.approve": "التوقيع على قبول المخاطر أو إغلاقها لمن يُسمّى في إحدى خطوات مسار الاعتماد",
       "training.view": "الاطلاع على سجلات تدريب الموظفين ونسبة الالتزام",
-      "training.manage": "إدارة التدريب: دليل الدورات والمصفوفة والتكليفات، وإعدادات التدريب على مستوى المنشأة كلها"
+      "training.manage": "إدارة التدريب: دليل الدورات والمصفوفة والتكليفات، وإعدادات التدريب على مستوى المنشأة كلها",
+      "investigations.view": "الاطلاع على التحقيقات في وحداتهم",
+      "investigations.manage": "فتح التحقيقات وإدارتها، وإعداداتها على مستوى المنشأة كلها"
     },
     "permissionHints": {
       "policies.import": "يحملها مسؤول الجودة. ويمكن لمسؤول النظام منحها لأحد دون أن يحملها.",
@@ -3401,7 +3403,14 @@
       "training_attendance_exported": "تصدير كشف حضور",
       "training_record_imported": "استيراد سجل تدريب سابق",
       "training_compliance_exported": "تصدير الالتزام بالتدريب إلى ملف CSV",
-      "training_online_part_completed": "إتمام الجزء الإلكتروني من دورة مدمجة"
+      "training_online_part_completed": "إتمام الجزء الإلكتروني من دورة مدمجة",
+      "investigation_opened": "فتح تحقيق",
+      "investigation_updated": "تعديل تحقيق",
+      "investigation_members_changed": "تعديل فريق التحقيق",
+      "investigation_incident_linked": "إضافة حادث إلى تحقيق",
+      "investigation_incident_unlinked": "إزالة حادث من تحقيق",
+      "investigation_cancelled": "إلغاء تحقيق",
+      "investigation_settings_changed": "تعديل إعدادات التحقيقات"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -3415,7 +3424,8 @@
       "reports": "التقارير",
       "risks": "المخاطر",
       "actions": "الإجراءات",
-      "training": "التدريب"
+      "training": "التدريب",
+      "investigations": "التحقيقات"
     },
     "entities": {
       "user": "شخص",
@@ -3442,7 +3452,8 @@
       "training_requirement": "المتطلب التدريبي",
       "training_assignment": "التكليف بالتدريب",
       "training_record": "سجل تدريب",
-      "training_session": "الجلسة التدريبية"
+      "training_session": "الجلسة التدريبية",
+      "investigation": "التحقيق"
     },
     "actors": {
       "system": "النظام",

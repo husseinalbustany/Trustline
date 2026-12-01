@@ -7261,3 +7261,196 @@ export const trainingWeeklyDigests = pgTable(
     tenantIsolation(),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Investigations and root cause analysis (docs/specs/investigations.md).
+
+// The module's settings. No row: the starting values.
+export const investigationSettings = pgTable(
+  'investigation_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    // A sentinel event's RCA within these days of the flag; any other
+    // within these days of opening (decision 7).
+    sentinelDays: integer().notNull().default(45),
+    otherDays: integer().notNull().default(60),
+    revision: integer().notNull().default(1),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'investigation_settings_updated_by_fk',
+      columns: [t.tenantId, t.updatedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('investigation_settings_days', sql`${t.sentinelDays} between 1 and 365 and ${t.otherDays} between 1 and 365`),
+    tenantIsolation(),
+  ],
+);
+
+export const investigationStatus = pgEnum('investigation_status', ['open', 'in_review', 'approved', 'cancelled']);
+
+// One investigation: of a unit (the first incident's; null: the whole
+// organization), with a lead, a due day, and later its analysis and
+// report. Cancelled with a reason, never deleted.
+export const investigations = pgTable(
+  'investigations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `INV-2026-00012`, never reused.
+    reference: text().notNull(),
+    title: jsonb().$type<Localized>().notNull(),
+    orgUnitId: uuid(),
+    leadId: uuid().notNull(),
+    status: investigationStatus().notNull().default('open'),
+    // Whether any incident it covers is a sentinel event.
+    sentinel: boolean().notNull().default(false),
+    // A day on the client's calendar; the first one is kept.
+    dueOn: date({ mode: 'string' }).notNull(),
+    originalDueOn: date({ mode: 'string' }).notNull(),
+    openedBy: uuid().notNull(),
+    openedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelledBy: uuid(),
+    cancelReason: text(),
+    revision: integer().notNull().default(1),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('investigations_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('investigations_reference_key').on(t.tenantId, t.reference),
+    foreignKey({
+      name: 'investigations_org_unit_fk',
+      columns: [t.tenantId, t.orgUnitId],
+      foreignColumns: [orgUnits.tenantId, orgUnits.id],
+    }),
+    foreignKey({
+      name: 'investigations_lead_fk',
+      columns: [t.tenantId, t.leadId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'investigations_opened_by_fk',
+      columns: [t.tenantId, t.openedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'investigations_cancelled_by_fk',
+      columns: [t.tenantId, t.cancelledBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('investigations_reference_shape', sql`${t.reference} ~ '^INV-[0-9]{4}-[0-9]{5,}$'`),
+    check(
+      'investigations_cancelled',
+      sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null)`,
+    ),
+    check('investigations_cancel_reason', sql`${t.cancelReason} is null or length(${t.cancelReason}) between 1 and 2000`),
+    index('investigations_unit_idx').on(t.tenantId, t.orgUnitId, t.status),
+    tenantIsolation(),
+  ],
+);
+
+export const investigationMemberRole = pgEnum('investigation_member_role', ['lead', 'member']);
+
+// Who is on an investigation's team, and was: a member taken off is kept,
+// with when (decision 4). One lead at a time.
+export const investigationMembers = pgTable(
+  'investigation_members',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    investigationId: uuid().notNull(),
+    userId: uuid().notNull(),
+    role: investigationMemberRole().notNull(),
+    addedBy: uuid().notNull(),
+    addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp({ withTimezone: true }),
+    removedBy: uuid(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'investigation_members_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({
+      name: 'investigation_members_user_fk',
+      columns: [t.tenantId, t.userId],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'investigation_members_added_by_fk',
+      columns: [t.tenantId, t.addedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'investigation_members_removed_by_fk',
+      columns: [t.tenantId, t.removedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    uniqueIndex('investigation_members_current_key')
+      .on(t.tenantId, t.investigationId, t.userId)
+      .where(sql`${t.removedAt} is null`),
+    uniqueIndex('investigation_members_one_lead')
+      .on(t.tenantId, t.investigationId)
+      .where(sql`${t.removedAt} is null and ${t.role} = 'lead'`),
+    index('investigation_members_user_idx').on(t.tenantId, t.userId).where(sql`${t.removedAt} is null`),
+    check('investigation_members_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// The incidents an investigation covers, and covered: one taken off is
+// kept, with when. An incident is in at most one open investigation (the
+// service keeps that, under the incident's lock).
+export const investigationIncidents = pgTable(
+  'investigation_incidents',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    investigationId: uuid().notNull(),
+    incidentId: uuid().notNull(),
+    linkedBy: uuid().notNull(),
+    linkedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    unlinkedAt: timestamp({ withTimezone: true }),
+    unlinkedBy: uuid(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'investigation_incidents_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({
+      name: 'investigation_incidents_incident_fk',
+      columns: [t.tenantId, t.incidentId],
+      foreignColumns: [incidents.tenantId, incidents.id],
+    }),
+    foreignKey({
+      name: 'investigation_incidents_linked_by_fk',
+      columns: [t.tenantId, t.linkedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    foreignKey({
+      name: 'investigation_incidents_unlinked_by_fk',
+      columns: [t.tenantId, t.unlinkedBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    uniqueIndex('investigation_incidents_current_key')
+      .on(t.tenantId, t.investigationId, t.incidentId)
+      .where(sql`${t.unlinkedAt} is null`),
+    index('investigation_incidents_incident_idx').on(t.tenantId, t.incidentId).where(sql`${t.unlinkedAt} is null`),
+    check('investigation_incidents_unlinked', sql`(${t.unlinkedAt} is null) = (${t.unlinkedBy} is null)`),
+    tenantIsolation(),
+  ],
+);

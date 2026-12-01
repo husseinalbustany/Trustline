@@ -1873,7 +1873,9 @@
       "risks.manage": "Gérer les risques et, pour tout l’établissement, les paramètres des risques",
       "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit",
       "training.view": "Consulter les attestations de suivi et la conformité des personnes",
-      "training.manage": "Gérer la formation : le catalogue, la matrice et les inscriptions et, pour tout l’établissement, les paramètres de formation"
+      "training.manage": "Gérer la formation : le catalogue, la matrice et les inscriptions et, pour tout l’établissement, les paramètres de formation",
+      "investigations.view": "Consulter les enquêtes de leurs unités",
+      "investigations.manage": "Ouvrir et mener les enquêtes et, pour tout l’établissement, leurs paramètres"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3401,7 +3403,14 @@
       "training_attendance_exported": "Export d’une feuille de présence",
       "training_record_imported": "Import d’une attestation de suivi antérieure",
       "training_compliance_exported": "Export de la conformité de la formation en CSV",
-      "training_online_part_completed": "Partie en ligne d’une formation mixte suivie"
+      "training_online_part_completed": "Partie en ligne d’une formation mixte suivie",
+      "investigation_opened": "Ouverture d’une enquête",
+      "investigation_updated": "Modification d’une enquête",
+      "investigation_members_changed": "Modification de l’équipe d’enquête",
+      "investigation_incident_linked": "Ajout d’un incident à une enquête",
+      "investigation_incident_unlinked": "Retrait d’un incident d’une enquête",
+      "investigation_cancelled": "Annulation d’une enquête",
+      "investigation_settings_changed": "Modification des paramètres des enquêtes"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3415,7 +3424,8 @@
       "reports": "Rapports",
       "risks": "Risques",
       "actions": "Actions",
-      "training": "Formation"
+      "training": "Formation",
+      "investigations": "Enquêtes"
     },
     "entities": {
       "user": "Personne",
@@ -3442,7 +3452,8 @@
       "training_requirement": "Exigence de formation",
       "training_assignment": "Inscription à une formation",
       "training_record": "Attestation de formation",
-      "training_session": "Session de formation"
+      "training_session": "Session de formation",
+      "investigation": "Enquête"
     },
     "actors": {
       "system": "Système",

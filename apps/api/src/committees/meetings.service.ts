@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { ActionsService, isOverdue, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
@@ -18,7 +18,9 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { MailQueue } from '../email/mail-queue.service.js';
 import { AuthService, type AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
-import { fitsLanguages, type Localized } from '../i18n/locales.js';
+import { fitsLanguages, SUPPORTED_LOCALES, type Locale, type Localized } from '../i18n/locales.js';
+import { PdfRenderer } from '../policies/pdf/renderer.js';
+import { minutesPdfHtml } from './minutes-pdf.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import { issuedPackOf } from '../reports/packs/committee-packs.js';
@@ -75,6 +77,7 @@ export class CommitteeMeetings {
     private readonly signatures: SignatureService,
     private readonly authService: AuthService,
     private readonly mail: MailQueue,
+    private readonly renderer: PdfRenderer,
   ) {}
 
   // Reading.
@@ -707,6 +710,36 @@ export class CommitteeMeetings {
       });
       const [arising] = (await this.arising(tx, auth, [meeting])).filter((a) => a.id === created.id);
       return arising;
+    });
+  }
+
+  /** Signed minutes as a PDF, in one of the client's languages (409 `not_signed` before). Audited. */
+  async pdf(auth: AuthContext, id: string, input: { locale?: Locale }, ip: string | null) {
+    const locale = input.locale ?? (auth.tenant.defaultLocale as Locale);
+    if (!auth.tenant.locales.includes(locale) || !(SUPPORTED_LOCALES as readonly string[]).includes(locale)) {
+      throw new BadRequestException({ code: 'language_mismatch', field: 'locale' });
+    }
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const { meeting, committee, standing } = await this.meetingFor(tx, auth, id);
+      if (meeting.status !== 'signed') throw new ConflictException({ code: 'not_signed' });
+      const view = await this.view(tx, auth, meeting, committee, standing);
+      // The actions of each item as the minutes proposed them, with their references now.
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      const html = minutesPdfHtml(
+        {
+          ...view,
+          items: view.items.map((i) => ({
+            ...i,
+            actions: i.actions.filter((a) => !a.addedAfterSigning),
+          })),
+        },
+        { locale, defaultLocale: auth.tenant.defaultLocale, organization: auth.tenant.name as Localized, zone: auth.tenant.timeZone, today, fontFaces: this.renderer.fontFaces },
+      );
+      const body = await this.renderer.render(html);
+      const sha256 = createHash('sha256').update(body).digest('hex');
+      const pages = (body.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_minutes_printed', 'committee_meeting', id, { reference: meeting.reference, locale, pages, sha256 }, ip);
+      return { body, sha256, fileName: `${meeting.reference}-${locale}.pdf` };
     });
   }
 

@@ -127,6 +127,10 @@ import {
   tenants,
   users,
   userTokens,
+  investigationIncidents,
+  investigationMembers,
+  investigations,
+  investigationSettings,
 } from '../src/database/schema.js';
 import { requireEnv } from '../src/env.js';
 import { isAuditAction, storedKeysOf } from '../src/audit/actions.js';
@@ -266,6 +270,11 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         policyImportWindows,
         notifications,
         policyReminders,
+        // Investigations, before the incidents and people they name.
+        investigationIncidents,
+        investigationMembers,
+        investigations,
+        investigationSettings,
         // Training (docs/specs/training.md): reminders and timelines before
         // their assignments, assignments before requirements, requirements
         // before their notes and job roles, versions before their

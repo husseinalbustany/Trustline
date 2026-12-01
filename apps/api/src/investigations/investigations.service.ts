@@ -1,0 +1,481 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import type { Transaction } from '../database/client.js';
+import {
+  investigationIncidents,
+  investigationMembers,
+  investigations,
+  investigationSettings,
+  users,
+} from '../database/schema.js';
+import { TenantDb } from '../database/tenant-db.service.js';
+import type { AuthContext } from '../identity/auth.service.js';
+import { ProvisioningService } from '../identity/provisioning.service.js';
+import { covers } from '../identity/scope.js';
+import { LinkedIncidents } from '../incidents/linked-incidents.js';
+import { nextReference } from '../incidents/reference.js';
+import { fitsLanguages, sameText } from '../i18n/locales.js';
+import { dayOf, shiftDay } from '../i18n/time-zones.js';
+import type { OpenInput, UpdateInput } from './input.js';
+import { managesUnit, readsUnit, unitWithin } from './visibility.js';
+
+/** The starting values of a client with no `investigation_settings` row (decision 7). */
+export const DEFAULT_INVESTIGATION_SETTINGS = { sentinelDays: 45, otherDays: 60, revision: 1 };
+
+export async function investigationSettingsOf(tx: Transaction, lock = false) {
+  const query = tx
+    .select({ sentinelDays: investigationSettings.sentinelDays, otherDays: investigationSettings.otherDays, revision: investigationSettings.revision })
+    .from(investigationSettings);
+  const [row] = lock ? await query.for('update') : await query;
+  return row ?? { ...DEFAULT_INVESTIGATION_SETTINGS };
+}
+
+const fields = {
+  id: investigations.id,
+  reference: investigations.reference,
+  title: investigations.title,
+  orgUnitId: investigations.orgUnitId,
+  leadId: investigations.leadId,
+  status: investigations.status,
+  sentinel: investigations.sentinel,
+  dueOn: investigations.dueOn,
+  originalDueOn: investigations.originalDueOn,
+  openedBy: investigations.openedBy,
+  openedAt: investigations.openedAt,
+  cancelledAt: investigations.cancelledAt,
+  cancelReason: investigations.cancelReason,
+  revision: investigations.revision,
+};
+type Row = Pick<
+  typeof investigations.$inferSelect,
+  'id' | 'reference' | 'title' | 'orgUnitId' | 'status' | 'sentinel' | 'dueOn' | 'leadId' | 'openedAt' | 'revision'
+>;
+
+/** Incidents still covered by an open or in-review investigation. */
+const ACTIVE = ['open', 'in_review'] as const;
+
+/**
+ * Investigations and root cause analysis (docs/specs/investigations.md,
+ * step 1): opened from one or more incidents the opener sees in full, of
+ * the first incident's unit, with a lead and a team, a due day from the
+ * settings (a sentinel event's from its flag), more incidents linked or
+ * taken off, cancelled with a reason (never the only investigation of a
+ * sentinel event). Never a copy of an incident's text, never its reporter.
+ */
+@Injectable()
+export class InvestigationsService {
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly provisioning: ProvisioningService,
+    private readonly linked: LinkedIncidents,
+  ) {}
+
+  // Settings.
+
+  settings(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, (tx) => investigationSettingsOf(tx));
+  }
+
+  updateSettings(auth: AuthContext, input: { sentinelDays?: number; otherDays?: number; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const before = await investigationSettingsOf(tx, true);
+      if (before.revision !== input.revision) throw new ConflictException({ code: 'stale_settings' });
+      const next = {
+        sentinelDays: input.sentinelDays ?? before.sentinelDays,
+        otherDays: input.otherDays ?? before.otherDays,
+        revision: before.revision + 1,
+      };
+      await tx
+        .insert(investigationSettings)
+        .values({ tenantId: auth.tenant.id, ...next, updatedBy: auth.user.id })
+        .onConflictDoUpdate({ target: investigationSettings.tenantId, set: { ...next, updatedBy: auth.user.id, updatedAt: new Date() } });
+      const changes: Record<string, { from: number; to: number }> = {};
+      if (next.sentinelDays !== before.sentinelDays) changes.sentinelDays = { from: before.sentinelDays, to: next.sentinelDays };
+      if (next.otherDays !== before.otherDays) changes.otherDays = { from: before.otherDays, to: next.otherDays };
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_settings_changed', 'tenant', auth.tenant.id, changes);
+      return next;
+    });
+  }
+
+  // Opening.
+
+  open(auth: AuthContext, input: OpenInput) {
+    if (!fitsLanguages(input.title, auth.tenant)) throw new BadRequestException({ code: 'unsupported_language' });
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const incidentIds = [...new Set(input.incidentIds)];
+      const seen = await this.seeInFull(tx, auth, incidentIds);
+      const unitId = seen[0].orgUnitId;
+      if (!managesUnit(auth, unitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'investigations.manage' });
+      await this.assertFree(tx, incidentIds, null);
+      const memberIds = [...new Set(input.memberIds)].filter((m) => m !== input.leadId);
+      await this.assertStaff(tx, [input.leadId, ...memberIds]);
+      const settings = await investigationSettingsOf(tx);
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      const basics = await this.linked.forInvestigation(tx, auth, incidentIds);
+      const due = this.dueFrom(auth, settings, today, basics);
+      const reference = await nextReference(tx, auth.tenant.id, 'INV', Number(today.slice(0, 4)));
+      const [made] = await tx
+        .insert(investigations)
+        .values({
+          tenantId: auth.tenant.id,
+          reference,
+          title: input.title,
+          orgUnitId: unitId,
+          leadId: input.leadId,
+          sentinel: due.sentinel,
+          dueOn: due.dueOn,
+          originalDueOn: due.dueOn,
+          openedBy: auth.user.id,
+        })
+        .returning({ id: investigations.id });
+      await tx.insert(investigationMembers).values([
+        { tenantId: auth.tenant.id, investigationId: made.id, userId: input.leadId, role: 'lead' as const, addedBy: auth.user.id },
+        ...memberIds.map((userId) => ({ tenantId: auth.tenant.id, investigationId: made.id, userId, role: 'member' as const, addedBy: auth.user.id })),
+      ]);
+      await tx
+        .insert(investigationIncidents)
+        .values(incidentIds.map((incidentId) => ({ tenantId: auth.tenant.id, investigationId: made.id, incidentId, linkedBy: auth.user.id })));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_opened', 'investigation', made.id, {
+        reference,
+        incidentIds,
+        leadId: input.leadId,
+        memberIds,
+        orgUnitId: unitId,
+        dueOn: due.dueOn,
+        sentinel: due.sentinel,
+      });
+      return this.view(tx, auth, made.id);
+    });
+  }
+
+  /** The due day: a sentinel event's from its flag, the earliest; any other's from today (decision 7). */
+  private dueFrom(
+    auth: AuthContext,
+    settings: { sentinelDays: number; otherDays: number },
+    today: string,
+    basics: { isSentinel: boolean; flaggedAt: Date | null }[],
+  ) {
+    const sentinel = basics.some((b) => b.isSentinel);
+    if (!sentinel) return { sentinel, dueOn: shiftDay(today, settings.otherDays) };
+    const flags = basics
+      .filter((b) => b.isSentinel)
+      .map((b) => shiftDay(b.flaggedAt ? dayOf(b.flaggedAt, auth.tenant.timeZone) : today, settings.sentinelDays))
+      .sort();
+    return { sentinel, dueOn: flags[0] };
+  }
+
+  // Changes.
+
+  update(auth: AuthContext, id: string, input: UpdateInput) {
+    if (input.title && !fitsLanguages(input.title, auth.tenant)) throw new BadRequestException({ code: 'unsupported_language' });
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const row = await this.managed(tx, auth, id, input.revision);
+      const changed: string[] = [];
+      const set: Partial<typeof investigations.$inferInsert> = {};
+      if (input.title && !sameText(input.title, row.title)) {
+        set.title = input.title;
+        changed.push('title');
+      }
+      if (input.dueOn && input.dueOn !== row.dueOn) {
+        if (input.dueOn < dayOf(new Date(), auth.tenant.timeZone)) throw new BadRequestException({ code: 'due_in_past' });
+        set.dueOn = input.dueOn;
+        changed.push('dueOn');
+      }
+      if (input.leadId && input.leadId !== row.leadId) {
+        await this.assertStaff(tx, [input.leadId]);
+        const now = new Date();
+        // The old lead leaves the lead's place and stays on the team; the
+        // new one, a member or not, becomes it.
+        await tx
+          .update(investigationMembers)
+          .set({ removedAt: now, removedBy: auth.user.id })
+          .where(and(eq(investigationMembers.investigationId, id), isNull(investigationMembers.removedAt), inArray(investigationMembers.userId, [row.leadId, input.leadId])));
+        await tx.insert(investigationMembers).values([
+          { tenantId: auth.tenant.id, investigationId: id, userId: input.leadId, role: 'lead' as const, addedBy: auth.user.id },
+          { tenantId: auth.tenant.id, investigationId: id, userId: row.leadId, role: 'member' as const, addedBy: auth.user.id },
+        ]);
+        set.leadId = input.leadId;
+        changed.push('leadId');
+      }
+      if (changed.length === 0) return this.view(tx, auth, id);
+      await tx.update(investigations).set({ ...set, revision: row.revision + 1, updatedAt: new Date() }).where(eq(investigations.id, id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_updated', 'investigation', id, {
+        changed,
+        ...(set.leadId && { leadId: { from: row.leadId, to: set.leadId } }),
+        ...(set.dueOn && { dueOn: { from: row.dueOn, to: set.dueOn }, reasonGiven: true }),
+      });
+      return this.view(tx, auth, id);
+    });
+  }
+
+  /** The team's members (the lead apart), as a whole. Those taken off are kept. */
+  members(auth: AuthContext, id: string, input: { memberIds: string[]; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const row = await this.managed(tx, auth, id, input.revision);
+      const wanted = [...new Set(input.memberIds)].filter((m) => m !== row.leadId);
+      await this.assertStaff(tx, wanted);
+      const current = await tx
+        .select({ id: investigationMembers.id, userId: investigationMembers.userId })
+        .from(investigationMembers)
+        .where(and(eq(investigationMembers.investigationId, id), isNull(investigationMembers.removedAt), eq(investigationMembers.role, 'member')));
+      const before = current.map((c) => c.userId).sort();
+      const removing = current.filter((c) => !wanted.includes(c.userId));
+      const adding = wanted.filter((u) => !before.includes(u));
+      if (removing.length + adding.length === 0) return this.view(tx, auth, id);
+      if (removing.length > 0) {
+        await tx
+          .update(investigationMembers)
+          .set({ removedAt: new Date(), removedBy: auth.user.id })
+          .where(inArray(investigationMembers.id, removing.map((r) => r.id)));
+      }
+      if (adding.length > 0) {
+        await tx
+          .insert(investigationMembers)
+          .values(adding.map((userId) => ({ tenantId: auth.tenant.id, investigationId: id, userId, role: 'member' as const, addedBy: auth.user.id })));
+      }
+      await tx.update(investigations).set({ revision: row.revision + 1, updatedAt: new Date() }).where(eq(investigations.id, id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_members_changed', 'investigation', id, {
+        before,
+        memberIds: [...wanted].sort(),
+      });
+      return this.view(tx, auth, id);
+    });
+  }
+
+  /** Covers one more incident the caller sees in full, not in another open investigation. */
+  link(auth: AuthContext, id: string, input: { incidentId: string; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const row = await this.managed(tx, auth, id, input.revision);
+      await this.seeInFull(tx, auth, [input.incidentId]);
+      await this.assertFree(tx, [input.incidentId], id);
+      await tx
+        .insert(investigationIncidents)
+        .values({ tenantId: auth.tenant.id, investigationId: id, incidentId: input.incidentId, linkedBy: auth.user.id });
+      const [basic] = await this.linked.forInvestigation(tx, auth, [input.incidentId]);
+      const settings = await investigationSettingsOf(tx);
+      const set: Partial<typeof investigations.$inferInsert> = {};
+      // A sentinel event brings its own, earlier, due day.
+      if (basic.isSentinel && basic.flaggedAt) {
+        const due = shiftDay(dayOf(basic.flaggedAt, auth.tenant.timeZone), settings.sentinelDays);
+        set.sentinel = true;
+        if (due < row.dueOn) set.dueOn = due;
+      }
+      await tx.update(investigations).set({ ...set, revision: row.revision + 1, updatedAt: new Date() }).where(eq(investigations.id, id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_incident_linked', 'investigation', id, {
+        incidentId: input.incidentId,
+        sentinel: basic.isSentinel,
+        ...(set.dueOn && { dueOn: { from: row.dueOn, to: set.dueOn } }),
+      });
+      return this.view(tx, auth, id);
+    });
+  }
+
+  /** Takes an incident off; never the last one (409 `last_incident`). */
+  unlink(auth: AuthContext, id: string, incidentId: string, revision: number) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const row = await this.managed(tx, auth, id, revision);
+      const current = await this.incidentIdsOf(tx, id);
+      if (!current.includes(incidentId)) throw new NotFoundException();
+      if (current.length === 1) throw new ConflictException({ code: 'last_incident' });
+      await tx
+        .update(investigationIncidents)
+        .set({ unlinkedAt: new Date(), unlinkedBy: auth.user.id })
+        .where(and(eq(investigationIncidents.investigationId, id), eq(investigationIncidents.incidentId, incidentId), isNull(investigationIncidents.unlinkedAt)));
+      const rest = await this.linked.forInvestigation(tx, auth, current.filter((c) => c !== incidentId));
+      await tx
+        .update(investigations)
+        .set({ sentinel: rest.some((r) => r.isSentinel), revision: row.revision + 1, updatedAt: new Date() })
+        .where(eq(investigations.id, id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_incident_unlinked', 'investigation', id, { incidentId });
+      return this.view(tx, auth, id);
+    });
+  }
+
+  /** Cancels with a reason; never the investigation of a sentinel event (decision 15). */
+  cancel(auth: AuthContext, id: string, input: { reason: string; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const row = await this.managed(tx, auth, id, input.revision);
+      if (row.sentinel) throw new ConflictException({ code: 'sentinel_needs_investigation' });
+      await tx
+        .update(investigations)
+        .set({ status: 'cancelled', cancelledAt: new Date(), cancelledBy: auth.user.id, cancelReason: input.reason, revision: row.revision + 1, updatedAt: new Date() })
+        .where(eq(investigations.id, id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_cancelled', 'investigation', id, { reasonGiven: true });
+      return this.view(tx, auth, id);
+    });
+  }
+
+  // Reading.
+
+  list(auth: AuthContext, query: { status?: string; unitId?: string; incidentId?: string; mine?: boolean; overdue?: boolean; page: number; pageSize: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      const onTeam = sql`exists (select from investigation_members m where m.investigation_id = ${investigations.id} and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
+      const where = and(
+        query.mine ? onTeam : or(onTeam, this.reachCondition(auth)),
+        query.status ? eq(investigations.status, query.status as Row['status']) : undefined,
+        query.unitId ? eq(investigations.orgUnitId, query.unitId) : undefined,
+        query.incidentId
+          ? sql`exists (select from investigation_incidents i where i.investigation_id = ${investigations.id} and i.incident_id = ${query.incidentId}::uuid and i.unlinked_at is null)`
+          : undefined,
+        query.overdue ? sql`(${investigations.status} in ('open', 'in_review') and ${investigations.dueOn} < ${today}::date)` : undefined,
+      );
+      const [{ total }] = await tx.select({ total: count() }).from(investigations).where(where);
+      const rows = await tx
+        .select({
+          ...fields,
+          incidentCount: sql<number>`(select count(*)::int from investigation_incidents i where i.investigation_id = ${investigations.id} and i.unlinked_at is null)`,
+        })
+        .from(investigations)
+        .where(where)
+        .orderBy(desc(investigations.openedAt), desc(investigations.id))
+        .limit(query.pageSize)
+        .offset((query.page - 1) * query.pageSize);
+      return { today, items: rows.map((r) => this.summary(r, today)), total };
+    });
+  }
+
+  get(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, (tx) => this.view(tx, auth, id));
+  }
+
+  /** For the other steps: the investigation if the caller reads it, else 404; and their places. */
+  async readable(tx: Transaction, auth: AuthContext, id: string, lock = false) {
+    const query = tx.select(fields).from(investigations).where(eq(investigations.id, id));
+    const [row] = lock ? await query.for('update') : await query;
+    if (!row) throw new NotFoundException();
+    const onTeam = await this.onTeam(tx, id, auth.user.id);
+    if (!onTeam && !readsUnit(auth, row.orgUnitId)) throw new NotFoundException();
+    return { row, onTeam, manages: managesUnit(auth, row.orgUnitId) };
+  }
+
+  async view(tx: Transaction, auth: AuthContext, id: string) {
+    const { row, onTeam, manages } = await this.readable(tx, auth, id);
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const team = await tx
+      .select({ id: users.id, name: users.name, role: investigationMembers.role })
+      .from(investigationMembers)
+      .innerJoin(users, eq(users.id, investigationMembers.userId))
+      .where(and(eq(investigationMembers.investigationId, id), isNull(investigationMembers.removedAt)))
+      .orderBy(asc(users.email));
+    const incidentIds = await this.incidentIdsOf(tx, id);
+    const incidents = (await this.linked.forInvestigation(tx, auth, incidentIds)).map((i) => ({ id: i.id, reference: i.reference, canOpen: i.canOpen }));
+    const live = row.status === 'open';
+    const moves: string[] = [];
+    if (manages && live) moves.push('edit', 'members', 'link');
+    if (manages && live && !row.sentinel) moves.push('cancel');
+    if ((manages || onTeam) && live) moves.push('analyse');
+    return {
+      ...this.summary({ ...row, incidentCount: incidents.length }, today),
+      lead: team.find((t) => t.role === 'lead') ?? null,
+      members: team.filter((t) => t.role === 'member').map(({ id: userId, name }) => ({ id: userId, name })),
+      incidents: incidents.sort((a, b) => (a.reference < b.reference ? -1 : 1)),
+      openedBy: row.openedBy,
+      originalDueOn: row.originalDueOn,
+      cancelledAt: row.cancelledAt,
+      ...(manages || onTeam ? { cancelReason: row.cancelReason } : {}),
+      manages,
+      onTeam,
+      moves,
+    };
+  }
+
+  private summary(r: Row & { incidentCount: number }, today: string) {
+    return {
+      id: r.id,
+      reference: r.reference,
+      title: r.title,
+      orgUnitId: r.orgUnitId,
+      status: r.status,
+      sentinel: r.sentinel,
+      dueOn: r.dueOn,
+      overdue: (ACTIVE as readonly string[]).includes(r.status) && r.dueOn < today,
+      leadId: r.leadId,
+      incidentCount: r.incidentCount,
+      openedAt: r.openedAt,
+      revision: r.revision,
+    };
+  }
+
+  private reachCondition(auth: AuthContext): SQL {
+    const everywhere = covers(auth, 'investigations.view', null) || covers(auth, 'investigations.manage', null);
+    if (everywhere) return sql`true`;
+    return unitWithin(auth, ['investigations.view', 'investigations.manage'], investigations.orgUnitId);
+  }
+
+  private async onTeam(tx: Transaction, id: string, userId: string) {
+    const [m] = await tx
+      .select({ id: investigationMembers.id })
+      .from(investigationMembers)
+      .where(and(eq(investigationMembers.investigationId, id), eq(investigationMembers.userId, userId), isNull(investigationMembers.removedAt)));
+    return !!m;
+  }
+
+  /** Locked, read by the caller, managed by them (403 if only read), open (409 `not_open`), at this revision. */
+  private async managed(tx: Transaction, auth: AuthContext, id: string, revision: number) {
+    const { row, manages } = await this.readable(tx, auth, id, true);
+    if (!manages) throw new ForbiddenException({ code: 'missing_permission', permission: 'investigations.manage' });
+    if (row.status !== 'open') throw new ConflictException({ code: 'not_open' });
+    if (row.revision !== revision) throw new ConflictException({ code: 'stale_investigation' });
+    return row;
+  }
+
+  private async incidentIdsOf(tx: Transaction, id: string) {
+    return (
+      await tx
+        .select({ incidentId: investigationIncidents.incidentId })
+        .from(investigationIncidents)
+        .where(and(eq(investigationIncidents.investigationId, id), isNull(investigationIncidents.unlinkedAt)))
+    ).map((r) => r.incidentId);
+  }
+
+  /** Incidents the caller sees in full, in the order given; any other is unknown (400 `unknown_incident`). */
+  private async seeInFull(tx: Transaction, auth: AuthContext, ids: string[]) {
+    const out: { id: string; orgUnitId: string | null }[] = [];
+    for (const incidentId of ids) {
+      const found = await this.linked.forLinking(tx, auth, incidentId);
+      if (!found) throw new BadRequestException({ code: 'unknown_incident' });
+      out.push({ id: found.id, orgUnitId: found.orgUnitId });
+    }
+    return out;
+  }
+
+  /**
+   * An incident is in at most one open or in-review investigation (decision
+   * 5): checked under a lock of its own, so two at once cannot both take it.
+   */
+  private async assertFree(tx: Transaction, incidentIds: string[], except: string | null) {
+    for (const incidentId of [...incidentIds].sort()) {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('investigation_incident'), hashtext(${incidentId}))`);
+    }
+    const [taken] = await tx
+      .select({ id: investigationIncidents.id })
+      .from(investigationIncidents)
+      .innerJoin(investigations, eq(investigations.id, investigationIncidents.investigationId))
+      .where(
+        and(
+          inArray(investigationIncidents.incidentId, incidentIds),
+          isNull(investigationIncidents.unlinkedAt),
+          inArray(investigations.status, [...ACTIVE]),
+          except ? sql`${investigations.id} <> ${except}::uuid` : undefined,
+        ),
+      );
+    if (taken) throw new ConflictException({ code: 'already_investigated' });
+  }
+
+  private async assertStaff(tx: Transaction, ids: string[]) {
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) return;
+    const found = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(inArray(users.id, wanted), eq(users.status, 'active'), eq(users.kind, 'staff')));
+    if (found.length !== wanted.length) throw new BadRequestException({ code: 'unknown_person' });
+  }
+}

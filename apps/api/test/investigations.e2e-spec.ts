@@ -1,0 +1,162 @@
+import '../src/env.js';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { and, eq } from 'drizzle-orm';
+import { auditLog } from '../src/database/schema.js';
+import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
+
+/**
+ * Investigations, step 1 (docs/specs/investigations.md): opened from
+ * incidents the opener sees in full, of the first incident's unit, with a
+ * lead and a team, a due day from the settings (a sentinel event's from its
+ * flag), incidents linked and taken off, cancelled with a reason; read by
+ * the unit's readers and the team, never by anyone else.
+ */
+describe('investigations: opening, team and incidents', () => {
+  const run = randomBytes(4).toString('hex');
+  const secret = `secret-${run}`;
+  let bench: TestBench;
+  const http = () => bench.http();
+  let h: Hospital;
+  let other: Hospital;
+  let d1: string;
+  let d2: string;
+  let quality: Staff;
+  let d1Manager: Staff;
+  let d2Manager: Staff;
+  let reporter: Staff;
+  let member: Staff;
+  let otherQuality: Staff;
+  let incidentA: { id: string; reference: string };
+  let incidentB: { id: string; reference: string };
+  let sentinel: { id: string; reference: string };
+  let theirs: { id: string };
+
+  const as = (who: { cookie: string }) => ({
+    get: (url: string) => http().get(url).set('Cookie', who.cookie),
+    post: (url: string) => http().post(url).set('Cookie', who.cookie),
+    put: (url: string) => http().put(url).set('Cookie', who.cookie),
+    patch: (url: string) => http().patch(url).set('Cookie', who.cookie),
+    delete: (url: string) => http().delete(url).set('Cookie', who.cookie),
+  });
+  const report = async (hospital: Hospital, who: Staff, unit: string, category: string) =>
+    (
+      await as(who)
+        .post('/incidents')
+        .send({
+          type: 'incident',
+          categoryId: category,
+          orgUnitId: unit,
+          occurredAt: new Date(Date.now() - 3_600_000).toISOString(),
+          description: `A fall near the bed. ${secret}`,
+          harmLevel: 'moderate',
+          anonymous: false,
+        })
+        .expect(201)
+    ).body as { id: string; reference: string };
+  const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+  beforeAll(async () => {
+    bench = await testBench('inv', run);
+    h = await bench.createHospital('main');
+    other = await bench.createHospital('other');
+    const facility = await bench.createUnit(h, 'facility', 'F', null);
+    d1 = await bench.createUnit(h, 'department', 'D1', facility);
+    d2 = await bench.createUnit(h, 'department', 'D2', facility);
+    const otherUnit = await bench.createUnit(other, 'department', 'OD', null);
+    quality = await bench.createStaff(h, 'quality', { role: 'quality_officer', orgUnitId: null });
+    d1Manager = await bench.createStaff(h, 'd1manager', { role: 'department_manager', orgUnitId: d1 });
+    d2Manager = await bench.createStaff(h, 'd2manager', { role: 'department_manager', orgUnitId: d2 });
+    reporter = await bench.createStaff(h, 'reporter', { role: 'reporter', orgUnitId: null });
+    member = await bench.createStaff(h, 'member', { role: 'reporter', orgUnitId: null });
+    otherQuality = await bench.createStaff(other, 'otherquality', { role: 'quality_officer', orgUnitId: null });
+    const category = Object.values(h.categories)[0];
+    incidentA = await report(h, reporter, d1, category);
+    incidentB = await report(h, reporter, d1, category);
+    sentinel = await report(h, reporter, d1, category);
+    await as(quality)
+      .post(`/incidents/${sentinel.id}/triage`)
+      .send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 })
+      .expect(200);
+    theirs = await report(other, otherQuality, otherUnit, Object.values(other.categories)[0]);
+  }, 120_000);
+
+  afterAll(() => bench.close());
+
+  it('is opened by a manager of the unit from incidents they see in full, and answers 401, 403, 400, 404 and 409', async () => {
+    const body = { incidentIds: [incidentA.id], title: { en: 'Falls near beds' }, leadId: d1Manager.id, memberIds: [member.id] };
+    await http().post('/investigations').send(body).expect(401);
+    await as(reporter).post('/investigations').send(body).expect(403);
+    await as(d2Manager).post('/investigations').send(body).expect(400);
+    await as(quality).post('/investigations').send({ ...body, extra: 1 }).expect(400);
+    expect((await as(quality).post('/investigations').send({ ...body, incidentIds: [theirs.id] }).expect(400)).body.code).toBe('unknown_incident');
+    expect((await as(quality).post('/investigations').send({ ...body, incidentIds: [randomUUID()] }).expect(400)).body.code).toBe('unknown_incident');
+    expect((await as(quality).post('/investigations').send({ ...body, leadId: otherQuality.id }).expect(400)).body.code).toBe('unknown_person');
+    const made = (await as(d1Manager).post('/investigations').send(body).expect(201)).body;
+    expect(made).toMatchObject({
+      reference: expect.stringMatching(/^INV-\d{4}-\d{5}$/),
+      orgUnitId: d1,
+      status: 'open',
+      sentinel: false,
+      dueOn: day(60),
+      lead: { id: d1Manager.id },
+      members: [{ id: member.id }],
+      incidents: [{ id: incidentA.id, reference: incidentA.reference, canOpen: true }],
+    });
+    // Nothing of the incident's text, ever.
+    expect(JSON.stringify(made)).not.toContain(secret);
+    expect((await as(quality).post('/investigations').send(body).expect(409)).body.code).toBe('already_investigated');
+    // Read by the unit's readers and the team; nobody else.
+    await as(member).get(`/investigations/${made.id}`).expect(200);
+    await as(d2Manager).get(`/investigations/${made.id}`).expect(404);
+    await as(reporter).get(`/investigations/${made.id}`).expect(404);
+    await as(otherQuality).get(`/investigations/${made.id}`).expect(404);
+    await http().get(`/investigations/${made.id}`).expect(401);
+    expect((await as(member).get('/investigations?mine=true').expect(200)).body.items.map((i: { id: string }) => i.id)).toEqual([made.id]);
+    expect((await as(d2Manager).get('/investigations').expect(200)).body.total).toBe(0);
+    const [entry] = await bench.owner.db.select().from(auditLog).where(and(eq(auditLog.action, 'investigation_opened'), eq(auditLog.entityId, made.id)));
+    expect(entry.changes).toMatchObject({ incidentIds: [incidentA.id], leadId: d1Manager.id });
+  });
+
+  it('takes a sentinel event’s due day from its flag, links and takes off incidents, and is never cancelled while it covers one', async () => {
+    let inv = (await as(quality).post('/investigations').send({ incidentIds: [incidentB.id], title: { en: 'Pattern' }, leadId: quality.id }).expect(201)).body;
+    expect(inv.dueOn).toBe(day(60));
+    await as(member).post(`/investigations/${inv.id}/incidents`).send({ incidentId: sentinel.id, revision: inv.revision }).expect(403);
+    inv = (await as(quality).post(`/investigations/${inv.id}/incidents`).send({ incidentId: sentinel.id, revision: inv.revision }).expect(200)).body;
+    expect(inv).toMatchObject({ sentinel: true, dueOn: day(45) });
+    expect(inv.incidents).toHaveLength(2);
+    expect((await as(quality).post(`/investigations/${inv.id}/cancel`).send({ reason: 'Wrong', revision: inv.revision }).expect(409)).body.code).toBe('sentinel_needs_investigation');
+    expect((await as(quality).post(`/investigations/${inv.id}/incidents`).send({ incidentId: sentinel.id, revision: inv.revision - 1 }).expect(409)).body.code).toBe('stale_investigation');
+    inv = (await as(quality).delete(`/investigations/${inv.id}/incidents/${sentinel.id}?revision=${inv.revision}`).expect(200)).body;
+    expect(inv.sentinel).toBe(false);
+    expect((await as(quality).delete(`/investigations/${inv.id}/incidents/${incidentB.id}?revision=${inv.revision}`).expect(409)).body.code).toBe('last_incident');
+    inv = (await as(quality).post(`/investigations/${inv.id}/cancel`).send({ reason: 'Covered by another', revision: inv.revision }).expect(200)).body;
+    expect(inv.status).toBe('cancelled');
+    // Cancelled: its incidents are free again, and it changes no more.
+    await as(quality).post('/investigations').send({ incidentIds: [incidentB.id], title: { en: 'Again' }, leadId: quality.id }).expect(201);
+    expect((await as(quality).put(`/investigations/${inv.id}/members`).send({ memberIds: [], revision: inv.revision }).expect(409)).body.code).toBe('not_open');
+  });
+
+  it('changes the lead, the team and the due day (with a reason)', async () => {
+    let inv = (await as(quality).post('/investigations').send({ incidentIds: [sentinel.id], title: { en: 'Sentinel' }, leadId: quality.id }).expect(201)).body;
+    expect(inv).toMatchObject({ sentinel: true, dueOn: day(45) });
+    await as(quality).patch(`/investigations/${inv.id}`).send({ dueOn: day(50), revision: inv.revision }).expect(400);
+    inv = (await as(quality).patch(`/investigations/${inv.id}`).send({ dueOn: day(50), dueReason: 'Waiting for an outside review', revision: inv.revision }).expect(200)).body;
+    expect(inv.dueOn).toBe(day(50));
+    inv = (await as(quality).patch(`/investigations/${inv.id}`).send({ leadId: d1Manager.id, revision: inv.revision }).expect(200)).body;
+    expect(inv.lead.id).toBe(d1Manager.id);
+    expect(inv.members.map((m: { id: string }) => m.id)).toEqual([quality.id]);
+    inv = (await as(quality).put(`/investigations/${inv.id}/members`).send({ memberIds: [member.id], revision: inv.revision }).expect(200)).body;
+    expect(inv.members.map((m: { id: string }) => m.id)).toEqual([member.id]);
+    // The team writes nothing of the team.
+    await as(member).put(`/investigations/${inv.id}/members`).send({ memberIds: [], revision: inv.revision }).expect(403);
+  });
+
+  it('has settings read by anyone with the module and changed for the whole organization', async () => {
+    const s = (await as(reporter).get('/investigations/settings').expect(200)).body;
+    expect(s).toMatchObject({ sentinelDays: 45, otherDays: 60 });
+    await as(d1Manager).patch('/investigations/settings').send({ otherDays: 30, revision: s.revision }).expect(403);
+    await as(quality).patch('/investigations/settings').send({ otherDays: 0, revision: s.revision }).expect(400);
+    expect((await as(quality).patch('/investigations/settings').send({ otherDays: 30, revision: s.revision }).expect(200)).body).toMatchObject({ otherDays: 30 });
+    expect((await as(otherQuality).get('/investigations/settings').expect(200)).body.otherDays).toBe(60);
+  });
+});
