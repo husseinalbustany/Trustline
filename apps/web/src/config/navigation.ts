@@ -71,13 +71,24 @@ export type PlaceholderKey = Exclude<
   "incidents" | "policies" | "risks" | "training" | "organization" | "users" | "audit" | "dataExport" | "settings"
 >;
 
+/**
+ * The sidebar's sections (docs/specs/ui-refresh.md, 5.1): one per module,
+ * with its parts beneath it.
+ */
 export type NavGroupKey =
-  "overview" | "safety" | "governance" | "insights" | "administration";
+  | "home"
+  | "incidents"
+  | "documents"
+  | "risks"
+  | "training"
+  | "reports"
+  | "administration";
 
 export type NavItem = {
   key: NavItemKey;
   /** Path after the locale segment, e.g. /en + /incidents. */
   href: string;
+  /** Kept for the command palette; the sidebar shows its section's icon. */
   icon: LucideIcon;
   /** Delivery phase, shown as a badge when the module comes after the MVP. */
   phase?: 2;
@@ -91,10 +102,11 @@ export type NavItem = {
   module?: ModuleOrCore;
 };
 
-/** The single source for the sidebar: order, grouping, routes and icons. */
-export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
+/** The single source for the sidebar: order, sections, routes and icons. */
+export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] }[] = [
   {
-    key: "overview",
+    key: "home",
+    icon: LayoutDashboard,
     items: [
       { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
       {
@@ -108,7 +120,8 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
     ],
   },
   {
-    key: "safety",
+    key: "incidents",
+    icon: TriangleAlert,
     items: [
       {
         key: "incidents",
@@ -132,7 +145,8 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
     ],
   },
   {
-    key: "governance",
+    key: "documents",
+    icon: FileText,
     items: [
       {
         key: "policies",
@@ -177,15 +191,12 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         // leads when it counts steps only.
         permissions: ["policies.manage"],
       },
-      {
-        key: "policiesSettings",
-        href: "/policies/settings",
-        icon: FolderCog,
-        module: "policies",
-        // The settings belong to the whole organization; the page says so
-        // to a manager of one unit.
-        permissions: ["policies.manage"],
-      },
+    ],
+  },
+  {
+    key: "risks",
+    icon: ShieldAlert,
+    items: [
       {
         key: "risks",
         href: "/risks",
@@ -220,15 +231,12 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         module: "risks",
         // Readers of a unit's risks and assessors; the list says what each may read.
       },
-      {
-        key: "risksSettings",
-        href: "/risks/settings",
-        icon: FolderCog,
-        module: "risks",
-        // The settings belong to the whole organization; the page says so
-        // to a manager of one unit, who reads them.
-        permissions: ["risks.manage"],
-      },
+    ],
+  },
+  {
+    key: "training",
+    icon: GraduationCap,
+    items: [
       {
         key: "training",
         href: "/training",
@@ -277,25 +285,18 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
         // Each import is for whoever holds its permission for the whole organization; the page says so.
         permissions: ["users.manage", "training.manage"],
       },
-      {
-        key: "trainingSettings",
-        href: "/training/settings",
-        icon: FolderCog,
-        module: "training",
-        // The settings belong to the whole organization; the page says so
-        // to a manager of one unit, who reads them.
-        permissions: ["training.manage"],
-      },
     ],
   },
   {
-    key: "insights",
+    key: "reports",
+    icon: ChartColumn,
     items: [
       { key: "reports", href: "/reports", icon: ChartColumn, permissions: ["reports.view"] },
     ],
   },
   {
     key: "administration",
+    icon: Settings,
     items: [
       {
         key: "organization",
@@ -335,7 +336,42 @@ export const navigation: { key: NavGroupKey; items: NavItem[] }[] = [
   },
 ];
 
-export const navItems = navigation.flatMap((group) => group.items);
+
+/**
+ * Each module's settings: a "Settings" button on the module's main page,
+ * and listed under Administration, Settings, rather than in the sidebar.
+ */
+export const moduleSettings: NavItem[] = [
+      {
+        key: "policiesSettings",
+        href: "/policies/settings",
+        icon: FolderCog,
+        module: "policies",
+        // The settings belong to the whole organization; the page says so
+        // to a manager of one unit.
+        permissions: ["policies.manage"],
+      },
+      {
+        key: "risksSettings",
+        href: "/risks/settings",
+        icon: FolderCog,
+        module: "risks",
+        // The settings belong to the whole organization; the page says so
+        // to a manager of one unit, who reads them.
+        permissions: ["risks.manage"],
+      },
+      {
+        key: "trainingSettings",
+        href: "/training/settings",
+        icon: FolderCog,
+        module: "training",
+        // The settings belong to the whole organization; the page says so
+        // to a manager of one unit, who reads them.
+        permissions: ["training.manage"],
+      },
+];
+
+export const navItems = [...navigation.flatMap((group) => group.items), ...moduleSettings];
 
 /**
  * The module a page belongs to, from the menu item it sits under: `path` is

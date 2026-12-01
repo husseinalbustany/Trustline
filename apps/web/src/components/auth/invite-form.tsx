@@ -83,21 +83,21 @@ export function InviteForm({
 
   if (state === "checking") {
     return (
-      <AuthCard eyebrow={appName} title={t.invite.title}>
+      <AuthCard eyebrow={appName} theme={t.theme} title={t.invite.title}>
         <p className="text-sm text-muted">{t.invite.checking}</p>
       </AuthCard>
     );
   }
   if (state === "invalid") {
     return (
-      <AuthCard eyebrow={appName} title={t.invite.invalidTitle}>
+      <AuthCard eyebrow={appName} theme={t.theme} title={t.invite.invalidTitle}>
         <p className="text-sm text-muted">{t.invite.invalid}</p>
       </AuthCard>
     );
   }
   if (state === "done") {
     return (
-      <AuthCard eyebrow={appName} title={t.invite.doneTitle}>
+      <AuthCard eyebrow={appName} theme={t.theme} title={t.invite.doneTitle}>
         <p className="text-sm text-muted">{t.invite.done}</p>
         <Link
           href={loginHref}
@@ -110,7 +110,7 @@ export function InviteForm({
   }
 
   return (
-    <AuthCard eyebrow={appName} title={t.invite.title}>
+    <AuthCard eyebrow={appName} theme={t.theme} title={t.invite.title}>
       <p className="text-sm text-muted">
         {pick(info?.name, lang, info?.defaultLocale)}
         {" · "}

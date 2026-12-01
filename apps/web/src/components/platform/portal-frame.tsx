@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
+import { ThemeQuick } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { statusOf } from "@/lib/api";
 import { platformApi, type Admin } from "@/lib/platform-api";
@@ -66,7 +67,7 @@ export function PortalFrame({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-line bg-sunken">
         {/* Closer together on a phone, as in the app's bar, so that the
             product's name, the languages and the way out fit in 390 pixels. */}
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
@@ -101,6 +102,7 @@ export function PortalFrame({
               pathname={pathname}
               label={language}
             />
+            <ThemeQuick t={t.theme} />
             <Button variant="secondary" onClick={signOut}>
               {t.signOut}
             </Button>

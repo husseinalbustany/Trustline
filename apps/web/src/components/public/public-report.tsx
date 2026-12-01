@@ -198,6 +198,7 @@ export function PublicReport({
       lang={lang}
       heading={hospital}
       languageLabel={languageLabel}
+      theme={p.theme}
       query={unit ? `?unit=${encodeURIComponent(unit)}` : ""}
       languages={languages}
     >

@@ -61,7 +61,34 @@ type Props = AdminProps & {
   /** The harm levels in words, as the incident screens name them. */
   harm: Record<HarmLevel, string>;
   moduleNames: Dictionary["moduleNames"];
+  /** The names of each module's settings, listed here as well as on the module's page. */
+  moduleSettings: Record<"policiesSettings" | "risksSettings" | "trainingSettings" | "reportsSettings", string>;
 };
+
+/** Each module's settings, for whoever may open them (ui-refresh 5.1). */
+function ModuleSettings({ lang, t, names }: { lang: string; t: string; names: Props["moduleSettings"] }) {
+  const session = useSession();
+  const links = [
+    { key: "policiesSettings" as const, href: "/policies/settings", show: hasModule(session, "policies") && can(session, "policies.manage") },
+    { key: "risksSettings" as const, href: "/risks/settings", show: hasModule(session, "risks") && can(session, "risks.manage") },
+    { key: "trainingSettings" as const, href: "/training/settings", show: hasModule(session, "training") && can(session, "training.manage") },
+    { key: "reportsSettings" as const, href: "/reports/settings", show: can(session, "reports.manage") },
+  ].filter((l) => l.show);
+  if (links.length === 0) return null;
+  return (
+    <Panel title={t}>
+      <ul className="flex flex-col p-2">
+        {links.map((l) => (
+          <li key={l.key}>
+            <Link href={`/${lang}${l.href}`} className="flex min-h-10 items-center rounded-control px-2 text-sm text-accent-text hover:bg-hover">
+              {names[l.key]}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
 
 function Said({ message }: { message: Message | null }) {
   if (!message) return null;
@@ -126,6 +153,7 @@ export function SettingsView(props: Props) {
       {header}
       {/* One panel per setting, one under the other. */}
       <div className="mt-6 flex max-w-3xl flex-col gap-6">
+        <ModuleSettings lang={props.lang} t={s.moduleSettings} names={props.moduleSettings} />
         {reporting && <ReportingPanel {...props} />}
         {deadlines && (
           <DeadlinesPanel {...props} editable={wholeOrganization} />

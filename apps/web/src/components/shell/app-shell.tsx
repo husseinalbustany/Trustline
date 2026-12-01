@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Eye, LockKeyhole, LogOut, Menu, Plus, UserCog } from "lucide-react";
+import { Bell, Eye, LockKeyhole, Menu, Plus, RotateCw, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -17,14 +17,18 @@ import { api, statusOf } from "@/lib/api";
 import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer, type Session } from "@/lib/identity";
 import { pick } from "@/lib/localized";
-import { LanguageSwitcher } from "./language-switcher";
+import { Breadcrumbs } from "./breadcrumbs";
+import { CommandPalette, type PaletteLabels } from "./command-palette";
+import { MobileNav, type MobileNavLabels } from "./mobile-nav";
+import { LanguageList, UserMenu, type UserMenuLabels } from "./user-menu";
+import { ThemeControl } from "./theme";
 import {
   can,
   SessionContext,
   SessionRefreshContext,
   UnreadContext,
 } from "./session";
-import { Sidebar, type SidebarLabels } from "./sidebar";
+import { Sidebar, visibleSections, type SidebarLabels } from "./sidebar";
 import {
   hasModule,
   NotInSubscription,
@@ -37,6 +41,15 @@ import { moduleOfPath } from "@/config/navigation";
 import { loadPage, signInFor } from "@/lib/navigate";
 
 export type ShellLabels = SidebarLabels & {
+  user: UserMenuLabels;
+  palette: PaletteLabels;
+  bottom: MobileNavLabels;
+  search: string;
+  searchShortcut: string;
+  breadcrumb: string;
+  tryAgain: string;
+  signIn: string;
+  loadingApp: string;
   skipToContent: string;
   openMenu: string;
   reportIncident: string;
@@ -74,6 +87,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [problem, setProblem] = useState<"session" | "signOut" | null>(null);
   const loginPath = `/${lang}/login`;
@@ -189,12 +203,56 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  // Ctrl+K or ⌘K opens the command palette from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (!session) {
     return problem === "session" ? (
-      <p role="alert" className="p-6 text-sm text-danger">
-        {labels.sessionError}
-      </p>
-    ) : null;
+      // The session could not be read: say so, with a way on.
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-lg font-semibold text-accent-fg" aria-hidden>
+          T
+        </span>
+        <p role="alert" className="max-w-md text-sm text-danger">
+          {labels.sessionError}
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex min-h-9 items-center gap-2 rounded-control bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover"
+          >
+            <RotateCw className="size-4" aria-hidden />
+            {labels.tryAgain}
+          </button>
+          <Link href={loginPath} className="inline-flex min-h-9 items-center rounded-control border border-line-strong bg-panel px-4 text-sm font-medium hover:bg-hover">
+            {labels.signIn}
+          </Link>
+        </div>
+      </div>
+    ) : (
+      // The frame at once, while the session is read: the page never looks broken.
+      <div className="flex min-h-dvh" aria-busy="true">
+        <span className="sr-only">{labels.loadingApp}</span>
+        <div className="hidden w-64 shrink-0 border-e border-line bg-sunken lg:block" aria-hidden />
+        <div className="flex min-w-0 flex-1 flex-col" aria-hidden>
+          <div className="h-14 border-b border-line bg-panel" />
+          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="h-8 w-64 max-w-full rounded-control bg-sunken motion-safe:animate-pulse" />
+            <div className="mt-6 h-40 rounded-panel border border-line bg-panel" />
+          </div>
+        </div>
+      </div>
+    );
   }
   const inLang = (text: Session["user"]["name"]) =>
     pick(text, lang, session.tenant.defaultLocale);
@@ -207,6 +265,13 @@ export function AppShell({
   const included = hasModule(session, pageModule);
   const exit = session.tenant.exit ?? null;
   const onExportPage = pathname.startsWith(`/${lang}/admin/data-export`);
+  const canReport = !exit && hasModule(session, features.reportButton) && can(session, "incidents.report");
+  const sections = visibleSections({
+    permissions: session.permissions,
+    modules: session.tenant.modules,
+    only: exit ? ["dataExport"] : undefined,
+  });
+  const unreadText = unread && unread > 99 ? labels.unreadMany : numberFormat(lang).format(unread ?? 0);
   const bellLabel = unread
     ? fill(labels.notificationsUnread, {
         count: numberFormat(lang).format(unread),
@@ -237,71 +302,69 @@ export function AppShell({
                 modules={session.tenant.modules}
                 only={exit ? ["dataExport"] : undefined}
                 footer={
-                  // On a phone the name is not in the bar: the person's
-                  // own settings are reached from the menu.
-                  <Link
-                    href={preferencesPath}
-                    onClick={() => setMenuOpen(false)}
-                    aria-current={
-                      pathname === preferencesPath ? "page" : undefined
-                    }
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-line aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
-                  >
-                    <UserCog className="size-4 shrink-0 text-muted" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">
-                        {inLang(session.user.name)}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        {labels.emailPreferences}
-                      </span>
-                    </span>
-                  </Link>
+                  // In the drawer: the person's own settings, theme, language and the way out.
+                  <div className="flex flex-col gap-3">
+                    <ThemeControl t={labels.user.theme} compact />
+                    <LanguageList lang={lang} pathname={pathname} label={labels.user.language} onPick={() => setMenuOpen(false)} />
+                    <div className="flex flex-col border-t border-line pt-2">
+                      <Link
+                        href={preferencesPath}
+                        onClick={() => setMenuOpen(false)}
+                        className="flex min-h-11 items-center rounded-control px-2 text-sm hover:bg-hover"
+                      >
+                        {labels.user.myPreferences}
+                      </Link>
+                      <button type="button" onClick={signOut} className="flex min-h-11 items-center rounded-control px-2 text-start text-sm hover:bg-hover">
+                        {labels.user.signOut}
+                      </button>
+                    </div>
+                  </div>
                 }
               />
 
               <div className="flex min-w-0 flex-1 flex-col">
                 {/* Paper gets the page, not the menu or the bar above it. */}
-                <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-background px-3 sm:gap-3 sm:px-6 lg:px-8 print:hidden">
+                <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-panel px-3 sm:gap-3 sm:px-6 lg:px-8 print:hidden">
                   <button
                     type="button"
                     onClick={() => setMenuOpen(true)}
                     aria-label={labels.openMenu}
-                    className="-ms-2 rounded-md p-2 text-muted hover:bg-surface hover:text-foreground lg:hidden"
+                    className="-ms-1 flex size-11 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground lg:hidden"
                   >
                     <Menu className="size-5" aria-hidden />
                   </button>
-                  <span className="min-w-0 truncate font-semibold tracking-tight lg:hidden">
-                    {labels.appName}
-                  </span>
-                  {/* Closer together on a phone, where the bar holds the menu,
-                  the languages, the report button, the bell and the way
-                  out in 390 pixels. */}
+                  <span className="min-w-0 flex-1 truncate font-semibold tracking-tight lg:hidden">{labels.appName}</span>
+                  {/* Search or jump to…: opens the command palette. */}
+                  <button
+                    type="button"
+                    onClick={() => setPaletteOpen(true)}
+                    aria-label={labels.search}
+                    aria-keyshortcuts="Control+K Meta+K"
+                    className="flex size-11 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground lg:h-9 lg:w-72 lg:justify-start lg:gap-2 lg:border lg:border-line-strong lg:bg-panel lg:px-3 lg:text-sm"
+                  >
+                    <Search className="size-4 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-start max-lg:hidden">{labels.search}</span>
+                    <kbd dir="ltr" className="rounded border border-line px-1.5 font-sans text-micro text-muted max-lg:hidden [@media(pointer:coarse)]:hidden">
+                      {labels.searchShortcut}
+                    </kbd>
+                  </button>
                   <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
-                    <LanguageSwitcher
-                      lang={lang}
-                      pathname={pathname}
-                      label={labels.language}
-                    />
-                    {hasModule(session, features.reportButton) &&
-                      can(session, "incidents.report") && (
+                    {canReport && (
+                      <span className="max-lg:hidden">
                         <ButtonLink href={`/${lang}/incidents/new`}>
                           <Plus className="size-4" aria-hidden />
-                          <span className="max-sm:sr-only">
-                            {labels.reportIncident}
-                          </span>
+                          {labels.reportIncident}
                         </ButtonLink>
-                      )}
+                      </span>
+                    )}
                     {/* The count is in the link's name; the figure on the bell
                     is for the eye. */}
                     <Link
                       href={notificationsPath}
                       aria-label={bellLabel}
                       title={bellLabel}
-                      aria-current={
-                        pathname === notificationsPath ? "page" : undefined
-                      }
-                      className="relative rounded-md p-2 text-muted hover:bg-surface hover:text-foreground aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+                      aria-current={pathname === notificationsPath ? "page" : undefined}
+                      className="relative flex size-11 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text lg:size-9"
                     >
                       <Bell className="size-4" aria-hidden />
                       {!!unread && (
@@ -309,13 +372,9 @@ export function AppShell({
                         // figure inside is set left to right ("99+").
                         <span
                           aria-hidden
-                          className="absolute -end-1 -top-1 min-w-4 rounded-full bg-danger px-1 text-center text-[0.625rem] leading-4 font-semibold text-background tabular-nums"
+                          className="absolute end-0.5 top-0.5 min-w-4 rounded-full bg-critical px-1 text-center text-[0.625rem] leading-4 font-semibold text-critical-fg tabular-nums"
                         >
-                          <span dir="ltr">
-                            {unread > 99
-                              ? labels.unreadMany
-                              : numberFormat(lang).format(unread)}
-                          </span>
+                          <span dir="ltr">{unreadText}</span>
                         </span>
                       )}
                     </Link>
@@ -324,36 +383,32 @@ export function AppShell({
                         {labels.signOutFailed}
                       </span>
                     )}
-                    {/* The person's own settings: their email, from their
-                    name; on a phone, where the name is hidden, an icon. */}
-                    <Link
-                      href={preferencesPath}
-                      title={labels.emailPreferences}
-                      aria-current={
-                        pathname === preferencesPath ? "page" : undefined
-                      }
-                      className="ms-2 rounded-md px-2 py-1 text-sm text-muted hover:bg-surface hover:text-foreground aria-[current=page]:text-accent max-md:hidden"
-                    >
-                      <span className="sr-only">{`${labels.emailPreferences}: `}</span>
-                      {inLang(session.user.name)}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={signOut}
-                      aria-label={labels.signOut}
-                      title={labels.signOut}
-                      className="rounded-md p-2 text-muted hover:bg-surface hover:text-foreground"
-                    >
-                      <LogOut className="size-4 rtl:-scale-x-100" aria-hidden />
-                    </button>
+                    <div className="max-lg:hidden">
+                      <UserMenu
+                        lang={lang}
+                        pathname={pathname}
+                        name={inLang(session.user.name)}
+                        email={session.user.email}
+                        labels={labels.user}
+                        onSignOut={signOut}
+                      />
+                    </div>
                   </div>
                 </header>
 
                 <main
                   id="main"
-                  className="flex-1 px-4 py-6 sm:px-6 lg:px-8 print:p-0"
+                  className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6 print:p-0"
                 >
                   <div className="mx-auto w-full max-w-6xl">
+                    <Breadcrumbs
+                      lang={lang}
+                      pathname={pathname}
+                      sections={sections}
+                      label={labels.breadcrumb}
+                      groups={labels.groups}
+                      items={labels.items}
+                    />
                     {/* In the exit window its own notice says what still works. */}
                     {!exit && (
                       <SubscriptionBanner
@@ -408,6 +463,29 @@ export function AppShell({
                 </main>
               </div>
             </div>
+            {!exit && (
+              <MobileNav
+                lang={lang}
+                pathname={pathname}
+                labels={labels.bottom}
+                unread={unread}
+                unreadText={unreadText}
+                bellLabel={bellLabel}
+                canReport={canReport}
+                onMenu={() => setMenuOpen(true)}
+              />
+            )}
+            <CommandPalette
+              lang={lang}
+              labels={labels.palette}
+              itemLabels={labels.items}
+              permissions={session.permissions}
+              modules={session.tenant.modules}
+              canReport={canReport}
+              canAddRisk={hasModule(session, "risks") && can(session, "risks.manage") && !isReviewer(session)}
+              open={paletteOpen}
+              onClose={() => setPaletteOpen(false)}
+            />
           </UnreadContext.Provider>
         </SubscriptionTextContext.Provider>
       </SessionRefreshContext.Provider>

@@ -227,6 +227,7 @@ export function Library({ lang, t }: PoliciesProps) {
       <PageHeader
         title={t.title}
         description={t.description}
+        settings={can(session, "policies.manage") ? { href: `/${lang}/policies/settings`, label: t.settingsButton } : undefined}
         actions={
           can(session, "policies.manage") && (
             <div className="flex flex-wrap gap-2">

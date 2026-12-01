@@ -1,10 +1,11 @@
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   navigation,
   type NavGroupKey,
+  type NavItem,
   type NavItemKey,
 } from "@/config/navigation";
 import { moduleOn } from "@/config/modules";
@@ -15,6 +16,8 @@ export type SidebarLabels = {
   navigation: string;
   closeMenu: string;
   phase2: string;
+  /** "Open or close {section}", for the chevron beside a section. */
+  toggleSection: string;
   groups: Record<NavGroupKey, string>;
   items: Record<NavItemKey, string>;
 };
@@ -24,6 +27,61 @@ const alsoActive: Partial<Record<NavItemKey, string>> = {
   users: "/admin/roles",
 };
 
+const OPEN_KEY = "trustline.nav.open";
+
+/** The sections left open, as the person left them, in this browser. */
+function readOpen(): NavGroupKey[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((x): x is NavGroupKey => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The sections a person may see, each with the items they may see. */
+export function visibleSections({
+  permissions,
+  modules,
+  only,
+}: {
+  permissions: string[];
+  modules: string[];
+  only?: string[];
+}) {
+  return navigation
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          (!only || only.includes(item.key)) &&
+          moduleOn(modules, item.module ?? "core") &&
+          (!item.permissions || item.permissions.some((p) => permissions.includes(p))),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+/** The menu item a page belongs to: the one with the longest address it is under. */
+export function activeItem(lang: string, pathname: string, items: NavItem[]): NavItem | null {
+  const under = (href: string) => {
+    const full = `/${lang}${href}`;
+    return pathname === full || pathname.startsWith(`${full}/`);
+  };
+  let best: NavItem | null = null;
+  for (const item of items) {
+    const hit = under(item.href) || (alsoActive[item.key] ? under(alsoActive[item.key]!) : false);
+    if (hit && (!best || item.href.length > best.href.length)) best = item;
+  }
+  return best;
+}
+
+/**
+ * The sidebar (ui-refresh 5.1): six or seven sections, each a module with
+ * its parts. Only the section holding the current page is open unless the
+ * person opened others; a section's name goes to its first page, the
+ * chevron beside it opens or closes it without leaving the page.
+ */
 export function Sidebar({
   lang,
   pathname,
@@ -47,60 +105,42 @@ export function Sidebar({
   /** Whether the drawer is open on small screens. Always shown on large ones. */
   open: boolean;
   onClose: () => void;
-  /** Shown under the menu on a phone, where the top bar has no room: the person's own links. */
+  /** Under the menu in the drawer: theme, language, preferences, sign-out. */
   footer?: ReactNode;
   /** When set, only these items (the exit window: the data export). */
   only?: string[];
 }) {
-  const under = (href: string) => {
-    const full = `/${lang}${href}`;
-    return pathname === full || pathname.startsWith(`${full}/`);
+  const sections = visibleSections({ permissions, modules, only });
+  const current = activeItem(lang, pathname, sections.flatMap((s) => s.items));
+  const currentSection = sections.find((s) => current && s.items.includes(current))?.key ?? null;
+  const [opened, setOpened] = useState<NavGroupKey[]>(readOpen);
+  const isOpen = (key: NavGroupKey) => key === currentSection || opened.includes(key);
+  const toggle = (key: NavGroupKey) => {
+    const next = isOpen(key) ? opened.filter((k) => k !== key) : [...opened, key];
+    setOpened(next);
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+    } catch {
+      // Not kept: the sidebar still works for this page.
+    }
   };
-  // The item with the longest address the page is under: on
-  // /policies/awaiting that is "Awaiting me", not the library above it.
-  const hrefs = navigation.flatMap((g) => g.items.map((i) => i.href));
-  const isActive = (key: NavItemKey, href: string) =>
-    (under(href) &&
-      !hrefs.some((other) => other.length > href.length && under(other))) ||
-    (alsoActive[key] ? under(alsoActive[key]) : false);
-
-  const groups = navigation
-    .map((group) => ({
-      ...group,
-      items: group.items.filter(
-        (item) =>
-          (!only || only.includes(item.key)) &&
-          moduleOn(modules, item.module ?? "core") &&
-          (!item.permissions ||
-            item.permissions.some((p) => permissions.includes(p))),
-      ),
-    }))
-    .filter((group) => group.items.length > 0);
+  // Someone who manages roles but not users starts on Roles.
+  const hrefOf = (item: NavItem) =>
+    item.key === "users" && !permissions.includes("users.manage") ? "/admin/roles" : item.href;
 
   return (
     <>
       {open && (
-        <div
-          className="fixed inset-0 z-30 bg-scrim lg:hidden print:hidden"
-          onClick={onClose}
-          aria-hidden
-        />
+        <div className="fixed inset-0 z-40 bg-scrim lg:hidden print:hidden" onClick={onClose} aria-hidden />
       )}
       <aside
         className={`${
           open ? "flex" : "hidden"
-        } fixed inset-y-0 start-0 z-40 w-72 flex-col border-e border-line bg-surface lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:w-64 lg:shrink-0 print:hidden!`}
+        } fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] flex-col border-e border-line bg-sunken shadow-e3 lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:shadow-none print:hidden!`}
       >
         <div className="flex h-14 shrink-0 items-center justify-between px-4">
-          <Link
-            href={`/${lang}/dashboard`}
-            onClick={onClose}
-            className="flex items-center gap-2 font-semibold tracking-tight"
-          >
-            <span
-              className="flex size-7 items-center justify-center rounded-md bg-accent text-sm text-accent-fg"
-              aria-hidden
-            >
+          <Link href={`/${lang}/dashboard`} onClick={onClose} className="flex items-center gap-2 font-semibold tracking-tight">
+            <span className="flex size-7 items-center justify-center rounded-md bg-accent text-sm text-accent-fg" aria-hidden>
               T
             </span>
             {labels.appName}
@@ -109,67 +149,86 @@ export function Sidebar({
             type="button"
             onClick={onClose}
             aria-label={labels.closeMenu}
-            className="rounded-md p-2 text-muted hover:bg-line hover:text-foreground lg:hidden"
+            className="rounded-md p-2 text-muted hover:bg-hover hover:text-foreground lg:hidden"
           >
             <X className="size-5" aria-hidden />
           </button>
         </div>
 
-        <nav
-          aria-label={labels.navigation}
-          className="flex-1 overflow-y-auto px-3 pb-6"
-        >
-          <p className="truncate px-2 pt-1 text-sm text-muted">
-            {organization}
-          </p>
-          {groups.map((group) => (
-            <div key={group.key} className="mt-5 first:mt-2">
-              <h2 className="px-2 text-xs font-medium text-muted">
-                {labels.groups[group.key]}
-              </h2>
-              <ul className="mt-1 space-y-0.5">
-                {group.items.map(
-                  ({ key, href: itemHref, icon: Icon, phase }) => {
-                    // Someone who manages roles but not users starts on Roles.
-                    const href =
-                      key === "users" && !permissions.includes("users.manage")
-                        ? "/admin/roles"
-                        : itemHref;
-                    const active = isActive(key, itemHref);
-                    return (
-                      <li key={key}>
-                        <Link
-                          href={`/${lang}${href}`}
-                          onClick={onClose}
-                          aria-current={active ? "page" : undefined}
-                          className={`flex items-center gap-3 rounded-md px-2 py-2 text-sm ${
-                            active
-                              ? "bg-accent-soft font-medium text-accent"
-                              : "text-foreground hover:bg-line"
-                          }`}
-                        >
-                          <Icon
-                            className={`size-4 shrink-0 ${active ? "" : "text-muted"}`}
-                            aria-hidden
-                          />
-                          <span className="min-w-0 flex-1 truncate">
-                            {labels.items[key]}
-                          </span>
-                          {phase === 2 && <Badge>{labels.phase2}</Badge>}
-                        </Link>
-                      </li>
-                    );
-                  },
-                )}
-              </ul>
-            </div>
-          ))}
+        <nav aria-label={labels.navigation} className="flex-1 overflow-y-auto px-3 pb-6">
+          <p className="truncate px-2 pt-1 pb-2 text-meta text-muted">{organization}</p>
+          <ul className="flex flex-col gap-0.5">
+            {sections.map((section) => {
+              const Icon = section.icon;
+              const first = section.items[0];
+              const here = section.key === currentSection;
+              const single = section.items.length === 1;
+              const expanded = isOpen(section.key);
+              const name = labels.groups[section.key];
+              return (
+                <li key={section.key}>
+                  <div className="flex items-center gap-0.5">
+                    <Link
+                      href={`/${lang}${hrefOf(first)}`}
+                      onClick={onClose}
+                      aria-current={single && here ? "page" : undefined}
+                      className={`flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-control border-s-[3px] px-2 text-sm ${
+                        single && here
+                          ? "border-accent bg-accent-soft font-semibold text-accent-text"
+                          : here
+                            ? "border-transparent font-semibold text-foreground hover:bg-hover"
+                            : "border-transparent text-foreground hover:bg-hover"
+                      }`}
+                    >
+                      <Icon className={`size-4 shrink-0 ${here ? "" : "text-muted"}`} aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{name}</span>
+                      {single && first.phase === 2 && <Badge>{labels.phase2}</Badge>}
+                    </Link>
+                    {!single && (
+                      <button
+                        type="button"
+                        onClick={() => toggle(section.key)}
+                        aria-expanded={expanded}
+                        aria-label={labels.toggleSection.replace("{section}", name)}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground"
+                      >
+                        <ChevronDown
+                          className={`size-4 transition-transform duration-[var(--motion-fast)] ${expanded ? "" : "-rotate-90 rtl:rotate-90"}`}
+                          aria-hidden
+                        />
+                      </button>
+                    )}
+                  </div>
+                  {!single && expanded && (
+                    <ul className="ms-[1.15rem] mt-0.5 mb-1 flex flex-col gap-0.5 border-s border-line ps-2">
+                      {section.items.map((item) => {
+                        const active = item === current;
+                        return (
+                          <li key={item.key}>
+                            <Link
+                              href={`/${lang}${hrefOf(item)}`}
+                              onClick={onClose}
+                              aria-current={active ? "page" : undefined}
+                              className={`flex min-h-9 items-center gap-2 rounded-control border-s-[3px] px-2 text-sm ${
+                                active
+                                  ? "border-accent bg-accent-soft font-medium text-accent-text"
+                                  : "border-transparent text-foreground hover:bg-hover"
+                              }`}
+                            >
+                              <span className="min-w-0 flex-1 truncate">{labels.items[item.key]}</span>
+                              {item.phase === 2 && <Badge>{labels.phase2}</Badge>}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </nav>
-        {footer && (
-          <div className="shrink-0 border-t border-line px-3 py-3 md:hidden">
-            {footer}
-          </div>
-        )}
+        {footer && <div className="shrink-0 border-t border-line px-3 py-3 lg:hidden">{footer}</div>}
       </aside>
     </>
   );

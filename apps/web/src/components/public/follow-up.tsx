@@ -251,7 +251,7 @@ export function FollowUp({
 
   if (!open) {
     return (
-      <PublicFrame lang={lang} heading={heading} languageLabel={languageLabel}>
+      <PublicFrame lang={lang} heading={heading} languageLabel={languageLabel} theme={u.theme}>
         <div className="flex flex-col gap-5">
           <div>
             <h1 className="text-2xl font-semibold ltr:tracking-tight">
@@ -320,6 +320,7 @@ export function FollowUp({
       lang={lang}
       heading={heading}
       languageLabel={languageLabel}
+      theme={u.theme}
       languages={false}
     >
       <div className="flex flex-col gap-5">

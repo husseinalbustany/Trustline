@@ -57,7 +57,7 @@ export function ThemeControl({ t, compact = false }: { t: ThemeWords; compact?: 
           return (
             <label
               key={c}
-              className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
+              className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
                 choice === c ? "bg-panel font-medium text-foreground shadow-e1" : "text-muted hover:text-foreground"
               }`}
             >
@@ -76,5 +76,27 @@ export function ThemeControl({ t, compact = false }: { t: ThemeWords; compact?: 
         })}
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * One button for the frames with no menu (sign-in, public pages, the
+ * portal): each press moves to the next choice, and its name says which
+ * is in force.
+ */
+export function ThemeQuick({ t }: { t: ThemeWords }) {
+  const [choice, choose] = useTheme();
+  const Icon = icons[choice];
+  const next = themeChoices[(themeChoices.indexOf(choice) + 1) % themeChoices.length];
+  return (
+    <button
+      type="button"
+      onClick={() => choose(next)}
+      aria-label={`${t.label}: ${t[choice]}`}
+      title={`${t.label}: ${t[choice]}`}
+      className="inline-flex size-9 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground"
+    >
+      <Icon className="size-4" aria-hidden />
+    </button>
   );
 }

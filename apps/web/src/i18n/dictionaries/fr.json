@@ -22,15 +22,60 @@
     "reviewerHelp": "Vous êtes évaluateur externe : vous pouvez consulter et télécharger, mais rien modifier. Ce que vous ouvrez est enregistré dans le journal d’audit.",
     "exitTitle": "Le contrat de votre établissement a pris fin. Vous pouvez en exporter les données jusqu’au {day}.",
     "exitOnly": "Seule l’exportation des données reste ouverte.",
-    "exitLink": "Aller à l’exportation des données"
+    "exitLink": "Aller à l’exportation des données",
+    "toggleSection": "Ouvrir ou fermer « {section} »",
+    "search": "Rechercher ou aller à…",
+    "searchShortcut": "Ctrl K",
+    "breadcrumb": "Vous êtes ici",
+    "tryAgain": "Réessayer",
+    "signIn": "Se connecter",
+    "loadingApp": "Chargement…",
+    "user": {
+      "userMenu": "Votre compte",
+      "language": "Langue",
+      "myPreferences": "Mes préférences",
+      "signOut": "Se déconnecter",
+      "theme": {
+        "label": "Thème",
+        "system": "Système",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
+    },
+    "palette": {
+      "open": "Rechercher ou aller à",
+      "placeholder": "Une page, une action ou une référence comme RSK-2026-00001",
+      "hint": "↑ ↓ pour se déplacer, Entrée pour ouvrir, Échap pour fermer",
+      "pages": "Pages",
+      "actions": "Actions",
+      "records": "Dossiers",
+      "openRecord": "Ouvrir {reference}",
+      "notFound": "Aucun dossier {reference} que vous puissiez ouvrir.",
+      "looking": "Recherche…",
+      "none": "Aucun résultat.",
+      "close": "Fermer",
+      "myPreferences": "Mes préférences",
+      "notificationsPage": "Notifications",
+      "reportIncident": "Déclarer un incident",
+      "newRisk": "Nouveau risque"
+    },
+    "bottom": {
+      "mobileNav": "Accès rapides",
+      "home": "Accueil",
+      "report": "Déclarer",
+      "notifications": "Notifications",
+      "menu": "Menu"
+    }
   },
   "nav": {
     "groups": {
-      "overview": "Vue d’ensemble",
-      "safety": "Sécurité",
-      "governance": "Gouvernance",
-      "insights": "Analyses",
-      "administration": "Administration"
+      "administration": "Administration",
+      "home": "Accueil",
+      "incidents": "Incidents",
+      "documents": "Documents",
+      "risks": "Risques",
+      "training": "Formation",
+      "reports": "Rapports"
     },
     "items": {
       "dashboard": "Tableau de bord",
@@ -540,7 +585,13 @@
       "harm_not_applicable": "Votre déclaration n’a pas été envoyée. Sous « Que souhaitez-vous déclarer ? », choisissez de nouveau votre réponse, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
       "generic": "Votre déclaration n’a pas été envoyée. Vérifiez votre connexion Internet, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là."
     },
-    "poster": "Scannez ce code avec votre téléphone pour déclarer un incident, un incident évité de justesse ou une situation dangereuse. Sans compte, et sans donner votre nom."
+    "poster": "Scannez ce code avec votre téléphone pour déclarer un incident, un incident évité de justesse ou une situation dangereuse. Sans compte, et sans donner votre nom.",
+    "theme": {
+      "label": "Thème",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    }
   },
   "followUp": {
     "title": "Suivre une déclaration",
@@ -566,7 +617,13 @@
     "endedSinceNoForm": "Votre commentaire n’a pas été envoyé : le traitement de cette déclaration vient de se terminer, et il n’est plus possible d’y ajouter de commentaire. Ce que vous avez écrit est toujours là. Pour le transmettre, envoyez une nouvelle déclaration ou adressez-vous à un membre du personnel.",
     "newReport": "Envoyer une nouvelle déclaration",
     "close": "Quitter et masquer la déclaration",
-    "closeHelp": "Utilisez ce bouton lorsque vous avez terminé, surtout sur un appareil partagé. Il vous faudra le code pour rouvrir la déclaration."
+    "closeHelp": "Utilisez ce bouton lorsque vous avez terminé, surtout sur un appareil partagé. Il vous faudra le code pour rouvrir la déclaration.",
+    "theme": {
+      "label": "Thème",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -1486,6 +1543,12 @@
       "certificateCheck": "Pour le contrôler, vérifiez la signature portant sur « trustline-deletion-certificate-v1 », un saut de ligne, puis ce texte, avec la clé nommée ci-dessus.",
       "signatureFile": "Télécharger la signature",
       "alreadyDeleted": "Supprimé."
+    },
+    "theme": {
+      "label": "Thème",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
     }
   },
   "auth": {
@@ -1527,6 +1590,12 @@
       "error": "Impossible de définir le mot de passe. Le lien a peut-être expiré. Demandez-en un nouveau à votre administrateur.",
       "doneTitle": "Mot de passe défini",
       "done": "Vous pouvez maintenant vous connecter avec votre e-⁠mail et votre nouveau mot de passe."
+    },
+    "theme": {
+      "label": "Thème",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
     }
   },
   "admin": {
@@ -1845,7 +1914,8 @@
         "profile": "Profil de l’établissement",
         "ai": "IA",
         "jobRoles": "Fonctions"
-      }
+      },
+      "moduleSettings": "Paramètres de chaque module"
     },
     "permissions": {
       "incidents.report": "Déclarer des incidents",
@@ -3179,7 +3249,8 @@
       "making": "Préparation du PDF…",
       "language": "Langue du PDF",
       "sideBySide": "{first} et {second}, côte à côte"
-    }
+    },
+    "settingsButton": "Paramètres"
   },
   "audit": {
     "actions": {
@@ -5084,7 +5155,8 @@
       "hazard": "Danger",
       "answerLabel": "Ici",
       "behind": "Évaluations à l’origine de ce risque"
-    }
+    },
+    "settingsButton": "Paramètres"
   },
   "insights": {
     "title": "Suggestions de l’IA",
@@ -6176,6 +6248,7 @@
       "wholeOrganization": "Tout l’établissement",
       "peopleTitle": "{state} : {of}",
       "truncated": "Les premières sur {total} : le CSV les contient toutes."
-    }
+    },
+    "settingsButton": "Paramètres"
   }
 }

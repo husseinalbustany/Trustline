@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, CircleDashed, Download, Settings, XCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, Download, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -179,21 +179,11 @@ export function ReportsView({ lang, t }: { lang: string; t: ReportsText }) {
       <PageHeader
         title={t.title}
         description={t.description}
+        settings={manages ? { href: `/${lang}/reports/settings`, label: t.settingsLink } : undefined}
         actions={
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href={`/${lang}/reports/packs`} className="text-sm text-accent hover:underline">
-              {t.packsLink}
-            </Link>
-            {manages && (
-            <Link
-              href={`/${lang}/reports/settings`}
-              className="inline-flex items-center gap-2 text-sm text-accent hover:underline"
-            >
-              <Settings className="size-4" aria-hidden />
-              {t.settingsLink}
-            </Link>
-            )}
-          </div>
+          <Link href={`/${lang}/reports/packs`} className="text-sm text-accent-text hover:underline">
+            {t.packsLink}
+          </Link>
         }
       />
       {!reach ? (

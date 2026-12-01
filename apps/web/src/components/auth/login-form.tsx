@@ -156,7 +156,7 @@ export function LoginForm({
 
   if (challenge) {
     return (
-      <AuthCard eyebrow={appName} title={t.login.codeTitle}>
+      <AuthCard eyebrow={appName} theme={t.theme} title={t.login.codeTitle}>
         {/* Its own form, never the password step's reused: the code field
             starts empty, not with what was typed in the field in its place. */}
         <form key="code" onSubmit={sendCode} className="flex flex-col gap-5">
@@ -198,7 +198,7 @@ export function LoginForm({
   }
 
   return (
-    <AuthCard eyebrow={appName} title={t.login.title}>
+    <AuthCard eyebrow={appName} theme={t.theme} title={t.login.title}>
       <form key="password" onSubmit={submit} className="flex flex-col gap-5">
         {notice && (
           <p

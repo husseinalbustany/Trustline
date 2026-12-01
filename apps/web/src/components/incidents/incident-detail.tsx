@@ -308,7 +308,6 @@ export function IncidentDetail({
           </div>
         )}
       </div>
-      {back}
     </>
   );
 }

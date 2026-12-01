@@ -559,11 +559,6 @@ function DocumentView({
         </div>
       )}
 
-      <p className="mt-6 text-sm print:hidden">
-        <Link href={`/${lang}/policies`} className="text-accent hover:underline">
-          {t.back}
-        </Link>
-      </p>
     </>
   );
 }

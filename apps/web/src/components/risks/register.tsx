@@ -165,6 +165,7 @@ export function Register({ lang, t }: RisksProps) {
       <PageHeader
         title={t.title}
         description={t.description}
+        settings={manages ? { href: `/${lang}/risks/settings`, label: t.settingsButton } : undefined}
         actions={
           <div className="flex flex-wrap gap-2">
             <ButtonLink variant="secondary" href={heatMapPath(lang, filters)}>

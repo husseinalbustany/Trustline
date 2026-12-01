@@ -43,7 +43,11 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
   const sorted = [...(items ?? [])].sort((a, b) => order[a.state] - order[b.state] || a.dueOn.localeCompare(b.dueOn));
   return (
     <>
-      <PageHeader title={m.title} description={m.description} />
+      <PageHeader
+        title={m.title}
+        description={m.description}
+        settings={session.scope?.["training.manage"] && !isReviewer(session) ? { href: `/${lang}/training/settings`, label: t.settingsButton } : undefined}
+      />
       <div className="mt-6 flex flex-col gap-4">
         <Panel>
           {failed ? (

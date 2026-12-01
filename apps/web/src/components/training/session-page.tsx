@@ -472,11 +472,6 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
           <SessionSheet lang={lang} t={t} sessionId={s.id} observed={observed} />
         </div>
       )}
-      <p className="mt-6 text-sm">
-        <Link href={`/${lang}/training/sessions`} className="text-accent hover:underline">
-          {x.back}
-        </Link>
-      </p>
     </>
   );
 }

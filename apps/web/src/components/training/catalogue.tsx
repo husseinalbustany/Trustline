@@ -576,11 +576,6 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
           )}
         </div>
       </div>
-      <p className="mt-6 text-sm">
-        <Link href={`/${lang}/training/courses`} className="text-accent hover:underline">
-          {c.back}
-        </Link>
-      </p>
     </>
   );
 }

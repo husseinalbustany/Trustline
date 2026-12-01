@@ -22,15 +22,60 @@
     "reviewerHelp": "You are an external reviewer: you can read and download, but not change anything. What you open is recorded in the audit trail.",
     "exitTitle": "Your organization's contract has ended. You can export its data until {day}.",
     "exitOnly": "Only the data export is open now.",
-    "exitLink": "Go to the data export"
+    "exitLink": "Go to the data export",
+    "toggleSection": "Open or close {section}",
+    "search": "Search or jump to…",
+    "searchShortcut": "Ctrl K",
+    "breadcrumb": "Where you are",
+    "tryAgain": "Try again",
+    "signIn": "Sign in",
+    "loadingApp": "Loading…",
+    "user": {
+      "userMenu": "Your account",
+      "language": "Language",
+      "myPreferences": "My preferences",
+      "signOut": "Sign out",
+      "theme": {
+        "label": "Theme",
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
+    "palette": {
+      "open": "Search or jump to",
+      "placeholder": "A page, an action, or a reference such as RSK-2026-00001",
+      "hint": "↑ ↓ to move, Enter to open, Esc to close",
+      "pages": "Pages",
+      "actions": "Actions",
+      "records": "Records",
+      "openRecord": "Open {reference}",
+      "notFound": "No record {reference} that you may open.",
+      "looking": "Looking for it…",
+      "none": "Nothing matches.",
+      "close": "Close",
+      "myPreferences": "My preferences",
+      "notificationsPage": "Notifications",
+      "reportIncident": "Report an incident",
+      "newRisk": "New risk"
+    },
+    "bottom": {
+      "mobileNav": "Quick links",
+      "home": "Home",
+      "report": "Report",
+      "notifications": "Notifications",
+      "menu": "Menu"
+    }
   },
   "nav": {
     "groups": {
-      "overview": "Overview",
-      "safety": "Safety",
-      "governance": "Governance",
-      "insights": "Insights",
-      "administration": "Administration"
+      "administration": "Administration",
+      "home": "Home",
+      "incidents": "Incidents",
+      "documents": "Documents",
+      "risks": "Risks",
+      "training": "Training",
+      "reports": "Reports"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -540,7 +585,13 @@
       "harm_not_applicable": "Your report was not sent. Under “What are you reporting?”, choose your answer again, then send it again. What you wrote is still here.",
       "generic": "Your report was not sent. Check your internet connection, then send it again. What you wrote is still here."
     },
-    "poster": "Scan this code with your phone to report something that went wrong, nearly went wrong, or is unsafe. No sign-in, and you are not asked for your name."
+    "poster": "Scan this code with your phone to report something that went wrong, nearly went wrong, or is unsafe. No sign-in, and you are not asked for your name.",
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "followUp": {
     "title": "Follow up a report",
@@ -566,7 +617,13 @@
     "endedSinceNoForm": "Your comment was not sent: work on this report has just ended, and comments can no longer be added to it. What you wrote is still here. To pass it on, send a new report or speak to a member of staff.",
     "newReport": "Send a new report",
     "close": "Finish and hide this report",
-    "closeHelp": "Use this when you have finished, above all on a shared computer or phone. You will need the code to open the report again."
+    "closeHelp": "Use this when you have finished, above all on a shared computer or phone. You will need the code to open the report again.",
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -1486,6 +1543,12 @@
       "certificateCheck": "To check it, verify the signature over \"trustline-deletion-certificate-v1\" and a line break, followed by this text, with the key named above.",
       "signatureFile": "Download the signature",
       "alreadyDeleted": "Deleted."
+    },
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
     }
   },
   "auth": {
@@ -1527,6 +1590,12 @@
       "error": "Could not set the password. The link may have expired. Ask your administrator for a new one.",
       "doneTitle": "Password set",
       "done": "You can now sign in with your email and new password."
+    },
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
     }
   },
   "admin": {
@@ -1845,7 +1914,8 @@
         "profile": "Organization profile",
         "ai": "AI",
         "jobRoles": "Job roles"
-      }
+      },
+      "moduleSettings": "Settings of each module"
     },
     "permissions": {
       "incidents.report": "Report incidents",
@@ -3179,7 +3249,8 @@
       "making": "Making the PDF…",
       "language": "Language of the PDF",
       "sideBySide": "{first} and {second}, side by side"
-    }
+    },
+    "settingsButton": "Settings"
   },
   "audit": {
     "actions": {
@@ -5084,7 +5155,8 @@
       "hazard": "Hazard",
       "answerLabel": "Here",
       "behind": "Assessments behind this risk"
-    }
+    },
+    "settingsButton": "Settings"
   },
   "insights": {
     "title": "AI suggestions",
@@ -6176,6 +6248,7 @@
       "wholeOrganization": "Whole organization",
       "peopleTitle": "{state}: {of}",
       "truncated": "The first ones of {total}: the CSV has them all."
-    }
+    },
+    "settingsButton": "Settings"
   }
 }

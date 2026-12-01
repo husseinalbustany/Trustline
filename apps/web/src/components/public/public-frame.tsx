@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
+import { ThemeQuick, type ThemeWords } from "@/components/shell/theme";
 import type { Locale } from "@/i18n/config";
 
 /**
@@ -16,8 +17,11 @@ export function PublicFrame({
   languageLabel,
   query,
   languages = true,
+  theme,
   children,
 }: {
+  /** The theme choice: these pages have no menu. */
+  theme?: ThemeWords;
   lang: Locale;
   /** The hospital's name, or the product's when the hospital is not known. */
   heading: ReactNode;
@@ -34,21 +38,24 @@ export function PublicFrame({
   const pathname = usePathname();
 
   return (
-    <div className="flex min-h-dvh flex-1 flex-col bg-surface print:bg-background">
-      <header className="border-b border-line bg-background print:hidden">
+    <div className="flex min-h-dvh flex-1 flex-col bg-canvas print:bg-panel">
+      <header className="border-b border-line bg-panel print:hidden">
         <div className="mx-auto flex min-h-14 w-full max-w-2xl flex-wrap items-center justify-between gap-x-3 px-4 py-1">
           <p className="min-w-0 py-2 text-base font-semibold break-words">
             {heading}
           </p>
-          {languages && (
-            <LanguageSwitcher
-              lang={lang}
-              pathname={pathname}
-              label={languageLabel}
-              query={query}
-              roomy
-            />
-          )}
+          <div className="flex items-center gap-1">
+            {languages && (
+              <LanguageSwitcher
+                lang={lang}
+                pathname={pathname}
+                label={languageLabel}
+                query={query}
+                roomy
+              />
+            )}
+            {theme && <ThemeQuick t={theme} />}
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">

@@ -11,6 +11,12 @@ export default async function Page({ params }: { params: LangParams }) {
       t={dict.admin}
       harm={dict.incidents.harm}
       moduleNames={dict.moduleNames}
+      moduleSettings={{
+        policiesSettings: dict.nav.items.policiesSettings,
+        risksSettings: dict.nav.items.risksSettings,
+        trainingSettings: dict.nav.items.trainingSettings,
+        reportsSettings: dict.reports.settingsLink,
+      }}
     />
   );
 }

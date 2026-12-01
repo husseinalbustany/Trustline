@@ -317,7 +317,6 @@ export function RiskPage({ lang, t }: RisksProps) {
           <TimelineSection c={c} />
         </div>
       </div>
-      {back}
     </>
   );
 }
