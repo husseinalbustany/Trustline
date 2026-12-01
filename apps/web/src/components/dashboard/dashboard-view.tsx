@@ -4,6 +4,7 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
+import { ActionTasks } from "./action-tasks";
 import { RiskTasks } from "./risk-tasks";
 import { IncidentPills } from "@/components/incidents/pills";
 import type { IncidentsText } from "@/components/incidents/types";
@@ -31,6 +32,7 @@ import { incidentsPath } from "@/lib/incident-filters";
 import type { IncidentList, IncidentSummary } from "@/lib/incidents";
 import { libraryPath, type PolicySummary } from "@/lib/policies";
 import { registerPath, type RiskSummaryFigures } from "@/lib/risks";
+import { isReviewer } from "@/lib/identity";
 import { pick } from "@/lib/localized";
 
 type Loaded = { summary: IncidentSummary; recent: IncidentList };
@@ -97,6 +99,7 @@ export function DashboardView({
   }, [trainingOn]);
   // How many risk tasks wait for the reader; null until known or when unknown.
   const [riskTasks, setRiskTasks] = useState<number | null>(null);
+  const [actionTasks, setActionTasks] = useState<number | null>(null);
   const [risksProblem, setRisksProblem] = useState(false);
 
   // Overdue actions are counted over the actions on risks the reader sees.
@@ -431,9 +434,17 @@ export function DashboardView({
     .flatMap(({ key }) => drawn.filter((tile) => tile.key === key));
   const showRecent = hasModule(session, dashboardPanels.recentIncidents);
   // The incidents assigned to the reader, and their risk work.
-  const showTasks = hasModule(session, dashboardPanels.myTasks) || risksOn;
+  // Actions are worked by their owners whatever the modules, so everyone
+  // who works here has this panel; a reviewer from outside does not.
+  const showTasks = !isReviewer(session);
+  // Reports waiting for triage, for those who triage: theirs to do.
+  const triager = incidentsOn && can(session, "incidents.triage");
+  const triageWaiting = triager ? (summary?.awaitingTriage ?? 0) : 0;
   const nothingWaits =
-    (!incidentsOn || summary?.assignedToMe === 0) && (!risksOn || riskTasks === 0);
+    (!incidentsOn || summary?.assignedToMe === 0) &&
+    triageWaiting === 0 &&
+    (!risksOn || riskTasks === 0) &&
+    actionTasks === 0;
   // While a live figure is on its way, or could not be fetched.
   const pending = problem ? t.loadError : i.loading;
   const policiesPending = policiesProblem ? t.policiesLoadError : i.loading;
@@ -446,7 +457,8 @@ export function DashboardView({
   const groups = groupOrder
     .map((key) => ({
       key,
-      tiles: tiles.filter((x) => dashboardTiles.find((d) => d.key === x.key)?.group === key),
+      // A tile shown under "Needs your attention" is not shown again here.
+      tiles: tiles.filter((x) => !attention.includes(x) && dashboardTiles.find((d) => d.key === x.key)?.group === key),
     }))
     .filter((g) => g.tiles.length > 0);
 
@@ -595,8 +607,22 @@ export function DashboardView({
                     </p>
                   </div>
                 ) : null)}
+              {triageWaiting > 0 && (
+                <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
+                  <p className="flex items-baseline gap-3">
+                    <span className="text-2xl font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
+                    <span className="text-sm text-muted">{t.triageWaiting}</span>
+                  </p>
+                  <p className="text-sm">
+                    <Link href={incidentsPath(lang, { status: "new", sort: "oldest" })} className="text-accent-text hover:underline">
+                      {t.viewTriage}
+                    </Link>
+                  </p>
+                </div>
+              )}
+              <ActionTasks lang={lang} t={t.actionTasks} onCount={setActionTasks} />
               {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
-              {nothingWaits && <EmptyState kind="clear">{risksOn ? t.noTasksAny : t.noTasks}</EmptyState>}
+              {nothingWaits && <EmptyState kind="clear">{t.noTasksAny}</EmptyState>}
             </Panel>
           )}
           {showRecent && (
