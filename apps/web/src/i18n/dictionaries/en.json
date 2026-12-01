@@ -3475,6 +3475,7 @@
       "training_record_imported": "Past training record imported",
       "training_compliance_exported": "Training compliance exported to CSV",
       "training_online_part_completed": "Online part of a blended course completed",
+      "actions_exported": "Actions exported to CSV",
       "investigation_opened": "Investigation opened",
       "investigation_updated": "Investigation changed",
       "investigation_members_changed": "Investigation team changed",

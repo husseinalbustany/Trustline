@@ -1272,10 +1272,15 @@ export class IncidentsService {
    * back, is between the people handling it: the reporter learns that it
    * happened and not what was said.
    */
-  private forReporter(event: { kind: EventKind; details: unknown }) {
+  private forReporter(event: { kind: EventKind; details: unknown }): unknown {
     if (event.kind === 'sent_back') return null;
     const details = event.details as Record<string, unknown> | null;
     if (details?.withdrawn === true) return { withdrawn: true };
+    // The actions left open at closing are the handlers' business.
+    if (details && 'openActions' in details) {
+      const { openActions: _open, ...rest } = details;
+      return this.forReporter({ kind: event.kind, details: rest });
+    }
     // Deadlines are for those handling it: a reopening says it happened,
     // and why, but not by when it is now to be triaged or closed.
     if (details && ('closeDueAt' in details || 'triageDueAt' in details)) {
@@ -1791,9 +1796,22 @@ export class IncidentsService {
         }),
         closeDueAt: { from: incident.closeDueAt, to: reopenedDue },
       };
+      // Closing with actions still open is allowed (they often outlive the
+      // incident): the closure says how many (actions.md, "Incidents").
+      const closing = move.kind === 'close' || move.kind === 'sign_off' || move.kind === 'request_sign_off';
+      const openActions = closing
+        ? Number(
+            (
+              await tx.execute<{ n: number }>(
+                sql`select count(*)::int as n from actions a where a.incident_id = ${id}::uuid and a.status in ('open', 'in_progress')`,
+              )
+            ).rows[0]?.n ?? 0,
+          )
+        : 0;
       const details = {
         ...(note && { note }),
         ...(move.kind === 'withdraw' && { withdrawn: true }),
+        ...(closing && openActions > 0 && { openActions }),
         ...newDeadline,
       };
       await this.addEvent(tx, tenant.id, id, {

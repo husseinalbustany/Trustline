@@ -87,6 +87,9 @@ export class ReportsService {
     const has = (m: string) => (auth.tenant.modules as string[]).includes(m);
     const visible = MEASURE_CODES.filter((code) => {
       const def = MEASURE_DEFINITIONS[code];
+      // Overdue actions count every source's: shown with the actions module
+      // too, to whoever manages actions over the unit (actions.md, "The measure").
+      if (code === 'actions.overdue' && def.taken && has('actions') && reaches(reachOf(auth, ['actions.manage']), unit)) return true;
       if (!def.taken || !has(def.module)) return false;
       if (def.module === 'incidents') return reaches(reachOf(auth, ['incidents.view', 'incidents.triage']), unit);
       if (def.module === 'policies') return reaches(reachOf(auth, ['policies.manage', 'policies.view_all']), unit);

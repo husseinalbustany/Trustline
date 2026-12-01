@@ -173,26 +173,66 @@ reader may see; the dashboard's `overdueActions` tile shows it, for a client
 with the actions or the risks module. The month-end snapshots come with
 `reports-and-measures.md`.
 
-## The actions module (proposed, not built)
+## The actions module (built)
 
-- the tracker across every source (`/api/v1/actions`, `@ForModule('actions')`),
-  calling the same `ActionsService`;
-- actions tied to no record, with `actions.manage` (which exists) over their
-  unit;
-- its settings: the days before a reminder, the days to escalate, whether
-  the effectiveness check is required, and after how long;
-- filters by source, unit, owner, status, strength, overdue, moved due days.
+- **Every source at once** (migration `0103_action_sources`): `risk`,
+  `assessment`, `incident`, `investigation`, `committee`, `standalone`, each
+  with its column on `actions` (`committee_item_id` beside a committee's
+  `committee_meeting_id`, as an assessment's row beside it); exactly that
+  column set, none for `standalone`. The keys of the investigation's and
+  the committee's columns come with their tables
+  (`drizzle/pending/action_source_foreign_keys.sql`).
+- **`ActionAccess`** (`actions/access.service.ts`): an action served by any
+  module's route, whatever its source. Its caller is worked out from the
+  source's registered rules (managers, owner); who reads it is the serving
+  module's.
+- **The tracker** (`/api/v1/actions`, `@ForModule('actions')`, `tracker/`):
+  - **reads** an action: its owner while in hand (open, in progress,
+    completed); `actions.manage` over its unit (an action of the whole
+    organization: a grant for the whole organization); and whoever reads its
+    source in its own module (a risk's readers, an incident's in full). Only
+    the sources whose module the client has;
+  - **filters:** view (`mine`, `unit`: the caller's unit and beneath, `all`),
+    source, status, state (`overdue`, `due_soon` within 7 days,
+    `awaiting_check`), owner, unit (and beneath), strength, moved due days,
+    search; overdue first;
+  - **tab counts**, a **CSV** (audited as `actions_exported`, never the
+    search text), an action's page (its source with the strength check, its
+    timeline) and its changes, as the source's module allows.
+- **Standalone actions** (source `standalone`): an improvement idea tied to
+  no record, made with `actions.manage` over its unit, managed by its
+  holders there.
+- **The strength check:** a record whose open actions are all `weaker`
+  says so (`allWeaker`) on its actions and on each action's page.
+- **Decided, recommended:** no new permission: `actions.manage` (which the
+  Quality officer and the Department manager hold) is the tracker's
+  manager's right; the settings (reminder days, escalation, a required
+  effectiveness check) wait for a client asking, the engine's defaults
+  standing (decision 2 below).
 
-## Incidents (proposed, not built)
+## Incidents (built)
 
-- **Source `incident`:** a column `incident_id`, a composite key, and the
-  incidents module's rules: managers are whoever handles the incident
-  (`seenInFull()` and `incidents.triage`); its "owner" is the person it is
-  assigned to, else the handling department's managers.
+- **Source `incident`** (`incidents/incident-actions.service.ts`): column
+  `incident_id`, a composite key; managers are whoever may triage it (over
+  where it happened or the department handling it) and whoever it is
+  assigned to, its "owner"; its unit is the department handling it, else
+  where it happened. Its actions work under the incidents module, without
+  the actions module: `GET`/`POST /incidents/:id/actions` (with `allWeaker`
+  and `mayAdd`), and an action's page and changes under
+  `/incidents/actions/:id`, for whoever sees the incident in full and the
+  action's owner while it is in hand.
 - **Closing an incident** whose actions are open is allowed: actions often
-  outlive the incident. The closure summary lists them.
+  outlive the incident. The closing entry of its timeline says how many were
+  open (`openActions`), which its reporter is not shown; its actions answer
+  lists them. A closed or rejected incident takes no new action (409
+  `incident_closed`).
 - **Who reported an incident** is never shown on an action or its
   notifications, as everywhere else.
+- **The measure** (`actions.overdue`) counts every source's actions: those of
+  a risk or an assessment under its unit, the others under their own; live,
+  the others count where the reader manages actions. It is shown with the
+  actions module too, to whoever manages actions over the unit. Its
+  month-end snapshot is still taken with the risks module only.
 
 ## Data outline
 

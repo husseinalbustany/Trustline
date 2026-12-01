@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ActionAccess } from './access.service.js';
 import { ActionCheck } from './action-check.service.js';
 import { ActionNotifier } from './action-notifier.js';
 import { ActionsService } from './actions.service.js';
@@ -10,7 +11,7 @@ import { ActionsService } from './actions.service.js';
  * module. The reminders are `ActionCheck`, started by `main.ts`.
  */
 @Module({
-  providers: [ActionsService, ActionNotifier, ActionCheck],
-  exports: [ActionsService, ActionCheck],
+  providers: [ActionsService, ActionNotifier, ActionCheck, ActionAccess],
+  exports: [ActionsService, ActionCheck, ActionAccess],
 })
 export class ActionsModule {}

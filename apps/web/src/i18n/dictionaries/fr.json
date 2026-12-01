@@ -3475,6 +3475,7 @@
       "training_record_imported": "Import d’une attestation de suivi antérieure",
       "training_compliance_exported": "Export de la conformité de la formation en CSV",
       "training_online_part_completed": "Partie en ligne d’une formation mixte suivie",
+      "actions_exported": "Export des actions en CSV",
       "investigation_opened": "Ouverture d’une enquête",
       "investigation_updated": "Modification d’une enquête",
       "investigation_members_changed": "Modification de l’équipe d’enquête",

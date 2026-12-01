@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ActionsModule } from '../actions/actions.module.js';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
+import { IncidentActionsController } from './incident-actions.controller.js';
+import { IncidentActionsService } from './incident-actions.service.js';
 import { OrganizationModule } from '../organization/organization.module.js';
 import { IncidentAiSources } from './ai-sources.service.js';
 import { DeadlineCheck } from './deadline-check.service.js';
@@ -24,8 +27,9 @@ import { IncidentSettingsController } from './settings.controller.js';
 @Module({
   // The approval engine, for whether a notification's document can be
   // opened by its reader.
-  imports: [ApprovalsModule, OrganizationModule],
+  imports: [ApprovalsModule, OrganizationModule, ActionsModule],
   controllers: [
+    IncidentActionsController,
     IncidentCategoriesController,
     IncidentsController,
     IncidentSettingsController,
@@ -35,6 +39,7 @@ import { IncidentSettingsController } from './settings.controller.js';
   providers: [
     DeadlineCheck,
     IncidentAiSources,
+    IncidentActionsService,
     IncidentsService,
     LinkedIncidents,
     NotificationsService,

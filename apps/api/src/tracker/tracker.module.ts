@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { ActionsModule } from '../actions/actions.module.js';
+import { ActionTrackerController } from './tracker.controller.js';
+import { ActionTrackerService } from './tracker.service.js';
+
+/**
+ * The actions module (docs/specs/actions.md, "The actions module"): the
+ * tracker across every source, on the shared engine, and standalone
+ * actions. It reads what the risks and incidents modules let a person read
+ * of their records, through their plain visibility rules.
+ */
+@Module({
+  imports: [ActionsModule],
+  controllers: [ActionTrackerController],
+  providers: [ActionTrackerService],
+})
+export class ActionTrackerModule {}

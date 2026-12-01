@@ -361,6 +361,8 @@ export const AUDIT_ACTIONS = {
   investigation_settings_changed: code('investigations', 'tenant', ['sentinelDays', 'otherDays']),
 
   // The shared actions engine (docs/specs/actions.md).
+  // The tracker's list exported to CSV (actions.md, "The actions module"): its filters, never the search text.
+  actions_exported: code('actions', 'tenant', ['filters', 'locale', 'rows']),
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy']),
   action_updated: code('actions', 'action', ['title', 'description', 'ownerId', 'orgUnitId', 'strength', 'hierarchy', 'status']),
   action_due_changed: code('actions', 'action', ['from', 'to', 'reasonGiven', 'noteId', 'originalDueOn']),
