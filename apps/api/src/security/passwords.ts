@@ -5,8 +5,22 @@ const N = 2 ** 17;
 const R = 8;
 const P = 1;
 const KEY_LENGTH = 64;
+/** The test suite's cost: 32 times cheaper, for passwords made by tests only. */
+const TEST_N = 2 ** 12;
 
-function derive(password: string, salt: Buffer, n = N, r = R, p = P) {
+/**
+ * The cost new hashes are made with: OWASP's, always, except while the API's
+ * own test suite runs (Vitest, which sets VITEST, with NODE_ENV=test). A
+ * process with NODE_ENV=production gets the full cost whatever else is set,
+ * and so does any other: development, an unset NODE_ENV, a script. Hashes
+ * are checked with the cost they were made with, as they always were.
+ */
+export function passwordCost(env: NodeJS.ProcessEnv = process.env): number {
+  if (env.NODE_ENV === 'production') return N;
+  return env.NODE_ENV === 'test' && env.VITEST === 'true' ? TEST_N : N;
+}
+
+function derive(password: string, salt: Buffer, n = passwordCost(), r = R, p = P) {
   return new Promise<Buffer>((resolve, reject) => {
     scrypt(
       password.normalize('NFKC'),
@@ -21,10 +35,11 @@ function derive(password: string, salt: Buffer, n = N, r = R, p = P) {
 /** Returns `scrypt$N$r$p$salt$hash`, with salt and hash in base64url. */
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
-  const key = await derive(password, salt);
+  const n = passwordCost();
+  const key = await derive(password, salt, n);
   return [
     'scrypt',
-    N,
+    n,
     R,
     P,
     salt.toString('base64url'),

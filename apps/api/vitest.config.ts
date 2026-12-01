@@ -1,8 +1,19 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { DATABASE_VARIABLES, pointAtTestDatabase } from './test/test-database.js';
+
+// The tests' own database (test/test-database.ts): the .env's, with `_test`
+// after its name. Set here, before the global setup and the workers start,
+// and passed to the workers below; src/env.ts lets what is set win.
+const envFile = join(import.meta.dirname, '../../.env');
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+// What a new test database is copied from: the development one.
+process.env.TEST_SOURCE_DATABASE_URL ??= process.env.DATABASE_URL;
+pointAtTestDatabase(process.env);
+const databases = Object.fromEntries(DATABASE_VARIABLES.flatMap((name) => (process.env[name] ? [[name, process.env[name]!]] : [])));
 
 // A key for the audit chain's checkpoints, made afresh for each run: no
 // key is kept anywhere (docs/specs/audit-trail.md, "Signed checkpoints").
@@ -32,6 +43,7 @@ export default defineConfig({
     // email goes to the outbox table (docs/specs/email.md). A test of the
     // SMTP sender talks to a server of its own on this machine.
     env: {
+      ...databases,
       MAIL_TRANSPORT: 'outbox',
       // A pepper for the tests' signing PINs only: no real PIN is ever made
       // with it (docs/specs/identity-signing-pin.md).
