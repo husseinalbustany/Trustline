@@ -21,6 +21,7 @@ import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer, type Session } from "@/lib/identity";
 import { pick } from "@/lib/localized";
 import { Breadcrumbs } from "./breadcrumbs";
+import { useExtras } from "./trail";
 import { CommandPalette, type PaletteLabels } from "./command-palette";
 import { MobileNav, type MobileNavLabels } from "./mobile-nav";
 import { LanguageList, UserMenu, type UserMenuLabels } from "./user-menu";
@@ -90,6 +91,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const phoneBar = useExtras(pathname).bar;
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
@@ -414,7 +416,13 @@ export function AppShell({
 
                 <main
                   id="main"
-                  className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6 print:p-0"
+                  // On a phone the end of a page clears the bottom bar, and the
+                  // record's action bar above it when there is one.
+                  className={`flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:pb-6 print:p-0 ${
+                    phoneBar
+                      ? "pb-[calc(9rem+env(safe-area-inset-bottom))]"
+                      : "pb-[calc(6rem+env(safe-area-inset-bottom))]"
+                  }`}
                 >
                   <div className="mx-auto w-full max-w-6xl">
                     <Breadcrumbs
