@@ -84,7 +84,8 @@ export function PersonSelect({
 
   const term = search.trim().toLowerCase();
   const options = new Map<string, PersonOption>();
-  for (const p of found?.items ?? []) options.set(p.id, p);
+  // Only what was found for what is typed now: an earlier answer would list people who do not match.
+  for (const p of found?.search === search.trim() ? found.items : []) options.set(p.id, p);
   for (const p of known) if (!options.has(p.id) && (!term || nameOf(p).toLowerCase().includes(term))) options.set(p.id, p);
   const shown = [...options.values()].filter((p) => !exclude.includes(p.id));
   const at = Math.min(index, Math.max(0, shown.length - 1));
@@ -205,7 +206,7 @@ export function PeopleChecklist({
   const { found } = usePeopleSearch(purpose, known, search);
   const term = search.trim().toLowerCase();
   const options = new Map<string, PersonOption>(chosen);
-  for (const p of found?.items ?? []) if (!options.has(p.id)) options.set(p.id, p);
+  for (const p of found?.search === search.trim() ? found.items : []) if (!options.has(p.id)) options.set(p.id, p);
   for (const p of known) if (!options.has(p.id) && (!term || nameOf(p).toLowerCase().includes(term))) options.set(p.id, p);
   const shown = [...options.values()].filter((p) => !exclude.includes(p.id));
   return (

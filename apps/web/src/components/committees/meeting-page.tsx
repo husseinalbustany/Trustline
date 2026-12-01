@@ -93,6 +93,8 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
   const people = usePeopleOptions(
     [...sitting, ...(meeting?.items.flatMap((i) => i.proposedActions.map((p) => ({ id: p.owner.id, name: p.owner.name ?? {} }))) ?? [])],
     "committee",
+    // Asked only of someone who writes these minutes or adds to them.
+    !!meeting && (meeting.you.prepares || meeting.you.addsActions),
   );
 
   if (problem || !meeting || meeting.id !== id) {

@@ -48,12 +48,12 @@ export function useExplain(errors: Record<string, string>) {
  * oneself, are always offered. The picker answers fifty at a time, by
  * name; the API still decides who may be named.
  */
-export function usePeopleOptions(known: Person[] = [], purpose: "action" | "committee" = "action"): Person[] {
+export function usePeopleOptions(known: Person[] = [], purpose: "action" | "committee" = "action", on = true): Person[] {
   const session = useSession();
   const [listed, setListed] = useState<Person[] | null>(null);
   // Asked only of someone who assigns: the API refuses anyone else. Who
   // chairs a committee is not in the session, so that one is always asked.
-  const asks = purpose === "committee" || ASSIGNERS.some((p) => session.permissions.includes(p));
+  const asks = on && (purpose === "committee" || ASSIGNERS.some((p) => session.permissions.includes(p)));
   useEffect(() => {
     if (!asks) return;
     let current = true;
