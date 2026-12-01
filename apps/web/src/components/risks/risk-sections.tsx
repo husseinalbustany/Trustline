@@ -59,7 +59,8 @@ export function Correct({ c, what }: Props & { what: Correction }) {
   const session = useSession();
   const [open, setOpen] = useState(false);
   const { t } = c;
-  if (!c.risk.moves.includes("correct") || c.readOnly) return null;
+  // Rare, and kept out of the way: only while correcting the wording.
+  if (!c.risk.moves.includes("correct") || c.readOnly || !c.correcting) return null;
   if (!open) {
     return (
       <button

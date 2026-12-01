@@ -4749,7 +4749,10 @@
         "risk_text": "Wording of the risk",
         "close_reason": "Reason for closing",
         "link_text": "Note of the link"
-      }
+      },
+      "mode": "Correct the wording",
+      "modeOn": "Correcting the wording: choose “Correct” beside the text to change.",
+      "modeDone": "Done"
     },
     "notes": {
       "kind": {

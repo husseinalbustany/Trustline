@@ -98,6 +98,7 @@ export function RiskPage({ lang, t }: RisksProps) {
   const [behind, setBehind] = useState(false);
   const [open, setOpen] = useState<FormMove | null>(null);
   const [editing, setEditing] = useState<Control | null>(null);
+  const [correcting, setCorrecting] = useState(false);
   const { settings } = useRiskSettings();
   const word = useBandWord(t, lang, settings?.matrix);
   const inLang = usePick(lang);
@@ -126,6 +127,7 @@ export function RiskPage({ lang, t }: RisksProps) {
       setOpen(null);
       setEditing(null);
       setStale(false);
+      setCorrecting(false);
     },
     [],
   );
@@ -197,6 +199,7 @@ export function RiskPage({ lang, t }: RisksProps) {
     timeZone: session.tenant.timeZone,
     months: (n) => durationFormat(lang)(n, "month"),
     policiesOn: hasModule(session, "policies"),
+    correcting,
   };
   const moves = c.readOnly ? [] : moveOrder.filter((m) => risk.moves.includes(m));
   const close = () => {
@@ -217,7 +220,15 @@ export function RiskPage({ lang, t }: RisksProps) {
       <RecordHeader
         reference={risk.reference}
         title={inLang(risk.title)}
-        status={<StatusPill t={t} status={risk.status} />}
+        // Two pills (ui-refresh 5.5): where it stands, then its current
+        // rating. On the register, where it stands is its standing.
+        status={
+          risk.status === "open" && risk.standing ? (
+            <StandingPill t={t} standing={risk.standing} acceptedUntil={risk.acceptedUntil} lang={lang} />
+          ) : (
+            <StatusPill t={t} status={risk.status} />
+          )
+        }
         severity={
           risk.current ? (
             <RatingPill rating={risk.current} word={word} lang={lang} label={t.ratingKind.current} />
@@ -225,19 +236,21 @@ export function RiskPage({ lang, t }: RisksProps) {
             <span className="text-sm text-muted">{t.notRated}</span>
           )
         }
-        tags={
-          <>
-            <StandingPill t={t} standing={risk.status === "open" ? risk.standing : null} acceptedUntil={risk.acceptedUntil} lang={lang} />
-            <ReviewPill t={t} review={risk.review} />
-            {risk.escalatedToCommitteeId && <CommitteeMark name={name.committee(risk.escalatedToCommitteeId)} />}
-          </>
-        }
         facts={[
           { label: t.fields.owner, value: <bdi>{name.person(risk.ownerId)}</bdi> },
           { label: t.fields.unit, value: <bdi>{name.unit(risk.orgUnitId)}</bdi> },
           {
             label: t.list.nextReviewLabel,
-            value: risk.nextReviewOn && risk.status === "open" ? day(risk.nextReviewOn) : "–",
+            // Its review state is said here, in the date's colour and words.
+            value:
+              risk.nextReviewOn && risk.status === "open" ? (
+                <span className={risk.review === "overdue" ? "font-medium text-danger" : risk.review ? "font-medium text-warn" : ""}>
+                  {day(risk.nextReviewOn)}
+                  {risk.review && <span className="ms-1">({t.review[risk.review]})</span>}
+                </span>
+              ) : (
+                "–"
+              ),
           },
           {
             label: t.list.openActionsLabel,
@@ -277,9 +290,24 @@ export function RiskPage({ lang, t }: RisksProps) {
             {moveName(move)}
           </Button>
         ))}
-        more={moves.slice(3).map((move) => ({ key: move, label: moveName(move), onSelect: () => choose(move as FormMove) }))}
+        more={[
+          ...moves.slice(3).map((move) => ({ key: move, label: moveName(move), onSelect: () => choose(move as FormMove) })),
+          ...(risk.moves.includes("correct") && !c.readOnly && !correcting
+            ? [{ key: "correct", label: t.correct.mode, onSelect: () => setCorrecting(true) }]
+            : []),
+        ]}
       />
 
+      {correcting && (
+        <Banner tone="info" className="mt-4">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {t.correct.modeOn}
+            <Button size="sm" variant="secondary" onClick={() => setCorrecting(false)}>
+              {t.correct.modeDone}
+            </Button>
+          </p>
+        </Banner>
+      )}
       {stale && (
         <Banner tone="warn" className="mt-4">
           <p>{t.stale}</p>

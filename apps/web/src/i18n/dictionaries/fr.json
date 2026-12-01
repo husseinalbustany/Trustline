@@ -4749,7 +4749,10 @@
         "risk_text": "Formulation du risque",
         "close_reason": "Motif de clôture",
         "link_text": "Note du lien"
-      }
+      },
+      "mode": "Corriger la formulation",
+      "modeOn": "Correction de la formulation : choisissez « Corriger » à côté du texte à modifier.",
+      "modeDone": "Terminé"
     },
     "notes": {
       "kind": {
