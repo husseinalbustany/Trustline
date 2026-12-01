@@ -1,3 +1,4 @@
+import { reachesOf } from '../actions/access.service.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, lt, lte, ne, sql } from 'drizzle-orm';
@@ -675,6 +676,7 @@ export class CommitteeMeetings {
       manages: standing.prepares,
       ownsSource: meeting.chairId === auth.user.id,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
   }
 

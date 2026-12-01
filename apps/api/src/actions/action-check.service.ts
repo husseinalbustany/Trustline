@@ -6,6 +6,7 @@ import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
 import { randomUUID } from 'node:crypto';
 import { actionDigests, actionReminders, actions, notifications, tenants } from '../database/schema.js';
+import { MailQueue } from '../email/mail-queue.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { actionSettingsOf } from './settings.service.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -72,6 +73,7 @@ export class ActionCheck implements OnModuleDestroy {
     private readonly engine: ActionsService,
     private readonly notifier: ActionNotifier,
     private readonly access: AccessService,
+    private readonly mail: MailQueue,
   ) {}
 
   start(everyMs = ACTION_CHECK_EVERY_MS) {
@@ -199,7 +201,16 @@ export class ActionCheck implements OnModuleDestroy {
         if (!claimed) continue;
         told.push({ id: randomUUID(), tenantId, userId, kind: 'actions_overdue_digest', data: { count, days, serious: false } });
       }
-      if (told.length > 0) await tx.insert(notifications).values(told);
+      if (told.length > 0) {
+        await tx.insert(notifications).values(told);
+        // Emailed as the weekly digest, as the risks' and training's
+        // counts, unless the person switched digests off (email-worker).
+        await this.mail.enqueue(
+          tx,
+          tenantId,
+          told.map((n) => ({ id: n.id, userId: n.userId, kind: n.kind, data: n.data })),
+        );
+      }
       return told.length;
     });
   }

@@ -1,3 +1,4 @@
+import { reachesOf } from '../actions/access.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -160,6 +161,7 @@ export class RiskAssessmentsService implements OnModuleInit {
       manages: reaches(viewer.manageReach, a.orgUnitId),
       ownsSource: a.assessorId === auth.user.id,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
   }
 

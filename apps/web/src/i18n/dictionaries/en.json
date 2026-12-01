@@ -810,7 +810,7 @@
       "training_expiring": "Your training {code} expires on {date}.",
       "training_expired": "Your training {code} expired on {date}.",
       "training_overdue_digest": "{overdue} people in your teams have training overdue or expired.",
-      "actions_overdue_digest": "{count} actions in your units are more than {days} days overdue.",
+      "actions_overdue_digest": "Actions in your units more than {days} days overdue: {count}.",
       "investigation_team_added": "You were put on the team of investigation {reference}.",
       "investigation_due_soon": "Investigation {reference} is due on {date}.",
       "investigation_overdue": "Investigation {reference} was due on {date}.",

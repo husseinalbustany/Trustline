@@ -810,7 +810,7 @@
       "training_expiring": "التدريب {code}: تنتهي صلاحيته في {date}.",
       "training_expired": "التدريب {code}: انتهت صلاحيته في {date}.",
       "training_overdue_digest": "لدى {overdue} من أفراد فرقك تدريب متأخر أو منتهي الصلاحية.",
-      "actions_overdue_digest": "إجراءات في وحداتك متأخرة أكثر من {days} يومًا: {count}.",
+      "actions_overdue_digest": "إجراءات في وحداتك تجاوز تأخرها {days} (بالأيام): {count}.",
       "investigation_team_added": "أُضفت إلى فريق التحقيق {reference}.",
       "investigation_due_soon": "يستحق التحقيق {reference} في {date}.",
       "investigation_overdue": "كان التحقيق {reference} مستحقًا في {date}.",

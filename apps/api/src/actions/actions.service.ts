@@ -29,6 +29,12 @@ export type ActionCaller = {
   /** Owns the source record (a risk's owner). */
   ownsSource: boolean;
   suspended: boolean;
+  /**
+   * Whether the caller holds `actions.manage` over a unit (null: the whole
+   * organization): where they may put an action beyond its source's unit
+   * (`reachesOf` in access.service.ts).
+   */
+  reaches: (unitId: string | null) => boolean;
 };
 
 export const actionColumns = {
@@ -270,6 +276,19 @@ export class ActionsService {
     if (!found) throw new BadRequestException({ code: 'unknown_owner' });
   }
 
+  /**
+   * 403 `unit_out_of_reach` for an action put in a unit the caller may not
+   * put it in (security review 28, L1): the unit decides which
+   * `actions.manage` holders read and manage it. A standalone action: a unit
+   * the caller manages actions over. A sourced one: its source's unit, such
+   * a unit, or any unit when its source says so (a committee's).
+   */
+  private assertUnitReach(who: ActionCaller, type: ActionSourceType, record: SourceRecord, unitId: string | null) {
+    if (who.reaches(unitId)) return;
+    if (type !== 'standalone' && (unitId === record.orgUnitId || this.sources.get(type)?.anyUnit === true)) return;
+    throw forbidden('unit_out_of_reach');
+  }
+
   private async assertUnit(tx: Transaction, unitId: string | null) {
     if (unitId === null) return;
     const [found] = await tx
@@ -325,6 +344,7 @@ export class ActionsService {
     this.assertDue(who, input.dueOn);
     await this.assertOwner(tx, input.ownerId);
     const orgUnitId = input.orgUnitId === undefined ? source.record.orgUnitId : input.orgUnitId;
+    this.assertUnitReach(who, source.type, source.record, orgUnitId);
     await this.assertUnit(tx, orgUnitId);
     const today = dayOf(new Date(), who.tenant.timeZone);
     // Its effectiveness check, required of a serious record's actions when
@@ -413,7 +433,10 @@ export class ActionsService {
     }
     this.assertText(who, changed.title, changed.description);
     if (changed.ownerId) await this.assertOwner(tx, changed.ownerId);
-    if (changed.orgUnitId !== undefined) await this.assertUnit(tx, changed.orgUnitId);
+    if (changed.orgUnitId !== undefined) {
+      this.assertUnitReach(who, action.sourceType, source, changed.orgUnitId);
+      await this.assertUnit(tx, changed.orgUnitId);
+    }
     await tx
       .update(actions)
       .set({ ...changed, revision: sql`${actions.revision} + 1`, updatedAt: new Date() })

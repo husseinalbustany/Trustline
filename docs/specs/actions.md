@@ -136,14 +136,19 @@ Every 15 minutes, beside the other checks, built as `PolicyCheck`: one
 client at a time, short transactions, each reminder claimed once in
 `action_reminders` (by kind, action and due day, so a new due day gives new
 reminders), safe with any number of API processes, skipping clients without
-the source's module, suspended by Trustline or cancelled.
+the source's module, suspended by Trustline or cancelled. The reminders are
+the engine's, not the actions module's: a client without the actions module
+still has its committees' actions (core) and its incidents' actions reminded,
+and its managers get the weekly count (tested in
+`actions-reach-and-reminders.e2e-spec.ts`). Only standalone actions, which
+are the module's own, wait for the module.
 
 | Kind | When | To |
 |---|---|---|
 | `action_due_soon` | the client's reminder days (7 by default) before the due day | the action's owner |
 | `action_overdue` | the day after the due day | the action's owner and the source's owner |
 | `action_escalated` | the client's escalation days (14 by default) overdue | the managers of the source |
-| `actions_overdue_digest` | once a week (ISO week), when any are past the escalation days | each holder of `actions.manage` over their units: how many, `{count, days}`; claimed in `action_digests`; in the app, not emailed |
+| `actions_overdue_digest` | once a week (ISO week), when any are past the escalation days | each holder of `actions.manage` over their units: how many, `{count, days}`; claimed in `action_digests`; in the app, and emailed as the weekly digest (as the risks' and training's counts) under the person's digest switch; held while suspended |
 
 And, written by the engine in the change's transaction:
 
@@ -182,7 +187,7 @@ with the actions or the risks module. The month-end snapshots come with
   `committee_meeting_id`, as an assessment's row beside it); exactly that
   column set, none for `standalone`. The keys of the investigation's and
   the committee's columns come with their tables
-  (`drizzle/pending/action_source_foreign_keys.sql`).
+  (migration `0106_action_source_foreign_keys`).
 - **`ActionAccess`** (`actions/access.service.ts`): an action served by any
   module's route, whatever its source. Its caller is worked out from the
   source's registered rules (managers, owner); who reads it is the serving
@@ -215,9 +220,11 @@ with the actions or the risks module. The month-end snapshots come with
   route unless its rules say `ownerManages: false` (an investigation's lead
   is told, and manages only by `investigations.manage`); the signing chair
   of committee minutes does manage them, as on the committee's route. An
-  action's unit moves only to a unit the caller holds `actions.manage` over,
-  or, for a sourced action, back to its source's unit (403
-  `unit_out_of_reach`). While the subscription is suspended, an action is
+  action is made in, and moved to, only a unit the caller holds
+  `actions.manage` over, or, for a sourced action, its source's unit; a
+  committee's in any unit, its managers being the whole organization's
+  (`anyUnit`). Otherwise 403 `unit_out_of_reach`, from the engine, so every
+  route that makes or changes an action applies it. While the subscription is suspended, an action is
   only completed: edits, checks, cancelling, reopening and corrections give
   403 `subscription_suspended`.
 - **Standalone actions** (source `standalone`): an improvement idea tied to
@@ -302,7 +309,7 @@ verified as any other.
   `corrected_at`; inserted, and only its text corrected.
 - `action_reminders` (insert-only claims): `kind`, `action_id`, `period`.
 - `actions.check_required`: set when the action is made.
-- `action_settings`: one row per client (`drizzle/pending/action_settings.sql`).
+- `action_settings`: one row per client (migration `0111_action_settings`).
 - `action_digests` (insert-only claims): `user_id`, `week`, once per person
   and week.
 

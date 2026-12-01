@@ -1,3 +1,4 @@
+import { reachesOf } from '../actions/access.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
 import { ActionsService, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
@@ -89,6 +90,7 @@ export class RecommendationsService implements OnModuleInit {
       manages: managesUnit(auth, orgUnitId),
       ownsSource: false,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
   }
 

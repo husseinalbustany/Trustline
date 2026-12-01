@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
-import { ActionAccess, type Readable } from '../actions/access.service.js';
+import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
 import { actionColumns, ActionsService, sourceIdOf, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
 import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
 import { standaloneRecord, type ActionSourceType } from '../actions/sources.js';
@@ -351,6 +351,7 @@ export class ActionTrackerService implements OnModuleInit {
         manages: true,
         ownsSource: false,
         suspended: auth.tenant.subscription.status === 'suspended',
+        reaches: reachesOf(auth),
       };
       return this.access.createIn(tx, auth, { type: 'standalone', record: standaloneRecord(input.orgUnitId) }, caller, input);
     });

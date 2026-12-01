@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { actions, orgUnits, users } from '../database/schema.js';
@@ -14,6 +14,14 @@ import type { ActionSourceRules, ActionSourceType, SourceRecord } from './source
 export type Readable = (tx: Transaction, action: ActionRow) => Promise<boolean>;
 
 const OPEN = ['open', 'in_progress'] as const;
+
+/**
+ * Where a caller may put an action beyond its source's unit: the units they
+ * hold `actions.manage` over (`ActionCaller.reaches`). Every module's caller
+ * is built with it, so the engine applies one rule whichever route serves
+ * the action.
+ */
+export const reachesOf = (auth: Pick<AuthContext, 'scope'>) => (unitId: string | null) => covers(auth, 'actions.manage', unitId);
 
 /**
  * An action as any module's route serves it, whatever its source
@@ -49,6 +57,7 @@ export class ActionAccess {
       // As the source's own route says (security review 28, H1).
       ownsSource: rules.ownerManages !== false && record.ownerId === auth.user.id,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
     return { caller, record, rules };
   }
@@ -145,24 +154,8 @@ export class ActionAccess {
   }
 
   update(auth: AuthContext, id: string, readable: Readable, input: UpdateActionInput, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {
-    return this.change(
-      auth,
-      id,
-      readable,
-      (tx, f) => {
-        // The unit decides which `actions.manage` holders read and manage it
-        // (security review 28, L1): a standalone action moves only into a
-        // unit the caller manages actions over; a sourced one to its
-        // source's unit or such a unit.
-        const unit = input.orgUnitId;
-        if (unit !== undefined && unit !== f.action.orgUnitId) {
-          const mayMove = covers(auth, 'actions.manage', unit) || (f.action.sourceType !== 'standalone' && unit === f.record.orgUnitId);
-          if (!mayMove) throw new ForbiddenException({ code: 'unit_out_of_reach' });
-        }
-        return this.engine.update(tx, f.caller, f.action, f.record, input);
-      },
-      after,
-    );
+    // Where it may be moved is the engine's rule (`unit_out_of_reach`).
+    return this.change(auth, id, readable, (tx, f) => this.engine.update(tx, f.caller, f.action, f.record, input), after);
   }
 
   complete(auth: AuthContext, id: string, readable: Readable, input: { revision: number; note: string }, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {

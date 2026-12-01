@@ -156,6 +156,13 @@ export const en: Wording = {
     overdue: "Investigations overdue: {count}",
     open: "See the overdue investigations",
   },
+  weeklyActions: {
+    subject: "Actions overdue",
+    body: "This is the weekly count of actions in your units that are well past their due day.",
+    overdue: "Actions overdue: {count}",
+    days: "Counted once overdue by more than this many days: {count}",
+    open: "See the overdue actions",
+  },
   weeklyTraining: {
     subject: 'Training overdue this week',
     body: 'Some people in your teams have mandatory training overdue or expired.',

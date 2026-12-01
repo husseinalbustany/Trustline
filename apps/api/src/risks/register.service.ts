@@ -1,3 +1,4 @@
+import { reachesOf } from '../actions/access.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -302,6 +303,7 @@ export class RiskRegisterService {
       manages: role.manager,
       ownsSource: risk.ownerId === auth.user.id,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
   }
 
