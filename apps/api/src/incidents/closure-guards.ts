@@ -40,6 +40,17 @@ export class IncidentInvestigations {
   of(tx: Transaction, auth: AuthContext, incident: { id: string; isSentinel: boolean; orgUnitId: string }) {
     return this.lookup ? this.lookup(tx, auth, incident) : Promise.resolve(null);
   }
+
+  private onFlagged: ((tx: Transaction, auth: AuthContext, incidentId: string) => Promise<void>) | null = null;
+
+  /** Told when triage flags an incident sentinel, in its transaction (quality review 6, I1). */
+  registerFlagged(fn: (tx: Transaction, auth: AuthContext, incidentId: string) => Promise<void>) {
+    this.onFlagged = fn;
+  }
+
+  flagged(tx: Transaction, auth: AuthContext, incidentId: string) {
+    return this.onFlagged ? this.onFlagged(tx, auth, incidentId) : Promise.resolve();
+  }
 }
 
 @Injectable()

@@ -1300,6 +1300,10 @@ export const notificationKind = pgEnum('notification_kind', [
   'investigation_step_assigned',
   'investigation_decided',
   'investigations_overdue_digest',
+  // A sentinel event with no investigation some days after it was
+  // reported, to those who manage investigations over it (quality review
+  // 6, I1): about the incident.
+  'sentinel_without_investigation',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -7455,6 +7459,9 @@ export const investigationSettings = pgTable(
     // within these days of opening (decision 7).
     sentinelDays: integer().notNull().default(45),
     otherDays: integer().notNull().default(60),
+    // Managers are told of a sentinel event with no investigation this many
+    // days after it was reported (quality review 6, I1).
+    untrackedAlertDays: integer().notNull().default(7),
     revision: integer().notNull().default(1),
     updatedBy: uuid(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -7466,6 +7473,7 @@ export const investigationSettings = pgTable(
       foreignColumns: [users.tenantId, users.id],
     }),
     check('investigation_settings_days', sql`${t.sentinelDays} between 1 and 365 and ${t.otherDays} between 1 and 365`),
+    check('investigation_settings_untracked_days', sql`${t.untrackedAlertDays} between 1 and 90`),
     tenantIsolation(),
   ],
 );
@@ -7503,6 +7511,16 @@ export const investigations = pgTable(
     summary: jsonb().$type<Localized>(),
     findings: jsonb().$type<Localized>(),
     conclusions: jsonb().$type<Localized>(),
+    // A sentinel event's deadline: the day it was reported plus the
+    // sentinel days, the earliest of the events it covers (quality review 6,
+    // I1, decision Q2). Never moved: lateness is judged against it whatever
+    // the due day is moved to. Null when it covers none.
+    sentinelDueOn: date({ mode: 'string' }),
+    // Stated in the draft and signed with the report (quality review 6, I2,
+    // decision Q5): why a root cause has no recommendation, and why a
+    // sentinel event's has no stronger or intermediate action.
+    noRecommendationReason: jsonb().$type<Localized>(),
+    noStrongActionReason: jsonb().$type<Localized>(),
     approvedAt: timestamp({ withTimezone: true }),
     revision: integer().notNull().default(1),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -8018,6 +8036,26 @@ export const investigationNoteVersions = pgTable(
     foreignKey({ name: 'investigation_note_versions_note_fk', columns: [t.tenantId, t.noteId], foreignColumns: [investigationNotes.tenantId, investigationNotes.id] }),
     foreignKey({ name: 'investigation_note_versions_replaced_by_fk', columns: [t.tenantId, t.replacedBy], foreignColumns: [users.tenantId, users.id] }),
     unique('investigation_note_versions_once_key').on(t.tenantId, t.noteId, t.revision),
+    tenantIsolation(),
+  ],
+);
+
+// A sentinel event with no investigation, told to the managers once
+// (quality review 6, I1): claimed by its row in the transaction that writes
+// the notifications.
+export const investigationSentinelAlerts = pgTable(
+  'investigation_sentinel_alerts',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    incidentId: uuid().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'investigation_sentinel_alerts_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
+    unique('investigation_sentinel_alerts_once_key').on(t.tenantId, t.incidentId),
     tenantIsolation(),
   ],
 );

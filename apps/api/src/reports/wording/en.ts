@@ -12,7 +12,7 @@ export const en: ReportsWording = {
     'risks.not_addressed': 'Risks above tolerance, not addressed',
     'training.compliance': 'Training compliance',
     'investigations.on_time': "Investigations completed on time",
-    'investigations.overdue': "Open investigations past their due day",
+    'investigations.overdue': "Open investigations past their due date",
     'investigations.sentinel_on_time': "Sentinel events investigated in time",
   },
   csv: {

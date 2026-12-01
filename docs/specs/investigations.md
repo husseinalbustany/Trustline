@@ -131,6 +131,39 @@ section later.
 17. **Later:** the committee pack's section, AI suggestions, M&M reviews,
     attachments.
 
+## Quality review 6 (as built)
+
+- **I1, decision Q2:** the sentinel clock starts the day the event was
+  reported, 45 calendar days (`sentinelDays`). An incident flagged after
+  its investigation opened brings the investigation's deadline in at once.
+  The sentinel deadline (`sentinelDueOn`) is never moved: lateness is judged
+  against the earlier of it and the due day, and both are shown. When a
+  sentinel RCA goes overdue, its managers are told at once, as well as in
+  the week's count. A sentinel event with no investigation is announced to
+  the managers `untrackedAlertDays` (7) after it was reported, and listed
+  (`GET /investigations/sentinel-events`).
+- **I2, decision Q5:** submitting needs a recommendation for each root
+  cause, or a stated reason for none. A sentinel event's RCA also needs at
+  least one stronger or intermediate action made, or a stated reason. Both
+  reasons are in the content the approver signs. When every recommendation
+  is of the weaker kind, the submitter acknowledges it.
+- **I3:** the PDF shows the deadline evidence (the sentinel event's
+  reported day, the due day, the first due day, the sentinel deadline, the
+  approval date), the 5 Whys and the fishbone as lists, and each
+  recommendation with its causes, owner and due date.
+- **Decision Q6:** a client without the module sees, on a sentinel
+  incident, that no RCA is tracked (`investigationNotTracked`).
+
+## Pilot checklist
+
+- **Somebody left to approve (I4).** Everyone who prepared a report is
+  excluded from deciding it, and the starting route names the Quality
+  officer role. A small hospital whose only Quality officer leads or writes
+  the RCA gets 409 `no_assignee` with `reason: 'prepared'`. Before the pilot:
+  name a second approver (another holder of `investigations.manage`, for
+  example the medical director) in the route, or give the role to a second
+  person.
+
 ## Data outline (not a schema)
 
 Every table: `tenant_id`, `tenantIsolation()`, composite keys, grants in a

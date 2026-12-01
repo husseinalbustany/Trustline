@@ -123,9 +123,11 @@ export class LinkedIncidents {
       })
       .from(incidents)
       .where(inArray(incidents.id, wanted));
-    return rows.map(({ firstTriagedAt, reportedAt, ...r }) => ({
+    return rows.map(({ firstTriagedAt: _firstTriagedAt, reportedAt, ...r }) => ({
       ...r,
-      flaggedAt: r.isSentinel ? (firstTriagedAt ?? reportedAt) : null,
+      // The sentinel clock starts the day it was reported, when the
+      // organization became aware (quality review 6, decision Q2).
+      flaggedAt: r.isSentinel ? reportedAt : null,
     }));
   }
 

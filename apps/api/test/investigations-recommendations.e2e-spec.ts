@@ -135,6 +135,8 @@ describe('investigations: recommendations and actions', () => {
       strength: 'intermediate',
       orgUnitId: d1,
       reference: expect.stringMatching(/^ACT-\d{4}-\d{5}$/),
+      // Not a sentinel event's: no effectiveness check required.
+      checkRequired: false,
     });
     expect((await as(quality).post(make).send({ ...body, revision: 2 }).expect(409)).body.code).toBe('action_made');
     expect((await as(member).delete(`${url}/${rec.id}?revision=2`).expect(409)).body.code).toBe('action_made');
