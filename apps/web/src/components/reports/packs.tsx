@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -119,7 +120,7 @@ function useExplain(t: PacksText) {
   };
 }
 
-const statusTone = { draft: "neutral", awaiting_signature: "warn", issued: "ok" } as const;
+const statusTone = { draft: "neutral", awaiting_signature: "info", issued: "good" } as const;
 
 /** The committee packs the reader may read, newest first, and a new draft for preparers. */
 export function PackList({ lang, t }: { lang: string; t: PacksText }) {
@@ -200,7 +201,7 @@ export function PackList({ lang, t }: { lang: string; t: PacksText }) {
         }
       />
       {creating && (
-        <form onSubmit={create} className="mt-6 flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+        <form onSubmit={create} className="mt-6 flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
           <h2 className="text-base font-semibold">{t.new}</h2>
           <p className="text-sm text-muted">{t.newHelp}</p>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -246,9 +247,9 @@ export function PackList({ lang, t }: { lang: string; t: PacksText }) {
       <div className="mt-2">
         <Panel>
           {failed ? (
-            <EmptyState>{t.loadError}</EmptyState>
+            <ErrorState>{t.loadError}</ErrorState>
           ) : !items ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : shown.length === 0 ? (
             <EmptyState>{mine ? t.noneAwaiting : t.empty}</EmptyState>
           ) : (
@@ -256,13 +257,13 @@ export function PackList({ lang, t }: { lang: string; t: PacksText }) {
               {shown.map((x) => (
                 <li key={x.id} className="border-b border-line px-4 py-3 last:border-b-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <Link href={`/${lang}/reports/packs/${x.id}`} className="font-medium text-accent hover:underline">
+                    <Link href={`/${lang}/reports/packs/${x.id}`} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr" className="whitespace-nowrap">
                         {x.number}
                       </bdi>
                     </Link>
                     <Pill tone={statusTone[x.status]}>{t.status[x.status]}</Pill>
-                    {x.awaitingMe && <Pill tone="alert">{t.yourSignature}</Pill>}
+                    {x.awaitingMe && <Pill tone="warn">{t.yourSignature}</Pill>}
                   </div>
                   <p className="mt-1 text-sm">
                     {t.kinds.monthly_quality} · {monthName.format(new Date(`${x.month}-01T00:00:00Z`))}
@@ -277,7 +278,7 @@ export function PackList({ lang, t }: { lang: string; t: PacksText }) {
         </Panel>
       </div>
       <p className="mt-6 text-sm">
-        <Link href={`/${lang}/reports`} className="text-accent hover:underline">
+        <Link href={`/${lang}/reports`} className="text-accent-text hover:underline">
           {t.backToReports}
         </Link>
       </p>
@@ -343,7 +344,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
     };
   }, [id, t]);
 
-  if (problem || !pack || pack.id !== id) return <EmptyState>{problem ?? t.loading}</EmptyState>;
+  if (problem || !pack || pack.id !== id) return problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} rows={6} />;
   const moment = (iso: string | null) => {
     const at = momentFrom(iso);
     return at ? moments.format(at) : "";
@@ -378,7 +379,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
         )}
         {pack.may.prepare && !readOnly && open !== s && (
           <div>
-            <button type="button" onClick={() => setOpen(s)} className="text-xs font-medium text-accent hover:underline">
+            <button type="button" onClick={() => setOpen(s)} className="text-xs font-medium text-accent-text hover:underline">
               {t.editCommentary}
             </button>
           </div>
@@ -462,7 +463,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
           <div className="sm:col-span-2 lg:col-span-4">
             <dt className="text-xs text-muted">{t.fingerprint}</dt>
             <dd>
-              <code dir="ltr" className="block rounded-md bg-surface px-2 py-1 text-xs break-all">{pack.contentHash}</code>
+              <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-xs break-all">{pack.contentHash}</code>
             </dd>
           </div>
         )}
@@ -500,7 +501,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
                 const chairId = String(new FormData(e.currentTarget).get("chairId") ?? "");
                 void step("/submit", { chairId }, t.submitted);
               }}
-              className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+              className="flex flex-col gap-3 rounded-panel border border-line bg-sunken p-4"
             >
               <p className="text-sm">{t.submitHelp}</p>
               <Field label={t.chair} help={t.chairHelp}>
@@ -534,7 +535,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
                 const reason = String(new FormData(e.currentTarget).get("reason") ?? "").trim();
                 void step("/send-back", { reason }, t.sentBack);
               }}
-              className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+              className="flex flex-col gap-3 rounded-panel border border-line bg-sunken p-4"
             >
               <Field label={t.sendBackReason}>
                 <textarea
@@ -564,7 +565,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
                   <p className="font-medium">{t.signTitle}</p>
                   <p>{t.signIntro}</p>
                   <p className="text-xs text-muted">{t.fingerprint}</p>
-                  <code dir="ltr" className="block rounded-md bg-background px-2 py-1 text-xs break-all">
+                  <code dir="ltr" className="block rounded-md bg-panel px-2 py-1 text-xs break-all">
                     {pack.contentHash}
                   </code>
                 </div>
@@ -597,7 +598,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
         ))}
       </div>
       <p className="mt-6 text-sm">
-        <Link href={`/${lang}/reports/packs`} className="text-accent hover:underline">
+        <Link href={`/${lang}/reports/packs`} className="text-accent-text hover:underline">
           {t.back}
         </Link>
       </p>

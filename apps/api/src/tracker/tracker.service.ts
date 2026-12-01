@@ -233,7 +233,7 @@ export class ActionTrackerService implements OnModuleInit {
     });
   }
 
-  /** `GET /actions/counts`: how many open per tab, and per state over everything the caller reads. */
+  /** `GET /actions/counts`: how many open per tab (`views`), how many in all (`totals`, as the list shows), and per state over everything the caller reads. */
   counts(auth: AuthContext, f: TrackerFilters) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = this.today(auth);
@@ -249,11 +249,16 @@ export class ActionTrackerService implements OnModuleInit {
           overdue: sql<number>`(count(*) filter (where ${open} and ${actions.dueOn} < ${today}::date))::int`,
           dueSoon: sql<number>`(count(*) filter (where ${open} and ${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date))::int`,
           awaitingCheck: sql<number>`(count(*) filter (where ${actions.status} = 'completed'))::int`,
+          mineTotal: sql<number>`(count(*) filter (where ${actions.ownerId} = ${auth.user.id}))::int`,
+          unitTotal: myUnit ? sql<number>`(count(*) filter (where ${actions.orgUnitId} in ${below(myUnit)}))::int` : sql<number>`0`,
+          allTotal: sql<number>`count(*)::int`,
         })
         .from(actions)
         .where(base);
       return {
         views: { mine: Number(row.mine), unit: Number(row.unit), all: Number(row.all) },
+        // Every status, as the list shows them; `views` counts open ones only.
+        totals: { mine: Number(row.mineTotal), unit: Number(row.unitTotal), all: Number(row.allTotal) },
         states: { overdue: Number(row.overdue), due_soon: Number(row.dueSoon), awaiting_check: Number(row.awaitingCheck) },
       };
     });

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState } from "@/components/ui/states";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
@@ -66,7 +67,7 @@ export function ReportSettingsView({ lang, t }: { lang: string; t: ReportsText }
     <>
       <PageHeader title={s.title} description={s.description} />
       <div className="mt-4">
-        <Link href={`/${lang}/reports`} className="text-sm text-accent hover:underline">
+        <Link href={`/${lang}/reports`} className="text-sm text-accent-text hover:underline">
           {s.back}
         </Link>
       </div>
@@ -77,7 +78,7 @@ export function ReportSettingsView({ lang, t }: { lang: string; t: ReportsText }
           </Panel>
         ) : problem ? (
           <Panel>
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           </Panel>
         ) : !settings ? (
           <Panel>
@@ -138,7 +139,7 @@ function useSave(t: ReportsText, settings: ReportSettings, onSaved: (s: ReportSe
 
 const Said = ({ message }: { message: Message }) =>
   message && (
-    <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+    <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
       {message.text}
     </p>
   );
@@ -442,7 +443,7 @@ function Correction({
         </Field>
         {message && (
           <div role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "" : "text-danger"}`}>
-            <p className={message.ok ? "font-medium text-accent" : ""}>{message.text}</p>
+            <p className={message.ok ? "font-medium text-accent-text" : ""}>{message.text}</p>
             {lines.length > 0 && (
               <ul className="mt-1 list-disc ps-5">
                 {lines.map((l, i) => (

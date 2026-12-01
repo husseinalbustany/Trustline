@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { Download } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
@@ -217,7 +218,7 @@ export function IncidentBreakdowns({
                   : fill(b.medianIs, { median: f.numbers.format(d.median) })}
               </p>
               <details className="text-sm">
-                <summary className="cursor-pointer text-accent">{t.trend.figures}</summary>
+                <summary className="cursor-pointer text-accent-text">{t.trend.figures}</summary>
                 <ul className="mt-2 flex flex-col gap-1">
                   {d.rows.map((row) => (
                     <li key={row.key} className="flex justify-between gap-3">
@@ -292,7 +293,7 @@ export function IncidentBreakdowns({
       </div>
       {!data ? (
         <Panel>
-          <EmptyState>{t.loading}</EmptyState>
+          <Skeleton label={t.loading} />
         </Panel>
       ) : noReach ? (
         <Panel>
