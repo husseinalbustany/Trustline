@@ -3394,7 +3394,8 @@
       "training_attendance_exported": "تصدير كشف حضور",
       "training_record_imported": "استيراد سجل تدريب سابق",
       "training_compliance_exported": "تصدير الالتزام بالتدريب إلى ملف CSV",
-      "training_online_part_completed": "إتمام الجزء الإلكتروني من دورة مدمجة"
+      "training_online_part_completed": "إتمام الجزء الإلكتروني من دورة مدمجة",
+      "actions_exported": "تصدير الإجراءات إلى ملف CSV"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

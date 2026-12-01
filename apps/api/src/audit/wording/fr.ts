@@ -104,6 +104,7 @@ export const fr: AuditWording = {
     risk_reviewed: 'Revue d’un risque',
     risk_escalated: 'Remontée d’un risque à un comité',
     risk_de_escalated: 'Retrait d’un risque de la liste d’un comité',
+    actions_exported: 'Export des actions en CSV',
     action_created: 'Ajout d’une action',
     action_updated: 'Modification d’une action',
     action_due_changed: 'Report de l’échéance d’une action',

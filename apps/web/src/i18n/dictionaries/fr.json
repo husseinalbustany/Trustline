@@ -3394,7 +3394,8 @@
       "training_attendance_exported": "Export d’une feuille de présence",
       "training_record_imported": "Import d’une attestation de suivi antérieure",
       "training_compliance_exported": "Export de la conformité de la formation en CSV",
-      "training_online_part_completed": "Partie en ligne d’une formation mixte suivie"
+      "training_online_part_completed": "Partie en ligne d’une formation mixte suivie",
+      "actions_exported": "Export des actions en CSV"
     },
     "areas": {
       "sign_in": "Connexion",
