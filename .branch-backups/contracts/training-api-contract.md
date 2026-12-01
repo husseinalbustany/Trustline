@@ -201,3 +201,15 @@ Every import needs the `listHash` from its check:
 - the field labels `format` and `trainingSessionId`.
 
 Suggested flow: choose the file, then check it and show the rows with their problems (nothing is written). Import only when `problems` is 0, sending the check's `listHash`; records also need the password.
+
+## Quality review 5 (T3, T6, T8, T13, T14, T15)
+
+- **Expiry (T3):**
+  - an assignment's `state` can be `'expired'`: an open renewal past its due day (the expiry day). `GET /training/assignments?state=expired` lists them; `state=overdue` no longer includes them. Show "Expired" in red, as non-compliant;
+  - renewals have `reasons: ['renewal']`, due on the expiry day, made by the training check from `renewBeforeDays` before it (the course's own, which a new course takes from the settings when left out);
+  - notifications: `training_expiring` (`data: { code, dueOn, days: 60 | 30 | 7 }`), `training_expired` (`data: { code, dueOn }`), both about the assignment; `training_overdue_digest` once a week to those who manage training (`data: { overdue, days, week }`, no record to open; link to the compliance list), also emailed weekly;
+  - the settings' `renewBeforeDays` and `escalateAfterDays` now do what the page says. `complianceTarget` is for the compliance figures (Karim's T1).
+- **Blended courses (T8):** `POST /training/courses/:id/complete` on a blended course answers `201 { onlinePart: { id, completedAt, signatureId }, records: recordId[] }` and completes nothing by itself (409 `already_completed` the second time). The session's sign-off makes the record only for attendees who did the online part (and passed the quiz, if any); the others' records are made when they do it (`records` in that answer). Say on the screen: "Online part done; the session completes the course."
+- **Signing closes (T13):** two hours after a session's end the check sets `signingClosedAt`; signing then answers 409 `too_late`. The trainer can still sign off.
+- **Certificates (T14, T15):** `status` can be `'superseded'` on `GET /training/certificates/:number` and in the certificate data (a version needing retraining was published since); the PDF says so across it. A session's PDF names its trainers.
+- **The list (T6):** each person on a session's list carries `paperReference` (the sheet, when entered from paper) and `strikeReason` (when struck).
