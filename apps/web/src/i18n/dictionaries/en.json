@@ -6421,7 +6421,8 @@
       "overdue": "Overdue",
       "due_soon": "Due soon",
       "awaiting_check": "Awaiting check",
-      "check_required": "Check required"
+      "check_required": "Check required",
+      "check_overdue": "Check overdue"
     },
     "checkRequired": "Effectiveness check required",
     "mineOnly": "Your organization does not have the actions tracker: this list shows the actions you own.",
@@ -6437,7 +6438,9 @@
       "checkRequired": "Require the effectiveness check for actions of a sentinel event or of a risk in the two highest bands",
       "checkRequiredHelp": "Applies to actions made from now on.",
       "saved": "Settings saved.",
-      "loadError": "The settings could not be loaded."
+      "loadError": "The settings could not be loaded.",
+      "checkDueDays": "Effectiveness check due, days after completion",
+      "checkDueHelp": "From 1 to 365 days."
     },
     "filters": {
       "search": "Search",
@@ -6610,9 +6613,21 @@
       "action_not_open": "This action is no longer open. Reload the page.",
       "action_not_completed": "This action is not completed yet.",
       "stale_incident": "The incident changed while you were looking at it. Reload the page.",
-      "incident_closed": "You cannot add an action to an incident that is closed or not taken forward."
+      "incident_closed": "You cannot add an action to an incident that is closed or not taken forward.",
+      "due_moved_once": "You have already moved this due date once. Ask whoever manages the action to move it again.",
+      "due_move_overdue": "The due date has passed, so only whoever manages the action can move it."
     },
-    "byline": "{name} · {date}"
+    "byline": "{name} · {date}",
+    "checkOverdue": "Check overdue",
+    "checkDue": "Effectiveness check due {day}",
+    "evidenceReference": "Where the evidence is kept",
+    "evidenceHelp": "For example: the maintenance log, held by Engineering.",
+    "notEffectiveNote": "Say what was found: required when the action was not effective.",
+    "next": {
+      "label": "If it was not effective",
+      "none": "Record the check only",
+      "reopen": "Reopen the action"
+    }
   },
   "committees": {
     "title": "Committees",

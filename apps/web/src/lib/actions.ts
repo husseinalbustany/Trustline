@@ -17,7 +17,7 @@ export type ActionStatus = (typeof actionStatuses)[number];
 export const actionStrengths = ["stronger", "intermediate", "weaker"] as const;
 export type ActionStrength = (typeof actionStrengths)[number];
 
-export const actionStates = ["overdue", "due_soon", "awaiting_check", "check_required"] as const;
+export const actionStates = ["overdue", "due_soon", "awaiting_check", "check_required", "check_overdue"] as const;
 export type ActionState = (typeof actionStates)[number];
 
 export const actionViews = ["mine", "unit", "all"] as const;
@@ -49,6 +49,9 @@ export type ActionListItem = {
   awaitingCheck: boolean;
   /** The effectiveness check is required of it (a sentinel event, a High or Extreme risk). */
   checkRequired?: boolean;
+  /** The day its effectiveness check is due (completion plus the client's check days), and whether that has passed. */
+  checkDueOn?: string | null;
+  checkOverdue?: boolean;
   revision: number;
 };
 
@@ -77,6 +80,8 @@ export type ActionDetail = Omit<ActionListItem, "source"> &
     completedAt: string | null;
     completedBy: string | null;
     completionNote: string | null;
+    /** Where the evidence of what was done is kept. */
+    evidenceReference?: string | null;
     verifiedBy: string | null;
     verifiedAt: string | null;
     verificationNote: string | null;

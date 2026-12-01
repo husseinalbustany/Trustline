@@ -41,6 +41,8 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
   const [open, setOpen] = useState<Open>(null);
   const [stale, setStale] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  // The outcome chosen in the check's form: "not effective" asks for a note and what happens next.
+  const [outcome, setOutcome] = useState<"effective" | "not_effective" | null>(null);
   const explain = useExplain(t.errors);
   const day = dayFormat(lang);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
@@ -236,6 +238,17 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                 <dd dir="auto" className="mt-0.5 text-sm break-words whitespace-pre-wrap">
                   {action.completionNote}
                 </dd>
+                {action.evidenceReference && (
+                  <dd className="mt-1 text-meta text-muted">
+                    {fill(t.filters.chip, { label: t.evidenceReference, value: action.evidenceReference })}
+                  </dd>
+                )}
+                {action.checkDueOn && action.status === "completed" && (
+                  <dd className="mt-1 flex flex-wrap items-center gap-2 text-meta text-muted">
+                    {fill(t.checkDue, { day: day(action.checkDueOn) ?? "" })}
+                    {action.checkOverdue && <Pill tone="danger">{t.checkOverdue}</Pill>}
+                  </dd>
+                )}
               </div>
             )}
             {action.verifiedAt && (
@@ -299,10 +312,13 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         busyLabel={t.saving}
         explain={explain}
         done={t.done.completed}
-        onSubmit={(data) => change("/complete", { note: data.note })}
+        onSubmit={(data) => change("/complete", { note: data.note, ...(String(data.evidenceReference ?? "").trim() ? { evidenceReference: String(data.evidenceReference).trim() } : {}) })}
       >
         <Field label={t.completionNote} help={t.completionHelp} helpFirst>
           <textarea name="note" required rows={4} maxLength={4000} dir="auto" className={areaClass} />
+        </Field>
+        <Field label={t.evidenceReference} help={t.evidenceHelp} optional>
+          <input name="evidenceReference" maxLength={300} dir="auto" className={inputClass} />
         </Field>
       </FormDialog>
 
@@ -315,20 +331,39 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         busyLabel={t.saving}
         explain={explain}
         done={t.done.verified}
-        onSubmit={(data) => change("/verify", { outcome: data.outcome, ...(String(data.note ?? "").trim() ? { note: data.note } : {}) })}
+        onSubmit={async (data) => {
+          await change("/verify", {
+            outcome: data.outcome,
+            ...(String(data.note ?? "").trim() ? { note: data.note } : {}),
+            // Not effective: the check may reopen the action, as the person chooses.
+            ...(data.outcome === "not_effective" && data.next === "reopen" ? { next: "reopen" } : {}),
+          });
+          setOutcome(null);
+        }}
       >
         <fieldset>
           <legend className="mb-1 text-sm font-medium">{t.outcome}</legend>
           {(["effective", "not_effective"] as const).map((o) => (
             <label key={o} className="flex min-h-11 items-center gap-3 text-sm">
-              <input type="radio" name="outcome" value={o} required className="size-4 accent-accent" />
+              <input type="radio" name="outcome" value={o} required onChange={() => setOutcome(o)} className="size-4 accent-accent" />
               {t.effectiveness[o]}
             </label>
           ))}
         </fieldset>
-        <Field label={t.verificationNote} optional>
-          <textarea name="note" rows={3} maxLength={4000} dir="auto" className={areaClass} />
+        <Field label={t.verificationNote} optional={outcome !== "not_effective"} help={outcome === "not_effective" ? t.notEffectiveNote : undefined}>
+          <textarea name="note" required={outcome === "not_effective"} rows={3} maxLength={4000} dir="auto" className={areaClass} />
         </Field>
+        {outcome === "not_effective" && (
+          <fieldset>
+            <legend className="mb-1 text-sm font-medium">{t.next.label}</legend>
+            {(["none", "reopen"] as const).map((k) => (
+              <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="radio" name="next" value={k} defaultChecked={k === "none"} className="size-4 accent-accent" />
+                {t.next[k]}
+              </label>
+            ))}
+          </fieldset>
+        )}
       </FormDialog>
 
       <FormDialog

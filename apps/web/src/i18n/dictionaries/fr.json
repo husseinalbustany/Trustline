@@ -6421,7 +6421,8 @@
       "overdue": "En retard",
       "due_soon": "Bientôt à échéance",
       "awaiting_check": "À vérifier",
-      "check_required": "Vérification obligatoire"
+      "check_required": "Vérification obligatoire",
+      "check_overdue": "Vérification en retard"
     },
     "checkRequired": "Vérification de l’efficacité obligatoire",
     "mineOnly": "Votre établissement n’a pas le suivi des actions : cette liste montre les actions qui vous sont confiées.",
@@ -6437,7 +6438,9 @@
       "checkRequired": "Exiger la vérification de l’efficacité pour les actions d’un événement sentinelle ou d’un risque des deux niveaux les plus élevés",
       "checkRequiredHelp": "S’applique aux actions créées à partir de maintenant.",
       "saved": "Paramètres enregistrés.",
-      "loadError": "Impossible de charger les paramètres."
+      "loadError": "Impossible de charger les paramètres.",
+      "checkDueDays": "Vérification de l’efficacité, en jours après la fin de l’action",
+      "checkDueHelp": "De 1 à 365 jours."
     },
     "filters": {
       "search": "Rechercher",
@@ -6610,9 +6613,21 @@
       "action_not_open": "Cette action n’est plus ouverte. Rechargez la page.",
       "action_not_completed": "Cette action n’est pas encore terminée.",
       "stale_incident": "L’incident a changé pendant que vous le consultiez. Rechargez la page.",
-      "incident_closed": "Un incident clôturé ou classé sans suite ne reçoit plus de nouvelle action."
+      "incident_closed": "Un incident clôturé ou classé sans suite ne reçoit plus de nouvelle action.",
+      "due_moved_once": "Vous avez déjà déplacé cette échéance une fois. Demandez à la personne qui gère l’action de la déplacer de nouveau.",
+      "due_move_overdue": "L’échéance est passée : seule la personne qui gère l’action peut la déplacer."
     },
-    "byline": "{name} · {date}"
+    "byline": "{name} · {date}",
+    "checkOverdue": "Vérification en retard",
+    "checkDue": "Vérification de l’efficacité attendue le {day}",
+    "evidenceReference": "Où la preuve est conservée",
+    "evidenceHelp": "Par exemple : le registre de maintenance, tenu par le service technique.",
+    "notEffectiveNote": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace.",
+    "next": {
+      "label": "Si elle n’a pas été efficace",
+      "none": "Enregistrer seulement la vérification",
+      "reopen": "Rouvrir l’action"
+    }
   },
   "committees": {
     "title": "Comités",

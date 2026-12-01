@@ -14,7 +14,7 @@ import { api } from "@/lib/api";
 import { isReviewer } from "@/lib/identity";
 import { useExplain } from "./parts";
 
-type Settings = { reminderDays: number; escalateAfterDays: number; checkRequiredWhenSerious: boolean; revision: number; mayChange: boolean };
+type Settings = { reminderDays: number; escalateAfterDays: number; checkRequiredWhenSerious: boolean; checkDueDays?: number; revision: number; mayChange: boolean };
 
 /**
  * The actions' settings (docs/specs/actions.md): when the owner is
@@ -64,6 +64,7 @@ export function ActionSettings({ t }: { t: ActionsText }) {
             reminderDays: Number(data.get("reminderDays")),
             escalateAfterDays: Number(data.get("escalateAfterDays")),
             checkRequiredWhenSerious: data.get("checkRequiredWhenSerious") === "on",
+            ...(data.get("checkDueDays") ? { checkDueDays: Number(data.get("checkDueDays")) } : {}),
           },
         }),
       );
@@ -98,6 +99,11 @@ export function ActionSettings({ t }: { t: ActionsText }) {
               <Field label={s.escalateAfterDays} help={s.escalateHelp}>
                 <input type="number" name="escalateAfterDays" required min={1} max={90} defaultValue={settings.escalateAfterDays} disabled={!mayChange} dir="ltr" className={`${inputClass} max-w-32`} />
               </Field>
+              {settings.checkDueDays !== undefined && (
+                <Field label={s.checkDueDays} help={s.checkDueHelp}>
+                  <input type="number" name="checkDueDays" required min={1} max={365} defaultValue={settings.checkDueDays} disabled={!mayChange} dir="ltr" className={`${inputClass} max-w-32`} />
+                </Field>
+              )}
               <div className="flex flex-col gap-1">
                 <label className="flex min-h-11 items-start gap-3 text-sm font-medium">
                   <input type="checkbox" name="checkRequiredWhenSerious" defaultChecked={settings.checkRequiredWhenSerious} disabled={!mayChange} className="mt-0.5 size-4 shrink-0 accent-accent" />
