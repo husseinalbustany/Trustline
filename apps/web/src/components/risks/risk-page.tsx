@@ -32,9 +32,7 @@ import type {
   RiskGone,
 } from "@/lib/risks";
 import {
-  CommitteeMark,
   RatingPill,
-  ReviewPill,
   StandingPill,
   StatusPill,
   useBandWord,

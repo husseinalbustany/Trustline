@@ -316,7 +316,7 @@ function General({
   );
 }
 
-const statusTone = { draft: "warn", in_use: "good", retired: "neutral" } as const;
+const statusTone = { draft: "neutral", in_use: "good", retired: "neutral" } as const;
 
 function Matrices({
   t,

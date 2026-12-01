@@ -37,6 +37,20 @@ const KNOWN = new Set(["INC", "INV", "RSK", "ACT", "CMT", "TRS", "RPT", "CRT"]);
 const DOCUMENT = /^[A-Z0-9]+(-[A-Z0-9]+)+$/i;
 
 /**
+ * What is typed and what is listed, folded alike: no case, no diacritics
+ * (French accents, Arabic short vowels and tatweel), and the Arabic letter
+ * forms people type interchangeably (أ إ آ ا, ة ه, ى ي).
+ */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\u0649/g, "\u064a")
+    .toLocaleLowerCase();
+
+/**
  * The command palette (ui-refresh 5.1), opened with Ctrl+K or ⌘K or from the
  * search field: go to any page the person may see, run a page's main
  * action, or open a record by its reference. The API still decides whether
@@ -147,7 +161,7 @@ export function CommandPalette({
   }
 
   const entries = useMemo<Entry[]>(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query.trim());
     const out: Entry[] = [];
     const typed = query.trim();
     const known = KNOWN.has(REFERENCE.exec(typed.toUpperCase())?.[1] ?? "");
@@ -171,7 +185,7 @@ export function CommandPalette({
       .map((item) => ({ id: item.key, group: "pages" as const, text: itemLabels[item.key], run: () => go(item.href) }));
     pages.push({ id: "notifications", group: "pages", text: labels.notificationsPage, run: () => go("/notifications") });
     pages.push({ id: "preferences", group: "pages", text: labels.myPreferences, run: () => go("/notifications/preferences") });
-    const match = (e: Entry) => !q || e.text.toLowerCase().includes(q);
+    const match = (e: Entry) => !q || fold(e.text).includes(q);
     return [...out, ...actions.filter(match), ...pages.filter(match)];
     // `go` and `openReference` only use what the list depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps

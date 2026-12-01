@@ -17,6 +17,7 @@ import {
   type DashboardTileKey,
 } from "@/config/navigation";
 import { PageHeader } from "@/components/ui/page-header";
+import { useUiWords } from "@/components/ui/words";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -67,6 +68,9 @@ export function DashboardView({
   i: IncidentsText;
 }) {
   const session = useSession();
+  const ui = useUiWords();
+  // One mark for "no figure", in every tile.
+  const noFigure = ui?.noFigure ?? "";
   const [data, setData] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState(false);
   const numbers = numberFormat(lang);
@@ -249,7 +253,7 @@ export function DashboardView({
           help: risks
             ? fill(t.overdueActionsHelp, {
                 percent:
-                  risks.overdueActions.percent === null ? "–" : share(risks.overdueActions.percent),
+                  risks.overdueActions.percent === null ? noFigure : share(risks.overdueActions.percent),
                 of: numbers.format(risks.overdueActions.of),
               })
             : undefined,
@@ -275,7 +279,7 @@ export function DashboardView({
           {
             key: "trainingCompliance" as const,
             live: true,
-            figure: training ? (training.value === null ? "—" : share(training.value)) : undefined,
+            figure: training ? (training.value === null ? noFigure : share(training.value)) : undefined,
             help: t.trainingComplianceHelp,
             href: `/${lang}/training/compliance`,
             alert: training?.met === false,
@@ -303,7 +307,10 @@ export function DashboardView({
               live: true,
               figure: count(risks?.highAndExtreme),
               help: risks?.proposalsHighOrExtreme
-                ? `${t.highAndExtremeHelp} · ${fill(t.proposalsHighOrExtreme, { count: numbers.format(risks.proposalsHighOrExtreme) })}`
+                ? fill(ui?.joined ?? "{first} {second}", {
+                    first: t.highAndExtremeHelp,
+                    second: fill(t.proposalsHighOrExtreme, { count: numbers.format(risks.proposalsHighOrExtreme) }),
+                  })
                 : t.highAndExtremeHelp,
               href: registerPath(lang, {}),
             },
@@ -353,7 +360,7 @@ export function DashboardView({
             figure: count(policies?.pastReview.count),
             help: policies
               ? fill(t.pastReviewHelp, {
-                  percent: policies.pastReview.percent === null ? "–" : share(policies.pastReview.percent),
+                  percent: policies.pastReview.percent === null ? noFigure : share(policies.pastReview.percent),
                   of: numbers.format(policies.pastReview.of),
                 })
               : undefined,
@@ -411,7 +418,7 @@ export function DashboardView({
               targeted: numbers.format(policies.acknowledgement.targeted),
               live:
                 policies.acknowledgement.live.percent === null
-                  ? "–"
+                  ? noFigure
                   : share(policies.acknowledgement.live.percent),
             }),
             href: `/${lang}/policies/overdue`,
@@ -480,7 +487,7 @@ export function DashboardView({
    */
   function TileCard({ tile }: { tile: Tile }) {
     const { key, figure, live, help, href, alert, measure } = tile;
-    const quiet = !alert && (!figure || figure === "—" || !/[1-9]/.test(figure));
+    const quiet = !alert && (!figure || figure === noFigure || !/[1-9]/.test(figure));
     return (
       <div
         className={`group relative flex min-h-32 flex-col rounded-panel border p-4 ${

@@ -95,7 +95,7 @@ export function ActionPage({ lang, t }: RisksProps) {
     });
   const tone = {
     open: "neutral",
-    in_progress: "warn",
+    in_progress: "info",
     completed: "good",
     verified: "good",
     cancelled: "neutral",

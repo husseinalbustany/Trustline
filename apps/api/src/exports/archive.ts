@@ -544,6 +544,8 @@ export class ArchiveBuilder {
     await label('incidents', (r) => r.reference as string);
     await label('documents', (r) => r.number as string);
     await label('training_courses', (r) => r.code as string);
+    await label('investigations', (r) => r.reference as string);
+    await label('actions', (r) => r.reference as string);
     const numbers = new Map<string, string>();
     for (const [id, v] of names) if (typeof v === 'string') numbers.set(id, v);
     await label('document_versions', (r) => `${numbers.get(r.document_id as string) ?? ''} v${r.version as number}`);
@@ -581,6 +583,8 @@ export class ArchiveBuilder {
           const word = (c: string) => words.values[`training.${c}`] ?? c;
           return Array.isArray(v) ? v.map((c) => word(String(c))).join('; ') : word(asText(v));
         }
+        case 'investigationCode':
+          return v === null || v === undefined ? null : (words.values[`investigation.${asText(v)}`] ?? asText(v));
         default:
           if (v === null || v === undefined) return table === 'measure_snapshots' && as === 'unit' ? words.organization : null;
           return names.has(asText(v)) ? pick(names.get(asText(v))) : words.unknown;

@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { focusBack } from "./focus-back";
 import { useUiWords } from "./words";
 
 /**
@@ -27,7 +28,7 @@ export function Drawer({
   const w = useUiWords();
 
   // Taken away while open (its screen moved on): focus goes back all the same.
-  useEffect(() => () => (opener.current as HTMLElement | null)?.focus?.(), []);
+  useEffect(() => () => focusBack(opener.current), []);
 
   useEffect(() => {
     const d = ref.current;
@@ -47,7 +48,7 @@ export function Drawer({
         e.preventDefault();
         onClose();
       }}
-      onClose={() => (opener.current as HTMLElement | null)?.focus?.()}
+      onClose={() => focusBack(opener.current)}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}

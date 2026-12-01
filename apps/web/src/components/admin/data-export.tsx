@@ -53,8 +53,8 @@ type Export = {
   may: { approve: boolean; refuse: boolean; cancel: boolean; download: boolean };
 };
 
-const tones: Record<string, "good" | "info" | "warn" | "danger" | "neutral"> = {
-  requested: "warn",
+const tones: Record<string, "good" | "info" | "danger" | "neutral"> = {
+  requested: "info",
   approved: "info",
   making: "info",
   ready: "good",

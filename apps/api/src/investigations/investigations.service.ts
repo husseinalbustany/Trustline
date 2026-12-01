@@ -341,13 +341,13 @@ export class InvestigationsService {
   list(auth: AuthContext, query: { status?: string; unitId?: string; incidentId?: string; mine?: boolean; overdue?: boolean; page: number; pageSize: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = dayOf(new Date(), auth.tenant.timeZone);
-      const onTeam = sql`exists (select from investigation_members m where m.investigation_id = ${investigations.id} and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
+      const onTeam = sql`exists (select from investigation_members m where m.investigation_id = "investigations"."id" and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
       const where = and(
         query.mine ? onTeam : or(onTeam, this.reachCondition(auth)),
         query.status ? eq(investigations.status, query.status as Row['status']) : undefined,
         query.unitId ? eq(investigations.orgUnitId, query.unitId) : undefined,
         query.incidentId
-          ? sql`exists (select from investigation_incidents i where i.investigation_id = ${investigations.id} and i.incident_id = ${query.incidentId}::uuid and i.unlinked_at is null)`
+          ? sql`exists (select from investigation_incidents i where i.investigation_id = "investigations"."id" and i.incident_id = ${query.incidentId}::uuid and i.unlinked_at is null)`
           : undefined,
         query.overdue ? sql`(${investigations.status} in ('open', 'in_review') and ${investigations.dueOn} < ${today}::date)` : undefined,
       );
@@ -355,7 +355,7 @@ export class InvestigationsService {
       const rows = await tx
         .select({
           ...fields,
-          incidentCount: sql<number>`(select count(*)::int from investigation_incidents i where i.investigation_id = ${investigations.id} and i.unlinked_at is null)`,
+          incidentCount: sql<number>`(select count(*)::int from investigation_incidents i where i.investigation_id = "investigations"."id" and i.unlinked_at is null)`,
         })
         .from(investigations)
         .where(where)
@@ -437,7 +437,7 @@ export class InvestigationsService {
    * modules (the actions tracker reads an investigation's actions so).
    */
   readerCondition(auth: AuthContext): SQL {
-    const onTeam = sql`exists (select from investigation_members m where m.investigation_id = ${investigations.id} and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
+    const onTeam = sql`exists (select from investigation_members m where m.investigation_id = "investigations"."id" and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
     return or(onTeam, this.reachCondition(auth))!;
   }
 
