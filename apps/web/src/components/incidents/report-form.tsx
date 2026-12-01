@@ -62,6 +62,16 @@ export function ReportForm({
   // form itself was emptied when it was sent).
   useLayoutEffect(() => () => setSent(null), []);
 
+  // Sent: the form is gone, so the keyboard starts again from "Report
+  // sent", and a screen reader reads it.
+  useEffect(() => {
+    if (!sent) return;
+    const heading = document.querySelector<HTMLElement>("#main h1");
+    if (!heading) return;
+    heading.setAttribute("tabindex", "-1");
+    heading.focus();
+  }, [sent]);
+
   async function send(body: ReportBody, anonymous: boolean) {
     setSent(
       await api<ReportSent>("/incidents", {

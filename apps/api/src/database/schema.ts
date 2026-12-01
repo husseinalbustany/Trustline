@@ -1275,6 +1275,14 @@ export const notificationKind = pgEnum('notification_kind', [
   'committee_meeting_tomorrow',
   'committee_minutes_to_sign',
   'committee_minutes_signed',
+  // Quality review 6, C1 and C5: minutes not sent N days after the meeting
+  // (to who prepares them), not signed N days after sending (to the chair),
+  // sent back (to who sent them, with no text); a committee that has not met
+  // in its frequency (to those who keep committees).
+  'committee_minutes_not_sent',
+  'committee_minutes_signature_due',
+  'committee_minutes_returned',
+  'committee_not_met',
   // Once a week, to those who manage actions over a unit: how many actions
   // of their units are overdue past the escalation days (actions.md,
   // "Settings"). About no one action.
@@ -1389,7 +1397,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met'))`,
     ),
     tenantIsolation(),
   ],
@@ -4161,6 +4169,13 @@ export const committees = pgTable(
     memberRoleId: uuid(),
     chairRoleId: uuid(),
     active: boolean().notNull().default(true),
+    // Quality review 6: how often it meets (none: as needed), how many
+    // members make a quorum (none: no quorum), and after how many days the
+    // minutes not sent, then not signed, are reminded.
+    frequency: text(),
+    quorum: integer(),
+    minutesDueDays: integer().notNull().default(14),
+    signatureDueDays: integer().notNull().default(7),
     // Raised by every change (409 `stale_committee`).
     revision: integer().notNull().default(1),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -4180,6 +4195,9 @@ export const committees = pgTable(
       foreignColumns: [roles.tenantId, roles.id],
     }),
     check('committees_code_shape', sql`${t.code} ~ '^[a-z][a-z0-9_]{1,39}$'`),
+    check('committees_frequency', sql`${t.frequency} is null or ${t.frequency} in ('monthly', 'bimonthly', 'quarterly', 'half_yearly', 'yearly')`),
+    check('committees_quorum', sql`${t.quorum} is null or ${t.quorum} between 1 and 200`),
+    check('committees_due_days', sql`${t.minutesDueDays} between 1 and 90 and ${t.signatureDueDays} between 1 and 90`),
     tenantIsolation(),
   ],
 );
@@ -4215,6 +4233,16 @@ export const committeeMeetings = pgTable(
     cancelledAt: timestamp({ withTimezone: true }),
     cancelledBy: uuid(),
     cancelledReason: text(),
+    // The quorum the committee asked when the minutes were sent (quality
+    // review 6, C2), part of what is signed.
+    quorumRequired: integer(),
+    // The last sending back: why, when, by whom (C1). Never in the audit trail.
+    returnedComment: text(),
+    returnedAt: timestamp({ withTimezone: true }),
+    returnedBy: uuid(),
+    // What the chair signed, names as they were (C3): the minutes print
+    // from it, whatever changes later.
+    signedContent: jsonb().$type<Record<string, unknown>>(),
     revision: integer().notNull().default(1),
     createdBy: uuid().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -4229,6 +4257,7 @@ export const committeeMeetings = pgTable(
     foreignKey({ name: 'committee_meetings_sent_by_fk', columns: [t.tenantId, t.sentBy], foreignColumns: [users.tenantId, users.id] }),
     foreignKey({ name: 'committee_meetings_cancelled_by_fk', columns: [t.tenantId, t.cancelledBy], foreignColumns: [users.tenantId, users.id] }),
     foreignKey({ name: 'committee_meetings_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'committee_meetings_returned_by_fk', columns: [t.tenantId, t.returnedBy], foreignColumns: [users.tenantId, users.id] }),
     foreignKey({ name: 'committee_meetings_signature_fk', columns: [t.tenantId, t.signatureId], foreignColumns: [signatures.tenantId, signatures.id] }),
     index('committee_meetings_committee_idx').on(t.tenantId, t.committeeId, t.meetingOn),
     check('committee_meetings_status', sql`${t.status} in ('planned', 'draft', 'awaiting_signature', 'signed', 'cancelled')`),
@@ -4253,12 +4282,60 @@ export const committeeMeetingReminders = pgTable(
       .notNull()
       .references(() => tenants.id),
     meetingId: uuid().notNull(),
+    // tomorrow; minutes_not_sent, signature_due (quality review 6, C1).
+    kind: text().notNull().default('tomorrow'),
     day: date({ mode: 'string' }).notNull(),
     sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique('committee_meeting_reminders_once_key').on(t.tenantId, t.meetingId, t.day),
+    unique('committee_meeting_reminders_once_key').on(t.tenantId, t.meetingId, t.kind, t.day),
+    check('committee_meeting_reminders_kind', sql`${t.kind} in ('tomorrow', 'minutes_not_sent', 'signature_due')`),
     foreignKey({ name: 'committee_meeting_reminders_meeting_fk', columns: [t.tenantId, t.meetingId], foreignColumns: [committeeMeetings.tenantId, committeeMeetings.id] }),
+    tenantIsolation(),
+  ],
+);
+
+// A committee that has not met in its frequency, told once per day it fell
+// due (quality review 6, C5). Written, never changed.
+export const committeeReminders = pgTable(
+  'committee_reminders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    committeeId: uuid().notNull(),
+    kind: text().notNull(),
+    day: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('committee_reminders_once_key').on(t.tenantId, t.committeeId, t.kind, t.day),
+    foreignKey({ name: 'committee_reminders_committee_fk', columns: [t.tenantId, t.committeeId], foreignColumns: [committees.tenantId, committees.id] }),
+    check('committee_reminders_kind', sql`${t.kind} in ('not_met')`),
+    tenantIsolation(),
+  ],
+);
+
+// Who was "in attendance" without being a member (quality review 6, C2):
+// a member of staff, or someone from outside by name.
+export const committeeMeetingGuests = pgTable(
+  'committee_meeting_guests',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    meetingId: uuid().notNull(),
+    position: integer().notNull(),
+    userId: uuid(),
+    name: text(),
+  },
+  (t) => [
+    foreignKey({ name: 'committee_meeting_guests_meeting_fk', columns: [t.tenantId, t.meetingId], foreignColumns: [committeeMeetings.tenantId, committeeMeetings.id] }),
+    foreignKey({ name: 'committee_meeting_guests_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }),
+    check('committee_meeting_guests_who', sql`(${t.userId} is null) <> (${t.name} is null)`),
+    check('committee_meeting_guests_name', sql`${t.name} is null or length(${t.name}) between 1 and 200`),
     tenantIsolation(),
   ],
 );
@@ -4280,7 +4357,7 @@ export const committeeMeetingAttendees = pgTable(
     unique('committee_meeting_attendees_once_key').on(t.tenantId, t.meetingId, t.userId),
     foreignKey({ name: 'committee_meeting_attendees_meeting_fk', columns: [t.tenantId, t.meetingId], foreignColumns: [committeeMeetings.tenantId, committeeMeetings.id] }),
     foreignKey({ name: 'committee_meeting_attendees_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }),
-    check('committee_meeting_attendees_status', sql`${t.status} in ('present', 'apologies')`),
+    check('committee_meeting_attendees_status', sql`${t.status} in ('present', 'apologies', 'absent')`),
     tenantIsolation(),
   ],
 );

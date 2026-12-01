@@ -116,6 +116,10 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   committee_meeting_tomorrow: 'core',
   committee_minutes_to_sign: 'core',
   committee_minutes_signed: 'core',
+  committee_minutes_not_sent: 'core',
+  committee_minutes_signature_due: 'core',
+  committee_minutes_returned: 'core',
+  committee_not_met: 'core',
   // The weekly count of overdue actions, to their units' managers: core, as actions are every module's.
   actions_overdue_digest: 'core',
   // Investigations (docs/specs/investigations.md).

@@ -17,6 +17,7 @@ import {
   type DashboardTileKey,
 } from "@/config/navigation";
 import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/states";
 import { useUiWords } from "@/components/ui/words";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import type { Locale } from "@/i18n/config";
@@ -89,13 +90,18 @@ export function DashboardView({
   const [risks, setRisks] = useState<RiskSummaryFigures | null>(null);
   // Training compliance, for readers of training (quality review 5, T1).
   const trainingOn = hasModule(session, "training") && (can(session, "training.view") || can(session, "training.manage"));
+  const [trainingDone, setTrainingDone] = useState(false);
   const [training, setTraining] = useState<{ value: number | null; target: number; met: boolean | null; expiring: number } | null>(null);
   useEffect(() => {
     if (!trainingOn) return;
     let current = true;
     api<{ measure: { value: number | null; target: number; met: boolean | null }; total: { expiring: number } }>("/training/compliance?by=unit").then(
-      (next) => current && setTraining({ ...next.measure, expiring: next.total.expiring }),
-      () => {},
+      (next) => {
+        if (!current) return;
+        setTraining({ ...next.measure, expiring: next.total.expiring });
+        setTrainingDone(true);
+      },
+      () => current && setTrainingDone(true),
     );
     return () => {
       current = false;
@@ -548,6 +554,24 @@ export function DashboardView({
           />
         )}
       </div>
+    );
+  }
+
+  // The page is drawn once its figures are in (or failed), not section by
+  // section as each arrives: nothing then moves under the reader's eye.
+  const settled =
+    (!incidentsOn || !!data || problem) &&
+    (!risksOn || !!risks || risksProblem) &&
+    (!policiesOn || !!policies || policiesProblem) &&
+    (!trainingOn || trainingDone);
+  if (!settled) {
+    return (
+      <>
+        <PageHeader title={t.title} description={t.description} />
+        <div className="mt-6 -mx-4">
+          <Skeleton label={i.loading} shape="tiles" rows={8} />
+        </div>
+      </>
     );
   }
 

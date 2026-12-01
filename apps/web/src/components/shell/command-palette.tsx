@@ -257,8 +257,13 @@ export function CommandPalette({
           {note}
         </p>
       )}
-      <div id={list} role="listbox" aria-label={labels.open} className="max-h-[60vh] overflow-y-auto p-2">
-        {entries.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted">{labels.none}</p>}
+      {/* Nothing found is said outside the list: a list box holds options only. */}
+      {entries.length === 0 && (
+        <p role="status" className="px-4 py-6 text-center text-sm text-muted">
+          {labels.none}
+        </p>
+      )}
+      <div id={list} role="listbox" aria-label={labels.open} hidden={entries.length === 0} className="max-h-[60vh] overflow-y-auto p-2">
         {groups.map((g) => (
           <div key={g} role="group" aria-label={labels[g]} className="mb-2 last:mb-0">
             <p className="px-2 py-1 text-micro text-muted" aria-hidden>
