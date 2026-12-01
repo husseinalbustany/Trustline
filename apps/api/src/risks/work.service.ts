@@ -6,10 +6,10 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, or, sql } from 'drizzle-orm';
 import { ActionsService, type ActionRow } from '../actions/actions.service.js';
 import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
-import { overdueActions } from '../actions/measures.js';
+import { otherActionsWithin, otherSourceActions, overdueActions } from '../actions/measures.js';
 import type { ActionSourceType } from '../actions/sources.js';
 import { MEASURE_DEFINITIONS, metOf, ORGANIZATION_KEY, riskMeasures } from '../reports/measures.js';
 import { riskFigures } from '../reports/risk-measures.js';
@@ -634,7 +634,7 @@ export class RiskWorkService implements OnModuleInit {
         overdueActions: await overdueActions(
           tx,
           today,
-          sql`exists (select from ${risks} where ${risks.id} = ${actions.riskId} and ${visible(viewer)})`,
+          or(sql`exists (select from ${risks} where ${risks.id} = ${actions.riskId} and ${visible(viewer)})`, otherSourceActions(auth))!,
         ),
         measures: await this.measuresNow(tx, auth, viewer),
       };
@@ -654,6 +654,9 @@ export class RiskWorkService implements OnModuleInit {
         until: new Date(now.getTime() + 60_000),
         where: visible(viewer),
         assessmentWhere: this.assessments.readableBy(viewer),
+        // Every source's actions count (actions.md): the others, where the
+        // caller manages actions.
+        otherActionsWhere: otherActionsWithin(auth, sql`a_unit`),
       })
     ).get(ORGANIZATION_KEY)!;
     const values = riskMeasures(figures);

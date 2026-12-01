@@ -152,7 +152,7 @@ function riskRows(at: Date | null, where?: SQL) {
 /** One row per action on a risk: its risk, whether open and overdue on `day`, as it stands or stood at `at`. */
 function actionRows(at: Date | null, day: string) {
   if (!at) {
-    return sql`select a.id, a.risk_id, a.assessment_id, a.status in ('open', 'in_progress') as open,
+    return sql`select a.id, a.risk_id, a.assessment_id, a.org_unit_id, a.source_type, a.status in ('open', 'in_progress') as open,
         (a.status in ('open', 'in_progress') and a.due_on < ${day}::date) as overdue
       from ${actions} a`;
   }
@@ -168,7 +168,7 @@ function actionRows(at: Date | null, day: string) {
     (select (e.details ->> 'from')::date from action_events e where e.action_id = a.id and e.kind = 'due_changed' and e.occurred_at >= ${at}
       order by e.occurred_at asc, e.id asc limit 1),
     a.due_on)`;
-  return sql`select a.id, a.risk_id, a.assessment_id, ${status} in ('open', 'in_progress') as open,
+  return sql`select a.id, a.risk_id, a.assessment_id, a.org_unit_id, a.source_type, ${status} in ('open', 'in_progress') as open,
       (${status} in ('open', 'in_progress') and ${due} < ${day}::date) as overdue
     from ${actions} a`;
 }
@@ -192,6 +192,12 @@ export async function riskFigures(
     where?: SQL;
     /** The assessments whose actions count, with `where` (their reader's); all without it. */
     assessmentWhere?: SQL;
+    /**
+     * The actions of the other sources (an incident, an investigation, a
+     * committee meeting, none) that count, with `where`, as a condition on
+     * `a_unit` (the action's unit); all without it.
+     */
+    otherActionsWhere?: SQL;
   },
 ): Promise<Map<string, RiskFigures>> {
   const out = new Map<string, RiskFigures>();
@@ -200,11 +206,15 @@ export async function riskFigures(
   if (input.units !== null && input.units.length === 0) return out;
   const tree = input.units === null ? sql`with` : sql`${treeOf(input)},`;
   const join = input.units === null ? sql`` : sql`join tree t on t.unit = rk.unit`;
-  // An action counts under its risk's unit, or its assessment's (step 10).
+  // An action counts under its risk's unit, or its assessment's (step 10);
+  // an action of any other source under its own (actions.md: the measure
+  // counts every action).
   const actionJoin = sql`left join rk on rk.id = a_risk left join ${riskAssessments} on ${riskAssessments.id} = a_assessment
-    ${input.units === null ? sql`` : sql`join tree t on t.unit = coalesce(rk.unit, ${riskAssessments.orgUnitId})`}`;
+    ${input.units === null ? sql`` : sql`join tree t on t.unit = case a_source when 'risk' then rk.unit when 'assessment' then ${riskAssessments.orgUnitId} else a_unit end`}`;
   const actionCounted = sql`(rk.id is not null or (${riskAssessments.id} is not null${
     input.where ? (input.assessmentWhere ? sql` and ${input.assessmentWhere}` : sql` and false`) : sql``
+  }) or (a_source not in ('risk', 'assessment')${
+    input.where ? (input.otherActionsWhere ? sql` and ${input.otherActionsWhere}` : sql` and false`) : sql``
   }))`;
   const unit = input.units === null ? sql`null::uuid` : sql`t.ancestor`;
   const ctes = sql`${tree} rk as (${riskRows(input.at, input.where)})`;
@@ -233,7 +243,7 @@ export async function riskFigures(
   const { rows: acts } = await tx.execute<{ unit: string | null; open: number; overdue: number }>(sql`${ctes},
     ak as (${actionRows(input.at, input.day)})
     select ${unit} as unit, (count(*) filter (where ak.open))::int as open, (count(*) filter (where ak.overdue))::int as overdue
-    from (select ak.*, ak.risk_id as a_risk, ak.assessment_id as a_assessment from ak) ak ${actionJoin}
+    from (select ak.*, ak.risk_id as a_risk, ak.assessment_id as a_assessment, ak.org_unit_id as a_unit, ak.source_type::text as a_source from ak) ak ${actionJoin}
     where ${actionCounted} group by 1`);
   for (const r of acts) Object.assign(out.get(r.unit ?? '')!, { actionsOpen: r.open, actionsOverdue: r.overdue });
   // What happened in the period, under the risk's unit at its end.
@@ -258,7 +268,7 @@ export async function riskFigures(
       (count(*) filter (where e.kind = 'due_changed'))::int as moved,
       (count(*) filter (where e.kind = 'completed'))::int as completed,
       (count(*) filter (where e.kind = 'completed' and (e.details ->> 'onTime')::boolean))::int as on_time
-    from action_events e join (select a.id, a.risk_id as a_risk, a.assessment_id as a_assessment from ${actions} a) a on a.id = e.action_id ${actionJoin}
+    from action_events e join (select a.id, a.risk_id as a_risk, a.assessment_id as a_assessment, a.org_unit_id as a_unit, a.source_type::text as a_source from ${actions} a) a on a.id = e.action_id ${actionJoin}
     where e.occurred_at >= ${input.from} and e.occurred_at < ${input.until} and ${actionCounted}
     group by 1`);
   for (const r of done) {

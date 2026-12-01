@@ -142,6 +142,14 @@ describe('actions: the tracker and actions on incidents', () => {
       .orderBy(desc(auditLog.occurredAt));
     expect(entry.changes).toMatchObject({ rows: 1, filters: { search: { used: true } } });
     expect(JSON.stringify(entry.changes)).not.toContain(run);
+
+    // actions.overdue counts every source's actions, the standalone one
+    // included, for whoever manages actions over its unit; not for D2's.
+    const tile = async (who: Staff) => (await as(who).get('/risks/summary').expect(200)).body;
+    const mine = await tile(d1Manager);
+    expect(mine.overdueActions.count).toBeGreaterThanOrEqual(1);
+    expect(mine.measures['actions.overdue'].numerator).toBe(mine.overdueActions.count);
+    expect((await tile(d2Manager)).overdueActions.count).toBe(0);
   });
 
   it('adds actions to an incident under the incidents module, warns when all are weaker, and closes it with them open', async () => {
