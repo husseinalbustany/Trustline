@@ -39,7 +39,8 @@
         "label": "Theme",
         "system": "System",
         "light": "Light",
-        "dark": "Dark"
+        "dark": "Dark",
+        "current": "{label}: {choice}"
       }
     },
     "palette": {
@@ -618,7 +619,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "followUp": {
@@ -650,7 +652,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "notifications": {
@@ -929,7 +932,8 @@
         "label": "Theme",
         "system": "System",
         "light": "Light",
-        "dark": "Dark"
+        "dark": "Dark",
+        "current": "{label}: {choice}"
       }
     },
     "preferencesLink": "Email preferences",
@@ -1591,7 +1595,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "auth": {
@@ -1638,7 +1643,8 @@
       "label": "Theme",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "current": "{label}: {choice}"
     }
   },
   "admin": {
@@ -6348,7 +6354,11 @@
     "signingAs": "Signing as",
     "signing": "What is signed",
     "fingerprint": "Fingerprint",
-    "required": "This field is required."
+    "required": "This field is required.",
+    "labelled": "{label}: {value}",
+    "inLanguage": "{label} · {language}",
+    "joined": "{first} · {second}",
+    "noFigure": "–"
   },
   "actions": {
     "title": "Actions",

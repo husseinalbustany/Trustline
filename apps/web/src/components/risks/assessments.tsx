@@ -40,8 +40,8 @@ import { ActionRow } from "./risk-sections";
 import type { RisksProps, RisksText } from "./types";
 import { useExplain } from "./use-explain";
 
-const statusTone: Record<AssessmentStatus, "neutral" | "warn" | "good"> = {
-  draft: "warn",
+const statusTone: Record<AssessmentStatus, "neutral" | "good"> = {
+  draft: "neutral",
   completed: "neutral",
   approved: "good",
   superseded: "neutral",

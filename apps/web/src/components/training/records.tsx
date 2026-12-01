@@ -18,7 +18,7 @@ import { todayIn } from "@/lib/policies";
 import { recordStanding, type Course, type TrainingRecord } from "@/lib/training";
 import { loadProblem, problemText, useExplain, type TrainingText } from "./common";
 
-const tones = { valid: "good", expired: "warn", superseded: "neutral", voided: "danger" } as const;
+const tones = { valid: "good", expired: "danger", superseded: "neutral", voided: "danger" } as const;
 
 /**
  * "Complete" at the end of an online or blended course's page: the person

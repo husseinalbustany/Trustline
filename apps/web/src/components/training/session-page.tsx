@@ -24,7 +24,7 @@ import { PeoplePicker } from "./people-picker";
 import { SessionSheet } from "./session-sheet";
 import { statusTone } from "./sessions";
 
-const personTone = { invited: "neutral", attended: "good", absent: "danger", excused: "neutral", not_yet: "warn" } as const;
+const personTone = { invited: "neutral", attended: "good", absent: "danger", excused: "neutral", not_yet: "info" } as const;
 
 /** The sentence an attendee signs, in the reader's language. */
 export function useStatement(t: TrainingText, lang: string, s: TrainingSession | null) {

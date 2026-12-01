@@ -39,7 +39,8 @@
         "label": "السمة",
         "system": "حسب النظام",
         "light": "فاتح",
-        "dark": "داكن"
+        "dark": "داكن",
+        "current": "{label}: {choice}"
       }
     },
     "palette": {
@@ -618,7 +619,8 @@
       "label": "السمة",
       "system": "حسب النظام",
       "light": "فاتح",
-      "dark": "داكن"
+      "dark": "داكن",
+      "current": "{label}: {choice}"
     }
   },
   "followUp": {
@@ -650,7 +652,8 @@
       "label": "السمة",
       "system": "حسب النظام",
       "light": "فاتح",
-      "dark": "داكن"
+      "dark": "داكن",
+      "current": "{label}: {choice}"
     }
   },
   "notifications": {
@@ -929,7 +932,8 @@
         "label": "السمة",
         "system": "حسب النظام",
         "light": "فاتح",
-        "dark": "داكن"
+        "dark": "داكن",
+        "current": "{label}: {choice}"
       }
     },
     "preferencesLink": "تفضيلات البريد الإلكتروني",
@@ -1591,7 +1595,8 @@
       "label": "السمة",
       "system": "حسب النظام",
       "light": "فاتح",
-      "dark": "داكن"
+      "dark": "داكن",
+      "current": "{label}: {choice}"
     }
   },
   "auth": {
@@ -1638,7 +1643,8 @@
       "label": "السمة",
       "system": "حسب النظام",
       "light": "فاتح",
-      "dark": "داكن"
+      "dark": "داكن",
+      "current": "{label}: {choice}"
     }
   },
   "admin": {
@@ -6348,7 +6354,11 @@
     "signingAs": "التوقيع باسم",
     "signing": "ما يُوقَّع عليه",
     "fingerprint": "البصمة الرقمية",
-    "required": "هذا الحقل مطلوب."
+    "required": "هذا الحقل مطلوب.",
+    "labelled": "{label}: {value}",
+    "inLanguage": "{label} · {language}",
+    "joined": "{first} · {second}",
+    "noFigure": "–"
   },
   "actions": {
     "title": "الإجراءات",

@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/format";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "./button";
@@ -76,7 +77,7 @@ export function FilterChip({ label, onRemove }: { label: string; onRemove: () =>
       <button
         type="button"
         onClick={onRemove}
-        aria-label={w ? `${w.remove}: ${label}` : label}
+        aria-label={w ? fill(w.labelled, { label: w.remove, value: label }) : label}
         className="flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-foreground"
       >
         <X className="size-3.5" aria-hidden />

@@ -362,9 +362,14 @@ export function AppShell({
                   >
                     <Search className="size-4 shrink-0" aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-start max-lg:hidden">{labels.search}</span>
-                    <kbd dir="ltr" aria-hidden className="rounded border border-line px-1.5 font-sans text-micro text-muted max-lg:hidden [@media(pointer:coarse)]:hidden">
-                      {labels.searchShortcut}
-                    </kbd>
+                    {/* The shortcut is drawn, not written: the button is named by
+                        its words, and the keys are told by aria-keyshortcuts. */}
+                    <kbd
+                      dir="ltr"
+                      aria-hidden
+                      data-keys={labels.searchShortcut}
+                      className="rounded border border-line px-1.5 font-sans text-micro text-muted after:content-[attr(data-keys)] max-lg:hidden [@media(pointer:coarse)]:hidden"
+                    />
                   </button>
                   <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
                     {canReport && (

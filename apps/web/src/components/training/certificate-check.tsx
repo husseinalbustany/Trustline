@@ -23,7 +23,7 @@ type Check = {
   recordId: string;
 };
 
-const tones = { valid: "good", expired: "warn", voided: "danger" } as const;
+const tones = { valid: "good", expired: "danger", voided: "danger" } as const;
 
 /**
  * Where the QR code on a certificate leads: whether the certificate is

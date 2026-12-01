@@ -214,11 +214,13 @@
   --shadow-e2: var(--elev-2);
   --shadow-e3: var(--elev-3);
 
-  /* System fonts: no build-time font download, and each platform's own
-     Arabic face (self-hosted faces are step 5). */
+  /* Inter for Latin, IBM Plex Sans Arabic for Arabic, both self-hosted
+     (app/fonts.ts); each covers only its script, so mixed text takes each
+     letter from its own face. The system faces after them stand in until
+     they arrive, and for scripts they do not cover. */
   --font-sans:
-    ui-sans-serif, system-ui, "Segoe UI", "Noto Sans Arabic", Tahoma,
-    sans-serif;
+    var(--font-inter), var(--font-plex-arabic), ui-sans-serif, system-ui,
+    "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
 }
 
 /* Type (section 3.3). Not inline, so Arabic can set its own sizes below. */

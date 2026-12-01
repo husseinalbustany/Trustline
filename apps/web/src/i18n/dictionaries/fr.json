@@ -39,7 +39,8 @@
         "label": "Thème",
         "system": "Système",
         "light": "Clair",
-        "dark": "Sombre"
+        "dark": "Sombre",
+        "current": "{label} : {choice}"
       }
     },
     "palette": {
@@ -618,7 +619,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "followUp": {
@@ -650,7 +652,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "notifications": {
@@ -929,7 +932,8 @@
         "label": "Thème",
         "system": "Système",
         "light": "Clair",
-        "dark": "Sombre"
+        "dark": "Sombre",
+        "current": "{label} : {choice}"
       }
     },
     "preferencesLink": "Préférences d’e-⁠mail",
@@ -1591,7 +1595,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "auth": {
@@ -1638,7 +1643,8 @@
       "label": "Thème",
       "system": "Système",
       "light": "Clair",
-      "dark": "Sombre"
+      "dark": "Sombre",
+      "current": "{label} : {choice}"
     }
   },
   "admin": {
@@ -6348,7 +6354,11 @@
     "signingAs": "Signataire",
     "signing": "Objet signé",
     "fingerprint": "Empreinte",
-    "required": "Ce champ est obligatoire."
+    "required": "Ce champ est obligatoire.",
+    "labelled": "{label} : {value}",
+    "inLanguage": "{label} · {language}",
+    "joined": "{first} · {second}",
+    "noFigure": "–"
   },
   "actions": {
     "title": "Actions",

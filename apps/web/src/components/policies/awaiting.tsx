@@ -158,7 +158,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                     >
                       {number(item.number)}
                     </Link>
-                    <Pill tone="warn">{a.toSign}</Pill>
+                    <Pill tone="info">{a.toSign}</Pill>
                   </div>
                   <p className="mt-1 text-sm">
                     <bdi>{inLang(item.title)}</bdi>
