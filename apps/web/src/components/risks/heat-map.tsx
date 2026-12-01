@@ -52,8 +52,8 @@ export function HeatMapPage({ lang, t }: RisksProps) {
   const chip = (on: boolean) =>
     `inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap ${
       on
-        ? "border-accent bg-accent-soft font-medium text-accent"
-        : "border-line text-muted hover:bg-surface hover:text-foreground"
+        ? "border-accent bg-accent-soft font-medium text-accent-text"
+        : "border-line text-muted hover:bg-hover hover:text-foreground"
     }`;
 
   return (
@@ -62,7 +62,7 @@ export function HeatMapPage({ lang, t }: RisksProps) {
         title={h.title}
         description={h.description}
         actions={
-          <Link href={registerPath(lang, { ...filters, likelihood: 0, impact: 0 })} className="text-sm text-accent hover:underline">
+          <Link href={registerPath(lang, { ...filters, likelihood: 0, impact: 0 })} className="text-sm text-accent-text hover:underline">
             {h.toRegister}
           </Link>
         }
@@ -233,7 +233,7 @@ export function HeatMapGrid({
         </div>
       </div>
       <details className="text-sm print:block" open={!linked}>
-        <summary className="cursor-pointer text-accent print:hidden">{h.table}</summary>
+        <summary className="cursor-pointer text-accent-text print:hidden">{h.table}</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="border-collapse text-xs">
             <caption className="sr-only">{h.table}</caption>

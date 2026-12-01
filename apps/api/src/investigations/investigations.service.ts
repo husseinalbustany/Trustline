@@ -403,6 +403,16 @@ export class InvestigationsService {
     };
   }
 
+  /**
+   * The investigations the caller reads, as a condition on `investigations`:
+   * their team's, and those of the units their rights cover. For other
+   * modules (the actions tracker reads an investigation's actions so).
+   */
+  readerCondition(auth: AuthContext): SQL {
+    const onTeam = sql`exists (select from investigation_members m where m.investigation_id = ${investigations.id} and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
+    return or(onTeam, this.reachCondition(auth))!;
+  }
+
   private reachCondition(auth: AuthContext): SQL {
     const everywhere = covers(auth, 'investigations.view', null) || covers(auth, 'investigations.manage', null);
     if (everywhere) return sql`true`;

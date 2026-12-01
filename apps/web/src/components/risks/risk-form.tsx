@@ -286,7 +286,7 @@ export function RiskForm({ lang, t, mode }: RisksProps & { mode: "new" | "edit" 
         </Field>
 
         {mode === "new" && matrix && (
-          <fieldset className="flex flex-col gap-4 rounded-lg border border-line p-4">
+          <fieldset className="flex flex-col gap-4 rounded-panel border border-line p-4">
             <legend className="px-1 text-sm font-semibold">{f.ratings}</legend>
             <p className="text-sm text-muted">{manages ? f.ratingsHelp : f.ratingsHelpProposed}</p>
             {toggle("current", f.withCurrent)}
@@ -329,7 +329,7 @@ export function RiskForm({ lang, t, mode }: RisksProps & { mode: "new" | "edit" 
           </Button>
           <Link
             href={mode === "edit" && risk ? riskPath(lang, risk.id) : `/${lang}/risks`}
-            className="inline-flex h-9 items-center rounded-md border border-line px-3 text-sm font-medium hover:bg-surface"
+            className="inline-flex h-9 items-center rounded-md border border-line px-3 text-sm font-medium hover:bg-hover"
           >
             {t.cancel}
           </Link>

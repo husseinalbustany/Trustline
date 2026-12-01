@@ -4434,7 +4434,12 @@
       "previous": "السابق",
       "next": "التالي",
       "cell": "{rating}: الاحتمالية {likelihood}، الأثر {impact}",
-      "clearCell": "كل خانات المصفوفة"
+      "clearCell": "كل خانات المصفوفة",
+      "export": "تصدير",
+      "referenceLabel": "المرجع",
+      "standingLabel": "مقارنةً بحدّ التحمّل",
+      "nextReviewLabel": "المراجعة التالية",
+      "openActionsLabel": "الإجراءات المفتوحة"
     },
     "sections": {
       "risk": "الخطر",

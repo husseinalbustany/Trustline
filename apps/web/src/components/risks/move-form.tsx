@@ -91,7 +91,7 @@ export function MoveForm<T>({
       ref={form}
       onSubmit={send}
       className={`flex flex-col gap-4 rounded-lg border p-4 ${
-        tone === "warn" ? "border-warn bg-warn-soft" : "border-line bg-surface"
+        tone === "warn" ? "border-warn bg-warn-soft" : "border-line bg-sunken"
       }`}
     >
       <h2 ref={heading} tabIndex={-1} className="text-base font-semibold outline-none">

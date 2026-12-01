@@ -175,7 +175,7 @@ export function AssessmentList({ lang, t }: RisksProps) {
               {items.map((x) => (
                 <li key={x.id} className="border-b border-line px-4 py-3 last:border-b-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <Link href={assessmentPath(lang, x.id)} className="font-medium text-accent hover:underline">
+                    <Link href={assessmentPath(lang, x.id)} className="font-medium text-accent-text hover:underline">
                       <bdi dir="ltr" className="whitespace-nowrap">
                         {x.reference}
                       </bdi>
@@ -272,7 +272,7 @@ function NewAssessment({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+    <form onSubmit={submit} className="flex flex-col gap-4 rounded-panel border border-line bg-sunken p-4">
       <h2 className="text-base font-semibold">{a.new}</h2>
       <p className="text-sm text-muted">{t.form.noPersonalDetails}</p>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -564,7 +564,7 @@ export function AssessmentPage({ lang, t }: RisksProps) {
         )}
       </div>
       <p className="mt-6 text-sm">
-        <Link href={`/${lang}/risks/assessments`} className="text-accent hover:underline">
+        <Link href={`/${lang}/risks/assessments`} className="text-accent-text hover:underline">
           {k.back}
         </Link>
       </p>
@@ -650,12 +650,12 @@ function RowCard({
   })();
   const live = a.status !== "superseded" && !isReviewer(session);
   const mayAct = live && (manages || a.assessorId === session.user.id);
-  const tool = "text-xs font-medium text-accent hover:underline";
+  const tool = "text-xs font-medium text-accent-text hover:underline";
 
   return (
     <section
       aria-label={inLang(row.hazard)}
-      className={`rounded-lg border bg-background ${flagged ? "border-danger" : "border-line"}`}
+      className={`rounded-lg border bg-panel ${flagged ? "border-danger" : "border-line"}`}
     >
       <div className="flex flex-col gap-2 p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -716,7 +716,7 @@ function RowCard({
         {row.ownerId && <p className="text-xs text-muted">{fill(k.ownerIs, { name: person(row.ownerId) })}</p>}
         {row.risk && (
           <p className="text-sm">
-            <Link href={riskPath(lang, row.risk.id)} className="text-accent hover:underline">
+            <Link href={riskPath(lang, row.risk.id)} className="text-accent-text hover:underline">
               {k.openRisk}
             </Link>
           </p>
@@ -1294,7 +1294,7 @@ export function AssessmentFormsSettings({ lang, t, writes }: RisksProps & { writ
             {f.description && <Wording t={t} text={f.description} lang={lang} />}
             {f.kind === "area" && f.hazards.length > 0 && (
               <details>
-                <summary className="cursor-pointer text-accent">{fill(k.hazardsCount, { count: numberFormat(lang).format(f.hazards.length) })}</summary>
+                <summary className="cursor-pointer text-accent-text">{fill(k.hazardsCount, { count: numberFormat(lang).format(f.hazards.length) })}</summary>
                 <ul className="mt-2 flex list-disc flex-col gap-1 ps-5">
                   {f.hazards.map((h) => (
                     <li key={h.key}><bdi>{inLang(h.label)}</bdi></li>
@@ -1303,7 +1303,7 @@ export function AssessmentFormsSettings({ lang, t, writes }: RisksProps & { writ
               </details>
             )}
             {said?.at === f.id && (
-              <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent" : "text-danger"}>
+              <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent-text" : "text-danger"}>
                 {said.text}
               </p>
             )}
@@ -1316,7 +1316,7 @@ export function AssessmentFormsSettings({ lang, t, writes }: RisksProps & { writ
                     setHazards(f.hazards);
                     setSaid(null);
                   }}
-                  className="text-xs font-medium text-accent hover:underline"
+                  className="text-xs font-medium text-accent-text hover:underline"
                 >
                   {t.moves.edit}
                 </button>
@@ -1355,7 +1355,7 @@ export function AssessmentFormsSettings({ lang, t, writes }: RisksProps & { writ
                     if (isStale(err)) setRound((n) => n + 1);
                   }
                 }}
-                className="flex flex-col gap-4 rounded-md border border-line bg-surface p-3"
+                className="flex flex-col gap-4 rounded-md border border-line bg-sunken p-3"
               >
                 <LocalizedField label={t.settings.categories.name} name="name" locales={locales} required={session.tenant.defaultLocale} value={f.name} />
                 <LocalizedField label={k.descriptionLabel} name="description" locales={locales} multiline maxLength={1000} value={f.description} />
@@ -1366,7 +1366,7 @@ export function AssessmentFormsSettings({ lang, t, writes }: RisksProps & { writ
                   <fieldset className="flex flex-col gap-3">
                     <legend className="mb-1 font-medium">{k.hazards}</legend>
                     {hazards.map((h, i) => (
-                      <div key={h.key} className="flex flex-col gap-2 rounded-md border border-line bg-background p-3">
+                      <div key={h.key} className="flex flex-col gap-2 rounded-md border border-line bg-panel p-3">
                         <p className="text-xs text-muted"><bdi dir="ltr">{h.key}</bdi></p>
                         <LocalizedField label={k.hazardLabel} name={`hazard${i}`} locales={locales} required={session.tenant.defaultLocale} maxLength={300} value={h.label} />
                         <div>
@@ -1438,7 +1438,7 @@ export function RiskAssessments({
       <ul>
         {items.map((x) => (
           <li key={x.id} className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 last:border-b-0 text-sm">
-            <Link href={assessmentPath(lang, x.id)} className="font-medium text-accent hover:underline">
+            <Link href={assessmentPath(lang, x.id)} className="font-medium text-accent-text hover:underline">
               <bdi dir="ltr">{x.reference}</bdi>
             </Link>
             <Pill tone={statusTone[x.status]}>{t.assessments.status[x.status]}</Pill>

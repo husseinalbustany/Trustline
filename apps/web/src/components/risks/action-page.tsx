@@ -256,7 +256,7 @@ export function ActionPage({ lang, t }: RisksProps) {
               <div className="sm:col-span-2">
                 <dt className="text-xs text-muted">{a.risk}</dt>
                 <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-sm">
-                  <Link href={riskPath(lang, action.risk.id)} className="text-accent hover:underline">
+                  <Link href={riskPath(lang, action.risk.id)} className="text-accent-text hover:underline">
                     <bdi dir="ltr">{action.risk.reference}</bdi>
                     {action.risk.title && (
                       <>
@@ -273,7 +273,7 @@ export function ActionPage({ lang, t }: RisksProps) {
                 <div className="sm:col-span-2">
                   <dt className="text-xs text-muted">{a.assessment}</dt>
                   <dd className="mt-0.5 text-sm">
-                    <Link href={assessmentPath(lang, action.assessment.id)} className="text-accent hover:underline">
+                    <Link href={assessmentPath(lang, action.assessment.id)} className="text-accent-text hover:underline">
                       <bdi dir="ltr">{action.assessment.reference}</bdi>
                       {action.assessment.subject && (
                         <>
@@ -381,7 +381,7 @@ export function ActionPage({ lang, t }: RisksProps) {
         </Panel>
       </div>
       <p className="mt-6 text-sm">
-        <Link href={`/${lang}/risks/mine`} className="text-accent hover:underline">
+        <Link href={`/${lang}/risks/mine`} className="text-accent-text hover:underline">
           {t.mine.title}
         </Link>
       </p>

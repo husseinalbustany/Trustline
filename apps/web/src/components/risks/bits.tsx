@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSession } from "@/components/shell/session";
+import { Banner } from "@/components/ui/banner";
 import { Pill } from "@/components/ui/pill";
 import { api } from "@/lib/api";
 import { dayFormat, fill, numberFormat } from "@/lib/format";
@@ -129,7 +130,7 @@ export function RatingPill({
 }
 
 const statusTone = {
-  proposed: "warn",
+  proposed: "info",
   open: "ok",
   closed: "neutral",
   rejected: "neutral",
@@ -197,7 +198,7 @@ export function TrendMark({
   const Icon = trend === "up" ? ArrowUp : ArrowDown;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs ${trend === "up" ? "text-danger" : "text-accent"}`}
+      className={`inline-flex items-center gap-1 text-xs ${trend === "up" ? "text-danger" : "text-accent-text"}`}
     >
       <Icon className="size-3.5 shrink-0" aria-hidden />
       {t.trend[trend]}
@@ -268,6 +269,7 @@ export function RiskRow({
   names,
   word,
   extra,
+  bare = false,
 }: {
   t: RisksText;
   lang: string;
@@ -276,17 +278,19 @@ export function RiskRow({
   word: (band: Band) => string;
   /** More to say on this list: "Raised the risk". */
   extra?: ReactNode;
+  /** Inside a list's card: no edge or padding of its own. */
+  bare?: boolean;
 }) {
   const inLang = usePick(lang);
   const name = useNamer(lang, names, t);
   const day = dayFormat(lang);
   const category = name.category(risk.categoryId);
   return (
-    <li className="border-b border-line px-4 py-3 last:border-b-0">
+    <li className={bare ? "" : "border-b border-line px-4 py-3 last:border-b-0"}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <Link
           href={riskPath(lang, risk.id)}
-          className="font-medium text-accent hover:underline"
+          className="font-medium text-accent-text hover:underline"
         >
           <bdi dir="ltr" className="whitespace-nowrap">
             {risk.reference}
@@ -360,12 +364,12 @@ export function RiskRow({
 
 /** A plain line saying the page could not be read, or is being read. */
 export function Notice({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "warn" | "danger" }) {
-  const tones = {
-    muted: "border-line bg-surface",
-    warn: "border-warn bg-warn-soft",
-    danger: "border-danger bg-danger-soft",
-  };
+  // A plain line (loading, or nothing to show) stays plain; a warning or a
+  // problem is a banner (ui-refresh 5.7).
+  if (tone === "muted") return <p className="rounded-control border border-line bg-sunken px-3 py-2 text-sm">{children}</p>;
   return (
-    <p className={`rounded-md border px-3 py-2 text-sm ${tones[tone]}`}>{children}</p>
+    <Banner tone={tone}>
+      <p>{children}</p>
+    </Banner>
   );
 }
