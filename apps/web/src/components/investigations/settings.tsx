@@ -93,7 +93,12 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
       setSettings(
         await api<InvestigationSettings>("/investigations/settings", {
           method: "PATCH",
-          body: { sentinelDays: Number(data.get("sentinelDays")), otherDays: Number(data.get("otherDays")), revision: settings!.revision },
+          body: {
+            sentinelDays: Number(data.get("sentinelDays")),
+            otherDays: Number(data.get("otherDays")),
+            ...(data.get("untrackedAlertDays") ? { untrackedAlertDays: Number(data.get("untrackedAlertDays")) } : {}),
+            revision: settings!.revision,
+          },
         }),
       );
       toast(s.saved);
@@ -149,6 +154,11 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
                 <input type="number" name="otherDays" required min={1} max={365} defaultValue={settings.otherDays} disabled={!mayChange} dir="ltr" className={`${inputClass} max-w-32`} />
               </Field>
             </div>
+            {settings.untrackedAlertDays !== undefined && (
+              <Field label={s.untrackedAlertDays} help={s.untrackedHelp}>
+                <input type="number" name="untrackedAlertDays" required min={1} max={90} defaultValue={settings.untrackedAlertDays} disabled={!mayChange} dir="ltr" className={`${inputClass} max-w-32`} />
+              </Field>
+            )}
             {alert("deadlines")}
             {mayChange && (
               <div>

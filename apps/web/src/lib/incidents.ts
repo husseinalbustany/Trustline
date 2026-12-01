@@ -287,6 +287,8 @@ export type Incident = Omit<
   investigationRequired?: boolean;
   canOpenInvestigation?: boolean;
   sentinelReleasable?: boolean;
+  /** A sentinel event where the client has no investigations module: no RCA is tracked for it. */
+  investigationNotTracked?: boolean;
   /** Names for the ids its events mention, including ones no longer listed. */
   people: Record<string, Localized>;
   units: Record<string, Localized>;

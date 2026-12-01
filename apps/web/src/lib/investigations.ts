@@ -177,7 +177,16 @@ export type Report = {
   }[];
 };
 
-export type InvestigationSettings = { sentinelDays: number; otherDays: number; revision: number };
+export type InvestigationSettings = { sentinelDays: number; otherDays: number; untrackedAlertDays?: number; revision: number };
+
+/** A sentinel event in the caller's reach with no approved investigation. */
+export type UntrackedSentinel = {
+  incident: { id: string; reference: string; canOpen: boolean };
+  reportedOn: string;
+  deadline: string;
+  pastDeadline: boolean;
+  investigation: { id: string; reference: string; status: InvestigationStatus } | null;
+};
 export type RouteStep = { position: number; kind: "review" | "approve"; roleId: string | null; roleName: Localized | null; userId: string | null; userName: Localized | null; dueInDays: number };
 export type Route = { id: string; name: Localized | null; active: boolean; revision: number; steps: RouteStep[] } | null;
 

@@ -11,6 +11,15 @@ import { useUiWords } from "./words";
 
 export type PersonOption = { id: string; name: Localized | null };
 
+/** The rights under which the picker answers for an action's owner. */
+const ASSIGNERS = ["actions.manage", "risks.manage", "incidents.triage", "investigations.manage"];
+
+/**
+ * Whether to ask the picker at all: it refuses anyone who assigns nothing.
+ * Who chairs a committee is not in the session, so that one is always asked.
+ */
+const mayAsk = (purpose: PeoplePurpose, permissions: string[]) => purpose === "committee" || ASSIGNERS.some((p) => permissions.includes(p));
+
 /** What the people picker is asked for: see `GET /people`. */
 export type PeoplePurpose = "action" | "committee";
 
@@ -80,7 +89,7 @@ export function PersonSelect({
   const [index, setIndex] = useState(0);
   // What is typed is a search only until someone is chosen.
   const search = chosen ? "" : text;
-  const { found, loading } = usePeopleSearch(purpose, known, search, open);
+  const { found, loading } = usePeopleSearch(purpose, known, search, open && mayAsk(purpose, session.permissions));
 
   const term = search.trim().toLowerCase();
   const options = new Map<string, PersonOption>();
@@ -203,7 +212,7 @@ export function PeopleChecklist({
   const nameOf = (p: PersonOption) => pick(p.name, lang, session.tenant.defaultLocale);
   const [chosen, setChosen] = useState<Map<string, PersonOption>>(() => new Map(initial.map((p) => [p.id, p])));
   const [search, setSearch] = useState("");
-  const { found } = usePeopleSearch(purpose, known, search);
+  const { found } = usePeopleSearch(purpose, known, search, mayAsk(purpose, session.permissions));
   const term = search.trim().toLowerCase();
   const options = new Map<string, PersonOption>(chosen);
   for (const p of found?.search === search.trim() ? found.items : []) if (!options.has(p.id)) options.set(p.id, p);

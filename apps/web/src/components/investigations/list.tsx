@@ -28,6 +28,7 @@ import {
   type InvestigationList,
   type InvestigationSummary,
   type InvestigationsText,
+  type UntrackedSentinel,
 } from "@/lib/investigations";
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
@@ -191,6 +192,7 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
         settings={maySet ? { href: `/${lang}/investigations/settings`, label: t.settingsLink } : undefined}
         actions={openButton}
       />
+      <UntrackedSentinels lang={lang} t={t} />
       <Panel className="mt-6">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <div role="group" aria-label={l.states} className="flex flex-wrap gap-2">
@@ -260,6 +262,73 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
       </Panel>
       {mayOpen && <OpenInvestigation lang={lang} t={t} open={opening} onClose={() => setOpening(false)} />}
     </>
+  );
+}
+
+/**
+ * The sentinel events in the reader's reach with no approved investigation
+ * (quality review 6, I1), earliest deadline first: what nobody is yet
+ * tracking. Drawn only when there is one; an empty answer is silence.
+ */
+function UntrackedSentinels({ lang, t }: { lang: string; t: InvestigationsText }) {
+  const day = dayFormat(lang);
+  const [items, setItems] = useState<UntrackedSentinel[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    api<{ items: UntrackedSentinel[] }>("/investigations/sentinel-events")
+      .then((list) => current && setItems(list.items))
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, []);
+  const w = t.untracked;
+  if (failed) {
+    return (
+      <Banner tone="danger" className="mt-6">
+        <p role="alert">{w.loadError}</p>
+      </Banner>
+    );
+  }
+  if (!items || items.length === 0) return null;
+  return (
+    <Panel title={w.title} className="mt-6">
+      <ul>
+        {items.map((x) => (
+          <li key={x.incident.id} className="flex flex-col gap-1 border-b border-line px-4 py-3 last:border-b-0 lg:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {x.incident.canOpen ? (
+                <Link href={`/${lang}/incidents/${x.incident.id}`} className="font-medium text-accent-text hover:underline">
+                  <bdi dir="ltr">{x.incident.reference}</bdi>
+                </Link>
+              ) : (
+                <bdi dir="ltr" className="font-medium">
+                  {x.incident.reference}
+                </bdi>
+              )}
+              {x.pastDeadline && <Pill tone="danger">{w.past}</Pill>}
+            </div>
+            <p className="flex flex-wrap gap-x-3 text-meta text-muted">
+              <span>{fill(w.reported, { date: day(x.reportedOn) ?? "" })}</span>
+              <span>{fill(w.deadline, { date: day(x.deadline) ?? "" })}</span>
+            </p>
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              {x.investigation ? (
+                <>
+                  <Link href={investigationPath(lang, x.investigation.id)} className="text-accent-text hover:underline">
+                    <bdi dir="ltr">{x.investigation.reference}</bdi>
+                  </Link>
+                  <Pill tone={investigationTone[x.investigation.status]}>{t.status[x.investigation.status]}</Pill>
+                </>
+              ) : (
+                <span className="text-muted">{w.noInvestigation}</span>
+              )}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 

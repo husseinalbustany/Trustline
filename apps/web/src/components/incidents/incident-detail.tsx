@@ -357,6 +357,15 @@ export function IncidentDetail({
             </div>
           )}
 
+          {/* A sentinel event where the client has no investigations module: said, so nobody assumes an RCA is tracked. */}
+          {inv && incident.investigationNotTracked && (
+            <div className="order-5 min-w-0 lg:order-none">
+              <Banner tone="warn">
+                <p>{inv.incident.notTracked}</p>
+              </Banner>
+            </div>
+          )}
+
           {/* Its investigations, where the client has them, for whoever reads it in full. */}
           {inv && incident.access === "full" && hasModule(session, "investigations") && (
             <div className="order-5 min-w-0 lg:order-none">
