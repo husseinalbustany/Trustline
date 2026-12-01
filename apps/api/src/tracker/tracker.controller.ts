@@ -33,6 +33,8 @@ const filters = {
   strength: z.enum(actionStrength.enumValues).optional(),
   dueMoved: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   q: z.string().trim().min(1).max(200).optional(),
+  // A committee's actions, every meeting's (quality review 6, C4).
+  committeeId: z.uuid().optional(),
   // The command palette's lookup: one reference, in any case.
   reference: z.string().trim().regex(/^act-\d{4}-\d{5,}$/i).optional(),
 };

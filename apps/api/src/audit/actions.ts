@@ -454,18 +454,18 @@ export const AUDIT_ACTIONS = {
   // which fields changed, and that a reason was given; the text is on the
   // rows, which change until signed, while the trail never does.
   // The committees themselves, kept under their own routes (decision 2).
-  committee_created: code('organization', 'risk_committee', ['code', 'name', 'position', 'memberRoleId', 'chairRoleId']),
-  committee_updated: code('organization', 'risk_committee', ['name', 'position', 'memberRoleId', 'chairRoleId', 'active']),
+  committee_created: code('organization', 'risk_committee', ['code', 'name', 'position', 'memberRoleId', 'chairRoleId', 'frequency', 'quorum', 'minutesDueDays', 'signatureDueDays']),
+  committee_updated: code('organization', 'risk_committee', ['name', 'position', 'memberRoleId', 'chairRoleId', 'active', 'frequency', 'quorum', 'minutesDueDays', 'signatureDueDays']),
   committee_meeting_planned: code('reports', 'committee_meeting', ['reference', 'committeeId', 'meetingOn', 'packId']),
   committee_meeting_updated: code('reports', 'committee_meeting', ['meetingOn', 'packId', 'changed']),
-  committee_attendees_set: code('reports', 'committee_meeting', ['present', 'apologies']),
+  committee_attendees_set: code('reports', 'committee_meeting', ['present', 'apologies', 'absent', 'inAttendance', 'outsiders']),
   committee_item_added: code('reports', 'committee_meeting', ['itemId', 'position']),
   committee_item_updated: code('reports', 'committee_meeting', ['itemId', 'changed']),
   committee_item_removed: code('reports', 'committee_meeting', ['itemId']),
   committee_items_reordered: code('reports', 'committee_meeting', ['itemIds']),
   committee_item_actions_set: code('reports', 'committee_meeting', ['itemId', 'actions']),
   committee_minutes_sent: code('reports', 'committee_meeting', ['reference', 'contentHash', 'chairId']),
-  committee_minutes_returned: code('reports', 'committee_meeting', ['reference']),
+  committee_minutes_returned: code('reports', 'committee_meeting', ['reference', 'reasonGiven']),
   committee_minutes_signed: code('reports', 'committee_meeting', ['reference', 'contentHash', 'signatureId', 'actionIds']),
   committee_meeting_cancelled: code('reports', 'committee_meeting', ['reference', 'reasonGiven']),
   committee_minutes_printed: code('reports', 'committee_meeting', ['reference', 'locale', 'pages', 'sha256']),

@@ -152,6 +152,9 @@ export class ActionTrackerService implements OnModuleInit {
       f.strength ? eq(actions.strength, f.strength) : undefined,
       f.dueMoved ? ne(actions.dueOn, actions.originalDueOn) : undefined,
       f.reference ? eq(actions.reference, f.reference.toUpperCase()) : undefined,
+      f.committeeId
+        ? and(eq(actions.sourceType, 'committee'), sql`exists (select from committee_meetings m where m.id = ${actions.committeeMeetingId} and m.committee_id = ${f.committeeId}::uuid)`)
+        : undefined,
       f.q
         ? or(
             ilike(actions.reference, `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`),
