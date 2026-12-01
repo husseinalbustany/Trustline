@@ -71,6 +71,13 @@ export const PERMISSIONS = [
   // kept there, assignments. For the whole organization, also the
   // module's settings and the requirements for everyone.
   'training.manage',
+  // Committees (docs/specs/committees.md, decision 2), for the whole
+  // organization only. Read every committee, its meetings, signed minutes
+  // and actions arising: read only, so an external reviewer may hold it.
+  'committees.view',
+  // Keep the committees and prepare any committee's meetings (the
+  // secretary's right). A committee's chair prepares its own without it.
+  'committees.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -92,6 +99,8 @@ export const READ_ONLY_PERMISSIONS: readonly Permission[] = [
   // Training records and compliance, as evidence for a survey (training,
   // decision 19).
   'training.view',
+  // Committee minutes, as surveyors read them (committees, decision 2).
+  'committees.view',
 ];
 
 /**
@@ -129,6 +138,8 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'risks.approve': 'risks',
   'training.view': 'training',
   'training.manage': 'training',
+  'committees.view': 'core',
+  'committees.manage': 'core',
 };
 
 /** Whether a permission does anything for a client with these modules. */
@@ -205,6 +216,8 @@ export const SYSTEM_ROLES: {
       'risks.approve',
       'training.view',
       'training.manage',
+      'committees.view',
+      'committees.manage',
     ],
   },
   {
@@ -282,6 +295,6 @@ export const SYSTEM_ROLES: {
     },
     // `risks.view` from migration 0075 (risk management, decision 17).
     // `training.view` from the training module's migration (decision 19).
-    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view'],
+    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view', 'committees.view'],
   },
 ];

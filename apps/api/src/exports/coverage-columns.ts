@@ -86,7 +86,7 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   training_questions: ['id', 'tenant_id', 'quiz_id', 'position', 'kind', 'prompt', 'options', 'explanation'],
   training_quiz_attempts: ['id', 'tenant_id', 'user_id', 'quiz_id', 'course_id', 'number', 'question_ids', 'option_order', 'locale', 'started_at', 'deadline_at', 'submitted_at', 'answers', 'score', 'passed'],
   training_attempt_grants: ['id', 'tenant_id', 'user_id', 'quiz_id', 'extra', 'note_id', 'granted_by', 'granted_at'],
-  actions: ['id', 'tenant_id', 'reference', 'source_type', 'risk_id', 'assessment_id', 'assessment_row_id', 'title', 'description', 'owner_id', 'org_unit_id', 'due_on', 'original_due_on', 'strength', 'hierarchy', 'status', 'completed_at', 'completed_by', 'completion_note', 'effectiveness', 'verified_by', 'verified_at', 'verification_note', 'cancel_reason', 'created_by', 'created_at', 'updated_at', 'revision'],
+  actions: ['id', 'tenant_id', 'reference', 'source_type', 'risk_id', 'assessment_id', 'assessment_row_id', 'incident_id', 'investigation_id', 'committee_meeting_id', 'committee_item_id', 'title', 'description', 'owner_id', 'org_unit_id', 'due_on', 'original_due_on', 'strength', 'hierarchy', 'status', 'completed_at', 'completed_by', 'completion_note', 'effectiveness', 'verified_by', 'verified_at', 'verification_note', 'cancel_reason', 'created_by', 'created_at', 'updated_at', 'revision'],
   action_events: ['id', 'tenant_id', 'action_id', 'occurred_at', 'kind', 'actor_id', 'details'],
   action_notes: ['id', 'tenant_id', 'action_id', 'kind', 'text', 'written_by', 'written_at', 'corrected_by', 'corrected_at'],
   action_reminders: ['tenant_id', 'kind', 'action_id', 'period', 'sent_at'],

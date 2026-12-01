@@ -37,6 +37,10 @@ export const actionColumns = {
   riskId: actions.riskId,
   assessmentId: actions.assessmentId,
   assessmentRowId: actions.assessmentRowId,
+  incidentId: actions.incidentId,
+  investigationId: actions.investigationId,
+  committeeMeetingId: actions.committeeMeetingId,
+  committeeItemId: actions.committeeItemId,
   title: actions.title,
   description: actions.description,
   ownerId: actions.ownerId,
@@ -72,6 +76,54 @@ export const isOverdue = (a: { status: string; dueOn: string }, today: string) =
   isOpen(a.status) && a.dueOn < today;
 
 const forbidden = (code = 'missing_permission') => new ForbiddenException({ code });
+
+/**
+ * The columns an action of a source sets (each a composite key with the
+ * tenant; `actions_source_column` holds exactly these): its record's, and
+ * for an assessment its row, for a committee its minute item. A standalone
+ * action sets none.
+ */
+export function sourceColumns(type: ActionSourceType, recordId: string, rowId?: string) {
+  return {
+    riskId: type === 'risk' ? recordId : null,
+    assessmentId: type === 'assessment' ? recordId : null,
+    assessmentRowId: type === 'assessment' ? (rowId ?? null) : null,
+    incidentId: type === 'incident' ? recordId : null,
+    investigationId: type === 'investigation' ? recordId : null,
+    committeeMeetingId: type === 'committee' ? recordId : null,
+    committeeItemId: type === 'committee' ? (rowId ?? null) : null,
+  };
+}
+
+/**
+ * The id a source's rules read an action's record by: its source record's;
+ * for a standalone action, the action's own (its rules read its unit).
+ */
+export function sourceIdOf(a: {
+  id: string;
+  sourceType: ActionSourceType;
+  riskId: string | null;
+  assessmentId: string | null;
+  incidentId: string | null;
+  investigationId: string | null;
+  committeeMeetingId: string | null;
+}) {
+  if (a.sourceType === 'standalone') return a.id;
+  return (a.riskId ?? a.assessmentId ?? a.incidentId ?? a.investigationId ?? a.committeeMeetingId)!;
+}
+
+/** The condition for the actions of one source record. */
+export function sourceCondition(type: ActionSourceType, recordId: string) {
+  const column = {
+    risk: actions.riskId,
+    assessment: actions.assessmentId,
+    incident: actions.incidentId,
+    investigation: actions.investigationId,
+    committee: actions.committeeMeetingId,
+  } as const;
+  if (type === 'standalone') throw new Error('A standalone action has no source record');
+  return eq(column[type], recordId);
+}
 
 /**
  * The shared actions engine (docs/specs/actions.md): one table and one set
@@ -158,7 +210,7 @@ export class ActionsService {
     return tx
       .select(actionColumns)
       .from(actions)
-      .where(and(eq(actions.sourceType, type), type === 'risk' ? eq(actions.riskId, sourceId) : eq(actions.assessmentId, sourceId)))
+      .where(and(eq(actions.sourceType, type), sourceCondition(type, sourceId)))
       .orderBy(asc(actions.createdAt), asc(actions.id));
   }
 
@@ -187,11 +239,11 @@ export class ActionsService {
    * "My actions": the person's open and in-progress actions, overdue and
    * due first.
    */
-  mine(tx: Transaction, userId: string) {
+  mine(tx: Transaction, userId: string, types?: ActionSourceType[]) {
     return tx
       .select(actionColumns)
       .from(actions)
-      .where(and(eq(actions.ownerId, userId), inArray(actions.status, [...OPEN])))
+      .where(and(eq(actions.ownerId, userId), inArray(actions.status, [...OPEN]), types ? inArray(actions.sourceType, types) : undefined))
       .orderBy(asc(actions.dueOn), asc(actions.reference))
       .limit(200);
   }
@@ -258,7 +310,9 @@ export class ActionsService {
   async create(
     tx: Transaction,
     who: ActionCaller,
-    // An assessment's action names its row (`rowId`).
+    // An assessment's action names its row, a committee's its minute item
+    // (`rowId`). A standalone action's record is the tracker's own
+    // (`standaloneRecord`): no column is set.
     source: { type: ActionSourceType; record: SourceRecord; rowId?: string },
     input: Omit<CreateActionInput, 'revision'>,
   ) {
@@ -277,9 +331,7 @@ export class ActionsService {
         tenantId: who.tenant.id,
         reference,
         sourceType: source.type,
-        riskId: source.type === 'risk' ? source.record.id : null,
-        assessmentId: source.type === 'assessment' ? source.record.id : null,
-        assessmentRowId: source.type === 'assessment' ? (source.rowId ?? null) : null,
+        ...sourceColumns(source.type, source.record.id, source.rowId),
         title: input.title,
         description: input.description,
         ownerId: input.ownerId,
@@ -295,7 +347,7 @@ export class ActionsService {
     const details = {
       reference,
       sourceType: source.type,
-      sourceId: source.record.id,
+      sourceId: source.type === 'standalone' ? null : source.record.id,
       ownerId: created.ownerId,
       orgUnitId,
       dueOn: created.dueOn,

@@ -1,8 +1,26 @@
 import type { Transaction } from '../database/client.js';
 import type { ModuleCode } from '../subscriptions/modules.js';
 
-/** What can call for an action (docs/specs/actions.md). */
-export type ActionSourceType = 'risk' | 'assessment';
+/**
+ * What can call for an action (docs/specs/actions.md), each with its column
+ * on `actions` (`sourceColumns`): a risk, an assessment (and its row), an
+ * incident, an investigation, a committee meeting (and its minute item);
+ * and `standalone`, an improvement idea of the actions module, tied to no
+ * record.
+ */
+export type ActionSourceType = 'risk' | 'assessment' | 'incident' | 'investigation' | 'committee' | 'standalone';
+
+/**
+ * The record a standalone action is created against: no source record, its
+ * unit the one asked for, no owner to tell.
+ */
+export const standaloneRecord = (orgUnitId: string | null): SourceRecord => ({
+  id: '',
+  reference: '',
+  orgUnitId,
+  ownerId: null,
+  serious: false,
+});
 
 /** A source record as the engine needs it. */
 export type SourceRecord = {
