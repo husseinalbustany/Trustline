@@ -7,14 +7,14 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
-import { actionEvents, actionNotes, actions, orgUnits, users } from '../database/schema.js';
+import { actionEvents, actionNotes, actions, actionTextVersions, orgUnits, users } from '../database/schema.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, type LanguageSettings, type Localized } from '../i18n/locales.js';
-import { dayOf } from '../i18n/time-zones.js';
+import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import { ActionNotifier } from './action-notifier.js';
 import { actionSettingsOf } from './settings.service.js';
-import type { CreateActionInput, UpdateActionInput } from './input.js';
+import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from './input.js';
 import type { ActionSourceRules, ActionSourceType, SourceRecord } from './sources.js';
 
 /**
@@ -66,6 +66,8 @@ export const actionColumns = {
   verificationNote: actions.verificationNote,
   cancelReason: actions.cancelReason,
   checkRequired: actions.checkRequired,
+  checkDueOn: actions.checkDueOn,
+  evidenceReference: actions.evidenceReference,
   createdBy: actions.createdBy,
   createdAt: actions.createdAt,
   updatedAt: actions.updatedAt,
@@ -74,7 +76,19 @@ export const actionColumns = {
 
 export type ActionRow = Pick<typeof actions.$inferSelect, keyof typeof actionColumns>;
 
-export type ActionMove = 'edit' | 'complete' | 'verify' | 'cancel' | 'reopen';
+/** An earlier cycle of a reopened action, as kept when it was reopened. */
+type EarlierText = { completionNote: string | null; evidenceReference: string | null; verificationNote: string | null; cancelReason: string | null };
+type EarlierContext = {
+  status: string;
+  completedAt: string | null;
+  completedBy: string | null;
+  checkDueOn: string | null;
+  effectiveness: string | null;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+};
+
+export type ActionMove ='edit' | 'complete' | 'verify' | 'cancel' | 'reopen';
 
 const OPEN = ['open', 'in_progress'] as const;
 const isOpen = (status: string) => (OPEN as readonly string[]).includes(status);
@@ -82,6 +96,10 @@ const isOpen = (status: string) => (OPEN as readonly string[]).includes(status);
 /** Open, and past its due day. */
 export const isOverdue = (a: { status: string; dueOn: string }, today: string) =>
   isOpen(a.status) && a.dueOn < today;
+
+/** Completed, and its effectiveness check past its due day. */
+export const isCheckOverdue = (a: { status: string; checkDueOn: string | null }, today: string) =>
+  a.status === 'completed' && a.checkDueOn !== null && a.checkDueOn < today;
 
 const forbidden = (code = 'missing_permission') => new ForbiddenException({ code });
 
@@ -205,6 +223,7 @@ export class ActionsService {
     return {
       ...action,
       overdue: isOverdue(action, today),
+      checkOverdue: isCheckOverdue(action, today),
       dueMoved: action.dueOn !== action.originalDueOn,
       // What `edit` may change: everything for a manager, progress and the
       // due day for the action's owner.
@@ -254,6 +273,53 @@ export class ActionsService {
       .where(and(eq(actions.ownerId, userId), inArray(actions.status, [...OPEN]), types ? inArray(actions.sourceType, types) : undefined))
       .orderBy(asc(actions.dueOn), asc(actions.reference))
       .limit(200);
+  }
+
+  /**
+   * Who checks an action's effectiveness, and is told when it is completed
+   * and when its check is due (decision Q3): the source's owner where the
+   * owner manages its actions; otherwise, or when the source has no owner
+   * (an improvement idea, an incident assigned to nobody), its managers.
+   * Never the action's owner nor whoever completed it, who may not check it.
+   */
+  async checkersOf(tx: Transaction, type: ActionSourceType, record: SourceRecord, action: { ownerId: string; completedBy: string | null }) {
+    const rules = this.sources.get(type);
+    const owner = rules?.ownerManages !== false ? record.ownerId : null;
+    const people = owner ? [owner] : rules ? await rules.managersOf(tx, record) : [];
+    return people.filter((id) => id !== action.ownerId && id !== action.completedBy);
+  }
+
+  /**
+   * The earlier cycles of a reopened action (A4): what was completed,
+   * checked or cancelled before it was reopened, labelled as earlier. Never
+   * the text a correction replaced, which is kept for the full export only.
+   */
+  async earlierOf(tx: Transaction, actionId: string) {
+    const rows = await tx
+      .select({ text: actionTextVersions.text, context: actionTextVersions.context, reopenedAt: actionTextVersions.supersededAt, reopenedBy: actionTextVersions.supersededBy })
+      .from(actionTextVersions)
+      .where(and(eq(actionTextVersions.actionId, actionId), eq(actionTextVersions.reason, 'reopened')))
+      .orderBy(asc(actionTextVersions.supersededAt), asc(actionTextVersions.id));
+    return rows.map((r) => ({ ...(r.text as EarlierText), ...(r.context as EarlierContext), reopenedAt: r.reopenedAt, reopenedBy: r.reopenedBy }));
+  }
+
+  /** Keeps text the action no longer shows (decision Q8): insert-only. */
+  private async keep(
+    tx: Transaction,
+    who: ActionCaller,
+    actionId: string,
+    row: { reason: 'corrected' | 'reopened'; field: string; text: unknown; noteId?: string; context?: Record<string, unknown> },
+  ) {
+    await tx.insert(actionTextVersions).values({
+      tenantId: who.tenant.id,
+      actionId,
+      reason: row.reason,
+      field: row.field,
+      noteId: row.noteId ?? null,
+      text: row.text,
+      context: row.context ?? {},
+      supersededBy: who.userId,
+    });
   }
 
   // Checks on what a body names.
@@ -337,6 +403,8 @@ export class ActionsService {
     // (`standaloneRecord`): no column is set.
     source: { type: ActionSourceType; record: SourceRecord; rowId?: string },
     input: Omit<CreateActionInput, 'revision'>,
+    // A follow-up of an action found not effective: it may stay in that action's unit.
+    options: { followUpOf?: Pick<ActionRow, 'id' | 'reference' | 'orgUnitId'> } = {},
   ) {
     if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
@@ -344,7 +412,7 @@ export class ActionsService {
     this.assertDue(who, input.dueOn);
     await this.assertOwner(tx, input.ownerId);
     const orgUnitId = input.orgUnitId === undefined ? source.record.orgUnitId : input.orgUnitId;
-    this.assertUnitReach(who, source.type, source.record, orgUnitId);
+    if (!(options.followUpOf && orgUnitId === options.followUpOf.orgUnitId)) this.assertUnitReach(who, source.type, source.record, orgUnitId);
     await this.assertUnit(tx, orgUnitId);
     const today = dayOf(new Date(), who.tenant.timeZone);
     // Its effectiveness check, required of a serious record's actions when
@@ -382,6 +450,7 @@ export class ActionsService {
       dueOn: created.dueOn,
       strength: created.strength,
       hierarchy: created.hierarchy,
+      ...(options.followUpOf && { followUpOf: options.followUpOf.id, followUpOfReference: options.followUpOf.reference }),
     };
     await this.event(tx, who, created.id, 'created', details);
     await this.provisioning.audit(tx, who.tenant.id, who.userId, 'action_created', 'action', created.id, details);
@@ -389,6 +458,33 @@ export class ActionsService {
       { kind: 'action_assigned', to: [created.ownerId], data: { dueOn: created.dueOn } },
     ]);
     return created;
+  }
+
+  /**
+   * 403 for an owner moving their own due day a second time
+   * (`due_moved_once`), or once it is overdue (`due_move_overdue`): a
+   * manager moves it then (decision Q1). Counted from the timeline: the
+   * moves made by the owner, not as a manager (`byOwner`; before it was
+   * recorded, a move by whoever owns it now).
+   */
+  async ownerMayMoveDue(tx: Transaction, who: ActionCaller, action: Pick<ActionRow, 'id' | 'dueOn' | 'ownerId'>) {
+    if (action.dueOn < dayOf(new Date(), who.tenant.timeZone)) return 'due_move_overdue' as const;
+    const [moved] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(actionEvents)
+      .where(
+        and(
+          eq(actionEvents.actionId, action.id),
+          eq(actionEvents.kind, 'due_changed'),
+          sql`(${actionEvents.details} ->> 'byOwner' = 'true' or (${actionEvents.details} -> 'byOwner' is null and ${actionEvents.actorId} = ${action.ownerId}))`,
+        ),
+      );
+    return Number(moved?.n ?? 0) > 0 ? ('due_moved_once' as const) : null;
+  }
+
+  private async assertOwnerMayMove(tx: Transaction, who: ActionCaller, action: ActionRow) {
+    const refused = await this.ownerMayMoveDue(tx, who, action);
+    if (refused) throw forbidden(refused);
   }
 
   private assertFresh(action: ActionRow, revision: number) {
@@ -430,6 +526,9 @@ export class ActionsService {
     if (changed.dueOn !== undefined) {
       if (!reason) throw new BadRequestException({ code: 'reason_required' });
       this.assertDue(who, changed.dueOn);
+      // Its owner moves it once, and never once overdue; then a manager
+      // does (decision Q1).
+      if (!manager) await this.assertOwnerMayMove(tx, who, action);
     }
     this.assertText(who, changed.title, changed.description);
     if (changed.ownerId) await this.assertOwner(tx, changed.ownerId);
@@ -460,7 +559,7 @@ export class ActionsService {
       // The reason stays on the record, correctable, named by its id
       // (security review 17, L5): never in the trail or the timeline.
       const noteId = await this.note(tx, who, action.id, 'due_change_reason', reason!);
-      const due = { from: action.dueOn, to: dueOn, noteId, originalDueOn: action.originalDueOn };
+      const due = { from: action.dueOn, to: dueOn, noteId, originalDueOn: action.originalDueOn, byOwner: !manager };
       await this.event(tx, who, action.id, 'due_changed', due);
       await this.provisioning.audit(tx, who.tenant.id, who.userId, 'action_due_changed', 'action', action.id, due);
     }
@@ -473,11 +572,14 @@ export class ActionsService {
   }
 
   /** Completes an open action with a note of what was done. */
-  async complete(tx: Transaction, who: ActionCaller, action: ActionRow, source: SourceRecord, input: { revision: number; note: string }) {
+  async complete(tx: Transaction, who: ActionCaller, action: ActionRow, source: SourceRecord, input: Omit<CompleteActionInput, 'revision'> & { revision: number }) {
     if (!(who.manages || who.ownsSource || action.ownerId === who.userId)) throw forbidden();
     this.assertFresh(action, input.revision);
     if (!isOpen(action.status)) throw new ConflictException({ code: 'action_not_open' });
     const now = new Date();
+    const today = dayOf(now, who.tenant.timeZone);
+    // Its effectiveness check is due the client's days after (decision Q3).
+    const checkDueOn = shiftDay(today, (await actionSettingsOf(tx)).checkDueDays);
     await tx
       .update(actions)
       .set({
@@ -485,16 +587,20 @@ export class ActionsService {
         completedAt: now,
         completedBy: who.userId,
         completionNote: input.note,
+        evidenceReference: input.evidenceReference ?? null,
+        checkDueOn,
         revision: sql`${actions.revision} + 1`,
         updatedAt: now,
       })
       .where(eq(actions.id, action.id));
-    const today = dayOf(now, who.tenant.timeZone);
-    const details = { from: action.status, onTime: action.dueOn >= today, dueOn: action.dueOn };
-    await this.event(tx, who, action.id, 'completed', { ...details, noteGiven: true });
+    const details = { from: action.status, onTime: action.dueOn >= today, dueOn: action.dueOn, checkDueOn };
+    await this.event(tx, who, action.id, 'completed', { ...details, noteGiven: true, evidenceReferenceGiven: !!input.evidenceReference });
     await this.provisioning.audit(tx, who.tenant.id, who.userId, 'action_completed', 'action', action.id, details);
+    // To whoever checks it: the source's owner, else its managers (A1); and
+    // the source's owner in any case (an investigation's lead is told).
+    const checkers = await this.checkersOf(tx, action.sourceType, source, { ownerId: action.ownerId, completedBy: who.userId });
     await this.notifier.send(tx, who.tenant.id, action, source, who.userId, [
-      { kind: 'action_completed', to: [source.ownerId] },
+      { kind: 'action_completed', to: [...checkers, source.ownerId], data: { checkDueOn } },
     ]);
     return this.after(tx, action.id);
   }
@@ -503,17 +609,16 @@ export class ActionsService {
    * The effectiveness check of a completed action, by a manager of the
    * source or its owner, never by the action's owner (403 `same_person`).
    */
-  async verify(
-    tx: Transaction,
-    who: ActionCaller,
-    action: ActionRow,
-    input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string },
-  ) {
+  async verify(tx: Transaction, who: ActionCaller, action: ActionRow, source: SourceRecord, input: VerifyActionInput) {
     if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     if (action.ownerId === who.userId || action.completedBy === who.userId) throw forbidden('same_person');
     this.assertFresh(action, input.revision);
     if (action.status !== 'completed') throw new ConflictException({ code: 'action_not_completed' });
+    // Not effective: why, and what next (quality review 6, A1).
+    if (input.outcome === 'not_effective' && !input.note) throw new BadRequestException({ code: 'note_required' });
+    if (input.next && input.outcome !== 'not_effective') throw new BadRequestException({ code: 'next_not_allowed' });
+    if ((input.next === 'follow_up') !== !!input.followUp) throw new BadRequestException({ code: 'follow_up_required' });
     const now = new Date();
     await tx
       .update(actions)
@@ -527,11 +632,34 @@ export class ActionsService {
         updatedAt: now,
       })
       .where(eq(actions.id, action.id));
-    await this.event(tx, who, action.id, 'verified', { outcome: input.outcome, noteGiven: !!input.note });
+    // A follow-up of the same source (and the same row or minute item), in
+    // the checked action's unit unless another is asked.
+    const followUp =
+      input.next === 'follow_up' && input.followUp
+        ? await this.create(
+            tx,
+            who,
+            { type: action.sourceType, record: source, rowId: action.assessmentRowId ?? action.committeeItemId ?? undefined },
+            { ...input.followUp, orgUnitId: input.followUp.orgUnitId === undefined ? action.orgUnitId : input.followUp.orgUnitId },
+            { followUpOf: action },
+          )
+        : null;
+    const details = {
+      outcome: input.outcome,
+      noteGiven: !!input.note,
+      ...(input.next && { next: input.next }),
+      ...(followUp && { followUpId: followUp.id, followUpReference: followUp.reference }),
+    };
+    await this.event(tx, who, action.id, 'verified', details);
     await this.provisioning.audit(tx, who.tenant.id, who.userId, 'action_verified', 'action', action.id, {
       outcome: input.outcome,
+      ...(input.next && { next: input.next }),
+      ...(followUp && { followUpId: followUp.id }),
     });
-    return this.after(tx, action.id);
+    const verified = await this.after(tx, action.id);
+    // Reopened, its note the reason: back to its owner to do again.
+    if (input.next === 'reopen') return this.reopen(tx, who, verified, { revision: verified.revision, reason: input.note! });
+    return verified;
   }
 
   /** Cancels an open action, with a reason, for a manager. */
@@ -552,18 +680,54 @@ export class ActionsService {
 
   /**
    * Reopens a completed, verified or cancelled action, with a reason, for a
-   * manager. Its last completion note, outcome and reason stay on it until
-   * it is completed or cancelled again; the timeline says what happened,
-   * without the text.
+   * manager. Its completion, check and cancellation move to its earlier
+   * cycles (`earlierOf`), shown as earlier; the timeline says what
+   * happened, without the text.
    */
   async reopen(tx: Transaction, who: ActionCaller, action: ActionRow, input: { revision: number; reason: string }) {
     if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     if (isOpen(action.status)) throw new ConflictException({ code: 'action_open' });
+    // The cycle that ends here is kept and shown as earlier, and the action
+    // starts again with none (A4): its next completion, check or
+    // cancellation never overwrites this one.
+    await this.keep(tx, who, action.id, {
+      reason: 'reopened',
+      field: 'cycle',
+      text: {
+        completionNote: action.completionNote,
+        evidenceReference: action.evidenceReference,
+        verificationNote: action.verificationNote,
+        cancelReason: action.cancelReason,
+      },
+      context: {
+        status: action.status,
+        completedAt: action.completedAt,
+        completedBy: action.completedBy,
+        checkDueOn: action.checkDueOn,
+        effectiveness: action.effectiveness,
+        verifiedBy: action.verifiedBy,
+        verifiedAt: action.verifiedAt,
+      },
+    });
     await tx
       .update(actions)
-      .set({ status: 'open', revision: sql`${actions.revision} + 1`, updatedAt: new Date() })
+      .set({
+        status: 'open',
+        completedAt: null,
+        completedBy: null,
+        completionNote: null,
+        evidenceReference: null,
+        checkDueOn: null,
+        effectiveness: null,
+        verifiedBy: null,
+        verifiedAt: null,
+        verificationNote: null,
+        cancelReason: null,
+        revision: sql`${actions.revision} + 1`,
+        updatedAt: new Date(),
+      })
       .where(eq(actions.id, action.id));
     const noteId = await this.note(tx, who, action.id, 'reopen_reason', input.reason);
     const details = { from: action.status, noteId, effectiveness: action.effectiveness };
@@ -621,7 +785,7 @@ export class ActionsService {
     who: ActionCaller,
     action: ActionRow,
     input:
-      | { revision: number; field: 'completionNote' | 'verificationNote' | 'cancelReason'; text: string }
+      | { revision: number; field: 'completionNote' | 'verificationNote' | 'cancelReason' | 'evidenceReference'; text: string }
       | { revision: number; field: 'title' | 'description'; text: Localized }
       | { revision: number; field: 'note'; noteId: string; text: string },
   ) {
@@ -630,6 +794,13 @@ export class ActionsService {
     this.assertFresh(action, input.revision);
     let details: Record<string, unknown> = { field: input.field };
     if (input.field === 'note') {
+      // The text replaced is kept, restricted (decision Q8).
+      const [before] = await tx
+        .select({ text: actionNotes.text })
+        .from(actionNotes)
+        .where(and(eq(actionNotes.id, input.noteId), eq(actionNotes.actionId, action.id)));
+      if (!before) throw new NotFoundException();
+      await this.keep(tx, who, action.id, { reason: 'corrected', field: 'note', noteId: input.noteId, text: before.text });
       const done = await tx
         .update(actionNotes)
         .set({ text: input.text, correctedBy: who.userId, correctedAt: new Date() })
@@ -642,6 +813,9 @@ export class ActionsService {
         this.assertText(who, input.field === 'title' ? input.text : undefined, input.field === 'description' ? input.text : undefined);
       } else if (action[input.field] === null) {
         throw new ConflictException({ code: 'nothing_to_correct' });
+      }
+      if (action[input.field] !== null) {
+        await this.keep(tx, who, action.id, { reason: 'corrected', field: input.field, text: action[input.field] });
       }
       await tx
         .update(actions)

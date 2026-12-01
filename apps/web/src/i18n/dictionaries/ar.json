@@ -824,7 +824,10 @@
       "committee_meeting_scheduled": "اجتماع اللجنة {reference} مقرر بتاريخ {date}.",
       "committee_meeting_tomorrow": "اجتماع اللجنة {reference} غدًا، وفيه {count} من المسائل الناشئة.",
       "committee_minutes_to_sign": "محضر اجتماع اللجنة {reference} بانتظار توقيعك.",
-      "committee_minutes_signed": "تم توقيع محضر اجتماع اللجنة {reference}."
+      "committee_minutes_signed": "تم توقيع محضر اجتماع اللجنة {reference}.",
+      "action_check_due_soon": "الإجراء {reference}: يُستحق التحقق من فعاليته في {date}.",
+      "action_check_overdue": "الإجراء {reference}: كان التحقق من فعاليته مستحقًا في {date}.",
+      "action_check_escalated": "الإجراء {reference}: تأخّر التحقق من فعاليته، وصُعِّد إليك."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",

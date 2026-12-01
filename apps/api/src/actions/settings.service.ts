@@ -7,9 +7,16 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
 
 /** The settings as they stand for a client with no row: the engine's defaults. */
-export const ACTION_DEFAULTS = { reminderDays: 7, escalateAfterDays: 14, checkRequiredWhenSerious: true } as const;
+export const ACTION_DEFAULTS = { reminderDays: 7, escalateAfterDays: 14, checkRequiredWhenSerious: true, checkDueDays: 90 } as const;
 
-export type ActionSettings = { reminderDays: number; escalateAfterDays: number; checkRequiredWhenSerious: boolean; revision: number };
+export type ActionSettings = {
+  reminderDays: number;
+  escalateAfterDays: number;
+  checkRequiredWhenSerious: boolean;
+  /** Days after completion the effectiveness check is due (decision Q3). */
+  checkDueDays: number;
+  revision: number;
+};
 
 /** A client's action settings, in its transaction: its row, or the defaults (revision 0). */
 export async function actionSettingsOf(tx: Transaction): Promise<ActionSettings> {
@@ -18,6 +25,7 @@ export async function actionSettingsOf(tx: Transaction): Promise<ActionSettings>
       reminderDays: actionSettings.reminderDays,
       escalateAfterDays: actionSettings.escalateAfterDays,
       checkRequiredWhenSerious: actionSettings.checkRequiredWhenSerious,
+      checkDueDays: actionSettings.checkDueDays,
       revision: actionSettings.revision,
     })
     .from(actionSettings);
@@ -62,13 +70,18 @@ export class ActionSettingsService {
       );
       if (Object.keys(changes).length === 0) return { ...before, mayChange: true };
       const next = { ...before, ...fields, revision: before.revision + 1 };
+      const values = {
+        reminderDays: next.reminderDays,
+        escalateAfterDays: next.escalateAfterDays,
+        checkRequiredWhenSerious: next.checkRequiredWhenSerious,
+        checkDueDays: next.checkDueDays,
+        revision: next.revision,
+        updatedBy: auth.user.id,
+      };
       await tx
         .insert(actionSettings)
-        .values({ tenantId: auth.tenant.id, reminderDays: next.reminderDays, escalateAfterDays: next.escalateAfterDays, checkRequiredWhenSerious: next.checkRequiredWhenSerious, revision: next.revision, updatedBy: auth.user.id })
-        .onConflictDoUpdate({
-          target: actionSettings.tenantId,
-          set: { reminderDays: next.reminderDays, escalateAfterDays: next.escalateAfterDays, checkRequiredWhenSerious: next.checkRequiredWhenSerious, revision: next.revision, updatedBy: auth.user.id, updatedAt: new Date() },
-        });
+        .values({ tenantId: auth.tenant.id, ...values })
+        .onConflictDoUpdate({ target: actionSettings.tenantId, set: { ...values, updatedAt: new Date() } });
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'action_settings_changed', 'tenant', auth.tenant.id, { changes });
       return { ...(await actionSettingsOf(tx)), mayChange: true };
     });

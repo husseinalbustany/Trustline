@@ -38,6 +38,8 @@ export type RiskFigures = {
   cells: Record<string, number>;
   actionsOpen: number;
   actionsOverdue: number;
+  /** Open actions past their first due day, which nobody moves (decision Q1). */
+  actionsOverdueFirst: number;
   /** Due days moved in the period. */
   dueDaysMoved: number;
   /** In the period: risks opened, closed and escalated; acceptances made and lapsed; actions completed, and by their due day. */
@@ -59,6 +61,7 @@ const empty = (): RiskFigures => ({
   cells: {},
   actionsOpen: 0,
   actionsOverdue: 0,
+  actionsOverdueFirst: 0,
   dueDaysMoved: 0,
   opened: 0,
   closed: 0,
@@ -153,7 +156,8 @@ function riskRows(at: Date | null, where?: SQL) {
 function actionRows(at: Date | null, day: string) {
   if (!at) {
     return sql`select a.id, a.risk_id, a.assessment_id, a.org_unit_id, a.source_type, a.status in ('open', 'in_progress') as open,
-        (a.status in ('open', 'in_progress') and a.due_on < ${day}::date) as overdue
+        (a.status in ('open', 'in_progress') and a.due_on < ${day}::date) as overdue,
+        (a.status in ('open', 'in_progress') and a.original_due_on < ${day}::date) as overdue_first
       from ${actions} a`;
   }
   const status = sql`(select case e.kind when 'created' then 'open' when 'updated' then e.details -> 'status' ->> 'to'
@@ -169,7 +173,8 @@ function actionRows(at: Date | null, day: string) {
       order by e.occurred_at asc, e.id asc limit 1),
     a.due_on)`;
   return sql`select a.id, a.risk_id, a.assessment_id, a.org_unit_id, a.source_type, ${status} in ('open', 'in_progress') as open,
-      (${status} in ('open', 'in_progress') and ${due} < ${day}::date) as overdue
+      (${status} in ('open', 'in_progress') and ${due} < ${day}::date) as overdue,
+      (${status} in ('open', 'in_progress') and a.original_due_on < ${day}::date) as overdue_first
     from ${actions} a`;
 }
 
@@ -240,12 +245,13 @@ export async function riskFigures(
       from rk ${join} where rk.status = 'open' group by 1, 2`);
     for (const r of split) if (r.value !== null) out.get(r.unit ?? '')![dimension][r.value] = r.n;
   }
-  const { rows: acts } = await tx.execute<{ unit: string | null; open: number; overdue: number }>(sql`${ctes},
+  const { rows: acts } = await tx.execute<{ unit: string | null; open: number; overdue: number; overdue_first: number }>(sql`${ctes},
     ak as (${actionRows(input.at, input.day)})
-    select ${unit} as unit, (count(*) filter (where ak.open))::int as open, (count(*) filter (where ak.overdue))::int as overdue
+    select ${unit} as unit, (count(*) filter (where ak.open))::int as open, (count(*) filter (where ak.overdue))::int as overdue,
+      (count(*) filter (where ak.overdue_first))::int as overdue_first
     from (select ak.*, ak.risk_id as a_risk, ak.assessment_id as a_assessment, ak.org_unit_id as a_unit, ak.source_type::text as a_source from ak) ak ${actionJoin}
     where ${actionCounted} group by 1`);
-  for (const r of acts) Object.assign(out.get(r.unit ?? '')!, { actionsOpen: r.open, actionsOverdue: r.overdue });
+  for (const r of acts) Object.assign(out.get(r.unit ?? '')!, { actionsOpen: r.open, actionsOverdue: r.overdue, actionsOverdueFirst: r.overdue_first });
   // What happened in the period, under the risk's unit at its end.
   const { rows: events } = await tx.execute<{ unit: string | null; opened: number; closed: number; escalated: number }>(sql`${ctes}
     select ${unit} as unit,

@@ -47,6 +47,8 @@ export async function overdueActions(tx: Transaction, today: string, within: SQL
       of: count(),
       overdue: sql<number>`count(*) filter (where ${actions.dueOn} < ${today})`.mapWith(Number),
       moved: sql<number>`count(*) filter (where ${ne(actions.dueOn, actions.originalDueOn)})`.mapWith(Number),
+      // Against the first due days, which nobody moves (decision Q1).
+      overdueFirst: sql<number>`count(*) filter (where ${actions.originalDueOn} < ${today})`.mapWith(Number),
     })
     .from(actions)
     .where(open);
@@ -57,5 +59,6 @@ export async function overdueActions(tx: Transaction, today: string, within: SQL
     percent: tenthPercent(row.overdue, row.of),
     target: ACTIONS_OVERDUE.target,
     dueDaysMoved: row.moved,
+    againstFirstDue: { count: row.overdueFirst, percent: tenthPercent(row.overdueFirst, row.of) },
   };
 }

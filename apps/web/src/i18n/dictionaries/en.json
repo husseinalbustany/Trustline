@@ -824,7 +824,10 @@
       "committee_meeting_scheduled": "Committee meeting {reference} is planned for {date}.",
       "committee_meeting_tomorrow": "Committee meeting {reference} is tomorrow, with {count} matters arising.",
       "committee_minutes_to_sign": "The minutes of committee meeting {reference} are waiting for your signature.",
-      "committee_minutes_signed": "The minutes of committee meeting {reference} have been signed."
+      "committee_minutes_signed": "The minutes of committee meeting {reference} have been signed.",
+      "action_check_due_soon": "The effectiveness check of action {reference} is due on {date}.",
+      "action_check_overdue": "The effectiveness check of action {reference} was due on {date}.",
+      "action_check_escalated": "The effectiveness check of action {reference} is overdue and was brought to your attention."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",

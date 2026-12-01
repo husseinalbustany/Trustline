@@ -101,24 +101,54 @@ people we serve"; not "patient" or "hospital", except in examples.
   |---|---|
   | A manager of the source (for a risk: `risks.manage` over its unit) | add actions; change everything; complete, verify, cancel and reopen |
   | The source's owner (a risk's owner) | the same |
-  | The action's owner | mark it in progress; move its due day with a reason; complete it with a note |
+  | The action's owner | mark it in progress; move its due day with a reason, once, and never once overdue; complete it with a note and an evidence reference |
 
-- **The effectiveness check** is made by the source's owner or a manager,
-  never by the action's owner nor by whoever completed it (403
-  `same_person`: security review 17, L2), on a completed action. A
-  `not_effective` outcome asks the source to look again (for a risk: a
-  prompt to re-rate it).
+- **Due days (decision Q1).** An action's owner moves its due day once, with
+  a reason, and not once it is overdue (403 `due_moved_once`,
+  `due_move_overdue`); after that a manager of the source moves it. The
+  timeline marks an owner's move (`byOwner`). The measure is also shown
+  against first due days (below).
+- **Completing (decision Q4)** takes what was done (required) and an
+  evidence reference (optional: a file number, a document reference; up to
+  300 characters); file attachments come with file storage.
+- **The effectiveness check** (quality review 6, A1; decision Q3) is made
+  by the source's owner or a manager, never by the action's owner nor by
+  whoever completed it (403 `same_person`: security review 17, L2), on a
+  completed action:
+  - it is due the client's check days (90 by default, Settings) after
+    completion (`check_due_on`), reminded and escalated (Reminders);
+  - whoever checks it is told when it is completed: the source's owner,
+    or, where the source has no owner or its owner manages none of its
+    actions (an improvement idea, an incident assigned to nobody, an
+    investigation), its managers;
+  - it is required (`checkRequired`) of the actions of a sentinel
+    incident, a sentinel event's investigation and a High or Extreme risk,
+    while the setting is on;
+  - **not effective** needs a note (400 `note_required`), and may in the
+    same call reopen the action (`next: 'reopen'`, the note its reason) or
+    make a follow-up action of the same source (`next: 'follow_up'` with
+    `followUp`), in the checked action's unit unless another is asked; the
+    timeline links the two (`followUpId`, `followUpOf`). For a risk it also
+    asks the source to look again (a prompt to re-rate it).
 - **Completing or verifying changes nothing else by itself.** A risk is
   re-rated by a person.
 - **Reopening** (with a reason, kept as a note like a due day's) is from
-  completed, verified or cancelled, back to `open`; what it had is kept in
-  the timeline.
+  completed, verified or cancelled, back to `open`. What the cycle had (what
+  was done, the evidence, the check and its note, the cancellation's reason,
+  who and when) moves to the action's earlier cycles (`earlier`), shown as
+  earlier; the next completion or check never overwrites it (A4).
 - **Corrections:** a manager of the source corrects, at any status, what
-  was written on an action: what was done, the effectiveness note, the
-  reason it was cancelled, its title and description, and a reason kept as
-  a note (security reviews 15 and 17, L4 and L5). Audited as
-  `action_text_corrected` with the field's name (and the note's id), never
-  the text.
+  was written on an action: what was done, the evidence reference, the
+  effectiveness note, the reason it was cancelled, its title and
+  description, and a reason kept as a note (security reviews 15 and 17, L4
+  and L5). Audited as `action_text_corrected` with the field's name (and
+  the note's id), never the text. The text it replaced is kept, never
+  destroyed (decision Q8), in `action_text_versions`: insert-only, in the
+  full data export, and served by no route.
+- **The timeline** gives each reason with its entry (a due day's, a
+  reopening's, as it now reads, and whether it was corrected), and the from
+  and to of an owner, unit or strength changed, with the names of the
+  people and units it names (A2).
 - **An action's owner reads it** (and its risk's summary) while it is open,
   in progress or completed, as the risk's visibility says (security review
   17, L6); not once verified or cancelled.
@@ -148,6 +178,9 @@ are the module's own, wait for the module.
 | `action_due_soon` | the client's reminder days (7 by default) before the due day | the action's owner |
 | `action_overdue` | the day after the due day | the action's owner and the source's owner |
 | `action_escalated` | the client's escalation days (14 by default) overdue | the managers of the source |
+| `action_check_due_soon` | the client's reminder days before the check day | whoever checks it: the source's owner, else its managers; never the action's owner nor who completed it |
+| `action_check_overdue` | the day after the check day | the same |
+| `action_check_escalated` | the client's escalation days after the check day | the source's managers |
 | `actions_overdue_digest` | once a week (ISO week), when any are past the escalation days | each holder of `actions.manage` over their units: how many, `{count, days}`; claimed in `action_digests`; in the app, and emailed as the weekly digest (as the risks' and training's counts) under the person's digest switch; held while suspended |
 
 And, written by the engine in the change's transaction:
@@ -155,7 +188,7 @@ And, written by the engine in the change's transaction:
 | Kind | When | To |
 |---|---|---|
 | `action_assigned` | someone is made an action's owner | that person |
-| `action_completed` | completed | the source's owner, who checks it worked |
+| `action_completed` | completed, with its check day | whoever checks it (the source's owner, else its managers), and the source's owner |
 
 Each carries the action's reference and the source's reference, and
 `serious` as the source says (for a risk: its band High or Extreme); never a
@@ -166,15 +199,20 @@ morning digest ("Actions due"). Nobody is told of their own action.
 
 Every action a person owns that is open or in progress, due and overdue
 first, with the reference, title and current band of the source, nothing
-more (the risks module's `GET /risks/mine`; the tracker's `/actions/mine`
-later).
+more. For every source, with or without the actions module (A3):
+`GET /actions?view=mine` lists them and `GET /actions/mine/counts` says how
+many are open, overdue and due within 7 days, for the dashboard's "My
+tasks". The risks module's `GET /risks/mine` lists risk actions with the
+risk's band.
 
 ### The measure
 
 `actions.overdue` (defined in `apps/api/src/reports/measures.ts`, counted
 live by `apps/api/src/actions/measures.ts`): open actions (open
 or in progress) past their due day, as a share of open actions; target under
-10%. Beside it, how many due days were moved. Counted over the actions the
+10%. Beside it, how many due days were moved, and the same share against
+first due days (`againstFirstDue`, decision Q1), live and in every month's
+snapshot from now on. Counted over the actions the
 reader may see; the dashboard's `overdueActions` tile shows it, for a client
 with the actions or the risks module. The month-end snapshots come with
 `reports-and-measures.md`.
@@ -249,13 +287,16 @@ with each field's from and to.
 |---|---|---|
 | `reminderDays`: the due-soon reminder, days before the due day | 7 | 1 to 60 |
 | `escalateAfterDays`: the escalation to the source's managers, and the weekly count to the unit's managers, days overdue | 14 | 1 to 90 |
-| `checkRequiredWhenSerious`: an effectiveness check required of the actions of a sentinel incident, and of a risk whose current band is High or Extreme | on | |
+| `checkRequiredWhenSerious`: an effectiveness check required of the actions of a sentinel incident or a sentinel event's investigation, and of a risk whose current band is High or Extreme | on | |
+| `checkDueDays`: the effectiveness check is due this many days after completion (decision Q3) | 90 | 1 to 365 |
 
 The check is required when the action is made (`actions.check_required`),
 as its source then stood; a later change of setting or band does not change
 it. A completed action whose check is required is in the tracker's state
 `check_required` and counted in the pack's "checks to do"; it is still
-verified as any other.
+verified as any other. Every completed action has its check day; one past
+it is in the state `check_overdue` (`checkOverdue` on each action, counted
+in `states.check_overdue`).
 
 ## Incidents (built)
 
@@ -309,6 +350,11 @@ verified as any other.
   `corrected_at`; inserted, and only its text corrected.
 - `action_reminders` (insert-only claims): `kind`, `action_id`, `period`.
 - `actions.check_required`: set when the action is made.
+- `actions.check_due_on` (set on completion, cleared on reopening) and
+  `actions.evidence_reference`; `action_settings.check_due_days`;
+  `action_text_versions` (insert-only: what a correction replaced, and a
+  reopened action's earlier cycles); new reminder kinds `check_due_soon`,
+  `check_overdue`, `check_escalated` (`drizzle/pending/action_follow_through.sql`).
 - `action_settings`: one row per client (migration `0111_action_settings`).
 - `action_digests` (insert-only claims): `user_id`, `week`, once per person
   and week.
@@ -318,8 +364,10 @@ Each has `tenant_id`, `tenant_isolation`, composite keys and grants for
 
 ## Audit
 
-`action_created`, `action_updated`, `action_due_changed` (from, to, the
-note's id), `action_completed`, `action_verified` (outcome),
+`action_created` (and, for a follow-up, the action it follows up),
+`action_updated`, `action_due_changed` (from, to, the note's id, whether
+its owner moved it), `action_completed` (its check day), `action_verified`
+(outcome, what next, the follow-up's id),
 `action_cancelled` (that a reason was given), `action_reopened` (the note's
 id), `action_text_corrected` (which field), `action_settings_changed` (each
 field's from and to), `actions_exported`, in a new audit area of their
@@ -331,11 +379,15 @@ wrote.
 The recommendations of `risk-management.md` (decisions 1 and 2) are decided.
 Taken here, and open to the business before the pilot:
 
-1. **An action's owner moves its own due day** with a reason, rather than
-   asking for it: the move is audited, kept on the timeline and visible in
-   "due days moved" beside the measure.
+1. **An action's owner moves its own due day once** with a reason, and
+   never once it is overdue; after that a manager does (decision Q1 of
+   quality review 6). Every move is audited, kept on the timeline and
+   counted in "due days moved"; the measure is also shown against first
+   due days.
 2. **The effectiveness check is required** of the actions of a sentinel
-   incident and of a High or Extreme risk, unless the client turns it off
-   (Settings); offered for the others.
+   incident, a sentinel event's investigation and a High or Extreme risk,
+   unless the client turns it off (Settings); offered for the others, and
+   due for every completed action after the client's check days (decision
+   Q3).
 3. **Action notifications belong to the module of their source:** today all
    are the risks module's.

@@ -3,7 +3,7 @@ import { ActionSettingsService } from '../actions/settings.service.js';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { completeActionSchema, createActionSchema, reasonSchema, updateActionSchema, verifyActionSchema } from '../actions/input.js';
-import { actionSource, actionStatus, actionStrength } from '../database/schema.js';
+import { actionEffectiveness, actionSource, actionStatus, actionStrength } from '../database/schema.js';
 import { SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { SUPPORTED_LOCALES } from '../i18n/locales.js';
 import { CSV_CONTENT_TYPE } from '../policies/csv.js';
@@ -27,7 +27,9 @@ const filters = {
   view: z.enum(['mine', 'unit', 'all']).optional(),
   source: z.enum(actionSource.enumValues).optional(),
   status: z.enum(actionStatus.enumValues).optional(),
-  state: z.enum(['overdue', 'due_soon', 'awaiting_check', 'check_required']).optional(),
+  state: z.enum(['overdue', 'due_soon', 'awaiting_check', 'check_required', 'check_overdue']).optional(),
+  // The outcome of its effectiveness check (`not_effective`: those found not to work).
+  effectiveness: z.enum(actionEffectiveness.enumValues).optional(),
   ownerId: z.uuid().optional(),
   orgUnitId: z.uuid().optional(),
   strength: z.enum(actionStrength.enumValues).optional(),
@@ -49,6 +51,7 @@ export const settingsSchema = z
     reminderDays: z.number().int().min(1).max(60).optional(),
     escalateAfterDays: z.number().int().min(1).max(90).optional(),
     checkRequiredWhenSerious: z.boolean().optional(),
+    checkDueDays: z.number().int().min(1).max(365).optional(),
     revision: z.number().int().min(0),
   })
   .refine((v) => Object.keys(v).length > 1);
@@ -117,6 +120,16 @@ export class ActionWorkController {
   @Get()
   list(@Query() query: unknown, @Req() req: AuthedRequest) {
     return this.tracker.list(req.auth, parse(listQuery, query));
+  }
+
+  /**
+   * "My tasks" on the dashboard, for every source, with or without the
+   * actions module (quality review 6, A3): how many of the caller's own
+   * actions are open, overdue and due soon. The list is `GET /actions?view=mine`.
+   */
+  @Get('mine/counts')
+  mineCounts(@Req() req: AuthedRequest) {
+    return this.tracker.mineCounts(req.auth);
   }
 
   @Get(':id')

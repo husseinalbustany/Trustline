@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, count, eq, inArray, or, sql } from 'drizzle-orm';
 import { ActionsService, type ActionRow } from '../actions/actions.service.js';
-import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
+import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
 import { otherActionsWithin, otherSourceActions, overdueActions } from '../actions/measures.js';
 import type { ActionSourceType } from '../actions/sources.js';
 import { MEASURE_DEFINITIONS, metOf, ORGANIZATION_KEY, riskMeasures } from '../reports/measures.js';
@@ -796,12 +796,12 @@ export class RiskWorkService implements OnModuleInit {
   }
 
   /** Open while the subscription is suspended: safety work (business decision 16). */
-  completeAction(auth: AuthContext, actionId: string, input: { revision: number; note: string }) {
+  completeAction(auth: AuthContext, actionId: string, input: CompleteActionInput) {
     return this.changeAction(auth, actionId, (tx, f) => this.engine.complete(tx, f.caller, f.action, f.record, input));
   }
 
-  verifyAction(auth: AuthContext, actionId: string, input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string }) {
-    return this.changeAction(auth, actionId, (tx, f) => this.engine.verify(tx, f.caller, f.action, input));
+  verifyAction(auth: AuthContext, actionId: string, input: VerifyActionInput) {
+    return this.changeAction(auth, actionId, (tx, f) => this.engine.verify(tx, f.caller, f.action, f.record, input));
   }
 
   cancelAction(auth: AuthContext, actionId: string, input: { revision: number; reason: string }) {

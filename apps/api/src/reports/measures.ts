@@ -535,7 +535,13 @@ export function riskMeasures(f: RiskFigures): Record<'actions.overdue' | 'risks.
       value: tenthPercent(f.actionsOverdue, f.actionsOpen),
       numerator: f.actionsOverdue,
       denominator: f.actionsOpen,
-      details: { dueDaysMoved: f.dueDaysMoved, completed: f.actionsCompleted, completedOnTime: f.actionsCompletedOnTime },
+      details: {
+        dueDaysMoved: f.dueDaysMoved,
+        completed: f.actionsCompleted,
+        completedOnTime: f.actionsCompletedOnTime,
+        // The same share against first due days (decision Q1).
+        againstFirstDue: { numerator: f.actionsOverdueFirst, value: tenthPercent(f.actionsOverdueFirst, f.actionsOpen) },
+      },
       provisional: false,
     },
     'risks.past_review': {

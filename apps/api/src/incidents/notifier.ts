@@ -98,6 +98,9 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   action_overdue: 'core',
   action_escalated: 'core',
   action_completed: 'core',
+  action_check_due_soon: 'core',
+  action_check_overdue: 'core',
+  action_check_escalated: 'core',
   risk_step_assigned: 'risks',
   risk_step_overdue: 'risks',
   risk_acceptance_decided: 'risks',
@@ -128,7 +131,16 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
 };
 
 /** The kinds of notification about an action, which follow the action's source. */
-export const ACTION_NOTIFICATION_KINDS: NotificationKind[] = ['action_assigned', 'action_due_soon', 'action_overdue', 'action_escalated', 'action_completed'];
+export const ACTION_NOTIFICATION_KINDS: NotificationKind[] = [
+  'action_assigned',
+  'action_due_soon',
+  'action_overdue',
+  'action_escalated',
+  'action_completed',
+  'action_check_due_soon',
+  'action_check_overdue',
+  'action_check_escalated',
+];
 
 /**
  * The module of an action's source, which its notifications belong to
