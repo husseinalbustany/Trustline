@@ -313,7 +313,11 @@
       "page": "Page {page} of {pages}",
       "total": "{total} in total",
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "statusLabel": "Status",
+      "deadlineLabel": "Deadline",
+      "reportedLabel": "Reported",
+      "referenceLabel": "Reference"
     },
     "form": {
       "noPermission": "Your role does not allow you to report incidents. Ask your administrator.",

@@ -8,8 +8,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/panel";
+import { Banner } from "@/components/ui/banner";
+import { RecordHeader } from "@/components/ui/record-header";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { api, statusOf } from "@/lib/api";
 import { dateTimeFormat, fill, numberFormat } from "@/lib/format";
 import type { OrgUnit } from "@/lib/identity";
@@ -126,18 +127,20 @@ export function IncidentDetail({
 
   const back = (
     <p className="mt-6 text-sm">
-      <Link href={listPath} className="text-accent hover:underline">
+      <Link href={listPath} className="text-accent-text hover:underline">
         {t.detail.back}
       </Link>
     </p>
   );
   const incident = loaded?.incident.id === id ? loaded.incident : null;
   if (problem || !incident || !loaded) {
-    return (
+    return problem ? (
       <>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
-        {problem && <div className="text-center">{back}</div>}
+        <ErrorState>{problem}</ErrorState>
+        <div className="text-center">{back}</div>
       </>
+    ) : (
+      <Skeleton label={t.loading} rows={6} />
     );
   }
 
@@ -172,55 +175,63 @@ export function IncidentDetail({
 
   return (
     <>
-      <PageHeader
-        title={<bdi dir="ltr">{incident.reference}</bdi>}
-        description={
+      <RecordHeader
+        reference={incident.reference}
+        title={
           // Names a client wrote: each keeps its own direction.
           <>
-            {t.type[incident.type]} ·{" "}
-            <bdi>{inLang(incident.category.name)}</bdi> ·{" "}
-            <bdi>{inLang(incident.orgUnit.name)}</bdi>
+            {t.type[incident.type]} · <bdi>{inLang(incident.category.name)}</bdi>
           </>
         }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <IncidentPills
-              t={words}
-              status={incident.status}
-              harmLevel={incident.harmLevel}
-              isSentinel={incident.isSentinel}
-            />
-            {/* Its entries in the trail, for whoever may read the trail. */}
-            {session.scope?.["audit.view"] === "all" && (
-              <Link
-                href={auditPathFor(lang, "incident", incident.id)}
-                className="text-sm text-accent hover:underline"
-              >
-                {d.auditTrail}
-              </Link>
-            )}
-          </div>
+        status={
+          <IncidentPills
+            t={words}
+            status={incident.status}
+            harmLevel={incident.harmLevel}
+            isSentinel={incident.isSentinel}
+          />
+        }
+        facts={[
+          { label: d.where, value: <bdi>{inLang(incident.orgUnit.name)}</bdi> },
+          { label: d.reportedAt, value: dateTimeFormat(lang, timeZone).format(new Date(incident.reportedAt)) },
+          {
+            label: d.ownerUnit,
+            value: incident.ownerUnit ? <bdi>{inLang(incident.ownerUnit.name)}</bdi> : d.ownerUnitNone,
+          },
+          ...(incident.access === "full"
+            ? [
+                {
+                  label: d.assignedTo,
+                  value: incident.assignedTo ? <bdi>{inLang(incident.assignedTo.name)}</bdi> : d.assignedToNone,
+                },
+              ]
+            : []),
+        ]}
+        aside={
+          // Its entries in the trail, for whoever may read the trail.
+          session.scope?.["audit.view"] === "all" && (
+            <Link
+              href={auditPathFor(lang, "incident", incident.id)}
+              className="inline-flex h-9 items-center rounded-control border border-line-strong bg-panel px-3 text-sm font-medium hover:bg-hover"
+            >
+              {d.auditTrail}
+            </Link>
+          )
         }
       />
       {behind && (
-        <p
-          role="status"
-          className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger"
-        >
-          {d.behind}
-        </p>
+        <Banner tone="danger" className="mt-4">
+          <p>{d.behind}</p>
+        </Banner>
       )}
       {incident.access === "reporter" && (
-        <p className="mt-4 rounded-md bg-surface px-3 py-2 text-sm text-muted">
-          {d.reporterView}
-        </p>
+        <Banner tone="info" className="mt-4">
+          <p>{d.reporterView}</p>
+        </Banner>
       )}
 
       {requested && (
-        <div
-          role="status"
-          className="mt-4 flex flex-col gap-1 rounded-md bg-accent-soft px-3 py-2 text-sm"
-        >
+        <Banner tone="info" className="mt-4">
           <p>{requested}</p>
           {/* Who else could give the second signature, for those handling
               it: said plainly when nobody can. */}
@@ -231,15 +242,12 @@ export function IncidentDetail({
               })}
             </p>
           )}
-        </div>
+        </Banner>
       )}
       {requested && incident.signOff?.others === 0 && (
-        <p
-          role="alert"
-          className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger"
-        >
-          {t.signOff.nobody}
-        </p>
+        <Banner tone="danger" className="mt-2">
+          <p role="alert">{t.signOff.nobody}</p>
+        </Banner>
       )}
 
       {/* Draws nothing for a reader who is sent no deadlines. */}

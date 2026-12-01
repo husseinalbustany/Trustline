@@ -211,7 +211,7 @@ export function ReportFields({
     }));
   // A radio card: the answer in bold, what it means under it.
   const card =
-    "flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-background p-3 has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
+    "flex cursor-pointer items-start gap-3 rounded-panel border border-line bg-panel p-3 has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
   const radio = `mt-1 shrink-0 accent-accent ${roomy ? "size-5" : "size-4"}`;
   const cardHelp = `block text-muted ${roomy ? "text-sm" : "text-xs"}`;
   const input = roomy ? roomyInputClass : inputClass;
@@ -347,7 +347,7 @@ export function ReportFields({
           {seriousNote && harm && serious.includes(harm) && (
             <p
               role="status"
-              className="mt-3 rounded-lg border border-line bg-background p-3 text-sm"
+              className="mt-3 rounded-panel border border-line bg-panel p-3 text-sm"
             >
               {seriousNote}
             </p>
@@ -357,7 +357,7 @@ export function ReportFields({
 
       {/* Who will see the reporter's name, before they send. */}
       {anonymousChoice ? (
-        <div className="rounded-lg border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent-soft">
+        <div className="rounded-panel border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent-soft">
           <label className="flex items-start gap-3">
             <input
               type="checkbox"
@@ -373,7 +373,7 @@ export function ReportFields({
           </p>
         </div>
       ) : (
-        <p className="rounded-lg border border-line bg-background p-3 text-sm">
+        <p className="rounded-panel border border-line bg-panel p-3 text-sm">
           {privacy(true)}
         </p>
       )}

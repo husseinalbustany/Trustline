@@ -227,7 +227,7 @@ export function FollowUp({
       href={`/${lang}/report/${encodeURIComponent(slug)}`}
       target="_blank"
       rel="noopener"
-      className="inline-flex min-h-11 items-center gap-1 font-medium text-accent underline"
+      className="inline-flex min-h-11 items-center gap-1 font-medium text-accent-text underline"
     >
       {u.newReport}
       <ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden />
@@ -261,7 +261,7 @@ export function FollowUp({
           </div>
           <form
             onSubmit={enter}
-            className="flex flex-col gap-5 rounded-lg border border-line bg-background p-4"
+            className="flex flex-col gap-5 rounded-panel border border-line bg-panel p-4"
           >
             <Field label={u.code} help={u.codeHelp}>
               <input
@@ -383,7 +383,7 @@ export function FollowUp({
         <div className="flex flex-col gap-2">
           <Button
             variant="secondary"
-            className="h-12 bg-background px-5 text-base"
+            className="h-12 bg-panel px-5 text-base"
             onClick={close}
           >
             {u.close}

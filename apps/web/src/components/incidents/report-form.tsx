@@ -168,7 +168,7 @@ export function ReportForm({
           cancel={
             <Link
               href={listPath}
-              className="inline-flex h-11 items-center rounded-md px-3 text-sm text-muted hover:bg-surface hover:text-foreground max-sm:w-full max-sm:justify-center"
+              className="inline-flex h-11 items-center rounded-md px-3 text-sm text-muted hover:bg-hover hover:text-foreground max-sm:w-full max-sm:justify-center"
             >
               {f.cancel}
             </Link>

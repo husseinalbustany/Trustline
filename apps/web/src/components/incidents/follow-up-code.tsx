@@ -35,7 +35,7 @@ export function FollowUpCode({
   ).join("-");
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border-2 border-accent bg-background p-4 sm:p-5">
+    <section className="flex flex-col gap-4 rounded-lg border-2 border-accent bg-panel p-4 sm:p-5">
       <div>
         <h2 className="text-base font-semibold">{t.title}</h2>
         <p className="mt-1 text-sm text-muted">{t.help}</p>
@@ -46,7 +46,7 @@ export function FollowUpCode({
       <p
         dir="ltr"
         aria-label={t.label}
-        className="rounded-md bg-surface px-3 py-4 text-center font-mono text-lg font-semibold tracking-wide whitespace-nowrap select-all min-[22.5rem]:text-xl min-[30rem]:text-2xl"
+        className="rounded-md bg-sunken px-3 py-4 text-center font-mono text-lg font-semibold tracking-wide whitespace-nowrap select-all min-[22.5rem]:text-xl min-[30rem]:text-2xl"
       >
         {written}
       </p>
@@ -84,7 +84,7 @@ export function FollowUpCode({
           href={followUpHref}
           target="_blank"
           rel="noopener"
-          className="inline-flex items-center gap-1 font-medium text-accent underline"
+          className="inline-flex items-center gap-1 font-medium text-accent-text underline"
         >
           {t.open}
           <ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden />

@@ -57,7 +57,7 @@ function Note({ message }: { message: Message | null | false }) {
   return (
     <p
       role={message.kind === "error" ? "alert" : "status"}
-      className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+      className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
     >
       {message.text}
     </p>
@@ -288,7 +288,7 @@ function TriageForm({
               </select>
             </Field>
             {askSentinel ? (
-              <fieldset className="rounded-lg border border-line p-3 text-sm">
+              <fieldset className="rounded-panel border border-line p-3 text-sm">
                 <legend className="px-1 font-medium">{g.sentinelAsk}</legend>
                 <p className="text-muted">{g.sentinelAskHelp}</p>
                 <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">

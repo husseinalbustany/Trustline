@@ -207,7 +207,7 @@ export function PublicReport({
   );
   const notice = (title: string, text?: string, more?: string) =>
     frame(
-      <div className="rounded-lg border border-line bg-background p-5">
+      <div className="rounded-panel border border-line bg-panel p-5">
         <h1 className="text-xl font-semibold">{title}</h1>
         {text && <p className="mt-2 text-base text-muted">{text}</p>}
         {more && <p className="mt-3 text-base">{more}</p>}
@@ -254,7 +254,7 @@ export function PublicReport({
         )}
         <Button
           variant="secondary"
-          className="h-12 bg-background px-5 text-base"
+          className="h-12 bg-panel px-5 text-base"
           onClick={() => {
             setCode(null);
             start();
@@ -274,7 +274,7 @@ export function PublicReport({
       {p.haveCode}{" "}
       <Link
         href={followUpPath}
-        className="inline-flex min-h-11 items-center font-medium text-accent underline"
+        className="inline-flex min-h-11 items-center font-medium text-accent-text underline"
       >
         {p.followUp}
       </Link>
@@ -292,7 +292,7 @@ export function PublicReport({
   if (form.paused) {
     return frame(
       <div className="flex flex-col gap-5">
-        <div className="rounded-lg border border-line bg-background p-5">
+        <div className="rounded-panel border border-line bg-panel p-5">
           <h1 className="text-xl font-semibold">{p.pausedTitle}</h1>
           <p className="mt-2 text-base text-muted">
             {resumesAt
@@ -328,7 +328,7 @@ export function PublicReport({
         </p>
         <p className="mt-3 text-base">{t.form.intro}</p>
         {/* Before they write: nobody is watching this form for emergencies. */}
-        <p className="mt-3 rounded-lg border border-line bg-background p-3 text-sm">
+        <p className="mt-3 rounded-panel border border-line bg-panel p-3 text-sm">
           {p.urgent}
         </p>
       </div>

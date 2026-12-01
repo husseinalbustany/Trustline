@@ -306,12 +306,17 @@ export const wordFor = (
   other: string,
 ): string => (code != null && Object.hasOwn(words, code) ? words[code] : other);
 
-const statusTone: Record<KnownStatus, "ok" | "neutral"> = {
+/**
+ * One tone per status (ui-refresh 5.8): an open incident is waiting on a
+ * person, so `info`; an ended one carries no judgement, so `neutral`.
+ * Time running out is told by the deadline beside it, not by the status.
+ */
+const statusTone: Record<KnownStatus, "info" | "neutral"> = {
   // Not red: a reporter's fresh report is waiting, not in trouble.
-  new: "neutral",
-  triaged: "ok",
-  in_progress: "ok",
-  awaiting_sign_off: "ok",
+  new: "info",
+  triaged: "info",
+  in_progress: "info",
+  awaiting_sign_off: "info",
   closed: "neutral",
   rejected: "neutral",
 };
@@ -334,8 +339,8 @@ export const harmTone = {
   none: "neutral",
   mild: "neutral",
   moderate: "danger",
-  severe: "alert",
-  death: "alert",
+  severe: "critical",
+  death: "critical",
 } as const;
 
 /**

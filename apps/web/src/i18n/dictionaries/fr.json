@@ -313,7 +313,11 @@
       "page": "Page {page} sur {pages}",
       "total": "{total} au total",
       "previous": "Précédent",
-      "next": "Suivant"
+      "next": "Suivant",
+      "statusLabel": "Statut",
+      "deadlineLabel": "Échéance",
+      "reportedLabel": "Déclaré",
+      "referenceLabel": "Référence"
     },
     "form": {
       "noPermission": "Votre rôle ne vous permet pas de déclarer des incidents. Adressez-vous à votre administrateur.",

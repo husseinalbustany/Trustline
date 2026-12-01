@@ -1,4 +1,3 @@
-import { TriangleAlert } from "lucide-react";
 import { Pill } from "@/components/ui/pill";
 import {
   harmTone,
@@ -8,8 +7,6 @@ import {
   type IncidentStatus,
 } from "@/lib/incidents";
 import type { IncidentsText } from "./types";
-
-const warning = <TriangleAlert className="size-3 shrink-0" aria-hidden />;
 
 /**
  * Status, harm level and the sentinel mark, always in words. Severe harm, a
@@ -33,11 +30,11 @@ export function IncidentPills({
       <Pill tone={statusToneOf(status)}>
         {wordFor(t.status, status, t.statusOther)}
       </Pill>
-      <Pill tone={tone} icon={tone === "alert" ? warning : undefined}>
+      <Pill tone={tone}>
         {t.harm[harmLevel]}
       </Pill>
       {isSentinel && (
-        <Pill tone="alert" icon={warning}>
+        <Pill tone="critical">
           {t.sentinel}
         </Pill>
       )}

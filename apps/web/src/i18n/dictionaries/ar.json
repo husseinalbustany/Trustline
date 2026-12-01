@@ -313,7 +313,11 @@
       "page": "الصفحة {page} من {pages}",
       "total": "الإجمالي: {total}",
       "previous": "السابق",
-      "next": "التالي"
+      "next": "التالي",
+      "statusLabel": "الحالة",
+      "deadlineLabel": "الموعد النهائي",
+      "reportedLabel": "تاريخ البلاغ",
+      "referenceLabel": "المرجع"
     },
     "form": {
       "noPermission": "دورك لا يسمح لك بالإبلاغ عن الحوادث. تواصل مع مسؤول النظام.",

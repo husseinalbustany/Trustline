@@ -62,10 +62,12 @@ export function RecordHeader({
       <div ref={head} className="flex flex-col gap-3 border-b border-line pb-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="min-w-0 text-title font-semibold ltr:tracking-tight">
+            {/* The margin is set outside the reference, so it follows the
+                page's direction, not the reference's. */}
             {reference && (
-              <bdi dir="ltr" className="me-2 whitespace-nowrap text-muted">
-                {reference}
-              </bdi>
+              <span className="me-2 whitespace-nowrap text-muted">
+                <bdi dir="ltr">{reference}</bdi>
+              </span>
             )}
             <bdi>{title}</bdi>
           </h1>
@@ -96,9 +98,9 @@ export function RecordHeader({
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-8">
             <p className="min-w-0 flex-1 truncate text-sm font-medium">
               {reference && (
-                <bdi dir="ltr" className="me-2 text-muted">
-                  {reference}
-                </bdi>
+                <span className="me-2 text-muted">
+                  <bdi dir="ltr">{reference}</bdi>
+                </span>
               )}
               <bdi>{title}</bdi>
             </p>

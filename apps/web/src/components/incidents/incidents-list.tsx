@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { Clock, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -11,11 +11,12 @@ import {
   type FormEvent,
 } from "react";
 import { can, useSession } from "@/components/shell/session";
-import { Button } from "@/components/ui/button";
-import { ButtonLink } from "@/components/ui/button-link";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
+import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
+import { FilterSheet } from "@/components/ui/filter-sheet";
+import { Pagination } from "@/components/ui/pagination";
 import { Pill } from "@/components/ui/pill";
 import { api } from "@/lib/api";
 import { tellHandOff, useHandOff } from "@/lib/hand-off";
@@ -23,7 +24,6 @@ import {
   dateTimeFormat,
   deadlineFormat,
   fill,
-  numberFormat,
   timeAgoFormat,
 } from "@/lib/format";
 import type { OrgUnit } from "@/lib/identity";
@@ -73,10 +73,10 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
   const query = filtersQuery(filters);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Asked again with "Try again", after a failed load.
+  const [round, setRound] = useState(0);
   const [units, setUnits] = useState<OrgUnit[]>([]);
   const [categories, setCategories] = useState<IncidentCategory[]>([]);
-  // Opened or closed by hand; until then, open when one of its filters is on.
-  const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const referenceInput = useRef<HTMLInputElement>(null);
   // An incident just handed out of this user's sight, from its own page:
   // said here once, and gone when this list is left (visited pages stay
@@ -89,7 +89,6 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
   // Every date here is on the hospital's clock, not this device's.
   const { timeZone } = session.tenant;
   const dates = dateTimeFormat(lang, timeZone);
-  const numbers = numberFormat(lang);
   const ago = timeAgoFormat(lang);
   const untilDue = deadlineFormat(lang);
   // Deadlines are for the people who handle incidents: someone who only
@@ -143,7 +142,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
     return () => {
       current = false;
     };
-  }, [query, findsNothing]);
+  }, [query, findsNothing, round]);
 
   // The departments and categories to filter by. The list works without
   // them.
@@ -206,7 +205,6 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
   }
 
   const inUse = moreFiltersInUse(filters);
-  const showMore = moreOpen ?? inUse > 0;
   const narrowed = isNarrowed(filters);
   // A department in the address that can no longer be chosen is still
   // shown as what the list is narrowed to.
@@ -234,33 +232,22 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
     "inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap";
   const chipTone = (on: boolean) =>
     on
-      ? "border-accent bg-accent-soft font-medium text-accent"
-      : "border-line text-muted hover:bg-surface hover:text-foreground";
+      ? "border-accent bg-accent-soft font-medium text-accent-text"
+      : "border-line-strong bg-panel text-muted hover:bg-hover hover:text-foreground";
   const check = "flex h-9 items-center gap-2 text-sm";
   // As tall as the fields it sits beside.
   const tool =
-    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap hover:bg-surface";
+    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-sm font-medium whitespace-nowrap hover:bg-hover";
 
   return (
     <>
       <PageHeader
         title={t.title}
         description={t.description}
-        actions={
-          can(session, "incidents.report") && (
-            <ButtonLink href={`/${lang}/incidents/new`}>
-              <Plus className="size-4" aria-hidden />
-              {t.report}
-            </ButtonLink>
-          )
-        }
       />
 
       {handOff && (
-        <p
-          role="status"
-          className="mt-4 rounded-md bg-accent-soft px-3 py-2 text-sm"
-        >
+        <div role="status" className="mt-4 rounded-panel border border-info/40 bg-info-soft px-4 py-3 text-sm">
           {/* The reference is kept whole and left to right, as in the
               list; the department's name keeps its own direction. */}
           {l.handedOff.split("{reference}").map((part, index) => (
@@ -273,7 +260,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               {fill(part, { unit: inLang(handOff.unit) })}
             </span>
           ))}
-        </p>
+        </div>
       )}
 
       <div className="mt-6 flex flex-col gap-3">
@@ -388,7 +375,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               type="submit"
               aria-label={l.search}
               title={l.search}
-              className={`${tool} border border-line`}
+              className={`${tool} border border-line-strong bg-panel`}
             >
               <Search className="size-4" aria-hidden />
             </button>
@@ -415,38 +402,27 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               </select>
             </Field>
           </div>
-          <button
-            type="button"
-            aria-expanded={showMore}
-            onClick={() => setMoreOpen(!showMore)}
-            className={`${tool} border border-line aria-expanded:bg-surface`}
+          <FilterSheet
+            title={l.filters}
+            count={inUse}
+            onApply={(data) =>
+              ask({
+                type: String(data.get("type") ?? "") as IncidentFilters["type"],
+                harmLevel: String(data.get("harmLevel") ?? "") as IncidentFilters["harmLevel"],
+                sentinel: String(data.get("sentinel") ?? "") as IncidentFilters["sentinel"],
+                categoryId: String(data.get("categoryId") ?? ""),
+                channel: seesReporters ? (String(data.get("channel") ?? "") as IncidentFilters["channel"]) : filters.channel,
+                orgUnitId: String(data.get("orgUnitId") ?? ""),
+                from: String(data.get("from") ?? ""),
+                to: String(data.get("to") ?? ""),
+              })
+            }
+            onClear={() =>
+              ask({ type: "", harmLevel: "", sentinel: "", categoryId: "", channel: "", orgUnitId: "", from: "", to: "" })
+            }
           >
-            <SlidersHorizontal className="size-4" aria-hidden />
-            {inUse > 0
-              ? fill(l.filtersCount, { count: numbers.format(inUse) })
-              : l.filters}
-          </button>
-          {narrowed && (
-            <button
-              type="button"
-              onClick={() => ask({ ...noFilters, sort: filters.sort })}
-              className={`${tool} text-accent`}
-            >
-              {l.clear}
-            </button>
-          )}
-        </div>
-
-        {showMore && (
-          <div className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-surface p-3 sm:grid-cols-3 sm:gap-4 sm:p-4">
             <Field label={t.detail.type}>
-              <select
-                value={filters.type}
-                onChange={(e) =>
-                  ask({ type: e.target.value as IncidentFilters["type"] })
-                }
-                className={inputClass}
-              >
+              <select name="type" defaultValue={filters.type} className={inputClass}>
                 <option value="">{l.all}</option>
                 {incidentTypes.map((type) => (
                   <option key={type} value={type}>
@@ -456,15 +432,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               </select>
             </Field>
             <Field label={t.detail.harmLevel}>
-              <select
-                value={filters.harmLevel}
-                onChange={(e) =>
-                  ask({
-                    harmLevel: e.target.value as IncidentFilters["harmLevel"],
-                  })
-                }
-                className={inputClass}
-              >
+              <select name="harmLevel" defaultValue={filters.harmLevel} className={inputClass}>
                 <option value="">{l.all}</option>
                 {harmLevels.map((level) => (
                   <option key={level} value={level}>
@@ -474,26 +442,14 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               </select>
             </Field>
             <Field label={t.sentinel}>
-              <select
-                value={filters.sentinel}
-                onChange={(e) =>
-                  ask({
-                    sentinel: e.target.value as IncidentFilters["sentinel"],
-                  })
-                }
-                className={inputClass}
-              >
+              <select name="sentinel" defaultValue={filters.sentinel} className={inputClass}>
                 <option value="">{l.all}</option>
                 <option value="true">{t.yes}</option>
                 <option value="false">{t.no}</option>
               </select>
             </Field>
             <Field label={l.category}>
-              <select
-                value={filters.categoryId}
-                onChange={(e) => ask({ categoryId: e.target.value })}
-                className={inputClass}
-              >
+              <select name="categoryId" defaultValue={filters.categoryId} className={inputClass}>
                 <option value="">{l.all}</option>
                 {categoryOptions.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -504,15 +460,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
             </Field>
             {seesReporters && (
               <Field label={l.channel} help={l.channelHelp}>
-                <select
-                  value={filters.channel}
-                  onChange={(e) =>
-                    ask({
-                      channel: e.target.value as IncidentFilters["channel"],
-                    })
-                  }
-                  className={inputClass}
-                >
+                <select name="channel" defaultValue={filters.channel} className={inputClass}>
                   <option value="">{l.all}</option>
                   <option value="app">{l.channelApp}</option>
                   <option value="public">{l.channelPublic}</option>
@@ -520,11 +468,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               </Field>
             )}
             <Field label={l.department} help={l.departmentHelp}>
-              <select
-                value={filters.orgUnitId}
-                onChange={(e) => ask({ orgUnitId: e.target.value })}
-                className={inputClass}
-              >
+              <select name="orgUnitId" defaultValue={filters.orgUnitId} className={inputClass}>
                 <option value="">{l.all}</option>
                 {departments.map((unit) => (
                   <option key={unit.id} value={unit.id}>
@@ -534,191 +478,257 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
               </select>
             </Field>
             <Field label={l.from}>
-              <input
-                type="date"
-                dir="ltr"
-                max={filters.to || undefined}
-                value={filters.from}
-                onChange={(e) => ask({ from: e.target.value })}
-                className={inputClass}
-              />
+              <input name="from" type="date" dir="ltr" defaultValue={filters.from} className={inputClass} />
             </Field>
             <Field label={l.to}>
-              <input
-                type="date"
-                dir="ltr"
-                min={filters.from || undefined}
-                value={filters.to}
-                onChange={(e) => ask({ to: e.target.value })}
-                className={inputClass}
-              />
+              <input name="to" type="date" dir="ltr" defaultValue={filters.to} className={inputClass} />
             </Field>
             {/* A day begins and ends on the hospital's clock. */}
-            <p className="col-span-full text-xs text-muted">
-              {fill(l.hospitalDays, { zone: zoneLabel(lang, timeZone) })}
-            </p>
-          </div>
-        )}
+            <p className="text-meta text-muted">{fill(l.hospitalDays, { zone: zoneLabel(lang, timeZone) })}</p>
+          </FilterSheet>
+          <DensityToggle />
+          {narrowed && (
+            <button
+              type="button"
+              onClick={() => ask({ ...noFilters, sort: filters.sort })}
+              className={`${tool} text-accent-text`}
+            >
+              {l.clear}
+            </button>
+          )}
+        </div>
+
       </div>
 
       <div className="mt-4">
         <Panel>
-          {problem ? (
-            <EmptyState>{t.loadError}</EmptyState>
-          ) : !data || pastTheEnd ? (
-            <EmptyState>{t.loading}</EmptyState>
-          ) : data.items.length === 0 ? (
-            <EmptyState>{narrowed ? l.emptyFiltered : l.empty}</EmptyState>
-          ) : (
-            <ul className="overflow-hidden rounded-lg">
-              {data.items.map((item) => {
-                const deadline = deadlineOf(item);
-                // Someone who sees it only as its reporter reads plain
-                // words for where it stands, as on the incident itself.
-                const words = item.access === "reporter" ? forReporter(t) : t;
-                return (
-                  <li
-                    key={item.id}
-                    className={`border-b border-line py-3 pe-4 last:border-b-0 ${
-                      // A bar down the leading edge, with the solid marks, so a
-                      // severe, fatal or sentinel report is seen when scanning.
-                      isSerious(item)
-                        ? "border-s-4 border-s-danger ps-3"
-                        : "ps-4"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <Link
-                        href={`/${lang}/incidents/${item.id}`}
-                        className="font-medium text-accent hover:underline"
-                      >
-                        <bdi dir="ltr">{item.reference}</bdi>
-                      </Link>
-                      <IncidentPills
-                        t={words}
-                        status={item.status}
-                        harmLevel={item.harmLevel}
-                        isSentinel={item.isSentinel}
-                      />
-                      {deadline?.late && (
-                        <Pill
-                          tone="danger"
-                          icon={
-                            <Clock className="size-3 shrink-0" aria-hidden />
-                          }
-                        >
-                          {t.deadline.overdue}
-                        </Pill>
-                      )}
-                      {item.assignedToMe && (
-                        <Pill tone="ok">{l.assignedToYou}</Pill>
-                      )}
-                      {/* Only to those told who reported it. */}
-                      {item.channel === "public" && (
-                        <Pill tone="neutral">{l.publicLink}</Pill>
-                      )}
-                    </div>
-                    {/* Each dot stays with the piece after it when the line
-                      breaks, so none is left alone at the end of a line. */}
-                    <p className="mt-1.5 text-sm">
-                      {t.type[item.type]}{" "}
-                      <span className="inline-block">
-                        <span className="text-muted">· </span>
-                        {/* Names a client wrote: each keeps its own direction. */}
-                        <bdi>{inLang(item.category.name)}</bdi>
-                      </span>{" "}
-                      <span className="inline-block">
-                        <span className="text-muted">· </span>
-                        <bdi>{inLang(item.orgUnit.name)}</bdi>
-                      </span>
+          <DataList
+            caption={t.title}
+            rows={data && !pastTheEnd ? data.items : []}
+            rowKey={(item) => item.id}
+            rowHref={(item) => `/${lang}/incidents/${item.id}`}
+            state={problem ? "error" : !data || pastTheEnd ? "loading" : "ready"}
+            loadingLabel={t.loading}
+            error={t.loadError}
+            onRetry={() => setRound((n) => n + 1)}
+            empty={
+              <ListEmpty filtered={narrowed} onClear={() => ask({ ...noFilters, sort: filters.sort })}>
+                {narrowed ? l.emptyFiltered : l.empty}
+              </ListEmpty>
+            }
+            sort={
+              filters.sort === "newest" || filters.sort === "oldest"
+                ? { key: "reported", dir: filters.sort === "newest" ? "desc" : "asc" }
+                : filters.sort === "harm"
+                  ? { key: "harm", dir: "desc" }
+                  : undefined
+            }
+            onSort={(key) =>
+              ask({ sort: key === "harm" ? "harm" : filters.sort === "newest" ? "oldest" : "newest" })
+            }
+            columns={[
+              {
+                key: "reference",
+                header: l.referenceLabel,
+                cell: (item) => (
+                  <bdi dir="ltr" className="whitespace-nowrap">
+                    {item.reference}
+                  </bdi>
+                ),
+              },
+              {
+                key: "state",
+                header: l.statusLabel,
+                sort: "harm",
+                cell: (item) => (
+                  <IncidentPills
+                    t={item.access === "reporter" ? forReporter(t) : t}
+                    status={item.status}
+                    harmLevel={item.harmLevel}
+                    isSentinel={item.isSentinel}
+                  />
+                ),
+              },
+              {
+                key: "what",
+                header: t.detail.type,
+                cell: (item) => (
+                  <div className="min-w-0 max-w-sm">
+                    <p>
+                      {t.type[item.type]} <span className="text-muted">·</span> <bdi>{inLang(item.category.name)}</bdi>
                     </p>
-                    <p
-                      dir="auto"
-                      className="mt-1 text-sm break-words text-muted"
-                    >
+                    <p dir="auto" className="mt-0.5 line-clamp-2 text-meta text-muted">
                       {item.descriptionExcerpt}
                     </p>
-                    {/* What it is waiting for and by when, in words; the date
-                      itself beside it. */}
-                    {deadline && (
-                      <p
-                        className={`mt-1.5 text-sm font-medium ${deadline.late ? "text-danger" : ""}`}
-                      >
-                        {deadline.text}{" "}
-                        <span className="inline-block text-xs font-normal text-muted">
-                          {"· "}
-                          <time dateTime={deadline.due.toISOString()}>
-                            {dates.format(deadline.due)}
-                          </time>
+                  </div>
+                ),
+              },
+              {
+                key: "unit",
+                header: l.department,
+                cell: (item) => (
+                  <>
+                    <bdi>{inLang(item.orgUnit.name)}</bdi>
+                    {item.ownerUnit && (
+                      <span className="block text-meta text-muted">
+                        {(item.access === "reporter" ? forReporter(t) : t).timeline.changed.ownerUnitId}{" "}
+                        <bdi>{inLang(item.ownerUnit.name)}</bdi>
+                      </span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: "deadline",
+                header: l.deadlineLabel,
+                cell: (item) => {
+                  const d = deadlineOf(item);
+                  return d ? (
+                    <span className={d.late ? "font-medium text-danger" : ""}>
+                      {d.late && <Clock className="me-1 inline size-3.5 align-[-2px]" aria-hidden />}
+                      {d.text}
+                      <span className="block text-meta font-normal text-muted">
+                        <time dateTime={d.due.toISOString()}>{dates.format(d.due)}</time>
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-muted">–</span>
+                  );
+                },
+              },
+              {
+                key: "reported",
+                header: l.reportedLabel,
+                sort: "reported",
+                cell: (item) => (
+                  <>
+                    {reportedAgo(item.reportedAt)}
+                    <span className="block text-meta text-muted">
+                      <time dateTime={item.reportedAt}>{dates.format(new Date(item.reportedAt))}</time>
+                    </span>
+                  </>
+                ),
+              },
+            ]}
+            card={(item) => {
+              const deadline = deadlineOf(item);
+              const words = item.access === "reporter" ? forReporter(t) : t;
+              return (
+                  <div
+                      className={`${
+                        // A bar down the leading edge, with the solid marks, so a
+                        // severe, fatal or sentinel report is seen when scanning.
+                        isSerious(item)
+                          ? "-ms-4 border-s-4 border-s-critical ps-3"
+                          : ""
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <Link
+                          href={`/${lang}/incidents/${item.id}`}
+                          className="font-medium text-accent-text hover:underline"
+                        >
+                          <bdi dir="ltr">{item.reference}</bdi>
+                        </Link>
+                        <IncidentPills
+                          t={words}
+                          status={item.status}
+                          harmLevel={item.harmLevel}
+                          isSentinel={item.isSentinel}
+                        />
+                        {deadline?.late && (
+                          <Pill
+                            tone="danger"
+                            icon={
+                              <Clock className="size-3 shrink-0" aria-hidden />
+                            }
+                          >
+                            {t.deadline.overdue}
+                          </Pill>
+                        )}
+                        {item.assignedToMe && (
+                          <Pill tone="ok">{l.assignedToYou}</Pill>
+                        )}
+                        {/* Only to those told who reported it. */}
+                        {item.channel === "public" && (
+                          <Pill tone="neutral">{l.publicLink}</Pill>
+                        )}
+                      </div>
+                      {/* Each dot stays with the piece after it when the line
+                        breaks, so none is left alone at the end of a line. */}
+                      <p className="mt-1.5 text-sm">
+                        {t.type[item.type]}{" "}
+                        <span className="inline-block">
+                          <span className="text-muted">· </span>
+                          {/* Names a client wrote: each keeps its own direction. */}
+                          <bdi>{inLang(item.category.name)}</bdi>
+                        </span>{" "}
+                        <span className="inline-block">
+                          <span className="text-muted">· </span>
+                          <bdi>{inLang(item.orgUnit.name)}</bdi>
                         </span>
                       </p>
-                    )}
-                    <p className="mt-1 text-xs text-muted">
-                      <span className="font-medium text-foreground">
-                        {reportedAgo(item.reportedAt)}
-                      </span>{" "}
-                      <span className="inline-block">
-                        {"· "}
-                        <time dateTime={item.reportedAt}>
-                          {dates.format(new Date(item.reportedAt))}
-                        </time>
-                      </span>
-                      {/* Who has it, when it has been handed on: the
-                        department filter finds an incident by this too.
-                        Kept together, dot included, when the line has to
-                        break. */}
-                      {item.ownerUnit && (
-                        <>
-                          {" "}
-                          <span className="inline-block">
+                      <p
+                        dir="auto"
+                        className="mt-1 text-sm break-words text-muted"
+                      >
+                        {item.descriptionExcerpt}
+                      </p>
+                      {/* What it is waiting for and by when, in words; the date
+                        itself beside it. */}
+                      {deadline && (
+                        <p
+                          className={`mt-1.5 text-sm font-medium ${deadline.late ? "text-danger" : ""}`}
+                        >
+                          {deadline.text}{" "}
+                          <span className="inline-block text-xs font-normal text-muted">
                             {"· "}
-                            {words.timeline.changed.ownerUnitId}{" "}
-                            <bdi>{inLang(item.ownerUnit.name)}</bdi>
+                            <time dateTime={deadline.due.toISOString()}>
+                              {dates.format(deadline.due)}
+                            </time>
                           </span>
-                        </>
+                        </p>
                       )}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
+                      <p className="mt-1 text-xs text-muted">
+                        <span className="font-medium text-foreground">
+                          {reportedAgo(item.reportedAt)}
+                        </span>{" "}
+                        <span className="inline-block">
+                          {"· "}
+                          <time dateTime={item.reportedAt}>
+                            {dates.format(new Date(item.reportedAt))}
+                          </time>
+                        </span>
+                        {/* Who has it, when it has been handed on: the
+                          department filter finds an incident by this too.
+                          Kept together, dot included, when the line has to
+                          break. */}
+                        {item.ownerUnit && (
+                          <>
+                            {" "}
+                            <span className="inline-block">
+                              {"· "}
+                              {words.timeline.changed.ownerUnitId}{" "}
+                              <bdi>{inLang(item.ownerUnit.name)}</bdi>
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+              );
+            }}
+          />
+          {data && data.total > 0 && !pastTheEnd && (
+            <Pagination
+              lang={lang}
+              page={filters.page}
+              pageSize={PAGE_SIZE}
+              total={data.total}
+              onPage={(page) => ask({ page })}
+            />
           )}
         </Panel>
       </div>
-
-      {data && data.total > 0 && !pastTheEnd && (
-        <nav
-          aria-label={l.pagination}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted"
-        >
-          <span>
-            {fill(l.page, {
-              page: numbers.format(filters.page),
-              pages: numbers.format(pages),
-            })}{" "}
-            <span className="inline-block">
-              {"· "}
-              {fill(l.total, { total: numbers.format(data.total) })}
-            </span>
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="secondary"
-              disabled={filters.page <= 1}
-              onClick={() => ask({ page: filters.page - 1 })}
-            >
-              {l.previous}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={filters.page >= pages}
-              onClick={() => ask({ page: filters.page + 1 })}
-            >
-              {l.next}
-            </Button>
-          </span>
-        </nav>
-      )}
     </>
   );
 }
