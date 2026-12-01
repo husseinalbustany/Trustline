@@ -6098,7 +6098,8 @@
       "struckBecause": "سبب الشطب: {reason}",
       "enteredAt": "الإدخال {at}، {how}",
       "signedOffBy": "الاعتماد: {name}، {at}",
-      "addPeople": "إضافة أشخاص"
+      "addPeople": "إضافة أشخاص",
+      "referenceLabel": "المرجع"
     },
     "quiz": {
       "title": "الاختبار",

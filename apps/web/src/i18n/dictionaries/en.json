@@ -6098,7 +6098,8 @@
       "struckBecause": "Struck out: {reason}",
       "enteredAt": "entered {at}, {how}",
       "signedOffBy": "Signed off by {name} on {at}",
-      "addPeople": "Add people"
+      "addPeople": "Add people",
+      "referenceLabel": "Reference"
     },
     "quiz": {
       "title": "Quiz",

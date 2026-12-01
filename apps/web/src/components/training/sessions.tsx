@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorState, Skeleton } from "@/components/ui/states";
+import { DataList, ListEmpty } from "@/components/ui/data-list";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { localeNames, hasLocale } from "@/i18n/config";
 import { api } from "@/lib/api";
@@ -242,37 +242,65 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
       </div>
       <div className="mt-4">
         <Panel>
-          {failed ? (
-            <ErrorState>{problemText(t, failed)}</ErrorState>
-          ) : !items ? (
-            <Skeleton label={t.loading} />
-          ) : items.length === 0 ? (
-            <EmptyState>{s.empty}</EmptyState>
-          ) : (
-            <ul>
-              {items.map((x) => (
-                <li key={x.id} className="flex flex-col gap-1 border-b border-line px-4 py-3 text-sm last:border-b-0">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <Link href={sessionPath(lang, x.id)} className="font-medium text-accent-text hover:underline">
-                      <bdi dir="ltr" className="whitespace-nowrap">
-                        {x.reference}
-                      </bdi>
-                    </Link>
-                    <Pill tone={statusTone[x.status]}>{s.status[x.status]}</Pill>
-                  </div>
-                  <p>
-                    <bdi dir="ltr">{x.course.code}</bdi> <bdi>{inLang(x.course.name)}</bdi>
-                  </p>
-                  <p className="text-xs text-muted">
-                    {fill(s.when, {
-                      starts: moments.format(momentFrom(x.startsAt) ?? new Date()),
-                      place: inLang(x.place),
-                    })}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
+          <DataList
+            caption={s.title}
+            rows={items ?? []}
+            rowKey={(x) => x.id}
+            rowHref={(x) => sessionPath(lang, x.id)}
+            state={failed ? "error" : !items ? "loading" : "ready"}
+            loadingLabel={t.loading}
+            error={failed ? problemText(t, failed) : null}
+            empty={
+              <ListEmpty filtered={!!status} onClear={() => setStatus("")}>
+                {s.empty}
+              </ListEmpty>
+            }
+            columns={[
+              {
+                key: "reference",
+                header: s.referenceLabel,
+                cell: (x) => (
+                  <bdi dir="ltr" className="whitespace-nowrap">
+                    {x.reference}
+                  </bdi>
+                ),
+              },
+              {
+                key: "course",
+                header: s.course,
+                cell: (x) => (
+                  <span className="min-w-0">
+                    <bdi dir="ltr" className="me-1 text-muted">{x.course.code}</bdi>
+                    <bdi>{inLang(x.course.name)}</bdi>
+                  </span>
+                ),
+              },
+              { key: "status", header: t.assignments.filter, cell: (x) => <Pill tone={statusTone[x.status]}>{s.status[x.status]}</Pill> },
+              { key: "place", header: s.place, cell: (x) => <bdi>{inLang(x.place)}</bdi> },
+              { key: "starts", header: s.startsAt, align: "end", cell: (x) => moments.format(momentFrom(x.startsAt) ?? new Date()) },
+            ]}
+            card={(x) => (
+              <div className="flex flex-col gap-1 px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <Link href={sessionPath(lang, x.id)} className="font-medium text-accent-text hover:underline">
+                    <bdi dir="ltr" className="whitespace-nowrap">
+                      {x.reference}
+                    </bdi>
+                  </Link>
+                  <Pill tone={statusTone[x.status]}>{s.status[x.status]}</Pill>
+                </div>
+                <p>
+                  <bdi dir="ltr">{x.course.code}</bdi> <bdi>{inLang(x.course.name)}</bdi>
+                </p>
+                <p className="text-xs text-muted">
+                  {fill(s.when, {
+                    starts: moments.format(momentFrom(x.startsAt) ?? new Date()),
+                    place: inLang(x.place),
+                  })}
+                </p>
+              </div>
+            )}
+          />
         </Panel>
       </div>
     </>

@@ -6098,7 +6098,8 @@
       "struckBecause": "Rayé : {reason}",
       "enteredAt": "saisi le {at}, {how}",
       "signedOffBy": "Clôturée par {name} le {at}",
-      "addPeople": "Ajouter des personnes"
+      "addPeople": "Ajouter des personnes",
+      "referenceLabel": "Référence"
     },
     "quiz": {
       "title": "Quiz",
