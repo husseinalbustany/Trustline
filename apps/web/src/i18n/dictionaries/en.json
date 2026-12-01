@@ -6625,7 +6625,8 @@
       "inactive": "Switched off",
       "empty": "You are on no committee, and may read none.",
       "emptyManager": "No committees yet.",
-      "edit": "Edit the committee"
+      "edit": "Edit the committee",
+      "notMet": "Meeting overdue"
     },
     "roles": {
       "chair": "Chair",
@@ -6650,7 +6651,13 @@
       "activeHelp": "A committee switched off keeps its meetings and takes no new one.",
       "create": "Add the committee",
       "created": "Committee added.",
-      "saved": "Committee saved."
+      "saved": "Committee saved.",
+      "frequency": "How often it meets",
+      "quorum": "Quorum",
+      "quorumHelp": "How many members must be present. Leave empty for none.",
+      "minutesDueDays": "Days to send the minutes after the meeting",
+      "signatureDueDays": "Days for the signature once sent",
+      "daysHelp": "From 1 to 90 days. A reminder follows when they pass."
     },
     "page": {
       "members": "Members",
@@ -6670,7 +6677,13 @@
       "mattersHelp": "The open actions from its signed minutes, overdue first.",
       "noMatters": "No action is open.",
       "inactive": "This committee is switched off.",
-      "packOf": "{number}, {month}"
+      "packOf": "{number}, {month}",
+      "cadence": "Meets",
+      "notMet": "No meeting since {date}. One was due by {dueBy}.",
+      "neverMet": "It has not met yet. A meeting was due by {dueBy}.",
+      "allActions": "All actions decided",
+      "allActionsHelp": "Every action from its signed minutes, whatever its state, newest meeting first.",
+      "noActions": "No action has been decided yet."
     },
     "status": {
       "planned": "Planned",
@@ -6682,7 +6695,8 @@
     "attendance": {
       "present": "Present",
       "apologies": "Apologies",
-      "absent": "Not recorded"
+      "absent": "Not recorded",
+      "absentStatus": "Absent"
     },
     "meeting": {
       "title": "Meeting of {date}",
@@ -6714,7 +6728,8 @@
       "fingerprintHelp": "Fixed when the minutes were sent. It changes if one word of them changes.",
       "showAll": "Show all",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "returnedBy": "Sent back by {name}, {date}"
     },
     "attendees": {
       "title": "Attendance",
@@ -6722,7 +6737,13 @@
       "none": "Attendance is not recorded yet.",
       "intro": "Only members of the committee can be recorded.",
       "statusOf": "Attendance of {name}",
-      "saved": "Attendance saved."
+      "saved": "Attendance saved.",
+      "guests": "In attendance",
+      "staffGuests": "Staff in attendance, not members",
+      "outsiders": "Others in attendance, one name per line",
+      "quorum": "Quorum: {present} of {required} present",
+      "quorumMet": "Quorum met",
+      "quorumNotMet": "Quorum not met"
     },
     "items": {
       "title": "Minutes",
@@ -6785,7 +6806,8 @@
       "button": "Send back to draft",
       "body": "The minutes can be changed again, and must be sent to the chair again. Their fingerprint is cleared.",
       "busy": "Sending back…",
-      "done": "Minutes back in draft."
+      "done": "Minutes back in draft.",
+      "comment": "What needs to change"
     },
     "sign": {
       "button": "Sign the minutes",
@@ -6840,7 +6862,16 @@
       "not_signed": "Available once the minutes are signed.",
       "cannot_change_self": "You cannot choose a role that you hold yourself.",
       "chair_is_preparer": "Send the minutes to another chair: whoever sends them cannot sign them.",
-      "action_due_passed": "A proposed action's due date has passed. Send the minutes back and choose a later date."
+      "action_due_passed": "A proposed action's due date has passed. Send the minutes back and choose a later date.",
+      "member_in_attendance": "A member is recorded as present, with apologies or absent, not as a guest."
+    },
+    "frequencies": {
+      "none": "As needed",
+      "monthly": "Every month",
+      "bimonthly": "Every two months",
+      "quarterly": "Every quarter",
+      "half_yearly": "Twice a year",
+      "yearly": "Once a year"
     }
   },
   "investigations": {

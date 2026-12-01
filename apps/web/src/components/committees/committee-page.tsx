@@ -108,8 +108,8 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
               t.page.nobody
             ),
           },
-          { label: t.page.members, value: n.format(new Set([...members.chairs, ...members.members].map((m) => m.id)).size) },
           { label: t.list.nextMeeting, value: upcoming ? day(upcoming.meetingOn) : t.list.noMeeting },
+          { label: t.page.cadence, value: t.frequencies[data.cadence?.frequency ?? "none"] },
           {
             label: t.list.openActions,
             value: (
@@ -128,6 +128,15 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
       {!committee.active && (
         <Banner tone="info" className="mt-4">
           <p>{t.page.inactive}</p>
+        </Banner>
+      )}
+      {data.cadence?.notMet && data.cadence.dueBy && (
+        <Banner tone="danger" className="mt-4">
+          <p>
+            {data.cadence.lastMetOn
+              ? fill(t.page.notMet, { date: day(data.cadence.lastMetOn) ?? "", dueBy: day(data.cadence.dueBy) ?? "" })
+              : fill(t.page.neverMet, { dueBy: day(data.cadence.dueBy) ?? "" })}
+          </p>
         </Banner>
       )}
 
@@ -157,6 +166,13 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
               </ul>
             )}
           </Panel>
+
+          {data.allActions && (
+            <Panel title={t.page.allActions}>
+              <p className="border-b border-line px-4 py-2 text-meta text-muted lg:px-5">{t.page.allActionsHelp}</p>
+              <ArisingList lang={lang} t={t} a={a} actions={data.allActions} from empty={t.page.noActions} />
+            </Panel>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">

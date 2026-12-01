@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Download, Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ActionFields, FormDialog, actionInput, localizedIn, useExplain, usePeopleOptions, useUnits, type Person } from "@/components/actions/parts";
+import { ActionFields, FormDialog, actionInput, areaClass, localizedIn, useExplain, usePeopleOptions, useUnits, type Person } from "@/components/actions/parts";
 import { useSession } from "@/components/shell/session";
 import type { SignatureWords } from "@/components/signing/signature-prompt";
 import { SigningDialog } from "@/components/signing/signing-dialog";
@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
+import { PeopleChecklist } from "@/components/ui/person-select";
+import { Pill } from "@/components/ui/pill";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { RecordHeader } from "@/components/ui/record-header";
@@ -176,6 +178,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
   const chairs = (committee?.members.chairs ?? []).filter((c) => c.id !== session.user.id);
   const members = [...new Map([...sitting, ...meeting.attendees].map((p) => [p.id, p])).values()];
   const attendance = new Map(meeting.attendees.map((x) => [x.id, x.status]));
+  const guests = meeting.inAttendance ?? [];
   const dt = "text-meta text-muted";
   const quiet = "inline-flex size-9 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground disabled:opacity-40 [@media(pointer:coarse)]:size-11";
 
@@ -265,6 +268,15 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         {awaiting && !meeting.headerOnly && (
           <Banner tone="info">
             <p>{meeting.you.signs ? t.meeting.awaitingYou : fill(t.meeting.awaiting, { name: inLang(meeting.chair?.name) || t.someone })}</p>
+          </Banner>
+        )}
+        {meeting.returned && meeting.status === "draft" && (
+          <Banner tone="info" title={fill(t.meeting.returnedBy, { name: inLang(meeting.returned.by?.name) || t.someone, date: moment(meeting.returned.at) })}>
+            {meeting.returned.comment && (
+              <p dir="auto" className="break-words whitespace-pre-wrap">
+                {meeting.returned.comment}
+              </p>
+            )}
           </Banner>
         )}
         {meeting.cancelled && (
@@ -446,10 +458,28 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                   {meeting.attendees.map((x) => (
                     <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 text-sm last:border-b-0 lg:px-5">
                       <bdi>{inLang(x.name) || t.someone}</bdi>
-                      <span className={x.status === "present" ? "" : "text-muted"}>{t.attendance[x.status]}</span>
+                      <span className={x.status === "present" ? "" : "text-muted"}>{x.status === "absent" ? t.attendance.absentStatus : t.attendance[x.status]}</span>
                     </li>
                   ))}
                 </ul>
+              )}
+              {meeting.quorum && meeting.quorum.required !== null && (
+                <p className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5 text-sm lg:px-5">
+                  {fill(t.attendees.quorum, { present: n.format(meeting.quorum.present), required: n.format(meeting.quorum.required) })}
+                  <Pill tone={meeting.quorum.met ? "good" : "danger"}>{meeting.quorum.met ? t.attendees.quorumMet : t.attendees.quorumNotMet}</Pill>
+                </p>
+              )}
+              {guests.length > 0 && (
+                <div className="border-t border-line px-4 py-2.5 lg:px-5">
+                  <h3 className="text-meta text-muted">{t.attendees.guests}</h3>
+                  <ul className="mt-1 flex flex-col gap-1 text-sm">
+                    {guests.map((g, i) => (
+                      <li key={g.userId ?? `o${i}`}>
+                        <bdi>{typeof g.name === "string" ? g.name : inLang(g.name) || t.someone}</bdi>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </Panel>
 
@@ -532,11 +562,21 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         busyLabel={t.saving}
         explain={explain}
         done={t.attendees.saved}
-        onSubmit={(form) =>
+        wide
+        onSubmit={(form, el) =>
           change("/attendees", "PUT", {
             attendees: Object.entries((form.who ?? {}) as Record<string, string>)
               .filter(([, status]) => status)
               .map(([userId, status]) => ({ userId, status })),
+            // Who attended without being a member: staff by id, others by name, one a line.
+            inAttendance: [
+              ...new FormData(el).getAll("guestIds").map((userId) => ({ userId: String(userId) })),
+              ...String(form.outsiders ?? "")
+                .split("\n")
+                .map((name) => name.trim())
+                .filter(Boolean)
+                .map((name) => ({ name })),
+            ],
             ...rev,
           })
         }
@@ -551,11 +591,22 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                   <option value="">{t.attendance.absent}</option>
                   <option value="present">{t.attendance.present}</option>
                   <option value="apologies">{t.attendance.apologies}</option>
+                  <option value="absent">{t.attendance.absentStatus}</option>
                 </select>
               </li>
             );
           })}
         </ul>
+        <PeopleChecklist
+          name="guestIds"
+          legend={t.attendees.staffGuests}
+          purpose="committee"
+          chosen={guests.flatMap((g) => (g.userId && typeof g.name !== "string" ? [{ id: g.userId, name: g.name }] : []))}
+          exclude={members.map((m) => m.id)}
+        />
+        <Field label={t.attendees.outsiders} optional>
+          <textarea name="outsiders" rows={3} maxLength={4000} dir="auto" defaultValue={guests.flatMap((g) => (typeof g.name === "string" ? [g.name] : [])).join("\n")} className={areaClass} />
+        </Field>
       </FormDialog>
 
       {/* Minute items. */}
@@ -690,9 +741,10 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         title={t.sendBack.button}
         confirm={t.sendBack.button}
         busyLabel={t.sendBack.busy}
+        reason={{ label: t.sendBack.comment }}
         explain={explain}
-        onConfirm={async () => {
-          await change("/return", "POST", rev);
+        onConfirm={async (comment) => {
+          await change("/return", "POST", { comment, ...rev });
           toast(t.sendBack.done);
         }}
       >

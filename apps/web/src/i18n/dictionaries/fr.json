@@ -6625,7 +6625,8 @@
       "inactive": "Désactivé",
       "empty": "Vous ne faites partie d’aucun comité et ne pouvez en consulter aucun.",
       "emptyManager": "Aucun comité pour l’instant.",
-      "edit": "Modifier le comité"
+      "edit": "Modifier le comité",
+      "notMet": "Réunion en retard"
     },
     "roles": {
       "chair": "Président",
@@ -6650,7 +6651,13 @@
       "activeHelp": "Un comité désactivé conserve ses réunions et n’en reçoit plus de nouvelle.",
       "create": "Ajouter le comité",
       "created": "Comité ajouté.",
-      "saved": "Comité enregistré."
+      "saved": "Comité enregistré.",
+      "frequency": "Fréquence des réunions",
+      "quorum": "Quorum",
+      "quorumHelp": "Nombre de membres devant être présents. Laissez vide s’il n’y en a pas.",
+      "minutesDueDays": "Jours pour envoyer le procès-verbal après la réunion",
+      "signatureDueDays": "Jours pour la signature après l’envoi",
+      "daysHelp": "De 1 à 90 jours. Un rappel suit une fois ce délai passé."
     },
     "page": {
       "members": "Membres",
@@ -6670,7 +6677,13 @@
       "mattersHelp": "Les actions ouvertes issues de ses procès-verbaux signés, les retards d’abord.",
       "noMatters": "Aucune action ouverte.",
       "inactive": "Ce comité est désactivé.",
-      "packOf": "{number}, {month}"
+      "packOf": "{number}, {month}",
+      "cadence": "Se réunit",
+      "notMet": "Aucune réunion depuis le {date}. Une réunion était attendue au plus tard le {dueBy}.",
+      "neverMet": "Il ne s’est pas encore réuni. Une réunion était attendue au plus tard le {dueBy}.",
+      "allActions": "Toutes les actions décidées",
+      "allActionsHelp": "Toutes les actions issues de ses procès-verbaux signés, quel que soit leur état, la réunion la plus récente d’abord.",
+      "noActions": "Aucune action n’a encore été décidée."
     },
     "status": {
       "planned": "Planifiée",
@@ -6682,7 +6695,8 @@
     "attendance": {
       "present": "Présent(e)",
       "apologies": "Excusé(e)",
-      "absent": "Non renseigné"
+      "absent": "Non renseigné",
+      "absentStatus": "Absent(e)"
     },
     "meeting": {
       "title": "Réunion du {date}",
@@ -6714,7 +6728,8 @@
       "fingerprintHelp": "Fixée à l’envoi du procès-verbal. Elle change si un seul mot change.",
       "showAll": "Tout afficher",
       "copy": "Copier",
-      "copied": "Copié"
+      "copied": "Copié",
+      "returnedBy": "Renvoyé par {name}, le {date}"
     },
     "attendees": {
       "title": "Présences",
@@ -6722,7 +6737,13 @@
       "none": "Les présences ne sont pas encore inscrites.",
       "intro": "Seuls les membres du comité peuvent être inscrits.",
       "statusOf": "Présence de {name}",
-      "saved": "Présences enregistrées."
+      "saved": "Présences enregistrées.",
+      "guests": "Invités présents",
+      "staffGuests": "Personnel présent sans être membre",
+      "outsiders": "Autres personnes présentes, un nom par ligne",
+      "quorum": "Quorum : {present} présents sur {required}",
+      "quorumMet": "Quorum atteint",
+      "quorumNotMet": "Quorum non atteint"
     },
     "items": {
       "title": "Procès-verbal",
@@ -6785,7 +6806,8 @@
       "button": "Renvoyer en brouillon",
       "body": "Le procès-verbal redevient modifiable et devra être renvoyé au président. Son empreinte est effacée.",
       "busy": "Renvoi…",
-      "done": "Procès-verbal de nouveau en brouillon."
+      "done": "Procès-verbal de nouveau en brouillon.",
+      "comment": "Ce qui doit changer"
     },
     "sign": {
       "button": "Signer le procès-verbal",
@@ -6840,7 +6862,16 @@
       "not_signed": "Disponible une fois le procès-verbal signé.",
       "cannot_change_self": "Vous ne pouvez pas désigner un rôle que vous détenez vous-même.",
       "chair_is_preparer": "Envoyez le procès-verbal à un autre président : celui qui l’envoie ne peut pas le signer.",
-      "action_due_passed": "L’échéance d’une action proposée est passée. Renvoyez le procès-verbal et choisissez une date ultérieure."
+      "action_due_passed": "L’échéance d’une action proposée est passée. Renvoyez le procès-verbal et choisissez une date ultérieure.",
+      "member_in_attendance": "Un membre est inscrit comme présent, excusé ou absent, pas comme invité."
+    },
+    "frequencies": {
+      "none": "Selon les besoins",
+      "monthly": "Tous les mois",
+      "bimonthly": "Tous les deux mois",
+      "quarterly": "Tous les trimestres",
+      "half_yearly": "Deux fois par an",
+      "yearly": "Une fois par an"
     }
   },
   "investigations": {

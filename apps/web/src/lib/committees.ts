@@ -12,6 +12,9 @@ export type CommitteesText = Dictionary["committees"];
 
 export type Named = { id: string; name: Localized };
 
+export const committeeFrequencies = ["monthly", "bimonthly", "quarterly", "half_yearly", "yearly"] as const;
+export type CommitteeFrequency = (typeof committeeFrequencies)[number];
+
 export type CommitteeRow = {
   id: string;
   code: string;
@@ -21,6 +24,8 @@ export type CommitteeRow = {
   openActions: number;
   overdueActions: number;
   nextMeeting: { id: string; meetingOn: string } | null;
+  /** It has not met within its frequency. */
+  notMet?: boolean;
 };
 
 export const meetingStatuses = ["planned", "draft", "awaiting_signature", "signed", "cancelled"] as const;
@@ -52,6 +57,9 @@ export type CommitteePage = {
     revision: number;
     /** Its roles: only to whoever holds `committees.manage` for the whole organization. */
     memberRoleId?: string | null;
+    quorum?: number | null;
+    minutesDueDays?: number;
+    signatureDueDays?: number;
     chairRoleId?: string | null;
   };
   members: { chairs: Named[]; members: Named[] };
@@ -62,6 +70,10 @@ export type CommitteePage = {
   meetings: MeetingRow[];
   openActions: ActionArising[];
   mattersArising: ActionArising[];
+  /** Every action it decided, whatever its status: newest meeting first. */
+  allActions?: ActionArising[];
+  /** How often it meets, and whether it has. */
+  cadence?: { frequency: CommitteeFrequency | null; lastMetOn: string | null; dueBy: string | null; notMet: boolean };
 };
 
 export type ProposedAction = {
@@ -94,7 +106,11 @@ export type Meeting = {
   place: Localized | null;
   status: MeetingStatus;
   pack: { id: string; number: string; month: string; contentHash: string | null } | null;
-  attendees: (Named & { status: "present" | "apologies" })[];
+  attendees: (Named & { status: "present" | "apologies" | "absent" })[];
+  /** Who attended without being a member: staff by id, or someone from outside by name. */
+  inAttendance?: ({ userId: string; name: Localized | null } | { userId: null; name: string })[];
+  /** The members present against the number the committee asks; `met` null when it asks none. */
+  quorum?: { required: number | null; present: number; met: boolean | null } | null;
   items: MinuteItem[];
   mattersArising: ActionArising[];
   chair: Named | null;
@@ -104,6 +120,8 @@ export type Meeting = {
   signedAt: string | null;
   signatureId: string | null;
   cancelled: { at: string; reason: string | null } | null;
+  /** The last sending back, with its comment: to those who prepare or chair it. */
+  returned?: { at: string; by: Named | null; comment: string | null } | null;
   you: { prepares: boolean; signs: boolean; addsActions: boolean; maySendBack: boolean; mayCancel: boolean };
   /** A reader who is neither a member nor a preparer, before signing: no minutes. */
   headerOnly?: boolean;

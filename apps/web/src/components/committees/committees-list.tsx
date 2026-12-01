@@ -48,7 +48,15 @@ export function CommitteesList({ lang, t }: { lang: string; t: CommitteesText })
   }, [round]);
 
   const next = (c: CommitteeRow) =>
-    !c.active ? <Pill tone="neutral">{t.list.inactive}</Pill> : c.nextMeeting ? day(c.nextMeeting.meetingOn) : <span className="text-muted">{t.list.noMeeting}</span>;
+    !c.active ? (
+      <Pill tone="neutral">{t.list.inactive}</Pill>
+    ) : (
+      <span className="flex flex-wrap items-center gap-2">
+        {c.nextMeeting ? day(c.nextMeeting.meetingOn) : <span className="text-muted">{t.list.noMeeting}</span>}
+        {/* Time run out: it has not met within its frequency. */}
+        {c.notMet && <Pill tone="danger">{t.list.notMet}</Pill>}
+      </span>
+    );
   const overdue = (c: CommitteeRow) =>
     c.overdueActions > 0 ? <span className="font-medium text-danger">{n.format(c.overdueActions)}</span> : <span className="text-muted">{n.format(0)}</span>;
 
@@ -93,7 +101,8 @@ export function CommitteesList({ lang, t }: { lang: string; t: CommitteesText })
                 </span>
               </p>
               <div className="text-meta text-muted">
-                {c.active ? fill(t.labelled, { label: t.list.nextMeeting, value: c.nextMeeting ? (day(c.nextMeeting.meetingOn) ?? "") : t.list.noMeeting }) : next(c)}
+                {c.active && <span className="me-2">{fill(t.labelled, { label: t.list.nextMeeting, value: c.nextMeeting ? (day(c.nextMeeting.meetingOn) ?? "") : t.list.noMeeting })}</span>}
+                {(!c.active || c.notMet) && (c.active ? <Pill tone="danger">{t.list.notMet}</Pill> : next(c))}
               </div>
             </div>
           )}
