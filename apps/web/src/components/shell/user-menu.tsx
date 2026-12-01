@@ -99,13 +99,14 @@ export function UserMenu({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="true"
-        aria-label={`${labels.userMenu}: ${name}`}
         className="flex min-h-9 items-center gap-2 rounded-control px-1.5 text-sm text-foreground hover:bg-hover"
       >
         <span className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-text" aria-hidden>
           {initial}
         </span>
+        {/* Named by what it shows, the person's name, then what it is. */}
         <span className="max-w-40 truncate max-lg:hidden">{name}</span>
+        <span className="sr-only">{labels.userMenu}</span>
         <ChevronDown className="size-4 text-muted" aria-hidden />
       </button>
       {open && (

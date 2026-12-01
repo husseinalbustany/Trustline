@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePhoneBar, useTrail, type Crumb } from "@/components/shell/trail";
 import { Menu, type MenuItem } from "./menu";
 import { useUiWords } from "./words";
 
@@ -23,6 +24,7 @@ export function RecordHeader({
   secondary,
   more = [],
   aside,
+  trail = [],
 }: {
   reference?: string;
   title: ReactNode;
@@ -36,6 +38,8 @@ export function RecordHeader({
   more?: MenuItem[];
   /** At the inline end of the title: print, edit. */
   aside?: ReactNode;
+  /** What the record sits under, for the breadcrumb: a committee, before its meeting. */
+  trail?: Crumb[];
 }) {
   const w = useUiWords();
   const head = useRef<HTMLDivElement>(null);
@@ -50,6 +54,9 @@ export function RecordHeader({
   }, []);
 
   const hasActions = !!(primary || secondary || more.length > 0);
+  // The breadcrumb ends with the record's reference.
+  useTrail(reference ? [...trail, { text: reference }] : trail);
+  usePhoneBar(hasActions);
   // In the phone's bar at the foot of the screen, the menu opens upwards:
   // below, it would be under the bottom bar and out of reach.
   const actionsAt = (side: "bottom" | "top") => (

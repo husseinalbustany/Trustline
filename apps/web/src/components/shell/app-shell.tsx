@@ -360,7 +360,7 @@ export function AppShell({
                   >
                     <Search className="size-4 shrink-0" aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-start max-lg:hidden">{labels.search}</span>
-                    <kbd dir="ltr" className="rounded border border-line px-1.5 font-sans text-micro text-muted max-lg:hidden [@media(pointer:coarse)]:hidden">
+                    <kbd dir="ltr" aria-hidden className="rounded border border-line px-1.5 font-sans text-micro text-muted max-lg:hidden [@media(pointer:coarse)]:hidden">
                       {labels.searchShortcut}
                     </kbd>
                   </button>
@@ -459,7 +459,7 @@ export function AppShell({
                     {exit && !onExportPage ? (
                       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
                         <p className="text-sm text-muted">{labels.exitOnly}</p>
-                        <Link href={`/${lang}/admin/data-export`} className="text-sm text-accent hover:underline">
+                        <Link href={`/${lang}/admin/data-export`} className="text-sm text-accent-text hover:underline">
                           {labels.exitLink}
                         </Link>
                       </div>

@@ -588,7 +588,7 @@ export function DashboardView({
                           open: true,
                           assignedToMe: true,
                         })}
-                        className="text-accent hover:underline"
+                        className="text-accent-text hover:underline"
                       >
                         {t.viewTasks}
                       </Link>
@@ -618,7 +618,7 @@ export function DashboardView({
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                           <Link
                             href={`/${lang}/incidents/${item.id}`}
-                            className="font-medium text-accent hover:underline"
+                            className="font-medium text-accent-text hover:underline"
                           >
                             <bdi dir="ltr">{item.reference}</bdi>
                           </Link>
@@ -651,7 +651,7 @@ export function DashboardView({
                   <p className="px-4 py-3 text-sm">
                     <Link
                       href={incidentsPath(lang)}
-                      className="text-accent hover:underline"
+                      className="text-accent-text hover:underline"
                     >
                       {t.viewAll}
                     </Link>
@@ -686,16 +686,19 @@ function TileHelp({ label, text }: { label: string; text: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-label={label}
-        title={label}
-        className="absolute end-2 top-2 z-10 flex size-8 items-center justify-center rounded-control text-muted hover:bg-panel hover:text-foreground"
-      >
-        <Info className="size-4" aria-hidden />
-      </button>
+      {/* In a <dd>: a term and its descriptions are all a list may hold. */}
+      <dd className="contents">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label={label}
+          title={label}
+          className="absolute end-2 top-2 z-10 flex size-8 items-center justify-center rounded-control text-muted hover:bg-panel hover:text-foreground"
+        >
+          <Info className="size-4" aria-hidden />
+        </button>
+      </dd>
       {open && <dd className="relative z-10 mt-2 text-meta text-muted">{text}</dd>}
     </>
   );

@@ -137,7 +137,7 @@ function PromptForm({
       ref={form}
       method="post"
       onSubmit={send}
-      className={bare ? "flex flex-col gap-4" : "flex flex-col gap-3 rounded-lg border border-line bg-sunken p-4"}
+      className={bare ? "flex flex-col gap-4" : "flex flex-col gap-3 rounded-panel border border-line bg-sunken p-4"}
     >
       <div className="text-sm">{intro}</div>
       {children}
@@ -159,7 +159,7 @@ function PromptForm({
           {w.pinNeeded}{" "}
           <Link
             href={`/${lang}/notifications/preferences#signing-pin`}
-            className="font-medium text-accent hover:underline"
+            className="font-medium text-accent-text hover:underline"
           >
             {w.setPin}
           </Link>

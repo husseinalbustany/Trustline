@@ -89,7 +89,7 @@ export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["d
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-xs text-muted">{t.kinds[x.kind]}</span>
                 {href ? (
-                  <Link href={href} className="font-medium text-accent hover:underline">
+                  <Link href={href} className="font-medium text-accent-text hover:underline">
                     <bdi dir="ltr" className="whitespace-nowrap">
                       {x.reference}
                     </bdi>
@@ -111,7 +111,7 @@ export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["d
         })}
       </ul>
       <p className="text-sm">
-        <Link href={`/${lang}/risks/mine`} className="text-accent hover:underline">
+        <Link href={`/${lang}/risks/mine`} className="text-accent-text hover:underline">
           {tasks.total > tasks.items.length
             ? fill(t.viewAllMore, { count: numbers.format(tasks.total) })
             : t.viewAll}
