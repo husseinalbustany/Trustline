@@ -233,8 +233,8 @@
   --text-title--line-height: 2rem;
   --text-section: 1.125rem;
   --text-section--line-height: 1.75rem;
-  --text-panel: 1rem;
-  --text-panel--line-height: 1.5rem;
+  --text-panel-title: 1rem;
+  --text-panel-title--line-height: 1.5rem;
   --text-body: 0.875rem;
   --text-body--line-height: 1.25rem;
   --text-meta: 0.8125rem;

@@ -20,7 +20,7 @@ export function Panel({
     <section className={`rounded-panel border border-line bg-panel ${className}`}>
       {title && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 lg:px-5">
-          <h2 className="text-panel font-semibold">{title}</h2>
+          <h2 className="text-panel-title font-semibold">{title}</h2>
           {actions}
         </div>
       )}

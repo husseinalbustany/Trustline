@@ -190,7 +190,17 @@
     "proposalsHighOrExtreme": "plus {count} proposed, not yet on the register",
     "trainingComplianceHelp": "Required training that counts today, for the people you read",
     "trainingExpiringHelp": "Still counting, to renew before it expires",
-    "trainingTarget": "Target: {target} or more"
+    "trainingTarget": "Target: {target} or more",
+    "attention": "Needs your attention",
+    "nothingNeedsYou": "Nothing needs your attention right now.",
+    "aboutFigure": "About this figure",
+    "groups": {
+      "incidents": "Incidents",
+      "actions": "Actions",
+      "documents": "Documents",
+      "risks": "Risks",
+      "training": "Training"
+    }
   },
   "reportIncident": {
     "title": "Report an incident",

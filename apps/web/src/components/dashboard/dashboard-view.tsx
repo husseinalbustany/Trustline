@@ -3,6 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
 import { RiskTasks } from "./risk-tasks";
 import { IncidentPills } from "@/components/incidents/pills";
 import type { IncidentsText } from "@/components/incidents/types";
@@ -11,6 +12,7 @@ import { hasModule } from "@/components/shell/subscription";
 import {
   dashboardPanels,
   dashboardTiles,
+  type DashboardGroup,
   type DashboardTileKey,
 } from "@/config/navigation";
 import { PageHeader } from "@/components/ui/page-header";
@@ -436,6 +438,100 @@ export function DashboardView({
   const pending = problem ? t.loadError : i.loading;
   const policiesPending = policiesProblem ? t.policiesLoadError : i.loading;
 
+  // Work waiting for this person, when there is any.
+  const waiting = new Set<DashboardTileKey>(["awaitingTriage", "awaitingMyApproval", "awaitingMyAcknowledgement"]);
+  const above = (figure: string | null | undefined) => !!figure && Number(figure.replace(/[^\d.]/g, "")) > 0;
+  const attention = tiles.filter((x) => x.alert || (waiting.has(x.key) && above(x.figure)));
+  const groupOrder: DashboardGroup[] = ["incidents", "actions", "documents", "risks", "training"];
+  const groups = groupOrder
+    .map((key) => ({
+      key,
+      tiles: tiles.filter((x) => dashboardTiles.find((d) => d.key === x.key)?.group === key),
+    }))
+    .filter((g) => g.tiles.length > 0);
+
+  const pendingText = (key: DashboardTileKey, live?: boolean) =>
+    live
+      ? dashboardTiles.find((x) => x.key === key)?.module === "policies"
+        ? policiesPending
+        : key === "overdueActions" || dashboardTiles.find((x) => x.key === key)?.module === "risks"
+          ? risksProblem
+            ? t.risksLoadError
+            : i.loading
+          : pending
+      : t.noData;
+
+  /**
+   * A tile (ui-refresh 5.2): label, figure, a target chip. The help sentence
+   * waits behind an info button, so tiles are the same height. A zero or
+   * "nothing to measure" is drawn quietly; the whole tile is a link.
+   */
+  function TileCard({ tile }: { tile: Tile }) {
+    const { key, figure, live, help, href, alert, measure } = tile;
+    const quiet = !alert && (!figure || figure === "—" || !/[1-9]/.test(figure));
+    return (
+      <div
+        className={`group relative flex min-h-32 flex-col rounded-panel border p-4 ${
+          alert ? "border-danger/60 bg-danger-soft" : "border-line bg-panel"
+        } ${href ? "hover:bg-hover focus-within:bg-hover" : ""}`}
+      >
+        <dt className="pe-8 text-sm text-muted">
+          {href ? (
+            // The whole tile is the link; its name is the label.
+            <Link href={href} className="after:absolute after:inset-0 after:rounded-panel hover:underline">
+              {t.tiles[key]}
+            </Link>
+          ) : (
+            t.tiles[key]
+          )}
+        </dt>
+        <dd
+          className={`mt-2 flex flex-wrap items-center gap-2 text-display font-semibold tabular-nums ${
+            alert ? "text-danger" : quiet ? "text-muted" : ""
+          }`}
+        >
+          {alert && <TriangleAlert className="size-6" aria-hidden />}
+          {figure ?? (
+            <>
+              <span aria-hidden>–</span>
+              <span className="sr-only">{figure === undefined ? pendingText(key, live) : t.noData}</span>
+            </>
+          )}
+        </dd>
+        {measure && (
+          <dd className="mt-auto pt-2">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-medium ${
+                measure.met === false
+                  ? "bg-danger-soft text-danger"
+                  : measure.met
+                    ? "bg-good-soft text-good"
+                    : "bg-neutral-soft text-neutral"
+              }`}
+            >
+              {measure.met === false ? (
+                <TriangleAlert className="size-3" aria-hidden />
+              ) : measure.met ? (
+                <Check className="size-3" aria-hidden />
+              ) : (
+                <Circle className="size-3" aria-hidden />
+              )}
+              {measure.met === null ? t.measureNone : measure.met ? t.measureMet : t.measureMissed}
+            </span>
+            <span className="mt-1 block text-micro text-muted">{measure.text}</span>
+          </dd>
+        )}
+        {help && <TileHelp label={t.aboutFigure} text={help} />}
+        {href && (
+          <ArrowRight
+            className="absolute end-3 bottom-3 size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 rtl:-scale-x-100"
+            aria-hidden
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
       <PageHeader title={t.title} description={t.description} />
@@ -444,76 +540,65 @@ export function DashboardView({
         <EmptyState>{t.nothing}</EmptyState>
       )}
 
+      {/* 1. What needs the reader: tiles in alert, or counting work that
+          waits for them. With none, one calm line. */}
       {tiles.length > 0 && (
-        <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {tiles.map(({ key, figure, live, help, href, alert, measure }) => (
-            <div
-              key={key}
-              className={`relative rounded-lg border p-4 ${
-                alert ? "border-danger bg-danger-soft" : "border-line"
-              } ${href && !alert ? "hover:bg-surface" : ""}`}
-            >
-              <dt className="text-sm text-muted">
-                {href ? (
-                  // The whole tile is the link; its name is the label.
-                  <Link
-                    href={href}
-                    className="after:absolute after:inset-0 after:rounded-lg hover:underline"
-                  >
-                    {t.tiles[key]}
-                  </Link>
-                ) : (
-                  t.tiles[key]
-                )}
-              </dt>
-              <dd
-                className={`mt-2 flex flex-wrap items-center gap-2 text-2xl font-semibold tabular-nums ${
-                  alert ? "text-danger" : ""
-                }`}
-              >
-                {alert && <TriangleAlert className="size-5" aria-hidden />}
-                {figure ?? (
-                  <>
-                    <span aria-hidden>–</span>
-                    <span className="sr-only">
-                      {live && figure === undefined
-                        ? dashboardTiles.find((x) => x.key === key)?.module === "policies"
-                          ? policiesPending
-                          : key === "overdueActions" || dashboardTiles.find((x) => x.key === key)?.module === "risks"
-                            ? risksProblem
-                              ? t.risksLoadError
-                              : i.loading
-                            : pending
-                        : t.noData}
-                    </span>
-                  </>
-                )}
-              </dd>
-              {help && <dd className="mt-1 text-xs text-muted">{help}</dd>}
-              {measure && (
-                <dd
-                  className={`mt-1 text-xs font-medium ${
-                    measure.met === false ? "text-danger" : measure.met ? "text-accent" : "text-muted"
-                  }`}
-                >
-                  {measure.text}{" "}
-                  <span className="inline-block">
-                    {"· "}
-                    {measure.met === null
-                      ? t.measureNone
-                      : measure.met
-                        ? t.measureMet
-                        : t.measureMissed}
-                  </span>
-                </dd>
-              )}
-            </div>
-          ))}
-        </dl>
+        <section aria-label={t.attention} className="mt-6">
+          <h2 className="text-section font-semibold">
+            {t.attention}
+          </h2>
+          {attention.length > 0 ? (
+            <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {attention.map((tile) => (
+                <TileCard key={tile.key} tile={tile} />
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-3 flex items-center gap-2 rounded-panel border border-line bg-panel px-4 py-3 text-sm text-good">
+              <CircleCheck className="size-4" aria-hidden />
+              {t.nothingNeedsYou}
+            </p>
+          )}
+        </section>
       )}
 
+      {/* 2. My work, beside recent incidents. */}
       {(showRecent || showTasks) && (
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+          {/* What is waiting for this person: the open incidents assigned to
+            them, and their risk reviews, actions and signatures. */}
+          {showTasks && (
+            <Panel title={t.myTasks}>
+              {incidentsOn &&
+                (problem ? (
+                  <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
+                ) : !summary ? (
+                  <p className="px-4 py-3 text-sm text-muted">{i.loading}</p>
+                ) : summary.assignedToMe > 0 ? (
+                  <div className="flex flex-col gap-3 p-4">
+                    <p className="flex items-baseline gap-3">
+                      <span className="text-2xl font-semibold tabular-nums">
+                        {numbers.format(summary.assignedToMe)}
+                      </span>
+                      <span className="text-sm text-muted">{t.assignedToMe}</span>
+                    </p>
+                    <p className="text-sm">
+                      <Link
+                        href={incidentsPath(lang, {
+                          open: true,
+                          assignedToMe: true,
+                        })}
+                        className="text-accent hover:underline"
+                      >
+                        {t.viewTasks}
+                      </Link>
+                    </p>
+                  </div>
+                ) : null)}
+              {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
+              {nothingWaits && <EmptyState>{risksOn ? t.noTasksAny : t.noTasks}</EmptyState>}
+            </Panel>
+          )}
           {showRecent && (
             <Panel title={t.recentIncidents}>
               {problem ? (
@@ -576,42 +661,42 @@ export function DashboardView({
             </Panel>
           )}
 
-          {/* What is waiting for this person: the open incidents assigned to
-            them, and their risk reviews, actions and signatures. */}
-          {showTasks && (
-            <Panel title={t.myTasks}>
-              {incidentsOn &&
-                (problem ? (
-                  <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
-                ) : !summary ? (
-                  <p className="px-4 py-3 text-sm text-muted">{i.loading}</p>
-                ) : summary.assignedToMe > 0 ? (
-                  <div className="flex flex-col gap-3 p-4">
-                    <p className="flex items-baseline gap-3">
-                      <span className="text-2xl font-semibold tabular-nums">
-                        {numbers.format(summary.assignedToMe)}
-                      </span>
-                      <span className="text-sm text-muted">{t.assignedToMe}</span>
-                    </p>
-                    <p className="text-sm">
-                      <Link
-                        href={incidentsPath(lang, {
-                          open: true,
-                          assignedToMe: true,
-                        })}
-                        className="text-accent hover:underline"
-                      >
-                        {t.viewTasks}
-                      </Link>
-                    </p>
-                  </div>
-                ) : null)}
-              {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
-              {nothingWaits && <EmptyState>{risksOn ? t.noTasksAny : t.noTasks}</EmptyState>}
-            </Panel>
-          )}
         </div>
       )}
+
+      {/* 3. The figures, under their module's heading. */}
+      {groups.map((g) => (
+        <section key={g.key} aria-label={t.groups[g.key]} className="mt-8">
+          <h2 className="text-section font-semibold">
+            {t.groups[g.key]}
+          </h2>
+          <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {g.tiles.map((tile) => (
+              <TileCard key={tile.key} tile={tile} />
+            ))}
+          </dl>
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** The help sentence of a tile, behind an info button: the same words, opened on demand. */
+function TileHelp({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        className="absolute end-2 top-2 z-10 flex size-8 items-center justify-center rounded-control text-muted hover:bg-panel hover:text-foreground"
+      >
+        <Info className="size-4" aria-hidden />
+      </button>
+      {open && <dd className="relative z-10 mt-2 text-meta text-muted">{text}</dd>}
     </>
   );
 }

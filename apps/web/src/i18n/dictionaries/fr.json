@@ -190,7 +190,17 @@
     "proposalsHighOrExtreme": "plus {count} proposés, pas encore au registre",
     "trainingComplianceHelp": "Formations exigées qui comptent aujourd’hui, pour les personnes de votre périmètre",
     "trainingExpiringHelp": "Comptent encore, à renouveler avant expiration",
-    "trainingTarget": "Objectif : {target} ou plus"
+    "trainingTarget": "Objectif : {target} ou plus",
+    "attention": "À traiter",
+    "nothingNeedsYou": "Rien ne requiert votre attention pour l’instant.",
+    "aboutFigure": "À propos de ce chiffre",
+    "groups": {
+      "incidents": "Incidents",
+      "actions": "Actions",
+      "documents": "Documents",
+      "risks": "Risques",
+      "training": "Formation"
+    }
   },
   "reportIncident": {
     "title": "Déclarer un incident",

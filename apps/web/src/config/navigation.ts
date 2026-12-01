@@ -390,9 +390,6 @@ export type DashboardTileKey = keyof Dictionary["dashboard"]["tiles"];
 /** The headings the dashboard's figures are grouped under. */
 export type DashboardGroup = "incidents" | "actions" | "documents" | "risks" | "training";
 
-/** The headings the dashboard's figures are grouped under. */
-export type DashboardGroup = "incidents" | "actions" | "documents" | "risks" | "training";
-
 /** The dashboard's figures, in order, each with the module it counts in. */
 export const dashboardTiles: {
   key: DashboardTileKey;

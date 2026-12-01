@@ -190,7 +190,17 @@
     "proposalsHighOrExtreme": "إضافةً إلى {count} مقترحة لم تُدرج في السجل بعد",
     "trainingComplianceHelp": "التدريب المطلوب الذي يُحتسب اليوم، للأشخاص ضمن نطاقك",
     "trainingExpiringHelp": "ما زال يُحتسب، ويلزم تجديده قبل انتهاء صلاحيته",
-    "trainingTarget": "الهدف: {target} فأكثر"
+    "trainingTarget": "الهدف: {target} فأكثر",
+    "attention": "يحتاج إلى انتباهك",
+    "nothingNeedsYou": "لا شيء يحتاج إلى انتباهك الآن.",
+    "aboutFigure": "عن هذا الرقم",
+    "groups": {
+      "incidents": "الحوادث",
+      "actions": "الإجراءات",
+      "documents": "الوثائق",
+      "risks": "المخاطر",
+      "training": "التدريب"
+    }
   },
   "reportIncident": {
     "title": "الإبلاغ عن حادث",
