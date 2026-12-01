@@ -373,6 +373,8 @@ describe('incident reporting', () => {
         'actions.manage',
         'incidents.report',
         'incidents.view',
+        'investigations.manage',
+        'investigations.view',
         'policies.approve',
         'policies.view',
         'policies.view_all',
