@@ -753,7 +753,8 @@ export class RiskWorkService implements OnModuleInit {
   private async actionFor(tx: Transaction, auth: AuthContext, actionId: string) {
     const viewer = await riskViewerOf(tx, auth);
     const action = await this.engine.lock(tx, actionId);
-    if (!action) throw new NotFoundException();
+    // The risks module's own only: another source's action is unknown here (security review 27, L3).
+    if (!action || !RISK_SOURCES.includes(action.sourceType)) throw new NotFoundException();
     if (action.sourceType === 'assessment') {
       const { assessment } = await this.assessments.actionContext(tx, auth, viewer, action);
       const caller = this.assessments.callerFor(auth, viewer, assessment);
@@ -818,7 +819,7 @@ export class RiskWorkService implements OnModuleInit {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const viewer = await riskViewerOf(tx, auth);
       const [action] = await tx.select().from(actions).where(eq(actions.id, actionId));
-      if (!action) throw new NotFoundException();
+      if (!action || !RISK_SOURCES.includes(action.sourceType)) throw new NotFoundException();
       if (action.sourceType === 'assessment') {
         const { assessment, full } = await this.assessments.actionContext(tx, auth, viewer, action);
         const events = await this.engine.eventsOf(tx, actionId);

@@ -5,7 +5,9 @@ import { actionColumns, ActionsService, sourceIdOf, type ActionCaller, type Acti
 import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
 import { standaloneRecord, type ActionSourceType } from '../actions/sources.js';
 import type { Transaction } from '../database/client.js';
-import { actions, incidents, risks, users } from '../database/schema.js';
+import { actions, committeeMeetings, committees, incidents, investigations, risks, users } from '../database/schema.js';
+import { committeeFields, rolesHeld, standingOf } from '../committees/access.js';
+import { InvestigationsService } from '../investigations/investigations.service.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
@@ -31,6 +33,8 @@ export type TrackerFilters = {
   strength?: 'stronger' | 'intermediate' | 'weaker';
   dueMoved?: boolean;
   q?: string;
+  /** One action by its reference, `ACT-2026-00031`, in any case (the command palette). */
+  reference?: string;
 };
 
 const OPEN = ['open', 'in_progress'] as const;
@@ -65,6 +69,7 @@ export class ActionTrackerService implements OnModuleInit {
     private readonly access: ActionAccess,
     private readonly holders: AccessService,
     private readonly provisioning: ProvisioningService,
+    private readonly investigations: InvestigationsService,
   ) {}
 
   /** The actions module's own source: a standalone action, managed over its unit. */
@@ -84,7 +89,7 @@ export class ActionTrackerService implements OnModuleInit {
   private sourcesOn(auth: AuthContext): ActionSourceType[] {
     return this.engine
       .registered()
-      .filter(([, rules]) => (auth.tenant.modules as string[]).includes(rules.module))
+      .filter(([, rules]) => rules.module === 'core' || (auth.tenant.modules as string[]).includes(rules.module))
       .map(([type]) => type);
   }
 
@@ -105,6 +110,25 @@ export class ActionTrackerService implements OnModuleInit {
     if (sources.includes('incident')) {
       parts.push(sql`(${actions.sourceType} = 'incident' and exists (select from ${incidents} where ${incidents.id} = ${actions.incidentId} and ${seenInFull(auth)}))`);
     }
+    // A committee's actions: for those who read the committee, its members
+    // and chairs included, as the committees module's own rule says.
+    if (sources.includes('committee')) {
+      const held = await rolesHeld(tx, auth.user.id);
+      const readable = (await tx.select(committeeFields).from(committees))
+        .filter((c) => standingOf(auth, c, held).reads)
+        .map((c) => c.id);
+      if (readable.length > 0) {
+        parts.push(sql`(${actions.sourceType} = 'committee' and exists (select from ${committeeMeetings}
+          where ${committeeMeetings.id} = ${actions.committeeMeetingId}
+            and ${inArray(committeeMeetings.committeeId, readable)}))`);
+      }
+    }
+    // An investigation's: for its team and its readers, as the
+    // investigations module says.
+    if (sources.includes('investigation')) {
+      parts.push(sql`(${actions.sourceType} = 'investigation' and exists (select from ${investigations}
+        where ${investigations.id} = ${actions.investigationId} and ${this.investigations.readerCondition(auth)}))`);
+    }
     return and(inArray(actions.sourceType, sources), or(...parts))!;
   }
 
@@ -124,6 +148,7 @@ export class ActionTrackerService implements OnModuleInit {
       f.orgUnitId ? sql`${actions.orgUnitId} in ${below(f.orgUnitId)}` : undefined,
       f.strength ? eq(actions.strength, f.strength) : undefined,
       f.dueMoved ? ne(actions.dueOn, actions.originalDueOn) : undefined,
+      f.reference ? eq(actions.reference, f.reference.toUpperCase()) : undefined,
       f.q
         ? or(
             ilike(actions.reference, `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`),

@@ -36,7 +36,8 @@ export class ActionAccess {
    */
   async callerOf(tx: Transaction, auth: AuthContext, action: Pick<ActionRow, 'id' | 'sourceType' | 'riskId' | 'assessmentId' | 'incidentId' | 'investigationId' | 'committeeMeetingId'>) {
     const rules: ActionSourceRules = this.engine.rulesOf(action.sourceType);
-    if (!(auth.tenant.modules as string[]).includes(rules.module)) return null;
+    // Core (committees) is always on; it is never in the list of modules.
+    if (rules.module !== 'core' && !(auth.tenant.modules as string[]).includes(rules.module)) return null;
     const record = await rules.record(tx, sourceIdOf(action));
     if (!record) return null;
     const managers = await rules.managersOf(tx, record);
