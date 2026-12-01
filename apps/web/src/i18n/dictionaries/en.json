@@ -840,7 +840,14 @@
       "committee_meeting_scheduled": "Committee meeting {reference} is planned for {date}.",
       "committee_meeting_tomorrow": "Committee meeting {reference} is tomorrow. Matters arising: {count}.",
       "committee_minutes_to_sign": "The minutes of committee meeting {reference} are waiting for your signature.",
-      "committee_minutes_signed": "The minutes of committee meeting {reference} have been signed."
+      "committee_minutes_signed": "The minutes of committee meeting {reference} have been signed.",
+      "committee_minutes_not_sent": "The minutes of committee meeting {reference} have not been sent {days} days after the meeting.",
+      "committee_minutes_signature_due": "The minutes of committee meeting {reference} have been waiting for your signature for {days} days.",
+      "committee_minutes_returned": "The minutes of committee meeting {reference} were sent back to draft, with a comment.",
+      "committee_not_met": {
+        "since": "Committee {code} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
+        "other": "Committee {code} has not met: a meeting was due by {dueBy}."
+      }
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -6440,7 +6447,9 @@
       "any": "Any",
       "dueMoved": "Only actions whose due date was moved",
       "dueMovedChip": "Due date moved",
-      "chip": "{label}: {value}"
+      "chip": "{label}: {value}",
+      "committee": "Committee",
+      "oneCommittee": "One committee's actions"
     },
     "sources": {
       "risk": "Risk",
@@ -6683,7 +6692,8 @@
       "neverMet": "It has not met yet. A meeting was due by {dueBy}.",
       "allActions": "All actions decided",
       "allActionsHelp": "Every action from its signed minutes, whatever its state, newest meeting first.",
-      "noActions": "No action has been decided yet."
+      "noActions": "No action has been decided yet.",
+      "inTracker": "Open in the actions tracker"
     },
     "status": {
       "planned": "Planned",
@@ -6729,7 +6739,8 @@
       "showAll": "Show all",
       "copy": "Copy",
       "copied": "Copied",
-      "returnedBy": "Sent back by {name}, {date}"
+      "returnedBy": "Sent back by {name}, {date}",
+      "preparedBy": "Prepared by {name}"
     },
     "attendees": {
       "title": "Attendance",
@@ -6867,11 +6878,11 @@
     },
     "frequencies": {
       "none": "As needed",
-      "monthly": "Every month",
+      "monthly": "Monthly",
       "bimonthly": "Every two months",
-      "quarterly": "Every quarter",
-      "half_yearly": "Twice a year",
-      "yearly": "Once a year"
+      "quarterly": "Quarterly",
+      "half_yearly": "Every six months",
+      "yearly": "Yearly"
     }
   },
   "investigations": {

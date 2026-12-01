@@ -275,6 +275,9 @@ export function NotificationsView({
         : // A committee's meeting: planned, tomorrow, minutes to sign or signed.
           n.kind.startsWith("committee_") && n.data?.meetingId
           ? `/${lang}/committees/meetings/${n.data.meetingId}`
+        : // A committee that has not met in its frequency: its page.
+          n.kind === "committee_not_met" && n.data?.committeeId
+          ? `/${lang}/committees/${n.data.committeeId}`
         : // An investigation: its page; the weekly count, the overdue ones.
           n.investigation
           ? `/${lang}/investigations/${n.investigation.id}`
@@ -343,7 +346,10 @@ export function NotificationsView({
       limit: numbers.format(n.data?.limit ?? 0),
       version: numbers.format(n.data?.version ?? 0),
       date: day(n.data?.dueOn ?? n.data?.effectiveOn ?? n.data?.meetingOn) ?? "",
-      count: numbers.format(n.data?.mattersArising ?? 0),
+      count: numbers.format(n.data?.mattersArising ?? n.data?.count ?? 0),
+      days: numbers.format(n.data?.days ?? 0),
+      lastMetOn: day(n.data?.lastMetOn) ?? "",
+      dueBy: day(n.data?.dueBy) ?? "",
       position: numbers.format(n.data?.position ?? 0),
       overdue: numbers.format(Number(n.data?.overdue ?? 0)),
       confirmBy: day(n.data?.confirmationDueOn) ?? "",

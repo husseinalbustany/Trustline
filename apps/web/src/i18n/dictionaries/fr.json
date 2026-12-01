@@ -840,7 +840,14 @@
       "committee_meeting_scheduled": "La réunion de comité {reference} est prévue le {date}.",
       "committee_meeting_tomorrow": "La réunion de comité {reference} a lieu demain. Actions à suivre : {count}.",
       "committee_minutes_to_sign": "Le procès-verbal de la réunion de comité {reference} attend votre signature.",
-      "committee_minutes_signed": "Le procès-verbal de la réunion de comité {reference} a été signé."
+      "committee_minutes_signed": "Le procès-verbal de la réunion de comité {reference} a été signé.",
+      "committee_minutes_not_sent": "Le procès-verbal de la réunion de comité {reference} n’a pas été envoyé {days} jours après la réunion.",
+      "committee_minutes_signature_due": "Le procès-verbal de la réunion de comité {reference} attend votre signature depuis {days} jours.",
+      "committee_minutes_returned": "Le procès-verbal de la réunion de comité {reference} a été renvoyé en brouillon, avec un commentaire.",
+      "committee_not_met": {
+        "since": "Le comité {code} ne s’est pas réuni depuis le {lastMetOn} : une réunion était attendue au plus tard le {dueBy}.",
+        "other": "Le comité {code} ne s’est pas encore réuni : une réunion était attendue au plus tard le {dueBy}."
+      }
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -6440,7 +6447,9 @@
       "any": "Indifférent",
       "dueMoved": "Seulement les actions dont l’échéance a été déplacée",
       "dueMovedChip": "Échéance déplacée",
-      "chip": "{label} : {value}"
+      "chip": "{label} : {value}",
+      "committee": "Comité",
+      "oneCommittee": "Actions d’un seul comité"
     },
     "sources": {
       "risk": "Risque",
@@ -6683,7 +6692,8 @@
       "neverMet": "Il ne s’est pas encore réuni. Une réunion était attendue au plus tard le {dueBy}.",
       "allActions": "Toutes les actions décidées",
       "allActionsHelp": "Toutes les actions issues de ses procès-verbaux signés, quel que soit leur état, la réunion la plus récente d’abord.",
-      "noActions": "Aucune action n’a encore été décidée."
+      "noActions": "Aucune action n’a encore été décidée.",
+      "inTracker": "Ouvrir dans le suivi des actions"
     },
     "status": {
       "planned": "Planifiée",
@@ -6729,7 +6739,8 @@
       "showAll": "Tout afficher",
       "copy": "Copier",
       "copied": "Copié",
-      "returnedBy": "Renvoyé par {name}, le {date}"
+      "returnedBy": "Renvoyé par {name}, le {date}",
+      "preparedBy": "Préparé par {name}"
     },
     "attendees": {
       "title": "Présences",
@@ -6867,11 +6878,11 @@
     },
     "frequencies": {
       "none": "Selon les besoins",
-      "monthly": "Tous les mois",
-      "bimonthly": "Tous les deux mois",
-      "quarterly": "Tous les trimestres",
-      "half_yearly": "Deux fois par an",
-      "yearly": "Une fois par an"
+      "monthly": "Mensuelle",
+      "bimonthly": "Bimestrielle",
+      "quarterly": "Trimestrielle",
+      "half_yearly": "Semestrielle",
+      "yearly": "Annuelle"
     }
   },
   "investigations": {

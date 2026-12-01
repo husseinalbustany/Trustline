@@ -123,6 +123,8 @@ export type Meeting = {
   /** The last sending back, with its comment: to those who prepare or chair it. */
   returned?: { at: string; by: Named | null; comment: string | null } | null;
   you: { prepares: boolean; signs: boolean; addsActions: boolean; maySendBack: boolean; mayCancel: boolean };
+  /** Whoever sent the minutes, and before that whoever planned the meeting. */
+  preparedBy?: Named | null;
   /** A reader who is neither a member nor a preparer, before signing: no minutes. */
   headerOnly?: boolean;
   revision: number;

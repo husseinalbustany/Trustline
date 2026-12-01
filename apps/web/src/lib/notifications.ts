@@ -149,6 +149,11 @@ export type Notification = {
     meetingOn?: string;
     /** With `committee_meeting_tomorrow`: how many matters arising. */
     mattersArising?: number;
+    /** With the actions digest: how many. */
+    count?: number;
+    /** With `committee_not_met`: the last meeting held (empty if never) and the day one was due by. */
+    lastMetOn?: string;
+    dueBy?: string;
   } | null;
 };
 
@@ -239,6 +244,12 @@ export function sentenceFor(
   }
   // The weekly summary: overdue acknowledgements, overdue approval steps,
   // or both, whichever it counts.
+  // A committee that has not met: since when, or never yet.
+  if (kind === "committee_not_met") {
+    const wording = kinds[kind];
+    if (typeof wording !== "object") return wording ?? general;
+    return (data?.lastMetOn ? wording.since : wording.other) ?? general;
+  }
   if (kind === overdueDigest) {
     const wording = kinds[kind];
     if (typeof wording === "string") return wording;

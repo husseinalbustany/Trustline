@@ -840,7 +840,14 @@
       "committee_meeting_scheduled": "اجتماع اللجنة {reference} مقرر بتاريخ {date}.",
       "committee_meeting_tomorrow": "اجتماع اللجنة {reference} غدًا. إجراءات سابقة للمتابعة: {count}.",
       "committee_minutes_to_sign": "محضر اجتماع اللجنة {reference} بانتظار توقيعك.",
-      "committee_minutes_signed": "محضر اجتماع اللجنة {reference}: وُقّع."
+      "committee_minutes_signed": "محضر اجتماع اللجنة {reference}: وُقّع.",
+      "committee_minutes_not_sent": "لم يُرسَل محضر اجتماع اللجنة {reference} بعد مرور {days} يومًا على الاجتماع.",
+      "committee_minutes_signature_due": "محضر اجتماع اللجنة {reference} بانتظار توقيعك منذ {days} يومًا.",
+      "committee_minutes_returned": "أُعيد محضر اجتماع اللجنة {reference} إلى المسودة مع تعليق.",
+      "committee_not_met": {
+        "since": "لم تجتمع اللجنة {code} منذ {lastMetOn}، وكان موعد اجتماعها التالي {dueBy}.",
+        "other": "لم تجتمع اللجنة {code} بعد، وكان موعد اجتماعها {dueBy}."
+      }
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -6440,7 +6447,9 @@
       "any": "الكل",
       "dueMoved": "الإجراءات التي نُقل موعد استحقاقها فقط",
       "dueMovedChip": "نُقل موعد الاستحقاق",
-      "chip": "{label}: {value}"
+      "chip": "{label}: {value}",
+      "committee": "اللجنة",
+      "oneCommittee": "إجراءات لجنة واحدة"
     },
     "sources": {
       "risk": "خطر",
@@ -6683,7 +6692,8 @@
       "neverMet": "لم تجتمع بعد. كان موعد أول اجتماع لا يتجاوز {dueBy}.",
       "allActions": "كل الإجراءات المقرَّرة",
       "allActionsHelp": "كل إجراء من محاضرها الموقّعة، أيًّا كانت حالته، والاجتماع الأحدث أولًا.",
-      "noActions": "لم يُقرَّر أي إجراء بعد."
+      "noActions": "لم يُقرَّر أي إجراء بعد.",
+      "inTracker": "فتحها في سجل متابعة الإجراءات"
     },
     "status": {
       "planned": "مقرَّر",
@@ -6729,7 +6739,8 @@
       "showAll": "عرض الكل",
       "copy": "نسخ",
       "copied": "تم النسخ",
-      "returnedBy": "الإعادة: {name}، {date}"
+      "returnedBy": "الإعادة: {name}، {date}",
+      "preparedBy": "الإعداد: {name}"
     },
     "attendees": {
       "title": "الحضور",
@@ -6870,8 +6881,8 @@
       "monthly": "شهريًا",
       "bimonthly": "كل شهرين",
       "quarterly": "كل ثلاثة أشهر",
-      "half_yearly": "مرتين في السنة",
-      "yearly": "مرة في السنة"
+      "half_yearly": "كل ستة أشهر",
+      "yearly": "سنويًا"
     }
   },
   "investigations": {

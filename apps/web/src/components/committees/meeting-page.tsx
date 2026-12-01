@@ -483,9 +483,14 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
               )}
             </Panel>
 
-            {(meeting.contentHash || meeting.signedAt) && (
+            {(meeting.contentHash || meeting.signedAt || meeting.preparedBy) && (
               <Panel title={t.meeting.about}>
                 <dl className="flex flex-col gap-3 p-4 text-sm lg:p-5">
+                  {meeting.preparedBy && (
+                    <div>
+                      <dd className="text-muted">{fill(t.meeting.preparedBy, { name: inLang(meeting.preparedBy.name) || t.someone })}</dd>
+                    </div>
+                  )}
                   {meeting.signedAt && (
                     <div>
                       <dd>{fill(t.meeting.signedBy, { name: inLang(meeting.signedBy?.name) || t.someone, date: moment(meeting.signedAt) })}</dd>

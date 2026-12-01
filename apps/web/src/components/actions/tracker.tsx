@@ -39,7 +39,7 @@ import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import { ActionFields, FormDialog, StatePill, actionInput, useExplain, usePeopleOptions, useUnits } from "./parts";
 
-const FILTERS = ["source", "status", "ownerId", "orgUnitId", "strength", "dueMoved", "q", "state"] as const;
+const FILTERS = ["source", "status", "ownerId", "orgUnitId", "strength", "dueMoved", "q", "state", "committeeId"] as const;
 const SHEET = ["source", "status", "ownerId", "orgUnitId", "strength"] as const;
 
 /**
@@ -152,6 +152,8 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
   const strength = actionStrengths.find((s) => s === asked("strength"));
   if (strength) applied.push({ key: "strength", label: chip(t.filters.strength, t.strengthShort[strength]) });
   if (asked("dueMoved") === "true") applied.push({ key: "dueMoved", label: t.filters.dueMovedChip });
+  // From a committee's page: every action it decided.
+  if (asked("committeeId")) applied.push({ key: "committeeId", label: t.filters.oneCommittee });
   const filtered = applied.length > 0 || !!state;
 
   const mayAdd = full && can(session, "actions.manage") && !isReviewer(session);
