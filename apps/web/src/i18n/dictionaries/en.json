@@ -4427,7 +4427,12 @@
       "previous": "Previous",
       "next": "Next",
       "cell": "{rating}: likelihood {likelihood}, impact {impact}",
-      "clearCell": "Every cell of the matrix"
+      "clearCell": "Every cell of the matrix",
+      "export": "Export",
+      "referenceLabel": "Reference",
+      "standingLabel": "Against tolerance",
+      "nextReviewLabel": "Next review",
+      "openActionsLabel": "Open actions"
     },
     "sections": {
       "risk": "The risk",

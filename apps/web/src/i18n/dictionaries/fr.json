@@ -4427,7 +4427,12 @@
       "previous": "Précédente",
       "next": "Suivante",
       "cell": "{rating} : vraisemblance {likelihood}, impact {impact}",
-      "clearCell": "Toutes les cases de la matrice"
+      "clearCell": "Toutes les cases de la matrice",
+      "export": "Exporter",
+      "referenceLabel": "Référence",
+      "standingLabel": "Au regard de la tolérance",
+      "nextReviewLabel": "Prochaine revue",
+      "openActionsLabel": "Actions ouvertes"
     },
     "sections": {
       "risk": "Le risque",

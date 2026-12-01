@@ -1,10 +1,9 @@
 "use client";
 
-import { FileDown, Grid3x3, Plus, Printer, Search, SlidersHorizontal, X } from "lucide-react";
+import { FileDown, Grid3x3, Plus, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { can, useSession } from "@/components/shell/session";
-import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,7 +13,7 @@ import { FilterSheet } from "@/components/ui/filter-sheet";
 import { Menu } from "@/components/ui/menu";
 import { Pagination } from "@/components/ui/pagination";
 import { api, download } from "@/lib/api";
-import { fill, numberFormat } from "@/lib/format";
+import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer, type OrgUnit } from "@/lib/identity";
 import { unitOptions } from "@/lib/org-units";
 import {
@@ -30,8 +29,9 @@ import {
   type PickerPerson,
   type RegisterFilters,
   type RiskList,
+  riskPath,
 } from "@/lib/risks";
-import { RiskRow, useBandWord, usePick, useRiskSettings } from "./bits";
+import { RatingPill, RiskRow, StandingPill, StatusPill, useBandWord, useNamer, usePick, useRiskSettings } from "./bits";
 import type { RisksProps } from "./types";
 
 const PAGE_SIZE = 20;
@@ -101,6 +101,8 @@ export function Register({ lang, t }: RisksProps) {
   }, [filters.q]);
 
   const data = answer?.query === query ? answer.list : null;
+  const namer = useNamer(lang, data ?? {}, t);
+  const day = dayFormat(lang);
   const problem = !data && failed === query;
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const pastTheEnd = !!data && data.total > 0 && filters.page > pages;
@@ -468,12 +470,12 @@ export function Register({ lang, t }: RisksProps) {
               {
                 key: "unit",
                 header: t.fields.unit,
-                cell: (risk) => <bdi>{name.unit(risk.orgUnitId)}</bdi>,
+                cell: (risk) => <bdi>{namer.unit(risk.orgUnitId)}</bdi>,
               },
               {
                 key: "owner",
                 header: t.fields.owner,
-                cell: (risk) => <bdi>{name.person(risk.ownerId)}</bdi>,
+                cell: (risk) => <bdi>{namer.person(risk.ownerId)}</bdi>,
               },
               {
                 key: "score",
