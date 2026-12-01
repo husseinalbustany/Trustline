@@ -786,3 +786,16 @@ not tested with people. The MDN and disclosure-navigation links are cited
 from knowledge and were not re-read for this plan. No source specific to
 hospital incident software was found worth citing; the healthcare view here
 comes from the product's own specs and screens.
+
+## Decided by the business (1 December 2026)
+
+The business asked for work to continue without stopping for questions; the
+plan's recommendations are taken as decided:
+
+- Pill tones: "waiting on a person" is `info` (blue); amber is kept for time
+  pressure.
+- Browser floor: `light-dark()`; older browsers get the light theme.
+- Lists are tables on wide screens and cards on narrow ones.
+- Phones get the bottom bar (Home, Report, Notifications, Menu).
+- The theme choice is kept in the browser first (step 1a); following the
+  person's account (step 1b) comes after the shell.
