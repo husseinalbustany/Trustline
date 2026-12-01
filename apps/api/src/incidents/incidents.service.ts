@@ -1,4 +1,4 @@
-import { ClosureGuards, IncidentInvestigations } from './closure-guards.js';
+import { ClosureGuards, IncidentInvestigations, type InvestigationOfIncident } from './closure-guards.js';
 import {
   BadRequestException,
   ConflictException,
@@ -940,14 +940,25 @@ export class IncidentsService {
   private async detail(tx: Transaction, auth: AuthContext, id: string) {
     const found = await this.find(tx, auth, id);
     if (!found) throw new NotFoundException();
-    // The investigation covering it, and whether one is required, for
-    // those who see all of it (docs/specs/investigations.md, decisions 5
-    // and 6); null without the investigations module.
-    const investigation =
-      found.access === 'full' && found.id
-        ? await this.investigations.of(tx, auth, { id: found.id, isSentinel: found.isSentinel, orgUnitId: found.orgUnit.id })
-        : null;
-    return { ...found, investigation };
+    // For those who see all of it (docs/specs/investigations.md, decisions
+    // 5 and 6): the investigation covering it, whether one is required
+    // (judged by the memory of the sentinel flag, security review 28, M1),
+    // whether they may open one now, and whether the flag's memory waits
+    // for a release. Nothing of it to anyone else, nor without the module.
+    if (found.access !== 'full' || !found.id) {
+      return found;
+    }
+    const [memory] = await tx.select({ flagged: incidents.sentinelFlagged }).from(incidents).where(eq(incidents.id, found.id));
+    const flagged = memory?.flagged ?? found.isSentinel;
+    const of = await this.investigations.of(tx, auth, { id: found.id, isSentinel: flagged, orgUnitId: found.orgUnit.id });
+    return {
+      ...found,
+      investigation: of?.investigation ?? null,
+      investigationRequired: of?.required ?? false,
+      canOpenInvestigation: of?.canStart ?? false,
+      // Taken off at triage, still remembered: a second person may release it.
+      sentinelReleasable: !found.isSentinel && flagged,
+    };
   }
 
   /** One incident as this user may see it, or null if they may not. */
@@ -1234,6 +1245,12 @@ export class IncidentsService {
         revisionRequired: m.revision === 'required',
         kind: m.kind,
       })),
+      // The investigation of it (docs/specs/investigations.md): filled in
+      // by `detail` for those who see all of it; none otherwise.
+      investigation: null as InvestigationOfIncident['investigation'],
+      investigationRequired: false,
+      canOpenInvestigation: false,
+      sentinelReleasable: false,
       events,
       comments,
       // People are named here only where a timeline entry points at them as
