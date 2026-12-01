@@ -22,6 +22,7 @@ import {
   Archive,
   ClipboardList,
   ClipboardCheck,
+  Landmark,
   Grid3x3,
   MessageSquare,
   BookOpen,
@@ -63,12 +64,12 @@ export type SubItemKey =
   | "trainingImports"
   | "trainingCompliance";
 
-export type NavItemKey = "dashboard" | "assistant" | ModuleKey | SubItemKey;
+export type NavItemKey = "dashboard" | "assistant" | "committees" | ModuleKey | SubItemKey;
 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "policies" | "risks" | "training" | "organization" | "users" | "audit" | "dataExport" | "settings"
+  "incidents" | "actions" | "policies" | "risks" | "training" | "organization" | "users" | "audit" | "dataExport" | "settings"
 >;
 
 /**
@@ -292,6 +293,13 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
     icon: ChartColumn,
     items: [
       { key: "reports", href: "/reports", icon: ChartColumn, permissions: ["reports.view"] },
+      {
+        key: "committees",
+        href: "/committees",
+        icon: Landmark,
+        // Core, and for everyone: a committee's members hold no permission
+        // of their own, and the list answers with what each reader may read.
+      },
     ],
   },
   {

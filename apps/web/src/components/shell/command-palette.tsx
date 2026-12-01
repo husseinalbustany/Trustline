@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { navItems, type NavItemKey } from "@/config/navigation";
 import { moduleOn } from "@/config/modules";
 import { api } from "@/lib/api";
+import { findMeeting } from "@/lib/committees";
 import { fill } from "@/lib/format";
 
 export type PaletteLabels = {
@@ -108,6 +109,14 @@ export function CommandPalette({
         const r = await api<{ items: { id: string; number: string }[] }>(`/reports/packs?page=1&pageSize=100`);
         const hit = r.items.find((x) => x.number.toUpperCase() === upper);
         if (hit) return go(`/reports/packs/${hit.id}`);
+      } else if (prefix === "ACT") {
+        // The tracker answers with the one action the caller reads, or none.
+        const r = await api<{ items: { id: string; reference: string }[] }>(`/actions?reference=${encodeURIComponent(upper)}`);
+        const hit = r.items.find((x) => x.reference.toUpperCase() === upper);
+        if (hit) return go(`/actions/${hit.id}`);
+      } else if (prefix === "CMT") {
+        const meetingId = await findMeeting(upper);
+        if (meetingId) return go(`/committees/meetings/${meetingId}`);
       } else {
         const r = await api<{ items: { id: string; number: string | null }[] }>(`/policies/documents?q=${encodeURIComponent(ref)}&pageSize=10`);
         const hit = r.items.find((x) => x.number?.toUpperCase() === upper);

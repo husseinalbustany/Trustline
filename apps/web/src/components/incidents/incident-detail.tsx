@@ -22,6 +22,8 @@ import type {
 import { pick, readForm, type Localized } from "@/lib/localized";
 import { InsightsPanel, type InsightsText } from "@/components/ai/insights-panel";
 import { IncidentRisks } from "@/components/risks/incident-risks";
+import { IncidentActions } from "@/components/actions/incident-actions";
+import type { ActionsText } from "@/lib/actions";
 import type { RisksText } from "@/components/risks/types";
 import { IncidentDeadlines } from "./deadlines";
 import {
@@ -45,7 +47,10 @@ export function IncidentDetail({
   t,
   r,
   ai,
+  a,
 }: IncidentsProps & {
+  /** The actions' words, for the panel of its actions. */
+  a?: ActionsText;
   /** The risks' words, for the panel of linked risks. */
   r?: RisksText;
   /** The AI suggestions' words, for their panel. */
@@ -299,6 +304,20 @@ export function IncidentDetail({
               incidentStatus={incident.status}
               people={staff.map((p) => ({ id: p.id, name: p.name }))}
               onUseTriage={(d) => setAiDraft({ ...d, incidentId: incident.id })}
+            />
+          </div>
+        )}
+
+        {/* The actions it called for, for whoever reads it in full. */}
+        {a && incident.access === "full" && (
+          <div className="min-w-0 lg:col-start-1">
+            <IncidentActions
+              lang={lang}
+              t={a}
+              incidentId={incident.id}
+              revision={incident.revision}
+              staff={staff}
+              onAdded={() => void refresh()}
             />
           </div>
         )}

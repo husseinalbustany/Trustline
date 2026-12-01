@@ -1,0 +1,436 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useSession } from "@/components/shell/session";
+import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { Field, inputClass } from "@/components/ui/field";
+import type { MenuItem } from "@/components/ui/menu";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
+import { RecordHeader } from "@/components/ui/record-header";
+import { ErrorState, Skeleton } from "@/components/ui/states";
+import { Tag } from "@/components/ui/tag";
+import { useToast } from "@/components/ui/toast";
+import { sourcePath, type ActionBase, type ActionDetail, type ActionsText } from "@/lib/actions";
+import { api, codeOf, statusOf } from "@/lib/api";
+import { dateTimeFormat, dayFormat, fill, momentFrom } from "@/lib/format";
+import { isReviewer } from "@/lib/identity";
+import { pick, type Localized } from "@/lib/localized";
+import { todayIn } from "@/lib/policies";
+import { ActionFields, FormDialog, StatePill, actionInput, areaClass, useExplain, usePeopleOptions, useUnits } from "./parts";
+
+type Open = "complete" | "verify" | "due" | "reassign" | "edit" | "cancel" | "reopen" | null;
+
+/**
+ * One action (docs/specs/actions.md): where it came from, who owns it, when
+ * it is due and how strong it is, with its timeline. What the reader may
+ * do is what the API's `moves` and `editable` say, and nothing else.
+ */
+export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; base: ActionBase }) {
+  const session = useSession();
+  const toast = useToast();
+  const { id } = useParams<{ id: string }>();
+  const [action, setAction] = useState<ActionDetail | null>(null);
+  const [problem, setProblem] = useState<"missing" | "failed" | null>(null);
+  const [round, setRound] = useState(0);
+  const [open, setOpen] = useState<Open>(null);
+  const [stale, setStale] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const explain = useExplain(t.errors);
+  const day = dayFormat(lang);
+  const moments = dateTimeFormat(lang, session.tenant.timeZone);
+  const inLang = (text: Localized | null | undefined) => pick(text, lang, session.tenant.defaultLocale);
+  const known = Object.entries(action?.people ?? {}).map(([pid, name]) => ({ id: pid, name }));
+  const people = usePeopleOptions(known);
+  const units = useUnits();
+
+  useEffect(() => {
+    let current = true;
+    api<ActionDetail>(`${base}/${id}`)
+      .then((next) => {
+        if (!current) return;
+        setAction(next);
+        setProblem(null);
+      })
+      .catch((err) => current && setProblem(statusOf(err) === 404 ? "missing" : "failed"));
+    return () => {
+      current = false;
+    };
+  }, [base, id, round]);
+
+  if (problem || !action || action.id !== id) {
+    return problem ? (
+      <ErrorState onRetry={problem === "failed" ? () => setRound((r) => r + 1) : undefined}>
+        {problem === "missing" ? t.notFound : t.loadErrorOne}
+      </ErrorState>
+    ) : (
+      <Skeleton label={t.loading} rows={6} />
+    );
+  }
+
+  const person = (pid: string | null | undefined) => (pid ? inLang(action.people[pid]) || t.someone : t.system);
+  const moment = (iso: string | null | undefined) => {
+    const at = momentFrom(iso);
+    return at ? moments.format(at) : "";
+  };
+  const may = (move: ActionDetail["moves"][number]) => !isReviewer(session) && action.moves.includes(move);
+  const manages = may("edit") && action.editable === "all";
+
+  /** Sends a change; a stale page is read again before the refusal is said. */
+  const change = async (path: string, body: Record<string, unknown>, method = "POST") => {
+    try {
+      const next = await api<ActionDetail>(`${base}/${action.id}${path}`, { method, body: { revision: action.revision, ...body } });
+      setAction(next);
+      setStale(false);
+      setRefused(null);
+    } catch (err) {
+      if (codeOf(err) === "stale_action") {
+        setStale(true);
+        setRound((r) => r + 1);
+      }
+      throw err;
+    }
+  };
+  /** A change with no form of its own: its refusal is said on the page. */
+  const progress = (status: "open" | "in_progress") =>
+    change("", { status }, "PATCH").then(
+      () => toast(t.done.saved),
+      (err) => setRefused(explain(err)),
+    );
+
+  const startOrPause = may("edit") && action.status === "open" ? "start" : may("edit") && action.status === "in_progress" ? "pause" : null;
+  const primaryMove = may("complete") ? "complete" : may("verify") ? "verify" : null;
+  const more: MenuItem[] = [
+    ...(manages ? [{ key: "reassign", label: t.moves.reassign, onSelect: () => setOpen("reassign") }] : []),
+    ...(manages ? [{ key: "edit", label: t.moves.edit, onSelect: () => setOpen("edit") }] : []),
+    ...(may("reopen") ? [{ key: "reopen", label: t.moves.reopen, onSelect: () => setOpen("reopen") }] : []),
+    ...(may("cancel") ? [{ key: "cancel", label: t.moves.cancel, danger: true, onSelect: () => setOpen("cancel") }] : []),
+  ];
+  const sourceHref = sourcePath(lang, action.source);
+  const reach = session.scope?.["actions.manage"];
+  const dt = "text-meta text-muted";
+
+  return (
+    <>
+      <RecordHeader
+        reference={action.reference}
+        title={inLang(action.title)}
+        status={<StatePill t={t} action={action} />}
+        severity={
+          action.effectiveness && (
+            <Pill tone={action.effectiveness === "effective" ? "good" : "danger"}>{t.effectiveness[action.effectiveness]}</Pill>
+          )
+        }
+        tags={<Tag>{t.sources[action.sourceType]}</Tag>}
+        facts={[
+          { label: t.fields.owner, value: <bdi>{person(action.ownerId)}</bdi> },
+          { label: t.fields.dueOn, value: day(action.dueOn) },
+          { label: t.fields.strength, value: t.strengthShort[action.strength] },
+          { label: t.fields.unit, value: <bdi>{action.orgUnitId ? inLang(action.units[action.orgUnitId]) : t.wholeOrganization}</bdi> },
+        ]}
+        primary={primaryMove && <Button onClick={() => setOpen(primaryMove)}>{t.moves[primaryMove]}</Button>}
+        secondary={
+          <>
+            {startOrPause && (
+              <Button variant="secondary" onClick={() => void progress(startOrPause === "start" ? "in_progress" : "open")}>
+                {t.moves[startOrPause]}
+              </Button>
+            )}
+            {may("edit") && (
+              <Button variant="secondary" onClick={() => setOpen("due")}>
+                {t.moves.moveDue}
+              </Button>
+            )}
+          </>
+        }
+        more={more}
+      />
+
+      <div className="mt-4 flex flex-col gap-3 empty:hidden">
+        {stale && (
+          <Banner tone="warn">
+            <p role="status">{t.stale}</p>
+          </Banner>
+        )}
+        {refused && (
+          <Banner tone="danger">
+            <p role="alert">{refused}</p>
+          </Banner>
+        )}
+        {action.source?.allWeaker && (
+          <Banner tone="warn" title={t.allWeakerTitle}>
+            <p>{t.allWeaker}</p>
+          </Banner>
+        )}
+        {action.effectiveness === "not_effective" && (
+          <Banner tone="danger">
+            <p>{t.notEffective}</p>
+          </Banner>
+        )}
+      </div>
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel title={t.details}>
+          <dl className="grid gap-4 p-4 sm:grid-cols-2 lg:p-5">
+            <div className="sm:col-span-2">
+              <dt className={dt}>{t.source}</dt>
+              <dd className="mt-0.5 text-sm">
+                {action.source ? (
+                  <>
+                    {t.sources[action.source.type]}{" "}
+                    {sourceHref ? (
+                      <Link href={sourceHref} className="font-medium text-accent-text hover:underline">
+                        <bdi dir="ltr">{action.source.reference}</bdi>
+                      </Link>
+                    ) : (
+                      <bdi dir="ltr">{action.source.reference}</bdi>
+                    )}
+                  </>
+                ) : (
+                  t.standaloneSource
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className={dt}>{t.fields.dueOn}</dt>
+              <dd className="mt-0.5 text-sm">
+                {day(action.dueOn)}
+                {action.dueMoved && <span className="block text-meta text-muted">{fill(t.dueMoved, { day: day(action.originalDueOn) ?? "" })}</span>}
+              </dd>
+            </div>
+            <div>
+              <dt className={dt}>{t.fields.strength}</dt>
+              <dd className="mt-0.5 text-sm">{t.strength[action.strength]}</dd>
+            </div>
+            {action.hierarchy && (
+              <div>
+                <dt className={dt}>{t.fields.hierarchy}</dt>
+                <dd className="mt-0.5 text-sm">{t.fields.hierarchyOptions[action.hierarchy]}</dd>
+              </div>
+            )}
+            <div>
+              <dt className={dt}>{t.fields.status}</dt>
+              <dd className="mt-0.5 text-sm">{t.status[action.status]}</dd>
+            </div>
+            {inLang(action.description) && (
+              <div className="sm:col-span-2">
+                <dt className={dt}>{t.fields.description}</dt>
+                <dd className="mt-0.5 text-sm break-words whitespace-pre-wrap">
+                  <bdi>{inLang(action.description)}</bdi>
+                </dd>
+              </div>
+            )}
+            {action.completionNote && (
+              <div className="sm:col-span-2">
+                <dt className={dt}>{fill(t.completedByOn, { name: person(action.completedBy), date: moment(action.completedAt) })}</dt>
+                <dd dir="auto" className="mt-0.5 text-sm break-words whitespace-pre-wrap">
+                  {action.completionNote}
+                </dd>
+              </div>
+            )}
+            {action.verifiedAt && (
+              <div className="sm:col-span-2">
+                <dt className={dt}>{fill(t.verifiedByOn, { name: person(action.verifiedBy), date: moment(action.verifiedAt) })}</dt>
+                {action.verificationNote && (
+                  <dd dir="auto" className="mt-0.5 text-sm break-words whitespace-pre-wrap">
+                    {action.verificationNote}
+                  </dd>
+                )}
+              </div>
+            )}
+            {action.cancelReason && (
+              <div className="sm:col-span-2">
+                <dt className={dt}>{t.cancelReason}</dt>
+                <dd dir="auto" className="mt-0.5 text-sm break-words whitespace-pre-wrap">
+                  {action.cancelReason}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Panel>
+
+        <Panel title={t.timeline}>
+          {action.events.length === 0 ? (
+            <EmptyState>{t.timelineEmpty}</EmptyState>
+          ) : (
+            <ol className="flex flex-col gap-3 p-4 lg:p-5">
+              {action.events.map((event) => {
+                const d = event.details ?? {};
+                const words = t.events as Record<string, string>;
+                return (
+                  <li key={event.id} className="border-s-2 border-line ps-3">
+                    <p className="text-sm font-medium">
+                      {fill(words[event.kind] ?? words.other, {
+                        from: day(d.from as string | undefined) ?? "",
+                        to: day(d.to as string | undefined) ?? "",
+                      })}
+                    </p>
+                    {event.kind === "completed" && d.onTime === false && <p className="text-sm text-muted">{t.late}</p>}
+                    {event.kind === "verified" && (d.outcome === "effective" || d.outcome === "not_effective") && (
+                      <p className="text-sm text-muted">{t.effectiveness[d.outcome]}</p>
+                    )}
+                    {(!!d.reasonGiven || !!d.noteId) && <p className="text-sm text-muted">{t.reasonGiven}</p>}
+                    <p className="text-meta text-muted">
+                      <bdi>{person(event.actorId)}</bdi> · {moment(event.occurredAt)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Panel>
+      </div>
+
+      <FormDialog
+        open={open === "complete"}
+        onClose={() => setOpen(null)}
+        title={t.moves.complete}
+        confirm={t.moves.complete}
+        busyLabel={t.saving}
+        explain={explain}
+        done={t.done.completed}
+        onSubmit={(data) => change("/complete", { note: data.note })}
+      >
+        <Field label={t.completionNote} help={t.completionHelp} helpFirst>
+          <textarea name="note" required rows={4} maxLength={4000} dir="auto" className={areaClass} />
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={open === "verify"}
+        onClose={() => setOpen(null)}
+        title={t.moves.verify}
+        intro={t.verifyIntro}
+        confirm={t.moves.verify}
+        busyLabel={t.saving}
+        explain={explain}
+        done={t.done.verified}
+        onSubmit={(data) => change("/verify", { outcome: data.outcome, ...(String(data.note ?? "").trim() ? { note: data.note } : {}) })}
+      >
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium">{t.outcome}</legend>
+          {(["effective", "not_effective"] as const).map((o) => (
+            <label key={o} className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="radio" name="outcome" value={o} required className="size-4 accent-accent" />
+              {t.effectiveness[o]}
+            </label>
+          ))}
+        </fieldset>
+        <Field label={t.verificationNote} optional>
+          <textarea name="note" rows={3} maxLength={4000} dir="auto" className={areaClass} />
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={open === "due"}
+        onClose={() => setOpen(null)}
+        title={t.moves.moveDue}
+        confirm={t.moves.moveDue}
+        busyLabel={t.saving}
+        explain={explain}
+        done={t.done.dueMoved}
+        onSubmit={(data) => change("", { dueOn: data.dueOn, reason: data.reason }, "PATCH")}
+      >
+        <Field label={t.newDue}>
+          <input type="date" name="dueOn" required min={todayIn(session.tenant.timeZone)} defaultValue={action.dueOn} dir="ltr" className={`${inputClass} sm:max-w-56`} />
+        </Field>
+        <Field label={t.dueReason} help={t.dueReasonHelp}>
+          <textarea name="reason" required rows={3} maxLength={1000} dir="auto" className={areaClass} />
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={open === "reassign"}
+        onClose={() => setOpen(null)}
+        title={t.moves.reassign}
+        confirm={t.moves.reassign}
+        busyLabel={t.saving}
+        explain={explain}
+        done={t.done.reassigned}
+        onSubmit={(data) => change("", { ownerId: data.ownerId }, "PATCH")}
+      >
+        <Field label={t.newOwner} help={t.reassignHelp}>
+          <select name="ownerId" required defaultValue="" className={inputClass}>
+            <option value="" disabled>
+              {t.choose}
+            </option>
+            {people
+              .filter((p) => p.id !== action.ownerId)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {inLang(p.name) || t.someone}
+                </option>
+              ))}
+          </select>
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={open === "edit"}
+        onClose={() => setOpen(null)}
+        title={t.moves.edit}
+        confirm={t.save}
+        busyLabel={t.saving}
+        wide
+        explain={explain}
+        done={t.done.saved}
+        onSubmit={(data) => {
+          // The owner and the due day have forms of their own.
+          const input: Record<string, unknown> = actionInput(data);
+          delete input.ownerId;
+          delete input.dueOn;
+          return change("", input, "PATCH");
+        }}
+      >
+        <ActionFields
+          t={t}
+          lang={lang}
+          people={people}
+          value={action}
+          owner={false}
+          due={false}
+          // A standalone action's unit is its manager's to change, within their reach.
+          unit={action.sourceType === "standalone" ? (reach === "all" ? "whole" : "required") : false}
+          units={reach === "all" ? units : units.filter((u) => Array.isArray(reach) && reach.includes(u.id))}
+        />
+      </FormDialog>
+
+      <ConfirmDialog
+        open={open === "cancel"}
+        onClose={() => setOpen(null)}
+        title={t.moves.cancel}
+        confirm={t.moves.cancel}
+        busyLabel={t.saving}
+        danger
+        reason={{ label: t.reason, help: t.noPersonalDetails }}
+        explain={explain}
+        onConfirm={async (reason) => {
+          await change("/cancel", { reason });
+          toast(t.done.cancelled);
+        }}
+      >
+        {t.cancelIntro}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={open === "reopen"}
+        onClose={() => setOpen(null)}
+        title={t.moves.reopen}
+        confirm={t.moves.reopen}
+        busyLabel={t.saving}
+        reason={{ label: t.reason, help: t.noPersonalDetails }}
+        explain={explain}
+        onConfirm={async (reason) => {
+          await change("/reopen", { reason });
+          toast(t.done.reopened);
+        }}
+      >
+        {t.reopenIntro}
+      </ConfirmDialog>
+    </>
+  );
+}
