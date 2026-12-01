@@ -109,7 +109,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
           </fieldset>
           {/* Shown only when Trustline offers the option to the client. */}
           {m && (
-            <fieldset className="flex flex-col gap-1 rounded-md border border-line p-3">
+            <fieldset className="flex flex-col gap-1 rounded-control border border-line p-3">
               <legend className="px-1 font-medium">{k.medical}</legend>
               <label className="flex min-h-9 items-start gap-2">
                 <input type="checkbox" name="medicalOption" defaultChecked={m.switchedOn} className="mt-0.5 size-4 accent-accent" />
@@ -119,7 +119,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
                 </span>
               </label>
               {m.switchedOn && !m.effective && (
-                <p className="rounded-md border border-warn bg-warn-soft px-3 py-2">
+                <p className="rounded-control border border-warn bg-warn-soft px-3 py-2">
                   {!m.agreement.signed
                     ? k.medicalNeedsSigning
                     : !m.agreement.signed.current
@@ -146,7 +146,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
             </fieldset>
           )}
           {said && (
-            <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent" : "text-danger"}>
+            <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent-text" : "text-danger"}>
               {said.text}
             </p>
           )}
@@ -278,7 +278,7 @@ export function AssistantSettingsPanel({ lang, t }: { lang: string; t: FeatureSe
             />
           </Field>
           {said && (
-            <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent" : "text-danger"}>
+            <p role={said.ok ? "status" : "alert"} className={said.ok ? "text-accent-text" : "text-danger"}>
               {said.text}
             </p>
           )}
@@ -338,7 +338,7 @@ function AgreementSigning({ lang, t, onSigned }: { lang: string; t: FeatureSetti
   return (
     <div className="flex flex-col gap-3">
       {doc.draft && <Pill tone="warn">{k.draftAgreement}</Pill>}
-      <pre dir="auto" className="max-h-96 overflow-auto rounded-md border border-line bg-surface p-3 text-start font-sans text-sm whitespace-pre-wrap">
+      <pre dir="auto" className="max-h-96 overflow-auto rounded-control border border-line bg-sunken p-3 text-start font-sans text-sm whitespace-pre-wrap">
         {doc.text}
       </pre>
       <SignaturePrompt

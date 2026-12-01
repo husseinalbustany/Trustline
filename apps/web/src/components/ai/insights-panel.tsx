@@ -168,7 +168,7 @@ export function InsightsPanel({
   return (
     <section
       aria-label={t.title}
-      className="flex flex-col gap-3 rounded-lg border border-line border-s-4 border-s-ai bg-background p-4"
+      className="flex flex-col gap-3 rounded-panel border border-line border-s-4 border-s-ai bg-panel p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-medium">{t.title}</h2>
@@ -194,10 +194,10 @@ export function InsightsPanel({
               Printed, each card carries its own: the panel's is left off then. */}
           <p className={`text-sm ${panel.suggestions.length > 0 ? "print:hidden" : ""}`}>{panel.notice}</p>
           {panel.medicalNotice && (
-            <p className="rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">{panel.medicalNotice}</p>
+            <p className="rounded-control border border-warn bg-warn-soft px-3 py-2 text-sm">{panel.medicalNotice}</p>
           )}
           {said && (
-            <p role={said.ok ? "status" : "alert"} className={`text-sm ${said.ok ? "text-accent" : "text-danger"}`}>
+            <p role={said.ok ? "status" : "alert"} className={`text-sm ${said.ok ? "text-accent-text" : "text-danger"}`}>
               {said.text}
             </p>
           )}
@@ -321,12 +321,12 @@ function SuggestionCard({
     </blockquote>
   );
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-line p-3 text-sm">
+    <li className="flex flex-col gap-2 rounded-control border border-line p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{t.kinds[s.kind]}</span>
         {s.confidence && <Pill tone="neutral">{t.confidence[s.confidence]}</Pill>}
         {s.trigger !== "request" && <Pill tone="neutral">{t.trigger.automatic}</Pill>}
-        {s.status !== "open" && <Pill tone={s.status === "used" || s.status === "noted" ? "ok" : "neutral"}>{t.status[s.status]}</Pill>}
+        {s.status !== "open" && <Pill tone={s.status === "used" || s.status === "noted" ? "good" : "neutral"}>{t.status[s.status]}</Pill>}
       </div>
       {/* On screen the panel's notice covers every card; printed, each card carries its own. */}
       <p className="hidden text-xs text-muted print:block">{s.notice}</p>
@@ -349,7 +349,7 @@ function SuggestionCard({
         <ul className="flex flex-col gap-2">
           {c.matches.map((m) => (
             <li key={m.incidentId} className="flex flex-col gap-1">
-              <Link href={`/${lang}/incidents/${m.incidentId}`} className="text-accent hover:underline">
+              <Link href={`/${lang}/incidents/${m.incidentId}`} className="text-accent-text hover:underline">
                 <bdi dir="ltr">{m.reference}</bdi>
               </Link>
               <p dir="auto" className="whitespace-pre-line">{m.reason}</p>
@@ -377,7 +377,7 @@ function SuggestionCard({
           <p className="text-xs font-medium text-muted">{t.evidence}</p>
           {s.evidence.map((e, i) =>
             e.kind === "incident" ? (
-              <Link key={i} href={`/${lang}/incidents/${e.incidentId}`} className="text-xs text-accent hover:underline">
+              <Link key={i} href={`/${lang}/incidents/${e.incidentId}`} className="text-xs text-accent-text hover:underline">
                 <bdi dir="ltr">{e.reference}</bdi>
               </Link>
             ) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
@@ -137,7 +138,7 @@ export function AiSettingsView({
             aria-valuemax={100}
             aria-valuenow={share}
             aria-label={of}
-            className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-surface"
+            className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-sunken"
           >
             <div
               className={`h-full ${f.reached ? "bg-danger" : f.warning ? "bg-warn" : "bg-accent"}`}
@@ -165,18 +166,18 @@ export function AiSettingsView({
           </Panel>
         ) : problem ? (
           <Panel>
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           </Panel>
         ) : !settings ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : (
           <>
             <Panel title={t.switch.title}>
               <div className="flex flex-col gap-3 p-4 text-sm">
                 <p className="flex flex-wrap items-center gap-2">
-                  <Pill tone={settings.enabled ? "ok" : "neutral"}>
+                  <Pill tone={settings.enabled ? "good" : "neutral"}>
                     {settings.enabled ? t.switch.isOn : t.switch.isOff}
                   </Pill>
                   {!settings.available && <span className="text-muted">{t.notAvailable}</span>}
@@ -201,7 +202,7 @@ export function AiSettingsView({
                         </Button>
                       </div>
                     ) : confirming ? (
-                      <div role="alert" className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3">
+                      <div role="alert" className="flex flex-col gap-3 rounded-control border border-line bg-sunken p-3">
                         <p>{t.switch.confirmOn}</p>
                         <div className="flex flex-wrap gap-2">
                           <Button disabled={busy} onClick={() => void switchTo(true)}>
@@ -220,7 +221,7 @@ export function AiSettingsView({
                       </div>
                     )}
                     {message && (
-                      <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-accent" : "text-danger"}>
+                      <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-accent-text" : "text-danger"}>
                         {message.text}
                       </p>
                     )}
@@ -235,7 +236,7 @@ export function AiSettingsView({
                   <li key={f.feature} className="flex flex-col gap-2 border-b border-line px-4 py-3 text-sm last:border-b-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-medium">{featureNames[f.feature] ?? f.feature}</span>
-                      <Pill tone={f.active ? "ok" : "neutral"}>
+                      <Pill tone={f.active ? "good" : "neutral"}>
                         {f.active ? t.state.active : f.offered ? t.state.offered : t.state.notOffered}
                       </Pill>
                     </div>

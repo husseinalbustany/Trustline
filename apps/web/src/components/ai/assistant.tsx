@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Plus, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
@@ -180,9 +181,9 @@ export function AssistantView({ lang, t, types }: { lang: string; t: AssistantTe
             </Button>
           </div>
           {failed ? (
-            <EmptyState>{failed}</EmptyState>
+            <ErrorState>{failed}</ErrorState>
           ) : !heads ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : heads.length === 0 ? (
             <EmptyState>{t.noConversations}</EmptyState>
           ) : (
@@ -196,7 +197,7 @@ export function AssistantView({ lang, t, types }: { lang: string; t: AssistantTe
                       setOpenId(h.id);
                       setError(null);
                     }}
-                    className="flex w-full flex-col items-start gap-0.5 px-4 py-2 text-start hover:bg-surface aria-[current]:bg-accent-soft"
+                    className="flex w-full flex-col items-start gap-0.5 px-4 py-2 text-start hover:bg-hover aria-[current]:bg-accent-soft"
                   >
                     <span dir="auto" className="line-clamp-2 text-sm">{h.first}</span>
                     <span className="text-xs text-muted">{moments.format(momentFrom(h.lastActivityAt) ?? new Date())}</span>
@@ -208,7 +209,7 @@ export function AssistantView({ lang, t, types }: { lang: string; t: AssistantTe
           <p className="border-t border-line px-4 py-3 text-xs text-muted">{t.privacy}</p>
         </Panel>
 
-        <section aria-label={t.conversation} className="flex min-w-0 flex-col gap-4 rounded-lg border border-line border-s-4 border-s-ai bg-background p-4">
+        <section aria-label={t.conversation} className="flex min-w-0 flex-col gap-4 rounded-panel border border-line border-s-4 border-s-ai bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <AiMark>{t.mark}</AiMark>
             {shown && !readOnly && (
@@ -219,7 +220,7 @@ export function AssistantView({ lang, t, types }: { lang: string; t: AssistantTe
             )}
           </div>
           {deleting && (
-            <div role="alertdialog" aria-label={t.deleteConversation} className="flex flex-col gap-2 rounded-md border border-warn bg-warn-soft p-3 text-sm">
+            <div role="alertdialog" aria-label={t.deleteConversation} className="flex flex-col gap-2 rounded-control border border-warn bg-warn-soft p-3 text-sm">
               <p>{t.deleteConfirm}</p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => void remove()} disabled={busy}>
@@ -269,7 +270,7 @@ export function AssistantView({ lang, t, types }: { lang: string; t: AssistantTe
                   maxLength={4000}
                   dir="auto"
                   placeholder={t.placeholder}
-                  className="w-full rounded-md border border-line bg-background px-3 py-2 text-sm font-normal placeholder-shown:[direction:inherit]"
+                  className="w-full rounded-control border border-line bg-panel px-3 py-2 text-sm font-normal placeholder-shown:[direction:inherit]"
                 />
                 <span className="text-xs font-normal text-muted">{t.messageHelp}</span>
               </label>
@@ -379,7 +380,7 @@ function MessageItem({
       <p
         dir="auto"
         className={`max-w-full rounded-lg px-3 py-2 text-sm whitespace-pre-line break-words ${
-          mine ? "bg-accent-soft" : "bg-surface"
+          mine ? "bg-accent-soft" : "bg-sunken"
         }`}
       >
         {m.text}
@@ -393,11 +394,11 @@ function MessageItem({
                 {m.sources.map((s, i) => (
                   <li key={i}>
                     {s.kind === "incident" ? (
-                      <Link href={`/${lang}/incidents/${s.incidentId}`} className="text-accent hover:underline">
+                      <Link href={`/${lang}/incidents/${s.incidentId}`} className="text-accent-text hover:underline">
                         <bdi dir="ltr">{s.reference}</bdi>
                       </Link>
                     ) : s.kind === "document" ? (
-                      <Link href={`/${lang}/policies/${s.documentId}`} className="text-accent hover:underline">
+                      <Link href={`/${lang}/policies/${s.documentId}`} className="text-accent-text hover:underline">
                         <bdi dir="ltr">{s.number}</bdi>
                       </Link>
                     ) : (
@@ -413,7 +414,7 @@ function MessageItem({
               <p className="text-xs text-muted">{optionsNotice}</p>
               <ul className="flex flex-col gap-2">
                 {m.options.map((o, i) => (
-                  <li key={i} className="rounded-md border border-line p-3 text-sm">
+                  <li key={i} className="rounded-control border border-line p-3 text-sm">
                     <p className="flex flex-wrap items-center gap-2">
                       <Pill tone="neutral">{(t.options.kinds as Record<string, string>)[o.kind] ?? o.kind}</Pill>
                       <bdi className="font-medium">{o.title}</bdi>
@@ -484,12 +485,12 @@ function ActionCard({
   }
 
   return (
-    <div className="flex w-full flex-col gap-2 rounded-md border border-accent p-3 text-sm">
+    <div className="flex w-full flex-col gap-2 rounded-control border border-accent p-3 text-sm">
       <p className="font-medium">
         {a.kind === "comment_incident" && incident ? (
           <>
             {t.proposal.comment_incident}{" "}
-            <Link href={`/${lang}/incidents/${incident.id}`} className="text-accent hover:underline">
+            <Link href={`/${lang}/incidents/${incident.id}`} className="text-accent-text hover:underline">
               <bdi dir="ltr">{incident.reference}</bdi>
             </Link>
           </>
@@ -503,7 +504,7 @@ function ActionCard({
         )}
       </p>
       {a.kind === "comment_incident" && typeof s.comment === "string" && (a.status !== "proposed" || readOnly) && (
-        <p dir="auto" className="rounded-md bg-surface px-3 py-2 whitespace-pre-line">{s.comment}</p>
+        <p dir="auto" className="rounded-md bg-sunken px-3 py-2 whitespace-pre-line">{s.comment}</p>
       )}
       {a.kind === "comment_incident" && a.status === "proposed" && !readOnly && (
         <label className="flex flex-col gap-1">
@@ -514,19 +515,19 @@ function ActionCard({
             maxLength={2000}
             rows={4}
             dir="auto"
-            className="rounded-md border border-line bg-surface px-3 py-2"
+            className="rounded-control border border-line bg-sunken px-3 py-2"
           />
           <span className="text-xs text-muted">{t.draftedNote}</span>
         </label>
       )}
-      <Pill tone={a.status === "done" ? "ok" : a.status === "proposed" ? "warn" : "neutral"}>{t.status[a.status]}</Pill>
+      <Pill tone={a.status === "done" ? "good" : a.status === "proposed" ? "info" : "neutral"}>{t.status[a.status]}</Pill>
       {a.status === "refused" && code && (
         <p>
           {(t.refused as Record<string, string>)[code] ?? t.refused.other}
           {code === "not_through_assistant" && incident && (
             <>
               {" "}
-              <Link href={`/${lang}/incidents/${incident.id}`} className="text-accent hover:underline">
+              <Link href={`/${lang}/incidents/${incident.id}`} className="text-accent-text hover:underline">
                 {t.openScreen}
               </Link>
             </>
@@ -534,12 +535,12 @@ function ActionCard({
         </p>
       )}
       {a.status === "done" && a.result && "draftId" in a.result && (
-        <Link href={`/${lang}/policies/drafts/${a.result.draftId}`} className="text-accent hover:underline">
+        <Link href={`/${lang}/policies/drafts/${a.result.draftId}`} className="text-accent-text hover:underline">
           {t.openDraft}
         </Link>
       )}
       {a.status === "done" && a.result && "commentId" in a.result && incident && (
-        <Link href={`/${lang}/incidents/${incident.id}`} className="text-accent hover:underline">
+        <Link href={`/${lang}/incidents/${incident.id}`} className="text-accent-text hover:underline">
           {t.openIncident}
         </Link>
       )}
