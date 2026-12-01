@@ -268,6 +268,7 @@ export function RiskRow({
   names,
   word,
   extra,
+  bare = false,
 }: {
   t: RisksText;
   lang: string;
@@ -276,13 +277,15 @@ export function RiskRow({
   word: (band: Band) => string;
   /** More to say on this list: "Raised the risk". */
   extra?: ReactNode;
+  /** Inside a list's card: no edge or padding of its own. */
+  bare?: boolean;
 }) {
   const inLang = usePick(lang);
   const name = useNamer(lang, names, t);
   const day = dayFormat(lang);
   const category = name.category(risk.categoryId);
   return (
-    <li className="border-b border-line px-4 py-3 last:border-b-0">
+    <li className={bare ? "" : "border-b border-line px-4 py-3 last:border-b-0"}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <Link
           href={riskPath(lang, risk.id)}

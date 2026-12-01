@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
+import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
+import { FilterSheet } from "@/components/ui/filter-sheet";
+import { Menu } from "@/components/ui/menu";
+import { Pagination } from "@/components/ui/pagination";
 import { api, download } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
 import { isReviewer, type OrgUnit } from "@/lib/identity";
@@ -45,9 +49,10 @@ export function Register({ lang, t }: RisksProps) {
   const query = registerQuery(filters);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Asked again with "Try again", after a failed load.
+  const [round, setRound] = useState(0);
   const [units, setUnits] = useState<OrgUnit[]>([]);
   const [people, setPeople] = useState<PickerPerson[]>([]);
-  const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const { settings } = useRiskSettings();
   const word = useBandWord(t, lang, settings?.matrix);
@@ -73,7 +78,7 @@ export function Register({ lang, t }: RisksProps) {
     return () => {
       current = false;
     };
-  }, [query]);
+  }, [query, round]);
 
   // What to filter by. The list works without them.
   useEffect(() => {
@@ -139,7 +144,6 @@ export function Register({ lang, t }: RisksProps) {
     filters.band,
     filters.review,
   ].filter(Boolean).length;
-  const showMore = moreOpen ?? inUse > 0;
   const narrowed = registerQuery({ ...filters, sort: "score", page: 1 }) !== "";
   const unitChoices = unitOptions(units, (u) => inLang(u.name));
   // The owner chosen in the address, named from the list when not a choice.
@@ -155,10 +159,10 @@ export function Register({ lang, t }: RisksProps) {
   const chipTone = (on: boolean) =>
     on
       ? "border-accent bg-accent-soft font-medium text-accent"
-      : "border-line text-muted hover:bg-surface hover:text-foreground";
+      : "border-line-strong bg-panel text-muted hover:bg-hover hover:text-foreground";
   const check = "flex min-h-9 items-center gap-2 text-sm";
   const tool =
-    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap hover:bg-surface";
+    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-sm font-medium whitespace-nowrap hover:bg-hover";
 
   return (
     <>
@@ -273,15 +277,105 @@ export function Register({ lang, t }: RisksProps) {
               </select>
             </Field>
           </div>
-          <button
-            type="button"
-            aria-expanded={showMore}
-            onClick={() => setMoreOpen(!showMore)}
-            className={`${tool} border border-line aria-expanded:bg-surface`}
+          <FilterSheet
+            title={l.filters}
+            count={inUse}
+            onApply={(data) =>
+              ask({
+                unitId: String(data.get("unitId") ?? ""),
+                categoryId: String(data.get("categoryId") ?? ""),
+                band: String(data.get("band") ?? "") as RegisterFilters["band"],
+                ownerId: String(data.get("ownerId") ?? filters.ownerId),
+                committeeId: String(data.get("committeeId") ?? ""),
+                review: String(data.get("review") ?? "") as RegisterFilters["review"],
+              })
+            }
+            onClear={() => ask({ unitId: "", categoryId: "", band: "", ownerId: "", committeeId: "", review: "" })}
           >
-            <SlidersHorizontal className="size-4" aria-hidden />
-            {inUse > 0 ? fill(l.filtersCount, { count: numbers.format(inUse) }) : l.filters}
-          </button>
+            <Field label={l.unit} help={l.unitHelp}>
+              <select name="unitId" defaultValue={filters.unitId} className={inputClass}>
+                <option value="">{l.all}</option>
+                <option value="whole">{t.wholeOrganization}</option>
+                {unitChoices.map((unit) => (
+                  <option key={unit.id} value={unit.id}>
+                    {unit.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={l.category}>
+              <select name="categoryId" defaultValue={filters.categoryId} className={inputClass}>
+                <option value="">{l.all}</option>
+                {(settings?.categories ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {inLang(c.name)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={l.band}>
+              <select name="band" defaultValue={filters.band} className={inputClass}>
+                <option value="">{l.all}</option>
+                {bands.map((b) => (
+                  <option key={b} value={b}>
+                    {word(b)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {ownerChoices.length > 0 && (
+              <Field label={l.ownerLabel}>
+                <select name="ownerId" defaultValue={filters.ownerId} className={inputClass}>
+                  <option value="">{l.all}</option>
+                  {ownerChoices.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {inLang(p.name) || t.someone}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field label={l.committee}>
+              <select name="committeeId" defaultValue={filters.committeeId} className={inputClass}>
+                <option value="">{l.all}</option>
+                {(settings?.committees ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {inLang(c.name)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={l.reviewLabel}>
+              <select name="review" defaultValue={filters.review} className={inputClass}>
+                <option value="">{l.all}</option>
+                <option value="due">{t.review.due}</option>
+                <option value="overdue">{t.review.overdue}</option>
+              </select>
+            </Field>
+          </FilterSheet>
+          <DensityToggle />
+          {data && data.total > 0 && (
+            <Menu
+              label={l.export}
+              trigger={
+                <>
+                  <FileDown className="size-4" aria-hidden />
+                  {exporting ? t.export.preparing : l.export}
+                </>
+              }
+              items={[
+                { key: "csv", label: t.export.csv, onSelect: () => void exportList() },
+                {
+                  key: "print",
+                  label: t.print.register,
+                  href: `/${lang}/risks/print${(() => {
+                    const q = filterQuery(filters, ["sort", "cell"]);
+                    return q ? `?${q}` : "";
+                  })()}`,
+                },
+              ]}
+            />
+          )}
           {narrowed && (
             <button
               type="button"
@@ -313,178 +407,130 @@ export function Register({ lang, t }: RisksProps) {
           </p>
         )}
 
-        {showMore && (
-          <div className="grid grid-cols-1 gap-3 rounded-lg border border-line bg-surface p-3 min-[30rem]:grid-cols-2 sm:p-4 lg:grid-cols-3">
-            <Field label={l.unit} help={l.unitHelp}>
-              <select
-                value={filters.unitId}
-                onChange={(e) => ask({ unitId: e.target.value })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                <option value="whole">{t.wholeOrganization}</option>
-                {unitChoices.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={l.category}>
-              <select
-                value={filters.categoryId}
-                onChange={(e) => ask({ categoryId: e.target.value })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                {(settings?.categories ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {inLang(c.name)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={l.band}>
-              <select
-                value={filters.band}
-                onChange={(e) => ask({ band: e.target.value as RegisterFilters["band"] })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                {bands.map((b) => (
-                  <option key={b} value={b}>
-                    {word(b)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            {ownerChoices.length > 0 && (
-              <Field label={l.ownerLabel}>
-                <select
-                  value={filters.ownerId}
-                  onChange={(e) => ask({ ownerId: e.target.value })}
-                  className={inputClass}
-                >
-                  <option value="">{l.all}</option>
-                  {ownerChoices.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {inLang(p.name) || t.someone}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-            <Field label={l.committee}>
-              <select
-                value={filters.committeeId}
-                onChange={(e) => ask({ committeeId: e.target.value })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                {(settings?.committees ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {inLang(c.name)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={l.reviewLabel}>
-              <select
-                value={filters.review}
-                onChange={(e) => ask({ review: e.target.value as RegisterFilters["review"] })}
-                className={inputClass}
-              >
-                <option value="">{l.all}</option>
-                <option value="due">{t.review.due}</option>
-                <option value="overdue">{t.review.overdue}</option>
-              </select>
-            </Field>
-          </div>
-        )}
       </div>
 
+      {exportFailed && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          {exportFailed}
+        </p>
+      )}
       <div className="mt-4">
         <Panel>
-          {problem ? (
-            <EmptyState>{t.loadError}</EmptyState>
-          ) : !data || pastTheEnd ? (
-            <EmptyState>{t.loading}</EmptyState>
-          ) : data.items.length === 0 ? (
-            <EmptyState>{narrowed ? l.emptyFiltered : l.empty}</EmptyState>
-          ) : (
-            <ul className="overflow-hidden rounded-lg">
-              {data.items.map((risk) => (
-                <RiskRow
-                  key={risk.id}
-                  t={t}
-                  lang={lang}
-                  risk={risk}
-                  names={data}
-                  word={word}
-                />
-              ))}
-            </ul>
+          <DataList
+            caption={t.title}
+            rows={data && !pastTheEnd ? data.items : []}
+            rowKey={(risk) => risk.id}
+            rowHref={(risk) => riskPath(lang, risk.id)}
+            state={problem ? "error" : !data || pastTheEnd ? "loading" : "ready"}
+            loadingLabel={t.loading}
+            error={t.loadError}
+            onRetry={() => setRound((n) => n + 1)}
+            empty={
+              <ListEmpty filtered={narrowed} onClear={() => ask({ ...noRegisterFilters, sort: filters.sort })}>
+                {narrowed ? l.emptyFiltered : l.empty}
+              </ListEmpty>
+            }
+            sort={
+              filters.sort === "score"
+                ? { key: "score", dir: "desc" }
+                : filters.sort === "next_review"
+                  ? { key: "next_review", dir: "asc" }
+                  : filters.sort === "reference"
+                    ? { key: "reference", dir: "asc" }
+                    : undefined
+            }
+            onSort={(key) => ask({ sort: key as RegisterFilters["sort"] })}
+            columns={[
+              {
+                key: "reference",
+                header: l.referenceLabel,
+                sort: "reference",
+                cell: (risk) => (
+                  <bdi dir="ltr" className="whitespace-nowrap">
+                    {risk.reference}
+                  </bdi>
+                ),
+              },
+              {
+                key: "title",
+                header: t.fields.title,
+                cell: (risk) => (
+                  <div className="min-w-0 max-w-xs">
+                    <bdi className="break-words">{inLang(risk.title)}</bdi>
+                    {risk.status !== "open" && (
+                      <span className="mt-1 block">
+                        <StatusPill t={t} status={risk.status} />
+                      </span>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: "unit",
+                header: t.fields.unit,
+                cell: (risk) => <bdi>{name.unit(risk.orgUnitId)}</bdi>,
+              },
+              {
+                key: "owner",
+                header: t.fields.owner,
+                cell: (risk) => <bdi>{name.person(risk.ownerId)}</bdi>,
+              },
+              {
+                key: "score",
+                header: t.ratingKind.current,
+                sort: "score",
+                cell: (risk) =>
+                  risk.current ? <RatingPill rating={risk.current} word={word} lang={lang} /> : <span className="text-muted">{t.notRated}</span>,
+              },
+              {
+                key: "standing",
+                header: l.standingLabel,
+                cell: (risk) => (
+                  <StandingPill
+                    t={t}
+                    standing={risk.status === "open" ? risk.standing : null}
+                    acceptedUntil={risk.acceptedUntil}
+                    lang={lang}
+                  />
+                ),
+              },
+              {
+                key: "next_review",
+                header: l.nextReviewLabel,
+                sort: "next_review",
+                align: "end",
+                cell: (risk) =>
+                  risk.nextReviewOn && risk.status === "open" ? (
+                    <span className={risk.review === "overdue" ? "font-medium text-danger" : ""}>{day(risk.nextReviewOn)}</span>
+                  ) : (
+                    <span className="text-muted">–</span>
+                  ),
+              },
+              {
+                key: "actions",
+                header: l.openActionsLabel,
+                align: "end",
+                cell: (risk) =>
+                  risk.actions.open > 0 ? (
+                    <span className={risk.actions.overdue > 0 ? "font-medium text-danger" : ""}>
+                      {numbers.format(risk.actions.open)}
+                    </span>
+                  ) : (
+                    <span className="text-muted">{numbers.format(0)}</span>
+                  ),
+              },
+            ]}
+            card={(risk) => (
+              <ul>
+                <RiskRow t={t} lang={lang} risk={risk} names={data ?? {}} word={word} bare />
+              </ul>
+            )}
+          />
+          {data && data.total > 0 && !pastTheEnd && (
+            <Pagination lang={lang} page={filters.page} pageSize={PAGE_SIZE} total={data.total} onPage={(page) => ask({ page })} />
           )}
         </Panel>
       </div>
-
-      {data && data.total > 0 && (
-        <div className="mt-4 flex flex-wrap items-start gap-2 print:hidden">
-          <Button variant="secondary" disabled={exporting} onClick={() => void exportList()}>
-            <FileDown className="size-4" aria-hidden />
-            {exporting ? t.export.preparing : t.export.csv}
-          </Button>
-          <ButtonLink
-            variant="secondary"
-            href={`/${lang}/risks/print${(() => {
-              const q = filterQuery(filters, ["sort", "cell"]);
-              return q ? `?${q}` : "";
-            })()}`}
-          >
-            <Printer className="size-4" aria-hidden />
-            {t.print.register}
-          </ButtonLink>
-          {exportFailed && (
-            <p role="alert" className="basis-full text-sm text-danger">
-              {exportFailed}
-            </p>
-          )}
-        </div>
-      )}
-
-      {data && data.total > 0 && !pastTheEnd && (
-        <nav
-          aria-label={l.pagination}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted"
-        >
-          <span>
-            {fill(l.page, {
-              page: numbers.format(filters.page),
-              pages: numbers.format(pages),
-            })}{" "}
-            <span className="inline-block">
-              {"· "}
-              {fill(l.total, { total: numbers.format(data.total) })}
-            </span>
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="secondary"
-              disabled={filters.page <= 1}
-              onClick={() => ask({ page: filters.page - 1 })}
-            >
-              {l.previous}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={filters.page >= pages}
-              onClick={() => ask({ page: filters.page + 1 })}
-            >
-              {l.next}
-            </Button>
-          </span>
-        </nav>
-      )}
     </>
   );
 }
