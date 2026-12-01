@@ -82,6 +82,13 @@ export type MailContent =
     }
   | {
       category: 'weekly_digest';
+      topic: 'investigations';
+      /** Investigations past their due day in the reach of the manager. */
+      investigationsOverdue: number;
+      href: string;
+    }
+  | {
+      category: 'weekly_digest';
       topic: 'risks';
       /** Reviews and actions overdue in the reach of the manager. */
       reviewsOverdue: number;
@@ -254,6 +261,11 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     body.push({ kind: 'text', text: w.weeklyTraining.body });
     body.push({ kind: 'text', text: say(w.weeklyTraining.overdue, { count: content.trainingOverdue }) });
     body.push({ kind: 'link', text: w.weeklyTraining.open, href: content.href });
+  } else if (content.category === 'weekly_digest' && content.topic === 'investigations') {
+    subject = w.weeklyInvestigations.subject;
+    body.push({ kind: 'text', text: w.weeklyInvestigations.body });
+    body.push({ kind: 'text', text: say(w.weeklyInvestigations.overdue, { count: content.investigationsOverdue }) });
+    body.push({ kind: 'link', text: w.weeklyInvestigations.open, href: content.href });
   } else if (content.category === 'weekly_digest' && content.topic === 'risks') {
     subject = w.weeklyRisks.subject;
     body.push({ kind: 'text', text: w.weeklyRisks.body });

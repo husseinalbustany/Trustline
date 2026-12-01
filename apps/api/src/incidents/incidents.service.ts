@@ -1,3 +1,4 @@
+import { ClosureGuards } from './closure-guards.js';
 import {
   BadRequestException,
   ConflictException,
@@ -273,6 +274,7 @@ export class IncidentsService {
     private readonly rules: ResponseRulesService,
     private readonly notifier: Notifier,
     private readonly access: AccessService,
+    private readonly closureGuards: ClosureGuards,
   ) {}
 
   /**
@@ -1703,6 +1705,13 @@ export class IncidentsService {
         throw new ForbiddenException({ code: 'same_person' });
       }
       if (typeof move === 'string') throw new ConflictException({ code: move });
+      // Closing (outright or by the sign-off): what other modules require
+      // first (a sentinel event's approved investigation). Asking for the
+      // sign-off is only a proposal, and stays open.
+      if (move.to === 'closed') {
+        const refusal = await this.closureGuards.refusal(tx, tenant.id, { id: incident.id, isSentinel: incident.isSentinel });
+        if (refusal) throw new ConflictException({ code: refusal });
+      }
       if (move.note === 'required' && !note) {
         throw new BadRequestException({ code: 'note_required' });
       }

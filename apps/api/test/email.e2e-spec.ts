@@ -183,6 +183,12 @@ describe('email', () => {
     bench = await testBench('mail', run);
     a = await bench.createHospital('a', { locales: ['en', 'ar'] });
     b = await bench.createHospital('b');
+    // Closing a sentinel event here is about its sign-off and what it tells:
+    // where a client has the investigations module, it also needs an
+    // approved investigation (docs/specs/investigations.md, decision 6,
+    // tested in investigations-deadlines.e2e-spec.ts).
+    await bench.withoutModules(a, ['investigations']);
+    await bench.withoutModules(b, ['investigations']);
     facility = await bench.createUnit(a, 'facility', 'F', null);
     nursing = await bench.createUnit(a, 'department', 'NUR', facility);
     ward = await bench.createUnit(a, 'unit', 'WARD', nursing);

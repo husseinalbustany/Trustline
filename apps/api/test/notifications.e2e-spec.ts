@@ -198,6 +198,12 @@ describe('notifications', () => {
     bench = await testBench('nt', run);
     a = await bench.createHospital('a');
     b = await bench.createHospital('b');
+    // Closing a sentinel event here is about its sign-off and what it tells:
+    // where a client has the investigations module, it also needs an
+    // approved investigation (docs/specs/investigations.md, decision 6,
+    // tested in investigations-deadlines.e2e-spec.ts).
+    await bench.withoutModules(a, ['investigations']);
+    await bench.withoutModules(b, ['investigations']);
 
     facility = await bench.createUnit(a, 'facility', 'MAIN', null);
     ward = await bench.createUnit(a, 'department', 'WARD', facility);
@@ -674,6 +680,7 @@ describe('notifications', () => {
         'document',
         'id',
         'incident',
+        'investigation',
         'kind',
         'person',
         'readAt',
@@ -1310,6 +1317,7 @@ describe('notifications', () => {
           'document',
           'id',
           'incident',
+          'investigation',
           'kind',
           'person',
           'readAt',

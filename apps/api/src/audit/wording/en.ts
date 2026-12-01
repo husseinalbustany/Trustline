@@ -254,6 +254,7 @@ export const en: AuditWording = {
     investigation_incident_unlinked: "Incident taken off an investigation",
     investigation_cancelled: "Investigation cancelled",
     investigation_settings_changed: "Investigation settings changed",
+    investigation_route_changed: "Approval route of investigation reports changed",
     investigation_entry_added: "Entry added to an investigation's analysis",
     investigation_entry_changed: "Entry in an investigation's analysis changed",
     investigation_entry_removed: "Entry taken off an investigation's analysis",

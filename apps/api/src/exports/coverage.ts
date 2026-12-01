@@ -58,6 +58,10 @@ export const COVERAGE: Record<string, Coverage> = {
   investigation_causes: exported('investigations/causes'),
   investigation_recommendations: exported('investigations/recommendations'),
   investigation_recommendation_causes: exported('investigations/recommendation-causes'),
+  investigation_reports: exported('investigations/reports', { keep: { content_hash: SIGNED } }),
+  investigation_due_changes: exported('investigations/due-changes'),
+  investigation_reminders: exported('investigations/reminders'),
+  investigation_weekly_digests: exported('investigations/weekly-digests'),
   // Structure, people, settings.
   org_units: exported('structure/org_units', { keep: { code: CODES } }),
   users: exported('people/users', {

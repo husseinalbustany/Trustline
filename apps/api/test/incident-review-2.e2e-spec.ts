@@ -167,6 +167,11 @@ describe('incident reporting after the second quality review', () => {
     check = bench.app.get(DeadlineCheck, { strict: false });
     h = await bench.createHospital('h', { timeZone: 'Asia/Riyadh' });
     other = await bench.createHospital('other');
+    // Closing a sentinel event here is about its sign-off and what it tells:
+    // where a client has the investigations module, it also needs an
+    // approved investigation (docs/specs/investigations.md, decision 6,
+    // tested in investigations-deadlines.e2e-spec.ts).
+    await bench.withoutModules(h, ['investigations']);
     names.set(h.adminId, 'Admin h');
     facility = await bench.createUnit(h, 'facility', 'MAIN', null);
     ward = await bench.createUnit(h, 'department', 'WARD', facility);
@@ -812,6 +817,8 @@ describe('incident reporting after the second quality review', () => {
           // About a training assignment: none.
           trainingAssignment: null,
           trainingSession: null,
+          // About an investigation: none.
+          investigation: null,
           data: { limit: PUBLIC_REPORTS_PER_HOSPITAL_PER_HOUR, serious: false },
         });
         const count = await http()

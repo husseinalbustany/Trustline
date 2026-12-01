@@ -737,7 +737,17 @@
       "training_session_not_signed_off": "Training session {reference} ({code}) ended two days ago and is not signed off.",
       "training_expiring": "Your training {code} expires on {date}.",
       "training_expired": "Your training {code} expired on {date}.",
-      "training_overdue_digest": "{overdue} people in your teams have training overdue or expired."
+      "training_overdue_digest": "{overdue} people in your teams have training overdue or expired.",
+      "investigation_team_added": "You were put on the team of investigation {reference}.",
+      "investigation_due_soon": "Investigation {reference} is due on {date}.",
+      "investigation_overdue": "Investigation {reference} was due on {date}.",
+      "investigation_step_assigned": "The report of investigation {reference} is waiting for your decision.",
+      "investigation_decided": {
+        "approved": "The report of investigation {reference} was approved.",
+        "returned": "The report of investigation {reference} was returned with a comment.",
+        "other": "A decision was made on the report of investigation {reference}."
+      },
+      "investigations_overdue_digest": "{overdue} investigations in your reach are past their due day."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -3411,6 +3421,7 @@
       "investigation_incident_unlinked": "Incident taken off an investigation",
       "investigation_cancelled": "Investigation cancelled",
       "investigation_settings_changed": "Investigation settings changed",
+      "investigation_route_changed": "Approval route of investigation reports changed",
       "investigation_entry_added": "Entry added to an investigation's analysis",
       "investigation_entry_changed": "Entry in an investigation's analysis changed",
       "investigation_entry_removed": "Entry taken off an investigation's analysis",

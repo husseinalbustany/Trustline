@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { OrganizationModule } from '../organization/organization.module.js';
 import { IncidentAiSources } from './ai-sources.service.js';
+import { ClosureGuards } from './closure-guards.js';
 import { DeadlineCheck } from './deadline-check.service.js';
 import {
   IncidentCategoriesController,
@@ -33,6 +34,7 @@ import { IncidentSettingsController } from './settings.controller.js';
     PublicReportingController,
   ],
   providers: [
+    ClosureGuards,
     DeadlineCheck,
     IncidentAiSources,
     IncidentsService,
@@ -47,6 +49,7 @@ import { IncidentSettingsController } from './settings.controller.js';
   // For other modules: what they may show of an incident they link to.
   // And for the AI assistant (insights/, assistant/): what it may read of
   // an incident.
-  exports: [IncidentsService, LinkedIncidents, IncidentAiSources],
+  // And the guards that may stop a closure (closure-guards.ts).
+  exports: [IncidentsService, LinkedIncidents, IncidentAiSources, ClosureGuards],
 })
 export class IncidentsModule {}

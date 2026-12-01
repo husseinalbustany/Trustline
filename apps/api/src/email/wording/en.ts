@@ -116,6 +116,10 @@ export const en: Wording = {
       subject: 'Training session {reference} is cancelled',
       body: 'Training session {reference} ({code}) is cancelled. You receive this because you are on its list or teach it.',
     },
+    investigation_step_assigned: {
+      subject: "Waiting for your decision: investigation {reference}",
+      body: "A step of the approval of the report of investigation {reference} is waiting for your decision. Open it in Trustline to read the report and approve it or return it, with your signature.",
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   passwordReset: {
@@ -141,6 +145,12 @@ export const en: Wording = {
     openSteps: 'See the overdue steps in Trustline',
     stepsBody: 'Some approval steps of the documents you manage have passed their due date.',
     stepsOverdue: 'Approval steps overdue: {count}',
+  },
+  weeklyInvestigations: {
+    subject: "Investigations overdue",
+    body: "This is the weekly count of investigations past their due day in your reach.",
+    overdue: "Investigations overdue: {count}",
+    open: "See the overdue investigations",
   },
   weeklyTraining: {
     subject: 'Training overdue this week',

@@ -426,6 +426,30 @@ describe('incident safeguards', () => {
     );
     a = await createHospital('a');
     b = await createHospital('b');
+    // These tests are about the second sign-off of a sentinel event itself:
+    // where a client has the investigations module, closing one also needs
+    // an approved investigation (docs/specs/investigations.md, decision 6,
+    // tested in investigations-deadlines.e2e-spec.ts). Hospitals A and B
+    // have every module but that one.
+    const { MODULES } = await import('../src/subscriptions/modules.js');
+    const withoutInvestigations = await http()
+      .post('/platform/plans')
+      .set('Cookie', platform)
+      .send({
+        code: `${prefix}-no-inv`,
+        name: { en: 'Without investigations', ar: 'دون التحقيقات', fr: 'Sans enquêtes' },
+        modules: MODULES.filter((m) => m !== 'investigations'),
+        limits: { users: null, sites: null, storageMb: null, aiCreditsPerMonth: null },
+        extras: { sso: false, publicReporting: false, clinicalAiSuggestions: false },
+      })
+      .expect(201);
+    for (const h of [a, b]) {
+      await http()
+        .patch(`/platform/tenants/${h.id}/subscription`)
+        .set('Cookie', platform)
+        .send({ planId: withoutInvestigations.body.id })
+        .expect(200);
+    }
     off = await createHospital('off');
     suspended = await createHospital('gone');
     lim = await createHospital('lim');

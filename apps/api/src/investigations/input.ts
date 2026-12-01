@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { actionHierarchy, actionStrength } from '../database/schema.js';
-import { localizedText, optionalLocalizedText, type Localized } from '../i18n/locales.js';
+import { localeSchema, localizedText, optionalLocalizedText, type Localized } from '../i18n/locales.js';
 import { optionalLine, text } from '../i18n/text.js';
 
 /**
@@ -180,3 +180,30 @@ export const makeActionSchema = z.strictObject({
   revision,
 });
 export type MakeActionInput = z.infer<typeof makeActionSchema>;
+
+// The report (step 4).
+
+/** A section of the report: several lines, or null to clear it. */
+const section = optionalLocalizedText(20_000);
+export const reportDraftSchema = z
+  .strictObject({ summary: section.optional(), findings: section.optional(), conclusions: section.optional(), revision })
+  .refine((v) => v.summary !== undefined || v.findings !== undefined || v.conclusions !== undefined);
+export const submitSchema = z.strictObject({ revision });
+const password = z.string().min(1).max(1024);
+export const approveSchema = z.strictObject({ revision, password, comment: text(1, 2000).optional() });
+export const returnSchema = z.strictObject({ revision, password, comment: text(1, 2000) });
+export const pdfQuery = z.preprocess(blankAsUnset, z.strictObject({ locale: localeSchema.optional(), second: localeSchema.optional() }));
+const routeStep = z
+  .strictObject({
+    kind: z.enum(['review', 'approve']),
+    roleId: z.uuid().optional(),
+    userId: z.uuid().optional(),
+    dueInDays: z.number().int().min(1).max(365),
+  })
+  .refine((s) => !!s.roleId !== !!s.userId);
+export const routeSchema = z.strictObject({
+  name: localizedText(200).optional(),
+  steps: z.array(routeStep).min(1).max(10),
+  // The route's, when the client has one.
+  revision: revision.optional(),
+});

@@ -134,6 +134,10 @@ import {
   investigationCauses,
   investigationRecommendations,
   investigationRecommendationCauses,
+  investigationReports,
+  investigationDueChanges,
+  investigationReminders,
+  investigationWeeklyDigests,
   investigationIncidents,
   investigationMembers,
   investigations,
@@ -323,7 +327,11 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         actionNotes,
         actions,
         // Investigations, after their actions and before the incidents and
-        // people they name.
+        // people they name; reports before their approval runs.
+        investigationReports,
+        investigationDueChanges,
+        investigationReminders,
+        investigationWeeklyDigests,
         investigationCauses,
         investigationCategories,
         investigationWhyChains,

@@ -254,6 +254,7 @@ export const fr: AuditWording = {
     investigation_incident_unlinked: "Retrait d’un incident d’une enquête",
     investigation_cancelled: "Annulation d’une enquête",
     investigation_settings_changed: "Modification des paramètres des enquêtes",
+    investigation_route_changed: "Modification du circuit d’approbation des rapports d’enquête",
     investigation_entry_added: "Ajout d’un élément à l’analyse d’une enquête",
     investigation_entry_changed: "Modification d’un élément de l’analyse d’une enquête",
     investigation_entry_removed: "Retrait d’un élément de l’analyse d’une enquête",

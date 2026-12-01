@@ -254,6 +254,7 @@ export const ar: AuditWording = {
     investigation_incident_unlinked: "إزالة حادث من تحقيق",
     investigation_cancelled: "إلغاء تحقيق",
     investigation_settings_changed: "تعديل إعدادات التحقيقات",
+    investigation_route_changed: "تعديل مسار اعتماد تقارير التحقيق",
     investigation_entry_added: "إضافة عنصر إلى تحليل تحقيق",
     investigation_entry_changed: "تعديل عنصر في تحليل تحقيق",
     investigation_entry_removed: "حذف عنصر من تحليل تحقيق",

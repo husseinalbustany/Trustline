@@ -705,6 +705,7 @@ export class EmailWorker implements OnModuleDestroy {
               documentId: notifications.documentId,
               riskId: notifications.riskId,
               trainingSessionId: notifications.trainingSessionId,
+              investigationId: notifications.investigationId,
             })
             .from(notifications)
             .where(eq(notifications.id, row.notificationId))
@@ -783,7 +784,7 @@ export class EmailWorker implements OnModuleDestroy {
       if (built.category === 'weekly_digest' && suspended) {
         // Risk reviews and actions wait too, as approval steps do.
         // Training's escalation waits too: managing training does while suspended.
-        if (built.topic === 'risks' || built.topic === 'training' || built.overdue === 0) return { skip: 'suspended' };
+        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.overdue === 0) return { skip: 'suspended' };
         built.stepsOverdue = 0;
       }
       content = built;
@@ -835,6 +836,7 @@ export class EmailWorker implements OnModuleDestroy {
       documentId: string | null;
       riskId?: string | null;
       trainingSessionId?: string | null;
+      investigationId?: string | null;
     },
     link: (path: string) => string,
   ): MailContent | null {
@@ -859,6 +861,14 @@ export class EmailWorker implements OnModuleDestroy {
         topic: 'training',
         trainingOverdue: Number(data.overdue) || 0,
         href: link('/training/compliance'),
+      };
+    }
+    if (kind === 'investigations_overdue_digest') {
+      return {
+        category: 'weekly_digest',
+        topic: 'investigations',
+        investigationsOverdue: Number(data.overdue) || 0,
+        href: link('/investigations?overdue=true'),
       };
     }
     if (kind === 'risks_overdue_digest') {
@@ -920,6 +930,11 @@ export class EmailWorker implements OnModuleDestroy {
       const sessionChange = data.change === 'cancelled' ? ('cancelled' as const) : ('changed' as const);
       if (!reference || !code || !notification.trainingSessionId) return null;
       return { category: 'immediate', kind, reference, code, sessionChange, href: link(`/training/sessions/${notification.trainingSessionId}`) };
+    }
+    if (kind === 'investigation_step_assigned') {
+      const reference = short(data.reference);
+      if (!reference || !notification.investigationId) return null;
+      return { category: 'immediate', kind, reference, href: link(`/investigations/${notification.investigationId}`) };
     }
     if (kind === 'report_pack_to_sign') {
       const number = short(data.number);
