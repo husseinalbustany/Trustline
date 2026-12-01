@@ -387,30 +387,38 @@ export function moduleOfPath(path: string): ModuleOrCore {
 
 export type DashboardTileKey = keyof Dictionary["dashboard"]["tiles"];
 
+/** The headings the dashboard's figures are grouped under. */
+export type DashboardGroup = "incidents" | "actions" | "documents" | "risks" | "training";
+
+/** The headings the dashboard's figures are grouped under. */
+export type DashboardGroup = "incidents" | "actions" | "documents" | "risks" | "training";
+
 /** The dashboard's figures, in order, each with the module it counts in. */
 export const dashboardTiles: {
   key: DashboardTileKey;
   /** The module it counts in; any one of several. */
   module: ModuleOrCore | ModuleOrCore[];
+  /** The heading it is shown under (ui-refresh 5.2). */
+  group: DashboardGroup;
 }[] = [
-  { key: "openIncidents", module: "incidents" },
-  { key: "awaitingTriage", module: "incidents" },
-  { key: "seriousOpen", module: "incidents" },
-  { key: "overdueIncidents", module: "incidents" },
-  { key: "triagedOnTime", module: "incidents" },
-  { key: "timeToReport", module: "incidents" },
+  { key: "openIncidents", module: "incidents", group: "incidents" },
+  { key: "awaitingTriage", module: "incidents", group: "incidents" },
+  { key: "seriousOpen", module: "incidents", group: "incidents" },
+  { key: "overdueIncidents", module: "incidents", group: "incidents" },
+  { key: "triagedOnTime", module: "incidents", group: "incidents" },
+  { key: "timeToReport", module: "incidents", group: "incidents" },
   // Actions on risks count too (risk management, decision 1).
-  { key: "overdueActions", module: ["actions", "risks"] },
-  { key: "highAndExtremeRisks", module: "risks" },
-  { key: "risksNotAddressed", module: "risks" },
-  { key: "risksPastReview", module: "risks" },
-  { key: "trainingCompliance", module: "training" },
-  { key: "trainingExpiring", module: "training" },
-  { key: "documentsPastReview", module: "policies" },
-  { key: "policiesDue", module: "policies" },
-  { key: "awaitingMyApproval", module: "policies" },
-  { key: "awaitingMyAcknowledgement", module: "policies" },
-  { key: "acknowledgementCompletion", module: "policies" },
+  { key: "overdueActions", module: ["actions", "risks"], group: "actions" },
+  { key: "highAndExtremeRisks", module: "risks", group: "risks" },
+  { key: "risksNotAddressed", module: "risks", group: "risks" },
+  { key: "risksPastReview", module: "risks", group: "risks" },
+  { key: "trainingCompliance", module: "training", group: "training" },
+  { key: "trainingExpiring", module: "training", group: "training" },
+  { key: "documentsPastReview", module: "policies", group: "documents" },
+  { key: "policiesDue", module: "policies", group: "documents" },
+  { key: "awaitingMyApproval", module: "policies", group: "documents" },
+  { key: "awaitingMyAcknowledgement", module: "policies", group: "documents" },
+  { key: "acknowledgementCompletion", module: "policies", group: "documents" },
 ];
 
 /** The dashboard's panels under the figures. */
