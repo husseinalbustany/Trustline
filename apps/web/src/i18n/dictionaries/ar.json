@@ -3501,6 +3501,7 @@
       "training_compliance_exported": "تصدير الالتزام بالتدريب إلى ملف CSV",
       "training_online_part_completed": "إتمام الجزء الإلكتروني من دورة مدمجة",
       "actions_exported": "تصدير الإجراءات إلى ملف CSV",
+      "incident_sentinel_released": "رفع أثر تصنيف الحدث الجسيم بعد إزالته",
       "investigation_opened": "فتح تحقيق",
       "investigation_updated": "تعديل تحقيق",
       "investigation_members_changed": "تعديل فريق التحقيق",

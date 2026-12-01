@@ -227,6 +227,21 @@ export class IncidentsController {
   }
 
   /**
+   * Releases the memory of a sentinel flag that triage took off (security
+   * review 28, M1): a second person who may sign off its closure, with a
+   * reason. Audited.
+   */
+  @Post(':id/sentinel-release')
+  @HttpCode(200)
+  releaseSentinel(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'incidents.sign_off');
+    const incidentId = this.parseId(id);
+    const parsed = z.strictObject({ reason: text(1, 2000), revision: z.number().int().min(1) }).safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.incidents.releaseSentinel(req.auth, incidentId, parsed.data);
+  }
+
+  /**
    * Marks the incident as needing a medical decision, or not
    * (docs/specs/ai-insights.md, decision 5): whoever may triage it. The AI
    * assistant then makes no suggestion on it unless the client has the

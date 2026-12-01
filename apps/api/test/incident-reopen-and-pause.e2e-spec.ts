@@ -184,6 +184,12 @@ describe('reopening a set-aside report, and a paused public form', () => {
     check = bench.app.get(DeadlineCheck, { strict: false });
     h = await bench.createHospital('h');
     other = await bench.createHospital('other');
+    // Closing a sentinel event here is about its sign-off: where a client
+    // has the investigations module, it also needs an approved investigation,
+    // even once the flag is taken off (docs/specs/investigations.md,
+    // decision 6; security review 28, M1; tested in
+    // investigations-security-28.e2e-spec.ts).
+    await bench.withoutModules(h, ['investigations']);
     const facility = await bench.createUnit(h, 'facility', 'MAIN', null);
     ward = await bench.createUnit(h, 'department', 'WARD', facility);
     wardUnit = await bench.createUnit(h, 'unit', 'WARD-1', ward);

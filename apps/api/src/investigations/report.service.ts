@@ -73,7 +73,8 @@ export class ReportService {
       return {
         revision: row.revision,
         status: row.status,
-        draft: { summary: draft.summary, findings: draft.findings, conclusions: draft.conclusions },
+        // The working draft only to the team and managers; others read what was submitted (security review 28, L5).
+        draft: onTeam || manages ? { summary: draft.summary, findings: draft.findings, conclusions: draft.conclusions } : null,
         approvedAt: draft.approvedAt,
         canEdit: writes,
         canSubmit: writes && missing.length === 0,
@@ -219,7 +220,7 @@ export class ReportService {
       if (!route) throw new ConflictException({ code: 'no_route' });
       const content = await this.contentOf(tx, auth, id);
       const hash = contentHash(content);
-      const excluded = this.preparers(content, auth.user.id);
+      const excluded = await this.preparersOf(tx, id, content, auth.user.id);
       const now = new Date();
       const [{ count }] = await tx
         .select({ count: sql<number>`count(*)::int` })
@@ -247,6 +248,7 @@ export class ReportService {
         submittedBy: auth.user.id,
         submittedAt: now,
         runId: run.id,
+        preparedBy: excluded,
       });
       await tx.update(investigations).set({ status: 'in_review', revision: draft.revision + 1, updatedAt: now }).where(eq(investigations.id, id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_report_submitted', 'investigation', id, {
@@ -260,9 +262,41 @@ export class ReportService {
     });
   }
 
-  /** Who prepared the report, and may decide no step of it: its team as submitted, and whoever submits it. */
-  private preparers(content: Pick<ReportContent, 'team'>, submitter: string) {
-    return [...new Set([content.team.lead.id, ...content.team.members.map((m) => m.id), submitter])];
+  /**
+   * Who prepared the report, and may decide no step of it (security review
+   * 28, M2): its team as submitted and everyone ever on it; whoever wrote,
+   * changed or took off an entry of its analysis or a recommendation, or
+   * saved its draft (by their own columns, and by the audit entries of
+   * those writes, in the same transactions); and whoever submits it. Kept
+   * on the report (`prepared_by`).
+   */
+  private async preparersOf(tx: Transaction, id: string, content: Pick<ReportContent, 'team'>, submitter: string) {
+    const { rows } = await tx.execute<{ id: string }>(sql`
+      select user_id as id from investigation_members where investigation_id = ${id}::uuid
+      union select written_by from investigation_timeline where investigation_id = ${id}::uuid
+      union select removed_by from investigation_timeline where investigation_id = ${id}::uuid
+      union select written_by from investigation_notes where investigation_id = ${id}::uuid
+      union select removed_by from investigation_notes where investigation_id = ${id}::uuid
+      union select corrected_by from investigation_notes where investigation_id = ${id}::uuid
+      union select written_by from investigation_why_chains where investigation_id = ${id}::uuid
+      union select removed_by from investigation_why_chains where investigation_id = ${id}::uuid
+      -- The starting categories are written by whoever opened it: not a part of the analysis.
+      union select written_by from investigation_categories where investigation_id = ${id}::uuid and code is null
+      union select removed_by from investigation_categories where investigation_id = ${id}::uuid
+      union select written_by from investigation_causes where investigation_id = ${id}::uuid
+      union select removed_by from investigation_causes where investigation_id = ${id}::uuid
+      union select written_by from investigation_recommendations where investigation_id = ${id}::uuid
+      union select removed_by from investigation_recommendations where investigation_id = ${id}::uuid
+      union select actor_id from audit_log
+        where entity_type = 'investigation' and entity_id = ${id}::uuid
+          and action in ('investigation_entry_added', 'investigation_entry_changed', 'investigation_entry_removed',
+            'investigation_recommendation_added', 'investigation_recommendation_changed', 'investigation_recommendation_removed',
+            'investigation_report_saved')`);
+    return [
+      ...new Set(
+        [content.team.lead.id, ...content.team.members.map((m) => m.id), submitter, ...rows.map((r) => r.id)].filter((u): u is string => !!u),
+      ),
+    ].sort();
   }
 
   private contextOf(orgUnitId: string | null): SubjectContext {
@@ -283,7 +317,7 @@ export class ReportService {
     const mine = (s: RunStep) => this.engine.isAssignee(assignment, s, row.orgUnitId);
     let block: string | null = null;
     if (!mine(step)) block = run.steps.some((s) => s.status === 'waiting' && mine(s)) ? 'not_current_step' : 'not_assignee';
-    else if (this.preparers(report.content as ReportContent, report.submittedBy).includes(auth.user.id)) block = 'same_person';
+    else if (report.preparedBy.includes(auth.user.id)) block = 'same_person';
     else if (this.engine.decidersOf(run).includes(auth.user.id)) block = 'same_person';
     return { step, block };
   }
@@ -332,7 +366,7 @@ export class ReportService {
         comment: input.comment ?? null,
         signatureId: signature.id,
         ctx: this.contextOf(row.orgUnitId),
-        excluded: this.preparers(report.content as ReportContent, report.submittedBy),
+        excluded: report.preparedBy,
         now,
         timeZone: auth.tenant.timeZone,
       });
@@ -350,7 +384,7 @@ export class ReportService {
           .set({ status: 'approved', approvedAt: now, revision: row.revision + 1, updatedAt: now })
           .where(eq(investigations.id, id));
         await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_approved', 'investigation', id, { runId: run.id, contentHash: report.contentHash });
-        await this.notifier.decided(tx, auth, row, 'approved', this.preparers(report.content as ReportContent, report.submittedBy));
+        await this.notifier.decided(tx, auth, row, 'approved', report.preparedBy);
       } else {
         await tx.update(investigations).set({ revision: row.revision + 1, updatedAt: now }).where(eq(investigations.id, id));
         if (outcome.next) await this.notifier.stepAssigned(tx, auth, row, outcome.next, outcome.nextAssignees);
@@ -383,7 +417,7 @@ export class ReportService {
         comment: input.comment,
         signatureId: signature.id,
         ctx: this.contextOf(row.orgUnitId),
-        excluded: this.preparers(report.content as ReportContent, report.submittedBy),
+        excluded: report.preparedBy,
         now,
         timeZone: auth.tenant.timeZone,
       });
@@ -397,7 +431,7 @@ export class ReportService {
         contentHash: signature.contentHash,
       });
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_returned', 'investigation', id, { runId: run.id, step: step.position, reasonGiven: true });
-      await this.notifier.decided(tx, auth, row, 'returned', this.preparers(report.content as ReportContent, report.submittedBy));
+      await this.notifier.decided(tx, auth, row, 'returned', report.preparedBy);
       return this.answer(tx, auth, id);
     });
   }

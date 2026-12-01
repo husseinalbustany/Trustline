@@ -1384,6 +1384,8 @@ export class IncidentsService {
         revision: incidents.revision,
         harmLevel: incidents.harmLevel,
         isSentinel: incidents.isSentinel,
+        sentinelFlagged: incidents.sentinelFlagged,
+        sentinelClearedBy: incidents.sentinelClearedBy,
         signOffNeeded: incidents.signOffNeeded,
         categoryId: incidents.categoryId,
         orgUnitId: incidents.orgUnitId,
@@ -1406,6 +1408,43 @@ export class IncidentsService {
       .for('update');
     if (!incident) throw new NotFoundException();
     return { ...incident, graded: gradedByStaff(incident) };
+  }
+
+  /**
+   * Releases the memory of a sentinel flag taken off at triage (security
+   * review 28, M1): a separate step, by a second person who may sign off
+   * the incident's closure and did not take the flag off, with a reason.
+   * Until then, the investigation rule holds as if it were still flagged.
+   * 409 `still_flagged` while it is flagged, `not_flagged` when there is
+   * nothing to release. Audited.
+   */
+  releaseSentinel(auth: AuthContext, id: string, input: { reason: string; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const incident = await this.lock(tx, auth, id);
+      if (!this.holds(auth, 'incidents.sign_off', incident)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: 'incidents.sign_off' });
+      }
+      this.assertFresh(incident, input.revision);
+      if (incident.isSentinel) throw new ConflictException({ code: 'still_flagged' });
+      if (!incident.sentinelFlagged) throw new ConflictException({ code: 'not_flagged' });
+      if (incident.sentinelClearedBy === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
+      await tx
+        .update(incidents)
+        .set({
+          sentinelFlagged: false,
+          sentinelReleasedAt: new Date(),
+          sentinelReleasedBy: auth.user.id,
+          sentinelReleaseReason: input.reason,
+          revision: sql`${incidents.revision} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(eq(incidents.id, id));
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'incident_sentinel_released', 'incident', id, {
+        clearedBy: incident.sentinelClearedBy,
+        reasonGiven: true,
+      });
+      return this.detail(tx, auth, id);
+    });
   }
 
   triage(auth: AuthContext, id: string, input: TriageInput) {
@@ -1515,6 +1554,9 @@ export class IncidentsService {
             (incident.graded && callsForSignOff(incident)) ||
             callsForSignOff(next),
           ...(decided && { triagedBy: user.id, triagedAt: now }),
+          // Who takes the sentinel flag off: never the one who releases its
+          // memory (security review 28, M1).
+          ...(incident.isSentinel && !next.isSentinel && { sentinelClearedBy: user.id }),
           // The first decision on it only. A report set aside and reopened
           // was decided on once already, when it was set aside.
           ...(incident.status === 'new' &&
@@ -1714,7 +1756,9 @@ export class IncidentsService {
       // first (a sentinel event's approved investigation). Asking for the
       // sign-off is only a proposal, and stays open.
       if (move.to === 'closed') {
-        const refusal = await this.closureGuards.refusal(tx, tenant.id, { id: incident.id, isSentinel: incident.isSentinel });
+        // By the memory of the flag, not the flag: taking it off at triage
+        // does not lift the requirement (security review 28, M1).
+        const refusal = await this.closureGuards.refusal(tx, tenant.id, { id: incident.id, isSentinel: incident.sentinelFlagged });
         if (refusal) throw new ConflictException({ code: refusal });
       }
       if (move.note === 'required' && !note) {

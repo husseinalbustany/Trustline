@@ -769,6 +769,17 @@ export const incidents = pgTable(
     // A report through the public link is not set by the sender's own harm
     // level: only once a triager has graded it (`first_triaged_at`).
     signOffNeeded: boolean().notNull().default(false),
+    // Set whenever the incident is flagged sentinel, and kept when the flag
+    // is taken off (security review 28, M1): what the investigation rule
+    // judges by (docs/specs/investigations.md, decision 6). Cleared only by
+    // a release, a separate step by a second person (`sentinel_released_*`);
+    // the database keeps it otherwise (trigger `incidents_keep_sentinel_flagged`).
+    sentinelFlagged: boolean().notNull().default(false),
+    // Who took the flag off at triage, last: never the one who releases.
+    sentinelClearedBy: uuid(),
+    sentinelReleasedAt: timestamp({ withTimezone: true }),
+    sentinelReleasedBy: uuid(),
+    sentinelReleaseReason: text(),
     status: incidentStatus().notNull().default('new'),
     // The department responsible, and the person in it. Both set at triage.
     ownerUnitId: uuid(),
@@ -876,6 +887,12 @@ export const incidents = pgTable(
       columns: [t.tenantId, t.assignedTo],
       foreignColumns: [users.tenantId, users.id],
     }),
+    foreignKey({ name: 'incidents_sentinel_cleared_by_fk', columns: [t.tenantId, t.sentinelClearedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'incidents_sentinel_released_by_fk', columns: [t.tenantId, t.sentinelReleasedBy], foreignColumns: [users.tenantId, users.id] }),
+    check(
+      'incidents_sentinel_release_said',
+      sql`(${t.sentinelReleasedAt} is null) = (${t.sentinelReleasedBy} is null) and (${t.sentinelReleasedAt} is null) = (${t.sentinelReleaseReason} is null)`,
+    ),
     foreignKey({
       name: 'incidents_triaged_by_fk',
       columns: [t.tenantId, t.triagedBy],
@@ -7746,6 +7763,11 @@ export const investigationReports = pgTable(
     submittedBy: uuid().notNull(),
     submittedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     runId: uuid().notNull(),
+    // Everyone who prepared it, as at its submission (security review 28,
+    // M2): its team past and present, whoever wrote, changed or took off
+    // an entry of its analysis or a recommendation, saved its draft, or
+    // submitted it. None of them decides a step of it.
+    preparedBy: uuid().array().notNull(),
     status: investigationReportStatus().notNull().default('in_review'),
     decidedAt: timestamp({ withTimezone: true }),
   },
@@ -7838,6 +7860,31 @@ export const investigationWeeklyDigests = pgTable(
   (t) => [
     unique('investigation_weekly_digests_once_key').on(t.tenantId, t.week),
     check('investigation_weekly_digests_week', sql`${t.week} ~ '^[0-9]{4}-W[0-9]{2}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// A note's earlier text, kept when it is corrected (security review 28,
+// L3): insert-only.
+export const investigationNoteVersions = pgTable(
+  'investigation_note_versions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    noteId: uuid().notNull(),
+    text: jsonb().$type<Localized>().notNull(),
+    evidenceReference: text(),
+    // The note's revision this text was.
+    revision: integer().notNull(),
+    replacedBy: uuid().notNull(),
+    replacedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'investigation_note_versions_note_fk', columns: [t.tenantId, t.noteId], foreignColumns: [investigationNotes.tenantId, investigationNotes.id] }),
+    foreignKey({ name: 'investigation_note_versions_replaced_by_fk', columns: [t.tenantId, t.replacedBy], foreignColumns: [users.tenantId, users.id] }),
+    unique('investigation_note_versions_once_key').on(t.tenantId, t.noteId, t.revision),
     tenantIsolation(),
   ],
 );

@@ -3501,6 +3501,7 @@
       "training_compliance_exported": "Export de la conformité de la formation en CSV",
       "training_online_part_completed": "Partie en ligne d’une formation mixte suivie",
       "actions_exported": "Export des actions en CSV",
+      "incident_sentinel_released": "Levée de la mention d’événement sentinelle après son retrait",
       "investigation_opened": "Ouverture d’une enquête",
       "investigation_updated": "Modification d’une enquête",
       "investigation_members_changed": "Modification de l’équipe d’enquête",
