@@ -35,6 +35,8 @@ export type TrackerFilters = {
   q?: string;
   /** One action by its reference, `ACT-2026-00031`, in any case (the command palette). */
   reference?: string;
+  /** A committee's actions, of every meeting of it (quality review 6, C4). */
+  committeeId?: string;
 };
 
 const OPEN = ['open', 'in_progress'] as const;
