@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -10,9 +12,13 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
+import { useToast } from "@/components/ui/toast";
 import type { Localized } from "@/lib/localized";
 import { isStale } from "@/lib/risks";
 import { textareaClass, type RisksText } from "./types";
+
+/** Inside a drawer that already carries the move's name: no frame of its own. */
+export const InDrawer = createContext(false);
 
 /**
  * One thing to do, as a form under the risk: sends, says why when refused,
@@ -30,6 +36,7 @@ export function MoveForm<T>({
   explain,
   children,
   tone = "surface",
+  danger = false,
 }: {
   t: RisksText;
   title: string;
@@ -43,7 +50,11 @@ export function MoveForm<T>({
   explain: (err: unknown) => string;
   children?: ReactNode;
   tone?: "surface" | "warn";
+  /** It cannot be undone, or ends something: the button says so. */
+  danger?: boolean;
 }) {
+  const bare = useContext(InDrawer);
+  const toast = useToast();
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
@@ -72,6 +83,7 @@ export function MoveForm<T>({
       setBusy(false);
       onDone(answer);
       onClose();
+      toast(t.saved);
       return;
     } catch (err) {
       if (isStale(err)) {
@@ -90,11 +102,13 @@ export function MoveForm<T>({
     <form
       ref={form}
       onSubmit={send}
-      className={`flex flex-col gap-4 rounded-lg border p-4 ${
-        tone === "warn" ? "border-warn bg-warn-soft" : "border-line bg-surface"
+      className={`flex flex-col gap-4 ${
+        bare
+          ? tone === "warn" ? "rounded-panel border border-warn bg-warn-soft p-4" : ""
+          : `rounded-panel border p-4 ${tone === "warn" ? "border-warn bg-warn-soft" : "border-line bg-sunken"}`
       }`}
     >
-      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold outline-none">
+      <h2 ref={heading} tabIndex={-1} className={bare ? "sr-only" : "text-base font-semibold outline-none"}>
         {title}
       </h2>
       {intro && <div className="text-sm">{intro}</div>}
@@ -105,7 +119,7 @@ export function MoveForm<T>({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" variant={danger ? "danger" : "primary"} disabled={busy}>
           {busy ? t.saving : confirm}
         </Button>
         <Button variant="secondary" onClick={onClose} disabled={busy}>

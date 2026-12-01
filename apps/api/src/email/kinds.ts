@@ -53,6 +53,9 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // "Notifications and email"): to its list and trainers, at once, since a
   // person may come to a session that moved. The person may switch it off.
   training_session_changed: 'always',
+  // A step of an investigation report's approval that becomes someone's
+  // (docs/specs/investigations.md): an approval step, as for documents.
+  investigation_step_assigned: 'always',
 };
 
 export type ImmediateKind =
@@ -72,12 +75,13 @@ export type ImmediateKind =
   | 'risk_step_assigned'
   | 'report_pack_to_sign'
   | 'committee_minutes_to_sign'
-  | 'training_session_changed';
+  | 'training_session_changed'
+  | 'investigation_step_assigned';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
 /** The notifications sent by email as the weekly digest. */
-export const WEEKLY: NotificationKind[] = ['acknowledgements_overdue_digest', 'risks_overdue_digest', 'training_overdue_digest'];
+export const WEEKLY: NotificationKind[] = ['acknowledgements_overdue_digest', 'risks_overdue_digest', 'training_overdue_digest', 'investigations_overdue_digest'];
 
 /** Which email a notification is sent as, if any. */
 export function categoryOf(
@@ -153,6 +157,7 @@ export const COMPULSORY_FOR_ASSIGNEES: NotificationKind[] = [
   'risk_step_assigned',
   'report_pack_to_sign',
   'committee_minutes_to_sign',
+  'investigation_step_assigned',
 ];
 /**
  * Security notices about the person's own signing PIN, for everyone; and

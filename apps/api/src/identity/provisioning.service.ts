@@ -55,6 +55,7 @@ import {
   DEFAULT_TOLERANCE,
   defaultBandOf,
 } from '../risks/defaults.js';
+import { DEFAULT_INVESTIGATION_ROUTE } from '../investigations/defaults.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { SYSTEM_ROLES } from './permissions.js';
 
@@ -396,6 +397,40 @@ export class ProvisioningService {
         })),
       );
     }
+  }
+
+  /**
+   * The starting route of an investigation's report (investigations/
+   * defaults.ts), where the client has no investigation route, active or
+   * not, and has the built-in role it names. Safe to repeat; after
+   * `ensureSystemRoles`.
+   */
+  async ensureInvestigationRoute(tx: Transaction, tenantId: string) {
+    const [role] = await tx
+      .select({ id: roles.id })
+      .from(roles)
+      .where(and(eq(roles.tenantId, tenantId), eq(roles.isSystem, true), eq(roles.code, DEFAULT_INVESTIGATION_ROUTE.steps[0].roleCode)));
+    if (!role) return;
+    const [existing] = await tx
+      .select({ id: approvalRoutes.id })
+      .from(approvalRoutes)
+      .where(and(eq(approvalRoutes.tenantId, tenantId), eq(approvalRoutes.subject, 'investigation')))
+      .limit(1);
+    if (existing) return;
+    const [made] = await tx
+      .insert(approvalRoutes)
+      .values({ tenantId, name: DEFAULT_INVESTIGATION_ROUTE.name, subject: 'investigation' })
+      .returning({ id: approvalRoutes.id });
+    await tx.insert(approvalRouteSteps).values(
+      DEFAULT_INVESTIGATION_ROUTE.steps.map((s, i) => ({
+        tenantId,
+        routeId: made.id,
+        position: i + 1,
+        kind: s.kind,
+        assigneeRoleId: role.id,
+        dueInDays: s.dueInDays,
+      })),
+    );
   }
 
   /** The starting assessment forms (risks/defaults.ts), by code, where missing. Safe to repeat. */

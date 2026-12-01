@@ -4,7 +4,7 @@ import Link from "next/link";
 import { isReviewer } from "@/lib/identity";
 import { auditPathFor } from "@/lib/audit";
 import { useParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -30,7 +30,7 @@ import {
   IncidentTimeline,
 } from "./incident-view";
 import { IncidentPills } from "./pills";
-import { TriagePanel } from "./triage-panel";
+import { MoveDrawer, moveKey, moveLabel, type Doing } from "./triage-panel";
 import {
   explain,
   forReporter,
@@ -70,6 +70,10 @@ export function IncidentDetail({
     categoryId: string | null;
     harmLevel: string | null;
   } | null>(null);
+  // The move open in the drawer, if any.
+  const [doing, setDoing] = useState<Doing>(null);
+  // Visited pages stay mounted: no move waits open there.
+  useLayoutEffect(() => () => setDoing(null), []);
   const [problem, setProblem] = useState<string | null>(null);
   // A later fetch failed: what is shown may be behind what is stored.
   const [behind, setBehind] = useState(false);
@@ -173,10 +177,29 @@ export function IncidentDetail({
           })
         : d.awaitingNoName;
 
+  // What the API lets this user do now; nothing when that is nothing, and
+  // nothing for someone who may only read. Triage first, then the moves.
+  const offered: { key: NonNullable<Doing>; label: string }[] = reviewer
+    ? []
+    : [
+        ...(incident.canRetriage
+          ? [{ key: "triage" as const, label: incident.status === "new" ? t.triage.title : t.triage.retitle }]
+          : []),
+        ...incident.moves.map((m) => ({ key: moveKey(m), label: moveLabel(t, m) })),
+      ];
+  const button = (o: (typeof offered)[number], variant: "primary" | "secondary") => (
+    <Button key={o.key} variant={variant} aria-haspopup="dialog" onClick={() => setDoing(o.key)}>
+      {o.label}
+    </Button>
+  );
+
   return (
     <>
       <RecordHeader
         reference={incident.reference}
+        primary={offered[0] && button(offered[0], "primary")}
+        secondary={offered.slice(1, 3).map((o) => button(o, "secondary"))}
+        more={offered.slice(3).map((o) => ({ key: o.key, label: o.label, onSelect: () => setDoing(o.key) }))}
         title={
           // Names a client wrote: each keeps its own direction.
           <>
@@ -261,60 +284,70 @@ export function IncidentDetail({
         />
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <IncidentReport {...view} />
+      {!reviewer && (
+        <MoveDrawer
+          doing={doing}
+          onClose={() => setDoing(null)}
+          lang={lang}
+          t={t}
+          incident={incident}
+          draft={aiDraft && aiDraft.incidentId === incident.id ? (aiDraft as never) : null}
+          units={units}
+          categories={categories}
+          staff={staff}
+          staffProblem={staffProblem}
+          onChange={adopt}
+          onStale={refresh}
+        />
+      )}
 
-        {/* What the API lets this user do now; nothing when that is nothing. */}
-        {/* Someone who may only read is offered nothing to do. */}
-        {!reviewer && (incident.canRetriage || incident.moves.length > 0) && (
-          <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
-            <TriagePanel
-              lang={lang}
-              t={t}
-              incident={incident}
-              draft={aiDraft && aiDraft.incidentId === incident.id ? (aiDraft as never) : null}
-              units={units}
-              categories={categories}
-              staff={staff}
-              staffProblem={staffProblem}
-              onChange={adopt}
-              onStale={refresh}
-            />
+      {/* The record and what is said about it; beside it on a desktop, the
+          timeline. On a phone: the report, the timeline, then the rest. */}
+      <div className="mt-6 flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+          <div className="order-1 min-w-0 lg:order-none">
+            <IncidentReport {...view} />
           </div>
-        )}
 
-        <IncidentTimeline {...view} />
-
-        <IncidentComments {...view}>
-          {!reviewer && <CommentBox t={t} incident={incident} onAdded={refresh} />}
-        </IncidentComments>
-
-        {/* AI suggestions, beside the record and never mixed into it. */}
-        {ai && incident.access === "full" && (
-          <div className="min-w-0 lg:col-start-1">
-            <InsightsPanel
-              lang={lang}
-              t={ai}
-              incidentId={incident.id}
-              incidentStatus={incident.status}
-              people={staff.map((p) => ({ id: p.id, name: p.name }))}
-              onUseTriage={(d) => setAiDraft({ ...d, incidentId: incident.id })}
-            />
+          <div className="order-3 min-w-0 lg:order-none">
+            <IncidentComments {...view}>
+              {!reviewer && <CommentBox t={t} incident={incident} onAdded={refresh} />}
+            </IncidentComments>
           </div>
-        )}
 
-        {/* The risks it is linked to, for whoever reads it in full. */}
-        {r && incident.access === "full" && (
-          <div className="min-w-0 lg:col-start-1">
-            <IncidentRisks
-              lang={lang}
-              t={r}
-              title={t.risks.title}
-              raiseLabel={t.risks.raise}
-              incidentId={incident.id}
-            />
-          </div>
-        )}
+          {/* AI suggestions, beside the record and never mixed into it. */}
+          {ai && incident.access === "full" && (
+            <div className="order-4 min-w-0 lg:order-none">
+              <InsightsPanel
+                lang={lang}
+                t={ai}
+                incidentId={incident.id}
+                incidentStatus={incident.status}
+                people={staff.map((p) => ({ id: p.id, name: p.name }))}
+                onUseTriage={(d) => {
+                  setAiDraft({ ...d, incidentId: incident.id });
+                  if (incident.canRetriage) setDoing("triage");
+                }}
+              />
+            </div>
+          )}
+
+          {/* The risks it is linked to, for whoever reads it in full. */}
+          {r && incident.access === "full" && (
+            <div className="order-5 min-w-0 lg:order-none">
+              <IncidentRisks
+                lang={lang}
+                t={r}
+                title={t.risks.title}
+                raiseLabel={t.risks.raise}
+                incidentId={incident.id}
+              />
+            </div>
+          )}
+        </div>
+        <div className="order-2 min-w-0 lg:order-none">
+          <IncidentTimeline {...view} />
+        </div>
       </div>
     </>
   );

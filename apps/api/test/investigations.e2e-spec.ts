@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { auditLog } from '../src/database/schema.js';
+import { auditLog, investigationDueChanges } from '../src/database/schema.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 /**
@@ -29,6 +29,8 @@ describe('investigations: opening, team and incidents', () => {
   let incidentA: { id: string; reference: string };
   let incidentB: { id: string; reference: string };
   let sentinel: { id: string; reference: string };
+  let sentinel2: { id: string; reference: string };
+  let incidentC: { id: string; reference: string };
   let theirs: { id: string };
 
   const as = (who: { cookie: string }) => ({
@@ -77,6 +79,12 @@ describe('investigations: opening, team and incidents', () => {
       .post(`/incidents/${sentinel.id}/triage`)
       .send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 })
       .expect(200);
+    sentinel2 = await report(h, reporter, d1, category);
+    await as(quality)
+      .post(`/incidents/${sentinel2.id}/triage`)
+      .send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 })
+      .expect(200);
+    incidentC = await report(h, reporter, d1, category);
     theirs = await report(other, otherQuality, otherUnit, Object.values(other.categories)[0]);
   }, 120_000);
 
@@ -117,31 +125,52 @@ describe('investigations: opening, team and incidents', () => {
     expect(entry.changes).toMatchObject({ incidentIds: [incidentA.id], leadId: d1Manager.id });
   });
 
-  it('takes a sentinel event’s due day from its flag, links and takes off incidents, and is never cancelled while it covers one', async () => {
+  it('takes a sentinel event’s due day from its flag, and keeps a sentinel event investigated (security review 27, M6)', async () => {
     let inv = (await as(quality).post('/investigations').send({ incidentIds: [incidentB.id], title: { en: 'Pattern' }, leadId: quality.id }).expect(201)).body;
     expect(inv.dueOn).toBe(day(60));
     await as(member).post(`/investigations/${inv.id}/incidents`).send({ incidentId: sentinel.id, revision: inv.revision }).expect(403);
     inv = (await as(quality).post(`/investigations/${inv.id}/incidents`).send({ incidentId: sentinel.id, revision: inv.revision }).expect(200)).body;
     expect(inv).toMatchObject({ sentinel: true, dueOn: day(45) });
     expect(inv.incidents).toHaveLength(2);
+    expect(inv.moves).not.toContain('cancel');
     expect((await as(quality).post(`/investigations/${inv.id}/cancel`).send({ reason: 'Wrong', revision: inv.revision }).expect(409)).body.code).toBe('sentinel_needs_investigation');
     expect((await as(quality).post(`/investigations/${inv.id}/incidents`).send({ incidentId: sentinel.id, revision: inv.revision - 1 }).expect(409)).body.code).toBe('stale_investigation');
-    inv = (await as(quality).delete(`/investigations/${inv.id}/incidents/${sentinel.id}?revision=${inv.revision}`).expect(200)).body;
-    expect(inv.sentinel).toBe(false);
-    expect((await as(quality).delete(`/investigations/${inv.id}/incidents/${incidentB.id}?revision=${inv.revision}`).expect(409)).body.code).toBe('last_incident');
-    inv = (await as(quality).post(`/investigations/${inv.id}/cancel`).send({ reason: 'Covered by another', revision: inv.revision }).expect(200)).body;
-    expect(inv.status).toBe('cancelled');
-    // Cancelled: its incidents are free again, and it changes no more.
-    await as(quality).post('/investigations').send({ incidentIds: [incidentB.id], title: { en: 'Again' }, leadId: quality.id }).expect(201);
-    expect((await as(quality).put(`/investigations/${inv.id}/members`).send({ memberIds: [], revision: inv.revision }).expect(409)).body.code).toBe('not_open');
+    // The sentinel event is never taken off while no other investigation covers it.
+    expect((await as(quality).delete(`/investigations/${inv.id}/incidents/${sentinel.id}?revision=${inv.revision}`).expect(409)).body.code).toBe(
+      'sentinel_needs_investigation',
+    );
+    // The other incident may go; then the sentinel event is the last one.
+    inv = (await as(quality).delete(`/investigations/${inv.id}/incidents/${incidentB.id}?revision=${inv.revision}`).expect(200)).body;
+    expect(inv.incidents.map((i: { id: string }) => i.id)).toEqual([sentinel.id]);
+    expect((await as(quality).delete(`/investigations/${inv.id}/incidents/${sentinel.id}?revision=${inv.revision}`).expect(409)).body.code).toBe('last_incident');
+    // An incident flagged sentinel after the investigation was opened counts too.
+    let second = (await as(quality).post('/investigations').send({ incidentIds: [incidentB.id], title: { en: 'Later flagged' }, leadId: quality.id }).expect(201)).body;
+    expect(second.moves).toContain('cancel');
+    await as(quality).post(`/incidents/${incidentB.id}/triage`).send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 }).expect(200);
+    second = (await as(quality).get(`/investigations/${second.id}`).expect(200)).body;
+    expect(second.moves).not.toContain('cancel');
+    expect((await as(quality).post(`/investigations/${second.id}/cancel`).send({ reason: 'Not needed', revision: second.revision }).expect(409)).body.code).toBe(
+      'sentinel_needs_investigation',
+    );
+    // Any other is cancelled with a reason: its incidents are free again, and it changes no more.
+    let third = (await as(quality).post('/investigations').send({ incidentIds: [incidentC.id], title: { en: 'Short' }, leadId: quality.id }).expect(201)).body;
+    third = (await as(quality).post(`/investigations/${third.id}/cancel`).send({ reason: 'Covered by another', revision: third.revision }).expect(200)).body;
+    expect(third.status).toBe('cancelled');
+    await as(quality).post('/investigations').send({ incidentIds: [incidentC.id], title: { en: 'Again' }, leadId: quality.id }).expect(201);
+    expect((await as(quality).put(`/investigations/${third.id}/members`).send({ memberIds: [], revision: third.revision }).expect(409)).body.code).toBe('not_open');
   });
 
   it('changes the lead, the team and the due day (with a reason)', async () => {
-    let inv = (await as(quality).post('/investigations').send({ incidentIds: [sentinel.id], title: { en: 'Sentinel' }, leadId: quality.id }).expect(201)).body;
+    let inv = (await as(quality).post('/investigations').send({ incidentIds: [sentinel2.id], title: { en: 'Sentinel' }, leadId: quality.id }).expect(201)).body;
     expect(inv).toMatchObject({ sentinel: true, dueOn: day(45) });
     await as(quality).patch(`/investigations/${inv.id}`).send({ dueOn: day(50), revision: inv.revision }).expect(400);
     inv = (await as(quality).patch(`/investigations/${inv.id}`).send({ dueOn: day(50), dueReason: 'Waiting for an outside review', revision: inv.revision }).expect(200)).body;
     expect(inv.dueOn).toBe(day(50));
+    // The reason is kept, and the audit names it (security review 27, L1).
+    const [kept] = await bench.owner.db.select().from(investigationDueChanges).where(eq(investigationDueChanges.investigationId, inv.id));
+    expect(kept).toMatchObject({ fromOn: day(45), toOn: day(50), reason: 'Waiting for an outside review', changedBy: quality.id });
+    const [moved] = await bench.owner.db.select().from(auditLog).where(and(eq(auditLog.action, 'investigation_updated'), eq(auditLog.entityId, inv.id)));
+    expect(moved.changes).toMatchObject({ noteId: kept.id, reasonGiven: true });
     inv = (await as(quality).patch(`/investigations/${inv.id}`).send({ leadId: d1Manager.id, revision: inv.revision }).expect(200)).body;
     expect(inv.lead.id).toBe(d1Manager.id);
     expect(inv.members.map((m: { id: string }) => m.id)).toEqual([quality.id]);

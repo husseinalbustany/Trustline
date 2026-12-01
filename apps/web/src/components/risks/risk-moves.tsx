@@ -666,6 +666,7 @@ export function ReasonForm({
   path,
   field = "reason",
   intro,
+  danger,
 }: Props & {
   title: string;
   label: string;
@@ -674,6 +675,7 @@ export function ReasonForm({
   path: string;
   field?: "reason" | "comment";
   intro?: string;
+  danger?: boolean;
 }) {
   const { risk } = c;
   return (
@@ -682,6 +684,7 @@ export function ReasonForm({
       title={title}
       intro={intro}
       confirm={confirm}
+      danger={danger}
       onSubmit={(data) =>
         post(`/risks/${risk.id}/${path}`, {
           revision: risk.revision,
@@ -856,7 +859,7 @@ export function LinkIncidentForm({ c, onClose }: Props) {
             const input = e.currentTarget.form?.elements.namedItem("q");
             if (input instanceof HTMLInputElement) void look(input.value);
           }}
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-line px-3 hover:bg-background"
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-line px-3 hover:bg-panel"
         >
           <Search className="size-4" aria-hidden />
         </button>
@@ -1033,7 +1036,7 @@ export function CloseForm({ c, onClose, asks }: Props & { asks: boolean }) {
       </fieldset>
       <TextBox label={k.reason} help={t.form.noPersonalDetails} name="reason" />
       {basis === "merged" && (
-      <div className="rounded-md border border-line bg-background p-3">
+      <div className="rounded-md border border-line bg-panel p-3">
         <p className="text-sm font-medium">{k.merge}</p>
         <div className="mt-3 flex flex-col gap-3">
           <Field label={k.mergeFind}>
@@ -1152,6 +1155,7 @@ export function MoveFormFor({
           label={t.proposal.rejectReason}
           confirm={t.moves.reject_proposal}
           path="proposal/reject"
+          danger
         />
       );
     case "link_incident":
@@ -1167,6 +1171,7 @@ export function MoveFormFor({
           label={t.acceptance.withdrawReason}
           confirm={t.acceptance.withdraw}
           path="acceptance/withdraw"
+          danger
         />
       );
     case "approve_acceptance":

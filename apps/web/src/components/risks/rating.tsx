@@ -78,7 +78,7 @@ export function RatingPicker({
   const r = t.rating;
 
   const card =
-    "flex min-h-11 cursor-pointer gap-2 rounded-md border border-line bg-background p-2.5 text-sm has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:ring-2 has-focus-visible:ring-accent";
+    "flex min-h-11 cursor-pointer gap-2 rounded-md border border-line bg-panel p-2.5 text-sm has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:ring-2 has-focus-visible:ring-accent";
   const axis = (
     which: "likelihood" | "impact",
     value: number,
@@ -129,7 +129,7 @@ export function RatingPicker({
       </div>
 
       {domains.length > 0 && (
-        <details className="rounded-md border border-line bg-background">
+        <details className="rounded-md border border-line bg-panel">
           <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
             {r.domains}
           </summary>

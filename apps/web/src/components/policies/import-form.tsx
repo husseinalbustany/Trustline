@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileStack } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -100,7 +101,7 @@ export function ImportWindowNote({
     <div
       role="note"
       className={`mt-4 flex max-w-3xl flex-col gap-1 rounded-md border px-3 py-2 text-sm ${
-        closed ? "border-warn bg-warn-soft" : "border-line bg-surface"
+        closed ? "border-warn bg-warn-soft" : "border-line bg-sunken"
       }`}
     >
       {w.closesOn && (
@@ -157,7 +158,7 @@ export function SectionsFields({
   return (
     <ol className="flex flex-col gap-4">
       {sections.map((section, i) => (
-        <li key={section.key} className="rounded-lg border border-line">
+        <li key={section.key} className="rounded-panel border border-line">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
             <h3 className="text-sm font-semibold">
               {`${i + 1}. ${pick(section.name, lang, defaultLocale)}`}
@@ -351,7 +352,7 @@ export function NotedDifferences({
     return <p className="mt-2 text-sm text-muted">{m.noDifferences}</p>;
   }
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-md border border-line bg-background px-3 py-2">
+    <div className="mt-2 flex flex-col gap-2 rounded-md border border-line bg-panel px-3 py-2">
       <p className="text-xs font-medium text-muted">{m.differencesNoted}</p>
       <ul className="flex flex-col gap-2 text-sm">
         {noted.map((item) => (
@@ -504,9 +505,9 @@ export function ImportDocumentPage({ lang, t }: PoliciesProps) {
       {!everywhere ? (
         <EmptyState>{m.noAccess}</EmptyState>
       ) : problem ? (
-        <EmptyState>{t.loadError}</EmptyState>
+        <ErrorState>{t.loadError}</ErrorState>
       ) : !ready ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <>
           <ImportWindowNote lang={lang} t={t} window={importWindowOf(ready.settings)} />
@@ -604,7 +605,7 @@ function ImportForm({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
   return (
     <>
       <p className="mt-4 max-w-3xl text-sm text-muted">
-        <Link href={importPath(lang, "layout")} className="text-accent hover:underline">
+        <Link href={importPath(lang, "layout")} className="text-accent-text hover:underline">
           {m.layoutOpen}
         </Link>
       </p>
@@ -668,7 +669,7 @@ function ImportForm({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
             <Button type="submit" disabled={busy || readOnly || !type || closed}>
               {busy ? m.checking : m.check}
             </Button>
-            <Link href={`/${lang}/policies`} className="text-sm text-accent hover:underline">
+            <Link href={`/${lang}/policies`} className="text-sm text-accent-text hover:underline">
               {t.actions.cancel}
             </Link>
           </div>

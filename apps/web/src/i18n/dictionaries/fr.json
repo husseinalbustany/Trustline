@@ -809,7 +809,17 @@
       "training_expiring": "Votre formation {code} expire le {date}.",
       "training_expired": "Votre formation {code} a expiré le {date}.",
       "training_overdue_digest": "{overdue} personnes de vos équipes ont une formation en retard ou expirée.",
-      "actions_overdue_digest": "{count} actions de vos unités ont plus de {days} jours de retard."
+      "actions_overdue_digest": "{count} actions de vos unités ont plus de {days} jours de retard.",
+      "investigation_team_added": "Vous avez été ajouté à l’équipe de l’enquête {reference}.",
+      "investigation_due_soon": "L’enquête {reference} est à rendre le {date}.",
+      "investigation_overdue": "L’enquête {reference} était à rendre le {date}.",
+      "investigation_step_assigned": "Le rapport de l’enquête {reference} attend votre décision.",
+      "investigation_decided": {
+        "approved": "Le rapport de l’enquête {reference} a été approuvé.",
+        "returned": "Le rapport de l’enquête {reference} a été renvoyé avec un commentaire.",
+        "other": "Une décision a été prise sur le rapport de l’enquête {reference}."
+      },
+      "investigations_overdue_digest": "{overdue} enquêtes de votre périmètre ont dépassé leur échéance."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -2149,7 +2159,8 @@
       "sourceLabel": "Origine",
       "sourceImported": "Approuvé avant Trustline",
       "sourceWritten": "Rédigé dans Trustline",
-      "reissueDue": "Réédition à faire dans les {days} jours, ou en retard"
+      "reissueDue": "Réédition à faire dans les {days} jours, ou en retard",
+      "ackLabel": "Votre prise de connaissance"
     },
     "document": {
       "controlBlock": "Document maîtrisé",
@@ -3498,7 +3509,21 @@
       "investigation_incident_unlinked": "Retrait d’un incident d’une enquête",
       "investigation_cancelled": "Annulation d’une enquête",
       "investigation_settings_changed": "Modification des paramètres des enquêtes",
-      "action_settings_changed": "Modification des réglages des actions"
+      "action_settings_changed": "Modification des réglages des actions",
+      "investigation_route_changed": "Modification du circuit d’approbation des rapports d’enquête",
+      "investigation_entry_added": "Ajout d’un élément à l’analyse d’une enquête",
+      "investigation_entry_changed": "Modification d’un élément de l’analyse d’une enquête",
+      "investigation_entry_removed": "Retrait d’un élément de l’analyse d’une enquête",
+      "investigation_recommendation_added": "Ajout d’une recommandation à une enquête",
+      "investigation_recommendation_changed": "Modification d’une recommandation d’enquête",
+      "investigation_recommendation_removed": "Retrait d’une recommandation d’enquête",
+      "investigation_action_made": "Création d’une action à partir d’une recommandation d’enquête",
+      "investigation_report_saved": "Modification du rapport d’enquête",
+      "investigation_report_submitted": "Soumission du rapport d’enquête pour approbation",
+      "investigation_step_decided": "Décision sur un rapport d’enquête",
+      "investigation_approved": "Approbation du rapport d’enquête",
+      "investigation_returned": "Renvoi du rapport d’enquête pour modification",
+      "investigation_report_printed": "Impression du rapport d’enquête en PDF"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -4429,7 +4454,12 @@
       "previous": "Précédente",
       "next": "Suivante",
       "cell": "{rating} : vraisemblance {likelihood}, impact {impact}",
-      "clearCell": "Toutes les cases de la matrice"
+      "clearCell": "Toutes les cases de la matrice",
+      "export": "Exporter",
+      "referenceLabel": "Référence",
+      "standingLabel": "Au regard de la tolérance",
+      "nextReviewLabel": "Prochaine revue",
+      "openActionsLabel": "Actions ouvertes"
     },
     "sections": {
       "risk": "Le risque",

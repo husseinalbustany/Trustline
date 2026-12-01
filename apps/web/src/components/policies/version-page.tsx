@@ -15,8 +15,11 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { PdfDownload } from "./pdf-download";
 import { Field, inputClass } from "@/components/ui/field";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { RecordHeader } from "@/components/ui/record-header";
+import { ErrorState, Skeleton } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { direction } from "@/i18n/config";
 import { api, statusOf } from "@/lib/api";
@@ -82,6 +85,7 @@ export function VersionPage({ lang, t }: PoliciesProps) {
   const [decided, setDecided] = useState<string | null>(null);
   useLayoutEffect(() => () => setDecided(null), []);
   const readOnly = isReviewer(useSession());
+  const toast = useToast();
 
   useEffect(() => {
     let current = true;
@@ -125,7 +129,7 @@ export function VersionPage({ lang, t }: PoliciesProps) {
         <p className="text-sm text-muted">{t.review.outOfSight}</p>
         <Link
           href={`/${lang}/policies/awaiting`}
-          className="text-sm text-accent hover:underline"
+          className="text-sm text-accent-text hover:underline"
         >
           {t.awaiting.title}
         </Link>
@@ -133,17 +137,17 @@ export function VersionPage({ lang, t }: PoliciesProps) {
     );
   }
   if (problem || !shown) {
-    return (
+    return problem ? (
       <>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
-        {problem && (
-          <p className="text-center text-sm">
-            <Link href={`/${lang}/policies`} className="text-accent hover:underline">
-              {t.back}
-            </Link>
-          </p>
-        )}
+        <ErrorState>{problem}</ErrorState>
+        <p className="text-center text-sm">
+          <Link href={`/${lang}/policies`} className="text-accent-text hover:underline">
+            {t.back}
+          </Link>
+        </p>
       </>
+    ) : (
+      <Skeleton label={t.loading} rows={6} />
     );
   }
   return (
@@ -153,8 +157,10 @@ export function VersionPage({ lang, t }: PoliciesProps) {
       t={t}
       loaded={shown}
       refresh={refresh}
-      onDecided={setDecided}
-      decided={decided}
+      onDecided={(said) => {
+        setDecided(said);
+        toast(said);
+      }}
     />
   );
 }
@@ -165,12 +171,10 @@ function VersionView({
   loaded,
   refresh,
   onDecided,
-  decided,
 }: PoliciesProps & {
   loaded: Loaded;
   refresh: () => Promise<void>;
   onDecided: (said: string) => void;
-  decided: string | null;
 }) {
   const session = useSession();
   const confirmationLine = useConfirmationLine(lang, t);
@@ -219,42 +223,24 @@ function VersionView({
   const chip = (on: boolean) =>
     `inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap ${
       on
-        ? "border-accent bg-accent-soft font-medium text-accent"
-        : "border-line text-muted hover:bg-surface hover:text-foreground"
+        ? "border-accent bg-accent-soft font-medium text-accent-text"
+        : "border-line text-muted hover:bg-hover hover:text-foreground"
     }`;
 
   return (
     <>
-      <PageHeader
-        title={
-          <>
-            <bdi>{headingTitle(doc.title, lang, shownIn, session.tenant.defaultLocale)}</bdi>
-          </>
-        }
-        description={
-          <>
-            <bdi dir="ltr" className="whitespace-nowrap">
-              {doc.number}
-            </bdi>{" "}
-            <span className="inline-block">
-              {"· "}
-              {fill(t.versionNumber, { version: numbers.format(version.version) })}
-            </span>
-          </>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <VersionStatusPill t={t} status={version.status} />
-            {version.source === "imported" && <ImportedPill t={t} />}
-          </div>
+      <RecordHeader
+        reference={doc.number}
+        title={headingTitle(doc.title, lang, shownIn, session.tenant.defaultLocale)}
+        status={<VersionStatusPill t={t} status={version.status} />}
+        tags={version.source === "imported" && <ImportedPill t={t} />}
+        facts={[{ label: t.document.version, value: fill(t.versionNumber, { version: numbers.format(version.version) }) }]}
+        aside={
+          <ButtonLink variant="secondary" href={documentPath(lang, doc.id)}>
+            {r.backToDocument}
+          </ButtonLink>
         }
       />
-
-      {decided && (
-        <p role="status" className="mt-4 rounded-md bg-accent-soft px-3 py-2 text-sm">
-          {decided}
-        </p>
-      )}
 
       {version.returned.length > 0 && (
         <div className="mt-4 flex flex-col gap-2 rounded-lg border border-warn bg-warn-soft px-4 py-3 text-sm">
@@ -499,12 +485,6 @@ function VersionView({
           </Panel>
         </div>
       </div>
-
-      <p className="mt-6 text-sm">
-        <Link href={documentPath(lang, doc.id)} className="text-accent hover:underline">
-          {r.backToDocument}
-        </Link>
-      </p>
     </>
   );
 }
@@ -663,7 +643,7 @@ function Comparison({
                     <summary
                       lang={lang}
                       dir={direction(lang)}
-                      className="cursor-pointer text-sm text-accent"
+                      className="cursor-pointer text-sm text-accent-text"
                     >
                       {r.showText}
                     </summary>
@@ -834,6 +814,7 @@ function VersionActions({
     "approve" | "return" | "withdraw" | "recall" | null
   >(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const [refused, setRefused] = useState<SubmitRefusal | null>(null);
   const [when, setWhen] = useState<"now" | "later">("now");
   const r = t.review;
@@ -862,6 +843,7 @@ function VersionActions({
       });
       setOpen(null);
       setMessage({ ok: true, text: said });
+      toast(said);
       await refresh();
       setBusy(false);
       return true;
@@ -913,11 +895,17 @@ function VersionActions({
     setBusy(false);
   }
 
-  async function withdraw(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const reason = String(new FormData(form).get("reason") ?? "").trim();
-    if (await act("withdraw", { reason }, x.withdrawn)) form.reset();
+  async function withdraw(reason: string) {
+    setMessage(null);
+    try {
+      await api(`${base}/withdraw`, { method: "POST", body: { reason, revision: version.revision } });
+    } catch (err) {
+      if (isStale(err)) void refresh();
+      throw err;
+    }
+    setMessage({ ok: true, text: x.withdrawn });
+    toast(x.withdrawn);
+    await refresh();
   }
 
   const shown = moves.filter((m) => m !== "acknowledge");
@@ -1112,53 +1100,35 @@ function VersionActions({
               </div>
             ))}
 
-          {moves.includes("withdraw") &&
-            (open === "withdraw" ? (
-              <form onSubmit={withdraw} className="flex flex-col gap-3">
-                <Field label={x.withdrawReason}>
-                  <textarea
-                    name="reason"
-                    required
-                    rows={2}
-                    maxLength={1000}
-                    dir="auto"
-                    className={textareaClass}
-                  />
-                </Field>
-                <p role="alert" className="text-sm text-danger">
-                  {fill(x.withdrawConfirm, {
-                    version: numbers.format(version.version),
-                  })}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={busy} className="bg-danger hover:bg-danger">
-                    {x.withdrawYes}
-                  </Button>
-                  <Button variant="secondary" onClick={() => setOpen(null)}>
-                    {x.keep}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <div>
-                <Button variant="secondary" onClick={() => setOpen("withdraw")}>
-                  {x.withdraw}
-                </Button>
-              </div>
-            ))}
+          {moves.includes("withdraw") && (
+            <div>
+              <Button variant="secondary" onClick={() => setOpen("withdraw")}>
+                {x.withdraw}
+              </Button>
+            </div>
+          )}
+          <ConfirmDialog
+            open={open === "withdraw"}
+            onClose={() => setOpen(null)}
+            title={x.withdraw}
+            confirm={x.withdrawYes}
+            danger
+            reason={{ label: x.withdrawReason }}
+            explain={explainError}
+            onConfirm={withdraw}
+          >
+            <p>{fill(x.withdrawConfirm, { version: numbers.format(version.version) })}</p>
+          </ConfirmDialog>
 
           {refused && <RefusalNote refusal={refused} />}
-          {message && (
-            <p
-              role={message.ok ? "status" : "alert"}
-              className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
-            >
+          {message && !message.ok && (
+            <p role="alert" className="text-sm text-danger">
               {message.text}
             </p>
           )}
           {message?.ok && version.status === "published" && (
             <p className="text-sm">
-              <Link href={documentPath(lang, doc.id)} className="text-accent hover:underline">
+              <Link href={documentPath(lang, doc.id)} className="text-accent-text hover:underline">
                 {r.backToDocument}
               </Link>
             </p>

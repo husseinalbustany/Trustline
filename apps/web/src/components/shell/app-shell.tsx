@@ -24,7 +24,7 @@ import { Breadcrumbs } from "./breadcrumbs";
 import { CommandPalette, type PaletteLabels } from "./command-palette";
 import { MobileNav, type MobileNavLabels } from "./mobile-nav";
 import { LanguageList, UserMenu, type UserMenuLabels } from "./user-menu";
-import { ThemeControl } from "./theme";
+import { applyTheme, currentTheme, keepThemeOnAccount, ThemeControl } from "./theme";
 import {
   can,
   SessionContext,
@@ -100,6 +100,8 @@ export function AppShell({
   useEffect(() => {
     api<Session>("/auth/me")
       .then((s) => {
+        // The account's theme wins over this browser's, and is copied to it.
+        if (s.user.theme && s.user.theme !== currentTheme()) applyTheme(s.user.theme, true);
         setSession(s);
         setProblem(null);
       })
@@ -206,6 +208,14 @@ export function AppShell({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+
+  // A theme chosen while signed in is kept on the account too. A failure
+  // leaves the choice in this browser, which is what the page shows.
+  useEffect(() => {
+    if (!signedIn) return;
+    keepThemeOnAccount((theme) => void api("/me/theme", { method: "PUT", body: { theme } }).catch(() => {}));
+    return () => keepThemeOnAccount(null);
+  }, [signedIn]);
 
   // Ctrl+K or ⌘K opens the command palette from anywhere.
   useEffect(() => {

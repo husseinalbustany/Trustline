@@ -118,6 +118,13 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   committee_minutes_signed: 'core',
   // The weekly count of overdue actions, to their units' managers: core, as actions are every module's.
   actions_overdue_digest: 'core',
+  // Investigations (docs/specs/investigations.md).
+  investigation_team_added: 'investigations',
+  investigation_due_soon: 'investigations',
+  investigation_overdue: 'investigations',
+  investigation_step_assigned: 'investigations',
+  investigation_decided: 'investigations',
+  investigations_overdue_digest: 'investigations',
 };
 
 /** The kinds of notification about an action, which follow the action's source. */

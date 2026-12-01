@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
+import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { dayFormat, durationFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer, type OrgUnit } from "@/lib/identity";
@@ -113,6 +115,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
   const [ending, setEnding] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const explain = useExplain(t);
+  const toast = useToast();
   const reach = session.scope?.["training.manage"];
   const manages = !!reach && !isReviewer(session);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
@@ -167,7 +170,8 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
         },
       });
       setAdding(false);
-      setSaid({ ok: true, text: fill(r.added, { covers: numbers.format(made.covers ?? 0) }) });
+      setSaid(null);
+      toast(fill(r.added, { covers: numbers.format(made.covers ?? 0) }));
       setRound((n) => n + 1);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
@@ -273,37 +277,11 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
                     {fill(r.open, { count: numbers.format(x.openAssignments) })}
                   </p>
                   {x.manages && !x.endedAt && !isReviewer(session) && (
-                    ending === x.id ? (
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          const reason = String(new FormData(e.currentTarget).get("reason") ?? "").trim();
-                          try {
-                            await api(`/training/requirements/${x.id}/end`, { method: "POST", body: { reason, revision: x.revision } });
-                            setEnding(null);
-                            setSaid({ ok: true, text: r.endedDone });
-                            setRound((n) => n + 1);
-                          } catch (err) {
-                            setSaid({ ok: false, text: explain(err) });
-                          }
-                        }}
-                        className="flex flex-col gap-2"
-                      >
-                        <Field label={r.endReason}>
-                          <input name="reason" required maxLength={1000} dir="auto" className={inputClass} />
-                        </Field>
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="submit" variant="secondary">{r.end}</Button>
-                          <Button variant="secondary" onClick={() => setEnding(null)}>{t.cancel}</Button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div>
-                        <button type="button" onClick={() => setEnding(x.id)} className="text-xs font-medium text-accent hover:underline">
-                          {r.end}
-                        </button>
-                      </div>
-                    )
+                    <div>
+                      <button type="button" onClick={() => setEnding(x.id)} className="text-xs font-medium text-accent hover:underline">
+                        {r.end}
+                      </button>
+                    </div>
                   )}
                 </li>
               ))}
@@ -311,6 +289,36 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
           )}
         </Panel>
       </div>
+      {(() => {
+        const x = items?.find((i) => i.id === ending);
+        return (
+          <ConfirmDialog
+            open={!!x}
+            onClose={() => setEnding(null)}
+            title={r.end}
+            confirm={r.end}
+            danger
+            reason={{ label: r.endReason }}
+            explain={explain}
+            onConfirm={async (reason) => {
+              if (!x) return;
+              await api(`/training/requirements/${x.id}/end`, { method: "POST", body: { reason, revision: x.revision } });
+              setSaid(null);
+              toast(r.endedDone);
+              setRound((n) => n + 1);
+            }}
+          >
+            {x && (
+              <p>
+                <bdi dir="ltr" className="font-medium">{x.course.code}</bdi> <bdi>{inLang(x.course.name)}</bdi>
+                <span className="block text-muted">
+                  <bdi>{unitName(x.orgUnitId)}</bdi> · <bdi>{roleName(x.jobRoleId)}</bdi>
+                </span>
+              </p>
+            )}
+          </ConfirmDialog>
+        );
+      })()}
     </>
   );
 }
@@ -324,6 +332,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
   const [round, setRound] = useState(0);
   const [assigning, setAssigning] = useState(false);
   const [open, setOpen] = useState<{ id: string; what: "due" | "withdraw" } | null>(null);
+  const toast = useToast();
   const [courses, setCourses] = useState<Course[]>([]);
   const [people, setPeople] = useState<Map<string, Localized>>(new Map());
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
@@ -381,7 +390,8 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
       });
       setAssigning(false);
       setPeople(new Map());
-      setSaid({ ok: true, text: fill(a.assigned, { made: numbers.format(made.made), asked: numbers.format(made.asked) }) });
+      setSaid(null);
+      toast(fill(a.assigned, { made: numbers.format(made.made), asked: numbers.format(made.asked) }));
       setRound((n) => n + 1);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
@@ -399,7 +409,8 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
         },
       });
       setOpen(null);
-      setSaid({ ok: true, text: what === "due" ? a.dueMoved : a.withdrawn });
+      setSaid(null);
+      toast(what === "due" ? a.dueMoved : a.withdrawn);
       setRound((n) => n + 1);
     } catch (err) {
       setSaid({ ok: false, text: explain(err) });
@@ -491,7 +502,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
                     {x.dueOn !== x.originalDueOn && <> · {fill(a.firstDue, { date: day(x.originalDueOn) ?? "" })}</>}
                   </p>
                   {manages && (x.state === "due" || x.state === "overdue" || x.state === "expired") &&
-                    (open?.id === x.id ? (
+                    (open?.id === x.id && open.what === "due" ? (
                       <form
                         onSubmit={(e) => {
                           e.preventDefault();
@@ -499,17 +510,15 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
                         }}
                         className="flex flex-col gap-2"
                       >
-                        {open.what === "due" && (
-                          <Field label={a.newDue}>
-                            <input name="dueOn" type="date" required min={today} dir="ltr" defaultValue={x.dueOn} className={`${inputClass} sm:max-w-56`} />
-                          </Field>
-                        )}
+                        <Field label={a.newDue}>
+                          <input name="dueOn" type="date" required min={today} dir="ltr" defaultValue={x.dueOn} className={`${inputClass} sm:max-w-56`} />
+                        </Field>
                         <Field label={a.reason}>
                           <input name="reason" required maxLength={1000} dir="auto" className={inputClass} />
                         </Field>
                         <div className="flex flex-wrap gap-2">
                           <Button type="submit" variant="secondary">
-                            {open.what === "due" ? a.moveDue : a.withdraw}
+                            {a.moveDue}
                           </Button>
                           <Button variant="secondary" onClick={() => setOpen(null)}>
                             {t.cancel}
@@ -532,6 +541,36 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
           )}
         </Panel>
       </div>
+      {(() => {
+        const x = open?.what === "withdraw" ? items?.find((i) => i.id === open.id) : undefined;
+        return (
+          <ConfirmDialog
+            open={!!x}
+            onClose={() => setOpen(null)}
+            title={a.withdraw}
+            confirm={a.withdraw}
+            danger
+            reason={{ label: a.reason }}
+            explain={explain}
+            onConfirm={async (reason) => {
+              if (!x) return;
+              await api(`/training/assignments/${x.id}/withdraw`, { method: "POST", body: { reason, revision: x.revision } });
+              setSaid(null);
+              toast(a.withdrawn);
+              setRound((n) => n + 1);
+            }}
+          >
+            {x && (
+              <p>
+                <bdi className="font-medium">{inLang(x.person.name)}</bdi>
+                <span className="block">
+                  <bdi dir="ltr">{x.course.code}</bdi> <bdi>{inLang(x.course.name)}</bdi>
+                </span>
+              </p>
+            )}
+          </ConfirmDialog>
+        );
+      })()}
     </>
   );
 }

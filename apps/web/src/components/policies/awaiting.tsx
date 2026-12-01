@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useState } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -78,9 +79,9 @@ export function Awaiting({ lang, t }: PoliciesProps) {
 
   const state = <T,>(part: Part<T>, empty: (v: T) => boolean, none: string) =>
     part === "failed" ? (
-      <EmptyState>{t.loadError}</EmptyState>
+      <ErrorState>{t.loadError}</ErrorState>
     ) : part === null ? (
-      <EmptyState>{t.loading}</EmptyState>
+      <Skeleton label={t.loading} />
     ) : empty(part) ? (
       <EmptyState>{none}</EmptyState>
     ) : null;
@@ -109,7 +110,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <Link
                         href={versionPath(lang, item.document.id, item.version.id)}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-accent-text hover:underline"
                       >
                         {number(item.document.number)}
                       </Link>
@@ -153,7 +154,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link
                       href={documentPath(lang, item.documentId)}
-                      className="font-medium text-accent hover:underline"
+                      className="font-medium text-accent-text hover:underline"
                     >
                       {number(item.number)}
                     </Link>
@@ -192,7 +193,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                 >
                   <Link
                     href={documentPath(lang, item.id)}
-                    className="font-medium text-accent hover:underline"
+                    className="font-medium text-accent-text hover:underline"
                   >
                     {number(item.number)}
                   </Link>
@@ -229,7 +230,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link
                       href={documentPath(lang, item.id)}
-                      className="font-medium text-accent hover:underline"
+                      className="font-medium text-accent-text hover:underline"
                     >
                       {number(item.number)}
                     </Link>
@@ -237,7 +238,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                     <Pill tone={item.state === "overdue" ? "danger" : "warn"}>
                       {item.reissue ? t.reissue.pill : t.reviewState[item.state]}
                     </Pill>
-                    {item.mine && <Pill tone="ok">{a.youOwn}</Pill>}
+                    {item.mine && <Pill tone="good">{a.youOwn}</Pill>}
                   </div>
                   <p className="mt-1 text-sm">
                     <bdi>{inLang(item.title)}</bdi>{" "}

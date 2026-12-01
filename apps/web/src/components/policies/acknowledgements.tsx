@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -145,8 +146,8 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
   const chip = (on: boolean) =>
     `inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap ${
       on
-        ? "border-accent bg-accent-soft font-medium text-accent"
-        : "border-line text-muted hover:bg-surface hover:text-foreground"
+        ? "border-accent bg-accent-soft font-medium text-accent-text"
+        : "border-line text-muted hover:bg-hover hover:text-foreground"
     }`;
   const pages = figures
     ? Math.max(1, Math.ceil(figures.people.total / PAGE_SIZE))
@@ -171,9 +172,9 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
         }
       />
       {problem ? (
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       ) : !figures ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <div className="mt-6 flex flex-col gap-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -219,7 +220,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
               {exported && (
                 <p
                   role={exported.ok ? "status" : "alert"}
-                  className={`text-xs ${exported.ok ? "text-accent" : "text-danger"}`}
+                  className={`text-xs ${exported.ok ? "text-accent-text" : "text-danger"}`}
                 >
                   {exported.text}
                 </p>
@@ -286,7 +287,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
                     </div>
                     <div
                       aria-hidden
-                      className="h-2 overflow-hidden rounded-full border border-line bg-surface"
+                      className="h-2 overflow-hidden rounded-full border border-line bg-sunken"
                     >
                       <div
                         className="h-full rounded-full bg-accent"
@@ -366,7 +367,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
                       )}
                     </span>
                     {p.acknowledgedAt ? (
-                      <Pill tone="ok">
+                      <Pill tone="good">
                         {fill(k.acknowledgedOn, {
                           date: moments.format(new Date(p.acknowledgedAt)),
                         })}
@@ -404,7 +405,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
         </div>
       )}
       <p className="mt-6 text-sm">
-        <Link href={documentPath(lang, id)} className="text-accent hover:underline">
+        <Link href={documentPath(lang, id)} className="text-accent-text hover:underline">
           {t.review.backToDocument}
         </Link>
       </p>

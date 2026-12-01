@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -115,8 +116,8 @@ export function PolicySettings({ lang, t }: PoliciesProps) {
   const chip = (on: boolean) =>
     `inline-flex h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap ${
       on
-        ? "border-accent bg-accent-soft font-medium text-accent"
-        : "border-line text-muted hover:bg-surface hover:text-foreground"
+        ? "border-accent bg-accent-soft font-medium text-accent-text"
+        : "border-line text-muted hover:bg-hover hover:text-foreground"
     }`;
 
   return (
@@ -143,9 +144,9 @@ export function PolicySettings({ lang, t }: PoliciesProps) {
           </div>
           <div className="mt-6">
             {problem ? (
-              <EmptyState>{t.loadError}</EmptyState>
+              <ErrorState>{t.loadError}</ErrorState>
             ) : !lists ? (
-              <EmptyState>{t.loading}</EmptyState>
+              <Skeleton label={t.loading} />
             ) : tab === "types" ? (
               <Types lang={lang} t={t} lists={lists} reload={reload} />
             ) : tab === "categories" ? (
@@ -218,7 +219,7 @@ function useMessage() {
   const view: ReactNode = message && (
     <p
       role={message.ok ? "status" : "alert"}
-      className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
+      className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}
     >
       {message.text}
     </p>
@@ -227,7 +228,7 @@ function useMessage() {
 }
 
 const iconButton =
-  "inline-flex size-9 items-center justify-center rounded-md border border-line text-muted hover:bg-surface hover:text-foreground disabled:opacity-40";
+  "inline-flex size-9 items-center justify-center rounded-md border border-line text-muted hover:bg-hover hover:text-foreground disabled:opacity-40";
 
 // The organization's own settings.
 
@@ -268,7 +269,7 @@ function General({ lang, t, lists, reload }: PartProps) {
   // What a change of the language that applies did to versions in progress.
   const [effect, setEffect] = useState<string | null>(null);
   useLayoutEffect(() => () => setEffect(null), []);
-  if (!settings) return <EmptyState>{t.loadError}</EmptyState>;
+  if (!settings) return <ErrorState>{t.loadError}</ErrorState>;
   const named = languageNameIn(lang);
   const numbers = numberFormat(lang);
   const current = settings.authoritativeLocale ?? "";
@@ -392,7 +393,7 @@ function General({ lang, t, lists, reload }: PartProps) {
         </ReadOnlyFieldset>
         {message}
         {effect && (
-          <p role="status" className="max-w-xl rounded-md bg-surface px-3 py-2 text-sm">
+          <p role="status" className="max-w-xl rounded-md bg-sunken px-3 py-2 text-sm">
             {effect}
           </p>
         )}

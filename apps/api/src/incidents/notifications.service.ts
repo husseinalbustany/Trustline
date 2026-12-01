@@ -113,6 +113,7 @@ export class NotificationsService {
           canOpenAction: sql<boolean>`(${actions.id} is not null and ${seesAction})`,
           trainingAssignmentId: notifications.trainingAssignmentId,
           trainingSessionId: notifications.trainingSessionId,
+          investigationId: notifications.investigationId,
           data: notifications.data,
           personId: users.id,
           personName: users.name,
@@ -150,6 +151,7 @@ export class NotificationsService {
           canOpenAction,
           trainingAssignmentId,
           trainingSessionId,
+          investigationId,
           personId,
           personName,
           ...notification
@@ -186,6 +188,8 @@ export class NotificationsService {
           trainingAssignment: trainingAssignmentId === null ? null : { id: trainingAssignmentId },
           // A session: its reference is in `data`; opening it shows what the reader may see.
           trainingSession: trainingSessionId === null ? null : { id: trainingSessionId },
+          // An investigation: its reference is in `data`; opening it answers 404 to who no longer reads it.
+          investigation: investigationId === null ? null : { id: investigationId },
           person: personId === null ? null : { id: personId, name: personName },
           data: notification.data,
         }),

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Skeleton } from "@/components/ui/states";
 import { useEffect, useState } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export function OverdueSteps({ lang, t }: PoliciesProps) {
           </Panel>
         ) : !list ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : list.items.length === 0 ? (
           <Panel>
@@ -96,7 +97,7 @@ export function OverdueSteps({ lang, t }: PoliciesProps) {
                         {item.document.canOpen ? (
                           <Link
                             href={`${documentPath(lang, item.document.id)}/versions/${item.version.id}`}
-                            className="font-medium text-accent hover:underline"
+                            className="font-medium text-accent-text hover:underline"
                           >
                             {number}
                           </Link>

@@ -17,7 +17,11 @@ import { isReviewer } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Field } from "@/components/ui/field";
-import { PageHeader } from "@/components/ui/page-header";
+import { Banner } from "@/components/ui/banner";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { RecordHeader } from "@/components/ui/record-header";
+import { ErrorState, Skeleton } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api, statusOf } from "@/lib/api";
@@ -145,17 +149,17 @@ export function DocumentPage({ lang, t }: PoliciesProps) {
 
   const shown = loaded?.doc.id === id ? loaded : null;
   if (problem || !shown) {
-    return (
+    return problem ? (
       <>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
-        {problem && (
-          <p className="text-center text-sm">
-            <Link href={`/${lang}/policies`} className="text-accent hover:underline">
-              {t.back}
-            </Link>
-          </p>
-        )}
+        <ErrorState>{problem}</ErrorState>
+        <p className="text-center text-sm">
+          <Link href={`/${lang}/policies`} className="text-accent-text hover:underline">
+            {t.back}
+          </Link>
+        </p>
       </>
+    ) : (
+      <Skeleton label={t.loading} rows={6} />
     );
   }
   // Keyed by the document, so the language chosen and anything typed on
@@ -188,9 +192,8 @@ function DocumentView({
   const [asked, setAsked] = useState<string | null>(null);
   const confirmationLine = useConfirmationLine(lang, t);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
-  // Said here, not in the actions: a move that was the last one closes them.
-  const [said, setSaid] = useState<string | null>(null);
-  useLayoutEffect(() => () => setSaid(null), []);
+  // Said in a toast, not in the actions: a move that was the last one closes them.
+  const setSaid = useToast();
   const inLang = (text: Localized | null | undefined) =>
     pick(text, lang, session.tenant.defaultLocale);
   const name = (person: Named | null | undefined) =>
@@ -204,95 +207,76 @@ function DocumentView({
 
   return (
     <>
-      <PageHeader
-        title={<bdi>{headingTitle(doc.title, lang, shownIn, session.tenant.defaultLocale)}</bdi>}
-        description={
+      <RecordHeader
+        reference={doc.number}
+        title={headingTitle(doc.title, lang, shownIn, session.tenant.defaultLocale)}
+        status={<DocumentStatusPill t={t} status={doc.status} />}
+        tags={
           <>
-            <bdi dir="ltr" className="whitespace-nowrap">
-              {doc.number}
-            </bdi>{" "}
-            <span className="inline-block">
-              {"· "}
-              <bdi>{inLang(doc.type.name)}</bdi>
-            </span>{" "}
-            <span className="inline-block">
-              {"· "}
-              <bdi>{inLang(doc.ownerUnit.name)}</bdi>
-            </span>
-          </>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <DocumentStatusPill t={t} status={doc.status} />
             {!doc.reissueRequired && <ReviewPill t={t} review={doc.review} />}
             {doc.published?.source === "imported" && <ImportedPill t={t} />}
             {doc.reissueRequired && <ReissuePill t={t} review={doc.review} />}
             {doc.confidentiality === "restricted" && <RestrictedPill t={t} />}
-            {/* Its entries in the trail, for whoever may read the trail. */}
-            {session.scope?.["audit.view"] === "all" && (
-              <Link
-                href={auditPathFor(lang, "document", doc.id)}
-                className="text-sm text-accent hover:underline"
-              >
-                {t.document.auditTrail}
-              </Link>
-            )}
-          </div>
+          </>
+        }
+        facts={[
+          { label: d.type, value: <bdi>{inLang(doc.type.name)}</bdi> },
+          { label: d.ownerUnit, value: <bdi>{inLang(doc.ownerUnit.name)}</bdi> },
+          {
+            label: d.version,
+            value: published
+              ? fill(t.versionNumber, { version: numbers.format(published.version) })
+              : d.notYet,
+          },
+          {
+            label: d.nextReviewOn,
+            value: doc.nextReviewOn && doc.status === "active" ? (
+              <span className={doc.review === "overdue" ? "font-medium text-danger" : ""}>{day(doc.nextReviewOn)}</span>
+            ) : (
+              "–"
+            ),
+          },
+        ]}
+        aside={
+          // Its entries in the trail, for whoever may read the trail.
+          session.scope?.["audit.view"] === "all" && (
+            <ButtonLink variant="secondary" href={auditPathFor(lang, "document", doc.id)}>
+              {t.document.auditTrail}
+            </ButtonLink>
+          )
         }
       />
 
       {behind && (
-        <p
-          role="status"
-          className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger print:hidden"
-        >
-          {t.behind}
-        </p>
+        <Banner tone="danger" className="mt-4 print:hidden">
+          <p role="alert">{t.behind}</p>
+        </Banner>
       )}
 
       {doc.status === "retired" && (
-        <div className="mt-4 rounded-md border border-line bg-surface px-3 py-2 text-sm">
-          <p className="font-medium">
-            {fill(d.retiredOn, {
-              date: doc.retiredAt
-                ? dateTimeFormat(lang, session.tenant.timeZone).format(
-                    new Date(doc.retiredAt),
-                  )
-                : "",
-            })}
-          </p>
-          {doc.retiredBy && (
-            <p className="mt-1">{fill(d.retiredBy, { name: name(doc.retiredBy) })}</p>
-          )}
+        <Banner
+          className="mt-4"
+          title={fill(d.retiredOn, {
+            date: doc.retiredAt ? dateTimeFormat(lang, session.tenant.timeZone).format(new Date(doc.retiredAt)) : "",
+          })}
+        >
+          {doc.retiredBy && <p>{fill(d.retiredBy, { name: name(doc.retiredBy) })}</p>}
           {doc.retireReason && (
-            <p dir="auto" className="mt-1 whitespace-pre-line text-muted">
+            <p dir="auto" className="whitespace-pre-line text-muted">
               {doc.retireReason}
             </p>
           )}
-        </div>
+        </Banner>
       )}
 
       {doc.reissueRequired && (
-        <div
-          role="note"
-          className={`mt-4 flex flex-col gap-1 rounded-lg border px-4 py-3 text-sm print:hidden ${
-            doc.review === "overdue"
-              ? "border-danger bg-danger-soft"
-              : doc.review
-                ? "border-warn bg-warn-soft"
-                : "border-line bg-surface"
-          }`}
+        <Banner
+          tone={doc.review === "overdue" ? "danger" : doc.review ? "warn" : "info"}
+          className="mt-4 print:hidden"
+          title={fill(doc.review === "overdue" ? t.reissue.wasDue : doc.review ? t.reissue.due : t.reissue.at, {
+            date: day(doc.nextReviewOn) ?? "",
+          })}
         >
-          <p className="font-medium">
-            {fill(
-              doc.review === "overdue"
-                ? t.reissue.wasDue
-                : doc.review
-                  ? t.reissue.due
-                  : t.reissue.at,
-              { date: day(doc.nextReviewOn) ?? "" },
-            )}
-          </p>
           <p>
             {doc.inProgress
               ? t.reissue.inProgress
@@ -300,7 +284,7 @@ function DocumentView({
                 ? t.reissue.help
                 : t.reissue.helpReader}
           </p>
-        </div>
+        </Banner>
       )}
 
       {/* Drafted with the assistant: marked until a person takes ownership. */}
@@ -310,46 +294,36 @@ function DocumentView({
 
       {/* Imported: where its owner's confirmation stands, for everyone. */}
       {doc.importConfirmation && (
-        <div
-          role="note"
-          className={`mt-4 flex flex-wrap items-center gap-2 rounded-lg border px-4 py-3 text-sm print:hidden ${
-            doc.importConfirmation.state === "overdue"
-              ? "border-danger bg-danger-soft"
-              : doc.importConfirmation.state === "awaiting"
-                ? "border-warn bg-warn-soft"
-                : "border-line bg-surface"
-          }`}
+        <Banner
+          tone={doc.importConfirmation.state === "overdue" ? "danger" : doc.importConfirmation.state === "awaiting" ? "warn" : "info"}
+          className="mt-4 print:hidden"
         >
-          <ConfirmationPill t={t} c={doc.importConfirmation} />
-          <span>{confirmationLine(doc.importConfirmation, doc.owner.id)}</span>
-        </div>
+          <p className="flex flex-wrap items-center gap-2">
+            <ConfirmationPill t={t} c={doc.importConfirmation} />
+            <span>{confirmationLine(doc.importConfirmation, doc.owner.id)}</span>
+          </p>
+        </Banner>
       )}
 
       {/* A "no change" review the Approving authority signs too. */}
       {doc.reviewApproval &&
         (doc.reviewApproval.status === "pending" ||
           doc.reviewApproval.status === "returned") && (
-          <div
-            role="note"
-            className={`mt-4 flex flex-col gap-1 rounded-lg border px-4 py-3 text-sm print:hidden ${
-              doc.reviewApproval.status === "returned"
-                ? "border-warn bg-warn-soft"
-                : "border-line bg-surface"
-            }`}
-          >
-            <p className="font-medium">
-              {doc.reviewApproval.status === "pending"
+          <Banner
+            tone={doc.reviewApproval.status === "returned" ? "warn" : "info"}
+            className="mt-4 print:hidden"
+            title={
+              doc.reviewApproval.status === "pending"
                 ? fill(t.reviewApproval.pending, {
                     name: name(doc.reviewApproval.requestedBy),
                     date: moments.format(new Date(doc.reviewApproval.requestedAt)),
                   })
                 : fill(t.reviewApproval.returned, {
                     name: name(doc.reviewApproval.decidedBy),
-                    date: doc.reviewApproval.decidedAt
-                      ? moments.format(new Date(doc.reviewApproval.decidedAt))
-                      : "",
-                  })}
-            </p>
+                    date: doc.reviewApproval.decidedAt ? moments.format(new Date(doc.reviewApproval.decidedAt)) : "",
+                  })
+            }
+          >
             {doc.reviewApproval.status === "returned" &&
               doc.reviewApproval.decisionComment && (
                 <p dir="auto" className="whitespace-pre-wrap">
@@ -359,14 +333,8 @@ function DocumentView({
             {doc.reviewApproval.status === "returned" && (
               <p className="text-muted">{t.reviewApproval.returnedHelp}</p>
             )}
-          </div>
+          </Banner>
         )}
-
-      {said && (
-        <p role="status" className="mt-4 text-sm font-medium text-accent print:hidden">
-          {said}
-        </p>
-      )}
 
       {doc.inProgress && (
         <InProgress lang={lang} t={t} doc={doc} version={inProgress} />
@@ -448,7 +416,7 @@ function DocumentView({
               <p className="px-4 py-3 text-sm">
                 <Link
                   href={`/${lang}/policies/${doc.id}/acknowledgements`}
-                  className="text-accent hover:underline"
+                  className="text-accent-text hover:underline"
                 >
                   {d.openAcknowledgements}
                 </Link>
@@ -473,7 +441,7 @@ function DocumentView({
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <Link
                         href={versionPath(lang, doc.id, v.id)}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-accent-text hover:underline"
                       >
                         {fill(t.versionNumber, {
                           version: numbers.format(v.version),
@@ -676,9 +644,9 @@ function DetailChanges({
   return (
     <Panel title={d.changesTitle}>
       {problem ? (
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       ) : !here ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : changes.length === 0 ? (
         <EmptyState>{d.noChanges}</EmptyState>
       ) : (
@@ -764,7 +732,7 @@ function InProgress({
   return (
     <div
       className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm print:hidden ${
-        mine ? "border-accent bg-accent-soft" : "border-line bg-surface"
+        mine ? "border-accent bg-accent-soft" : "border-line bg-sunken"
       }`}
     >
       <div className="flex flex-col gap-1">
@@ -975,7 +943,6 @@ function DocumentActions({
   const [open, setOpen] = useState<
     "review" | "retire" | "confirmImport" | "approveReview" | "returnReview" | null
   >(null);
-  const [confirmRetire, setConfirmRetire] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
@@ -984,7 +951,6 @@ function DocumentActions({
   useLayoutEffect(
     () => () => {
       setOpen(null);
-      setConfirmRetire(false);
       setMessage(null);
     },
     [],
@@ -1031,28 +997,19 @@ function DocumentActions({
     setBusy(false);
   }
 
-  async function retire(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!confirmRetire) return setConfirmRetire(true);
-    const form = e.currentTarget;
-    const reason = String(new FormData(form).get("reason") ?? "").trim();
-    setBusy(true);
+  async function retire(reason: string) {
     setMessage(null);
     try {
       await api(`/policies/documents/${doc.id}/retire`, {
         method: "POST",
         body: { reason, revision: doc.revision },
       });
-      form.reset();
-      setOpen(null);
-      setConfirmRetire(false);
-      setMessage({ ok: true, text: x.retired });
-      await onDone();
     } catch (err) {
-      setConfirmRetire(false);
-      await fail(err);
+      if (isStale(err)) void onDone();
+      throw err;
     }
-    setBusy(false);
+    onSaid(x.retired);
+    await onDone();
   }
 
   return (
@@ -1143,7 +1100,7 @@ function DocumentActions({
                   })}
                 </p>
                 {doc.reviewApproval.comment && (
-                  <p dir="auto" className="rounded-md bg-surface px-3 py-2 text-sm whitespace-pre-wrap">
+                  <p dir="auto" className="rounded-md bg-sunken px-3 py-2 text-sm whitespace-pre-wrap">
                     {doc.reviewApproval.comment}
                   </p>
                 )}
@@ -1274,12 +1231,7 @@ function DocumentActions({
                       throw err;
                     }
                     setOpen(null);
-                    setMessage({
-                      ok: true,
-                      text: doc.reviewNeedsApproval
-                        ? t.reviewApproval.sent
-                        : x.reviewConfirmed,
-                    });
+                    onSaid(doc.reviewNeedsApproval ? t.reviewApproval.sent : x.reviewConfirmed);
                     await onDone();
                   }}
                 />
@@ -1312,56 +1264,32 @@ function DocumentActions({
             </div>
           )}
 
-          {doc.moves.includes("retire") &&
-            (open === "retire" ? (
-              <form onSubmit={retire} className="flex flex-col gap-3">
-                <Field label={x.retireReason} help={x.retireHelp}>
-                  <textarea
-                    name="reason"
-                    required
-                    rows={3}
-                    maxLength={1000}
-                    dir="auto"
-                    className={textareaClass}
-                    onChange={() => setConfirmRetire(false)}
-                  />
-                </Field>
-                {confirmRetire && (
-                  <p role="alert" className="text-sm font-medium text-danger">
-                    <Sentence text={x.retireConfirm} number={doc.number} />
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="submit"
-                    disabled={busy}
-                    className={confirmRetire ? "bg-danger hover:bg-danger" : ""}
-                  >
-                    {confirmRetire ? x.retireYes : x.retire}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setOpen(null);
-                      setConfirmRetire(false);
-                    }}
-                  >
-                    {x.keep}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <div>
-                <Button variant="secondary" onClick={() => setOpen("retire")}>
-                  {x.retire}
-                </Button>
-              </div>
-            ))}
+          {doc.moves.includes("retire") && (
+            <div>
+              <Button variant="secondary" onClick={() => setOpen("retire")}>
+                {x.retire}
+              </Button>
+            </div>
+          )}
+          <ConfirmDialog
+            open={open === "retire"}
+            onClose={() => setOpen(null)}
+            title={x.retire}
+            confirm={x.retireYes}
+            danger
+            reason={{ label: x.retireReason, help: x.retireHelp }}
+            explain={explainError}
+            onConfirm={retire}
+          >
+            <p>
+              <Sentence text={x.retireConfirm} number={doc.number} />
+            </p>
+          </ConfirmDialog>
 
           {message && (
             <p
               role={message.ok ? "status" : "alert"}
-              className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
+              className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}
             >
               {message.text}
             </p>
@@ -1392,7 +1320,7 @@ function OriginalSummary({
       : [[m.differences, t.importing.noDifferences] as [string, string]]),
   ];
   return (
-    <dl className="mt-2 flex flex-col gap-1 rounded-md border border-line bg-background px-3 py-2 text-sm">
+    <dl className="mt-2 flex flex-col gap-1 rounded-md border border-line bg-panel px-3 py-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="flex flex-wrap gap-x-2">
           <dt className="text-muted">{label}</dt>
@@ -1441,7 +1369,7 @@ function AiDraftNote({
   }
 
   const history = draft.sessionId && (
-    <Link href={`/${lang}/policies/${doc.id}/ai-draft`} className="text-sm text-accent hover:underline">
+    <Link href={`/${lang}/policies/${doc.id}/ai-draft`} className="text-sm text-accent-text hover:underline">
       {d.historyLink}
     </Link>
   );
@@ -1459,7 +1387,7 @@ function AiDraftNote({
     );
   }
   return (
-    <div className="mt-4 flex flex-col gap-2 rounded-lg border border-line border-s-4 border-s-ai px-4 py-3 text-sm print:hidden">
+    <div className="mt-4 flex flex-col gap-2 rounded-panel border border-line border-s-4 border-s-ai px-4 py-3 text-sm print:hidden">
       <AiMark>{d.aiDraft}</AiMark>
       <p>{d.notOwned}</p>
       {error && (

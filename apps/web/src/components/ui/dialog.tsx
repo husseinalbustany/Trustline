@@ -33,6 +33,9 @@ export function Dialog({
   const opener = useRef<Element | null>(null);
   const w = useUiWords();
 
+  // Taken away while open (its screen moved on): focus goes back all the same.
+  useEffect(() => () => (opener.current as HTMLElement | null)?.focus?.(), []);
+
   useEffect(() => {
     const d = ref.current;
     if (!d) return;

@@ -93,7 +93,7 @@ export function VersionEditor({ lang, t }: PoliciesProps) {
         <p className="text-sm">{t.editor.notEditable}</p>
         <Link
           href={versionPath(lang, id, versionId)}
-          className="text-sm text-accent hover:underline"
+          className="text-sm text-accent-text hover:underline"
         >
           {t.document.openVersion}
         </Link>
@@ -471,8 +471,8 @@ function Editor({
                     onClick={() => setTab(locale)}
                     className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm whitespace-nowrap ${
                       tab === locale
-                        ? "border-accent bg-accent-soft font-medium text-accent"
-                        : "border-line text-muted hover:bg-surface hover:text-foreground"
+                        ? "border-accent bg-accent-soft font-medium text-accent-text"
+                        : "border-line text-muted hover:bg-hover hover:text-foreground"
                     }`}
                   >
                     {languageName(locale)}
@@ -553,7 +553,7 @@ function Editor({
                         title={tool.label}
                         onMouseDown={(ev) => ev.preventDefault()}
                         onClick={() => format(tab, section.key, tool.style)}
-                        className="inline-flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-foreground"
+                        className="inline-flex size-9 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-foreground"
                       >
                         <span aria-hidden>{tool.icon}</span>
                       </button>
@@ -574,14 +574,14 @@ function Editor({
                       rows={8}
                       lang={tab}
                       dir={direction(tab)}
-                      className="min-h-40 w-full resize-y border-0 bg-background px-4 py-3 text-sm leading-relaxed"
+                      className="min-h-40 w-full resize-y border-0 bg-panel px-4 py-3 text-sm leading-relaxed"
                     />
                     {preview && (
                       <div
                         lang={tab}
                         dir={direction(tab)}
                         aria-label={e.preview}
-                        className="min-w-0 border-t border-line bg-surface px-4 py-3 lg:border-s lg:border-t-0"
+                        className="min-w-0 border-t border-line bg-sunken px-4 py-3 lg:border-s lg:border-t-0"
                       >
                         <p lang={lang} dir={direction(lang)} className="mb-2 text-xs text-muted">
                           {e.preview}
@@ -679,12 +679,12 @@ function Editor({
             </div>
           </Panel>
 
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-line bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-line bg-panel px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
             {refused && !progress && <RefusalNote refusal={refused} />}
             {(progress || message) && (
               <p
                 role={message && !message.ok ? "alert" : "status"}
-                className={`text-sm ${message && !message.ok ? "text-danger" : "text-accent"}`}
+                className={`text-sm ${message && !message.ok ? "text-danger" : "text-accent-text"}`}
               >
                 {progress ?? message?.text}
               </p>
@@ -705,7 +705,7 @@ function Editor({
               </span>
               <Link
                 href={documentPath(lang, doc.id)}
-                className="ms-auto text-sm text-accent hover:underline"
+                className="ms-auto text-sm text-accent-text hover:underline"
               >
                 {t.review.backToDocument}
               </Link>

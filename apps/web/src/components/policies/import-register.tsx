@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
@@ -109,7 +110,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
       {exported && (
         <p
           role={exported.ok ? "status" : "alert"}
-          className={`mt-3 text-sm ${exported.ok ? "text-accent" : "text-danger"}`}
+          className={`mt-3 text-sm ${exported.ok ? "text-accent-text" : "text-danger"}`}
         >
           {exported.text}
         </p>
@@ -123,7 +124,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
           </Panel>
         ) : !list ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : list.items.length === 0 ? (
           <Panel>
@@ -217,7 +218,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
                     <p>
                       <Link
                         href={documentPath(lang, item.documentId)}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-accent-text hover:underline"
                       >
                         <bdi dir="ltr" className="whitespace-nowrap">
                           {item.number}

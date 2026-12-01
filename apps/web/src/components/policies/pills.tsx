@@ -9,7 +9,7 @@ import type { PoliciesText } from "./types";
 
 const documentTone = {
   draft: "neutral",
-  active: "ok",
+  active: "good",
   retired: "neutral",
 } as const;
 
@@ -23,11 +23,12 @@ export function DocumentStatusPill({
   return <Pill tone={documentTone[status] ?? "neutral"}>{t.status[status]}</Pill>;
 }
 
-const versionTone: Record<string, "ok" | "warn" | "neutral"> = {
+const versionTone: Record<string, "good" | "info" | "neutral"> = {
   draft: "neutral",
-  in_review: "warn",
-  approved: "ok",
-  published: "ok",
+  // On its way: in progress, not a warning.
+  in_review: "info",
+  approved: "info",
+  published: "good",
   superseded: "neutral",
   withdrawn: "neutral",
 };

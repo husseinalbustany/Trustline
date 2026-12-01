@@ -1262,6 +1262,19 @@ export const notificationKind = pgEnum('notification_kind', [
   // of their units are overdue past the escalation days (actions.md,
   // "Settings"). About no one action.
   'actions_overdue_digest',
+  // Investigations (docs/specs/investigations.md, decision 7 and "Audit,
+  // notifications, export"), about one investigation (`investigation_id`):
+  // put on its team; its due day in 7 days, and passed (to its team); a
+  // step of its report's approval now theirs (emailed at once, as approval
+  // steps); its report approved or returned (to its team). And once a week,
+  // to those who manage investigations, how many in their reach are
+  // overdue: about no one investigation.
+  'investigation_team_added',
+  'investigation_due_soon',
+  'investigation_overdue',
+  'investigation_step_assigned',
+  'investigation_decided',
+  'investigations_overdue_digest',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1293,6 +1306,8 @@ export const notifications = pgTable(
     trainingAssignmentId: uuid(),
     // The training session a notification of the training module is about.
     trainingSessionId: uuid(),
+    // The investigation a notification of the investigations module is about.
+    investigationId: uuid(),
     // The incident's reference, whether it is serious and, for some kinds,
     // which deadline or which outcome. Never a name, a description or the
     // text of a comment: nothing a patient, a reporter or a member of staff
@@ -1337,6 +1352,11 @@ export const notifications = pgTable(
       columns: [t.tenantId, t.trainingSessionId],
       foreignColumns: [trainingSessions.tenantId, trainingSessions.id],
     }),
+    foreignKey({
+      name: 'notifications_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
     // A user's own, newest first; and the count of those not yet read.
     index('notifications_user_idx').on(t.tenantId, t.userId, t.createdAt),
     // For the composite keys that point here (email_queue): a notification
@@ -1352,7 +1372,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'actions_overdue_digest'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest'))`,
     ),
     tenantIsolation(),
   ],
@@ -1876,6 +1896,10 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   // A committee chair's signature of a meeting's minutes, which freezes
   // them and creates the actions arising (docs/specs/committees.md).
   'committee_minutes_signed',
+  // A decision on an investigation's report: approved, or returned to its
+  // team (docs/specs/investigations.md, decision 14).
+  'investigation_report_approved',
+  'investigation_report_returned',
   // Training (docs/specs/training.md, decision 7): a course version
   // published by a manager of the course, signed.
   'training_version_published',
@@ -1923,7 +1947,7 @@ export const approvalRoutes = pgTable(
     }),
     check(
       'approval_routes_subject',
-      sql`${t.subject} in ('document', 'risk_acceptance', 'risk_closure')`,
+      sql`${t.subject} in ('document', 'risk_acceptance', 'risk_closure', 'investigation')`,
     ),
     // A document type only for documents; a band for an acceptance, and
     // only then.
@@ -2033,7 +2057,7 @@ export const approvalRuns = pgTable(
     }),
     check(
       'approval_runs_subject_type',
-      sql`${t.subjectType} in ('document_version', 'risk_acceptance', 'risk')`,
+      sql`${t.subjectType} in ('document_version', 'risk_acceptance', 'risk', 'investigation_report')`,
     ),
     index('approval_runs_subject_idx').on(
       t.tenantId,
@@ -2145,7 +2169,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session', 'training_online_part', 'committee_meeting')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session', 'training_online_part', 'committee_meeting', 'investigation_report')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
@@ -7380,6 +7404,12 @@ export const investigations = pgTable(
     cancelledAt: timestamp({ withTimezone: true }),
     cancelledBy: uuid(),
     cancelReason: text(),
+    // The report's draft (step 4): written by the team and managers while
+    // open; what is submitted is kept in `investigation_reports`.
+    summary: jsonb().$type<Localized>(),
+    findings: jsonb().$type<Localized>(),
+    conclusions: jsonb().$type<Localized>(),
+    approvedAt: timestamp({ withTimezone: true }),
     revision: integer().notNull().default(1),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -7512,6 +7542,358 @@ export const investigationIncidents = pgTable(
       .where(sql`${t.unlinkedAt} is null`),
     index('investigation_incidents_incident_idx').on(t.tenantId, t.incidentId).where(sql`${t.unlinkedAt} is null`),
     check('investigation_incidents_unlinked', sql`(${t.unlinkedAt} is null) = (${t.unlinkedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// The analysis of an investigation (docs/specs/investigations.md, step 2).
+// Each entry is written while the investigation is open, by its team or a
+// manager; taken off with when and by whom, never deleted.
+const analysisColumns = {
+  id: uuid().primaryKey().defaultRandom(),
+  tenantId: uuid()
+    .notNull()
+    .references(() => tenants.id),
+  investigationId: uuid().notNull(),
+  writtenBy: uuid().notNull(),
+  writtenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp({ withTimezone: true }),
+  removedBy: uuid(),
+  revision: integer().notNull().default(1),
+};
+
+export const investigationTimelineSource = pgEnum('investigation_timeline_source', ['statement', 'record', 'observation']);
+
+// The timeline: what happened, when, and where that is known from.
+export const investigationTimeline = pgTable(
+  'investigation_timeline',
+  {
+    ...analysisColumns,
+    at: timestamp({ withTimezone: true }).notNull(),
+    // Known to the day, or to the minute.
+    precision: text().notNull(),
+    text: jsonb().$type<Localized>().notNull(),
+    source: investigationTimelineSource().notNull(),
+  },
+  (t) => [
+    unique('investigation_timeline_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_timeline_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_timeline_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_timeline_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    index('investigation_timeline_investigation_idx').on(t.tenantId, t.investigationId, t.at),
+    check('investigation_timeline_precision', sql`${t.precision} in ('day', 'minute')`),
+    check('investigation_timeline_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+export const investigationNoteKind = pgEnum('investigation_note_kind', ['interview', 'evidence', 'observation', 'meeting']);
+
+// Notes: interviews, evidence (by reference: no files), observations,
+// meetings. For the team and the managers only (decision 8).
+export const investigationNotes = pgTable(
+  'investigation_notes',
+  {
+    ...analysisColumns,
+    kind: investigationNoteKind().notNull(),
+    text: jsonb().$type<Localized>().notNull(),
+    // Where the evidence is kept, and by whom.
+    evidenceReference: text(),
+    // Corrected with a reason: the last correction's.
+    correctedAt: timestamp({ withTimezone: true }),
+    correctedBy: uuid(),
+    correctionReason: text(),
+  },
+  (t) => [
+    unique('investigation_notes_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_notes_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_notes_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_notes_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_notes_corrected_by_fk', columns: [t.tenantId, t.correctedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('investigation_notes_corrected', sql`(${t.correctedAt} is null) = (${t.correctedBy} is null) and (${t.correctedAt} is null) = (${t.correctionReason} is null)`),
+    check(
+      'investigation_notes_one_language',
+      sql`(${t.text} ? 'en')::int + (${t.text} ? 'ar')::int + (${t.text} ? 'fr')::int = 1 and ${t.text} - 'en' - 'ar' - 'fr' = '{}'::jsonb`,
+    ),
+    index('investigation_notes_investigation_idx').on(t.tenantId, t.investigationId),
+    check('investigation_notes_reference', sql`${t.evidenceReference} is null or length(${t.evidenceReference}) between 1 and 500`),
+    check('investigation_notes_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// A chain of 5 Whys: a problem and up to seven answers, in order.
+export const investigationWhyChains = pgTable(
+  'investigation_why_chains',
+  {
+    ...analysisColumns,
+    problem: jsonb().$type<Localized>().notNull(),
+    whys: jsonb().$type<Localized[]>().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    unique('investigation_why_chains_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_why_chains_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_why_chains_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_why_chains_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('investigation_why_chains_count', sql`jsonb_array_length(${t.whys}) between 1 and 7`),
+    check('investigation_why_chains_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// The fishbone's categories: the starting ones (by code), and the team's own.
+export const investigationCategories = pgTable(
+  'investigation_categories',
+  {
+    ...analysisColumns,
+    // The starting category's code; null for the team's own.
+    code: text(),
+    // The team's own category's name; a starting one is worded by its code.
+    name: jsonb().$type<Localized>(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    unique('investigation_categories_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_categories_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_categories_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_categories_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('investigation_categories_named', sql`(${t.code} is null) <> (${t.name} is null)`),
+    check(
+      'investigation_categories_code',
+      sql`${t.code} is null or ${t.code} in ('people', 'tasks', 'equipment', 'environment', 'organization', 'communication', 'person_served')`,
+    ),
+    uniqueIndex('investigation_categories_code_key').on(t.tenantId, t.investigationId, t.code).where(sql`${t.code} is not null and ${t.removedAt} is null`),
+    check('investigation_categories_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+export const investigationCauseClass = pgEnum('investigation_cause_class', ['none', 'contributing', 'root']);
+
+// A cause: under a fishbone category, or from a chain of whys, or on its
+// own; marked as a contributing factor or a root cause (decision 12).
+export const investigationCauses = pgTable(
+  'investigation_causes',
+  {
+    ...analysisColumns,
+    categoryId: uuid(),
+    chainId: uuid(),
+    text: jsonb().$type<Localized>().notNull(),
+    classification: investigationCauseClass().notNull().default('none'),
+  },
+  (t) => [
+    unique('investigation_causes_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_causes_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_causes_category_fk', columns: [t.tenantId, t.categoryId], foreignColumns: [investigationCategories.tenantId, investigationCategories.id] }),
+    foreignKey({ name: 'investigation_causes_chain_fk', columns: [t.tenantId, t.chainId], foreignColumns: [investigationWhyChains.tenantId, investigationWhyChains.id] }),
+    foreignKey({ name: 'investigation_causes_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_causes_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    index('investigation_causes_investigation_idx').on(t.tenantId, t.investigationId),
+    check('investigation_causes_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// Recommendations (docs/specs/investigations.md, step 3, decision 13): what
+// the team proposes against its causes, with a strength, an optional place
+// in the hierarchy of controls, a proposed owner and due day; made into an
+// action of the shared engine by a manager (`action_id`, once).
+export const investigationRecommendations = pgTable(
+  'investigation_recommendations',
+  {
+    ...analysisColumns,
+    text: jsonb().$type<Localized>().notNull(),
+    strength: actionStrength().notNull(),
+    hierarchy: actionHierarchy(),
+    proposedOwnerId: uuid(),
+    proposedDueOn: date({ mode: 'string' }),
+    actionId: uuid(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    unique('investigation_recommendations_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_recommendations_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_recommendations_owner_fk', columns: [t.tenantId, t.proposedOwnerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_recommendations_action_fk', columns: [t.tenantId, t.actionId], foreignColumns: [actions.tenantId, actions.id] }),
+    foreignKey({ name: 'investigation_recommendations_written_by_fk', columns: [t.tenantId, t.writtenBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_recommendations_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    uniqueIndex('investigation_recommendations_action_key').on(t.tenantId, t.actionId),
+    index('investigation_recommendations_investigation_idx').on(t.tenantId, t.investigationId),
+    check('investigation_recommendations_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    // A recommendation made into an action stays.
+    check('investigation_recommendations_kept', sql`${t.actionId} is null or ${t.removedAt} is null`),
+    tenantIsolation(),
+  ],
+);
+
+// The causes a recommendation answers.
+export const investigationRecommendationCauses = pgTable(
+  'investigation_recommendation_causes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    recommendationId: uuid().notNull(),
+    causeId: uuid().notNull(),
+  },
+  (t) => [
+    unique('investigation_recommendation_causes_key').on(t.tenantId, t.recommendationId, t.causeId),
+    foreignKey({
+      name: 'investigation_recommendation_causes_recommendation_fk',
+      columns: [t.tenantId, t.recommendationId],
+      foreignColumns: [investigationRecommendations.tenantId, investigationRecommendations.id],
+    }),
+    foreignKey({
+      name: 'investigation_recommendation_causes_cause_fk',
+      columns: [t.tenantId, t.causeId],
+      foreignColumns: [investigationCauses.tenantId, investigationCauses.id],
+    }),
+    index('investigation_recommendation_causes_cause_idx').on(t.tenantId, t.causeId),
+    tenantIsolation(),
+  ],
+);
+
+export const investigationReportStatus = pgEnum('investigation_report_status', ['in_review', 'approved', 'returned']);
+
+// A report as submitted (docs/specs/investigations.md, step 4, decision 14):
+// its content fixed and hashed, taken through the approval route
+// `investigation` (the run's subject). Returned, the team changes the
+// draft and submits again: a new row. Never changed but for its outcome.
+export const investigationReports = pgTable(
+  'investigation_reports',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    investigationId: uuid().notNull(),
+    // 1 for the first submission, then 2, ...
+    number: integer().notNull(),
+    content: jsonb().notNull(),
+    // SHA-256, hex, of the canonical JSON of `content` (approvals/signatures.ts).
+    contentHash: text().notNull(),
+    submittedBy: uuid().notNull(),
+    submittedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    runId: uuid().notNull(),
+    status: investigationReportStatus().notNull().default('in_review'),
+    decidedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    unique('investigation_reports_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('investigation_reports_number_key').on(t.tenantId, t.investigationId, t.number),
+    foreignKey({
+      name: 'investigation_reports_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_reports_submitted_by_fk', columns: [t.tenantId, t.submittedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'investigation_reports_run_fk', columns: [t.tenantId, t.runId], foreignColumns: [approvalRuns.tenantId, approvalRuns.id] }),
+    check('investigation_reports_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
+    check('investigation_reports_decided', sql`(${t.status} = 'in_review') = (${t.decidedAt} is null)`),
+    // One report in review at a time.
+    uniqueIndex('investigation_reports_one_in_review').on(t.tenantId, t.investigationId).where(sql`${t.status} = 'in_review'`),
+    tenantIsolation(),
+  ],
+);
+
+// A reason for moving an investigation's due day (security review 27, L1):
+// kept, with who moved it from when to when; never changed.
+export const investigationDueChanges = pgTable(
+  'investigation_due_changes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    investigationId: uuid().notNull(),
+    fromOn: date({ mode: 'string' }).notNull(),
+    toOn: date({ mode: 'string' }).notNull(),
+    reason: text().notNull(),
+    changedBy: uuid().notNull(),
+    changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('investigation_due_changes_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'investigation_due_changes_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    foreignKey({ name: 'investigation_due_changes_changed_by_fk', columns: [t.tenantId, t.changedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('investigation_due_changes_reason', sql`length(${t.reason}) between 1 and 2000`),
+    index('investigation_due_changes_investigation_idx').on(t.tenantId, t.investigationId),
+    tenantIsolation(),
+  ],
+);
+
+// Deadline reminders sent (step 5, decision 7): each kind once per due day,
+// claimed by its row in the transaction that writes its notifications.
+export const investigationReminders = pgTable(
+  'investigation_reminders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    investigationId: uuid().notNull(),
+    kind: text().notNull(),
+    dueOn: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'investigation_reminders_investigation_fk',
+      columns: [t.tenantId, t.investigationId],
+      foreignColumns: [investigations.tenantId, investigations.id],
+    }),
+    unique('investigation_reminders_once_key').on(t.tenantId, t.kind, t.investigationId, t.dueOn),
+    check('investigation_reminders_kind', sql`${t.kind} in ('due_soon', 'overdue')`),
+    tenantIsolation(),
+  ],
+);
+
+// The weekly count of overdue investigations sent to managers: once a week.
+export const investigationWeeklyDigests = pgTable(
+  'investigation_weekly_digests',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `2026-W48`.
+    week: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('investigation_weekly_digests_once_key').on(t.tenantId, t.week),
+    check('investigation_weekly_digests_week', sql`${t.week} ~ '^[0-9]{4}-W[0-9]{2}$'`),
     tenantIsolation(),
   ],
 );

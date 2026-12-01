@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileText, FileUp } from "lucide-react";
 import Link from "next/link";
 import {
@@ -145,9 +146,9 @@ export function ImportBatchPage({ lang, t }: PoliciesProps) {
       {!everywhere ? (
         <EmptyState>{m.noAccess}</EmptyState>
       ) : problem ? (
-        <EmptyState>{t.loadError}</EmptyState>
+        <ErrorState>{t.loadError}</ErrorState>
       ) : !ready ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <>
           <ImportWindowNote lang={lang} t={t} window={importWindowOf(ready.settings)} />
@@ -359,7 +360,7 @@ function Batches({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
             <p className="text-sm text-warn">{m.newFileWarning}</p>
           )}
           <div>
-            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-line px-4 text-sm font-medium hover:bg-surface has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-line px-4 text-sm font-medium hover:bg-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
               <FileUp className="size-4" aria-hidden />
               {reading ? m.reading : file ? m.chooseAnother : m.choose}
               <input
@@ -467,7 +468,7 @@ function Batches({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
               {!state ? (
                 <Pill tone="neutral">{m.checking}</Pill>
               ) : ok ? (
-                <Pill tone="ok">{m.readyToSign}</Pill>
+                <Pill tone="good">{m.readyToSign}</Pill>
               ) : state.status === "refused" ? (
                 <Pill tone="danger">
                   {fill(m.problemsCount, { count: numbers.format(problems.length) })}
@@ -638,7 +639,7 @@ function Batches({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
       })}
 
       {said && (
-        <p role="status" className="text-sm font-medium text-accent">
+        <p role="status" className="text-sm font-medium text-accent-text">
           {said}
         </p>
       )}
@@ -682,7 +683,7 @@ function Batches({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
               >
                 <Link
                   href={documentPath(lang, row.imported!.id)}
-                  className="font-medium text-accent hover:underline"
+                  className="font-medium text-accent-text hover:underline"
                 >
                   <bdi dir="ltr" className="whitespace-nowrap">
                     {row.imported!.number}
@@ -920,7 +921,7 @@ function RowEditor({
   return (
     <form
       onSubmit={save}
-      className="mt-2 flex flex-col gap-5 rounded-lg border border-line bg-surface p-4"
+      className="mt-2 flex flex-col gap-5 rounded-panel border border-line bg-sunken p-4"
     >
       <p className="text-sm font-medium">{fill(m.correcting, { place })}</p>
       <div className="grid gap-5 sm:grid-cols-2">

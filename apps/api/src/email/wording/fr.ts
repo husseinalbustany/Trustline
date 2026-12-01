@@ -122,6 +122,10 @@ export const fr: Wording = {
       subject: 'La session de formation {reference} est annulée',
       body: 'La session de formation {reference} ({code}) est annulée. Vous recevez ce message parce que vous êtes inscrit à cette session ou que vous l’animez.',
     },
+    investigation_step_assigned: {
+      subject: "En attente de votre décision : enquête {reference}",
+      body: "Une étape de l’approbation du rapport de l’enquête {reference} attend votre décision. Ouvrez-la dans Trustline pour lire le rapport et l’approuver ou le renvoyer, avec votre signature.",
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   passwordReset: {
@@ -147,6 +151,12 @@ export const fr: Wording = {
     openSteps: 'Voir les étapes en retard dans Trustline',
     stepsBody: 'Certaines étapes d’approbation des documents que vous gérez ont dépassé leur échéance.',
     stepsOverdue: 'Étapes d’approbation en retard : {count}',
+  },
+  weeklyInvestigations: {
+    subject: "Enquêtes en retard",
+    body: "Voici le décompte hebdomadaire des enquêtes de votre périmètre dont l’échéance est passée.",
+    overdue: "Enquêtes en retard : {count}",
+    open: "Voir les enquêtes en retard",
   },
   weeklyTraining: {
     subject: 'Formations en retard cette semaine',

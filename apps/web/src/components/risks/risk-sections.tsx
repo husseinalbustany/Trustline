@@ -65,7 +65,7 @@ export function Correct({ c, what }: Props & { what: Correction }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-start text-xs font-medium text-accent hover:underline"
+        className="self-start text-start text-xs font-medium text-accent-text hover:underline"
       >
         {t.correct.open}
       </button>
@@ -323,7 +323,7 @@ function ControlRow({
     ineffective: "danger",
   } as const;
   return (
-    <li className={`border-b border-line px-4 py-3 last:border-b-0 ${control.active ? "" : "bg-surface"}`}>
+    <li className={`border-b border-line px-4 py-3 last:border-b-0 ${control.active ? "" : "bg-sunken"}`}>
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone={tone[control.effectiveness]}>{t.control.effectiveness[control.effectiveness]}</Pill>
         <Pill tone="neutral">{t.control.kind[control.kind]}</Pill>
@@ -354,7 +354,7 @@ function ControlRow({
           ) : (
             <>
               <FileText className="size-3.5 shrink-0 text-muted" aria-hidden />
-              <Link href={`/${lang}/policies/${doc.id}`} className="text-accent hover:underline">
+              <Link href={`/${lang}/policies/${doc.id}`} className="text-accent-text hover:underline">
                 <bdi dir="ltr">{doc.number}</bdi> <bdi>{c.inLang(doc.title)}</bdi>
               </Link>
             </>
@@ -369,7 +369,7 @@ function ControlRow({
         </div>
       )}
       {control.active && c.risk.moves.includes("add_control") && !c.readOnly && (
-        <button type="button" onClick={onEdit} className="mt-1 text-xs font-medium text-accent hover:underline">
+        <button type="button" onClick={onEdit} className="mt-1 text-xs font-medium text-accent-text hover:underline">
           {k.edit}
         </button>
       )}
@@ -428,7 +428,7 @@ export function ActionRow({
   return (
     <li className="border-b border-line px-4 py-3 last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <Link href={actionPath(lang, action.id)} className="font-medium text-accent hover:underline">
+        <Link href={actionPath(lang, action.id)} className="font-medium text-accent-text hover:underline">
           <bdi dir="ltr" className="whitespace-nowrap">
             {action.reference}
           </bdi>
@@ -660,7 +660,7 @@ export function ApprovalsSection({ c }: Props) {
           )}
           {closure.mergedIntoId && (
             <p className="mt-1 text-sm">
-              <Link href={`/${c.lang}/risks/${closure.mergedIntoId}`} className="text-accent hover:underline">
+              <Link href={`/${c.lang}/risks/${closure.mergedIntoId}`} className="text-accent-text hover:underline">
                 {t.closure.mergedLink}
               </Link>
             </p>
@@ -714,7 +714,7 @@ export function IncidentsSection({ c, linking }: Props & { linking: ReactNode })
           {links.items.map((link) => (
             <li key={link.linkId} className="border-t border-line px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Link href={`/${lang}/incidents/${link.incident.id}`} className="font-medium text-accent hover:underline">
+                <Link href={`/${lang}/incidents/${link.incident.id}`} className="font-medium text-accent-text hover:underline">
                   <bdi dir="ltr">{link.incident.reference}</bdi>
                 </Link>
                 <Pill tone="neutral">{i.kind[link.kind]}</Pill>
@@ -728,7 +728,7 @@ export function IncidentsSection({ c, linking }: Props & { linking: ReactNode })
               )}
               {mayLink && (
                 <details className="mt-1">
-                  <summary className="cursor-pointer text-xs font-medium text-accent">{i.unlink}</summary>
+                  <summary className="cursor-pointer text-xs font-medium text-accent-text">{i.unlink}</summary>
                   <form
                     className="mt-2 flex flex-col gap-2"
                     onSubmit={(e) => {

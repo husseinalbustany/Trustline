@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -127,7 +128,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
       {exported && (
         <p
           role={exported.ok ? "status" : "alert"}
-          className={`mt-3 text-sm ${exported.ok ? "text-accent" : "text-danger"}`}
+          className={`mt-3 text-sm ${exported.ok ? "text-accent-text" : "text-danger"}`}
         >
           {exported.text}
         </p>
@@ -139,7 +140,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
           </Panel>
         ) : !record ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : record.items.length === 0 ? (
           <Panel>
@@ -158,7 +159,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                       <span>
                         <Link
                           href={`${documentPath(lang, item.document.id)}/versions/${item.version.id}`}
-                          className="font-medium text-accent hover:underline"
+                          className="font-medium text-accent-text hover:underline"
                         >
                           <bdi dir="ltr" className="whitespace-nowrap">
                             {item.document.number}
@@ -178,7 +179,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                     )}
                     <span className="flex flex-wrap gap-1.5">
                       {item.state === "acknowledged" ? (
-                        <Pill tone="ok">{p.state.acknowledged}</Pill>
+                        <Pill tone="good">{p.state.acknowledged}</Pill>
                       ) : item.state === "overdue" ? (
                         <Pill tone="danger">{p.state.overdue}</Pill>
                       ) : (

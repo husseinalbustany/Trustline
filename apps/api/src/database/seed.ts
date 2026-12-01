@@ -405,6 +405,8 @@ export async function seed() {
         await provisioning.ensurePolicyDefaults(tx, tenantId);
         // The risks module's matrix, categories and committees.
         await provisioning.ensureRiskDefaults(tx, tenantId);
+        // The starting approval route of an investigation report.
+        await provisioning.ensureInvestigationRoute(tx, tenantId);
         const [{ timeZone }] = await tx
           .select({ timeZone: tenants.timeZone })
           .from(tenants)

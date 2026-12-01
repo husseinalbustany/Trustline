@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileDown, FileStack } from "lucide-react";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "@/components/shell/session";
@@ -72,7 +73,7 @@ export function ImportLayout({
     });
 
   const code = (text: ReactNode) => (
-    <code dir="ltr" className="rounded bg-surface px-1.5 py-0.5 font-mono text-xs break-all">
+    <code dir="ltr" className="rounded bg-sunken px-1.5 py-0.5 font-mono text-xs break-all">
       {text}
     </code>
   );
@@ -120,9 +121,9 @@ export function ImportLayout({
       {!everywhere ? (
         <EmptyState>{m.noAccess}</EmptyState>
       ) : problem ? (
-        <EmptyState>{t.loadError}</EmptyState>
+        <ErrorState>{t.loadError}</ErrorState>
       ) : !lists ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <div className="mt-6 flex max-w-4xl flex-col gap-6">
           <Panel title={y.exampleTitle}>
