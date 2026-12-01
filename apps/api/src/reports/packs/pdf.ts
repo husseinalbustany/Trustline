@@ -279,6 +279,28 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
     );
   }
 
+  if (sections.includes('investigations') && c.investigations) {
+    const v = c.investigations as Any;
+    const wi = w.investigations;
+    const yesNo = (b: boolean) => (b ? wi.yes : wi.no);
+    const part = (heading: string, p: Any, heads: string[], row: (x: Any) => string[]) =>
+      `<h3>${e(heading)}</h3><p>${e(fill(wi.count, { count: String(p.count) }, ['count']))}</p>${
+        p.listHidden ? `<p>${e(wi.listHidden)}</p>` : p.count > 0 ? table(heads, (p.list as Any[]).map(row)) : ''
+      }`;
+    body.push(
+      `<section><h2>${e(w.sections.investigations)}</h2>`,
+      part(wi.opened, v.opened, [wi.reference, wi.sentinelEvent], (x) => [ref(x.reference), yesNo(x.sentinel)]),
+      part(wi.approved, v.approved, [wi.reference, wi.onTime], (x) => [ref(x.reference), yesNo(x.onTime)]),
+      part(wi.overdue, v.overdue, [wi.reference, wi.dueOn, wi.sentinelEvent], (x) => [ref(x.reference), day(x.dueOn), yesNo(x.sentinel)]),
+      part(wi.sentinel, v.sentinelWithoutApproved, [wi.sentinelEvent, wi.deadline, wi.investigation], (x) => [
+        ref(x.reference),
+        day(x.deadline),
+        x.investigation ? ref(x.investigation.reference) : wi.no,
+      ]),
+      `${commentary('investigations')}</section>`,
+    );
+  }
+
   // Actions from the committee (docs/specs/committees.md, decision 8): as
   // they stood when the pack was sent to its chair.
   if (c.committeeActions) {

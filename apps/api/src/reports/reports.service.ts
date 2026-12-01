@@ -31,6 +31,8 @@ import {
 } from './measures.js';
 import { riskFigures } from './risk-measures.js';
 import { trainingFigures, trainingMeasures } from './training-measures.js';
+import { investigationFigures, investigationMeasures } from './investigation-measures.js';
+import { investigationSettingsOf } from '../investigations/investigations.service.js';
 import { MeasureSnapshots, MODULE_MEASURES, monthLock, monthOf, rowKey, SNAPSHOT_MODULES } from './snapshots.service.js';
 import type { ReportsWording } from './wording/types.js';
 import { REPORTS_WORDING } from './wording/index.js';
@@ -106,6 +108,13 @@ export class ReportsService {
       // Training: reading people's training over the unit (training,
       // "Who sees the figures").
       if (def.module === 'training') return reaches(reachOf(auth, ['training.view', 'training.manage']), unit);
+      // Investigations: reading them over the unit; the sentinel events',
+      // seeing its incidents too (investigations, "Measures").
+      if (def.module === 'investigations') {
+        const reads = reaches(reachOf(auth, ['investigations.view', 'investigations.manage']), unit);
+        if (code === 'investigations.sentinel_on_time') return reads && reaches(reachOf(auth, ['incidents.view', 'incidents.triage']), unit);
+        return reads;
+      }
       return false;
     });
     return { unit, visible, toldReporters: reaches(reachOf(auth, ['incidents.see_reporter']), unit) };
@@ -189,6 +198,11 @@ export class ReportsService {
     if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'risks' || MEASURE_DEFINITIONS[m].module === 'actions')) {
       const f = (await riskFigures(tx, { ...scope, day: today, at: null, from: startOfDay(monthOf(today), zone), until: new Date(now.getTime() + 60_000) })).get(key)!;
       Object.assign(out, riskMeasures(f));
+    }
+    if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'investigations')) {
+      const { sentinelDays } = await investigationSettingsOf(tx);
+      const f = (await investigationFigures(tx, { ...scope, from: startOfDay(monthOf(today), zone), until: now, zone, sentinelDays })).get(key)!;
+      Object.assign(out, investigationMeasures(f));
     }
     if (measures.some((m) => MEASURE_DEFINITIONS[m].module === 'training')) {
       const f = (await trainingFigures(tx, { ...scope, on: today, at: now })).get(key)!;

@@ -307,7 +307,12 @@ export type CsvAs =
   // A training course, by its code.
   | 'course'
   // A training code, or a list of them, worded as `values['training.<code>']`.
-  | 'training';
+  | 'training'
+  // An investigation, by its reference; an action, by its reference.
+  | 'investigation'
+  | 'action'
+  // An investigation's code, worded as `values['investigation.<code>']`.
+  | 'investigationCode';
 
 export type CsvFile = { columns: { column: string; as: CsvAs }[] };
 
@@ -360,6 +365,23 @@ export const CSV_FILES: Record<string, CsvFile> = {
   training_assignments: cols({
     user_id: 'user', course_id: 'course', status: 'training', reasons: 'training', due_on: 'day', original_due_on: 'day',
     assigned_at: 'moment', assigned_by: 'user', completed_at: 'moment', withdrawn_at: 'moment', withdrawn_why: 'training',
+  }),
+  // Investigations (docs/specs/investigations.md, "Export"): each
+  // investigation with its report's draft, its causes and its
+  // recommendations. Notes, the timeline and the 5 Whys are in the JSON
+  // Lines files beside them.
+  investigations: cols({
+    reference: 'text', title: 'localized', org_unit_id: 'unit', lead_id: 'user', status: 'investigationCode', sentinel: 'bool',
+    due_on: 'day', original_due_on: 'day', opened_by: 'user', opened_at: 'moment', cancelled_at: 'moment', cancel_reason: 'text',
+    approved_at: 'moment', summary: 'localized', findings: 'localized', conclusions: 'localized',
+  }),
+  investigation_causes: cols({
+    investigation_id: 'investigation', text: 'localized', classification: 'investigationCode', written_by: 'user',
+    written_at: 'moment', removed_at: 'moment',
+  }),
+  investigation_recommendations: cols({
+    investigation_id: 'investigation', text: 'localized', strength: 'investigationCode', hierarchy: 'investigationCode',
+    proposed_owner_id: 'user', proposed_due_on: 'day', action_id: 'action', written_by: 'user', written_at: 'moment', removed_at: 'moment',
   }),
 };
 

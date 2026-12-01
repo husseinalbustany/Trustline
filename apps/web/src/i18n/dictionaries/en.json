@@ -3737,6 +3737,18 @@
       "training.compliance": {
         "name": "Training compliance",
         "help": "At the end of the month, of the mandatory courses asked of active staff that were due or already done, the share whose person held a record that counted then. Expired training counts as not compliant at once; courses not yet due are left out."
+      },
+      "investigations.on_time": {
+        "name": "Investigations completed on time",
+        "help": "Of the investigations approved in the month and those due in it that were not approved, the share approved by their due day. Cancelled ones are left out."
+      },
+      "investigations.overdue": {
+        "name": "Open investigations past their due day",
+        "help": "At the end of the month, open investigations past their due day."
+      },
+      "investigations.sentinel_on_time": {
+        "name": "Sentinel events investigated in time",
+        "help": "Of the sentinel events whose investigation deadline fell in the month, the share covered by an investigation approved by that deadline."
       }
     },
     "current": {
@@ -5610,7 +5622,8 @@
       "measures": "Measures against targets",
       "incidents": "Incidents",
       "documents": "Documents",
-      "risks": "Risks"
+      "risks": "Risks",
+      "investigations": "Investigations"
     },
     "fewerThanFive": "Fewer than 5",
     "none": "None this month.",
