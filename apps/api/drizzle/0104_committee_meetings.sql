@@ -186,7 +186,7 @@ CREATE OR REPLACE TRIGGER "committee_meetings_fixed"
 INSERT INTO "audit_log" ("tenant_id", "actor_id", "action", "entity_type", "entity_id", "changes")
 SELECT g."tenant_id", NULL, 'built_in_roles_changed_by_system', 'tenant', g."tenant_id",
   jsonb_build_object(
-    'migration', '0106_committee_meetings',
+    'migration', '0104_committee_meetings',
     'roles', jsonb_agg(g."code" ORDER BY g."code"),
     'permissionsAdded', jsonb_object_agg(g."code", g."added")
   )
@@ -204,7 +204,7 @@ FROM (
 WHERE NOT EXISTS (
   SELECT FROM "audit_log" a
   WHERE a."tenant_id" = g."tenant_id" AND a."action" = 'built_in_roles_changed_by_system'
-    AND a."changes" ->> 'migration' = '0106_committee_meetings'
+    AND a."changes" ->> 'migration' = '0104_committee_meetings'
 )
 GROUP BY g."tenant_id";--> statement-breakpoint
 UPDATE "roles" r SET "permissions" = r."permissions" || ARRAY(
