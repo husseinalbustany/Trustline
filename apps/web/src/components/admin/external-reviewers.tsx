@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState } from "@/components/ui/states";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
@@ -49,7 +51,7 @@ const stateOf = (r: Reviewer, today: string) =>
         ? "upcoming"
         : "current";
 
-const stateTone = { ended: "neutral", invited: "warn", upcoming: "neutral", current: "ok" } as const;
+const stateTone = { ended: "neutral", invited: "info", upcoming: "info", current: "good" } as const;
 
 /** What the API said, in words; a field it names, for the form to mark. */
 function explain(x: AdminText["external"], err: unknown) {
@@ -119,7 +121,7 @@ export function ExternalReviewers({ lang, t }: AdminProps) {
           {!manages ? (
             <EmptyState>{x.noAccess}</EmptyState>
           ) : problem ? (
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           ) : !list ? (
             <EmptyState>{x.loading}</EmptyState>
           ) : list.length === 0 ? (
@@ -171,6 +173,7 @@ function ReviewerRow({
   const [open, setOpen] = useState<"extend" | "end" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setMessage(null), []);
 
   async function change(body: Record<string, unknown>, done: string, form?: HTMLFormElement) {
@@ -183,7 +186,8 @@ function ReviewerRow({
       });
       form?.reset();
       setOpen(null);
-      setMessage({ ok: true, text: done });
+      setMessage(null);
+      toast(done);
       onChanged();
     } catch (err) {
       setMessage({ ok: false, text: explain(x, err) });
@@ -248,14 +252,14 @@ function ReviewerRow({
         {session.scope?.["audit.view"] === "all" && (
           <>
             {" · "}
-            <Link href={auditPathFor(lang, "user", r.id)} className="text-accent hover:underline">
+            <Link href={auditPathFor(lang, "user", r.id)} className="text-accent-text hover:underline">
               {t.users.form.auditTrail}
             </Link>
           </>
         )}
       </p>
       {message && (
-        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-accent" : "text-danger"}>
+        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-accent-text" : "text-danger"}>
           {message.text}
         </p>
       )}
@@ -272,7 +276,7 @@ function ReviewerRow({
         </div>
       )}
       {open === "extend" && (
-        <form onSubmit={extend} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+        <form onSubmit={extend} className="flex flex-col gap-3 rounded-panel border border-line bg-sunken p-4">
           <p className="font-medium">{x.extend.title}</p>
           <p className="text-muted">{x.extend.help}</p>
           <div className="grid max-w-xl gap-4 sm:grid-cols-2">
@@ -374,7 +378,7 @@ export function ExternalReviewerForm({ lang, t }: AdminProps) {
     <>
       <PageHeader title={f.title} description={x.description} />
       <div className="mt-4">
-        <Link href={`/${lang}/admin/users/external`} className="text-sm text-accent hover:underline">
+        <Link href={`/${lang}/admin/users/external`} className="text-sm text-accent-text hover:underline">
           {x.back}
         </Link>
       </div>
@@ -385,7 +389,7 @@ export function ExternalReviewerForm({ lang, t }: AdminProps) {
           </Panel>
         ) : problem ? (
           <Panel>
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           </Panel>
         ) : !roles ? (
           <Panel>
@@ -396,10 +400,10 @@ export function ExternalReviewerForm({ lang, t }: AdminProps) {
             <div className="flex flex-col gap-4 p-4">
               <InviteLink lang={lang} invite={invite} t={t.inviteLink} />
               <div className="flex flex-wrap gap-3 text-sm">
-                <button type="button" onClick={() => setInvite(null)} className="text-accent hover:underline">
+                <button type="button" onClick={() => setInvite(null)} className="text-accent-text hover:underline">
                   {f.another}
                 </button>
-                <Link href={`/${lang}/admin/users/external`} className="text-accent hover:underline">
+                <Link href={`/${lang}/admin/users/external`} className="text-accent-text hover:underline">
                   {x.back}
                 </Link>
               </div>

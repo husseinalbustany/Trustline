@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSession } from "@/components/shell/session";
@@ -190,6 +192,7 @@ export function OrganizationProfile({
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   useLayoutEffect(() => () => setMessage(null), []);
   const inLang = (text: L | undefined) => pick(text, lang, session.tenant.defaultLocale);
   const languageName = languageNameIn(lang);
@@ -226,7 +229,8 @@ export function OrganizationProfile({
     void _shown;
     try {
       setProfile(await api<Profile>("/settings/profile", { method: "PUT", body }));
-      setMessage({ ok: true, text: t.saved });
+      setMessage(null);
+      toast(t.saved);
     } catch (err) {
       const code = codeOf(err);
       if (code === "profile_changed") {
@@ -266,11 +270,11 @@ export function OrganizationProfile({
           </Panel>
         ) : problem ? (
           <Panel>
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           </Panel>
         ) : !p ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : (
           <form key={p.revision} onSubmit={save} className="flex flex-col gap-6">
@@ -558,7 +562,7 @@ export function OrganizationProfile({
             )}
 
             {message && (
-              <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}>
+              <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}>
                 {message.text}
               </p>
             )}

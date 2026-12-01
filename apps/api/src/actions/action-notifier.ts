@@ -26,7 +26,8 @@ export type ActionNotice = {
  * made the change, each once. Every recipient may read the action: its
  * owner, the source's owner and the source's managers, as the engine
  * addresses them. A notification carries the action's and the source's
- * references and whether the source is serious; never a title or a name.
+ * references, the source's type and whether the source is serious; never a
+ * title or a name.
  * Call it in the transaction that makes the change.
  */
 @Injectable()
@@ -36,7 +37,7 @@ export class ActionNotifier {
   async send(
     tx: Transaction,
     tenantId: string,
-    action: { id: string; reference: string },
+    action: { id: string; reference: string; sourceType: string },
     source: { reference: string; serious: boolean },
     actorId: string | null,
     notices: ActionNotice[],
@@ -67,6 +68,9 @@ export class ActionNotifier {
           data: {
             ...n.data,
             reference: action.reference,
+            // Where the screens open it (risk, assessment, incident,
+            // investigation, committee, standalone): never more of the source.
+            sourceType: action.sourceType,
             sourceReference: source.reference,
             serious: source.serious,
           } satisfies NotificationData,

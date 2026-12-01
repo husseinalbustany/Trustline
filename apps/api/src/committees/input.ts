@@ -76,3 +76,5 @@ export const committeeUpdateSchema = z.strictObject({
   chairRoleId: z.uuid().nullable().optional(),
   active: z.boolean().optional(),
 });
+
+export const byReferenceQuery = z.strictObject({ reference: z.string().trim().min(1).max(40) });

@@ -119,7 +119,7 @@ export class CommitteeCheck implements OnModuleDestroy {
       for (const m of rows) {
         const committee = await committeeById(tx, m.committee_id);
         if (!committee || !committee.active) continue;
-        const matters = await this.meetings.mattersArising(tx, zone, committee.id, m.meeting_on);
+        const matters = await this.meetings.mattersArising(tx, zone, committee.id, m.meeting_on, m.id);
         await this.meetings.tellMembers(
           tx,
           null,

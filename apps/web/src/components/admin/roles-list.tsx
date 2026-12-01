@@ -1,12 +1,13 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Plus, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { api, statusOf } from "@/lib/api";
 import type { Role } from "@/lib/identity";
 import { pick } from "@/lib/localized";
@@ -86,9 +87,9 @@ export function RolesList({ lang, t }: AdminProps) {
       <div className="mt-6">
         <Panel>
           {problem ? (
-            <EmptyState>{problem}</EmptyState>
+            <ErrorState>{problem}</ErrorState>
           ) : !roles ? (
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -121,7 +122,7 @@ export function RolesList({ lang, t }: AdminProps) {
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
                                 href={`/${lang}/admin/roles/${role.id}`}
-                                className="font-medium hover:text-accent hover:underline"
+                                className="font-medium hover:text-accent-text hover:underline"
                               >
                                 {pick(
                                   role.name,
@@ -169,7 +170,7 @@ export function RolesList({ lang, t }: AdminProps) {
                                   {t.roles.nobodyApproves}{" "}
                                   <Link
                                     href={`/${lang}/admin/users`}
-                                    className="font-medium text-accent hover:underline"
+                                    className="font-medium text-accent-text hover:underline"
                                   >
                                     {t.roles.giveToSomeone}
                                   </Link>

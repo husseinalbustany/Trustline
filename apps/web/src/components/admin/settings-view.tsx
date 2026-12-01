@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import {
   useEffect,
@@ -95,7 +97,7 @@ function Said({ message }: { message: Message | null }) {
   return (
     <p
       role={message.kind === "error" ? "alert" : "status"}
-      className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+      className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
     >
       {message.text}
     </p>
@@ -181,6 +183,7 @@ function EmailPanel({ lang, t }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const s = t.settings;
   const e = s.email;
 
@@ -215,7 +218,8 @@ function EmailPanel({ lang, t }: Props) {
           body: { enabled },
         }),
       );
-      setMessage({ kind: "ok", text: enabled ? e.switchedOn : e.switchedOff });
+      setMessage(null);
+      toast(enabled ? e.switchedOn : e.switchedOff);
     } catch (err) {
       setMessage({
         kind: "error",
@@ -230,7 +234,7 @@ function EmailPanel({ lang, t }: Props) {
   if (problem || !email) {
     return (
       <Panel title={e.title}>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
+        {problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />}
       </Panel>
     );
   }
@@ -251,7 +255,7 @@ function EmailPanel({ lang, t }: Props) {
           <p className="text-muted">
             <Link
               href={`/${lang}/notifications/preferences`}
-              className="text-accent hover:underline"
+              className="text-accent-text hover:underline"
             >
               {e.ownPreferences}
             </Link>
@@ -329,9 +333,9 @@ function OptOutsPanel({ lang, t }: Props) {
   return (
     <Panel title={o.title}>
       {problem ? (
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       ) : !list ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : list.items.length === 0 ? (
         <EmptyState>{o.empty}</EmptyState>
       ) : (
@@ -379,6 +383,7 @@ function ReportingPanel({ t }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const s = t.settings;
   const r = s.reporting;
 
@@ -414,10 +419,8 @@ function ReportingPanel({ t }: Props) {
           body: { publicReporting },
         }),
       );
-      setMessage({
-        kind: "ok",
-        text: publicReporting ? r.switchedOn : r.switchedOff,
-      });
+      setMessage(null);
+      toast(publicReporting ? r.switchedOn : r.switchedOff);
       // The Organization pages show reporting links only while this is on.
       await refreshSession();
     } catch (err) {
@@ -434,7 +437,7 @@ function ReportingPanel({ t }: Props) {
   if (problem || !reporting) {
     return (
       <Panel title={r.title}>
-        <EmptyState>{problem ?? t.loading}</EmptyState>
+        {problem ? <ErrorState>{problem}</ErrorState> : <Skeleton label={t.loading} />}
       </Panel>
     );
   }
@@ -501,6 +504,7 @@ function DeadlinesPanel({
   const [problem, setProblem] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const s = t.settings;
   const d = s.deadlines;
   const numbers = numberFormat(lang);
@@ -547,7 +551,8 @@ function DeadlinesPanel({
         },
       );
       setStored(adopted(saved));
-      setMessage({ kind: "ok", text: d.saved });
+      setMessage(null);
+      toast(d.saved);
     } catch (err) {
       const status = statusOf(err);
       setMessage({
@@ -567,7 +572,7 @@ function DeadlinesPanel({
   if (problem || !stored) {
     return (
       <Panel title={d.title}>
-        <EmptyState>{problem ? t.loadError : t.loading}</EmptyState>
+        {problem ? <ErrorState>{t.loadError}</ErrorState> : <Skeleton label={t.loading} />}
       </Panel>
     );
   }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { auditPathFor } from "@/lib/audit";
 import { useParams } from "next/navigation";
@@ -18,7 +20,7 @@ import { PersonJobRoles } from "@/components/training/job-roles";
 import { PersonTrainingRecords } from "@/components/training/records";
 import type { TrainingText } from "@/components/training/common";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api, codeOf, statusOf } from "@/lib/api";
 import { fill } from "@/lib/format";
@@ -60,6 +62,7 @@ export function UserForm({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const toast = useToast();
   const languages = session.tenant;
   const inLang = (text: Localized | null | undefined) =>
     pick(text, lang, languages.defaultLocale);
@@ -169,7 +172,8 @@ export function UserForm({
       adopt(
         await api<User>(`/users/${id}`, { method: "PATCH", body: profile }),
       );
-      setMessage({ kind: "ok", text: f.saved });
+      setMessage(null);
+      toast(f.saved);
     });
   }
 
@@ -181,7 +185,8 @@ export function UserForm({
           body: { roles: grantList() },
         }),
       );
-      setMessage({ kind: "ok", text: f.rolesSaved, at: "roles" });
+      setMessage(null);
+      toast(f.rolesSaved);
     }, "roles");
 
   const setStatus = (status: "active" | "disabled") =>
@@ -202,7 +207,8 @@ export function UserForm({
         // email, never shown here (security review 22).
         if ("byEmail" in answer) {
           setInvite(null);
-          setMessage({ kind: "ok", text: f.linkEmailed, at: "signIn" });
+          setMessage(null);
+          toast(f.linkEmailed);
         } else setInvite(answer);
       } catch (err) {
         if (codeOf(err) === "link_not_sent") {
@@ -213,8 +219,8 @@ export function UserForm({
       }
     }, "signIn");
 
-  if (problem) return <EmptyState>{problem}</EmptyState>;
-  if (!ready) return <EmptyState>{t.loading}</EmptyState>;
+  if (problem) return <ErrorState>{problem}</ErrorState>;
+  if (!ready) return <Skeleton label={t.loading} />;
 
   // After creating someone, show only their link and the way back.
   if (mode === "new" && user && invite) {
@@ -357,7 +363,7 @@ export function UserForm({
                   : session.scope?.["policies.manage"] === "all") && (
                   <Link
                     href={personPath(lang, user.id)}
-                    className="text-sm text-accent hover:underline"
+                    className="text-sm text-accent-text hover:underline"
                   >
                     {f.acknowledgementRecord}
                   </Link>
@@ -366,7 +372,7 @@ export function UserForm({
               {session.scope?.["audit.view"] === "all" && (
                 <Link
                   href={auditPathFor(lang, "user", user.id)}
-                  className="text-sm text-accent hover:underline"
+                  className="text-sm text-accent-text hover:underline"
                 >
                   {f.auditTrail}
                 </Link>
@@ -381,7 +387,7 @@ export function UserForm({
           <form
             key={user?.id}
             onSubmit={submit}
-            className="flex flex-col gap-5 rounded-lg border border-line p-4 sm:p-6"
+            className="flex flex-col gap-5 rounded-panel border border-line p-4 sm:p-6"
           >
             <ReadOnlyFieldset>
               <LocalizedField
@@ -402,7 +408,7 @@ export function UserForm({
                   dir="ltr"
                   defaultValue={user?.email}
                   disabled={mode === "edit"}
-                  className={`${inputClass} disabled:bg-surface disabled:text-muted`}
+                  className={`${inputClass} disabled:bg-sunken disabled:text-muted`}
                 />
               </Field>
               <div className="grid gap-5 sm:grid-cols-2">
@@ -455,7 +461,7 @@ export function UserForm({
             {message && !message.at && (
               <p
                 role={message.kind === "error" ? "alert" : "status"}
-                className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+                className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
               >
                 {message.text}
               </p>
@@ -467,7 +473,7 @@ export function UserForm({
               <Link
                 href={listPath}
                 onClick={leave}
-                className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-surface hover:text-foreground"
+                className="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted hover:bg-hover hover:text-foreground"
               >
                 {mode === "new" ? f.cancel : f.back}
               </Link>
@@ -475,12 +481,12 @@ export function UserForm({
           </form>
 
           {mode === "edit" && (
-            <div className="flex flex-col gap-4 rounded-lg border border-line p-4 sm:p-6">
+            <div className="flex flex-col gap-4 rounded-panel border border-line p-4 sm:p-6">
               {roleBoxes}
               {message?.at === "roles" && (
                 <p
                   role={message.kind === "error" ? "alert" : "status"}
-                  className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+                  className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
                 >
                   {message.text}
                 </p>
@@ -523,7 +529,7 @@ export function UserForm({
                     {message?.at === "signIn" && (
                       <p
                         role={message.kind === "error" ? "alert" : "status"}
-                        className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+                        className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
                       >
                         {message.text}
                       </p>
@@ -554,7 +560,7 @@ export function UserForm({
                 {message?.at === "access" && (
                   <p
                     role={message.kind === "error" ? "alert" : "status"}
-                    className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent"}`}
+                    className={`text-sm ${message.kind === "error" ? "text-danger" : "text-accent-text"}`}
                   >
                     {message.text}
                   </p>
@@ -590,6 +596,7 @@ function SigningPinReset({ t, userId }: { t: AdminProps["t"]; userId: string }) 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   // Visited pages stay mounted: a half-made confirmation does not wait there.
   useLayoutEffect(
     () => () => {
@@ -605,7 +612,8 @@ function SigningPinReset({ t, userId }: { t: AdminProps["t"]; userId: string }) 
     setMessage(null);
     try {
       await api(`/users/${userId}/signing-pin`, { method: "DELETE" });
-      setMessage({ ok: true, text: f.pinResetDone });
+      setMessage(null);
+      toast(f.pinResetDone);
     } catch (err) {
       setMessage({
         ok: false,
@@ -631,7 +639,7 @@ function SigningPinReset({ t, userId }: { t: AdminProps["t"]; userId: string }) 
         {message && (
           <p
             role={message.ok ? "status" : "alert"}
-            className={`text-sm ${message.ok ? "text-accent" : "text-danger"}`}
+            className={`text-sm ${message.ok ? "text-accent-text" : "text-danger"}`}
           >
             {message.text}
           </p>

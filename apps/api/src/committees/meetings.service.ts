@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, lte, ne, sql } from 'drizzle-orm';
 import { ActionsService, isOverdue, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
 import type { SourceRecord } from '../actions/sources.js';
 import { contentHash, SignatureService } from '../approvals/signatures.js';
@@ -132,6 +132,23 @@ export class CommitteeMeetings {
       .orderBy(desc(committeeMeetings.meetingOn), desc(committeeMeetings.reference));
   }
 
+  /**
+   * A meeting by its reference, for the command palette: the one meeting if
+   * the caller reads it, else none, never 404 (nothing said of a meeting the
+   * caller cannot read, or of none).
+   */
+  byReference(auth: AuthContext, reference: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const [meeting] = await tx.select().from(committeeMeetings).where(eq(committeeMeetings.reference, reference.toUpperCase()));
+      if (!meeting) return { items: [] };
+      const committee = await committeeById(tx, meeting.committeeId);
+      if (!committee || !standingOf(auth, committee, await rolesHeld(tx, auth.user.id)).reads) return { items: [] };
+      return {
+        items: [{ id: meeting.id, reference: meeting.reference, meetingOn: meeting.meetingOn, status: meeting.status as Status, committee: { id: committee.id, code: committee.code, name: committee.name } }],
+      };
+    });
+  }
+
   get(auth: AuthContext, id: string) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { meeting, committee, standing } = await this.meetingFor(tx, auth, id);
@@ -236,18 +253,29 @@ export class CommitteeMeetings {
     return Number(b.overdue) - Number(a.overdue) || a.dueOn.localeCompare(b.dueOn) || a.reference.localeCompare(b.reference);
   }
 
-  /** The signed meetings of a committee before a day (none: every one). */
-  signedBefore(tx: Transaction, committeeId: string, before?: string) {
+  /**
+   * The signed meetings of a committee up to a day, that day included, but
+   * not the meeting asking (none: every one). A meeting signed the same day
+   * as the next is earlier for it: its actions are matters arising there.
+   */
+  signedBefore(tx: Transaction, committeeId: string, upTo?: string, except?: string) {
     return tx
       .select({ id: committeeMeetings.id, reference: committeeMeetings.reference, meetingOn: committeeMeetings.meetingOn })
       .from(committeeMeetings)
-      .where(and(eq(committeeMeetings.committeeId, committeeId), eq(committeeMeetings.status, 'signed'), before ? lt(committeeMeetings.meetingOn, before) : undefined))
+      .where(
+        and(
+          eq(committeeMeetings.committeeId, committeeId),
+          eq(committeeMeetings.status, 'signed'),
+          upTo ? lte(committeeMeetings.meetingOn, upTo) : undefined,
+          except ? ne(committeeMeetings.id, except) : undefined,
+        ),
+      )
       .orderBy(asc(committeeMeetings.meetingOn));
   }
 
-  /** Matters arising: the open actions of the committee's meetings signed before this day, overdue first. */
-  async mattersArising(tx: Transaction, zone: string, committeeId: string, before?: string) {
-    const all = await this.arising(tx, zone, await this.signedBefore(tx, committeeId, before));
+  /** Matters arising: the open actions of the committee's other meetings signed up to this day, overdue first. */
+  async mattersArising(tx: Transaction, zone: string, committeeId: string, upTo?: string, except?: string) {
+    const all = await this.arising(tx, zone, await this.signedBefore(tx, committeeId, upTo, except));
     return all.filter((a) => OPEN.includes(a.status)).sort(CommitteeMeetings.byUrgency);
   }
 
@@ -274,7 +302,7 @@ export class CommitteeMeetings {
         signedAt: null,
         signatureId: null,
         cancelled: meeting.cancelledAt ? { at: meeting.cancelledAt.toISOString(), reason: null } : null,
-        you: { prepares: false, signs: false, addsActions: false },
+        you: { prepares: false, signs: false, addsActions: false, maySendBack: false, mayCancel: false },
         revision: meeting.revision,
         headerOnly: true as const,
       };
@@ -289,7 +317,7 @@ export class CommitteeMeetings {
       meeting.chairId,
     ]);
     const frozen = meeting.mattersArising !== null && meeting.status !== 'draft' && meeting.status !== 'planned';
-    const matters = frozen ? (meeting.mattersArising as unknown as ActionArising[]) : await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn);
+    const matters = frozen ? (meeting.mattersArising as unknown as ActionArising[]) : await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn, meeting.id);
     const refs = new Map(actions.map((a) => [a.id, a.reference]));
     return {
       id: meeting.id,
@@ -330,6 +358,9 @@ export class CommitteeMeetings {
         prepares: standing.prepares && (meeting.status === 'planned' || meeting.status === 'draft'),
         signs: meeting.status === 'awaiting_signature' && meeting.chairId === auth.user.id,
         addsActions: meeting.status === 'signed' && standing.prepares,
+        // As `sendBack` and `cancel` decide (Omar's screens).
+        maySendBack: meeting.status === 'awaiting_signature' && (standing.prepares || meeting.chairId === auth.user.id),
+        mayCancel: standing.prepares && meeting.status !== 'signed' && meeting.status !== 'cancelled',
       },
       revision: meeting.revision,
     };
@@ -594,7 +625,7 @@ export class CommitteeMeetings {
       const minutes = await this.minutesOf(tx, id);
       if (minutes.items.length === 0) throw new ConflictException({ code: 'no_items' });
       if (!minutes.attendees.some((a) => a.status === 'present')) throw new ConflictException({ code: 'no_attendees' });
-      const matters = await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn);
+      const matters = await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn, meeting.id);
       const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
       const salt = randomBytes(32).toString('hex');
       const now = new Date();
