@@ -1,5 +1,5 @@
 import { LoaderCircle } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentPropsWithRef } from "react";
 
 /**
  * Buttons (ui-refresh 5.6, step 2). One primary per page; secondary beside
@@ -31,7 +31,7 @@ export function Button({
   children,
   disabled,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ComponentPropsWithRef<"button"> & {
   variant?: keyof typeof buttonStyles;
   size?: keyof typeof buttonSizes;
   /** Working: a spinner beside the label, which the caller sets to its "…ing" word. */

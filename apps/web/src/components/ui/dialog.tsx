@@ -96,6 +96,7 @@ export function ConfirmDialog({
   danger = false,
   reason,
   onConfirm,
+  explain,
 }: {
   open: boolean;
   onClose: () => void;
@@ -109,6 +110,7 @@ export function ConfirmDialog({
   /** Sends it; throws what the API answered, which is shown in the dialog. */
   onConfirm: (reason: string) => Promise<void>;
   /** The words of a refusal, from the screen. */
+  explain: (err: unknown) => string;
 }) {
   const w = useUiWords();
   const [busy, setBusy] = useState(false);
@@ -129,7 +131,7 @@ export function ConfirmDialog({
       setBusy(false);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(explain(err));
       setBusy(false);
     }
   }
