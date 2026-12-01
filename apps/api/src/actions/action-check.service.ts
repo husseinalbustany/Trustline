@@ -6,6 +6,7 @@ import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
 import { randomUUID } from 'node:crypto';
 import { actionDigests, actionReminders, actions, notifications, tenants } from '../database/schema.js';
+import { MailQueue } from '../email/mail-queue.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { actionSettingsOf } from './settings.service.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -35,7 +36,10 @@ const kindOf = (error: unknown) => {
 
 export type ActionCheckResult = { listed: boolean; clients: number; failed: number; notified: number };
 
-type Reminder = 'due_soon' | 'overdue' | 'escalated';
+type Reminder = 'due_soon' | 'overdue' | 'escalated' | 'check_due_soon' | 'check_overdue' | 'check_escalated';
+
+/** The reminders of an open action, then of a completed one's effectiveness check. */
+const REMINDERS: Reminder[] = ['overdue', 'escalated', 'due_soon', 'check_overdue', 'check_escalated', 'check_due_soon'];
 
 /**
  * The reminders of the shared actions engine (docs/specs/actions.md), so
@@ -44,7 +48,13 @@ type Reminder = 'due_soon' | 'overdue' | 'escalated';
  * - `action_due_soon`: 7 days before the due day, to the action's owner;
  * - `action_overdue`: the day after it, to the action's owner and the
  *   source's owner;
- * - `action_escalated`: 14 days overdue, to the managers of the source.
+ * - `action_escalated`: 14 days overdue, to the managers of the source;
+ * - for a completed action's effectiveness check, by its check day
+ *   (quality review 6, A1): `action_check_due_soon` and
+ *   `action_check_overdue` to whoever checks it (the source's owner, else
+ *   its managers), `action_check_escalated` to the source's managers.
+ *
+ * The days are the client's settings (actions.md, "Settings").
  *
  * Each is claimed once per action and due day in `action_reminders`, in the
  * transaction that writes its notifications, with the action's row locked
@@ -72,6 +82,7 @@ export class ActionCheck implements OnModuleDestroy {
     private readonly engine: ActionsService,
     private readonly notifier: ActionNotifier,
     private readonly access: AccessService,
+    private readonly mail: MailQueue,
   ) {}
 
   start(everyMs = ACTION_CHECK_EVERY_MS) {
@@ -161,7 +172,7 @@ export class ActionCheck implements OnModuleDestroy {
     for (const [type, rules] of this.engine.registered()) {
       const inUse = await this.inClient(client.id, (tx) => this.entitlements.mayUse(tx, client.id, rules.module));
       if (!inUse) continue;
-      for (const reminder of ['overdue', 'escalated', 'due_soon'] as const) {
+      for (const reminder of REMINDERS) {
         for (let claimed = BATCH; claimed >= BATCH; ) {
           if (this.stopping) return notified;
           const done = await this.remind(client.id, type, reminder, today, settings);
@@ -199,19 +210,37 @@ export class ActionCheck implements OnModuleDestroy {
         if (!claimed) continue;
         told.push({ id: randomUUID(), tenantId, userId, kind: 'actions_overdue_digest', data: { count, days, serious: false } });
       }
-      if (told.length > 0) await tx.insert(notifications).values(told);
+      if (told.length > 0) {
+        await tx.insert(notifications).values(told);
+        // Emailed as the weekly digest, as the risks' and training's
+        // counts, unless the person switched digests off (email-worker).
+        await this.mail.enqueue(
+          tx,
+          tenantId,
+          told.map((n) => ({ id: n.id, userId: n.userId, kind: n.kind, data: n.data })),
+        );
+      }
       return told.length;
     });
   }
 
-  /** Claims up to BATCH actions of a source for one reminder, and tells their people. */
+  /**
+   * Claims up to BATCH actions of a source for one reminder, and tells their
+   * people. An open action's by its due day; a completed one's
+   * effectiveness check by its check day (quality review 6, A1): due soon
+   * and overdue to whoever checks it (the source's owner, else its
+   * managers), escalated to the source's managers.
+   */
   private remind(tenantId: string, type: ActionSourceType, reminder: Reminder, today: string, days: { reminderDays: number; escalateAfterDays: number }) {
+    const isCheck = reminder.startsWith('check_');
+    const day = isCheck ? actions.checkDueOn : actions.dueOn;
+    const when = reminder.replace('check_', '') as 'due_soon' | 'overdue' | 'escalated';
     const due =
-      reminder === 'due_soon'
-        ? sql`${actions.dueOn} between ${today}::date and ${shiftDay(today, days.reminderDays)}::date`
-        : reminder === 'overdue'
-          ? sql`${actions.dueOn} < ${today}::date`
-          : sql`${actions.dueOn} < ${shiftDay(today, -days.escalateAfterDays)}::date`;
+      when === 'due_soon'
+        ? sql`${day} between ${today}::date and ${shiftDay(today, days.reminderDays)}::date`
+        : when === 'overdue'
+          ? sql`${day} < ${today}::date`
+          : sql`${day} < ${shiftDay(today, -days.escalateAfterDays)}::date`;
     const rules = this.engine.rulesOf(type);
     return this.inClient(tenantId, async (tx) => {
       const claimed = await tx
@@ -219,7 +248,9 @@ export class ActionCheck implements OnModuleDestroy {
           id: actions.id,
           reference: actions.reference,
           ownerId: actions.ownerId,
+          completedBy: actions.completedBy,
           dueOn: actions.dueOn,
+          checkDueOn: actions.checkDueOn,
           sourceType: actions.sourceType,
           riskId: actions.riskId,
           assessmentId: actions.assessmentId,
@@ -231,31 +262,40 @@ export class ActionCheck implements OnModuleDestroy {
         .where(
           and(
             eq(actions.sourceType, type),
-            inArray(actions.status, ['open', 'in_progress']),
+            isCheck ? eq(actions.status, 'completed') : inArray(actions.status, ['open', 'in_progress']),
             due,
             sql`not exists (select from ${actionReminders} r
-              where r.action_id = ${actions.id} and r.kind = ${reminder} and r.period = ${actions.dueOn}::text)`,
+              where r.action_id = ${actions.id} and r.kind = ${reminder} and r.period = ${day}::text)`,
           ),
         )
-        .orderBy(asc(actions.dueOn), asc(actions.id))
+        .orderBy(asc(day), asc(actions.id))
         .limit(BATCH)
         .for('update', { skipLocked: true });
       let notified = 0;
       for (const action of claimed) {
+        const period = isCheck ? action.checkDueOn! : action.dueOn;
         const [added] = await tx
           .insert(actionReminders)
-          .values({ tenantId, kind: reminder, actionId: action.id, period: action.dueOn })
+          .values({ tenantId, kind: reminder, actionId: action.id, period })
           .onConflictDoNothing()
           .returning({ actionId: actionReminders.actionId });
         if (!added) continue;
         const record = await rules.record(tx, sourceIdOf(action));
         if (!record) continue;
-        const notice: ActionNotice =
-          reminder === 'due_soon'
-            ? { kind: 'action_due_soon', to: [action.ownerId], data: { dueOn: action.dueOn } }
-            : reminder === 'overdue'
-              ? { kind: 'action_overdue', to: [action.ownerId, record.ownerId], data: { dueOn: action.dueOn } }
-              : { kind: 'action_escalated', to: await rules.managersOf(tx, record), data: { dueOn: action.dueOn } };
+        let notice: ActionNotice;
+        if (isCheck) {
+          const managers = (await rules.managersOf(tx, record)).filter((id) => id !== action.ownerId && id !== action.completedBy);
+          const to = when === 'escalated' ? managers : await this.engine.checkersOf(tx, type, record, action);
+          const kind = when === 'due_soon' ? 'action_check_due_soon' : when === 'overdue' ? 'action_check_overdue' : 'action_check_escalated';
+          notice = { kind, to, data: { checkDueOn: period } };
+        } else {
+          notice =
+            when === 'due_soon'
+              ? { kind: 'action_due_soon', to: [action.ownerId], data: { dueOn: action.dueOn } }
+              : when === 'overdue'
+                ? { kind: 'action_overdue', to: [action.ownerId, record.ownerId], data: { dueOn: action.dueOn } }
+                : { kind: 'action_escalated', to: await rules.managersOf(tx, record), data: { dueOn: action.dueOn } };
+        }
         notified += await this.notifier.send(tx, tenantId, action, record, null, [notice]);
       }
       return { claimed: claimed.length, notified };

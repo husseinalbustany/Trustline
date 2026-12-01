@@ -1217,6 +1217,12 @@ export const notificationKind = pgEnum('notification_kind', [
   'action_overdue',
   'action_escalated',
   'action_completed',
+  // Its effectiveness check (actions.md, "The effectiveness check"): due
+  // soon and overdue to whoever checks it (the source's owner, else its
+  // managers); escalated to the source's managers.
+  'action_check_due_soon',
+  'action_check_overdue',
+  'action_check_escalated',
   // Approvals of risks (step 6): a step is now the recipient's to decide
   // (emailed at once, not to be switched off); one has passed its due
   // time; an acceptance decided, ending in 30 days, lapsed; a risk closed.
@@ -5246,7 +5252,12 @@ export const actions = pgTable(
     // it is made, from the settings and its source (a sentinel incident, a
     // High or Extreme risk).
     checkRequired: boolean().notNull().default(false),
-    // Raised by every change (409 `stale_action`).
+    // When its effectiveness check is due: set on completion, the client's
+    // check days after it, on its calendar; cleared when reopened.
+    checkDueOn: date({ mode: 'string' }),
+    // Where the evidence of what was done is kept (decision Q4): a file
+    // number, a document reference. Set on completion.
+    evidenceReference: text(),
     revision: integer().notNull().default(1),
   },
   (t) => [
@@ -5310,6 +5321,7 @@ export const actions = pgTable(
     ),
     check('actions_cancelled_with_reason', sql`${t.status} <> 'cancelled' or ${t.cancelReason} is not null`),
     check('actions_reference_shape', sql`${t.reference} ~ '^ACT-[0-9]{4}-[0-9]{5,}$'`),
+    check('actions_evidence_reference', sql`${t.evidenceReference} is null or length(${t.evidenceReference}) between 1 and 300`),
     index('actions_risk_idx').on(t.tenantId, t.riskId),
     index('actions_incident_idx').on(t.tenantId, t.incidentId),
     index('actions_investigation_idx').on(t.tenantId, t.investigationId),
@@ -5338,6 +5350,8 @@ export const actionSettings = pgTable(
     // The effectiveness check is required of a sentinel incident's and a
     // High or Extreme risk's actions.
     checkRequiredWhenSerious: boolean().notNull().default(true),
+    // Days after completion the effectiveness check is due (decision Q3).
+    checkDueDays: integer().notNull().default(90),
     revision: integer().notNull().default(1),
     updatedBy: uuid(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -5346,6 +5360,7 @@ export const actionSettings = pgTable(
     foreignKey({ name: 'action_settings_updated_by_fk', columns: [t.tenantId, t.updatedBy], foreignColumns: [users.tenantId, users.id] }),
     check('action_settings_reminder_days', sql`${t.reminderDays} between 1 and 60`),
     check('action_settings_escalate_after_days', sql`${t.escalateAfterDays} between 1 and 90`),
+    check('action_settings_check_due_days', sql`${t.checkDueDays} between 1 and 365`),
     tenantIsolation(),
   ],
 );
@@ -5426,7 +5441,7 @@ export const actionReminders = pgTable(
       columns: [t.tenantId, t.actionId],
       foreignColumns: [actions.tenantId, actions.id],
     }),
-    check('action_reminders_kind', sql`${t.kind} in ('due_soon', 'overdue', 'escalated')`),
+    check('action_reminders_kind', sql`${t.kind} in ('due_soon', 'overdue', 'escalated', 'check_due_soon', 'check_overdue', 'check_escalated')`),
     tenantIsolation(),
   ],
 );
@@ -5645,6 +5660,54 @@ export const actionNotes = pgTable(
     }),
     check('action_notes_text', sql`length(${t.text}) between 1 and 4000`),
     index('action_notes_action_idx').on(t.tenantId, t.actionId),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * Text an action no longer shows, never destroyed (decision Q8): what a
+ * correction replaced (`corrected`), restricted to the full data export and
+ * never served by a route; and what a reopening took off the current
+ * cycle (`reopened`: the completion, the check and the cancellation, with
+ * who and when in `context`), shown on the action as earlier. Insert-only.
+ */
+export const actionTextVersions = pgTable(
+  'action_text_versions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    actionId: uuid().notNull(),
+    reason: text().notNull(),
+    field: text().notNull(),
+    // The note a corrected reason was kept as.
+    noteId: uuid(),
+    // The text as it was: a string, or per language for a title or description.
+    text: jsonb().notNull(),
+    // For `reopened`: the cycle it belonged to (who completed it and when,
+    // the outcome of its check, who checked it and when, the evidence).
+    context: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    supersededBy: uuid().notNull(),
+    supersededAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'action_text_versions_action_fk',
+      columns: [t.tenantId, t.actionId],
+      foreignColumns: [actions.tenantId, actions.id],
+    }),
+    foreignKey({
+      name: 'action_text_versions_by_fk',
+      columns: [t.tenantId, t.supersededBy],
+      foreignColumns: [users.tenantId, users.id],
+    }),
+    check('action_text_versions_reason', sql`${t.reason} in ('corrected', 'reopened')`),
+    check(
+      'action_text_versions_field',
+      sql`${t.field} in ('title', 'description', 'completionNote', 'verificationNote', 'cancelReason', 'evidenceReference', 'note', 'cycle')`,
+    ),
+    index('action_text_versions_action_idx').on(t.tenantId, t.actionId),
     tenantIsolation(),
   ],
 );

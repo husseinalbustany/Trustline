@@ -1,3 +1,4 @@
+import { reachesOf } from '../actions/access.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
 import { ActionsService, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
@@ -17,7 +18,7 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, sameText } from '../i18n/locales.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { AnalysisService } from './analysis.service.js';
-import type { UpdateActionInput } from '../actions/input.js';
+import type { CompleteActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
 import type { ActionCorrectionInput } from '../risks/input.js';
 import type { MakeActionInput, RecommendationInput, RecommendationUpdate } from './input.js';
 import { InvestigationsService } from './investigations.service.js';
@@ -93,6 +94,7 @@ export class RecommendationsService implements OnModuleInit {
       manages: managesUnit(auth, orgUnitId),
       ownsSource: false,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
   }
 
@@ -374,12 +376,12 @@ export class RecommendationsService implements OnModuleInit {
     return this.changeAction(auth, actionId, (tx, f) => this.engine.update(tx, f.caller, f.action, f.record, input));
   }
 
-  completeAction(auth: AuthContext, actionId: string, input: { revision: number; note: string }) {
+  completeAction(auth: AuthContext, actionId: string, input: CompleteActionInput) {
     return this.changeAction(auth, actionId, (tx, f) => this.engine.complete(tx, f.caller, f.action, f.record, input));
   }
 
-  verifyAction(auth: AuthContext, actionId: string, input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string }) {
-    return this.changeAction(auth, actionId, (tx, f) => this.engine.verify(tx, f.caller, f.action, input));
+  verifyAction(auth: AuthContext, actionId: string, input: VerifyActionInput) {
+    return this.changeAction(auth, actionId, (tx, f) => this.engine.verify(tx, f.caller, f.action, f.record, input));
   }
 
   cancelAction(auth: AuthContext, actionId: string, input: { revision: number; reason: string }) {

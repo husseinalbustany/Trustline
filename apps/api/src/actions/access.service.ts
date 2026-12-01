@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { actions, orgUnits, users } from '../database/schema.js';
@@ -7,13 +7,21 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { covers } from '../identity/scope.js';
 import type { Localized } from '../i18n/locales.js';
 import { actionColumns, ActionsService, sourceCondition, sourceIdOf, type ActionCaller, type ActionRow } from './actions.service.js';
-import type { CreateActionInput, UpdateActionInput } from './input.js';
+import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from './input.js';
 import type { ActionSourceRules, ActionSourceType, SourceRecord } from './sources.js';
 
 /** Whether the caller reads this action: the reach of the module serving the route. */
 export type Readable = (tx: Transaction, action: ActionRow) => Promise<boolean>;
 
 const OPEN = ['open', 'in_progress'] as const;
+
+/**
+ * Where a caller may put an action beyond its source's unit: the units they
+ * hold `actions.manage` over (`ActionCaller.reaches`). Every module's caller
+ * is built with it, so the engine applies one rule whichever route serves
+ * the action.
+ */
+export const reachesOf = (auth: Pick<AuthContext, 'scope'>) => (unitId: string | null) => covers(auth, 'actions.manage', unitId);
 
 /**
  * An action as any module's route serves it, whatever its source
@@ -49,6 +57,7 @@ export class ActionAccess {
       // As the source's own route says (security review 28, H1).
       ownsSource: rules.ownerManages !== false && record.ownerId === auth.user.id,
       suspended: auth.tenant.subscription.status === 'suspended',
+      reaches: reachesOf(auth),
     };
     return { caller, record, rules };
   }
@@ -85,16 +94,48 @@ export class ActionAccess {
 
   /** An action with its timeline, as the caller sees it. */
   async detailIn(tx: Transaction, auth: AuthContext, action: ActionRow, found: { caller: ActionCaller; record: SourceRecord }) {
-    const events = await this.engine.eventsOf(tx, action.id);
+    const raw = await this.engine.eventsOf(tx, action.id);
+    // The reasons people were made to type, under their entries (quality
+    // review 6, A2): a new due day's and a reopening's, as they now read.
+    const notes = new Map((await this.engine.notesOf(tx, action.id)).map((n) => [n.id, n]));
+    const events = raw.map((e) => {
+      const d = (e.details ?? {}) as Record<string, unknown>;
+      const note = typeof d.noteId === 'string' ? notes.get(d.noteId) : undefined;
+      return {
+        ...e,
+        note: note ? { text: note.text, writtenBy: note.writtenBy, writtenAt: note.writtenAt, corrected: note.correctedAt !== null } : null,
+      };
+    });
+    // Who and where an entry names (an owner or unit from and to), and who
+    // wrote a reason, so that the timeline can say them.
+    const fromTo = (key: string) =>
+      raw.flatMap((e) => {
+        const v = ((e.details ?? {}) as Record<string, unknown>)[key];
+        if (typeof v === 'string') return [v];
+        if (v && typeof v === 'object') return [(v as { from?: unknown }).from, (v as { to?: unknown }).to].filter((x): x is string => typeof x === 'string');
+        return [];
+      });
+    const earlier = await this.engine.earlierOf(tx, action.id);
     return {
       ...this.engine.view(action, found.caller),
       source: await this.sourceOf(tx, action, found.record),
       awaitingCheck: action.status === 'completed',
       events,
+      // A reopened action's earlier completions, checks and cancellations (A4).
+      earlier,
       ...(await this.names(
         tx,
-        [action.ownerId, action.createdBy, action.completedBy, action.verifiedBy, ...events.map((e) => e.actorId)],
-        [action.orgUnitId],
+        [
+          action.ownerId,
+          action.createdBy,
+          action.completedBy,
+          action.verifiedBy,
+          ...raw.map((e) => e.actorId),
+          ...fromTo('ownerId'),
+          ...[...notes.values()].map((n) => n.writtenBy),
+          ...earlier.flatMap((c) => [c.completedBy, c.verifiedBy, c.reopenedBy].filter((x): x is string => typeof x === 'string')),
+        ],
+        [action.orgUnitId, ...fromTo('orgUnitId')],
       )),
     };
   }
@@ -145,27 +186,11 @@ export class ActionAccess {
   }
 
   update(auth: AuthContext, id: string, readable: Readable, input: UpdateActionInput, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {
-    return this.change(
-      auth,
-      id,
-      readable,
-      (tx, f) => {
-        // The unit decides which `actions.manage` holders read and manage it
-        // (security review 28, L1): a standalone action moves only into a
-        // unit the caller manages actions over; a sourced one to its
-        // source's unit or such a unit.
-        const unit = input.orgUnitId;
-        if (unit !== undefined && unit !== f.action.orgUnitId) {
-          const mayMove = covers(auth, 'actions.manage', unit) || (f.action.sourceType !== 'standalone' && unit === f.record.orgUnitId);
-          if (!mayMove) throw new ForbiddenException({ code: 'unit_out_of_reach' });
-        }
-        return this.engine.update(tx, f.caller, f.action, f.record, input);
-      },
-      after,
-    );
+    // Where it may be moved is the engine's rule (`unit_out_of_reach`).
+    return this.change(auth, id, readable, (tx, f) => this.engine.update(tx, f.caller, f.action, f.record, input), after);
   }
 
-  complete(auth: AuthContext, id: string, readable: Readable, input: { revision: number; note: string }, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {
+  complete(auth: AuthContext, id: string, readable: Readable, input: CompleteActionInput, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {
     return this.change(auth, id, readable, (tx, f) => this.engine.complete(tx, f.caller, f.action, f.record, input), after);
   }
 
@@ -173,10 +198,10 @@ export class ActionAccess {
     auth: AuthContext,
     id: string,
     readable: Readable,
-    input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string },
+    input: VerifyActionInput,
     after?: (tx: Transaction, a: ActionRow) => Promise<void>,
   ) {
-    return this.change(auth, id, readable, (tx, f) => this.engine.verify(tx, f.caller, f.action, input), after);
+    return this.change(auth, id, readable, (tx, f) => this.engine.verify(tx, f.caller, f.action, f.record, input), after);
   }
 
   cancel(auth: AuthContext, id: string, readable: Readable, input: { revision: number; reason: string }, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {

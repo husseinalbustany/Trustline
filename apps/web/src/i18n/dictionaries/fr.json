@@ -840,7 +840,10 @@
       "committee_meeting_scheduled": "La réunion de comité {reference} est prévue le {date}.",
       "committee_meeting_tomorrow": "La réunion de comité {reference} a lieu demain. Actions à suivre : {count}.",
       "committee_minutes_to_sign": "Le procès-verbal de la réunion de comité {reference} attend votre signature.",
-      "committee_minutes_signed": "Le procès-verbal de la réunion de comité {reference} a été signé."
+      "committee_minutes_signed": "Le procès-verbal de la réunion de comité {reference} a été signé.",
+      "action_check_due_soon": "La vérification de l’efficacité de l’action {reference} est à faire le {date}.",
+      "action_check_overdue": "La vérification de l’efficacité de l’action {reference} était à faire le {date}.",
+      "action_check_escalated": "La vérification de l’efficacité de l’action {reference} est en retard et vous a été signalée."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -3435,8 +3438,8 @@
       "risk_de_escalated": "Retrait d’un risque de la liste d’un comité",
       "action_created": "Ajout d’une action",
       "action_updated": "Modification d’une action",
-      "action_due_changed": "Modification de l’échéance d’une action",
-      "action_completed": "Réalisation d’une action",
+      "action_due_changed": "Déplacement de l’échéance d’une action",
+      "action_completed": "Achèvement d’une action",
       "action_verified": "Vérification de l’efficacité d’une action",
       "action_cancelled": "Annulation d’une action",
       "action_reopened": "Réouverture d’une action",

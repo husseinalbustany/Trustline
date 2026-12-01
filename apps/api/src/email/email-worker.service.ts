@@ -779,7 +779,7 @@ export class EmailWorker implements OnModuleDestroy {
       if (suspended && !SAFETY_WHILE_SUSPENDED.includes(kind)) {
         return { skip: 'suspended' };
       }
-      const built = this.contentOf(kind, notification, link);
+      const built = this.contentOf(kind, notification, link, allows(entitlements, 'actions'));
       if (!built) return { skip: 'gone' };
       // While suspended, approval steps wait (they cannot be decided): the
       // weekly email says nothing of them, and goes only for what it has
@@ -787,7 +787,8 @@ export class EmailWorker implements OnModuleDestroy {
       if (built.category === 'weekly_digest' && suspended) {
         // Risk reviews and actions wait too, as approval steps do.
         // Training's escalation waits too: managing training does while suspended.
-        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.overdue === 0) return { skip: 'suspended' };
+        // Overdue actions wait too: only completing goes on while suspended.
+        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.topic === 'actions' || built.overdue === 0) return { skip: 'suspended' };
         built.stepsOverdue = 0;
       }
       content = built;
@@ -842,6 +843,8 @@ export class EmailWorker implements OnModuleDestroy {
       investigationId?: string | null;
     },
     link: (path: string) => string,
+    /** Whether the client has the actions module's tracker to link to. */
+    tracker = false,
   ): MailContent | null {
     const { data } = notification;
     const short = (v: unknown) =>
@@ -872,6 +875,17 @@ export class EmailWorker implements OnModuleDestroy {
         topic: 'investigations',
         investigationsOverdue: Number(data.overdue) || 0,
         href: link('/investigations?overdue=true'),
+      };
+    }
+    if (kind === 'actions_overdue_digest') {
+      return {
+        category: 'weekly_digest',
+        topic: 'actions',
+        actionsOverdue: Number(data.count) || 0,
+        days: Number(data.days) || 0,
+        // The tracker's overdue list; without the actions module, there is
+        // no list of others' actions to open: the person's notifications.
+        href: link(tracker ? '/actions?state=overdue' : '/notifications'),
       };
     }
     if (kind === 'risks_overdue_digest') {

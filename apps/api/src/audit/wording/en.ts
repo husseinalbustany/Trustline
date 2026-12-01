@@ -519,6 +519,12 @@ export const en: AuditWording = {
       sourceId: "Source record",
       strength: "Strength",
       originalDueOn: "First due date",
+      checkDueOn: "Check due date",
+      byOwner: "Moved by its owner",
+      next: "Then",
+      followUpId: "Follow-up action",
+      followUpOf: "Follow-up of",
+      followUpOfReference: "Follow-up of (reference)",
       onTime: "On time",
       exportId: "Export",
       note: "Note",
@@ -732,10 +738,13 @@ export const en: AuditWording = {
       medicalOptionAllowed: "Medical option allowed",
     },
     // The same keys in every language (language review 16, L14): Arabic
-    // words a draft's version as its drafting screens do.
+    // words a draft's version as its drafting screens do. The owner of an
+    // action, not of a document (language review 16, H6).
     fieldsFor: {
       ai_draft_version_created: { version: "Version" },
       ai_draft_handed_over: { version: "Version" },
+      action_created: { ownerId: "Action owner" },
+      action_updated: { ownerId: "Action owner" },
     },
     values: {
       timeline_entry: "Timeline entry",
@@ -792,6 +801,8 @@ export const en: AuditWording = {
       closure_proposed: "Closure proposed",
       effective: "Effective",
       not_effective: "Not effective",
+      reopen: "Reopened",
+      follow_up: "Follow-up action made",
       completed: "Completed",
       verified: "Effectiveness checked",
       cancelled: "Cancelled",

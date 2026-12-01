@@ -40,6 +40,8 @@ export class CommitteesService implements OnModuleInit {
   onModuleInit() {
     this.engine.register(COMMITTEE_ACTION_SOURCE, {
       module: 'core',
+      // A committee's decisions reach any unit: its managers are the whole organization's.
+      anyUnit: true,
       record: async (tx, id) => {
         const [m] = await tx
           .select({ id: committeeMeetings.id, reference: committeeMeetings.reference, chairId: committeeMeetings.chairId })

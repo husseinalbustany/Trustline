@@ -1,8 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
-import { ActionAccess, type Readable } from '../actions/access.service.js';
-import { actionColumns, ActionsService, sourceIdOf, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
-import type { CreateActionInput, UpdateActionInput } from '../actions/input.js';
+import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
+import { actionColumns, ActionsService, isCheckOverdue, sourceIdOf, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
+import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
 import { standaloneRecord, type ActionSourceType } from '../actions/sources.js';
 import type { Transaction } from '../database/client.js';
 import { actions, committeeMeetings, committees, incidents, investigations, risks, users } from '../database/schema.js';
@@ -27,7 +27,8 @@ export type TrackerFilters = {
   view?: 'mine' | 'unit' | 'all';
   source?: ActionSourceType;
   status?: 'open' | 'in_progress' | 'completed' | 'verified' | 'cancelled';
-  state?: 'overdue' | 'due_soon' | 'awaiting_check' | 'check_required';
+  state?: 'overdue' | 'due_soon' | 'awaiting_check' | 'check_required' | 'check_overdue';
+  effectiveness?: 'effective' | 'not_effective';
   ownerId?: string;
   orgUnitId?: string;
   strength?: 'stronger' | 'intermediate' | 'weaker';
@@ -149,6 +150,9 @@ export class ActionTrackerService implements OnModuleInit {
       f.state === 'awaiting_check' ? eq(actions.status, 'completed') : undefined,
       // Completed, and its effectiveness check is required (actions.md, "Settings").
       f.state === 'check_required' ? and(eq(actions.status, 'completed'), eq(actions.checkRequired, true)) : undefined,
+      // Completed, its check past its due day (quality review 6, A1).
+      f.state === 'check_overdue' ? and(eq(actions.status, 'completed'), sql`${actions.checkDueOn} < ${today}::date`) : undefined,
+      f.effectiveness ? eq(actions.effectiveness, f.effectiveness) : undefined,
       f.ownerId ? eq(actions.ownerId, f.ownerId) : undefined,
       f.orgUnitId ? sql`${actions.orgUnitId} in ${below(f.orgUnitId)}` : undefined,
       f.strength ? eq(actions.strength, f.strength) : undefined,
@@ -210,6 +214,8 @@ export class ActionTrackerService implements OnModuleInit {
       overdue: (OPEN as readonly string[]).includes(a.status) && a.dueOn < today,
       awaitingCheck: a.status === 'completed',
       checkRequired: a.checkRequired,
+      checkDueOn: a.checkDueOn,
+      checkOverdue: isCheckOverdue(a, today),
       revision: a.revision,
     };
   }
@@ -244,6 +250,28 @@ export class ActionTrackerService implements OnModuleInit {
     });
   }
 
+  /**
+   * `GET /actions/mine/counts`: the caller's own open actions (open or in
+   * progress), of every source whose module the client has, whatever the
+   * actions module: how many, overdue, due within 7 days.
+   */
+  mineCounts(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const today = this.today(auth);
+      const sources = this.sourcesOn(auth);
+      if (sources.length === 0) return { open: 0, overdue: 0, dueSoon: 0 };
+      const [row] = await tx
+        .select({
+          open: sql<number>`count(*)::int`,
+          overdue: sql<number>`(count(*) filter (where ${actions.dueOn} < ${today}::date))::int`,
+          dueSoon: sql<number>`(count(*) filter (where ${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date))::int`,
+        })
+        .from(actions)
+        .where(and(eq(actions.ownerId, auth.user.id), inArray(actions.status, [...OPEN]), inArray(actions.sourceType, sources)));
+      return { open: Number(row.open), overdue: Number(row.overdue), dueSoon: Number(row.dueSoon) };
+    });
+  }
+
   /** `GET /actions/counts`: how many open per tab (`views`), how many in all (`totals`, as the list shows), and per state over everything the caller reads. */
   counts(auth: AuthContext, f: TrackerFilters) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -264,6 +292,8 @@ export class ActionTrackerService implements OnModuleInit {
           unitTotal: myUnit ? sql<number>`(count(*) filter (where ${actions.orgUnitId} in ${below(myUnit)}))::int` : sql<number>`0`,
           allTotal: sql<number>`count(*)::int`,
           checkRequired: sql<number>`(count(*) filter (where ${actions.status} = 'completed' and ${actions.checkRequired}))::int`,
+          checkOverdue: sql<number>`(count(*) filter (where ${actions.status} = 'completed' and ${actions.checkDueOn} < ${today}::date))::int`,
+          notEffective: sql<number>`(count(*) filter (where ${actions.effectiveness} = 'not_effective'))::int`,
         })
         .from(actions)
         .where(base);
@@ -271,7 +301,9 @@ export class ActionTrackerService implements OnModuleInit {
         views: { mine: Number(row.mine), unit: Number(row.unit), all: Number(row.all) },
         // Every status, as the list shows them; `views` counts open ones only.
         totals: { mine: Number(row.mineTotal), unit: Number(row.unitTotal), all: Number(row.allTotal) },
-        states: { overdue: Number(row.overdue), due_soon: Number(row.dueSoon), awaiting_check: Number(row.awaitingCheck), check_required: Number(row.checkRequired) },
+        states: { overdue: Number(row.overdue), due_soon: Number(row.dueSoon), awaiting_check: Number(row.awaitingCheck), check_required: Number(row.checkRequired), check_overdue: Number(row.checkOverdue) },
+        // Found not to work (the `effectiveness=not_effective` filter).
+        effectiveness: { not_effective: Number(row.notEffective) },
       };
     });
   }
@@ -290,10 +322,31 @@ export class ActionTrackerService implements OnModuleInit {
         .orderBy(asc(actions.dueOn), asc(actions.reference))
         .limit(EXPORT_MAX_ROWS);
       const sources = await this.sourcesOf(tx, rows);
-      const names = await this.access.names(tx, rows.map((r) => r.ownerId), rows.map((r) => r.orgUnitId));
+      const names = await this.access.names(tx, rows.flatMap((r) => [r.ownerId, r.verifiedBy]), rows.map((r) => r.orgUnitId));
       const pick = (t: Localized | null | undefined) => (t ? pickText(t, locale, auth.tenant.defaultLocale) : null);
+      const zoned = (at: Date | null) => (at ? dayOf(at, auth.tenant.timeZone) : null);
       const body = csv(
-        [w.reference, w.title, w.source, w.sourceReference, w.owner, w.unit, w.dueOn, w.originalDueOn, w.strength, w.status, w.overdue, w.effectiveness, w.completedAt],
+        [
+          w.reference,
+          w.title,
+          w.source,
+          w.sourceReference,
+          w.owner,
+          w.unit,
+          w.dueOn,
+          w.originalDueOn,
+          w.strength,
+          w.status,
+          w.overdue,
+          w.completedAt,
+          w.completionNote,
+          w.evidenceReference,
+          w.checkRequired,
+          w.checkDueOn,
+          w.effectiveness,
+          w.checkedBy,
+          w.checkedOn,
+        ],
         rows.map((r) => {
           const s = sources.get(r.id);
           return [
@@ -308,8 +361,14 @@ export class ActionTrackerService implements OnModuleInit {
             w.strengths[r.strength],
             w.statuses[r.status],
             (OPEN as readonly string[]).includes(r.status) && r.dueOn < today ? w.yes : w.no,
+            zoned(r.completedAt),
+            r.completionNote,
+            r.evidenceReference,
+            r.checkRequired ? w.yes : w.no,
+            r.checkDueOn,
             r.effectiveness ? w.effectivenesses[r.effectiveness] : null,
-            r.completedAt ? dayOf(r.completedAt, auth.tenant.timeZone) : null,
+            r.verifiedBy ? pick(names.people[r.verifiedBy]) : null,
+            zoned(r.verifiedAt),
           ];
         }),
       );
@@ -356,6 +415,7 @@ export class ActionTrackerService implements OnModuleInit {
         manages: true,
         ownsSource: false,
         suspended: auth.tenant.subscription.status === 'suspended',
+        reaches: reachesOf(auth),
       };
       return this.access.createIn(tx, auth, { type: 'standalone', record: standaloneRecord(input.orgUnitId) }, caller, input);
     });
@@ -369,11 +429,11 @@ export class ActionTrackerService implements OnModuleInit {
     return this.access.update(auth, id, this.readable(auth), input);
   }
 
-  complete(auth: AuthContext, id: string, input: { revision: number; note: string }) {
+  complete(auth: AuthContext, id: string, input: CompleteActionInput) {
     return this.access.complete(auth, id, this.readable(auth), input);
   }
 
-  verify(auth: AuthContext, id: string, input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string }) {
+  verify(auth: AuthContext, id: string, input: VerifyActionInput) {
     return this.access.verify(auth, id, this.readable(auth), input);
   }
 

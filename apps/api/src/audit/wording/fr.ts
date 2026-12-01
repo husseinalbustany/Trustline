@@ -109,8 +109,8 @@ export const fr: AuditWording = {
     action_settings_changed: 'Modification des paramètres des actions',
     action_created: 'Ajout d’une action',
     action_updated: 'Modification d’une action',
-    action_due_changed: 'Report de l’échéance d’une action',
-    action_completed: 'Réalisation d’une action',
+    action_due_changed: 'Déplacement de l’échéance d’une action',
+    action_completed: 'Achèvement d’une action',
     action_verified: 'Vérification de l’efficacité d’une action',
     action_cancelled: 'Annulation d’une action',
     action_reopened: 'Réouverture d’une action',
@@ -520,6 +520,12 @@ export const fr: AuditWording = {
       sourceId: "Dossier d’origine",
       strength: "Force",
       originalDueOn: "Première échéance",
+      checkDueOn: "Échéance de la vérification",
+      byOwner: "Déplacée par son responsable",
+      next: "Suite donnée",
+      followUpId: "Action de suivi",
+      followUpOf: "Suite de",
+      followUpOfReference: "Suite de (référence)",
       onTime: "Dans les délais",
       note: "Note",
       includePdfs: "Fichiers PDF demandés",
@@ -732,10 +738,13 @@ export const fr: AuditWording = {
       medicalOptionAllowed: "Option médicale autorisée",
     },
     // The same keys in every language (language review 16, L14): Arabic
-    // words a draft's version as its drafting screens do.
+    // words a draft's version as its drafting screens do. The owner of an
+    // action, not of a document (language review 16, H6).
     fieldsFor: {
       ai_draft_version_created: { version: "Version" },
       ai_draft_handed_over: { version: "Version" },
+      action_created: { ownerId: "Responsable de l’action" },
+      action_updated: { ownerId: "Responsable de l’action" },
     },
     values: {
       timeline_entry: "Entrée de la chronologie",
@@ -792,7 +801,9 @@ export const fr: AuditWording = {
       closure_proposed: "Clôture proposée",
       effective: "Efficace",
       not_effective: "Inefficace",
-      completed: "Réalisée",
+      reopen: "Rouverte",
+      follow_up: "Action de suivi créée",
+      completed: "Terminée",
       verified: "Efficacité vérifiée",
       cancelled: "Annulée",
       last_day: "Son dernier jour est arrivé",

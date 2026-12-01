@@ -23,6 +23,7 @@ import {
   actionNotes,
   actionReminders,
   actionSettings,
+  actionTextVersions,
   actions,
   committeeMeetingAttendees,
   committeeMeetingGuests,
@@ -336,6 +337,7 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         actionReminders,
         actionEvents,
         actionNotes,
+        actionTextVersions,
         actions,
         // The client's action settings and weekly counts name people.
         actionDigests,

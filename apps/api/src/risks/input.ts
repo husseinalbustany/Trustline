@@ -484,6 +484,7 @@ export const reviewsQuery = z.preprocess(
  */
 export const actionCorrectionSchema = z.discriminatedUnion('field', [
   z.strictObject({ revision, field: z.enum(['completionNote', 'verificationNote', 'cancelReason']), text: text(1, 4000) }),
+  z.strictObject({ revision, field: z.literal('evidenceReference'), text: text(1, 300) }),
   z.strictObject({ revision, field: z.literal('title'), text: localizedText(300) }),
   z.strictObject({ revision, field: z.literal('description'), text: requiredText(4000) }),
   z.strictObject({ revision, field: z.literal('note'), noteId: z.uuid(), text: text(1, 4000) }),

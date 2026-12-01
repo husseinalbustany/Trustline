@@ -158,6 +158,13 @@ export const fr: Wording = {
     overdue: "Enquêtes en retard : {count}",
     open: "Voir les enquêtes en retard",
   },
+  weeklyActions: {
+    subject: "Actions en retard",
+    body: "Voici le décompte hebdomadaire des actions de vos unités dont l’échéance est largement dépassée.",
+    overdue: "Actions en retard : {count}",
+    days: "Comptées au-delà de ce nombre de jours de retard : {count}",
+    open: "Voir les actions en retard",
+  },
   weeklyTraining: {
     subject: 'Formations en retard cette semaine',
     body: 'Des personnes de vos équipes ont des formations en retard ou expirées.',

@@ -124,6 +124,7 @@ describe('actions: without the module, settings, the pack and the measure', () =
       reminderDays: 7,
       escalateAfterDays: 14,
       checkRequiredWhenSerious: true,
+      checkDueDays: 90,
       revision: 0,
       mayChange: false,
     });
