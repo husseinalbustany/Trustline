@@ -6848,7 +6848,7 @@
     "description": "Find the real cause, not a person to blame: the team, the timeline, the causes, and what will change.",
     "loading": "Loading…",
     "loadError": "The investigations could not be loaded.",
-    "loadErrorOne": "This could not be loaded.",
+    "loadErrorOne": "The investigation could not be loaded. Try again.",
     "notFound": "This investigation does not exist, or you may not open it.",
     "stale": "This changed while you were looking at it. The page now shows it as it is: check it, then make your change again.",
     "save": "Save",
@@ -6941,14 +6941,14 @@
       "cancelBody": "The investigation is kept and shown as cancelled, with your reason. Its incidents can be investigated again.",
       "reason": "Why",
       "cancelledWhy": "Why it was cancelled",
-      "unlink": "Take off this investigation",
+      "unlink": "Remove from this investigation",
       "unlinkBody": "The incident is no longer covered by this investigation. It can be linked again.",
       "incidentToLink": "Incident",
       "done": {
         "edited": "Investigation saved.",
         "members": "Team saved.",
         "linked": "Incident linked.",
-        "unlinked": "Incident taken off.",
+        "unlinked": "Incident removed from the investigation.",
         "cancelled": "Investigation cancelled.",
         "dueMoved": "Due date moved."
       }
@@ -6986,15 +6986,15 @@
       "text": "What happened",
       "source": "Where it comes from",
       "sources": {
-        "statement": "A statement",
-        "record": "A record",
-        "observation": "An observation"
+        "statement": "Statement",
+        "record": "Record",
+        "observation": "Observation"
       }
     },
     "notes": {
       "title": "Notes",
-      "help": "Read only by the team and the managers. The report quotes what it needs.",
-      "hidden": "The notes are for the team and the managers of this investigation.",
+      "help": "Read only by the team and those who manage investigations. The report quotes what it needs.",
+      "hidden": "The notes are for the team and those who manage investigations.",
       "add": "Add a note",
       "addTitle": "New note",
       "empty": "No notes yet.",
@@ -7013,7 +7013,8 @@
       "correct": "Correct",
       "correctTitle": "Correct the note",
       "reason": "Why it is corrected",
-      "corrected": "Corrected by {name}, {date}: {reason}"
+      "corrected": "Corrected by {name}, {date}.",
+      "correctionReason": "Reason"
     },
     "whys": {
       "title": "5 Whys",
@@ -7072,14 +7073,16 @@
       "proposedOwner": "Proposed owner",
       "proposedDue": "Proposed due date",
       "notProposed": "Not proposed",
-      "weakOnlyTitle": "Only weak recommendations",
-      "weakOnly": "Every recommendation and action here is a weak one. Training or a reminder alone rarely prevents a repeat: look for a change to the system or the equipment.",
-      "makeAction": "Make an action",
-      "makeActionTitle": "Make an action from this recommendation",
+      "weakOnlyTitle": "Only weaker recommendations",
+      "weakOnly": "Every recommendation and action here is of the weaker kind. Training or a reminder alone rarely prevents a repeat: look for a change to the system or the equipment.",
+      "makeAction": "Create an action",
+      "makeActionTitle": "Create an action from this recommendation",
       "makeActionIntro": "The action joins the tracker, with this investigation as its source. Its owner is told.",
-      "actionMade": "Action made.",
+      "actionMade": "Action created.",
       "action": "Action",
-      "ownerDue": "{name}, due {date}"
+      "ownerDue": "{name}, due {date}",
+      "ownerOnly": "Proposed owner: {name}",
+      "dueOnly": "Proposed due date: {date}"
     },
     "report": {
       "title": "Report",
@@ -7099,7 +7102,8 @@
         "summary": "Write the summary.",
         "findings": "Write the findings.",
         "conclusions": "Write the conclusions.",
-        "root_cause": "Mark at least one root cause."
+        "root_cause": "Mark at least one root cause.",
+        "other": "Something is still missing from the report."
       },
       "notSubmitted": "The report has not been submitted yet.",
       "asSubmitted": "The report as submitted",
@@ -7118,11 +7122,11 @@
         "approve": "Approval"
       },
       "stepStatus": {
-        "waiting": "Not reached yet",
-        "pending": "Waiting for a decision",
+        "waiting": "Not open yet",
+        "pending": "To decide",
         "approved": "Signed",
         "returned": "Returned",
-        "skipped": "Skipped"
+        "skipped": "Not reached"
       },
       "decidedBy": "Decided by {name}, {date}",
       "dueAt": "Decision due {date}",
@@ -7201,7 +7205,7 @@
       "sentinel_needs_investigation": "A sentinel event must be investigated: this investigation cannot be cancelled, nor the event taken off it.",
       "not_on_team": "Only the team and the managers of this investigation write its analysis.",
       "not_open": "The investigation is no longer under way, so this cannot change.",
-      "in_future": "That moment is still to come.",
+      "in_future": "The date and time cannot be in the future.",
       "starting_category": "A starting category keeps its name.",
       "unknown_category": "That category is no longer there.",
       "unknown_chain": "That chain is no longer there.",

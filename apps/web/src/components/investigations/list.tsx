@@ -111,7 +111,7 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
   const clear = () => go({ status: null, unitId: null, leadId: null, mine: null, overdue: null, sentinel: null });
 
   const rows = (loaded?.items ?? []).filter((i) => (!sentinel || i.sentinel) && (!leadId || i.leadId === leadId));
-  const personName = (id: string | null) => (id ? inLang(people.find((p) => p.id === id)?.name) || t.someone : "–");
+  const personName = (id: string | null) => (id ? inLang(people.find((p) => p.id === id)?.name) || t.someone : t.facts.noLead);
   const unitName = (id: string | null) => (id ? inLang(units.find((u) => u.id === id)?.name) : t.wholeOrganization);
   const chip = (label: string, value: string) => fill(l.chip, { label, value });
   const applied = [
@@ -125,14 +125,22 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
 
   const columns: Column<InvestigationSummary>[] = [
     { key: "reference", header: l.reference, cell: (i) => <bdi dir="ltr">{i.reference}</bdi>, className: "whitespace-nowrap" },
-    { key: "title", header: l.name, cell: (i) => <bdi className="line-clamp-2 break-words">{inLang(i.title)}</bdi>, className: "min-w-40" },
+    { key: "title", header: l.name, cell: (i) => (
+        <span className="line-clamp-2 break-words">
+          <bdi>{inLang(i.title)}</bdi>
+        </span>
+      ), className: "min-w-40" },
     {
       key: "lead",
       header: l.lead,
       cell: (i) => (
         <>
-          <bdi className="block">{personName(i.leadId)}</bdi>
-          <bdi className="block text-meta text-muted">{unitName(i.orgUnitId)}</bdi>
+          <span className="block">
+            <bdi>{personName(i.leadId)}</bdi>
+          </span>
+          <span className="block text-meta text-muted">
+            <bdi>{unitName(i.orgUnitId)}</bdi>
+          </span>
         </>
       ),
     },
@@ -234,8 +242,10 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
               <p className="line-clamp-2 text-sm break-words">
                 <bdi>{inLang(i.title)}</bdi>
               </p>
-              <p className="text-meta text-muted">
-                <bdi>{personName(i.leadId)}</bdi> · <bdi>{unitName(i.orgUnitId)}</bdi> · {day(i.dueOn)}
+              <p className="flex flex-wrap gap-x-3 text-meta text-muted">
+                <bdi>{personName(i.leadId)}</bdi>
+                <bdi>{unitName(i.orgUnitId)}</bdi>
+                <span>{day(i.dueOn)}</span>
               </p>
             </div>
           )}

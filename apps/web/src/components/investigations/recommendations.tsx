@@ -63,7 +63,13 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
                     <Tag>{a.strengthShort[r.strength]}</Tag>
                     {r.hierarchy && <Tag>{a.fields.hierarchyOptions[r.hierarchy]}</Tag>}
                     {(r.proposedOwner || r.proposedDueOn) && !action && (
-                      <span>{fill(w.ownerDue, { name: c.inLang(r.proposedOwner?.name) || w.notProposed, date: c.day(r.proposedDueOn) ?? w.notProposed })}</span>
+                      <span>
+                        {r.proposedOwner && r.proposedDueOn
+                          ? fill(w.ownerDue, { name: c.inLang(r.proposedOwner.name) || c.t.someone, date: c.day(r.proposedDueOn) ?? "" })
+                          : r.proposedOwner
+                            ? fill(w.ownerOnly, { name: c.inLang(r.proposedOwner.name) || c.t.someone })
+                            : fill(w.dueOnly, { date: c.day(r.proposedDueOn) ?? "" })}
+                      </span>
                     )}
                   </p>
                   <div>

@@ -87,7 +87,7 @@ export function Fishbone({ c, analysis, head }: { c: Ctx; analysis: Analysis; he
   );
   const causesOf = (category: Category) =>
     under(category.id).length === 0 ? (
-      <p className="text-meta text-subtle">{w.noCauses}</p>
+      <p className="relative inline-block rounded-control bg-panel px-1 text-meta text-subtle">{w.noCauses}</p>
     ) : (
       <ul className="flex flex-col gap-1.5">
         {under(category.id).map((x) => (
@@ -152,11 +152,11 @@ export function Fishbone({ c, analysis, head }: { c: Ctx; analysis: Analysis; he
             </div>
           </div>
           {/* The head: what is being explained. */}
-          <div className="relative flex w-44 shrink-0 items-center">
+          <div className="relative flex w-56 shrink-0 items-center">
             <svg aria-hidden className="absolute inset-0 size-full rtl:-scale-x-100" viewBox="0 0 100 100" preserveAspectRatio="none">
               <polygon points="0,30 70,30 100,50 70,70 0,70" className="fill-sunken stroke-foreground" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
-            <p className="relative line-clamp-3 w-full ps-3 pe-10 text-meta font-medium break-words">
+            <p className="relative line-clamp-4 w-full ps-3 pe-10 text-meta font-medium break-words">
               <bdi>{head}</bdi>
             </p>
           </div>
@@ -218,7 +218,7 @@ export function Fishbone({ c, analysis, head }: { c: Ctx; analysis: Analysis; he
                 <option value="">{w.none}</option>
                 {analysis.chains.map((chain) => (
                   <option key={chain.id} value={chain.id}>
-                    {c.inLang(chain.problem).slice(0, 80)}
+                    {c.inLang(chain.problem)}
                   </option>
                 ))}
               </select>

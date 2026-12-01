@@ -35,6 +35,22 @@ export type Ctx = {
   toast: (text: string) => void;
 };
 
+/**
+ * A label and something a person typed, as the dictionary's pattern joins
+ * them ("{label}: {value}"), with the typed text in its own `<bdi>`: an
+ * English value ending in a full stop then keeps its order on an Arabic page.
+ */
+export function Labelled({ pattern, label, value }: { pattern: string; label: string; value: string }) {
+  const [before, after = ""] = pattern.replace("{label}", label).split("{value}");
+  return (
+    <>
+      {before}
+      <bdi>{value}</bdi>
+      {after}
+    </>
+  );
+}
+
 /** A section's "add" button, in its panel's title. */
 export const AddButton = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
   <Button variant="secondary" size="sm" onClick={onClick}>
@@ -185,12 +201,18 @@ export function Notes({ c, analysis }: { c: Ctx; analysis: Analysis }) {
                     </p>
                     {note.evidenceReference && (
                       <p className="mt-1 text-meta text-muted">
-                        {fill(c.t.labelled, { label: w.evidence, value: note.evidenceReference })}
+                        <Labelled pattern={c.t.labelled} label={w.evidence} value={note.evidenceReference} />
                       </p>
                     )}
                     {note.correctedAt && (
                       <p className="mt-1 text-meta text-muted">
-                        {fill(w.corrected, { name: c.inLang(note.correctedBy?.name) || c.t.someone, date: c.moment(note.correctedAt), reason: note.correctionReason ?? "" })}
+                        {fill(w.corrected, { name: c.inLang(note.correctedBy?.name) || c.t.someone, date: c.moment(note.correctedAt) })}
+                        {note.correctionReason && (
+                          <>
+                            {" "}
+                            <Labelled pattern={c.t.labelled} label={w.correctionReason} value={note.correctionReason} />
+                          </>
+                        )}
                       </p>
                     )}
                   </div>

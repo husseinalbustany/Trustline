@@ -827,7 +827,7 @@
       "training_expired": "Votre formation {code} a expiré le {date}.",
       "training_overdue_digest": "{overdue} personnes de vos équipes ont une formation en retard ou expirée.",
       "actions_overdue_digest": "Actions de vos unités en retard de plus de {days} jours : {count}.",
-      "investigation_team_added": "Vous avez été ajouté à l’équipe de l’enquête {reference}.",
+      "investigation_team_added": "Vous faites désormais partie de l’équipe de l’enquête {reference}.",
       "investigation_due_soon": "L’enquête {reference} est à rendre le {date}.",
       "investigation_overdue": "L’enquête {reference} était à rendre le {date}.",
       "investigation_step_assigned": "Le rapport de l’enquête {reference} attend votre décision.",
@@ -6866,7 +6866,7 @@
     "writtenBy": "{name}, {date}",
     "status": {
       "open": "En cours",
-      "in_review": "Rapport en revue",
+      "in_review": "Rapport en cours d’approbation",
       "approved": "Rapport approuvé",
       "cancelled": "Annulée"
     },
@@ -6877,11 +6877,11 @@
       "reference": "Référence",
       "name": "Enquête",
       "unit": "Unité",
-      "lead": "Responsable",
+      "lead": "Responsable de l’enquête",
       "dueOn": "Échéance",
       "incidents": "Incidents",
       "status": "État",
-      "any": "Tous",
+      "any": "Indifférent",
       "mine": "Dans mon équipe",
       "overdueOnly": "En retard",
       "sentinelOnly": "Événements sentinelles",
@@ -6917,17 +6917,17 @@
       "release": "Lever l’obligation liée à l’événement sentinelle",
       "releaseBody": "L’incident n’aura plus besoin d’une enquête approuvée pour être clos. Votre motif est conservé avec l’incident.",
       "releaseReason": "Motif de la levée",
-      "released": "Obligation levée.",
+      "released": "Obligation liée à l’événement sentinelle levée.",
       "releaseSamePerson": "Vous avez retiré le signalement : une autre personne lève l’obligation.",
       "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page."
     },
     "facts": {
       "unit": "Unité",
-      "lead": "Responsable",
+      "lead": "Responsable de l’enquête",
       "dueOn": "Échéance",
       "openedAt": "Ouverte le",
       "originalDue": "Échéance déplacée ; initialement le {day}",
-      "noLead": "Sans responsable"
+      "noLead": "Sans responsable d’enquête"
     },
     "moves": {
       "edit": "Modifier l’enquête",
@@ -6960,7 +6960,7 @@
       "timeline": "Chronologie",
       "notes": "Notes",
       "whys": "5 pourquoi",
-      "fishbone": "Arêtes de poisson",
+      "fishbone": "Ishikawa",
       "recommendations": "Recommandations",
       "report": "Rapport"
     },
@@ -6970,7 +6970,7 @@
     },
     "team": {
       "title": "Équipe",
-      "lead": "Responsable",
+      "lead": "Responsable de l’enquête",
       "members": "Membres",
       "noMembers": "Aucun autre membre."
     },
@@ -6986,15 +6986,15 @@
       "text": "Ce qui s’est passé",
       "source": "D’où vient l’information",
       "sources": {
-        "statement": "Un témoignage",
-        "record": "Un dossier ou un relevé",
-        "observation": "Une observation"
+        "statement": "Témoignage",
+        "record": "Dossier ou relevé",
+        "observation": "Observation"
       }
     },
     "notes": {
       "title": "Notes",
-      "help": "Lues uniquement par l’équipe et les gestionnaires. Le rapport cite ce dont il a besoin.",
-      "hidden": "Les notes sont réservées à l’équipe et aux gestionnaires de cette enquête.",
+      "help": "Lues uniquement par l’équipe et les personnes qui gèrent les enquêtes. Le rapport cite ce dont il a besoin.",
+      "hidden": "Les notes sont réservées à l’équipe et aux personnes qui gèrent les enquêtes.",
       "add": "Ajouter une note",
       "addTitle": "Nouvelle note",
       "empty": "Aucune note pour l’instant.",
@@ -7013,7 +7013,8 @@
       "correct": "Corriger",
       "correctTitle": "Corriger la note",
       "reason": "Motif de la correction",
-      "corrected": "Corrigée par {name}, le {date} : {reason}"
+      "corrected": "Corrigée par {name}, le {date}.",
+      "correctionReason": "Motif"
     },
     "whys": {
       "title": "5 pourquoi",
@@ -7024,12 +7025,12 @@
       "problem": "Le problème",
       "why": "Pourquoi {n}",
       "whyHelp": "Jusqu’à sept, dans l’ordre. Laissez les autres vides.",
-      "asRoot": "Retenir la dernière réponse comme cause racine",
-      "asRootDone": "Cause racine ajoutée depuis la chaîne."
+      "asRoot": "Retenir la dernière réponse comme cause profonde",
+      "asRootDone": "Cause profonde ajoutée depuis la chaîne."
     },
     "fishbone": {
-      "title": "Diagramme en arêtes de poisson",
-      "diagram": "Diagramme en arêtes de poisson : les causes de chaque catégorie",
+      "title": "Diagramme d’Ishikawa",
+      "diagram": "Diagramme d’Ishikawa : les causes de chaque catégorie",
       "addCategory": "Ajouter une catégorie",
       "categoryName": "Nom de la catégorie",
       "rename": "Renommer la catégorie",
@@ -7043,7 +7044,7 @@
         "environment": "Environnement",
         "organization": "Organisation et management",
         "communication": "Communication",
-        "person_served": "La personne servie"
+        "person_served": "Personne prise en charge"
       },
       "addCause": "Ajouter une cause",
       "addCauseTitle": "Nouvelle cause",
@@ -7056,9 +7057,9 @@
       "classes": {
         "none": "Non classée",
         "contributing": "Facteur contributif",
-        "root": "Cause racine"
+        "root": "Cause profonde"
       },
-      "counts": "Causes racines : {root} · Facteurs contributifs : {contributing}"
+      "counts": "Causes profondes : {root} · Facteurs contributifs : {contributing}"
     },
     "recs": {
       "title": "Recommandations",
@@ -7068,7 +7069,7 @@
       "empty": "Aucune recommandation pour l’instant.",
       "text": "Ce qui doit changer",
       "answers": "Causes auxquelles elle répond",
-      "needCauses": "Classez d’abord au moins une cause comme cause racine ou facteur contributif.",
+      "needCauses": "Classez d’abord au moins une cause comme cause profonde ou facteur contributif.",
       "proposedOwner": "Responsable proposé",
       "proposedDue": "Échéance proposée",
       "notProposed": "Non proposé",
@@ -7079,7 +7080,9 @@
       "makeActionIntro": "L’action rejoint le suivi, avec cette enquête pour origine. Son responsable est prévenu.",
       "actionMade": "Action créée.",
       "action": "Action",
-      "ownerDue": "{name}, échéance le {date}"
+      "ownerDue": "{name}, échéance le {date}",
+      "ownerOnly": "Responsable proposé : {name}",
+      "dueOnly": "Échéance proposée : {date}"
     },
     "report": {
       "title": "Rapport",
@@ -7099,7 +7102,8 @@
         "summary": "Rédigez le résumé.",
         "findings": "Rédigez les constats.",
         "conclusions": "Rédigez les conclusions.",
-        "root_cause": "Classez au moins une cause racine."
+        "root_cause": "Classez au moins une cause profonde.",
+        "other": "Il manque encore un élément au rapport."
       },
       "notSubmitted": "Le rapport n’a pas encore été soumis.",
       "asSubmitted": "Le rapport tel que soumis",
@@ -7107,22 +7111,22 @@
       "submissions": "Approbation",
       "submission": "Soumission {n}",
       "submissionStatus": {
-        "in_review": "En revue",
+        "in_review": "En cours d’approbation",
         "approved": "Approuvé",
         "returned": "Renvoyé"
       },
       "submittedBy": "Soumis par {name}, le {date}",
       "step": "Étape {n}",
       "stepKinds": {
-        "review": "Revue",
+        "review": "Vérification",
         "approve": "Approbation"
       },
       "stepStatus": {
-        "waiting": "Pas encore atteinte",
-        "pending": "En attente de décision",
+        "waiting": "Pas encore ouverte",
+        "pending": "À décider",
         "approved": "Signée",
         "returned": "Renvoyée",
-        "skipped": "Passée"
+        "skipped": "Non atteinte"
       },
       "decidedBy": "Décidé par {name}, le {date}",
       "dueAt": "Décision attendue le {date}",
@@ -7153,7 +7157,7 @@
       "pdfMaking": "Préparation du PDF…",
       "pdfError": "Impossible de préparer le PDF. Réessayez dans un instant.",
       "pdfNotApproved": "Tant que le rapport n’est pas approuvé, le PDF porte la mention « Non approuvé ».",
-      "rootCauses": "Causes racines",
+      "rootCauses": "Causes profondes",
       "contributing": "Facteurs contributifs"
     },
     "settings": {
@@ -7206,19 +7210,19 @@
       "unknown_category": "Cette catégorie n’existe plus.",
       "unknown_chain": "Cette chaîne n’existe plus.",
       "in_use": "Un autre élément en dépend encore. Déplacez-le ou retirez-le d’abord.",
-      "unknown_cause": "Choisissez des causes classées comme causes racines ou facteurs contributifs.",
+      "unknown_cause": "Choisissez des causes classées comme causes profondes ou facteurs contributifs.",
       "due_in_past": "L’échéance ne peut pas être dans le passé.",
       "action_made": "Une action a déjà été créée à partir de cette recommandation : elle ne peut plus changer.",
       "owner_required": "Choisissez un responsable pour l’action.",
       "due_required": "Donnez une échéance à l’action.",
-      "unknown_owner": "Choisissez un propriétaire parmi les membres actifs du personnel.",
+      "unknown_owner": "Choisissez un responsable parmi les membres actifs du personnel.",
       "report_incomplete": "Le rapport n’est pas encore complet. Ce qui manque est indiqué ci-dessus.",
       "no_route": "Aucun circuit d’approbation n’est défini. Adressez-vous à la personne qui gère les enquêtes pour tout l’établissement.",
       "no_assignee": "Personne ne peut décider d’une étape du circuit. Demandez à la personne qui gère les enquêtes pour tout l’établissement de le modifier.",
       "not_assignee": "Cette étape ne vous revient pas.",
       "same_person": "Vous avez participé à la préparation de ce rapport : une autre personne en décide.",
       "not_current_step": "Cette étape n’est pas celle en attente. Rechargez la page.",
-      "not_in_review": "Le rapport n’est plus en revue. Rechargez la page.",
+      "not_in_review": "Le rapport n’est plus en cours d’approbation. Rechargez la page.",
       "not_submitted": "Disponible une fois le rapport soumis.",
       "last_step_must_approve": "La dernière étape d’un circuit doit être une approbation.",
       "role_cannot_approve": "Les détenteurs de ce rôle ne peuvent pas décider des rapports d’enquête.",

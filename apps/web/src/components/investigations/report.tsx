@@ -103,7 +103,7 @@ export function ReportPanel({ c, report, reference, signature }: { c: Ctx; repor
           <Banner tone="info" title={w.missingTitle}>
             <ul className="list-disc ps-5">
               {report.missing.map((m) => (
-                <li key={m}>{(w.missing as Record<string, string>)[m] ?? m}</li>
+                <li key={m}>{(w.missing as Record<string, string>)[m] ?? w.missing.other}</li>
               ))}
             </ul>
           </Banner>
@@ -142,11 +142,8 @@ export function ReportPanel({ c, report, reference, signature }: { c: Ctx; repor
                 <p className="text-meta text-muted">
                   {fill(w.submittedBy, { name: c.inLang(s.submittedBy?.name) || c.t.someone, date: c.moment(s.submittedAt) })}
                 </p>
-                <p className="text-meta text-muted">
-                  {w.fingerprint}{" "}
-                  <bdi dir="ltr" className="font-mono" title={s.contentHash}>
-                    {short(s.contentHash)}
-                  </bdi>
+                <p className="text-meta text-muted" title={s.contentHash}>
+                  {fill(c.t.labelled, { label: w.fingerprint, value: short(s.contentHash) })}
                 </p>
                 <ol className="flex flex-col gap-2 border-s-2 border-line ps-3">
                   {s.steps.map((step) => (
