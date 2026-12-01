@@ -53,4 +53,12 @@ export type ActionSourceRules = {
    * or Extreme risk). Left out: never.
    */
   checkRequired?(tx: Transaction, record: SourceRecord): Promise<boolean>;
+  /**
+   * Whether the record's owner manages its actions, wherever they are served
+   * (security review 28, H1). Left out: they do (a risk's owner, an
+   * incident's assignee, the chair who signed the minutes). `false`: the
+   * owner is told of its actions, and manages them only as `managersOf`
+   * says (an investigation's lead).
+   */
+  ownerManages?: boolean;
 };

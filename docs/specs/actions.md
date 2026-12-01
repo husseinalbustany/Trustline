@@ -211,6 +211,15 @@ with the actions or the risks module. The month-end snapshots come with
   - **tab counts**, a **CSV** (audited as `actions_exported`, never the
     search text), an action's page (its source with the strength check, its
     timeline) and its changes, as the source's module allows.
+- **Security review 28.** A source's owner manages its actions on every
+  route unless its rules say `ownerManages: false` (an investigation's lead
+  is told, and manages only by `investigations.manage`); the signing chair
+  of committee minutes does manage them, as on the committee's route. An
+  action's unit moves only to a unit the caller holds `actions.manage` over,
+  or, for a sourced action, back to its source's unit (403
+  `unit_out_of_reach`). While the subscription is suspended, an action is
+  only completed: edits, checks, cancelling, reopening and corrections give
+  403 `subscription_suspended`.
 - **Standalone actions** (source `standalone`): an improvement idea tied to
   no record, made with `actions.manage` over its unit, managed by its
   holders there.

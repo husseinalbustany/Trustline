@@ -58,6 +58,8 @@ export class RecommendationsService implements OnModuleInit {
   onModuleInit() {
     this.engine.register('investigation', {
       module: 'investigations',
+      // The lead is told of its actions, but manages none by being lead (security review 28, H1).
+      ownerManages: false,
       record: (tx, id) => this.recordOf(tx, id),
       managersOf: async (tx, record) => {
         const holders = await this.access.holders(tx, ['investigations.manage'], [record.orgUnitId]);

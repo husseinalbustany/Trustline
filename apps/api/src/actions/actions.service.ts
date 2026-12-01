@@ -388,6 +388,8 @@ export class ActionsService {
     source: SourceRecord,
     input: UpdateActionInput,
   ) {
+    // While suspended, only completing (security review 28, L2).
+    if (who.suspended) throw forbidden('subscription_suspended');
     const manager = who.manages || who.ownsSource;
     const owner = action.ownerId === who.userId;
     if (!manager && !owner) throw forbidden();
@@ -484,6 +486,7 @@ export class ActionsService {
     action: ActionRow,
     input: { revision: number; outcome: 'effective' | 'not_effective'; note?: string },
   ) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     if (action.ownerId === who.userId || action.completedBy === who.userId) throw forbidden('same_person');
     this.assertFresh(action, input.revision);
@@ -510,6 +513,7 @@ export class ActionsService {
 
   /** Cancels an open action, with a reason, for a manager. */
   async cancel(tx: Transaction, who: ActionCaller, action: ActionRow, input: { revision: number; reason: string }) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     if (!isOpen(action.status)) throw new ConflictException({ code: 'action_not_open' });
@@ -530,6 +534,7 @@ export class ActionsService {
    * without the text.
    */
   async reopen(tx: Transaction, who: ActionCaller, action: ActionRow, input: { revision: number; reason: string }) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     if (isOpen(action.status)) throw new ConflictException({ code: 'action_open' });
@@ -597,6 +602,7 @@ export class ActionsService {
       | { revision: number; field: 'title' | 'description'; text: Localized }
       | { revision: number; field: 'note'; noteId: string; text: string },
   ) {
+    if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     let details: Record<string, unknown> = { field: input.field };
