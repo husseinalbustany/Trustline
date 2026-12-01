@@ -86,7 +86,7 @@ describe('investigations: measures, pack section and export', () => {
     const a = await open(s1.id, 'Approved');
     await as(lead).post(`/investigations/${a.id}/causes`).send({ text: { en: 'No check of rails' }, classification: 'root' }).expect(201);
     const draft = (
-      await as(lead).patch(`/investigations/${a.id}/report`).send({ summary: { en: 'S' }, findings: { en: 'F' }, conclusions: { en: 'C' }, revision: a.revision }).expect(200)
+      await as(lead).patch(`/investigations/${a.id}/report`).send({ summary: { en: 'S' }, findings: { en: 'F' }, conclusions: { en: 'C' }, noRecommendationReason: { en: 'R' }, noStrongActionReason: { en: 'R' }, revision: a.revision }).expect(200)
     ).body;
     const submitted = (await as(lead).post(`/investigations/${a.id}/report/submit`).send({ revision: draft.revision }).expect(200)).body;
     await as(quality2).post(`/investigations/${a.id}/report/approve`).send({ revision: submitted.revision, password }).expect(200);

@@ -118,7 +118,7 @@ describe('investigations: security review 28', () => {
     const saved = (
       await as(quality2)
         .patch(`/investigations/${inv.id}/report`)
-        .send({ summary: { en: 'S' }, findings: { en: 'F' }, conclusions: { en: 'C' }, revision: inv.revision })
+        .send({ summary: { en: 'S' }, findings: { en: 'F' }, conclusions: { en: 'C' }, noRecommendationReason: { en: 'Answered by the ward redesign under way' }, revision: inv.revision })
         .expect(200)
     ).body;
     // L5: the working draft to the team and managers only.

@@ -58,9 +58,10 @@ export const settingsSchema = z
   .strictObject({
     sentinelDays: z.number().int().min(1).max(365).optional(),
     otherDays: z.number().int().min(1).max(365).optional(),
+    untrackedAlertDays: z.number().int().min(1).max(90).optional(),
     revision,
   })
-  .refine((v) => v.sentinelDays !== undefined || v.otherDays !== undefined);
+  .refine((v) => v.sentinelDays !== undefined || v.otherDays !== undefined || v.untrackedAlertDays !== undefined);
 
 export const listQuery = z.preprocess(
   blankAsUnset,
@@ -70,6 +71,10 @@ export const listQuery = z.preprocess(
     incidentId: z.uuid().optional(),
     mine: flag.optional(),
     overdue: flag.optional(),
+    // Omar's screens: a sentinel event's investigations, a lead's, and one by its reference.
+    sentinel: flag.optional(),
+    leadId: z.uuid().optional(),
+    reference: z.string().trim().min(1).max(40).optional(),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(25),
   }),
@@ -186,9 +191,20 @@ export type MakeActionInput = z.infer<typeof makeActionSchema>;
 /** A section of the report: several lines, or null to clear it. */
 const section = optionalLocalizedText(20_000);
 export const reportDraftSchema = z
-  .strictObject({ summary: section.optional(), findings: section.optional(), conclusions: section.optional(), revision })
-  .refine((v) => v.summary !== undefined || v.findings !== undefined || v.conclusions !== undefined);
-export const submitSchema = z.strictObject({ revision });
+  .strictObject({
+    summary: section.optional(),
+    findings: section.optional(),
+    conclusions: section.optional(),
+    // Quality review 6, I2: why a root cause has no recommendation; why a
+    // sentinel event's RCA has no stronger or intermediate action. Signed
+    // with the report.
+    noRecommendationReason: optionalLocalizedText(2000).optional(),
+    noStrongActionReason: optionalLocalizedText(2000).optional(),
+    revision,
+  })
+  .refine((v) => Object.keys(v).some((k) => k !== 'revision'));
+/** `acknowledgeWeakOnly`: the submitter's acknowledgement that every recommendation is of the weaker kind (I2). */
+export const submitSchema = z.strictObject({ revision, acknowledgeWeakOnly: z.literal(true).optional() });
 const password = z.string().min(1).max(1024);
 export const approveSchema = z.strictObject({ revision, password, comment: text(1, 2000).optional() });
 export const returnSchema = z.strictObject({ revision, password, comment: text(1, 2000) });

@@ -957,7 +957,10 @@ export class IncidentsService {
       investigationRequired: of?.required ?? false,
       canOpenInvestigation: of?.canStart ?? false,
       // Taken off at triage, still remembered: a second person may release it.
-      sentinelReleasable: !found.isSentinel && flagged,
+      sentinelReleasable: of !== null && !found.isSentinel && flagged,
+      // A sentinel event where the client has no investigations module: no
+      // RCA is tracked here (quality review 6, decision Q6).
+      investigationNotTracked: of === null && flagged,
     };
   }
 
@@ -1251,6 +1254,7 @@ export class IncidentsService {
       investigationRequired: false,
       canOpenInvestigation: false,
       sentinelReleasable: false,
+      investigationNotTracked: false,
       events,
       comments,
       // People are named here only where a timeline entry points at them as
@@ -1658,6 +1662,9 @@ export class IncidentsService {
       // triages for the whole organization.
       const handedOver = 'ownerUnitId' in changes;
       const flagged = next.isSentinel && !incident.isSentinel;
+      // The investigations covering it become a sentinel event's, their
+      // deadline set (quality review 6, I1).
+      if (flagged) await this.investigations.flagged(tx, auth, incident.id);
       const subject: Subject = {
         ...incident,
         ...next,

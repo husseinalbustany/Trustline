@@ -89,13 +89,13 @@ export async function investigationFigures(
   const live = sql`(i.opened_at < ${until} and (i.cancelled_at is null or i.cancelled_at >= ${until}))`;
   const approvedIn = sql`(i.approved_at >= ${from} and i.approved_at < ${until})`;
   const notApproved = sql`(i.approved_at is null or i.approved_at >= ${until})`;
-  const measured = sql`(${live} and (${approvedIn} or (${notApproved} and i.due_on >= ${fromDay} and i.due_on < ${untilDay})))`;
+  const measured = sql`(${live} and (${approvedIn} or (${notApproved} and least(i.due_on, coalesce(i.sentinel_due_on, i.due_on)) >= ${fromDay} and least(i.due_on, coalesce(i.sentinel_due_on, i.due_on)) < ${untilDay})))`;
   const { rows } = await tx.execute<{ unit: string | null; measured: number; on_time: number; approved: number; overdue: number; open: number }>(sql`${scope}
     select ${unit} as unit,
       (count(*) filter (where ${measured}))::int as measured,
-      (count(*) filter (where ${measured} and ${approvedIn} and ${local('i.approved_at')} <= i.due_on))::int as on_time,
+      (count(*) filter (where ${measured} and ${approvedIn} and ${local('i.approved_at')} <= least(i.due_on, coalesce(i.sentinel_due_on, i.due_on))))::int as on_time,
       (count(*) filter (where ${live} and ${approvedIn}))::int as approved,
-      (count(*) filter (where ${live} and ${notApproved} and i.due_on < ${untilDay}))::int as overdue,
+      (count(*) filter (where ${live} and ${notApproved} and least(i.due_on, coalesce(i.sentinel_due_on, i.due_on)) < ${untilDay}))::int as overdue,
       (count(*) filter (where ${live} and ${notApproved}))::int as open
     ${invFrom}
     group by 1`);
@@ -104,7 +104,7 @@ export async function investigationFigures(
   }
 
   const incFrom = input.units === null ? sql`from incidents n` : sql`from incidents n join tree t on t.unit = n.org_unit_id`;
-  const deadline = sql`((coalesce(n.first_triaged_at, n.reported_at) at time zone ${input.zone})::date + ${input.sentinelDays}::int)`;
+  const deadline = sql`((n.reported_at at time zone ${input.zone})::date + ${input.sentinelDays}::int)`;
   const { rows: sentinel } = await tx.execute<{ unit: string | null; due: number; on_time: number }>(sql`${scope}
     select ${unit} as unit,
       count(*)::int as due,

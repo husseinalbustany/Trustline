@@ -65,6 +65,10 @@ export class RecommendationsService implements OnModuleInit {
         const holders = await this.access.holders(tx, ['investigations.manage'], [record.orgUnitId]);
         return [...holders.of('investigations.manage', [record.orgUnitId])];
       },
+      // A sentinel event's investigation: its actions need their
+      // effectiveness checked, when the client's settings ask it (actions.md,
+      // "Settings"), as an incident's do. `serious` is the sentinel flag.
+      checkRequired: (_tx, record) => Promise.resolve(record.serious),
     });
   }
 

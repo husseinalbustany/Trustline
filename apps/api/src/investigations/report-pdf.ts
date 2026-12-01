@@ -48,7 +48,30 @@ export type ReportWording = {
   outcomes: { approved: string; returned: string; pending: string; waiting: string; skipped: string };
   kinds: { review: string; approve: string };
   submitted: string;
+  /** Quality review 6, I3: the deadline evidence in the header. */
+  sentinelSince: string;
+  dueOn: string;
+  originalDueOn: string;
+  sentinelDueOn: string;
+  approvedOn: string;
+  notYet: string;
+  whys: string;
+  problem: string;
+  why: string;
+  fishbone: string;
+  causes: string;
+  owner: string;
+  due: string;
+  classifications: { none: string; contributing: string; root: string };
+  noRecommendationReason: string;
+  noStrongActionReason: string;
+  weakOnlyAcknowledged: string;
   fingerprint: string;
+  /** A cause's heading, and one under no category (language review 17, M7). */
+  cause: string;
+  noCategory: string;
+  /** Between the items of a list in a sentence (M9). */
+  listSeparator: string;
   printedOn: string;
   pageOf: string;
 };
@@ -94,16 +117,16 @@ const en: ReportWording = {
   recommendation: 'Recommendation',
   strength: 'Strength',
   strengths: { stronger: 'Stronger', intermediate: 'Intermediate', weaker: 'Weaker' },
-  hierarchy: 'Level of control',
+  hierarchy: 'Hierarchy of controls',
   hierarchies: {
     elimination: 'Elimination',
     substitution: 'Substitution',
     engineering: 'Engineering controls',
     administrative: 'Administrative controls',
-    protective_equipment: 'Protective equipment',
+    protective_equipment: 'Personal protective equipment',
   },
   action: 'Action',
-  weakOnly: 'Every recommendation is weaker: training and reminders alone rarely prevent a repeat.',
+  weakOnly: 'Every recommendation is of the weaker kind: training and reminders alone rarely prevent a repeat.',
   decisions: 'Approval',
   step: 'Step',
   decidedBy: 'Decided by',
@@ -111,7 +134,27 @@ const en: ReportWording = {
   outcomes: { approved: 'Approved and signed', returned: 'Returned and signed', pending: 'Waiting for a decision', waiting: 'Not reached yet', skipped: 'Not reached' },
   kinds: { review: 'Review', approve: 'Approval' },
   submitted: 'Submitted on {time} (submission {number})',
+  sentinelSince: "Sentinel event reported on",
+  dueOn: "Due day",
+  originalDueOn: "First due day",
+  sentinelDueOn: "Sentinel deadline",
+  approvedOn: "Approved on",
+  notYet: "Not yet",
+  whys: "5 Whys",
+  problem: "Problem",
+  why: "Why {number}",
+  fishbone: "Causes by category (fishbone)",
+  causes: "Causes answered",
+  owner: "Owner",
+  due: "Due",
+  classifications: { none: 'Not classified', contributing: 'Contributing factor', root: 'Root cause' },
+  noRecommendationReason: "Why a root cause has no recommendation",
+  noStrongActionReason: "Why there is no stronger or intermediate action",
+  weakOnlyAcknowledged: "The submitter acknowledged that every recommendation is of the weaker kind.",
   fingerprint: 'Fingerprint (SHA-256)',
+  cause: 'Cause',
+  noCategory: 'No category',
+  listSeparator: ', ',
   printedOn: 'Printed on {date}',
   pageOf: 'Page {page} of {pages}',
 };
@@ -126,7 +169,7 @@ const ar: ReportWording = {
   sentinel: 'حدث جسيم',
   yes: 'نعم',
   no: 'لا',
-  lead: 'قائد التحقيق',
+  lead: 'قيادة التحقيق',
   team: 'الفريق',
   opened: 'تاريخ الفتح',
   status: 'الحالة',
@@ -139,14 +182,14 @@ const ar: ReportWording = {
   when: 'الوقت',
   what: 'ما حدث',
   source: 'المصدر',
-  sources: { statement: 'إفادة', record: 'سجل', observation: 'ملاحظة ميدانية' },
+  sources: { statement: 'إفادة', record: 'سجل', observation: 'مشاهدة مباشرة' },
   rootCauses: 'الأسباب الجذرية',
   contributingFactors: 'العوامل المساهمة',
   none: 'لا يوجد',
   category: 'الفئة',
   categories: {
     people: 'الأفراد',
-    tasks: 'المهام والإجراءات',
+    tasks: 'المهام وسير العمل',
     equipment: 'المعدات والمستلزمات',
     environment: 'البيئة',
     organization: 'التنظيم والإدارة',
@@ -155,26 +198,46 @@ const ar: ReportWording = {
   },
   recommendations: 'التوصيات',
   recommendation: 'التوصية',
-  strength: 'القوة',
-  strengths: { stronger: 'أقوى', intermediate: 'متوسطة', weaker: 'أضعف' },
-  hierarchy: 'مستوى الضبط',
+  strength: 'قوة التوصية',
+  strengths: { stronger: 'أقوى', intermediate: 'متوسط', weaker: 'أضعف' },
+  hierarchy: 'تسلسل الضوابط',
   hierarchies: {
     elimination: 'الإزالة',
     substitution: 'الاستبدال',
     engineering: 'الضوابط الهندسية',
     administrative: 'الضوابط الإدارية',
-    protective_equipment: 'معدات الوقاية',
+    protective_equipment: 'معدات الوقاية الشخصية',
   },
   action: 'الإجراء',
   weakOnly: 'كل التوصيات من الفئة الأضعف: نادرًا ما يمنع التدريب والتذكير وحدهما تكرار الحدث.',
   decisions: 'الاعتماد',
   step: 'الخطوة',
-  decidedBy: 'صاحب القرار',
+  decidedBy: 'جهة القرار',
   decision: 'القرار',
-  outcomes: { approved: 'اعتُمد ووُقّع', returned: 'أُعيد ووُقّع', pending: 'بانتظار القرار', waiting: 'لم يُبلغ بعد', skipped: 'لم يُبلغ' },
+  outcomes: { approved: 'اعتُمد ووُقّع', returned: 'أُعيد ووُقّع', pending: 'بانتظار القرار', waiting: 'لم يحن دورها بعد', skipped: 'لم تصل إليها المراجعة' },
   kinds: { review: 'مراجعة', approve: 'اعتماد' },
   submitted: 'قُدّم في {time} (التقديم رقم {number})',
-  fingerprint: 'البصمة (SHA-256)',
+  sentinelSince: "تاريخ الإبلاغ عن الحدث الجسيم",
+  dueOn: "تاريخ الاستحقاق",
+  originalDueOn: "تاريخ الاستحقاق الأول",
+  sentinelDueOn: "الموعد النهائي للحدث الجسيم",
+  approvedOn: "تاريخ الاعتماد",
+  notYet: "لم يحن بعد",
+  whys: "أسئلة لماذا الخمسة",
+  problem: "المشكلة",
+  why: "لماذا {number}",
+  fishbone: "الأسباب حسب الفئة (مخطط عظم السمكة)",
+  causes: "الأسباب التي تعالجها",
+  owner: "المسؤول",
+  due: "تاريخ الاستحقاق",
+  classifications: { none: 'غير مصنف', contributing: 'عامل مساهم', root: 'سبب جذري' },
+  noRecommendationReason: "سبب عدم وجود توصية لسبب جذري",
+  noStrongActionReason: "سبب عدم وجود إجراء أقوى أو متوسط",
+  weakOnlyAcknowledged: "أقرّ مقدّم التقرير بأن كل التوصيات من النوع الأضعف.",
+  fingerprint: 'البصمة الرقمية (SHA-256)',
+  cause: 'السبب',
+  noCategory: 'بلا فئة',
+  listSeparator: '، ',
   printedOn: 'طُبع في {date}',
   pageOf: 'الصفحة {page} من {pages}',
 };
@@ -189,7 +252,7 @@ const fr: ReportWording = {
   sentinel: 'Événement sentinelle',
   yes: 'Oui',
   no: 'Non',
-  lead: 'Responsable',
+  lead: 'Responsable de l’enquête',
   team: 'Équipe',
   opened: 'Ouverte le',
   status: 'Statut',
@@ -202,7 +265,7 @@ const fr: ReportWording = {
   when: 'Quand',
   what: 'Ce qui s’est passé',
   source: 'Source',
-  sources: { statement: 'Déclaration', record: 'Dossier', observation: 'Observation' },
+  sources: { statement: 'Témoignage', record: 'Dossier ou relevé', observation: 'Observation' },
   rootCauses: 'Causes profondes',
   contributingFactors: 'Facteurs contributifs',
   none: 'Aucun',
@@ -214,30 +277,50 @@ const fr: ReportWording = {
     environment: 'Environnement',
     organization: 'Organisation et management',
     communication: 'Communication',
-    person_served: 'La personne prise en charge',
+    person_served: 'Personne prise en charge',
   },
   recommendations: 'Recommandations',
   recommendation: 'Recommandation',
   strength: 'Force',
-  strengths: { stronger: 'Plus forte', intermediate: 'Intermédiaire', weaker: 'Plus faible' },
-  hierarchy: 'Niveau de maîtrise',
+  strengths: { stronger: 'Forte', intermediate: 'Intermédiaire', weaker: 'Faible' },
+  hierarchy: 'Hiérarchie des mesures',
   hierarchies: {
-    elimination: 'Élimination',
+    elimination: 'Suppression',
     substitution: 'Substitution',
     engineering: 'Mesures techniques',
-    administrative: 'Mesures administratives',
-    protective_equipment: 'Équipements de protection',
+    administrative: 'Mesures organisationnelles',
+    protective_equipment: 'Équipements de protection individuelle',
   },
   action: 'Action',
-  weakOnly: 'Toutes les recommandations sont plus faibles : la formation et les rappels seuls empêchent rarement une récidive.',
+  weakOnly: 'Toutes les recommandations sont de type faible : la formation et les rappels seuls empêchent rarement une récidive.',
   decisions: 'Approbation',
   step: 'Étape',
   decidedBy: 'Décidée par',
   decision: 'Décision',
   outcomes: { approved: 'Approuvée et signée', returned: 'Renvoyée et signée', pending: 'En attente de décision', waiting: 'Pas encore atteinte', skipped: 'Non atteinte' },
-  kinds: { review: 'Revue', approve: 'Approbation' },
+  kinds: { review: 'Vérification', approve: 'Approbation' },
   submitted: 'Soumis le {time} (soumission {number})',
+  sentinelSince: "Événement sentinelle déclaré le",
+  dueOn: "Échéance",
+  originalDueOn: "Première échéance",
+  sentinelDueOn: "Délai de l’événement sentinelle",
+  approvedOn: "Approuvé le",
+  notYet: "Pas encore",
+  whys: "Les 5 pourquoi",
+  problem: "Problème",
+  why: "Pourquoi {number}",
+  fishbone: "Causes par catégorie (diagramme d’Ishikawa)",
+  causes: "Causes traitées",
+  owner: "Responsable",
+  due: "Échéance",
+  classifications: { none: 'Non classée', contributing: 'Facteur contributif', root: 'Cause profonde' },
+  noRecommendationReason: "Pourquoi une cause profonde n’a pas de recommandation",
+  noStrongActionReason: "Pourquoi il n’y a pas d’action forte ou intermédiaire",
+  weakOnlyAcknowledged: "La personne qui a soumis le rapport a reconnu que toutes les recommandations sont de type faible.",
   fingerprint: 'Empreinte (SHA-256)',
+  cause: 'Cause',
+  noCategory: 'Sans catégorie',
+  listSeparator: ', ',
   printedOn: 'Imprimé le {date}',
   pageOf: 'Page {page} sur {pages}',
 };
@@ -271,6 +354,8 @@ export type ReportPage = {
   today: string;
   unitName: Localized | null;
   status: 'in_review' | 'approved';
+  /** When the report was approved, if it was. */
+  approvedAt: Date | null;
   number: number;
   submittedAt: Date;
   contentHash: string;
@@ -303,15 +388,15 @@ export function reportPdfHtml(page: ReportPage): string {
     pick(v, l)
       .split(/\n{2,}/)
       .filter((p) => p.trim() !== '')
-      .map((p) => `<p>${e(p).replace(/\n/g, '<br>')}</p>`)
+      .map((p) => `<p dir="auto">${e(p).replace(/\n/g, '<br>')}</p>`)
       .join('') || `<p>${e(REPORT_WORDING[l].none)}</p>`;
   const categoryOf = (cat: ReportContent['rootCauses'][number]['category'], l: Locale) =>
     cat ? (cat.code ? REPORT_WORDING[l].categories[cat.code] : pick(cat.name, l)) : '';
   const causes = (list: ReportContent['rootCauses'], l: Locale) => {
     const lw = REPORT_WORDING[l];
     if (list.length === 0) return `<p>${e(lw.none)}</p>`;
-    return `<table><thead><tr><th scope="col">${e(lw.category)}</th><th scope="col">${e(lw.what)}</th></tr></thead><tbody>${list
-      .map((x) => `<tr><td>${e(categoryOf(x.category, l))}</td><td>${e(words(pick(x.text, l)))}</td></tr>`)
+    return `<table><thead><tr><th scope="col">${e(lw.category)}</th><th scope="col">${e(lw.cause)}</th></tr></thead><tbody>${list
+      .map((x) => `<tr><td>${e(categoryOf(x.category, l) || lw.noCategory)}</td><td>${e(words(pick(x.text, l)))}</td></tr>`)
       .join('')}</tbody></table>`;
   };
 
@@ -327,12 +412,18 @@ export function reportPdfHtml(page: ReportPage): string {
       [lw.reference, code(c.reference)],
       [lw.investigation, words(pick(c.title, l))],
       [lw.unit, page.unitName ? words(pick(page.unitName, l)) : lw.wholeOrganization],
-      [lw.incidents, c.incidents.map((i) => code(i.reference)).join(', ')],
+      [lw.incidents, c.incidents.map((i) => code(i.reference)).join(lw.listSeparator)],
       [lw.sentinel, c.sentinel ? lw.yes : lw.no],
       [lw.lead, words(pick(c.team.lead.name, l))],
-      [lw.team, c.team.members.map((m) => words(pick(m.name, l))).join(', ') || lw.none],
+      [lw.team, c.team.members.map((m) => words(pick(m.name, l))).join(lw.listSeparator) || lw.none],
       [lw.opened, wordDay(c.openedOn, l)],
+      // The deadline evidence (quality review 6, I3).
+      ...(c.sentinelSince ? [[lw.sentinelSince, wordDay(c.sentinelSince, l)] as [string, string]] : []),
+      ...(c.dueOn ? [[lw.dueOn, wordDay(c.dueOn, l)] as [string, string]] : []),
+      ...(c.originalDueOn ? [[lw.originalDueOn, wordDay(c.originalDueOn, l)] as [string, string]] : []),
+      ...(c.sentinelDueOn ? [[lw.sentinelDueOn, wordDay(c.sentinelDueOn, l)] as [string, string]] : []),
       [lw.status, lw.statuses[page.status]],
+      [lw.approvedOn, page.approvedAt ? code(momentIn(page.approvedAt, page.zone)) : lw.notYet],
     ];
     return `<h1>${e(lw.title)}</h1><table class="head">${rows.map(([k, v]) => `<tr><th scope="row">${e(k)}</th><td>${e(v)}</td></tr>`).join('')}</table>`;
   };
@@ -348,17 +439,60 @@ export function reportPdfHtml(page: ReportPage): string {
       .join('')}</tbody></table>`;
   };
 
+  const chains = (l: Locale) => {
+    const lw = REPORT_WORDING[l];
+    const list = c.chains ?? [];
+    if (list.length === 0) return `<p>${e(lw.none)}</p>`;
+    return list
+      .map(
+        (ch) =>
+          `<p class="label">${e(lw.problem)}</p><p>${e(words(pick(ch.problem, l)))}</p><ol>${ch.whys
+            .map((w) => `<li>${e(words(pick(w, l)))}</li>`)
+            .join('')}</ol>`,
+      )
+      .join('');
+  };
+
+  const fishbone = (l: Locale) => {
+    const lw = REPORT_WORDING[l];
+    const list = c.fishbone ?? [];
+    if (list.length === 0) return `<p>${e(lw.none)}</p>`;
+    return list
+      .map(
+        (f) =>
+          `<p class="label">${e(f.category.code ? lw.categories[f.category.code] : pick(f.category.name, l))}</p><ul>${f.causes
+            .map((x) => `<li>${e(words(pick(x.text, l)))} · ${e(lw.classifications[x.classification])}</li>`)
+            .join('')}</ul>`,
+      )
+      .join('');
+  };
+
   const recommendations = (l: Locale) => {
     const lw = REPORT_WORDING[l];
     if (c.recommendations.length === 0) return `<p>${e(lw.none)}</p>`;
-    return `<table><thead><tr>${[lw.recommendation, lw.strength, lw.hierarchy, lw.action].map((h) => `<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${c.recommendations
+    // Each with the causes it answers, its owner and due day: the action's
+    // once made, else those proposed (quality review 6, I3).
+    const causes = [...c.rootCauses, ...c.contributingFactors];
+    const owner = (r: ReportContent['recommendations'][number]) => r.action?.owner?.name ?? r.proposedOwner?.name ?? null;
+    const due = (r: ReportContent['recommendations'][number]) => r.action?.dueOn ?? r.proposedDueOn ?? null;
+    return `<table><thead><tr>${[lw.recommendation, lw.causes, lw.strength, lw.hierarchy, lw.owner, lw.due, lw.action]
+      .map((h) => `<th scope="col">${e(h)}</th>`)
+      .join('')}</tr></thead><tbody>${c.recommendations
       .map(
         (r) =>
-          `<tr><td>${e(words(pick(r.text, l)))}</td><td>${e(lw.strengths[r.strength])}</td><td>${e(r.hierarchy ? lw.hierarchies[r.hierarchy] : '')}</td><td>${e(
-            r.action ? code(r.action.reference) : '',
-          )}</td></tr>`,
+          `<tr><td>${e(words(pick(r.text, l)))}</td><td>${r.causeIds
+            .map((id) => causes.find((x) => x.id === id))
+            .filter((x) => !!x)
+            .map((x) => e(words(pick(x.text, l))))
+            .join('<br>')}</td><td>${e(lw.strengths[r.strength])}</td><td>${e(r.hierarchy ? lw.hierarchies[r.hierarchy] : '')}</td><td>${e(
+            owner(r) ? words(pick(owner(r), l)) : '',
+          )}</td><td>${e(due(r) ? wordDay(due(r)!, l) : '')}</td><td>${e(r.action ? code(r.action.reference) : '')}</td></tr>`,
       )
-      .join('')}</tbody></table>${c.weakOnly ? `<p class="warn">${e(lw.weakOnly)}</p>` : ''}`;
+      .join('')}</tbody></table>${c.weakOnly ? `<p class="warn">${e(lw.weakOnly)}</p>` : ''}${
+      c.weakOnlyAcknowledged ? `<p>${e(lw.weakOnlyAcknowledged)}</p>` : ''
+    }${c.noRecommendationReason ? `<p class="label">${e(lw.noRecommendationReason)}</p>${paragraphs(c.noRecommendationReason, l)}` : ''}${
+      c.noStrongActionReason ? `<p class="label">${e(lw.noStrongActionReason)}</p>${paragraphs(c.noStrongActionReason, l)}` : ''
+    }`;
   };
 
   const decisions = (l: Locale) => {
@@ -397,7 +531,8 @@ export function reportPdfHtml(page: ReportPage): string {
 table { border-collapse: collapse; width: 100%; } th, td { text-align: start; vertical-align: top; padding: 0.8mm 1.5mm; border-block-end: 0.2mm solid #999; }
 thead th { border-block-end: 0.4mm solid #000; } tr { break-inside: avoid; } .head th { white-space: nowrap; padding-inline-end: 4mm; width: 1%; }
 table.pair { table-layout: fixed; } table.pair > tbody > tr > td { border: 0; padding: 0 3mm; width: ${100 / page.locales.length}%; } table.pair > tbody > tr { break-inside: auto; }
-.when { white-space: nowrap; } .warn { font-weight: 700; } td { overflow-wrap: anywhere; }
+.when { white-space: nowrap; } .warn { font-weight: 700; } td { overflow-wrap: break-word; }
+th { white-space: nowrap; overflow-wrap: normal; word-break: normal; hyphens: manual; } table.pair table { table-layout: auto; } .label { font-weight: 700; margin: 2mm 0 0; }
 .hash { font-family: "DejaVu Sans Mono", monospace; direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
 .mark { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .mark p { transform: rotate(-30deg); border: 2mm solid rgba(180, 0, 0, 0.3); color: rgba(180, 0, 0, 0.3); font-size: 32pt; font-weight: 700; padding: 4mm 8mm; }`,
@@ -407,12 +542,14 @@ table.pair { table-layout: fixed; } table.pair > tbody > tr > td { border: 0; pa
     section((lw) => lw.summary, (l) => paragraphs(c.summary, l)),
     section((lw) => lw.findings, (l) => paragraphs(c.findings, l)),
     section((lw) => lw.timeline, timeline),
+    section((lw) => lw.whys, chains),
+    section((lw) => lw.fishbone, fishbone),
     section((lw) => lw.rootCauses, (l) => causes(c.rootCauses, l)),
     section((lw) => lw.contributingFactors, (l) => causes(c.contributingFactors, l)),
     section((lw) => lw.conclusions, (l) => paragraphs(c.conclusions, l)),
     section((lw) => lw.recommendations, recommendations),
     section((lw) => lw.decisions, decisions),
-    `<table class="head"><tr><th scope="row">${e(w.fingerprint)}</th><td class="hash">${e(page.contentHash)}</td></tr></table>`,
+    section((lw) => lw.fingerprint, () => `<p class="hash">${e(page.contentHash)}</p>`),
     '</body></html>',
     '',
   ].join('\n');

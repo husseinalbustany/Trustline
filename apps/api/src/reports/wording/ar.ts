@@ -12,7 +12,7 @@ export const ar: ReportsWording = {
     'risks.not_addressed': 'مخاطر فوق حدّ التحمّل دون معالجة',
     'training.compliance': 'نسبة الالتزام بالتدريب',
     'investigations.on_time': "التحقيقات المنجزة في موعدها",
-    'investigations.overdue': "التحقيقات المفتوحة المتجاوزة لتاريخ استحقاقها",
+    'investigations.overdue': "التحقيقات المفتوحة المتجاوزة لموعد استحقاقها",
     'investigations.sentinel_on_time': "الأحداث الجسيمة المحقَّق فيها في الموعد",
   },
   csv: {

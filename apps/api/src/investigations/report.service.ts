@@ -24,7 +24,14 @@ import { reportPdfHtml, type ReportDecision } from './report-pdf.js';
 const SIGNER = 'investigations.manage' as const;
 
 type ReportRow = typeof investigationReports.$inferSelect;
-type DraftInput = { summary?: Localized | null; findings?: Localized | null; conclusions?: Localized | null; revision: number };
+type DraftInput = {
+  summary?: Localized | null;
+  findings?: Localized | null;
+  conclusions?: Localized | null;
+  noRecommendationReason?: Localized | null;
+  noStrongActionReason?: Localized | null;
+  revision: number;
+};
 type RouteStepInput = { kind: 'review' | 'approve'; roleId?: string; userId?: string; dueInDays: number };
 
 /**
@@ -60,7 +67,15 @@ export class ReportService {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { row, onTeam, manages } = await this.investigations.readable(tx, auth, id);
       const [draft] = await tx
-        .select({ summary: investigations.summary, findings: investigations.findings, conclusions: investigations.conclusions, approvedAt: investigations.approvedAt })
+        .select({
+          summary: investigations.summary,
+          findings: investigations.findings,
+          conclusions: investigations.conclusions,
+          noRecommendationReason: investigations.noRecommendationReason,
+          noStrongActionReason: investigations.noStrongActionReason,
+          sentinel: investigations.sentinel,
+          approvedAt: investigations.approvedAt,
+        })
         .from(investigations)
         .where(eq(investigations.id, id));
       const reports = await this.reportsOf(tx, id);
@@ -74,7 +89,18 @@ export class ReportService {
         revision: row.revision,
         status: row.status,
         // The working draft only to the team and managers; others read what was submitted (security review 28, L5).
-        draft: onTeam || manages ? { summary: draft.summary, findings: draft.findings, conclusions: draft.conclusions } : null,
+        draft:
+          onTeam || manages
+            ? {
+                summary: draft.summary,
+                findings: draft.findings,
+                conclusions: draft.conclusions,
+                noRecommendationReason: draft.noRecommendationReason,
+                noStrongActionReason: draft.noStrongActionReason,
+              }
+            : null,
+        // What submitting will need acknowledged (I2).
+        weakOnly: writes ? this.recommendations.weakOnlyOf(await this.recommendations.recommendationsOf(tx, id), await this.actions.listOf(tx, 'investigation', id)) : null,
         approvedAt: draft.approvedAt,
         canEdit: writes,
         canSubmit: writes && missing.length === 0,
@@ -119,31 +145,62 @@ export class ReportService {
   }
 
   /** What the draft still needs before it can be submitted (409 `report_incomplete` lists them). */
-  private async missing(tx: Transaction, auth: AuthContext, id: string, draft: { summary: Localized | null; findings: Localized | null; conclusions: Localized | null }) {
+  private async missing(
+    tx: Transaction,
+    auth: AuthContext,
+    id: string,
+    draft: {
+      summary: Localized | null;
+      findings: Localized | null;
+      conclusions: Localized | null;
+      noRecommendationReason: Localized | null;
+      noStrongActionReason: Localized | null;
+      sentinel: boolean;
+    },
+  ) {
     const out: string[] = [];
     if (!draft.summary) out.push('summary');
     if (!draft.findings) out.push('findings');
     if (!draft.conclusions) out.push('conclusions');
     const analysis = await this.analysis.analysisOf(tx, auth, id, false);
     if (analysis.rootCauses === 0) out.push('root_cause');
+    // Quality review 6, I2 (decision Q5): every root cause answered by a
+    // recommendation, or a reason stated for none; a sentinel event's RCA
+    // with at least one stronger or intermediate action made, or a reason
+    // stated, which the approver signs with the report.
+    const recs = await this.recommendations.recommendationsOf(tx, id);
+    const answered = new Set(recs.flatMap((r) => r.causeIds));
+    const unanswered = analysis.causes.filter((c) => c.classification === 'root' && !answered.has(c.id));
+    if (unanswered.length > 0 && !draft.noRecommendationReason) out.push('recommendation_for_root_cause');
+    if (draft.sentinel && !draft.noStrongActionReason) {
+      const made = (await this.actions.listOf(tx, 'investigation', id)).filter((a) => a.status !== 'cancelled');
+      if (!made.some((a) => a.strength === 'stronger' || a.strength === 'intermediate')) out.push('strong_action');
+    }
     return out;
   }
 
   // The draft.
 
   saveDraft(auth: AuthContext, id: string, input: DraftInput) {
-    for (const v of [input.summary, input.findings, input.conclusions]) {
+    for (const v of [input.summary, input.findings, input.conclusions, input.noRecommendationReason, input.noStrongActionReason]) {
       if (v && !fitsLanguages(v, auth.tenant)) throw new BadRequestException({ code: 'unsupported_language' });
     }
     return this.analysis.write({ auth, id }, async (tx) => {
       const [before] = await tx
-        .select({ summary: investigations.summary, findings: investigations.findings, conclusions: investigations.conclusions, revision: investigations.revision })
+        .select({
+          summary: investigations.summary,
+          findings: investigations.findings,
+          conclusions: investigations.conclusions,
+          noRecommendationReason: investigations.noRecommendationReason,
+          noStrongActionReason: investigations.noStrongActionReason,
+          revision: investigations.revision,
+        })
         .from(investigations)
         .where(eq(investigations.id, id));
       if (before.revision !== input.revision) throw new ConflictException({ code: 'stale_investigation' });
       const set: Partial<typeof investigations.$inferInsert> = {};
       const changed: string[] = [];
-      for (const field of ['summary', 'findings', 'conclusions'] as const) {
+      for (const field of ['summary', 'findings', 'conclusions', 'noRecommendationReason', 'noStrongActionReason'] as const) {
         const next = input[field];
         if (next !== undefined && !sameText(next, before[field])) {
           set[field] = next;
@@ -164,12 +221,24 @@ export class ReportService {
   private async contentOf(tx: Transaction, auth: AuthContext, id: string): Promise<ReportContent> {
     const detail = await this.investigations.view(tx, auth, id);
     const [row] = await tx
-      .select({ summary: investigations.summary, findings: investigations.findings, conclusions: investigations.conclusions, openedAt: investigations.openedAt })
+      .select({
+        summary: investigations.summary,
+        findings: investigations.findings,
+        conclusions: investigations.conclusions,
+        openedAt: investigations.openedAt,
+        dueOn: investigations.dueOn,
+        originalDueOn: investigations.originalDueOn,
+        sentinelDueOn: investigations.sentinelDueOn,
+        noRecommendationReason: investigations.noRecommendationReason,
+        noStrongActionReason: investigations.noStrongActionReason,
+      })
       .from(investigations)
       .where(eq(investigations.id, id));
     const analysis = await this.analysis.analysisOf(tx, auth, id, false);
+    const linked = await this.investigations.sentinelSince(tx, auth, id);
     const recs = await this.recommendations.recommendationsOf(tx, id);
     const list = await this.actions.listOf(tx, 'investigation', id);
+    const people = await this.names(tx, [...recs.map((r) => r.proposedOwnerId), ...list.map((a) => a.ownerId)]);
     const category = (categoryId: string | null) => {
       const c = categoryId ? analysis.categories.find((x) => x.id === categoryId) : null;
       return c ? { code: c.code as StartingCategory | null, name: c.name } : null;
@@ -194,9 +263,33 @@ export class ReportService {
       contributingFactors: analysis.causes.filter((c) => c.classification === 'contributing').map(cause),
       recommendations: recs.map((r) => {
         const action = r.actionId ? list.find((a) => a.id === r.actionId) : null;
-        return { id: r.id, text: r.text, strength: r.strength, hierarchy: r.hierarchy, causeIds: r.causeIds, action: action ? { id: action.id, reference: action.reference } : null };
+        const person = (userId: string | null) => (userId && people.get(userId) ? { id: userId, name: people.get(userId)!.name } : null);
+        return {
+          id: r.id,
+          text: r.text,
+          strength: r.strength,
+          hierarchy: r.hierarchy,
+          causeIds: r.causeIds,
+          proposedOwner: person(r.proposedOwnerId),
+          proposedDueOn: r.proposedDueOn,
+          action: action ? { id: action.id, reference: action.reference, owner: person(action.ownerId), dueOn: action.dueOn, strength: action.strength } : null,
+        };
       }),
       weakOnly: this.recommendations.weakOnlyOf(recs, list),
+      noRecommendationReason: row.noRecommendationReason,
+      noStrongActionReason: row.noStrongActionReason,
+      weakOnlyAcknowledged: false,
+      sentinelSince: linked,
+      dueOn: row.dueOn,
+      originalDueOn: row.originalDueOn,
+      sentinelDueOn: row.sentinelDueOn,
+      chains: analysis.chains.map((c) => ({ problem: c.problem, whys: c.whys })),
+      fishbone: analysis.categories
+        .map((c) => ({
+          category: { code: c.code as StartingCategory | null, name: c.name },
+          causes: analysis.causes.filter((x) => x.categoryId === c.id).map((x) => ({ text: x.text, classification: x.classification })),
+        }))
+        .filter((c) => c.causes.length > 0),
     };
   }
 
@@ -207,10 +300,19 @@ export class ReportService {
    * whose steps people other than the team and the submitter can decide
    * (409 `no_assignee`).
    */
-  submit(auth: AuthContext, id: string, input: { revision: number }) {
+  submit(auth: AuthContext, id: string, input: { revision: number; acknowledgeWeakOnly?: true }) {
     return this.analysis.write({ auth, id }, async (tx) => {
       const [draft] = await tx
-        .select({ summary: investigations.summary, findings: investigations.findings, conclusions: investigations.conclusions, revision: investigations.revision, orgUnitId: investigations.orgUnitId })
+        .select({
+          summary: investigations.summary,
+          findings: investigations.findings,
+          conclusions: investigations.conclusions,
+          noRecommendationReason: investigations.noRecommendationReason,
+          noStrongActionReason: investigations.noStrongActionReason,
+          sentinel: investigations.sentinel,
+          revision: investigations.revision,
+          orgUnitId: investigations.orgUnitId,
+        })
         .from(investigations)
         .where(eq(investigations.id, id));
       if (draft.revision !== input.revision) throw new ConflictException({ code: 'stale_investigation' });
@@ -219,6 +321,10 @@ export class ReportService {
       const route = await this.engine.routeFor(tx, 'investigation', null, null);
       if (!route) throw new ConflictException({ code: 'no_route' });
       const content = await this.contentOf(tx, auth, id);
+      // Every recommendation of the weaker kind: the submitter acknowledges
+      // it, and the report says so (quality review 6, I2).
+      if (content.weakOnly && !input.acknowledgeWeakOnly) throw new ConflictException({ code: 'weak_only_unacknowledged' });
+      content.weakOnlyAcknowledged = content.weakOnly;
       const hash = contentHash(content);
       const excluded = await this.preparersOf(tx, id, content, auth.user.id);
       const now = new Date();
@@ -228,16 +334,18 @@ export class ReportService {
         .where(eq(investigationReports.investigationId, id));
       // The run names the report by an id given here, and the report its run.
       const reportId = randomUUID();
-      const { run, assignees } = await this.engine.start(tx, auth.tenant.id, {
-        routeId: route.id,
-        subjectType: 'investigation_report',
-        subjectId: reportId,
-        startedBy: auth.user.id,
-        ctx: this.contextOf(draft.orgUnitId),
-        excluded,
-        now,
-        timeZone: auth.tenant.timeZone,
-      });
+      const { run, assignees } = await this.engine
+        .start(tx, auth.tenant.id, {
+          routeId: route.id,
+          subjectType: 'investigation_report',
+          subjectId: reportId,
+          startedBy: auth.user.id,
+          ctx: this.contextOf(draft.orgUnitId),
+          excluded,
+          now,
+          timeZone: auth.tenant.timeZone,
+        })
+        .catch((e: unknown) => this.noAssigneeReason(tx, e, route.id, draft.orgUnitId, excluded));
       await tx.insert(investigationReports).values({
         id: reportId,
         tenantId: auth.tenant.id,
@@ -297,6 +405,22 @@ export class ReportService {
         [content.team.lead.id, ...content.team.members.map((m) => m.id), submitter, ...rows.map((r) => r.id)].filter((u): u is string => !!u),
       ),
     ].sort();
+  }
+
+  /**
+   * Names why nobody can decide a step (quality review 6, I4): `prepared`
+   * when its only eligible people prepared the report (in a small hospital,
+   * the Quality officer who led it), `none_eligible` when nobody holds what
+   * the step names, `not_enough_people` when each step cannot have its own
+   * person. Anything else is thrown as it came.
+   */
+  private async noAssigneeReason(tx: Transaction, e: unknown, routeId: string, orgUnitId: string | null, excluded: string[]): Promise<never> {
+    const body = e instanceof ConflictException ? (e.getResponse() as { code?: string; position?: number }) : null;
+    if (body?.code !== 'no_assignee') throw e;
+    const step = (await this.engine.stepsOf(tx, routeId)).find((s) => s.position === body.position);
+    const eligible = step ? await this.engine.assignees(tx, step, this.contextOf(orgUnitId)) : [];
+    const reason = eligible.length === 0 ? 'none_eligible' : eligible.every((u) => excluded.includes(u)) ? 'prepared' : 'not_enough_people';
+    throw new ConflictException({ code: 'no_assignee', position: body.position, reason, eligible: eligible.length });
   }
 
   private contextOf(orgUnitId: string | null): SubjectContext {
@@ -483,6 +607,7 @@ export class ReportService {
         today: dayOf(new Date(), auth.tenant.timeZone),
         unitName: unit?.name ?? null,
         status: report.status as 'in_review' | 'approved',
+        approvedAt: report.status === 'approved' ? report.decidedAt : null,
         number: report.number,
         submittedAt: report.submittedAt,
         contentHash: report.contentHash,
@@ -508,6 +633,17 @@ export class ReportService {
   }
 
   // The route, in the investigations settings.
+
+  /** The client's roles that hold `investigations.manage`, which a step of the route may name. */
+  routeRoles(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => ({
+      items: await tx
+        .select({ id: roles.id, name: roles.name })
+        .from(roles)
+        .where(sql`${SIGNER} = any(${roles.permissions})`)
+        .orderBy(asc(roles.code)),
+    }));
+  }
 
   route(auth: AuthContext) {
     return this.tenantDb.withTenant(auth.tenant.id, (tx) => this.routeView(tx));

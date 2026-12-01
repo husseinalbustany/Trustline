@@ -77,6 +77,27 @@ export class InvestigationNotifier {
     return this.send(tx, auth.tenant.id, inv, auth.user.id, 'investigation_decided', to, { outcome });
   }
 
+  /**
+   * A sentinel event with no investigation some days after it was
+   * reported, to those who manage investigations over it (quality review
+   * 6, I1): about the incident, its reference only.
+   */
+  async untracked(tx: Transaction, tenantId: string, incident: { id: string; reference: string }, to: string[], days: number) {
+    const wanted = [...new Set(to)];
+    if (wanted.length === 0) return 0;
+    const rows = wanted.map((userId) => ({
+      id: randomUUID(),
+      tenantId,
+      userId,
+      kind: 'sentinel_without_investigation' as const,
+      incidentId: incident.id,
+      data: { reference: incident.reference, serious: true, days } satisfies NotificationData,
+    }));
+    for (const chunk of inChunks(rows)) await tx.insert(notifications).values(chunk);
+    await this.mail.enqueue(tx, tenantId, rows);
+    return rows.length;
+  }
+
   /** The weekly count of overdue investigations, to those who manage them: about no one investigation. */
   async digest(tx: Transaction, tenantId: string, digests: { userId: string; overdue: number }[]) {
     if (digests.length === 0) return 0;

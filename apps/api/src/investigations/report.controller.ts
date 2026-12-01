@@ -25,6 +25,13 @@ export class ReportController {
     return this.report.route(req.auth);
   }
 
+  /** The roles a step of the route may name: those holding `investigations.manage`. Id and name only. */
+  @Get('settings/route/roles')
+  routeRoles(@Req() req: AuthedRequest) {
+    requirePermission(req, 'investigations.manage');
+    return this.report.routeRoles(req.auth);
+  }
+
   @Put('settings/route')
   setRoute(@Body() body: unknown, @Req() req: AuthedRequest) {
     requireEverywhere(req, 'investigations.manage');
