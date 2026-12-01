@@ -18,7 +18,13 @@ export function Menu({
   items,
   trigger,
   align = "end",
+  side = "bottom",
 }: {
+  /**
+   * Where the list opens: above the button for one at the foot of the
+   * screen (a phone's action bar), where below would be out of sight.
+   */
+  side?: "bottom" | "top";
   /** The button's name, read when it shows only an icon. */
   label: string;
   items: MenuItem[];
@@ -82,7 +88,7 @@ export function Menu({
           role="menu"
           aria-label={label}
           onKeyDown={move}
-          className={`absolute top-full z-40 mt-1 min-w-48 rounded-panel border border-line bg-raised p-1 shadow-e2 ${align === "end" ? "end-0" : "start-0"}`}
+          className={`absolute z-40 min-w-48 rounded-panel border border-line bg-raised p-1 shadow-e2 ${side === "top" ? "bottom-full mb-1" : "top-full mt-1"} ${align === "end" ? "end-0" : "start-0"}`}
         >
           {items.map((item) =>
             "href" in item ? (

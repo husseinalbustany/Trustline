@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { navItems, type NavItemKey } from "@/config/navigation";
 import { moduleOn } from "@/config/modules";
 import { api } from "@/lib/api";
+import { findMeeting } from "@/lib/committees";
 import { fill } from "@/lib/format";
 
 export type PaletteLabels = {
@@ -31,7 +32,7 @@ type Entry = { id: string; group: "actions" | "pages" | "records"; text: string;
 /** A record's reference: letters, a year and a number, or a document number. */
 const REFERENCE = /^([A-Z]{2,4})-\d{4}-\d{3,6}$/i;
 /** The prefixes the palette knows how to look up (security review 27, L7). */
-const KNOWN = new Set(["INC", "RSK", "ACT", "TRS", "RPT", "CRT"]);
+const KNOWN = new Set(["INC", "RSK", "ACT", "CMT", "TRS", "RPT", "CRT"]);
 const DOCUMENT = /^[A-Z0-9]+(-[A-Z0-9]+)+$/i;
 
 /**
@@ -117,8 +118,8 @@ export function CommandPalette({
           `/actions?reference=${encodeURIComponent(upper)}`,
         );
         const hit = r.items.find((x) => x.reference.toUpperCase() === upper);
-        // An action on a risk has its page there; any other is found in the tracker.
-        if (hit) return go(hit.sourceType === "risk" ? `/risks/actions/${hit.id}` : `/actions?reference=${encodeURIComponent(upper)}`);
+        // The tracker has a page for every action, whatever its source.
+        if (hit) return go(`/actions/${hit.id}`);
       } else if (prefix === "TRS") {
         const r = await api<{ items: { id: string; reference: string }[] }>(`/training/sessions?pageSize=100`);
         const hit = r.items.find((x) => x.reference.toUpperCase() === upper);
@@ -127,6 +128,9 @@ export function CommandPalette({
         const r = await api<{ items: { id: string; number: string }[] }>(`/reports/packs?page=1&pageSize=100`);
         const hit = r.items.find((x) => x.number.toUpperCase() === upper);
         if (hit) return go(`/reports/packs/${hit.id}`);
+      } else if (prefix === "CMT") {
+        const meetingId = await findMeeting(upper);
+        if (meetingId) return go(`/committees/meetings/${meetingId}`);
       } else {
         const r = await api<{ items: { id: string; number: string | null }[] }>(`/policies/documents?q=${encodeURIComponent(ref)}&pageSize=10`);
         const hit = r.items.find((x) => x.number?.toUpperCase() === upper);

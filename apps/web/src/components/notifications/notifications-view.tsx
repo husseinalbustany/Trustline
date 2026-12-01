@@ -272,7 +272,16 @@ export function NotificationsView({
     const opens = n.incident?.canOpen
       ? `/${lang}/incidents/${n.incident.id}`
       : n.action?.canOpen
-        ? `/${lang}/risks/actions/${n.action.id}`
+        ? // In the tracker where the client has it; else under the module
+          // of its source, which serves its own actions.
+          hasModule(session, "actions")
+          ? `/${lang}/actions/${n.action.id}`
+          : n.action.riskId
+            ? `/${lang}/risks/actions/${n.action.id}`
+            : `/${lang}/incidents/actions/${n.action.id}`
+        : // A committee's meeting: planned, tomorrow, minutes to sign or signed.
+          n.kind.startsWith("committee_") && n.data?.meetingId
+          ? `/${lang}/committees/meetings/${n.data.meetingId}`
         : n.risk?.canOpen
           ? `/${lang}/risks/${n.risk.id}`
           : n.kind === riskDigest
@@ -335,7 +344,8 @@ export function NotificationsView({
     const sentence = fill(sentenceFor(t.kinds, n, t.auditBreaks), {
       limit: numbers.format(n.data?.limit ?? 0),
       version: numbers.format(n.data?.version ?? 0),
-      date: day(n.data?.dueOn ?? n.data?.effectiveOn) ?? "",
+      date: day(n.data?.dueOn ?? n.data?.effectiveOn ?? n.data?.meetingOn) ?? "",
+      count: numbers.format(n.data?.mattersArising ?? 0),
       position: numbers.format(n.data?.position ?? 0),
       overdue: numbers.format(Number(n.data?.overdue ?? 0)),
       confirmBy: day(n.data?.confirmationDueOn) ?? "",
@@ -433,7 +443,7 @@ export function NotificationsView({
               {doc ? t.documentUnavailable : n.risk || n.action ? t.riskUnavailable : t.unavailable}
             </p>
           )}
-          {!about && settingsPath && !ownPlace.has(n.kind) && (
+          {!about && settingsPath && !ownPlace.has(n.kind) && !n.kind.startsWith("committee_") && (
             <p className="mt-1 text-sm">
               <Link
                 href={settingsPath}

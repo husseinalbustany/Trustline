@@ -58,6 +58,13 @@ export function LocalizedField({
   const isRequired = (l: string) => required === true || l === required;
   const anyRequired = required !== undefined;
 
+  // The value is read while the event still names its box: by the time
+  // React runs an updater, `currentTarget` may be null.
+  const noteFilled = (locale: string, text: string) => {
+    const now = !!text.trim();
+    setFilled((f) => (f[locale] === now ? f : { ...f, [locale]: now }));
+  };
+
   const control = (locale: string) =>
     multiline ? (
       <textarea
@@ -69,7 +76,7 @@ export function LocalizedField({
         rows={3}
         defaultValue={value?.[locale] ?? ""}
         readOnly={readOnly}
-        onInput={(e) => setFilled((f) => ({ ...f, [locale]: !!e.currentTarget.value.trim() }))}
+        onInput={(e) => noteFilled(locale, e.currentTarget.value)}
         className={areaClass}
       />
     ) : (
@@ -81,7 +88,7 @@ export function LocalizedField({
         dir={direction(locale)}
         defaultValue={value?.[locale] ?? ""}
         readOnly={readOnly}
-        onInput={(e) => setFilled((f) => ({ ...f, [locale]: !!e.currentTarget.value.trim() }))}
+        onInput={(e) => noteFilled(locale, e.currentTarget.value)}
         className={`${inputClass} read-only:bg-sunken read-only:text-muted`}
       />
     );

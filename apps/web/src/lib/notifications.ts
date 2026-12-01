@@ -141,6 +141,12 @@ export type Notification = {
     change?: string;
     /** With `email_turned_off`: which emails a link in one switched off. */
     switch?: string;
+    /** With the committee ones: the meeting, its committee and its day. */
+    committeeId?: string;
+    meetingId?: string;
+    meetingOn?: string;
+    /** With `committee_meeting_tomorrow`: how many matters arising. */
+    mattersArising?: number;
   } | null;
 };
 

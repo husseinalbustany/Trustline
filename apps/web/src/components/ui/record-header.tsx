@@ -49,13 +49,17 @@ export function RecordHeader({
     return () => watch.disconnect();
   }, []);
 
-  const actions = (primary || secondary || more.length > 0) && (
+  const hasActions = !!(primary || secondary || more.length > 0);
+  // In the phone's bar at the foot of the screen, the menu opens upwards:
+  // below, it would be under the bottom bar and out of reach.
+  const actionsAt = (side: "bottom" | "top") => (
     <div className="flex flex-wrap items-center gap-2">
       {primary}
       {secondary}
-      {more.length > 0 && w && <Menu label={w.moreActions} items={more} trigger={<>{w.moreActions}</>} />}
+      {more.length > 0 && w && <Menu label={w.moreActions} items={more} trigger={<>{w.moreActions}</>} side={side} align={side === "top" ? "start" : "end"} />}
     </div>
   );
+  const actions = hasActions && actionsAt("bottom");
 
   return (
     <>
@@ -110,9 +114,9 @@ export function RecordHeader({
         </div>
       )}
       {/* On a phone the actions sit at the bottom, above the bottom bar. */}
-      {actions && (
+      {hasActions && (
         <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-panel px-4 py-2 shadow-e2 lg:hidden print:hidden">
-          {actions}
+          {actionsAt("top")}
         </div>
       )}
     </>
