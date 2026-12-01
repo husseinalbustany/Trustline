@@ -252,7 +252,8 @@ export function MatrixGrid({
                   return (
                     <td
                       key={col.level}
-                      className={`h-10 w-12 border border-background p-0.5 text-center align-middle ${bandCell[band]}`}
+                      data-band={band}
+                      className={`h-10 w-12 border border-panel p-0.5 text-center align-middle ${bandCell[band]}`}
                     >
                       <span className="sr-only">
                         {fill(t.matrix.cell, {
@@ -265,7 +266,7 @@ export function MatrixGrid({
                         {here.map((k) => (
                           <span
                             key={k}
-                            className="rounded-sm bg-background px-1 text-foreground ring-1 ring-foreground"
+                            className="rounded-sm bg-panel px-1 text-foreground ring-1 ring-foreground"
                           >
                             {t.matrix.mark[k]}
                           </span>

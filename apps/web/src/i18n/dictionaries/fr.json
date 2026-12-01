@@ -823,7 +823,14 @@
       "pinStale": "Votre code de signature a été modifié ou réinitialisé entre-temps, peut-être dans un autre onglet ou par un administrateur. Vérifiez le formulaire ci-dessous, puis réessayez.",
       "pinUnavailable": "Les codes de signature ne peuvent pas être définis pour le moment : le serveur n’est pas configuré pour cela. Prévenez votre administrateur.",
       "pinChanged": "Votre code de signature est modifié, et vos autres sessions ont été déconnectées.",
-      "pinEmailed": "Vous êtes toujours prévenu par e-⁠mail lorsque votre code est défini, modifié, réinitialisé ou bloqué, quels que soient vos réglages d’e-⁠mail."
+      "pinEmailed": "Vous êtes toujours prévenu par e-⁠mail lorsque votre code est défini, modifié, réinitialisé ou bloqué, quels que soient vos réglages d’e-⁠mail.",
+      "appearance": "Apparence",
+      "theme": {
+        "label": "Thème",
+        "system": "Système",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
     },
     "preferencesLink": "Préférences d’e-⁠mail",
     "auditBreaks": {
@@ -1866,7 +1873,9 @@
       "risks.manage": "Gérer les risques et, pour tout l’établissement, les paramètres des risques",
       "risks.approve": "Signer l’acceptation ou la clôture de risques lorsqu’on est désigné dans une étape d’un circuit",
       "training.view": "Consulter les attestations de suivi et la conformité des personnes",
-      "training.manage": "Gérer la formation : le catalogue, la matrice et les inscriptions et, pour tout l’établissement, les paramètres de formation"
+      "training.manage": "Gérer la formation : le catalogue, la matrice et les inscriptions et, pour tout l’établissement, les paramètres de formation",
+      "investigations.view": "Consulter les enquêtes de leurs unités",
+      "investigations.manage": "Ouvrir et mener les enquêtes et, pour tout l’établissement, leurs paramètres"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3395,7 +3404,14 @@
       "training_record_imported": "Import d’une attestation de suivi antérieure",
       "training_compliance_exported": "Export de la conformité de la formation en CSV",
       "training_online_part_completed": "Partie en ligne d’une formation mixte suivie",
-      "actions_exported": "Export des actions en CSV"
+      "actions_exported": "Export des actions en CSV",
+      "investigation_opened": "Ouverture d’une enquête",
+      "investigation_updated": "Modification d’une enquête",
+      "investigation_members_changed": "Modification de l’équipe d’enquête",
+      "investigation_incident_linked": "Ajout d’un incident à une enquête",
+      "investigation_incident_unlinked": "Retrait d’un incident d’une enquête",
+      "investigation_cancelled": "Annulation d’une enquête",
+      "investigation_settings_changed": "Modification des paramètres des enquêtes"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3409,7 +3425,8 @@
       "reports": "Rapports",
       "risks": "Risques",
       "actions": "Actions",
-      "training": "Formation"
+      "training": "Formation",
+      "investigations": "Enquêtes"
     },
     "entities": {
       "user": "Personne",
@@ -3436,7 +3453,8 @@
       "training_requirement": "Exigence de formation",
       "training_assignment": "Inscription à une formation",
       "training_record": "Attestation de formation",
-      "training_session": "Session de formation"
+      "training_session": "Session de formation",
+      "investigation": "Enquête"
     },
     "actors": {
       "system": "Système",

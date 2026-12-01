@@ -6,6 +6,10 @@
  * in `coverage.ts` with its reason.
  */
 export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
+  investigation_settings: ['tenant_id', 'sentinel_days', 'other_days', 'revision', 'updated_by', 'updated_at'],
+  investigations: ['id', 'tenant_id', 'reference', 'title', 'org_unit_id', 'lead_id', 'status', 'sentinel', 'due_on', 'original_due_on', 'opened_by', 'opened_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'revision', 'updated_at'],
+  investigation_members: ['id', 'tenant_id', 'investigation_id', 'user_id', 'role', 'added_by', 'added_at', 'removed_at', 'removed_by'],
+  investigation_incidents: ['id', 'tenant_id', 'investigation_id', 'incident_id', 'linked_by', 'linked_at', 'unlinked_at', 'unlinked_by'],
   org_units: ['id', 'tenant_id', 'parent_id', 'type', 'code', 'created_at', 'name', 'active', 'updated_at'],
   users: ['id', 'tenant_id', 'org_unit_id', 'employee_number', 'email', 'phone', 'job_title', 'preferred_locale', 'status', 'password_changed_at', 'sso_subject', 'last_sign_in_at', 'created_at', 'updated_at', 'name', 'signing_pin_set_at', 'kind', 'access_from', 'access_until', 'access_organization', 'access_purpose', 'access_extended_at', 'access_extension_reason', 'access_ended_at', 'access_revision'],
   roles: ['id', 'tenant_id', 'code', 'description', 'is_system', 'permissions', 'created_at', 'name'],
@@ -93,6 +97,11 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   notifications: ['id', 'tenant_id', 'user_id', 'kind', 'incident_id', 'data', 'created_at', 'read_at', 'document_id', 'risk_id', 'action_id', 'training_assignment_id', 'training_session_id'],
   measure_snapshots: ['id', 'tenant_id', 'month', 'measure', 'org_unit_id', 'unit_basis', 'unit_path', 'value', 'numerator', 'denominator', 'details', 'target', 'target_source', 'status', 'method', 'revision', 'reason', 'requested_by', 'as_at', 'taken_at', 'definition_version', 'starts_at'],
   report_settings: ['tenant_id', 'targets', 'baseline_monthly_average', 'baseline_note', 'revision', 'updated_at', 'updated_by'],
+  committee_meetings: ['id', 'tenant_id', 'committee_id', 'reference', 'meeting_on', 'place', 'pack_id', 'status', 'chair_id', 'content_hash', 'content_salt', 'matters_arising', 'sent_at', 'sent_by', 'signature_id', 'signed_at', 'cancelled_at', 'cancelled_by', 'cancelled_reason', 'revision', 'created_by', 'created_at', 'updated_at'],
+  committee_meeting_attendees: ['id', 'tenant_id', 'meeting_id', 'user_id', 'status'],
+  committee_minute_items: ['id', 'tenant_id', 'meeting_id', 'position', 'title', 'discussion', 'decision', 'created_at', 'updated_at'],
+  committee_proposed_actions: ['id', 'tenant_id', 'meeting_id', 'item_id', 'position', 'title', 'description', 'owner_id', 'due_on', 'org_unit_id', 'strength', 'action_id'],
+  committee_meeting_reminders: ['id', 'tenant_id', 'meeting_id', 'day', 'sent_at'],
   report_packs: ['id', 'tenant_id', 'number', 'kind', 'month', 'org_unit_id', 'status', 'content', 'as_at', 'commentary', 'content_hash', 'content_salt', 'prepared_by', 'submitted_by', 'submitted_at', 'committee_id', 'meeting_on', 'chair_id', 'issued_at', 'signature_id', 'revision', 'created_at', 'updated_at'],
   ai_client_settings: ['tenant_id', 'offered', 'allowance_overrides', 'medical_option_allowed', 'client_enabled', 'client_switched_by', 'client_switched_at', 'created_at', 'updated_at'],
   ai_client_features: ['tenant_id', 'feature', 'model', 'quick_model', 'updated_at'],

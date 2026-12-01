@@ -60,7 +60,8 @@ export function PrintView({ lang, t }: PoliciesProps) {
   const language = shownLanguage(shown.version.languages, askedLanguage, lang);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    // Paper, on screen as on paper: light in either theme.
+    <div className="paper mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-panel p-4 sm:p-8 print:rounded-none print:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={documentPath(lang, id)} className="text-sm text-accent hover:underline">
           {t.review.backToDocument}

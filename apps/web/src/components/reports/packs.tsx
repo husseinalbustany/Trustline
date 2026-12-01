@@ -543,7 +543,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
                   rows={3}
                   maxLength={1000}
                   dir="auto"
-                  className="w-full rounded-md border border-line bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm"
                 />
               </Field>
               <div className="flex flex-wrap gap-2">

@@ -245,6 +245,26 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
     );
   }
 
+  // Actions from the committee (docs/specs/committees.md, decision 8): as
+  // they stood when the pack was sent to its chair.
+  if (c.committeeActions) {
+    const k = c.committeeActions as Any;
+    const wc = w.committeeActions;
+    const list = (k.overdueList as Any[]).map((x) => [ref(x.reference), pick(x.title), pick(x.owner), day(x.dueOn), ref(x.meeting)]);
+    body.push(
+      `<section><h2>${e(wc.title)}</h2><p>${e(fill(wc.asAt, { time: momentIn(new Date(k.asAt), input.zone) }))}</p>`,
+      `<table class="control">${[
+        [wc.open, String(k.open)],
+        [wc.overdue, String(k.overdue)],
+        [wc.completed, String(k.completedInMonth)],
+      ]
+        .map(([x, v]) => `<tr><th scope="row">${e(x)}</th><td>${e(v)}</td></tr>`)
+        .join('')}</table>`,
+      list.length === 0 ? `<p>${e(wc.none)}</p>` : table([wc.reference, wc.action, wc.owner, wc.due, wc.meeting], list),
+      '</section>',
+    );
+  }
+
   const box = `font-family: ${FONT}; font-size: 8pt; line-height: 1.35; color: #000; direction: ${dir};`;
   const pageOf = w.pageOf
     .split(/(\{page\}|\{pages\})/)

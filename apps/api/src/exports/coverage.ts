@@ -46,6 +46,11 @@ const TRUSTLINE_AI = 'Which of Trustline’s own provider connections served it:
 const RISK_BAND = 'The code of a band of the risk matrix (low, medium, high, extreme), not a secret.';
 
 export const COVERAGE: Record<string, Coverage> = {
+  // Investigations and root cause analysis (docs/specs/investigations.md).
+  investigation_settings: exported('investigations/settings'),
+  investigations: exported('investigations/investigations'),
+  investigation_members: exported('investigations/members'),
+  investigation_incidents: exported('investigations/incidents'),
   // Structure, people, settings.
   org_units: exported('structure/org_units', { keep: { code: CODES } }),
   users: exported('people/users', {
@@ -187,6 +192,18 @@ export const COVERAGE: Record<string, Coverage> = {
       content_salt: 'The pack’s salt, hidden from readers in Trustline: with the full figures in this archive, it lets the organization recompute the fingerprint the chair signed.',
     },
   }),
+
+  // Committees (docs/specs/committees.md): meetings, minutes, actions proposed.
+  committee_meetings: exported('committees/meetings', {
+    keep: {
+      content_hash: 'The SHA-256 of the minutes the committee chair signed, to check them against: not a secret.',
+      content_salt: 'The minutes’ salt: with the minutes in this archive, it lets the organization recompute the fingerprint the chair signed.',
+    },
+  }),
+  committee_meeting_attendees: exported('committees/meeting_attendees'),
+  committee_minute_items: exported('committees/minute_items'),
+  committee_proposed_actions: exported('committees/proposed_actions'),
+  committee_meeting_reminders: exported('committees/meeting_reminders'),
 
   // AI (docs/specs/ai-providers-and-allowances.md, ai-policy-drafting.md).
   // A request is recorded without its text, so its record goes whole.

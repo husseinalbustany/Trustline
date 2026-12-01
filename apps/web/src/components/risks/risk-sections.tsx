@@ -126,7 +126,7 @@ function CorrectText({ value, max, label }: { value: string | null; max: number;
         maxLength={max}
         dir="auto"
         defaultValue={value ?? ""}
-        className="w-full rounded-md border border-line bg-background px-3 py-2 text-sm font-normal"
+        className="w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm font-normal"
       />
     </label>
   );

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, eq, gte, inArray } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { incidentCategories, incidents } from '../database/schema.js';
 import type { AuthContext } from '../identity/auth.service.js';
@@ -98,6 +98,33 @@ export class LinkedIncidents {
       .from(incidents)
       .where(and(inArray(incidents.id, [...new Set(ids)]), gte(incidents.occurredAt, from)));
     return n;
+  }
+
+  /**
+   * For an investigation (docs/specs/investigations.md): of these incidents,
+   * their reference, unit, whether each is a sentinel event and since when
+   * (its first triage, when the flag is set), and whether `auth` may open
+   * it. Nothing else of them, and never who reported them.
+   */
+  async forInvestigation(tx: Transaction, auth: AuthContext, ids: string[]) {
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) return [];
+    const rows = await tx
+      .select({
+        id: incidents.id,
+        reference: incidents.reference,
+        orgUnitId: incidents.orgUnitId,
+        isSentinel: incidents.isSentinel,
+        firstTriagedAt: incidents.firstTriagedAt,
+        reportedAt: incidents.reportedAt,
+        canOpen: sql<boolean>`coalesce(${visibleTo(auth)}, false)`,
+      })
+      .from(incidents)
+      .where(inArray(incidents.id, wanted));
+    return rows.map(({ firstTriagedAt, reportedAt, ...r }) => ({
+      ...r,
+      flaggedAt: r.isSentinel ? (firstTriagedAt ?? reportedAt) : null,
+    }));
   }
 
   /** Whether `auth` sees this incident at all (as on the incident's page). */

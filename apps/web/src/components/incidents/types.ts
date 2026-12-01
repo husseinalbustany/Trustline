@@ -29,7 +29,7 @@ export function explain(err: unknown, errors: IncidentsText["errors"]) {
 }
 
 export const textareaClass =
-  "w-full rounded-md border border-line bg-background px-3 py-2 text-sm font-normal";
+  "w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm font-normal";
 
 /**
  * Who may be reading what the reporter can read, when that may be someone

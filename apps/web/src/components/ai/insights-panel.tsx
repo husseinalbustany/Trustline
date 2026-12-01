@@ -209,7 +209,7 @@ export function InsightsPanel({
                   rows={5}
                   dir="auto"
                   value={used.text}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm"
+                  className="w-full rounded-control border border-line-strong bg-sunken px-3 py-2 text-sm"
                 />
               </Field>
             </div>
@@ -271,7 +271,7 @@ export function InsightsPanel({
                       rows={3}
                       maxLength={4000}
                       dir="auto"
-                      className="w-full rounded-md border border-line bg-background px-3 py-2 text-sm"
+                      className="w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm"
                     />
                   </Field>
                   <div>

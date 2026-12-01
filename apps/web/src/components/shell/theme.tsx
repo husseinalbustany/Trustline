@@ -1,0 +1,80 @@
+"use client";
+
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { THEME_KEY as KEY } from "./theme-script";
+
+/** The three choices: follow the system, or keep one. */
+export const themeChoices = ["system", "light", "dark"] as const;
+export type ThemeChoice = (typeof themeChoices)[number];
+
+function subscribe(onChange: () => void) {
+  const watch = new MutationObserver(onChange);
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme-choice"] });
+  return () => watch.disconnect();
+}
+
+const read = (): ThemeChoice => {
+  const c = document.documentElement.getAttribute("data-theme-choice");
+  return c === "light" || c === "dark" ? c : "system";
+};
+
+/** Applies a choice at once, without colours fading one by one. */
+export function applyTheme(choice: ThemeChoice) {
+  const root = document.documentElement;
+  try {
+    if (choice === "system") localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, choice);
+  } catch {
+    // Storage refused (a private window): the choice holds for this page.
+  }
+  root.setAttribute("data-theme-switching", "");
+  root.setAttribute("data-theme-choice", choice);
+  const dark = choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  root.setAttribute("data-theme", dark ? "dark" : "light");
+  requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute("data-theme-switching")));
+}
+
+/** The current choice, kept in step with <html>. */
+export function useTheme(): [ThemeChoice, (choice: ThemeChoice) => void] {
+  const choice = useSyncExternalStore(subscribe, read, () => "system" as ThemeChoice);
+  return [choice, applyTheme];
+}
+
+export type ThemeWords = { label: string; system: string; light: string; dark: string };
+
+const icons = { system: Monitor, light: Sun, dark: Moon };
+
+/** System, Light or Dark: a group of three, each with its word. */
+export function ThemeControl({ t, compact = false }: { t: ThemeWords; compact?: boolean }) {
+  const [choice, choose] = useTheme();
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className={compact ? "mb-1 text-meta text-muted" : "mb-1.5 text-sm font-medium"}>{t.label}</legend>
+      <div className="inline-flex w-fit rounded-control border border-line-strong bg-sunken p-0.5">
+        {themeChoices.map((c) => {
+          const Icon = icons[c];
+          return (
+            <label
+              key={c}
+              className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
+                choice === c ? "bg-panel font-medium text-foreground shadow-e1" : "text-muted hover:text-foreground"
+              }`}
+            >
+              <input
+                type="radio"
+                name="theme"
+                value={c}
+                checked={choice === c}
+                onChange={() => choose(c)}
+                className="sr-only"
+              />
+              <Icon className="size-4" aria-hidden />
+              {t[c]}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}

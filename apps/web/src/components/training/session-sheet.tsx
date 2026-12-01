@@ -61,6 +61,8 @@ export function SessionSheet({ lang, t, sessionId, observed }: { lang: string; t
   const cell = "border-b border-line px-3 py-2 text-start align-top";
 
   return (
+    // The sheet as it will be filed: light in either theme.
+    <div className="paper rounded-lg">
     <Panel title={sh.title}>
       {failed ? (
         <EmptyState>{problemText(t, failed)}</EmptyState>
@@ -116,5 +118,6 @@ export function SessionSheet({ lang, t, sessionId, observed }: { lang: string; t
         </div>
       )}
     </Panel>
+    </div>
   );
 }

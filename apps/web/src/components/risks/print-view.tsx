@@ -106,7 +106,8 @@ export function RegisterPrintView({ lang, t }: RisksProps) {
     );
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+    // Paper, on screen as on paper: light in either theme.
+    <div className="paper mx-auto flex w-full max-w-6xl flex-col gap-4 rounded-panel p-4 sm:p-8 print:rounded-none print:p-0">
       <PageSetup landscape />
       <Toolbar t={t} back={registerPath(lang, filters)} label={t.back} />
       <header className="flex flex-col gap-1 border-b border-line pb-3">
@@ -307,7 +308,8 @@ export function RiskPrintView({ lang, t }: RisksProps) {
   const full = risk.access === "full" ? risk : null;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    // Paper, on screen as on paper: light in either theme.
+    <div className="paper mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-panel p-4 sm:p-8 print:rounded-none print:p-0">
       <PageSetup landscape={false} />
       <Toolbar t={t} back={riskPath(lang, id)} label={t.backToRisk} />
       <header className="flex flex-col gap-1 border-b border-line pb-3">

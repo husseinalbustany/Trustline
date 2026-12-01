@@ -175,6 +175,7 @@ export function HeatMapGrid({
                                 })}
                                 aria-label={name}
                                 title={name}
+                                data-band={band}
                                 className={`flex size-12 rounded-md hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent sm:size-16 ${bandCell[band]}`}
                               >
                                 {body}
@@ -184,6 +185,7 @@ export function HeatMapGrid({
                                 role="img"
                                 aria-label={name}
                                 title={name}
+                                data-band={band}
                                 className={`flex size-12 rounded-md sm:size-16 ${bandCell[band]}`}
                               >
                                 {body}
@@ -216,7 +218,7 @@ export function HeatMapGrid({
           <ul className="flex flex-wrap gap-x-4 gap-y-2 lg:flex-col">
             {map.matrix.bands.map((b) => (
               <li key={b.code} className="flex items-center gap-2">
-                <span aria-hidden className={`inline-flex size-4 items-center justify-center rounded ${bandCell[b.code]}`}>
+                <span aria-hidden data-band={b.code} className={`inline-flex size-4 items-center justify-center rounded ${bandCell[b.code]}`}>
                   {b.code === "extreme" && <TriangleAlert className="size-3" />}
                 </span>
                 <bdi>{bandName(b.code)}</bdi>

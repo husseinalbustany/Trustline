@@ -1,5 +1,5 @@
 import type { Transaction } from '../database/client.js';
-import type { ModuleCode } from '../subscriptions/modules.js';
+import type { ModuleKey } from '../subscriptions/modules.js';
 
 /**
  * What can call for an action (docs/specs/actions.md), each with its column
@@ -41,8 +41,8 @@ export type SourceRecord = {
  * module; modules import it, and keep their rules to themselves.
  */
 export type ActionSourceRules = {
-  /** The module whose actions these are: off, they are left alone. */
-  module: ModuleCode;
+  /** The module whose actions these are (`core`: always on): off, they are left alone. */
+  module: ModuleKey;
   /** The record, in the caller's transaction, or null. */
   record(tx: Transaction, id: string): Promise<SourceRecord | null>;
   /** The active people who manage actions of this record. */

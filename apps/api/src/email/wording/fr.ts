@@ -110,6 +110,10 @@ export const fr: Wording = {
       subject: 'En attente de votre signature : dossier de comité {number}',
       body: 'Le dossier de comité {number} vous a été envoyé pour signature, au titre de la présidence du comité. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',
     },
+    committee_minutes_to_sign: {
+      subject: 'En attente de votre signature : procès-verbal {reference}',
+      body: 'Le procès-verbal de la réunion de comité {reference} du {day} vous a été envoyé, en tant que président du comité, pour signature. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',
+    },
     training_session_changed: {
       subject: 'La session de formation {reference} a changé',
       body: 'L’horaire ou le lieu de la session de formation {reference} ({code}) a changé. Vous recevez ce message parce que vous êtes inscrit à cette session ou que vous l’animez. Ouvrez-la dans Trustline pour voir quand et où elle a lieu désormais.',

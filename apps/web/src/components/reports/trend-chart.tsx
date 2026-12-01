@@ -76,14 +76,14 @@ export function TrendChart({
           aria-hidden
           className="absolute inset-0 h-full w-full overflow-visible rtl:-scale-x-100"
         >
-          <line x1="0" y1="94" x2="100" y2="94" className="stroke-line" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          <line x1="0" y1="94" x2="100" y2="94" className="stroke-chart-grid" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           {target !== null && (
             <line
               x1="0"
               y1={y(target)}
               x2="100"
               y2={y(target)}
-              className="stroke-muted"
+              className="stroke-chart-target"
               strokeWidth="1.5"
               strokeDasharray="5 4"
               vectorEffect="non-scaling-stroke"
@@ -94,8 +94,8 @@ export function TrendChart({
               key={i}
               points={r}
               fill="none"
-              className="stroke-foreground"
-              strokeWidth="1.5"
+              className="stroke-chart-1"
+              strokeWidth="2"
               vectorEffect="non-scaling-stroke"
             />
           ))}
@@ -109,7 +109,7 @@ export function TrendChart({
         </span>
         {target !== null && (
           <span
-            className="absolute end-0 -translate-y-full bg-background/80 px-1 text-xs text-muted"
+            className="absolute end-0 -translate-y-full bg-panel/80 px-1 text-xs text-muted"
             style={{ top: `${y(target)}%` }}
             aria-hidden
           >
@@ -127,8 +127,13 @@ export function TrendChart({
               onMouseLeave={() => setActive(null)}
               onFocus={() => setActive(i)}
               onBlur={() => setActive(null)}
-              className={`absolute size-3 -translate-y-1/2 rounded-full border-2 border-background outline-offset-2 rtl:translate-x-1/2 ltr:-translate-x-1/2 ${
-                p.met === true ? "bg-accent" : p.met === false ? "bg-danger" : "bg-muted"
+              className={`absolute size-3 -translate-y-1/2 border-2 outline-offset-2 rtl:translate-x-1/2 ltr:-translate-x-1/2 ${
+                // Shape and colour: met is a filled circle, missed a hollow diamond.
+                p.met === true
+                  ? "rounded-full border-panel bg-good"
+                  : p.met === false
+                    ? "rotate-45 rounded-[1px] border-danger bg-panel"
+                    : "rounded-full border-panel bg-chart-1"
               } ${active === i ? "ring-2 ring-foreground" : ""}`}
               style={{ insetInlineStart: `${x(i)}%`, top: `${y(p.value)}%` }}
             />

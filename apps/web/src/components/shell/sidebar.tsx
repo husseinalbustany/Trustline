@@ -81,7 +81,7 @@ export function Sidebar({
     <>
       {open && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden print:hidden"
+          className="fixed inset-0 z-30 bg-scrim lg:hidden print:hidden"
           onClick={onClose}
           aria-hidden
         />

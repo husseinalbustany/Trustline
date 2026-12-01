@@ -921,6 +921,13 @@ export class EmailWorker implements OnModuleDestroy {
       if (!reference || !code || !notification.trainingSessionId) return null;
       return { category: 'immediate', kind, reference, code, sessionChange, href: link(`/training/sessions/${notification.trainingSessionId}`) };
     }
+    if (kind === 'committee_minutes_to_sign') {
+      const reference = short(data.reference);
+      const meetingId = typeof data.meetingId === 'string' && UUID.test(data.meetingId) ? data.meetingId : null;
+      const day = typeof data.meetingOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.meetingOn) ? data.meetingOn : undefined;
+      if (!reference || !meetingId) return null;
+      return { category: 'immediate', kind, reference, day, href: link(`/committees/meetings/${meetingId}`) };
+    }
     if (kind === 'report_pack_to_sign') {
       const number = short(data.number);
       const packId = typeof data.packId === 'string' && UUID.test(data.packId) ? data.packId : null;

@@ -133,3 +133,16 @@ on paper or in someone's mailbox.
 - **On `actions`:** `committee_meeting_id` and `committee_item_id`, as an assessment's action names its row (the engine's change).
 
 Every table has `tenant_id` and the tenant isolation policy. Once a meeting is signed, a trigger refuses changes to its attendees, items and proposed actions, and to the signed columns.
+
+## Built (1 December 2026)
+
+- **As specified, with these differences:**
+  - Committees are still created and edited through the risk settings (`/risks/settings/committees`, `risks.manage`). `POST/PATCH /committees` is not built.
+  - "Matters arising" on the committee page is the same list as its open actions.
+- **Migrations:**
+  - 0104: the tables, the freeze triggers, the notification kinds and the grants for the built-in roles;
+  - pending `committee_minutes_signatures.sql`: a signature's subject may be `committee_meeting`.
+- **The actions engine:**
+  - source `committee`, module `core`, so a source rule's `module` may now be `core`;
+  - the meeting is the source record, with the item as `rowId`.
+- **Tests:** `apps/api/test/committees.e2e-spec.ts`.

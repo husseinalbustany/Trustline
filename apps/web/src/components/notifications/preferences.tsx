@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRefreshSession, useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
+import { ThemeControl } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
@@ -80,6 +81,12 @@ export function NotificationPreferences({
     <>
       <PageHeader title={t.title} description={t.description} />
       <div className="mt-6 flex max-w-3xl flex-col gap-6">
+        {/* Kept in this browser (ui-refresh, step 1a). */}
+        <Panel title={t.appearance}>
+          <div className="p-4">
+            <ThemeControl t={t.theme} />
+          </div>
+        </Panel>
         {problem ? (
           <Panel>
             <EmptyState>{t.loadError}</EmptyState>

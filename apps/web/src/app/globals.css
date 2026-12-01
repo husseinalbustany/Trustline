@@ -1,76 +1,274 @@
 @import "tailwindcss";
 
+/*
+ * Tokens (docs/specs/ui-refresh.md, section 3). Three layers: the values
+ * below, the semantic variables on :root, and the Tailwind utilities of
+ * @theme inline. Components use only the utilities.
+ *
+ * Each token is written once with light-dark(), so light and dark cannot
+ * drift apart, and any part of a screen can be forced light with
+ * `color-scheme: only light` (paper previews, QR plates). The tokens are
+ * not registered with @property: they must resolve where they are used.
+ * A browser without light-dark() gets the light values of the first block.
+ */
 :root {
-  --background: #ffffff;
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --canvas: #f5f7f9;
+  --panel: #ffffff;
+  --sunken: #ecf0f3;
+  --raised: #ffffff;
+  --hover: #e4e9ed;
+  --scrim: rgb(16 24 32 / 0.45);
+
+  /* Text and lines */
   --foreground: #16202a;
-  --muted: #5b6875;
-  --surface: #f1f4f6;
-  --line: #dde3e8;
+  --muted: #52606c;
+  --subtle: #5f6c78;
+  --line: #d3dbe1;
+  --line-strong: #7b8894;
+
+  /* Accent: brand and interaction */
   --accent: #0f6b6b;
   --accent-hover: #0b5656;
   --accent-fg: #ffffff;
-  --accent-soft: #dff0ef;
-  --danger: #b3261e;
-  --danger-soft: #fbe9e7;
-  /* Attention, not danger: a notice that something needs seeing to. */
-  --warn: #8a5300;
-  --warn-soft: #fdf1dc;
+  --accent-text: #0c5f5f;
+  --accent-soft: #dcefed;
+  --focus: #0f6b6b;
+
+  /* Status: a text colour and its tint */
+  --neutral: #47545f;
+  --neutral-soft: #e6ebef;
+  --info: #1d5a9e;
+  --info-soft: #e1ecf9;
+  --good: #0b6650;
+  --good-soft: #d5f0e6;
+  --warn: #7a4a00;
+  --warn-soft: #fbeed3;
+  --danger: #a3221b;
+  --danger-soft: #fbdad5;
+  --critical: #a3221b;
+  --critical-fg: #ffffff;
   /* AI content only: its mark and its panel's edge (design guidelines). */
   --ai: #5b4bc4;
   --ai-soft: #efedfb;
+
+  /* Risk bands: their own ramp, darker as worse in light */
+  --band-1: #e3f1e6;
+  --band-1-fg: #1f4d2c;
+  --band-2: #f4de83;
+  --band-2-fg: #4a3900;
+  --band-3: #efa35e;
+  --band-3-fg: #431f00;
+  --band-4: #a3221b;
+  --band-4-fg: #ffffff;
+
+  /* Charts */
+  --chart-1: #0f6b6b;
+  --chart-2: #2b62b0;
+  --chart-3: #b4690e;
+
+  /* Elevation */
+  --elev-1: 0 1px 2px rgb(16 24 32 / 0.06), 0 1px 1px rgb(16 24 32 / 0.04);
+  --elev-2: 0 4px 12px rgb(16 24 32 / 0.1), 0 1px 3px rgb(16 24 32 / 0.08);
+  --elev-3: 0 16px 40px rgb(16 24 32 / 0.18), 0 2px 8px rgb(16 24 32 / 0.1);
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-@media (prefers-color-scheme: dark) {
+@supports (color: light-dark(#000, #fff)) {
   :root {
-    --background: #0e1318;
-    --foreground: #e8edf1;
-    --muted: #98a4af;
-    --surface: #1a222a;
-    --line: #2a343e;
-    --accent: #5cc9c4;
-    --accent-hover: #7bd6d2;
-    --accent-fg: #06201f;
-    --accent-soft: #14302f;
-    --danger: #f2877f;
-    --danger-soft: #3a1b19;
-    --warn: #f0b75e;
-    --warn-soft: #33260f;
-    --ai: #a99cf2;
-    --ai-soft: #221d3d;
+    --canvas: light-dark(#f5f7f9, #0e1318);
+    --panel: light-dark(#ffffff, #161d24);
+    --sunken: light-dark(#ecf0f3, #0a0e12);
+    --raised: light-dark(#ffffff, #1e2730);
+    --hover: light-dark(#e4e9ed, #26313b);
+    --scrim: light-dark(rgb(16 24 32 / 0.45), rgb(0 0 0 / 0.6));
+
+    --foreground: light-dark(#16202a, #e6ecf0);
+    --muted: light-dark(#52606c, #a5b1bc);
+    --subtle: light-dark(#5f6c78, #8d99a5);
+    --line: light-dark(#d3dbe1, #2b3640);
+    --line-strong: light-dark(#7b8894, #6e7c89);
+
+    --accent: light-dark(#0f6b6b, #5cc9c4);
+    --accent-hover: light-dark(#0b5656, #7bd6d2);
+    --accent-fg: light-dark(#ffffff, #06201f);
+    --accent-text: light-dark(#0c5f5f, #6fd3ce);
+    --accent-soft: light-dark(#dcefed, #14302f);
+    --focus: light-dark(#0f6b6b, #5cc9c4);
+
+    --neutral: light-dark(#47545f, #b5c0ca);
+    --neutral-soft: light-dark(#e6ebef, #232d37);
+    --info: light-dark(#1d5a9e, #8dbdf2);
+    --info-soft: light-dark(#e1ecf9, #152a44);
+    --good: light-dark(#0b6650, #5dd3b0);
+    --good-soft: light-dark(#d5f0e6, #0f2f27);
+    --warn: light-dark(#7a4a00, #f0b75e);
+    --warn-soft: light-dark(#fbeed3, #33260f);
+    --danger: light-dark(#a3221b, #f59088);
+    --danger-soft: light-dark(#fbdad5, #421c19);
+    --critical: light-dark(#a3221b, #f2877f);
+    --critical-fg: light-dark(#ffffff, #2a0b09);
+    --ai: light-dark(#5b4bc4, #a99cf2);
+    --ai-soft: light-dark(#efedfb, #221d3d);
+
+    /* In dark the worst band is the brightest. */
+    --band-1: light-dark(#e3f1e6, #1c2a22);
+    --band-1-fg: light-dark(#1f4d2c, #a9d3b5);
+    --band-2: light-dark(#f4de83, #4f4310);
+    --band-2-fg: light-dark(#4a3900, #f3e3a0);
+    --band-3: light-dark(#efa35e, #8f4e15);
+    --band-3-fg: light-dark(#431f00, #fff1e2);
+    --band-4: light-dark(#a3221b, #f2877f);
+    --band-4-fg: light-dark(#ffffff, #2a0b09);
+
+    --chart-1: light-dark(#0f6b6b, #5cc9c4);
+    --chart-2: light-dark(#2b62b0, #8dbdf2);
+    --chart-3: light-dark(#b4690e, #e0a23c);
+
   }
 }
 
+/* In dark a shadow barely shows: height is the lighter `raised` surface
+   and a `line` edge; the shadow only helps. (light-dark() takes colours
+   only, so the shadows follow the theme here.) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --elev-1: 0 0 #0000;
+    --elev-2: 0 4px 12px rgb(0 0 0 / 0.5);
+    --elev-3: 0 16px 40px rgb(0 0 0 / 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  --elev-1: 0 0 #0000;
+  --elev-2: 0 4px 12px rgb(0 0 0 / 0.5);
+  --elev-3: 0 16px 40px rgb(0 0 0 / 0.6);
+}
+
+/* The choice made in the app; with none, the system decides. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* For the rare class that must differ by theme and cannot be a token. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
-  --color-background: var(--background);
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-scrim: var(--scrim);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
-  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
+  --color-focus: var(--focus);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-critical: var(--critical);
+  --color-critical-fg: var(--critical-fg);
   --color-ai: var(--ai);
   --color-ai-soft: var(--ai-soft);
+  --color-band-1: var(--band-1);
+  --color-band-1-fg: var(--band-1-fg);
+  --color-band-2: var(--band-2);
+  --color-band-2-fg: var(--band-2-fg);
+  --color-band-3: var(--band-3);
+  --color-band-3-fg: var(--band-3-fg);
+  --color-band-4: var(--band-4);
+  --color-band-4-fg: var(--band-4-fg);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--foreground);
+  --color-chart-grid: var(--line);
+  --color-chart-target: var(--muted);
+  /* Old names, kept until the last module pass (section 3.5): `background`
+     was the panel, `surface` was "set back". */
+  --color-background: var(--panel);
+  --color-surface: var(--sunken);
+
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --shadow-e1: var(--elev-1);
+  --shadow-e2: var(--elev-2);
+  --shadow-e3: var(--elev-3);
+
   /* System fonts: no build-time font download, and each platform's own
-     Arabic face. */
+     Arabic face (self-hosted faces are step 5). */
   --font-sans:
     ui-sans-serif, system-ui, "Segoe UI", "Noto Sans Arabic", Tahoma,
     sans-serif;
 }
 
+/* Type (section 3.3). Not inline, so Arabic can set its own sizes below. */
+@theme {
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.25rem;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.75rem;
+  --text-panel: 1rem;
+  --text-panel--line-height: 1.5rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+}
+
+/* Arabic: the small sizes one pixel larger, and taller lines. */
+:root:lang(ar) {
+  --text-meta: 0.875rem;
+  --text-meta--line-height: 1.6;
+  --text-micro: 0.8125rem;
+  --text-micro--line-height: 1.6;
+}
+:lang(ar) body {
+  line-height: 1.6;
+}
+
 body {
-  background: var(--background);
+  background: var(--canvas);
   color: var(--foreground);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* For one frame while the theme changes, so colours do not fade one by one. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 @layer base {
@@ -87,21 +285,50 @@ body {
   }
 }
 
+/* Paper, and a preview of it on screen: always light, in either theme. */
+.paper {
+  color-scheme: only light;
+  background: var(--panel);
+  color: var(--foreground);
+}
+/* A QR code is black on white with a quiet zone, in both themes. */
+.qr-plate {
+  color-scheme: only light;
+  background: #ffffff;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows high contrast removes backgrounds: what was told apart by a
+   fill gets an edge instead. */
+@media (forced-colors: active) {
+  [data-pill],
+  [data-band],
+  [aria-current="page"] {
+    border: 1px solid CanvasText;
+  }
+}
+
 @media print {
   /* Paper is white whatever the screen is set to. */
-  :root {
-    --background: #ffffff;
+  :root,
+  :root[data-theme] {
+    color-scheme: only light;
+    --canvas: #ffffff;
+    --panel: #ffffff;
     --foreground: #000000;
     --muted: #333333;
-    --surface: #f1f4f6;
     --line: #999999;
-    --accent: #0f6b6b;
-    --accent-hover: #0b5656;
-    --accent-fg: #ffffff;
-    --accent-soft: #dff0ef;
-    --danger: #b3261e;
-    --danger-soft: #fbe9e7;
-    --warn: #8a5300;
-    --warn-soft: #fdf1dc;
   }
 }
