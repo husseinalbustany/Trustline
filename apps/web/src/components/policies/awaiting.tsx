@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useState } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -78,9 +79,9 @@ export function Awaiting({ lang, t }: PoliciesProps) {
 
   const state = <T,>(part: Part<T>, empty: (v: T) => boolean, none: string) =>
     part === "failed" ? (
-      <EmptyState>{t.loadError}</EmptyState>
+      <ErrorState>{t.loadError}</ErrorState>
     ) : part === null ? (
-      <EmptyState>{t.loading}</EmptyState>
+      <Skeleton label={t.loading} />
     ) : empty(part) ? (
       <EmptyState>{none}</EmptyState>
     ) : null;

@@ -644,9 +644,9 @@ function DetailChanges({
   return (
     <Panel title={d.changesTitle}>
       {problem ? (
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       ) : !here ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : changes.length === 0 ? (
         <EmptyState>{d.noChanges}</EmptyState>
       ) : (

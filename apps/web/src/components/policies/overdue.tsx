@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -115,7 +116,7 @@ export function OverdueAcknowledgements({ lang, t }: PoliciesProps) {
         {failed ? (
           <EmptyState>{failed}</EmptyState>
         ) : !list ? (
-          <EmptyState>{t.loading}</EmptyState>
+          <Skeleton label={t.loading} />
         ) : list.items.length === 0 ? (
           <Panel>
             <EmptyState>{o.empty}</EmptyState>

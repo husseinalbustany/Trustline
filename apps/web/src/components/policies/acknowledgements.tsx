@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -171,9 +172,9 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
         }
       />
       {problem ? (
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       ) : !figures ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <div className="mt-6 flex flex-col gap-6">
           <div className="flex flex-wrap items-end justify-between gap-4">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
@@ -222,9 +223,9 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
         </select>
       </Field>
       {problem ? (
-        <EmptyState>{problem}</EmptyState>
+        <ErrorState>{problem}</ErrorState>
       ) : !design || !tpl || !wr ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <form key={`${typeId}:${design.version}`} onSubmit={save} className="flex flex-col gap-6">
           <p className="flex flex-wrap items-center gap-2 text-sm">

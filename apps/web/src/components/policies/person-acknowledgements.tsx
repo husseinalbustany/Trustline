@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -139,7 +140,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
           </Panel>
         ) : !record ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : record.items.length === 0 ? (
           <Panel>

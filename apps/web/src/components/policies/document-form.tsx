@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useParams, useRouter } from "next/navigation";
 import {
   useEffect,
@@ -98,9 +99,9 @@ export function NewDocument({ lang, t }: PoliciesProps) {
       {!manages ? (
         <EmptyState>{t.form.noAccess}</EmptyState>
       ) : problem ? (
-        <EmptyState>{t.loadError}</EmptyState>
+        <ErrorState>{t.loadError}</ErrorState>
       ) : !lists ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <>
           {/* Write it by hand, or draft it with the assistant when offered. */}

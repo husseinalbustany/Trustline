@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/states";
 import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
@@ -123,7 +124,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
           </Panel>
         ) : !list ? (
           <Panel>
-            <EmptyState>{t.loading}</EmptyState>
+            <Skeleton label={t.loading} />
           </Panel>
         ) : list.items.length === 0 ? (
           <Panel>

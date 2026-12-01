@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { FileText, FileUp } from "lucide-react";
 import Link from "next/link";
 import {
@@ -145,9 +146,9 @@ export function ImportBatchPage({ lang, t }: PoliciesProps) {
       {!everywhere ? (
         <EmptyState>{m.noAccess}</EmptyState>
       ) : problem ? (
-        <EmptyState>{t.loadError}</EmptyState>
+        <ErrorState>{t.loadError}</ErrorState>
       ) : !ready ? (
-        <EmptyState>{t.loading}</EmptyState>
+        <Skeleton label={t.loading} />
       ) : (
         <>
           <ImportWindowNote lang={lang} t={t} window={importWindowOf(ready.settings)} />

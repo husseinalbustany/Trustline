@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -143,9 +144,9 @@ export function PolicySettings({ lang, t }: PoliciesProps) {
           </div>
           <div className="mt-6">
             {problem ? (
-              <EmptyState>{t.loadError}</EmptyState>
+              <ErrorState>{t.loadError}</ErrorState>
             ) : !lists ? (
-              <EmptyState>{t.loading}</EmptyState>
+              <Skeleton label={t.loading} />
             ) : tab === "types" ? (
               <Types lang={lang} t={t} lists={lists} reload={reload} />
             ) : tab === "categories" ? (
@@ -268,7 +269,7 @@ function General({ lang, t, lists, reload }: PartProps) {
   // What a change of the language that applies did to versions in progress.
   const [effect, setEffect] = useState<string | null>(null);
   useLayoutEffect(() => () => setEffect(null), []);
-  if (!settings) return <EmptyState>{t.loadError}</EmptyState>;
+  if (!settings) return <ErrorState>{t.loadError}</ErrorState>;
   const named = languageNameIn(lang);
   const numbers = numberFormat(lang);
   const current = settings.authoritativeLocale ?? "";
