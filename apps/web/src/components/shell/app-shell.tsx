@@ -21,6 +21,7 @@ import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer, type Session } from "@/lib/identity";
 import { pick } from "@/lib/localized";
 import { Breadcrumbs } from "./breadcrumbs";
+import { useFocusOnNavigation } from "./focus-on-navigation";
 import { useExtras } from "./trail";
 import { navCounts, type Waiting } from "@/lib/waiting";
 import { CommandPalette, type PaletteLabels } from "./command-palette";
@@ -93,6 +94,8 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const phoneBar = useExtras(pathname).bar;
+  // A move to another page puts focus on its heading.
+  useFocusOnNavigation(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
