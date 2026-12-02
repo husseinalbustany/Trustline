@@ -33,11 +33,11 @@ describe('the morning digest: training', () => {
     put: (url: string) => http().put(url).set('Cookie', who.cookie),
   });
   const day = (n: number) => shiftDay(today, n);
-  const course = async (code: string, delivery: 'online' | 'classroom', quiz = false) => {
+  const course = async (code: string, delivery: 'online' | 'classroom', quiz = false, extra: Record<string, unknown> = {}) => {
     let made = (
       await as(quality)
         .post('/training/courses')
-        .send({ code, name: { en: `Course ${code}` }, delivery, ownerId: quality.id, ownerUnitId: d1, durationMinutes: 30, renewalMonths: 12, locales: ['en'] })
+        .send({ code, name: { en: `Course ${code}` }, delivery, ownerId: quality.id, ownerUnitId: d1, durationMinutes: 30, renewalMonths: 12, locales: ['en'], ...extra })
         .expect(201)
     ).body;
     const id = made.id as string;
@@ -142,5 +142,83 @@ describe('the morning digest: training', () => {
     const others = await digestOf(d2Manager);
     expect(others).not.toContain('to sign off');
     expect(others).not.toContain('out of quiz attempts');
+  }, 120_000);
+
+  it('lists a course whose linked procedure published a new version after the course’s own, to whom manages the course', async () => {
+    // People of their own, whose morning digest is not yet sent today.
+    await bench.createRole(h, 'writer', ['policies.view', 'policies.manage']);
+    const writer = await bench.createStaff(h, 'writer', { role: 'writer', orgUnitId: null });
+    const authority = await bench.createStaff(h, 'authority', { role: 'approving_authority', orgUnitId: null });
+    const owner = await bench.createStaff(h, 'courseowner', { role: 'reporter', orgUnitId: d1 });
+    const policies = (path: string) => `/policies${path}`;
+    const decide = async (doc: { id: string }, version: { id: string; revision: number; status?: string }) => {
+      let v = version;
+      for (const [who, step] of [
+        [writer, 'submit'],
+        [quality, 'approve'],
+        [authority, 'approve'],
+        [writer, 'publish'],
+      ] as const) {
+        v = (
+          await as(who)
+            .post(policies(`/documents/${doc.id}/versions/${v.id}/${step}`))
+            .send({ revision: v.revision, ...(step === 'approve' && { password }) })
+            .expect(200)
+        ).body;
+      }
+      return v;
+    };
+    // A procedure, published (version 1).
+    const types = Object.fromEntries((await as(writer).get(policies('/types')).expect(200)).body.map((t: { code: string; id: string }) => [t.code, t.id]));
+    const categories = Object.fromEntries((await as(writer).get(policies('/categories')).expect(200)).body.map((t: { code: string; id: string }) => [t.code, t.id]));
+    const doc = (
+      await as(writer)
+        .post(policies('/documents'))
+        .send({ typeId: types.procedure, categoryId: categories.SAF, title: { en: `Hand hygiene ${run}` }, ownerId: writer.id, ownerUnitId: d1 })
+        .expect(201)
+    ).body;
+    let v1 = (await as(writer).get(policies(`/documents/${doc.id}/versions/${doc.inProgress.id}`)).expect(200)).body;
+    v1 = (
+      await http()
+        .patch(policies(`/documents/${doc.id}/versions/${v1.id}`))
+        .set('Cookie', writer.cookie)
+        .send({ content: { en: { purpose: 'Why.', scope: 'Who.', responsibilities: 'Whose.', steps: '1. First.' } }, revision: v1.revision })
+        .expect(200)
+    ).body;
+    await decide(doc, v1);
+    // A course teaching it, published now: up to date.
+    const taught = await course(`H-${run}`.toUpperCase().slice(0, 12), 'online', false, { ownerId: owner.id, documentIds: [doc.id] });
+    // The procedure re-issued (version 2), after the course's version.
+    let v2 = (await as(writer).post(policies(`/documents/${doc.id}/versions`)).expect(201)).body;
+    v2 = (
+      await http()
+        .patch(policies(`/documents/${doc.id}/versions/${v2.id}`))
+        .set('Cookie', writer.cookie)
+        .send({ revision: v2.revision, changeSummary: { en: 'Re-issued.' }, content: { en: { steps: '1. First.\n2. Then.' } } })
+        .expect(200)
+    ).body;
+    const published = await decide(doc, v2);
+    expect(published.status).toBe('published');
+    // A second course on it, published after version 2: up to date, not listed.
+    const current = await course(`J-${run}`.toUpperCase().slice(0, 12), 'online', false, { ownerId: owner.id, documentIds: [doc.id] });
+
+    // The test before already queued today's digests for this client: queue them again.
+    await bench.owner.db.execute(sql`update email_settings set digests_queued_on = null where tenant_id = ${h.id}`);
+    const worker = bench.app.get(EmailWorker, { strict: false });
+    const hour = worker.digestHour;
+    worker.digestHour = 0;
+    try {
+      await worker.run(new Date(), [h.id]);
+    } finally {
+      worker.digestHour = hour;
+    }
+    const owners = await digestOf(owner);
+    expect(owners).toContain('Courses whose procedure was revised since their current version: 1');
+    expect(owners).toContain(taught.code);
+    expect(owners).toContain(`/en/training/courses/${taught.id}`);
+    expect(owners).not.toContain(current.code);
+    // Not to whoever does not manage the course: the writer, another unit's manager.
+    expect(await digestOf(writer)).not.toContain('procedure was revised');
+    expect(await digestOf(d2Manager)).not.toContain('procedure was revised');
   }, 120_000);
 });
