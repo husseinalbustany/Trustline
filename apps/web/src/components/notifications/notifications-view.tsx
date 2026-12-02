@@ -265,7 +265,10 @@ export function NotificationsView({
     // nothing to open, except the settings, for whoever may change them.
     const about = n.incident ?? doc ?? n.action ?? n.risk ?? null;
     // About a version in review: straight to it.
-    const opens = n.incident?.canOpen
+    const opens = n.kind.startsWith("report_pack_") && n.data?.packId
+      ? // A committee pack: its page.
+        `/${lang}/reports/packs/${n.data.packId}`
+      : n.incident?.canOpen
       ? `/${lang}/incidents/${n.incident.id}`
       : n.action?.canOpen
         ? // An action's page is core: its owner opens it whatever the modules.
@@ -384,6 +387,10 @@ export function NotificationsView({
       actionsOverdue: numbers.format(n.data?.actionsOverdue ?? 0),
       source: n.data?.sourceReference ?? "",
       until: day(n.data?.until) ?? "",
+      // A pack's month, "2026-11", as the reader says it.
+      month: n.data?.month && /^\d{4}-\d{2}$/.test(n.data.month)
+        ? new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${n.data.month}-01T00:00:00Z`))
+        : "",
     })
       .split("{reference}")
       .flatMap((words, i) =>

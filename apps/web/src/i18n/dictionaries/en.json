@@ -870,7 +870,11 @@
       },
       "investigations_overdue_digest_untracked": "Sentinel events in your reach past their deadline with no investigation: {untracked}.",
       "investigations_overdue_digest_both": "Investigations in your reach past their due date: {overdue}. Sentinel events past their deadline with no investigation: {untracked}.",
-      "action_not_effective": "Action {reference} was found not effective, and no further action was chosen."
+      "action_not_effective": "Action {reference} was found not effective, and no further action was chosen.",
+      "report_pack_to_sign": "Committee pack {reference} is waiting for your signature.",
+      "report_pack_drafted": "Committee pack {reference} for {month} has been drafted: check it and send it to the chair.",
+      "report_pack_unsent": "Committee pack {reference} is still a draft. Days since it was drafted: {days}.",
+      "risk_proposal_waiting": "The proposal of {reference} is still waiting for a decision. Days it has waited, at least: {days}."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",

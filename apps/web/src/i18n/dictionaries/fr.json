@@ -870,7 +870,11 @@
       },
       "investigations_overdue_digest_untracked": "Événements sentinelles de votre périmètre dont la date limite est passée sans enquête : {untracked}.",
       "investigations_overdue_digest_both": "Enquêtes de votre périmètre en retard : {overdue}. Événements sentinelles dont la date limite est passée sans enquête : {untracked}.",
-      "action_not_effective": "L’action {reference} n’a pas été efficace, et aucune autre action n’a été choisie."
+      "action_not_effective": "L’action {reference} n’a pas été efficace, et aucune autre action n’a été choisie.",
+      "report_pack_to_sign": "Le dossier de comité {reference} attend votre signature.",
+      "report_pack_drafted": "Le dossier de comité {reference} de {month} a été préparé : vérifiez-le et envoyez-le à la présidence du comité.",
+      "report_pack_unsent": "Le dossier de comité {reference} est toujours un brouillon. Jours depuis sa préparation : {days}.",
+      "risk_proposal_waiting": "La proposition de {reference} attend toujours une décision. Jours d’attente, au moins : {days}."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",

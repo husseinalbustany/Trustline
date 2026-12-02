@@ -64,6 +64,9 @@ export type Notification = {
     code?: string;
     /** With a document's: its number, the version and the day it is about. */
     number?: string;
+    /** With a committee pack's: the pack, and its month (YYYY-MM). */
+    packId?: string;
+    month?: string;
     version?: number;
     /** With every notification about one version: which. */
     versionId?: string;

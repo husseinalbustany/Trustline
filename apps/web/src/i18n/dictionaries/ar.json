@@ -870,7 +870,11 @@
       },
       "investigations_overdue_digest_untracked": "أحداث جسيمة ضمن نطاقك تجاوزت موعدها النهائي بلا تحقيق: {untracked}.",
       "investigations_overdue_digest_both": "تحقيقات ضمن نطاقك تجاوزت موعد استحقاقها: {overdue}. أحداث جسيمة تجاوزت موعدها النهائي بلا تحقيق: {untracked}.",
-      "action_not_effective": "الإجراء {reference}: لم يكن فعّالًا، ولم يُختر إجراء آخر."
+      "action_not_effective": "الإجراء {reference}: لم يكن فعّالًا، ولم يُختر إجراء آخر.",
+      "report_pack_to_sign": "تقرير اللجنة {reference}: بانتظار توقيعك.",
+      "report_pack_drafted": "تقرير اللجنة {reference} لشهر {month}: أُعدّت مسودته. راجعه وأرسله إلى رئاسة اللجنة.",
+      "report_pack_unsent": "تقرير اللجنة {reference}: لا يزال مسودة. الأيام منذ إعداده: {days}.",
+      "risk_proposal_waiting": "الخطر {reference}: مقترح لا يزال بانتظار القرار. أيام الانتظار، على الأقل: {days}."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
