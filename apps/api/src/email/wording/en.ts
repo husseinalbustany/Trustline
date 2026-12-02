@@ -133,8 +133,8 @@ export const en: Wording = {
       body: "The deadline for investigating sentinel event {reference} was {day}. It has passed and there is still no investigation. You receive this because you manage investigations for its unit.",
     },
     action_not_effective: {
-      subject: "Action {reference} did not work",
-      body: "The effectiveness check of action {reference} found that it did not work, and no further action was chosen. You receive this because you manage its source. Open it in Trustline to decide whether more is needed.",
+      subject: "Action {reference} was not effective",
+      body: "The effectiveness check of action {reference} found it not effective, and no further action was chosen. You receive this because you manage its source. Open it in Trustline to decide whether more is needed.",
     },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
@@ -170,7 +170,9 @@ export const en: Wording = {
   },
   weeklyInvestigations: {
     subject: "Investigations overdue",
-    body: "This is the weekly count of investigations past their due date in your reach.",
+    subjectUntracked: "Sentinel events with no investigation",
+    subjectBoth: "Investigations overdue and sentinel events with no investigation",
+    body: "This is the weekly count, in your reach, of investigations past their due date and of sentinel events past their deadline with no investigation.",
     overdue: "Investigations overdue: {count}",
     untracked: "Sentinel events past their deadline with no investigation: {count}",
     open: "See the overdue investigations",

@@ -69,7 +69,7 @@ export type Wording = {
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };
   /** The weekly email to those who manage investigations. */
   /** {count}: investigations overdue; then sentinel events past their deadline with no investigation. */
-  weeklyInvestigations: { subject: string; body: string; overdue: string; untracked: string; open: string };
+  weeklyInvestigations: { subject: string; subjectUntracked: string; subjectBoth: string; body: string; overdue: string; untracked: string; open: string };
   /** The weekly count of overdue actions: {count} how many, then {count} the escalation days. */
   weeklyActions: { subject: string; body: string; overdue: string; days: string; open: string };
   weeklyRisks: {

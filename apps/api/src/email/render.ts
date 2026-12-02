@@ -284,9 +284,14 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     body.push({ kind: 'text', text: say(w.weeklyTraining.overdue, { count: content.trainingOverdue }) });
     body.push({ kind: 'link', text: w.weeklyTraining.open, href: content.href });
   } else if (content.category === 'weekly_digest' && content.topic === 'investigations') {
-    subject = w.weeklyInvestigations.subject;
+    // One of three subjects, as the app's sentence (language review 19, M7):
+    // investigations overdue, sentinel events with none, or both; each line
+    // only when it has something to count.
+    const overdue = content.investigationsOverdue > 0;
+    const untracked = content.sentinelUntracked > 0;
+    subject = overdue && untracked ? w.weeklyInvestigations.subjectBoth : untracked ? w.weeklyInvestigations.subjectUntracked : w.weeklyInvestigations.subject;
     body.push({ kind: 'text', text: w.weeklyInvestigations.body });
-    body.push({ kind: 'text', text: say(w.weeklyInvestigations.overdue, { count: content.investigationsOverdue }) });
+    if (overdue) body.push({ kind: 'text', text: say(w.weeklyInvestigations.overdue, { count: content.investigationsOverdue }) });
     if (content.sentinelUntracked > 0) body.push({ kind: 'text', text: say(w.weeklyInvestigations.untracked, { count: content.sentinelUntracked }) });
     body.push({ kind: 'link', text: w.weeklyInvestigations.open, href: content.href });
   } else if (content.category === 'weekly_digest' && content.topic === 'actions') {

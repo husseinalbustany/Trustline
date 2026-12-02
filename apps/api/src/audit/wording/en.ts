@@ -358,7 +358,7 @@ export const en: AuditWording = {
       leadId: "Lead",
       memberIds: "Team",
       sentinel: "Sentinel event",
-      sentinelDays: "Days for a sentinel event",
+      sentinelDays: "Sentinel event: days from the report",
       sentinelDueOn: "Sentinel deadline",
       untrackedAlertDays: "Sentinel event with no investigation: days after it is reported before those who manage investigations are told",
       clearedBy: "Flag taken off by",
