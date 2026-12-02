@@ -168,7 +168,10 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
     api<OrgUnit[]>("/org-units")
       .then((list) => current && setUnits(list))
       .catch(() => {});
-    api<IncidentCategory[]>("/incident-categories")
+    // Every category, switched-off ones too, so they stay filterable; those
+    // who may not read that list get the ones in use.
+    api<IncidentCategory[]>("/incident-categories?includeInactive=true")
+      .catch(() => api<IncidentCategory[]>("/incident-categories"))
       .then((list) => current && setCategories(list))
       .catch(() => {});
     return () => {
@@ -233,7 +236,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
   // Likewise a category in the address that is no longer offered.
   const categoryOptions = categories.map((c) => ({
     id: c.id,
-    label: inLang(c.name),
+    label: c.active === false ? fill(l.categoryOff, { name: inLang(c.name) }) : inLang(c.name),
   }));
   if (
     filters.categoryId &&

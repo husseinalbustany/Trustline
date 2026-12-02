@@ -37,7 +37,13 @@ export type CommentVisibility = "everyone" | "internal";
 
 type Named = { id: string; name: Localized };
 
-export type IncidentCategory = { id: string; code: string; name: Localized };
+export type IncidentCategory = {
+  id: string;
+  code: string;
+  name: Localized;
+  /** With `?includeInactive=true`: false for a switched-off category. */
+  active?: boolean;
+};
 
 export type IncidentSummary = {
   open: number;
