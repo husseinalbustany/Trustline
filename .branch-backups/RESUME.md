@@ -56,6 +56,14 @@ Everything is merged into `claude/wonderful-mendel-bb1urc`. Last full API run:
   training assignments and sessions (training/people-picker, session-page,
   sessions, work), and the shared ui/person-select.tsx. Also check the
   admin user list and committee member pickers.
+- **Link an incident to an existing investigation from the incident page.**
+  Today an incident can open a new investigation from its page, but adding
+  it to one already under way is only possible from the investigation
+  (`POST /investigations/:id/incidents`). Add a "Link to an investigation"
+  button on the incident page: a pop-up listing open investigations the
+  person may manage (search by reference/title, filter by unit, sentinel
+  first), with the same rules as linking from the investigation (sentinel
+  deadline only moves earlier, audited). Also an "Unlink" where allowed.
 
 ## Waiting on the owner
 - Written acceptance from both pilots of what is not in the pilot (guide
