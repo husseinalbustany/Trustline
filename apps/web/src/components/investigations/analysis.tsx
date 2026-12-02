@@ -148,7 +148,7 @@ export function Timeline({ c, analysis }: { c: Ctx; analysis: Analysis }) {
             <input type="time" name="time" defaultValue={wall?.slice(11) ?? ""} dir="ltr" className={inputClass} />
           </Field>
         </div>
-        <LocalizedField label={w.text} name="text" locales={c.locales} required={c.defaultLocale} multiline maxLength={2000} value={entry?.text} help={c.t.noNamesInReport} />
+        <LocalizedField label={w.text} name="text" locales={c.locales} required={c.defaultLocale} multiline maxLength={2000} value={entry?.text} />
         <Field label={w.source}>
           <select name="source" required defaultValue={entry?.source ?? ""} className={inputClass}>
             <option value="" disabled>
@@ -402,8 +402,6 @@ export function Whys({ c, analysis }: { c: Ctx; analysis: Analysis }) {
           await (chain ? c.write(`/whys/${chain.id}`, "PATCH", { ...body, revision: chain.revision }) : c.write("/whys", "POST", body));
         }}
       >
-        {/* The whys go into the signed report and its PDF (quality review 7). */}
-        <Banner tone="info">{c.t.noNamesInReport}</Banner>
         <LocalizedField label={w.problem} name="problem" locales={c.locales} required={c.defaultLocale} multiline maxLength={1000} value={chain?.problem} />
         {Array.from({ length: 7 }, (_, i) => (
           <LocalizedField

@@ -200,7 +200,7 @@ export function Fishbone({ c, analysis, head }: { c: Ctx; analysis: Analysis; he
           await (cause ? c.write(`/causes/${cause.id}`, "PATCH", { ...body, revision: cause.revision }) : c.write("/causes", "POST", body));
         }}
       >
-        <LocalizedField label={w.cause} name="text" locales={c.locales} required={c.defaultLocale} multiline maxLength={1000} value={cause?.text} help={c.t.noNamesInReport} />
+        <LocalizedField label={w.cause} name="text" locales={c.locales} required={c.defaultLocale} multiline maxLength={1000} value={cause?.text} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={w.category} optional>
             <select name="categoryId" defaultValue={causeForm?.categoryId ?? ""} className={inputClass}>
