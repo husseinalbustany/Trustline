@@ -205,6 +205,11 @@ export function CommandPalette({
     }
   };
 
+  // The highlighted option is kept in view as the arrows move through a long list.
+  useEffect(() => {
+    document.getElementById(`${list}-${chosen}`)?.scrollIntoView({ block: "nearest" });
+  }, [list, chosen]);
+
   const groups = (["records", "actions", "pages"] as const).filter((g) => entries.some((e) => e.group === g));
   return (
     <dialog
@@ -228,7 +233,7 @@ export function CommandPalette({
           ref={input}
           type="text"
           role="combobox"
-          aria-expanded="true"
+          aria-expanded={entries.length > 0}
           aria-controls={list}
           aria-activedescendant={entries[chosen] ? `${list}-${chosen}` : undefined}
           aria-autocomplete="list"

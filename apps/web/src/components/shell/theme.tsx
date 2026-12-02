@@ -2,7 +2,7 @@
 
 import { fill } from "@/lib/format";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { THEME_KEY as KEY } from "./theme-script";
 
 /** The three choices: follow the system, or keep one. */
@@ -63,6 +63,8 @@ const icons = { system: Monitor, light: Sun, dark: Moon };
 /** System, Light or Dark: a group of three, each with its word. */
 export function ThemeControl({ t, compact = false }: { t: ThemeWords; compact?: boolean }) {
   const [choice, choose] = useTheme();
+  // A name of its own: the copy in the user menu and the one in the drawer are two groups, not one.
+  const group = useId();
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className={compact ? "mb-1 text-meta text-muted" : "mb-1.5 text-sm font-medium"}>{t.label}</legend>
@@ -78,7 +80,7 @@ export function ThemeControl({ t, compact = false }: { t: ThemeWords; compact?: 
             >
               <input
                 type="radio"
-                name="theme"
+                name={group}
                 value={c}
                 checked={choice === c}
                 onChange={() => choose(c)}

@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -41,6 +42,7 @@ export function LoginForm({
   const notice = reason ? t.login.signedOut[reason] : null;
   const orgInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
   const [busy, setBusy] = useState(false);
   // An external reviewer's second step: the code sent by email. Only the
   // challenge is kept, never the password.
@@ -161,7 +163,13 @@ export function LoginForm({
             starts empty, not with what was typed in the field in its place. */}
         <form key="code" onSubmit={sendCode} className="flex flex-col gap-5">
           <p className="text-sm text-muted">{t.login.codeHelp}</p>
-          <Field label={t.login.code}>
+          {/* A refusal is said above the field it is about, and is that field's description. */}
+          {error && (
+            <p role="alert" id={errorId} className="rounded-control border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <Field label={t.login.code} invalid={!!error} describedBy={error ? errorId : undefined}>
             <input
               name="code"
               required
@@ -173,11 +181,6 @@ export function LoginForm({
               className={inputClass}
             />
           </Field>
-          {error && (
-            <p role="alert" className="text-sm text-danger">
-              {error}
-            </p>
-          )}
           <Button type="submit" disabled={busy} className="h-10">
             {t.login.codeSubmit}
           </Button>
@@ -208,6 +211,11 @@ export function LoginForm({
             {notice}
           </p>
         )}
+        {error && (
+          <p role="alert" id={errorId} className="rounded-control border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </p>
+        )}
         <Field label={t.login.org} help={t.login.orgHelp}>
           <input
             name="org"
@@ -230,7 +238,7 @@ export function LoginForm({
             className={inputClass}
           />
         </Field>
-        <Field label={t.login.password}>
+        <Field label={t.login.password} invalid={!!error} describedBy={error ? errorId : undefined}>
           <input
             name="password"
             type="password"
@@ -240,11 +248,6 @@ export function LoginForm({
             className={inputClass}
           />
         </Field>
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        )}
         <Button type="submit" disabled={busy} className="h-10">
           {t.login.submit}
         </Button>

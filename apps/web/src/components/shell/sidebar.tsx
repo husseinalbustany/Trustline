@@ -1,6 +1,7 @@
 import { ChevronDown, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { focusBack } from "@/components/ui/focus-back";
 import { Badge } from "@/components/ui/badge";
 import {
   navigation,
@@ -156,16 +157,34 @@ export function Sidebar({
   const hrefOf = (item: NavItem) =>
     item.key === "users" && !permissions.includes("users.manage") ? "/admin/roles" : item.href;
 
-  return (
+  // Below the desktop width the menu is a modal drawer: a native <dialog>,
+  // so focus goes in and stays in, the page behind cannot be reached, and
+  // Escape closes it. Focus starts on Close and goes back to what opened it.
+  const drawer = useRef<HTMLDialogElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+  const opener = useRef<Element | null>(null);
+  useEffect(() => {
+    const d = drawer.current;
+    if (!d) return;
+    if (open && !d.open) {
+      opener.current = document.activeElement;
+      d.showModal();
+      closer.current?.focus();
+    } else if (!open && d.open) {
+      d.close();
+    }
+  }, [open]);
+  // Widened to the desktop layout while open: the sidebar is there, the drawer goes.
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const leave = () => wide.matches && onClose();
+    wide.addEventListener("change", leave);
+    return () => wide.removeEventListener("change", leave);
+  }, [open, onClose]);
+
+  const content = (inDrawer: boolean) => (
     <>
-      {open && (
-        <div className="fixed inset-0 z-40 bg-scrim lg:hidden print:hidden" onClick={onClose} aria-hidden />
-      )}
-      <aside
-        className={`${
-          open ? "flex" : "hidden"
-        } fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] flex-col border-e border-line bg-sunken shadow-e3 lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:shadow-none print:hidden!`}
-      >
         <div className="flex h-14 shrink-0 items-center justify-between px-4">
           <Link href={`/${lang}/dashboard`} onClick={onClose} className="flex items-center gap-2 font-semibold tracking-tight">
             <span className="flex size-7 items-center justify-center rounded-md bg-accent text-sm text-accent-fg" aria-hidden>
@@ -175,6 +194,7 @@ export function Sidebar({
           </Link>
           <button
             type="button"
+            ref={inDrawer ? closer : undefined}
             onClick={onClose}
             aria-label={labels.closeMenu}
             className="rounded-md p-2 text-muted hover:bg-hover hover:text-foreground lg:hidden"
@@ -263,7 +283,27 @@ export function Sidebar({
           </ul>
         </nav>
         {footer && <div className="shrink-0 border-t border-line px-3 py-3 lg:hidden">{footer}</div>}
-      </aside>
+    </>
+  );
+
+  return (
+    <>
+      <aside className="hidden w-64 shrink-0 flex-col border-e border-line bg-sunken lg:sticky lg:top-0 lg:flex lg:h-dvh print:hidden!">{content(false)}</aside>
+      <dialog
+        ref={drawer}
+        aria-label={labels.navigation}
+        onCancel={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+        onClose={() => focusBack(opener.current)}
+        onClick={(e) => {
+          if (e.target === drawer.current) onClose();
+        }}
+        className="ms-0 me-auto my-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-e border-line bg-sunken p-0 text-foreground shadow-e3 backdrop:bg-scrim lg:hidden print:hidden!"
+      >
+        {open && <div className="flex h-full flex-col">{content(true)}</div>}
+      </dialog>
     </>
   );
 }

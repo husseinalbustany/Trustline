@@ -38,6 +38,7 @@ export function MobileNav({
   return (
     <nav
       aria-label={labels.mobileNav}
+      data-bar="bottom"
       className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-e2 lg:hidden print:hidden"
     >
       <Link href={`/${lang}/dashboard`} aria-current={here("/dashboard") ? "page" : undefined} className={`${item} ${here("/dashboard") ? "text-accent-text" : "text-muted"}`}>

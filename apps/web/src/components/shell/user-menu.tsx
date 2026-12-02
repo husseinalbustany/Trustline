@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, LogOut, UserCog } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { localeNames, locales, type Locale } from "@/i18n/config";
 import { ThemeControl, type ThemeWords } from "./theme";
 
@@ -70,6 +70,7 @@ export function UserMenu({
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -92,13 +93,20 @@ export function UserMenu({
 
   const initial = [...name.trim()][0] ?? "?";
   return (
-    <div ref={box} className="relative">
+    <div
+      ref={box}
+      className="relative"
+      // Tabbed out of it: it closes, and does not stay over the page.
+      onBlur={(e) => {
+        if (open && e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={button}
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-controls={open ? panel : undefined}
         className="flex min-h-9 items-center gap-2 rounded-control px-1.5 text-sm text-foreground hover:bg-hover"
       >
         <span className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-text" aria-hidden>
@@ -110,7 +118,7 @@ export function UserMenu({
         <ChevronDown className="size-4 text-muted" aria-hidden />
       </button>
       {open && (
-        <div className="absolute end-0 top-full z-50 mt-2 flex w-72 flex-col gap-3 rounded-panel border border-line bg-raised p-3 shadow-e2">
+        <div id={panel} className="absolute end-0 top-full z-50 mt-2 flex w-72 flex-col gap-3 rounded-panel border border-line bg-raised p-3 shadow-e2">
           <div className="min-w-0 px-1">
             <p className="truncate font-medium">{name}</p>
             <p className="truncate text-meta text-muted">

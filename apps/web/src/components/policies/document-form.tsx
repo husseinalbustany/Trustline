@@ -486,7 +486,7 @@ export function DocumentFields({
                 </option>
                 {categoriesInOrder(lists.categories).map(({ category, depth }) => (
                   <option key={category.id} value={category.id}>
-                    {`${"— ".repeat(depth)}${inLang(category.name)}`}
+                    {`${"\u00a0\u00a0\u00a0".repeat(depth)}${inLang(category.name)}`}
                   </option>
                 ))}
               </select>

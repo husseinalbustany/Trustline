@@ -11,6 +11,7 @@ import { LocalizedField } from "@/components/ui/localized-field";
 import { Menu } from "@/components/ui/menu";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Tag } from "@/components/ui/tag";
+import { useUiWords } from "@/components/ui/words";
 import { hasLocale, localeNames } from "@/i18n/config";
 import { fill } from "@/lib/format";
 import { noteKinds, timelineSources, type Analysis, type Chain, type InvestigationsText, type Note, type TimelineEntry } from "@/lib/investigations";
@@ -87,6 +88,7 @@ const who = (c: Ctx, by: { name: Localized | null } | null, at: string) => fill(
 
 /** When each thing happened, in order, and where the team learnt it. */
 export function Timeline({ c, analysis }: { c: Ctx; analysis: Analysis }) {
+  const ui = useUiWords();
   const w = c.t.timeline;
   const [form, setForm] = useState<{ entry: TimelineEntry | null } | null>(null);
   const [removing, setRemoving] = useState<TimelineEntry | null>(null);
@@ -113,7 +115,7 @@ export function Timeline({ c, analysis }: { c: Ctx; analysis: Analysis }) {
               </div>
               {analysis.canWrite && (
                 <Menu
-                  label={when(e)}
+                  label={fill(c.t.labelled, { label: ui?.moreActions ?? "", value: when(e) })}
                   items={[
                     { key: "edit", label: c.t.edit, onSelect: () => setForm({ entry: e }) },
                     { key: "remove", label: c.t.remove, danger: true, onSelect: () => setRemoving(e) },

@@ -318,7 +318,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                       <li key={item.id} className="flex flex-col gap-3 border-b border-line px-4 py-4 last:border-b-0 lg:px-5">
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="min-w-0 text-panel-title font-semibold break-words">
-                            <span className="me-2 font-normal text-muted">{label}</span>
+                            <span className="me-1 font-normal text-muted">{label}</span>{" "}
                             <bdi>{inLang(item.title)}</bdi>
                           </h3>
                           {prepares && (
@@ -488,24 +488,24 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
 
             {(meeting.contentHash || meeting.signedAt || meeting.preparedBy) && (
               <Panel title={t.meeting.about}>
-                <dl className="flex flex-col gap-3 p-4 text-sm lg:p-5">
+                <div className="flex flex-col gap-3 p-4 text-sm lg:p-5">
                   {meeting.preparedBy && (
                     <div>
-                      <dd className="text-muted"><Filled pattern={t.meeting.preparedBy} values={{ name: inLang(meeting.preparedBy.name) || t.someone }} /></dd>
+                      <p className="text-muted"><Filled pattern={t.meeting.preparedBy} values={{ name: inLang(meeting.preparedBy.name) || t.someone }} /></p>
                     </div>
                   )}
                   {meeting.signedAt && (
                     <div>
-                      <dd>{fill(t.meeting.signedBy, { name: inLang(meeting.signedBy?.name) || t.someone, date: moment(meeting.signedAt) })}</dd>
+                      <p>{fill(t.meeting.signedBy, { name: inLang(meeting.signedBy?.name) || t.someone, date: moment(meeting.signedAt) })}</p>
                     </div>
                   )}
                   {meeting.sentAt && (
                     <div>
-                      <dd className="text-muted">{fill(t.meeting.sentTo, { name: inLang(meeting.chair?.name) || t.someone, date: moment(meeting.sentAt) })}</dd>
+                      <p className="text-muted">{fill(t.meeting.sentTo, { name: inLang(meeting.chair?.name) || t.someone, date: moment(meeting.sentAt) })}</p>
                     </div>
                   )}
                   {meeting.contentHash && (
-                    <div>
+                    <dl>
                       <dt className={dt}>{t.meeting.fingerprint}</dt>
                       <dd className="mt-0.5">
                         <bdi dir="ltr" className="font-mono text-meta break-all">
@@ -523,9 +523,9 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                         </span>
                         <span className="mt-1 block text-meta text-muted">{t.meeting.fingerprintHelp}</span>
                       </dd>
-                    </div>
+                    </dl>
                   )}
-                </dl>
+                </div>
               </Panel>
             )}
           </div>

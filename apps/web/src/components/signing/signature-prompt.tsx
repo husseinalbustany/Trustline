@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -81,6 +82,7 @@ function PromptForm({
   const pin = session.signingMethod === "pin" || session.signingMethod === "none";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
   const [needsPin, setNeedsPin] = useState(session.signingMethod === "none");
   // Locked after too many wrong PINs, until an administrator resets it.
   const [locked, setLocked] = useState(false);
@@ -165,6 +167,12 @@ function PromptForm({
           </Link>
         </p>
       )}
+      {/* A refusal is said above the field it is about, and is that field's description (ui-refresh 5.9). */}
+      {error && !locked && (
+        <p role="alert" id={errorId} className="rounded-control border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
       {locked ? (
         <p role="alert" className="rounded-md border border-danger bg-danger-soft px-3 py-2 text-sm">
           {w.pinLocked}
@@ -173,6 +181,8 @@ function PromptForm({
       <Field
         label={pin ? w.pin : w.password}
         help={pin ? w.pinHelp : w.passwordHelp}
+        invalid={!!error}
+        describedBy={error ? errorId : undefined}
       >
         <input
           name="password"
@@ -185,11 +195,6 @@ function PromptForm({
           className={inputClass}
         />
       </Field>
-      )}
-      {error && !locked && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy || locked}>

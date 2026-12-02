@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { FormDialog, areaClass, localizedIn, useExplain, usePeopleOptions, useUnits } from "@/components/actions/parts";
 import { useSession } from "@/components/shell/session";
 import type { SignatureWords } from "@/components/signing/signature-prompt";
@@ -14,6 +14,7 @@ import { LocalizedField } from "@/components/ui/localized-field";
 import { PeopleChecklist, PersonSelect } from "@/components/ui/person-select";
 import type { MenuItem } from "@/components/ui/menu";
 import { Panel } from "@/components/ui/panel";
+import { useBarSpace } from "@/components/ui/bar-space";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
@@ -123,7 +124,6 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
     ...(may("link") ? [{ key: "link", label: m.link, onSelect: () => setOpen("link") }] : []),
     ...(may("cancel") ? [{ key: "cancel", label: m.cancel, danger: true, onSelect: () => setOpen("cancel") }] : []),
   ];
-  const jump = (key: string) => root.current?.querySelector(`[data-section="${key}"]`)?.scrollIntoView({ block: "start" });
 
   return (
     <div ref={root}>
@@ -190,15 +190,9 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
         )}
       </div>
 
-      <nav aria-label={t.sections.label} className="sticky top-14 z-[5] -mx-1 mt-4 flex gap-1 overflow-x-auto border-b border-line bg-canvas px-1 print:hidden">
-        {sectionKeys.map((key) => (
-          <button key={key} type="button" onClick={() => jump(key)} className="rounded-t-control px-3 py-2.5 text-sm whitespace-nowrap text-muted hover:bg-hover hover:text-foreground">
-            {t.sections[key]}
-          </button>
-        ))}
-      </nav>
+      <Parts root={root} t={t} />
 
-      <div className="mt-6 flex flex-col gap-6 [&_[data-section]]:scroll-mt-28">
+      <div className="mt-6 flex flex-col gap-6 [&_[data-section]]:scroll-mt-2">
         <div data-section="incidents" className="grid items-start gap-6 lg:grid-cols-2">
           <Panel title={t.incidents.title}>
             <ul>
@@ -410,5 +404,58 @@ function LinkIncident({ c, open, onClose, covered, revision }: { c: Ctx; open: b
         </select>
       </Field>
     </FormDialog>
+  );
+}
+
+/**
+ * The parts of the investigation, kept under the top bar. Choosing one
+ * scrolls to it and moves focus to its heading, so the next Tab goes on
+ * from there; the part now at the top of the window is marked as current,
+ * in words for a screen reader and with a line for the eye.
+ */
+function Parts({ root, t }: { root: RefObject<HTMLDivElement | null>; t: InvestigationsText }) {
+  const bar = useRef<HTMLElement>(null);
+  const [current, setCurrent] = useState<(typeof sectionKeys)[number]>(sectionKeys[0]);
+  useBarSpace(bar, "--bar-parts");
+
+  useEffect(() => {
+    const sections = [...(root.current?.querySelectorAll<HTMLElement>("[data-section]") ?? [])];
+    if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
+    // The part crossing a line a little under the bars is the one being read.
+    const watch = new IntersectionObserver(
+      (entries) => {
+        const here = entries.find((e) => e.isIntersecting)?.target.getAttribute("data-section");
+        if (here) setCurrent(here as (typeof sectionKeys)[number]);
+      },
+      { rootMargin: "-170px 0px -70% 0px" },
+    );
+    for (const el of sections) watch.observe(el);
+    return () => watch.disconnect();
+  }, [root]);
+
+  const jump = (key: (typeof sectionKeys)[number]) => {
+    const section = root.current?.querySelector<HTMLElement>(`[data-section="${key}"]`);
+    if (!section) return;
+    section.scrollIntoView({ block: "start" });
+    const heading = section.querySelector<HTMLElement>("h2") ?? section;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    setCurrent(key);
+  };
+
+  return (
+    <nav ref={bar} aria-label={t.sections.label} className="sticky top-14 z-[5] -mx-1 mt-4 flex gap-1 overflow-x-auto border-b border-line bg-canvas px-1 lg:top-[6.5rem] print:hidden">
+      {sectionKeys.map((key) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => jump(key)}
+          aria-current={current === key ? "true" : undefined}
+          className={`rounded-t-control border-b-2 px-3 py-2.5 text-sm whitespace-nowrap hover:bg-hover hover:text-foreground ${current === key ? "border-accent font-medium text-foreground" : "border-transparent text-muted"}`}
+        >
+          {t.sections[key]}
+        </button>
+      ))}
+    </nav>
   );
 }
