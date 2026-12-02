@@ -381,6 +381,8 @@ export const AUDIT_ACTIONS = {
   actions_exported: code('actions', 'tenant', ['filters', 'locale', 'rows']),
   // The client's action settings changed (actions.md, "Settings"): what changed, from and to.
   action_settings_changed: code('actions', 'tenant', ['changes']),
+  // Quality review 7: the check became required, its record serious since.
+  action_check_required: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'reason']),
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy', 'followUpOf', 'followUpOfReference']),
   action_updated: code('actions', 'action', ['title', 'description', 'ownerId', 'orgUnitId', 'strength', 'hierarchy', 'status']),
   action_due_changed: code('actions', 'action', ['from', 'to', 'reasonGiven', 'noteId', 'originalDueOn', 'byOwner']),

@@ -1,3 +1,4 @@
+import { ActionsService } from '../actions/actions.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -93,6 +94,7 @@ export class InvestigationsService {
     private readonly provisioning: ProvisioningService,
     private readonly linked: LinkedIncidents,
     private readonly notifier: InvestigationNotifier,
+    private readonly engine: ActionsService,
   ) {}
 
   // Settings.
@@ -176,6 +178,13 @@ export class InvestigationsService {
         dueOn: due.dueOn,
         sentinel: due.sentinel,
       });
+      // The incidents a sentinel event's investigation covers: their open
+      // actions now need their effectiveness checked (quality review 7).
+      if (due.sentinel) {
+        for (const incidentId of incidentIds) {
+          await this.engine.requireCheck(tx, auth.tenant.id, auth.user.id, { type: 'incident', id: incidentId }, 'linked_to_sentinel_investigation');
+        }
+      }
       await this.notifier.teamAdded(tx, auth, { id: made.id, reference, sentinel: due.sentinel }, [input.leadId, ...memberIds]);
       return this.view(tx, auth, made.id);
     });
@@ -307,6 +316,13 @@ export class InvestigationsService {
         if (!row.sentinelDueOn || due < row.sentinelDueOn) set.sentinelDueOn = due;
       }
       await tx.update(investigations).set({ ...set, revision: row.revision + 1, updatedAt: new Date() }).where(eq(investigations.id, id));
+      // Quality review 7: a sentinel event's investigation needs the
+      // effectiveness of its actions checked, and so do those of an
+      // incident it comes to cover.
+      if (set.sentinel && !row.sentinel) await this.engine.requireCheck(tx, auth.tenant.id, auth.user.id, { type: 'investigation', id }, 'investigation_sentinel');
+      if (row.sentinel || set.sentinel) {
+        await this.engine.requireCheck(tx, auth.tenant.id, auth.user.id, { type: 'incident', id: input.incidentId }, 'linked_to_sentinel_investigation');
+      }
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_incident_linked', 'investigation', id, {
         incidentId: input.incidentId,
         sentinel: basic.isSentinel,
@@ -684,6 +700,8 @@ export class InvestigationsService {
         .update(investigations)
         .set({ sentinel: true, sentinelDueOn, sentinelDays: days, dueOn, revision: inv.revision + 1, updatedAt: new Date() })
         .where(eq(investigations.id, inv.id));
+      // Its actions now need their effectiveness checked (quality review 7).
+      await this.engine.requireCheck(tx, auth.tenant.id, auth.user.id, { type: 'investigation', id: inv.id }, 'investigation_sentinel');
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_updated', 'investigation', inv.id, {
         changed: ['sentinel', ...(sentinelDueOn !== inv.sentinelDueOn ? ['sentinelDueOn'] : []), ...(dueOn !== inv.dueOn ? ['dueOn'] : [])],
         incidentId,

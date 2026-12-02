@@ -1,3 +1,4 @@
+import { ActionsService } from '../actions/actions.service.js';
 import { ClosureGuards, IncidentInvestigations, type InvestigationOfIncident } from './closure-guards.js';
 import {
   BadRequestException,
@@ -276,6 +277,7 @@ export class IncidentsService {
     private readonly access: AccessService,
     private readonly closureGuards: ClosureGuards,
     private readonly investigations: IncidentInvestigations,
+    private readonly engine: ActionsService,
   ) {}
 
   /**
@@ -1665,6 +1667,8 @@ export class IncidentsService {
       // The investigations covering it become a sentinel event's, their
       // deadline set (quality review 6, I1).
       if (flagged) await this.investigations.flagged(tx, auth, incident.id);
+      // Its open actions now need their effectiveness checked (quality review 7).
+      if (flagged) await this.engine.requireCheck(tx, auth.tenant.id, auth.user.id, { type: 'incident', id: incident.id }, 'incident_sentinel');
       const subject: Subject = {
         ...incident,
         ...next,

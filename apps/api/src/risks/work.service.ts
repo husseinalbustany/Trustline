@@ -662,7 +662,7 @@ export class RiskWorkService implements OnModuleInit {
         assessmentWhere: this.assessments.readableBy(viewer),
         // Every source's actions count (actions.md): the others, where the
         // caller manages actions.
-        otherActionsWhere: otherActionsWithin(auth, sql`a_unit`),
+        otherActionsWhere: otherActionsWithin(auth, sql`a_unit`, sql`a_source`),
       })
     ).get(ORGANIZATION_KEY)!;
     const values = riskMeasures(figures);

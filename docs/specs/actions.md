@@ -200,7 +200,7 @@ Each carries the action's reference and the source's reference, and
 title or a name. None is emailed at once: they reach the person through the
 morning digest ("Actions due"). Nobody is told of their own action.
 
-### "My actions"
+### "My actions" (built)
 
 Every action a person owns that is open or in progress, due and overdue
 first, with the reference, title and current band of the source, nothing
@@ -219,7 +219,10 @@ or in progress) past their due day, as a share of open actions; target under
 first due days (`againstFirstDue`, decision Q1), live and in every month's
 snapshot from now on. Counted over the actions the
 reader may see; the dashboard's `overdueActions` tile shows it, for a client
-with the actions or the risks module. The month-end snapshots come with
+with the actions or the risks module. Without the actions module (quality
+review 7), an incident's, investigation's and committee's actions count too,
+where the reader's own reach over that source goes: incidents viewed or
+triaged, investigations read, every committee read. The month-end snapshots come with
 `reports-and-measures.md`.
 
 ## The actions module (built)
@@ -296,8 +299,13 @@ with each field's from and to.
 | `checkDueDays`: the effectiveness check is due this many days after completion (decision Q3) | 90 | 1 to 365 |
 
 The check is required when the action is made (`actions.check_required`),
-as its source then stood; a later change of setting or band does not change
-it. A completed action whose check is required is in the tracker's state
+as its source then stood. It also becomes required of a record's open actions
+(open or in progress) when the record becomes serious later (quality review
+7), while the setting is on, each change audited (`action_check_required`):
+an incident flagged a sentinel event, or linked to a sentinel event's
+investigation (when it is linked, or when the investigation is opened); an
+investigation that comes to cover a sentinel event. A later change of
+setting, or a risk's band, does not change it. A completed action whose check is required is in the tracker's state
 `check_required` and counted in the pack's "checks to do"; it is still
 verified as any other. Every completed action has its check day; one past
 it is in the state `check_overdue` (`checkOverdue` on each action, counted
@@ -354,12 +362,13 @@ in `states.check_overdue`).
   `reopen_reason`), `text`, `written_by`, `written_at`, `corrected_by`,
   `corrected_at`; inserted, and only its text corrected.
 - `action_reminders` (insert-only claims): `kind`, `action_id`, `period`.
-- `actions.check_required`: set when the action is made.
+- `actions.check_required`: set when the action is made, and on its open
+  actions when its record becomes serious later (quality review 7).
 - `actions.check_due_on` (set on completion, cleared on reopening) and
   `actions.evidence_reference`; `action_settings.check_due_days`;
   `action_text_versions` (insert-only: what a correction replaced, and a
   reopened action's earlier cycles); new reminder kinds `check_due_soon`,
-  `check_overdue`, `check_escalated` (`drizzle/pending/action_follow_through.sql`).
+  `check_overdue`, `check_escalated` (migration `0115_action_follow_through`).
 - `action_settings`: one row per client (migration `0111_action_settings`).
 - `action_digests` (insert-only claims): `user_id`, `week`, once per person
   and week.
@@ -374,7 +383,8 @@ Each has `tenant_id`, `tenant_isolation`, composite keys and grants for
 its owner moved it), `action_completed` (its check day), `action_verified`
 (outcome, what next, the follow-up's id),
 `action_cancelled` (that a reason was given), `action_reopened` (the note's
-id), `action_text_corrected` (which field), `action_settings_changed` (each
+id), `action_check_required` (the source and why: `incident_sentinel`,
+`linked_to_sentinel_investigation`, `investigation_sentinel`), `action_text_corrected` (which field), `action_settings_changed` (each
 field's from and to), `actions_exported`, in a new audit area of their
 own, entity type `action`, worded in every language. Never the text people
 wrote.

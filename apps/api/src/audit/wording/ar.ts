@@ -107,6 +107,7 @@ export const ar: AuditWording = {
     risk_de_escalated: 'رفع خطر من قائمة لجنة',
     actions_exported: 'تصدير الإجراءات إلى ملف CSV',
     action_settings_changed: 'تعديل إعدادات الإجراءات',
+    action_check_required: 'اشتراط التحقق من فعالية إجراء',
     action_created: 'إضافة إجراء',
     action_updated: 'تعديل إجراء',
     action_due_changed: 'تغيير موعد استحقاق إجراء',

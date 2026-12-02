@@ -3,7 +3,7 @@ import type { Transaction } from '../database/client.js';
 import { actions } from '../database/schema.js';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { AuthContext } from '../identity/auth.service.js';
-import { reachOf } from '../identity/scope.js';
+import { covers, reachOf } from '../identity/scope.js';
 import { MEASURE_DEFINITIONS, tenthPercent } from '../reports/measures.js';
 
 /**
@@ -18,21 +18,30 @@ export const ACTIONS_OVERDUE = MEASURE_DEFINITIONS['actions.overdue'];
 
 /**
  * The actions of sources other than risks and assessments (an incident, an
- * investigation, a committee meeting, none) a reader counts in the measure:
- * those of a unit their `actions.manage` covers, as the tracker reads them.
- * A condition on a unit (`unit`: the action's).
+ * investigation, a committee meeting, none) a reader counts in the measure.
+ * With the actions module: those of a unit their `actions.manage` covers,
+ * as the tracker reads them. Without it (quality review 7), the source's
+ * own reach: an incident's where they view or triage incidents, an
+ * investigation's where they read investigations, a committee's when they
+ * read every committee. A condition on a unit (`unit`: the action's) and,
+ * without the module, on its source type (`source`).
  */
-export function otherActionsWithin(auth: AuthContext, unit: SQL | AnyPgColumn): SQL {
-  if (!(auth.tenant.modules as string[]).includes('actions')) return sql`false`;
-  const reach = reachOf(auth, ['actions.manage']);
-  if (reach === 'all') return sql`true`;
-  if (reach.length === 0) return sql`false`;
-  return sql`${unit} in (${sql.join(reach.map((id) => sql`${id}::uuid`), sql`, `)})`;
+export function otherActionsWithin(auth: AuthContext, unit: SQL | AnyPgColumn, source?: SQL | AnyPgColumn): SQL {
+  const modules = auth.tenant.modules as string[];
+  const within = (reach: 'all' | string[]) =>
+    reach === 'all' ? sql`true` : reach.length === 0 ? sql`false` : sql`${unit} in (${sql.join(reach.map((id) => sql`${id}::uuid`), sql`, `)})`;
+  if (modules.includes('actions')) return within(reachOf(auth, ['actions.manage']));
+  if (!source) return sql`false`;
+  const parts: SQL[] = [];
+  if (modules.includes('incidents')) parts.push(sql`(${source}::text = 'incident' and ${within(reachOf(auth, ['incidents.view', 'incidents.triage']))})`);
+  if (modules.includes('investigations')) parts.push(sql`(${source}::text = 'investigation' and ${within(reachOf(auth, ['investigations.view', 'investigations.manage']))})`);
+  if (covers(auth, 'committees.view', null) || covers(auth, 'committees.manage', null)) parts.push(sql`${source}::text = 'committee'`);
+  return parts.length === 0 ? sql`false` : sql`(${sql.join(parts, sql` or `)})`;
 }
 
 /** The same actions, as a condition on `actions`. */
 export const otherSourceActions = (auth: AuthContext) =>
-  sql`(${actions.sourceType} not in ('risk', 'assessment') and ${otherActionsWithin(auth, actions.orgUnitId)})`;
+  sql`(${actions.sourceType} not in ('risk', 'assessment') and ${otherActionsWithin(auth, actions.orgUnitId, actions.sourceType)})`;
 
 /**
  * Open actions (open or in progress) past their due day as of `today`, as
