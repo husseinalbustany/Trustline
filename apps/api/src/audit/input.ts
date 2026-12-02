@@ -43,7 +43,8 @@ const filters = {
   area: z.enum(AUDIT_AREAS).optional(),
   entityType: z.enum(ENTITY_TYPES).optional(),
   entityId: z.uuid().optional(),
-  // An incident's reference or a document's number, as written.
+  // An incident's reference or a document's number, as written; or an
+  // investigation's, risk's, action's or committee meeting's reference.
   reference: line(1, 100).optional(),
 };
 
