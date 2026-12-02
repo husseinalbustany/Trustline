@@ -41,6 +41,22 @@ Everything is merged into `claude/wonderful-mendel-bb1urc`. Last full API run:
    mobile app, admin 2FA, forgot password, safety alerts and good catch
    (Phase 1, after the pilot starts).
 
+## Saved for later (owner's request, 2 Dec, not started)
+- **Choosing people in large hospitals.** With hundreds of staff, the
+  inline type-ahead pickers are hard to use. Replace them with a pop-up
+  picker: filter by department (unit) and role, search by name, paged
+  results, multi-select where several people are chosen (e.g. an
+  investigation team), selected people shown as removable chips. Server
+  side: paged and filtered people search (`GET /people` grows `unitId`,
+  `role`, `page`, `pageSize`), keeping today's reach rules.
+  Screens that pick people today: investigation team and lead
+  (investigations/investigation-page, open-dialog, list, recommendations,
+  settings), action owner and reassign (actions/action-page, parts,
+  tracker), committee meeting attendees and guests (committees/meeting-page),
+  training assignments and sessions (training/people-picker, session-page,
+  sessions, work), and the shared ui/person-select.tsx. Also check the
+  admin user list and committee member pickers.
+
 ## Waiting on the owner
 - Written acceptance from both pilots of what is not in the pilot (guide
   section 13): regulator reporting, patient identifiers, NCC MERP.
