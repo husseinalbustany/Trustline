@@ -15,8 +15,13 @@ const server = await createServer({
 try {
   const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
   const { seedShowcase } = await runner.import('/src/database/seed-showcase.ts');
-  await seedShowcase();
+  // `pnpm db:seed -- --reset-showcase`: the showcase hospital removed and built again.
+  await seedShowcase({ reset: process.argv.includes('--reset-showcase') });
   await runner.close();
+} catch (error) {
+  process.exitCode = 1;
+  if (!(error instanceof Error && error.message.includes('--reset-showcase'))) console.error(error);
+  else console.error(error.message);
 } finally {
   await server.close();
 }

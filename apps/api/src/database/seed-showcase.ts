@@ -9,7 +9,7 @@ import { addMonths, dayOf, shiftDay } from '../i18n/time-zones.js';
 import type { Localized } from '../i18n/locales.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { createDatabase } from './client.js';
-import { roles, tenants, users } from './schema.js';
+import { auditLog, roles, tenants, users } from './schema.js';
 import { TenantDb } from './tenant-db.service.js';
 
 /**
@@ -34,25 +34,81 @@ const t = (en: string, ar: string, fr: string): Localized => ({ en, ar, fr });
 
 type Call = <T = any>(method: string, path: string, body?: unknown, cookie?: string) => Promise<T>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export async function seedShowcase() {
+/** The command that starts the showcase hospital again, said wherever it is needed. */
+const RESET = 'pnpm db:seed -- --reset-showcase';
+
+/**
+ * Builds the showcase hospital once. Its completion is an audit entry
+ * written last (`showcase_seeded`): a hospital with its administrator and
+ * without that entry was left half-built by a run that failed, and is
+ * refused loudly, unless `reset` (`--reset-showcase`) asks to remove the
+ * showcase hospital's data, and only its, and build it again.
+ */
+export async function seedShowcase(options: { reset?: boolean } = {}) {
   const { pool, db } = createDatabase(requireEnv('DATABASE_URL'));
   try {
-    const [tenant] = await db.select().from(tenants).where(eq(tenants.slug, SHOWCASE_SLUG));
-    if (!tenant) throw new Error('The showcase hospital is made by seed() first');
-    // Its first administrator is the mark that it was built (the documents'
-    // seed has people of its own).
-    const [someone] = await db.select({ id: users.id }).from(users).where(and(eq(users.tenantId, tenant.id), eq(users.email, ADMIN_EMAIL))).limit(1);
-    if (someone) {
-      console.log('Showcase hospital already has its people: left as it is.');
-      return;
+    let [tenant] = await db.select().from(tenants).where(eq(tenants.slug, SHOWCASE_SLUG));
+    if (!tenant) throw new Error('The showcase hospital is made by seed() first: run pnpm db:seed.');
+    const built = async (id: string) =>
+      (await db.select({ id: auditLog.id }).from(auditLog).where(and(eq(auditLog.tenantId, id), eq(auditLog.action, 'showcase_seeded'))).limit(1)).length > 0;
+    const started = async (id: string) =>
+      (await db.select({ id: users.id }).from(users).where(and(eq(users.tenantId, id), eq(users.email, ADMIN_EMAIL))).limit(1)).length > 0;
+    if (await built(tenant.id)) {
+      if (!options.reset) {
+        console.log('Showcase hospital already seeded: left as it is.');
+        return;
+      }
+    } else if ((await started(tenant.id)) && !options.reset) {
+      throw new Error(
+        `The showcase hospital ("${SHOWCASE_SLUG}") was left half-built by an earlier run that failed: it has people but not all its records. ` +
+          `Nothing was changed. To remove the showcase hospital's data, and only its, and build it again, run: ${RESET}`,
+      );
+    }
+    if (options.reset && (await started(tenant.id))) {
+      await removeShowcase(db, tenant.id);
+      console.log('Showcase hospital removed; building it again.');
+      const { seed } = await import('./seed.js');
+      await seed();
+      [tenant] = await db.select().from(tenants).where(eq(tenants.slug, SHOWCASE_SLUG));
     }
     const password = process.env.SHOWCASE_PASSWORD || randomBytes(12).toString('base64url');
-    await build(tenant, password, db);
+    try {
+      await build(tenant, password, db);
+    } catch (error) {
+      console.error(`The showcase hospital could not be built: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`It is left half-built. To start it again, run: ${RESET}`);
+      throw error;
+    }
     console.log(`Showcase hospital seeded: sign in to "${SHOWCASE_SLUG}" as admin@showcase.invalid and the others listed in seed-showcase.ts.`);
     if (!process.env.SHOWCASE_PASSWORD) console.log(`Their password, made for this run (set SHOWCASE_PASSWORD to choose one): ${password}`);
   } finally {
     await pool.end();
   }
+}
+
+/**
+ * Removes the showcase hospital's rows, and only its: every table with a
+ * `tenant_id`, by that id, then the hospital itself, in one transaction, as
+ * the owner, with the links between its rows unchecked while they all go
+ * (as the deletion of a client at the end of its contract does). Refused
+ * for any slug but the showcase's.
+ */
+async function removeShowcase(db: ReturnType<typeof createDatabase>['db'], tenantId: string) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select({ slug: tenants.slug }).from(tenants).where(eq(tenants.id, tenantId));
+    if (row?.slug !== SHOWCASE_SLUG) throw new Error('Only the showcase hospital is ever removed by the seed');
+    const { rows: tables } = await tx.execute<{ name: string }>(sql`
+      select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'tenants'
+        and exists (select from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped)
+      order by c.relname`);
+    await tx.execute(sql`set local session_replication_role = replica`);
+    for (const { name } of tables) {
+      await tx.execute(sql`delete from ${sql.raw(`public."${name.replaceAll('"', '""')}"`)} where tenant_id = ${tenantId}`);
+    }
+    await tx.execute(sql`delete from tenants where id = ${tenantId}`);
+    await tx.execute(sql`set local session_replication_role = origin`);
+  });
 }
 
 async function build(tenant: typeof tenants.$inferSelect, password: string, db: ReturnType<typeof createDatabase>['db']) {
@@ -139,6 +195,8 @@ async function build(tenant: typeof tenants.$inferSelect, password: string, db: 
     await committee(call, { admin: { id: '', cookie: admin }, rami, layla, hana, sara, tarek }, today, password, db);
     await standalone(call, { rami, layla, sara, walid }, unit, today);
     await training(call, { rami, rima, youssef, sara, tarek, walid }, unit, today, password);
+    // Written last: the mark that every record is there.
+    await tenantDb.withTenant(tenant.id, (tx) => provisioning.audit(tx, tenant.id, null, 'showcase_seeded', 'tenant', tenant.id, {}));
   } finally {
     await app.close();
   }
