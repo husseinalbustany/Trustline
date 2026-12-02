@@ -280,6 +280,34 @@ export class ActionTrackerService implements OnModuleInit {
   }
 
   /**
+   * For the morning digest's "Actions due" (quality review 8, B2): the
+   * caller's own open actions (open or in progress) of every source whose
+   * module the client has, due within 7 days or past, soonest first; with
+   * or without the actions or risks module.
+   */
+  actionsDigestFor(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const today = this.today(auth);
+      const sources = this.sourcesOn(auth);
+      if (sources.length === 0) return [];
+      const rows = await tx
+        .select({ id: actions.id, reference: actions.reference, dueOn: actions.dueOn })
+        .from(actions)
+        .where(
+          and(
+            eq(actions.ownerId, auth.user.id),
+            inArray(actions.status, [...OPEN]),
+            inArray(actions.sourceType, sources),
+            sql`${actions.dueOn} <= ${shiftDay(today, DUE_SOON_DAYS)}::date`,
+          ),
+        )
+        .orderBy(asc(actions.dueOn), asc(actions.reference))
+        .limit(200);
+      return rows.map((r) => ({ id: r.id, reference: r.reference, overdue: r.dueOn < today }));
+    });
+  }
+
+  /**
    * For the morning digest: the effectiveness checks waiting on the
    * caller (`action_check_*` reminders, as `checksIn`), by reference, check
    * day first.
