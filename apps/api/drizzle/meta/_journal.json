@@ -848,6 +848,13 @@
       "when": 1796233568444,
       "tag": "0120_report_pack_unsent",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796234051891,
+      "tag": "0121_incident_categories_managed",
+      "breakpoints": true
     }
   ]
 }
