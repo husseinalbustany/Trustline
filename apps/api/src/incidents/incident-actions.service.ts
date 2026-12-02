@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
 import { ActionsService, type ActionCaller } from '../actions/actions.service.js';
 import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
@@ -63,9 +63,15 @@ export class IncidentActionsService implements OnModuleInit {
       },
       // A sentinel event's actions need their effectiveness checked when the
       // client's settings ask it (actions.md, "Settings").
+      // And so do those of an incident a sentinel event's investigation
+      // covers (quality review 7).
       checkRequired: async (tx, record) => {
         const [i] = await tx.select({ sentinel: incidents.isSentinel }).from(incidents).where(eq(incidents.id, record.id));
-        return !!i?.sentinel;
+        if (i?.sentinel) return true;
+        const { rows } = await tx.execute(sql`
+          select from investigation_incidents l join investigations v on v.id = l.investigation_id
+          where l.incident_id = ${record.id}::uuid and l.unlinked_at is null and v.sentinel and v.status in ('open', 'in_review')`);
+        return rows.length > 0;
       },
     });
   }

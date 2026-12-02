@@ -443,6 +443,47 @@ export class ActionsService {
 
   // Writing. Each in the caller's transaction, after its own checks.
 
+  /**
+   * The effectiveness check becomes required of a record's open actions
+   * (open or in progress) when the record becomes serious after they were
+   * made (quality review 7): an incident flagged a sentinel event, or linked
+   * to a sentinel event's investigation; an investigation that comes to
+   * cover a sentinel event. Only when the client's settings ask it, as when
+   * an action is made; each action changed is audited
+   * (`action_check_required`). In the caller's transaction; answers how
+   * many changed.
+   */
+  async requireCheck(
+    tx: Transaction,
+    tenantId: string,
+    actorId: string | null,
+    source: { type: Exclude<ActionSourceType, 'standalone'>; id: string },
+    reason: 'incident_sentinel' | 'linked_to_sentinel_investigation' | 'investigation_sentinel',
+  ) {
+    if (!(await actionSettingsOf(tx)).checkRequiredWhenSerious) return 0;
+    const changed = await tx
+      .update(actions)
+      .set({ checkRequired: true, revision: sql`${actions.revision} + 1` })
+      .where(
+        and(
+          eq(actions.sourceType, source.type),
+          sourceCondition(source.type, source.id),
+          inArray(actions.status, ['open', 'in_progress']),
+          eq(actions.checkRequired, false),
+        ),
+      )
+      .returning({ id: actions.id, reference: actions.reference });
+    for (const a of changed) {
+      await this.provisioning.audit(tx, tenantId, actorId, 'action_check_required', 'action', a.id, {
+        reference: a.reference,
+        sourceType: source.type,
+        sourceId: source.id,
+        reason,
+      });
+    }
+    return changed.length;
+  }
+
   /** Adds an action to a source record, for a manager of it or its owner. */
   async create(
     tx: Transaction,
