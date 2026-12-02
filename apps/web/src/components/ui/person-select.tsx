@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { api } from "@/lib/api";
 import { pick, type Localized } from "@/lib/localized";
@@ -66,10 +66,13 @@ export function PersonSelect({
   value,
   required = false,
   exclude = [],
+  describedBy,
   onChange,
 }: {
   name: string;
   purpose?: PeoplePurpose;
+  /** The id of help shown beside it: read as the box's description. */
+  describedBy?: string;
   /** Always offered: those the page already names. */
   known?: PersonOption[];
   /** The person chosen to begin with. */
@@ -99,7 +102,10 @@ export function PersonSelect({
   const shown = [...options.values()].filter((p) => !exclude.includes(p.id));
   const at = Math.min(index, Math.max(0, shown.length - 1));
 
+  const box = useRef<HTMLInputElement>(null);
   const choose = (p: PersonOption | null) => {
+    // Chosen from the list, with no typing: the box is no longer "required and empty" (the page set that message).
+    if (p) box.current?.setCustomValidity("");
     setChosen(p);
     setText(p ? nameOf(p) : "");
     setOpen(false);
@@ -132,6 +138,8 @@ export function PersonSelect({
         aria-autocomplete="list"
         aria-activedescendant={open && shown[at] ? `${list}-${at}` : undefined}
         autoComplete="off"
+        ref={box}
+        aria-describedby={describedBy}
         required={required}
         dir="auto"
         value={text}

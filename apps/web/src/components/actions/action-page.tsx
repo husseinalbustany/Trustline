@@ -4,7 +4,7 @@ import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import { Printer } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
 import { Filled } from "@/components/ui/filled";
@@ -43,6 +43,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
   const [problem, setProblem] = useState<"missing" | "failed" | null>(null);
   const [round, setRound] = useState(0);
   const [open, setOpen] = useState<Open>(null);
+  const reassignHelp = useId();
   const [stale, setStale] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
@@ -629,10 +630,16 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         done={t.done.reassigned}
         onSubmit={(data) => change("", { ownerId: data.ownerId }, "PATCH")}
       >
-        <Field label={t.newOwner} help={t.reassignHelp}>
-          {/* A committee's action may go to anyone; any other, within the caller's reach. */}
-          <PersonSelect name="ownerId" required purpose={action.sourceType === "committee" ? "committee" : "action"} known={people} exclude={[action.ownerId]} />
-        </Field>
+        {/* The help is the picker's description: Field hands one to a plain control only, and this is a box with a list. */}
+        <div className="flex flex-col gap-1.5">
+          <Field label={t.newOwner}>
+            {/* A committee's action may go to anyone; any other, within the caller's reach. */}
+            <PersonSelect name="ownerId" required purpose={action.sourceType === "committee" ? "committee" : "action"} known={people} exclude={[action.ownerId]} describedBy={reassignHelp} />
+          </Field>
+          <span id={reassignHelp} className="text-meta text-muted">
+            {t.reassignHelp}
+          </span>
+        </div>
       </FormDialog>
 
       <FormDialog

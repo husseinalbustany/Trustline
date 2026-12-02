@@ -555,25 +555,14 @@ export function DocumentFields({
                   className={inputClass}
                 />
               </Field>
-              <Field label={f.owner} help={f.ownerHelp}>
-                <select
-                  name="ownerId"
-                  required
-                  defaultValue={doc?.owner.id ?? session.user.id}
-                  aria-invalid={ownerError ? true : undefined}
-                  className={inputClass}
-                >
+              <Field label={f.owner} help={f.ownerHelp} error={ownerError}>
+                <select name="ownerId" required defaultValue={doc?.owner.id ?? session.user.id} className={inputClass}>
                   {owners.map((p) => (
                     <option key={p.id} value={p.id}>
                       {inLang(p.name)}
                     </option>
                   ))}
                 </select>
-                {ownerError && (
-                  <span role="alert" className="text-meta font-normal text-danger">
-                    {ownerError}
-                  </span>
-                )}
               </Field>
             </div>
             <Field label={f.ownerUnit} help={f.ownerUnitHelp}>

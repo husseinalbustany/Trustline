@@ -2,7 +2,7 @@
 
 import { useToast } from "@/components/ui/toast";
 import { ErrorState, Skeleton } from "@/components/ui/states";
-import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -125,6 +125,7 @@ function fromLines(byLocale: Record<string, string>): Localized[] {
  * type's, set under document types.
  */
 export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: DocumentType[] }) {
+  const accentHelp = useId();
   const session = useSession();
   const s = t.design;
   const [typeId, setTypeId] = useState("");
@@ -253,7 +254,9 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
                     ))}
                   </select>
                 </Field>
-                <Field label={s.accentColor} help={s.accentColorHelp}>
+                {/* Two boxes for one value: the help is tied to the one that is typed in. */}
+                <div className="flex flex-col gap-1.5">
+                <Field label={s.accentColor}>
                   <span className="flex items-center gap-2">
                     <input
                       type="color"
@@ -269,9 +272,14 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
                       onChange={(e) => setTpl({ accentColor: e.target.value })}
                       className={`${inputClass} max-w-32`}
                       aria-label={s.accentColor}
+                      aria-describedby={accentHelp}
                     />
                   </span>
                 </Field>
+                <span id={accentHelp} className="text-meta text-muted">
+                  {s.accentColorHelp}
+                </span>
+                </div>
                 <Field label={s.bilingual}>
                   <select value={tpl.bilingualLayout} onChange={(e) => setTpl({ bilingualLayout: e.target.value })} className={inputClass}>
                     {(["one_language_per_document", "side_by_side", "one_after_another"] as const).map((x) => (

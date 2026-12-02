@@ -67,7 +67,7 @@ export type UnitOption = { id: string; label: string; inactive: boolean };
  * record itself carries the unit's name, so nothing is looked up.
  *
  * `indented` is false where the reader does not know the hospital's tree,
- * and the dashes in front of a name would only be noise.
+ * and the indent in front of a name would only be noise.
  */
 export function unitOptions<T extends TreeUnit>(
   units: T[],
