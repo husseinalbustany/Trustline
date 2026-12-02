@@ -6592,7 +6592,8 @@
       "cancelled": "Action cancelled.",
       "reopened": "Action reopened.",
       "dueMoved": "Due date moved.",
-      "reassigned": "Action reassigned."
+      "reassigned": "Action reassigned.",
+      "corrected": "Corrected."
     },
     "panel": {
       "title": "Actions",
@@ -6627,7 +6628,9 @@
       "note_required": "Say what was found: a note is required when the action was not effective.",
       "next_required": "This action’s check was required: reopen it or add a follow-up action.",
       "follow_up_required": "Describe the follow-up action.",
-      "next_not_allowed": "Only an action that did not work is reopened or followed up here."
+      "next_not_allowed": "Only an action that did not work is reopened or followed up here.",
+      "nothing_to_correct": "There is nothing written there to correct.",
+      "cycle_replaced": "This was corrected meanwhile. The page now shows the latest wording."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Check overdue",
@@ -6657,7 +6660,11 @@
     "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person.",
     "print": "Print this action",
     "printedOn": "Printed on {date}. Check Trustline for its current state.",
-    "labelled": "{label}: {value}"
+    "labelled": "{label}: {value}",
+    "correct": "Correct",
+    "correctTitle": "Correct the wording: {what}",
+    "correctIntro": "For a typing mistake only. The earlier wording is kept for the data export, and this cycle is marked as corrected.",
+    "correctedText": "Corrected wording"
   },
   "committees": {
     "title": "Committees",

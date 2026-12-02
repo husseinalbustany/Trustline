@@ -18,7 +18,7 @@ import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Tag } from "@/components/ui/tag";
 import { useToast } from "@/components/ui/toast";
-import { sourcePath, type ActionBase, type ActionDetail, type ActionsText } from "@/lib/actions";
+import { sourcePath, type ActionBase, type ActionCycle, type ActionDetail, type ActionsText } from "@/lib/actions";
 import { api, codeOf, statusOf } from "@/lib/api";
 import { dateTimeFormat, dayFormat, fill, momentFrom } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
@@ -26,6 +26,7 @@ import { pick, type Localized } from "@/lib/localized";
 import { todayIn } from "@/lib/policies";
 import { ActionFields, FormDialog, StatePill, actionInput, areaClass, useExplain, usePeopleOptions, useUnits } from "./parts";
 
+type CyclePart = "completionNote" | "verificationNote" | "cancelReason" | "evidenceReference";
 type Open = "complete" | "verify" | "due" | "reassign" | "edit" | "cancel" | "reopen" | null;
 
 /**
@@ -47,6 +48,8 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
   const [outcome, setOutcome] = useState<"effective" | "not_effective" | null>(null);
   // What follows a check that found it not effective: nothing, reopening it, or a follow-up action.
   const [next, setNext] = useState<"none" | "reopen" | "follow_up">("none");
+  // A part of an earlier cycle being corrected (a typing mistake).
+  const [correcting, setCorrecting] = useState<{ versionId: string; part: CyclePart; value: string } | null>(null);
   const explain = useExplain(t.errors);
   const day = dayFormat(lang);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
@@ -118,6 +121,26 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
   };
   const may = (move: ActionDetail["moves"][number]) => !isReviewer(session) && action.moves.includes(move);
   const manages = may("edit") && action.editable === "all";
+  // Its source's managers correct the wording of an earlier cycle.
+  const mayCorrect = may("reopen") || may("cancel");
+  const partLabel: Record<CyclePart, string> = {
+    completionNote: t.completionNote,
+    verificationNote: t.verificationNote,
+    cancelReason: t.cancelReason,
+    evidenceReference: t.evidenceReference,
+  };
+  const correctButton = (cycle: ActionCycle, part: CyclePart) =>
+    mayCorrect &&
+    cycle.versionId &&
+    cycle[part] && (
+      <button
+        type="button"
+        onClick={() => setCorrecting({ versionId: cycle.versionId!, part, value: cycle[part] ?? "" })}
+        className="ms-2 text-meta font-medium text-accent-text hover:underline"
+      >
+        {t.correct}
+      </button>
+    );
 
   /** Sends a change; a stale page is read again before the refusal is said. */
   const change = async (path: string, body: Record<string, unknown>, method = "POST") => {
@@ -402,10 +425,13 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                   {cycle.completionNote && (
                     <p dir="auto" className="break-words whitespace-pre-wrap">
                       {cycle.completionNote}
+                      {correctButton(cycle, "completionNote")}
                     </p>
                   )}
                   {cycle.evidenceReference && (
-                    <p className="text-meta text-muted"><Filled pattern={t.labelled} values={{ label: t.evidenceReference, value: cycle.evidenceReference }} /></p>
+                    <p className="text-meta text-muted"><Filled pattern={t.labelled} values={{ label: t.evidenceReference, value: cycle.evidenceReference }} />
+                      {correctButton(cycle, "evidenceReference")}
+                    </p>
                   )}
                   {cycle.verifiedAt && (
                     <p className="text-meta text-muted">{fill(t.verifiedByOn, { name: person(cycle.verifiedBy), date: moment(cycle.verifiedAt) })}</p>
@@ -413,13 +439,16 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                   {cycle.verificationNote && (
                     <p dir="auto" className="break-words whitespace-pre-wrap">
                       {cycle.verificationNote}
+                      {correctButton(cycle, "verificationNote")}
                     </p>
                   )}
                   {cycle.cancelReason && (
                     <p dir="auto" className="break-words whitespace-pre-wrap">
                       <Filled pattern={t.labelled} values={{ label: t.cancelReason, value: cycle.cancelReason }} />
+                      {correctButton(cycle, "cancelReason")}
                     </p>
                   )}
+                  {cycle.corrected && <p className="text-meta text-muted">{t.noteCorrected}</p>}
                   {cycle.reopenedAt && (
                     <p className="text-meta text-muted">{fill(t.reopenedByOn, { name: person(cycle.reopenedBy), date: moment(cycle.reopenedAt) })}</p>
                   )}
@@ -430,6 +459,36 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         )}
         </div>
       </div>
+
+      <FormDialog
+        open={!!correcting}
+        onClose={() => setCorrecting(null)}
+        title={correcting ? fill(t.correctTitle, { what: partLabel[correcting.part] }) : ""}
+        intro={t.correctIntro}
+        confirm={t.save}
+        busyLabel={t.saving}
+        // Already replaced by someone else's correction: read again, and say so.
+        explain={(err) => (statusOf(err) === 404 ? t.errors.cycle_replaced : explain(err))}
+        done={t.done.corrected}
+        onSubmit={async (data) => {
+          if (!correcting) return;
+          try {
+            await change("/corrections", { field: "earlier", versionId: correcting.versionId, part: correcting.part, text: String(data.text ?? "").trim() });
+          } catch (err) {
+            if (statusOf(err) === 404) setRound((r) => r + 1);
+            throw err;
+          }
+          setCorrecting(null);
+        }}
+      >
+        <Field label={t.correctedText} help={t.noPersonalDetails}>
+          {correcting?.part === "evidenceReference" ? (
+            <input key={correcting.versionId} name="text" required maxLength={300} dir="auto" defaultValue={correcting.value} className={inputClass} />
+          ) : (
+            <textarea key={correcting?.versionId} name="text" required rows={4} maxLength={4000} dir="auto" defaultValue={correcting?.value} className={areaClass} />
+          )}
+        </Field>
+      </FormDialog>
 
       <FormDialog
         open={open === "complete"}

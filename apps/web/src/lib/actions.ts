@@ -90,6 +90,10 @@ export type ActionCycle = {
   cancelReason: string | null;
   reopenedAt: string | null;
   reopenedBy: string | null;
+  /** Names the cycle for a correction; a correction gives it a new one. */
+  versionId?: string;
+  /** A part of it was corrected since. */
+  corrected?: boolean;
 };
 
 /** The caller's own open actions, of every source (`GET /actions/mine/counts`). */

@@ -6592,7 +6592,8 @@
       "cancelled": "Action annulée.",
       "reopened": "Action rouverte.",
       "dueMoved": "Échéance déplacée.",
-      "reassigned": "Action réattribuée."
+      "reassigned": "Action réattribuée.",
+      "corrected": "Corrigé."
     },
     "panel": {
       "title": "Actions",
@@ -6627,7 +6628,9 @@
       "note_required": "Indiquez ce qui a été constaté : une note est obligatoire si l’action n’a pas été efficace.",
       "next_required": "La vérification de cette action était requise : rouvrez-la ou ajoutez une action de suivi.",
       "follow_up_required": "Décrivez l’action de suivi.",
-      "next_not_allowed": "Seule une action inefficace est rouverte ou suivie ici."
+      "next_not_allowed": "Seule une action inefficace est rouverte ou suivie ici.",
+      "nothing_to_correct": "Il n’y a rien d’écrit à corriger ici.",
+      "cycle_replaced": "Ceci a été corrigé entre-temps. La page affiche maintenant la dernière formulation."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Vérification en retard",
@@ -6657,7 +6660,11 @@
     "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne.",
     "print": "Imprimer cette action",
     "printedOn": "Imprimé le {date}. Consultez Trustline pour son état actuel.",
-    "labelled": "{label} : {value}"
+    "labelled": "{label} : {value}",
+    "correct": "Corriger",
+    "correctTitle": "Corriger la formulation : {what}",
+    "correctIntro": "Pour une faute de frappe uniquement. La formulation précédente est conservée pour l’export des données, et ce cycle est marqué comme corrigé.",
+    "correctedText": "Formulation corrigée"
   },
   "committees": {
     "title": "Comités",
