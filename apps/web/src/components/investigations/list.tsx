@@ -452,7 +452,11 @@ export function IncidentInvestigations({
               <p className="text-sm break-words">
                 <bdi>{inLang(i.title)}</bdi>
               </p>
-              <p className="text-meta text-muted">{fill(t.labelled, { label: t.facts.dueOn, value: day(i.dueOn) ?? "" })}</p>
+              <p className="flex flex-wrap gap-x-3 text-meta text-muted">
+                <span>{fill(t.labelled, { label: t.facts.dueOn, value: day(i.dueOn) ?? "" })}</span>
+                {/* The sentinel deadline beside it, as on the investigation's page: it holds whatever the due day was moved to. */}
+                {i.sentinelDueOn && <span>{fill(t.labelled, { label: t.facts.sentinelDueOn, value: day(i.sentinelDueOn) ?? "" })}</span>}
+              </p>
             </li>
           ))}
         </ul>
