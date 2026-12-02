@@ -209,7 +209,7 @@ export function RiskForm({ lang, t, mode }: RisksProps & { mode: "new" | "edit" 
             value={risk?.[field] as Localized | null | undefined}
           />
         ))}
-        <p className="-mt-3 text-xs text-muted">{f.anyLanguage}</p>
+        <p className="-mt-3 text-meta text-muted">{f.anyLanguage}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t.fields.unit}>
             <select name="orgUnitId" required defaultValue={startUnit} className={inputClass}>
@@ -334,7 +334,7 @@ export function RiskForm({ lang, t, mode }: RisksProps & { mode: "new" | "edit" 
             {t.cancel}
           </Link>
         </div>
-        {!can(session, "risks.manage") && mode === "new" && <p className="text-xs text-muted">{f.proposedNote}</p>}
+        {!can(session, "risks.manage") && mode === "new" && <p className="text-meta text-muted">{f.proposedNote}</p>}
       </form>
     </>
   );

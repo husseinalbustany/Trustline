@@ -116,7 +116,7 @@ export function RegisterPrintView({ lang, t }: RisksProps) {
         </p>
         <h1 className="text-xl font-semibold">{t.title}</h1>
         <p className="text-sm">{said.length > 0 ? said.join(" · ") : t.print.allRisks}</p>
-        <p className="text-xs text-muted">
+        <p className="text-meta text-muted">
           {fill(t.print.printedOn, { day: day(data.printedOn) ?? "" })} ·{" "}
           {data.truncated
             ? fill(t.print.truncated, { shown: numbers.format(data.items.length), total: numbers.format(data.total) })
@@ -162,7 +162,7 @@ function RegisterTable({
   const rating = (r: Rating | null) => (r ? `${word(r.band)} · ${numbers.format(r.score)}` : t.notRated);
   const cell = "border border-line p-1.5 align-top";
   return (
-    <table className="w-full min-w-[56rem] border-collapse text-xs print:min-w-0">
+    <table className="w-full min-w-[56rem] border-collapse text-meta print:min-w-0">
       <thead className="table-header-group">
         <tr className="bg-sunken">
           {[
@@ -325,25 +325,25 @@ export function RiskPrintView({ lang, t }: RisksProps) {
           {full && <RatingPill rating={full.target} word={word} lang={lang} label={t.ratingKind.target} />}
           {full && <StandingPill t={t} standing={full.status === "open" ? full.standing : null} acceptedUntil={full.acceptedUntil} lang={lang} />}
         </p>
-        <p className="text-xs text-muted">{fill(t.print.printedOn, { day: day(risk.printedOn) ?? "" })}</p>
+        <p className="text-meta text-muted">{fill(t.print.printedOn, { day: day(risk.printedOn) ?? "" })}</p>
       </header>
       {full && (
         <>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-muted">{t.fields.unit}</dt>
+              <dt className="text-meta text-muted">{t.fields.unit}</dt>
               <dd><bdi>{name.unit(full.orgUnitId)}</bdi></dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">{t.fields.category}</dt>
+              <dt className="text-meta text-muted">{t.fields.category}</dt>
               <dd><bdi>{name.category(full.categoryId)}</bdi></dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">{t.fields.owner}</dt>
+              <dt className="text-meta text-muted">{t.fields.owner}</dt>
               <dd><bdi>{name.person(full.ownerId)}</bdi></dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">{t.fields.treatment}</dt>
+              <dt className="text-meta text-muted">{t.fields.treatment}</dt>
               <dd>{full.treatment ? t.treatment[full.treatment] : t.none}</dd>
             </div>
           </dl>
@@ -402,7 +402,7 @@ export function RiskPrintView({ lang, t }: RisksProps) {
               <ul className="mt-1 flex flex-col gap-2 text-sm">
                 {full.reviews.map((r) => (
                   <li key={r.id}>
-                    <p className="text-xs text-muted">
+                    <p className="text-meta text-muted">
                       {fill(t.reviews.byOn, { name: name.person(r.reviewedBy), day: day(r.reviewedOn) ?? "" })} ·{" "}
                       {t.review.outcome[r.outcome]}
                     </p>

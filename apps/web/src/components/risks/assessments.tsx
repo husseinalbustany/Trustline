@@ -500,25 +500,25 @@ export function AssessmentPage({ lang, t }: RisksProps) {
       )}
       <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <dt className="text-xs text-muted">{t.fields.unit}</dt>
+          <dt className="text-meta text-muted">{t.fields.unit}</dt>
           <dd><bdi>{inLang(units.find((u) => u.id === a.orgUnitId)?.name) || t.someUnit}</bdi></dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">{k.assessor}</dt>
+          <dt className="text-meta text-muted">{k.assessor}</dt>
           <dd><bdi>{person(a.assessorId)}</bdi></dd>
         </div>
         {a.completedAt && (
           <div>
-            <dt className="text-xs text-muted">{k.status.completed}</dt>
+            <dt className="text-meta text-muted">{k.status.completed}</dt>
             <dd>{fill(t.byOn, { name: person(a.completedBy), date: moment(a.completedAt) })}</dd>
           </div>
         )}
         {a.approvedAt && (
           <div>
-            <dt className="text-xs text-muted">{k.status.approved}</dt>
+            <dt className="text-meta text-muted">{k.status.approved}</dt>
             <dd>
               {fill(t.byOn, { name: person(a.approvedBy), date: moment(a.approvedAt) })}
-              {a.reviewDueOn && <span className="block text-xs text-muted">{fill(k.reviewOn, { day: day(a.reviewDueOn) ?? "" })}</span>}
+              {a.reviewDueOn && <span className="block text-meta text-muted">{fill(k.reviewOn, { day: day(a.reviewDueOn) ?? "" })}</span>}
             </dd>
           </div>
         )}
@@ -598,7 +598,7 @@ function Rated({
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm">
       <BandPill band={band} score={score} word={word} lang={lang} label={label} />
-      <span className="text-xs text-muted">
+      <span className="text-meta text-muted">
         {fill(t.rating.levels, { likelihood: numbers.format(likelihood ?? 0), impact: numbers.format(impact ?? 0) })}
       </span>
     </span>
@@ -650,7 +650,7 @@ function RowCard({
   })();
   const live = a.status !== "superseded" && !isReviewer(session);
   const mayAct = live && (manages || a.assessorId === session.user.id);
-  const tool = "text-xs font-medium text-accent-text hover:underline";
+  const tool = "text-meta font-medium text-accent-text hover:underline";
 
   return (
     <section
@@ -659,7 +659,7 @@ function RowCard({
     >
       <div className="flex flex-col gap-2 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted tabular-nums">{numberFormat(lang).format(row.position)}</span>
+          <span className="text-meta text-muted tabular-nums">{numberFormat(lang).format(row.position)}</span>
           <h3 className="min-w-0 text-sm font-semibold break-words">
             <bdi>{inLang(row.hazard)}</bdi>
           </h3>
@@ -675,25 +675,25 @@ function RowCard({
         <Rated t={t} lang={lang} word={word} likelihood={row.likelihood} impact={row.impact} band={row.band} score={row.score} label={k.rating} />
         {row.task && (
           <div>
-            <h4 className="text-xs text-muted">{k.task}</h4>
+            <h4 className="text-meta text-muted">{k.task}</h4>
             <Wording t={t} text={row.task} lang={lang} />
           </div>
         )}
         {row.whoHarmed && (
           <div>
-            <h4 className="text-xs text-muted">{k.whoHarmed}</h4>
+            <h4 className="text-meta text-muted">{k.whoHarmed}</h4>
             <Wording t={t} text={row.whoHarmed} lang={lang} />
           </div>
         )}
         {row.existingControls && (
           <div>
-            <h4 className="text-xs text-muted">{k.existingControls}</h4>
+            <h4 className="text-meta text-muted">{k.existingControls}</h4>
             <Wording t={t} text={row.existingControls} lang={lang} />
           </div>
         )}
         {(row.furtherControls?.length ?? 0) > 0 && (
           <div>
-            <h4 className="text-xs text-muted">{k.furtherControls}</h4>
+            <h4 className="text-meta text-muted">{k.furtherControls}</h4>
             <ul className="mt-1 flex list-disc flex-col gap-1 ps-5 text-sm">
               {row.furtherControls!.map((c, i) => (
                 <li key={i}>
@@ -713,7 +713,7 @@ function RowCard({
           score={row.expectedScore}
           label={k.expected}
         />
-        {row.ownerId && <p className="text-xs text-muted">{fill(k.ownerIs, { name: person(row.ownerId) })}</p>}
+        {row.ownerId && <p className="text-meta text-muted">{fill(k.ownerIs, { name: person(row.ownerId) })}</p>}
         {row.risk && (
           <p className="text-sm">
             <Link href={riskPath(lang, row.risk.id)} className="text-accent-text hover:underline">
@@ -1316,7 +1316,7 @@ export function AssessmentFormsSettings({ lang, t, writes }: RisksProps & { writ
                     setHazards(f.hazards);
                     setSaid(null);
                   }}
-                  className="text-xs font-medium text-accent-text hover:underline"
+                  className="text-meta font-medium text-accent-text hover:underline"
                 >
                   {t.moves.edit}
                 </button>
@@ -1367,7 +1367,7 @@ export function AssessmentFormsSettings({ lang, t, writes }: RisksProps & { writ
                     <legend className="mb-1 font-medium">{k.hazards}</legend>
                     {hazards.map((h, i) => (
                       <div key={h.key} className="flex flex-col gap-2 rounded-md border border-line bg-panel p-3">
-                        <p className="text-xs text-muted"><bdi dir="ltr">{h.key}</bdi></p>
+                        <p className="text-meta text-muted"><bdi dir="ltr">{h.key}</bdi></p>
                         <LocalizedField label={k.hazardLabel} name={`hazard${i}`} locales={locales} required={session.tenant.defaultLocale} maxLength={300} value={h.label} />
                         <div>
                           <Button variant="secondary" onClick={() => setHazards(hazards.filter((_, j) => j !== i))}>

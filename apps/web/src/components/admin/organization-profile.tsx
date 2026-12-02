@@ -101,7 +101,7 @@ function LocalizedInputs({
           "aria-label": `${label} · ${languageNameIn(l)(l)}`,
         };
         return (
-          <label key={l} className="flex flex-col gap-1 text-xs text-muted">
+          <label key={l} className="flex flex-col gap-1 text-meta text-muted">
             {languageNameIn(l)(l)}
             {multiline ? (
               <textarea {...props} rows={2} maxLength={2000} className={`${inputClass} h-auto py-2`} />
@@ -111,7 +111,7 @@ function LocalizedInputs({
           </label>
         );
       })}
-      {help && <span className="text-xs text-muted">{help}</span>}
+      {help && <span className="text-meta text-muted">{help}</span>}
     </fieldset>
   );
 }

@@ -104,12 +104,12 @@ export function RatingPicker({
                 <bdi>{inLang(level.label)}</bdi>
               </span>
               {level.frequency && (
-                <span dir="auto" className="block text-xs text-muted">
+                <span dir="auto" className="block text-meta text-muted">
                   {inLang(level.frequency)}
                 </span>
               )}
               {level.descriptor && (
-                <span dir="auto" className="block text-xs text-muted">
+                <span dir="auto" className="block text-meta text-muted">
                   {inLang(level.descriptor)}
                 </span>
               )}
@@ -133,9 +133,9 @@ export function RatingPicker({
           <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
             {r.domains}
           </summary>
-          <p className="px-3 text-xs text-muted">{r.domainsHint}</p>
+          <p className="px-3 text-meta text-muted">{r.domainsHint}</p>
           <div className="mt-2 overflow-x-auto px-3 pb-3">
-            <table className="w-full min-w-[40rem] border-collapse text-xs">
+            <table className="w-full min-w-[40rem] border-collapse text-meta">
               <thead>
                 <tr>
                   <th scope="col" className="border border-line p-1.5 text-start font-medium">
@@ -228,7 +228,7 @@ export function MatrixGrid({
   return (
     <figure className="min-w-0">
       <div className="overflow-x-auto">
-        <table className="border-collapse text-xs">
+        <table className="border-collapse text-meta">
           <caption className="sr-only">{t.matrix.caption}</caption>
 
           <tbody>
@@ -296,7 +296,7 @@ export function MatrixGrid({
           </tfoot>
         </table>
       </div>
-      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted">
         <span>
           {t.matrix.axes}
         </span>

@@ -73,7 +73,7 @@ function PerLanguage({
         const v = (value as Record<string, string> | null)?.[l] ?? "";
         const name = languageNameIn(l)(l);
         return (
-          <label key={l} className="flex flex-col gap-1 text-xs text-muted">
+          <label key={l} className="flex flex-col gap-1 text-meta text-muted">
             {name}
             {rows > 1 ? (
               <textarea
@@ -98,7 +98,7 @@ function PerLanguage({
           </label>
         );
       })}
-      {help && <span className="text-xs text-muted">{help}</span>}
+      {help && <span className="text-meta text-muted">{help}</span>}
     </fieldset>
   );
 }
@@ -284,7 +284,7 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
               </div>
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-sm font-medium">{s.controlBlock}</legend>
-                <p className="text-xs text-muted">{s.controlBlockHelp}</p>
+                <p className="text-meta text-muted">{s.controlBlockHelp}</p>
                 {controlFields.map((x) => (
                   <label key={x} className="flex items-center gap-2 text-sm">
                     <input
@@ -310,9 +310,9 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
             <div className="flex flex-col gap-5 p-4">
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-sm font-medium">{s.rules}</legend>
-                <p className="text-xs text-muted">{s.rulesHelp}</p>
+                <p className="text-meta text-muted">{s.rulesHelp}</p>
                 {locales.map((l) => (
-                  <label key={l} className="flex flex-col gap-1 text-xs text-muted">
+                  <label key={l} className="flex flex-col gap-1 text-meta text-muted">
                     {languageNameIn(l)(l)}
                     <textarea
                       value={rules[l] ?? ""}
@@ -371,9 +371,9 @@ export function DocumentDesign({ lang, t, types }: PoliciesProps & { types: Docu
               </label>
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-sm font-medium">{s.never}</legend>
-                <p className="text-xs text-muted">{s.neverHelp}</p>
+                <p className="text-meta text-muted">{s.neverHelp}</p>
                 {locales.map((l) => (
-                  <label key={l} className="flex flex-col gap-1 text-xs text-muted">
+                  <label key={l} className="flex flex-col gap-1 text-meta text-muted">
                     {languageNameIn(l)(l)}
                     <textarea
                       value={never[l] ?? ""}

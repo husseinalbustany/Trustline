@@ -248,7 +248,7 @@ export function LoginForm({
         <Button type="submit" disabled={busy} className="h-10">
           {t.login.submit}
         </Button>
-        <p className="text-xs text-muted">{t.login.forgot}</p>
+        <p className="text-meta text-muted">{t.login.forgot}</p>
       </form>
     </AuthCard>
   );

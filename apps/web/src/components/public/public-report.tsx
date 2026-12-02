@@ -322,7 +322,7 @@ export function PublicReport({
   return frame(
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold ltr:tracking-tight">{p.title}</h1>
+        <h1 className="text-title font-semibold ltr:tracking-tight">{p.title}</h1>
         <p className="mt-1 text-base text-muted">
           {fill(p.description, { organization })}
         </p>

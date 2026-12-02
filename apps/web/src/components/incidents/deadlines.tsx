@@ -46,7 +46,7 @@ export function IncidentDeadlines({
           const current = live?.kind === kind ? live : null;
           return (
             <div key={kind}>
-              <dt className="text-xs font-medium text-muted">{d.by[kind]}</dt>
+              <dt className="text-meta font-medium text-muted">{d.by[kind]}</dt>
               <dd className={`mt-0.5 ${current ? "" : "text-muted"}`}>
                 <time dateTime={due.toISOString()}>{dates.format(due)}</time>
               </dd>

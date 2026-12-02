@@ -254,7 +254,7 @@ export function FollowUp({
       <PublicFrame lang={lang} heading={heading} languageLabel={languageLabel} theme={u.theme}>
         <div className="flex flex-col gap-5">
           <div>
-            <h1 className="text-2xl font-semibold ltr:tracking-tight">
+            <h1 className="text-title font-semibold ltr:tracking-tight">
               {u.title}
             </h1>
             <p className="mt-1 text-base text-muted">{u.intro}</p>
@@ -325,7 +325,7 @@ export function FollowUp({
     >
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
-          <h1 className="text-2xl font-semibold ltr:tracking-tight">
+          <h1 className="text-title font-semibold ltr:tracking-tight">
             {u.viewTitle}
           </h1>
           <IncidentPills

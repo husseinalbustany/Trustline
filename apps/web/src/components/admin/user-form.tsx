@@ -310,7 +310,7 @@ export function UserForm({
               <span>
                 <span className="font-medium">{inLang(role.name)}</span>
                 {inLang(role.description) && (
-                  <span dir="auto" className="block text-xs text-muted">
+                  <span dir="auto" className="block text-meta text-muted">
                     {inLang(role.description)}
                   </span>
                 )}
@@ -335,9 +335,9 @@ export function UserForm({
           </div>
         );
       })}
-      {isSelf && <p className="text-xs text-muted">{f.ownRoles}</p>}
+      {isSelf && <p className="text-meta text-muted">{f.ownRoles}</p>}
       {readOnly && !isSelf && (
-        <p className="text-xs text-muted">{f.rolesReadOnly}</p>
+        <p className="text-meta text-muted">{f.rolesReadOnly}</p>
       )}
     </fieldset>
   );

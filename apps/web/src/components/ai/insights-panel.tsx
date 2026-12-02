@@ -242,7 +242,7 @@ export function InsightsPanel({
           )}
           {!readOnly && (
             <div className="flex flex-col gap-2 border-t border-line pt-3 print:hidden">
-              <p className="text-xs font-medium text-muted">{t.askLabel}</p>
+              <p className="text-meta font-medium text-muted">{t.askLabel}</p>
               <div className="flex flex-wrap gap-2">
                 {suggestionKinds
                   .filter((k) => panel.kinds[k])
@@ -320,7 +320,7 @@ function SuggestionCard({
   const c = s.content;
   const open = s.status === "open" && !readOnly;
   const quote = (text: string, i: number) => (
-    <blockquote key={i} dir="auto" className="border-s-2 border-line ps-2 text-xs text-muted whitespace-pre-line">
+    <blockquote key={i} dir="auto" className="border-s-2 border-line ps-2 text-meta text-muted whitespace-pre-line">
       {text}
     </blockquote>
   );
@@ -333,18 +333,18 @@ function SuggestionCard({
         {s.status !== "open" && <Pill tone={s.status === "used" || s.status === "noted" ? "good" : "neutral"}>{t.status[s.status]}</Pill>}
       </div>
       {/* On screen the panel's notice covers every card; printed, each card carries its own. */}
-      <p className="hidden text-xs text-muted print:block">{s.notice}</p>
-      {s.medicalNotice && <p className="text-xs text-warn">{s.medicalNotice}</p>}
+      <p className="hidden text-meta text-muted print:block">{s.notice}</p>
+      {s.medicalNotice && <p className="text-meta text-warn">{s.medicalNotice}</p>}
       {s.status === "empty" || !c ? (
         <p className="text-muted">{t.empty}</p>
       ) : "harmLevel" in c ? (
         <dl className="grid gap-2 sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-muted">{t.category}</dt>
+            <dt className="text-meta text-muted">{t.category}</dt>
             <dd><bdi>{inLang(c.categoryName) || t.noValue}</bdi></dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">{t.harm}</dt>
+            <dt className="text-meta text-muted">{t.harm}</dt>
             <dd>{c.harmLevel ? ((t.harmLevels as Record<string, string>)[c.harmLevel] ?? c.harmLevel) : t.noValue}</dd>
           </div>
           <p dir="auto" className="sm:col-span-2 whitespace-pre-line">{c.reason}</p>
@@ -368,7 +368,7 @@ function SuggestionCard({
           {c.hypotheses.map((h, i) => (
             <li key={i} className="flex flex-col gap-1">
               <p dir="auto" className="font-medium">{h.cause}</p>
-              <p className="text-xs text-muted">{(t.factors as Record<string, string>)[h.factor] ?? h.factor}</p>
+              <p className="text-meta text-muted">{(t.factors as Record<string, string>)[h.factor] ?? h.factor}</p>
               <p dir="auto"><span className="text-muted">{t.confirmIf}</span> {h.confirmIf}</p>
               <p dir="auto"><span className="text-muted">{t.ruleOutIf}</span> {h.ruleOutIf}</p>
               {h.passages.map(quote)}
@@ -378,10 +378,10 @@ function SuggestionCard({
       )}
       {s.evidence.length > 0 && (
         <div className="flex flex-col gap-1">
-          <p className="text-xs font-medium text-muted">{t.evidence}</p>
+          <p className="text-meta font-medium text-muted">{t.evidence}</p>
           {s.evidence.map((e, i) =>
             e.kind === "incident" ? (
-              <Link key={i} href={`/${lang}/incidents/${e.incidentId}`} className="text-xs text-accent-text hover:underline">
+              <Link key={i} href={`/${lang}/incidents/${e.incidentId}`} className="text-meta text-accent-text hover:underline">
                 <bdi dir="ltr">{e.reference}</bdi>
               </Link>
             ) : (
@@ -391,12 +391,12 @@ function SuggestionCard({
         </div>
       )}
       {s.ownView && (
-        <p dir="auto" className="text-xs text-muted">
+        <p dir="auto" className="text-meta text-muted">
           {fill(t.ownViewWas, { view: s.ownView })}
         </p>
       )}
       {s.decidedBy && s.decidedAt && (
-        <p className="text-xs text-muted">
+        <p className="text-meta text-muted">
           {fill(t.decidedBy, {
             name: inLang(s.decidedBy.name),
             date: moments.format(momentFrom(s.decidedAt) ?? new Date()),
@@ -455,7 +455,7 @@ function SuggestionCard({
           )}
         </div>
       )}
-      <p className="text-xs text-muted">{moments.format(momentFrom(s.createdAt) ?? new Date())}</p>
+      <p className="text-meta text-muted">{moments.format(momentFrom(s.createdAt) ?? new Date())}</p>
     </li>
   );
 }
@@ -503,11 +503,11 @@ function MedicalDecision({
         />
         <span>
           <span className="font-medium">{t.medicalDecision}</span>
-          <span className="block text-xs text-muted">{t.medicalDecisionHelp}</span>
+          <span className="block text-meta text-muted">{t.medicalDecisionHelp}</span>
         </span>
       </label>
-      {clinical && <p className="text-xs text-muted">{t.clinicalCategory}</p>}
-      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+      {clinical && <p className="text-meta text-muted">{t.clinicalCategory}</p>}
+      {error && <p role="alert" className="text-meta text-danger">{error}</p>}
     </div>
   );
 }

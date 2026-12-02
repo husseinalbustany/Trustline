@@ -109,6 +109,8 @@ export function ReportPanel({ c, report, reference, signature }: { c: Ctx; repor
                   </div>
                 ),
             )}
+            {/* On the report as submitted: that its weaker recommendations were acknowledged, as the PDF says. */}
+            {(!report.draft || report.status !== "open") && report.current?.content.weakOnlyAcknowledged && <p className="max-w-3xl text-sm text-muted">{w.weakOnlyAcknowledged}</p>}
           </>
         )}
 

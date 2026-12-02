@@ -302,7 +302,7 @@ export function ClientSubscription({
             max={effective.limits.sites}
             t={w.meter}
           />
-          <p className="text-xs text-muted tabular-nums">
+          <p className="text-meta text-muted tabular-nums">
             {limitsLine(lang, effective.limits, t.plans, [
               "storageMb",
               "aiCreditsPerMonth",
@@ -311,7 +311,7 @@ export function ClientSubscription({
             <span className="whitespace-nowrap">{w.notCounted}</span>
           </p>
         </div>
-        <p className="text-xs text-muted">
+        <p className="text-meta text-muted">
           {fill(w.since, { date: day(stored.startsOn) ?? stored.startsOn })}
         </p>
       </section>
@@ -387,11 +387,11 @@ export function ClientSubscription({
             />
           </Field>
         </div>
-        <p className="-mt-2 text-xs text-muted">{w.datesHelp}</p>
+        <p className="-mt-2 text-meta text-muted">{w.datesHelp}</p>
 
         <fieldset className="flex flex-col gap-2">
           <legend className={legend}>{w.addOns}</legend>
-          <p className="text-xs text-muted">{w.addOnsHelp}</p>
+          <p className="text-meta text-muted">{w.addOnsHelp}</p>
           {moduleCodes.map((module) => {
             const inPlan = planModules.includes(module);
             const needs = needsText(lang, moduleNames, t.plans.form, module);
@@ -423,7 +423,7 @@ export function ClientSubscription({
                       <Badge>{t.plans.form.notBuilt}</Badge>
                     )}
                   </span>
-                  {needs && <span className="text-xs text-muted">{needs}</span>}
+                  {needs && <span className="text-meta text-muted">{needs}</span>}
                 </span>
               </label>
             );
@@ -432,7 +432,7 @@ export function ClientSubscription({
 
         <fieldset className="flex flex-col gap-3">
           <legend className={legend}>{w.overrides}</legend>
-          <p className="text-xs text-muted">{w.overridesHelp}</p>
+          <p className="text-meta text-muted">{w.overridesHelp}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {limitKeys.map((key) => {
               const o = draft.overrides[key];

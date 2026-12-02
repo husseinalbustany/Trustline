@@ -400,12 +400,12 @@ function ExportRow({
           })}
         </p>
       )}
-      {x.snapshotAt && <p className="text-xs text-muted">{fill(t.list.snapshot, { time: when(x.snapshotAt) })}</p>}
-      {x.downloads > 0 && <p className="text-xs text-muted">{fill(t.list.downloads, { count: numbers.format(x.downloads) })}</p>}
+      {x.snapshotAt && <p className="text-meta text-muted">{fill(t.list.snapshot, { time: when(x.snapshotAt) })}</p>}
+      {x.downloads > 0 && <p className="text-meta text-muted">{fill(t.list.downloads, { count: numbers.format(x.downloads) })}</p>}
       {(fingerprint ?? x.archiveSha256) && (
         <div className="flex flex-col gap-1">
-          <p className="text-xs text-muted">{t.list.sha}</p>
-          <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-xs break-all select-all">
+          <p className="text-meta text-muted">{t.list.sha}</p>
+          <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-meta break-all select-all">
             {fingerprint ?? x.archiveSha256}
           </code>
         </div>
@@ -517,7 +517,7 @@ function CheckHelp({ t }: { t: Text }) {
     <Panel title={t.check.title}>
       <div className="flex flex-col gap-2 p-4 text-sm text-muted">
         <p>{t.check.fingerprint}</p>
-        <code dir="ltr" className="block rounded-md bg-sunken px-3 py-2 text-xs">
+        <code dir="ltr" className="block rounded-md bg-sunken px-3 py-2 text-meta">
           {t.check.command}
         </code>
         <p>{t.check.manifest}</p>

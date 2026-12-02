@@ -280,7 +280,7 @@ export function ClientForm({
                   </label>
                 ))}
               </div>
-              <p className="text-xs text-muted">{f.localesHelp}</p>
+              <p className="text-meta text-muted">{f.localesHelp}</p>
             </fieldset>
 
             <LocalizedField
@@ -486,7 +486,7 @@ export function ClientForm({
                       </div>
                       {/* The name and the date each kept whole: a Latin
                           name must not tear an Arabic date apart. */}
-                      <div className="text-xs text-muted">
+                      <div className="text-meta text-muted">
                         {entry.adminName && (
                           <>
                             <bdi>{entry.adminName}</bdi>

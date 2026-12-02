@@ -198,7 +198,7 @@ export function TrendMark({
   const Icon = trend === "up" ? ArrowUp : ArrowDown;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs ${trend === "up" ? "text-danger" : "text-accent-text"}`}
+      className={`inline-flex items-center gap-1 text-meta ${trend === "up" ? "text-danger" : "text-accent-text"}`}
     >
       <Icon className="size-3.5 shrink-0" aria-hidden />
       {t.trend[trend]}
@@ -238,7 +238,7 @@ export function Wording({
       <p dir="auto" className="text-sm break-words whitespace-pre-line">
         {shown}
       </p>
-      {other && <p className="mt-1 text-xs text-muted">{t.text.notInYourLanguage}</p>}
+      {other && <p className="mt-1 text-meta text-muted">{t.text.notInYourLanguage}</p>}
     </div>
   );
 }
@@ -337,7 +337,7 @@ export function RiskRow({
           </span>
         ))}
       </p>
-      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">
         {risk.target && (
           <span>
             {fill(t.list.target, {

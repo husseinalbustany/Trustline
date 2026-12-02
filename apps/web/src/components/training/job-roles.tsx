@@ -132,10 +132,10 @@ export function JobRoleSettings({
                 <li key={r.id} className="flex flex-col gap-2 border-b border-line px-4 py-3 last:border-b-0">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <bdi className="font-medium">{inLang(r.name)}</bdi>
-                    <bdi dir="ltr" className="text-xs text-muted">{r.code}</bdi>
+                    <bdi dir="ltr" className="text-meta text-muted">{r.code}</bdi>
                     {!r.active && <Pill tone="neutral">{j.inactive}</Pill>}
                     {writes && editing !== r.id && (
-                      <button type="button" onClick={() => setEditing(r.id)} className="ms-auto text-xs font-medium text-accent-text hover:underline">
+                      <button type="button" onClick={() => setEditing(r.id)} className="ms-auto text-meta font-medium text-accent-text hover:underline">
                         {t.edit}
                       </button>
                     )}
@@ -201,7 +201,7 @@ export function PersonJobRoles({ lang, t, userId }: { lang: string; t: TrainingT
             {mine.map((r) => (
               <li key={r.id}>
                 <bdi>{inLang(r.name)}</bdi>{" "}
-                <span className="text-xs text-muted">{fill(j.since, { date: day(r.since.slice(0, 10)) ?? "" })}</span>
+                <span className="text-meta text-muted">{fill(j.since, { date: day(r.since.slice(0, 10)) ?? "" })}</span>
               </li>
             ))}
           </ul>

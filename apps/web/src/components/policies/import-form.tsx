@@ -315,7 +315,7 @@ export function OriginalFields({
           value={value?.keptAt}
           maxLength={300}
         />
-        <p className="text-xs text-muted">{m.keptAtHelp}</p>
+        <p className="text-meta text-muted">{m.keptAtHelp}</p>
       </div>
       <div className="flex flex-col gap-1">
         <LocalizedField
@@ -326,7 +326,7 @@ export function OriginalFields({
           maxLength={2000}
           multiline
         />
-        <p className="text-xs text-muted">{m.differencesHelp}</p>
+        <p className="text-meta text-muted">{m.differencesHelp}</p>
       </div>
     </div>
   );
@@ -353,11 +353,11 @@ export function NotedDifferences({
   }
   return (
     <div className="mt-2 flex flex-col gap-2 rounded-md border border-line bg-panel px-3 py-2">
-      <p className="text-xs font-medium text-muted">{m.differencesNoted}</p>
+      <p className="text-meta font-medium text-muted">{m.differencesNoted}</p>
       <ul className="flex flex-col gap-2 text-sm">
         {noted.map((item) => (
           <li key={item.key} className="flex flex-col gap-0.5">
-            {item.label && <span className="text-xs text-muted">{item.label}</span>}
+            {item.label && <span className="text-meta text-muted">{item.label}</span>}
             {session.tenant.locales
               .filter((l) => item.differences?.[l]?.trim())
               .map((l) => (
@@ -371,7 +371,7 @@ export function NotedDifferences({
                     <Words
                       text={m.languageText}
                       values={{
-                        language: <span className="text-xs text-muted">{ownName(l)}</span>,
+                        language: <span className="text-meta text-muted">{ownName(l)}</span>,
                         text: item.differences![l],
                       }}
                     />

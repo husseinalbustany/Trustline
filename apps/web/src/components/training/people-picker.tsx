@@ -115,7 +115,7 @@ export function PeoplePicker({
           </Button>
         </div>
       )}
-      <p className="text-xs text-muted" aria-live="polite">
+      <p className="text-meta text-muted" aria-live="polite">
         {fill(p.chosen, { count: numbers.format(chosen.size) })}
         {found && found.total > shown.length && <> · {fill(p.more, { shown: numbers.format(shown.length), total: numbers.format(found.total) })}</>}
       </p>
@@ -134,7 +134,7 @@ export function PeoplePicker({
               <input type="checkbox" checked={chosen.has(x.id)} onChange={(e) => toggle(x, e.target.checked)} className="size-4 accent-accent" />
               <bdi>{inLang(x.name)}</bdi>
             </label>
-            <Link href={`/${lang}/training/people/${x.id}`} target="_blank" rel="noopener" className="text-xs text-accent-text hover:underline">
+            <Link href={`/${lang}/training/people/${x.id}`} target="_blank" rel="noopener" className="text-meta text-accent-text hover:underline">
               {p.file}
             </Link>
           </div>

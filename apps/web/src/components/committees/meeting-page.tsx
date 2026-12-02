@@ -9,6 +9,7 @@ import { useSession } from "@/components/shell/session";
 import type { SignatureWords } from "@/components/signing/signature-prompt";
 import { SigningDialog } from "@/components/signing/signing-dialog";
 import { Banner } from "@/components/ui/banner";
+import { Filled } from "@/components/ui/filled";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
@@ -271,7 +272,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
           </Banner>
         )}
         {meeting.returned && meeting.status === "draft" && (
-          <Banner tone="info" title={fill(t.meeting.returnedBy, { name: inLang(meeting.returned.by?.name) || t.someone, date: moment(meeting.returned.at) })}>
+          <Banner tone="info" title={<Filled pattern={t.meeting.returnedBy} values={{ name: inLang(meeting.returned.by?.name) || t.someone, date: moment(meeting.returned.at) }} />}>
             {meeting.returned.comment && (
               <p dir="auto" className="break-words whitespace-pre-wrap">
                 {meeting.returned.comment}
@@ -488,7 +489,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                 <dl className="flex flex-col gap-3 p-4 text-sm lg:p-5">
                   {meeting.preparedBy && (
                     <div>
-                      <dd className="text-muted">{fill(t.meeting.preparedBy, { name: inLang(meeting.preparedBy.name) || t.someone })}</dd>
+                      <dd className="text-muted"><Filled pattern={t.meeting.preparedBy} values={{ name: inLang(meeting.preparedBy.name) || t.someone }} /></dd>
                     </div>
                   )}
                   {meeting.signedAt && (
@@ -725,6 +726,8 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         done={t.send.sent}
         onSubmit={(form) => change("/send", "POST", { chairId: form.chairId, ...rev })}
       >
+        {/* Signing stays allowed without a quorum; the preparer is told before the minutes are fixed. */}
+        {meeting.quorum && meeting.quorum.required !== null && !meeting.quorum.met && <Banner tone="warn">{t.send.noQuorum}</Banner>}
         {chairs.length === 0 && <Banner tone="warn">{t.send.noChair}</Banner>}
         <Field label={t.send.chair} help={t.send.chairHelp}>
           <select name="chairId" required defaultValue={chairs.length === 1 ? chairs[0].id : ""} disabled={chairs.length === 0} className={inputClass}>

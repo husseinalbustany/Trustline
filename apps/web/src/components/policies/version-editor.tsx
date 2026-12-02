@@ -477,7 +477,7 @@ function Editor({
                   >
                     {languageName(locale)}
                     {missing > 0 && (
-                      <span lang={lang} className="text-xs text-warn">
+                      <span lang={lang} className="text-meta text-warn">
                         {fill(e.missingCount, {
                           count: numbers.format(missing),
                         })}
@@ -497,7 +497,7 @@ function Editor({
               {e.showPreview}
             </label>
           </div>
-          <p className="-mt-3 text-xs text-muted">
+          <p className="-mt-3 text-meta text-muted">
             {tab === authoritative
               ? e.defaultLanguageHelp
               : fill(e.otherLanguageHelp, {
@@ -531,7 +531,7 @@ function Editor({
                         <Pill tone="neutral">{e.optional}</Pill>
                       )}
                       <span
-                        className={`text-xs tabular-nums ${value.length > SECTION_MAX ? "font-medium text-danger" : "text-muted"}`}
+                        className={`text-meta tabular-nums ${value.length > SECTION_MAX ? "font-medium text-danger" : "text-muted"}`}
                       >
                         {fill(e.characters, {
                           count: numbers.format(value.length),
@@ -583,7 +583,7 @@ function Editor({
                         aria-label={e.preview}
                         className="min-w-0 border-t border-line bg-sunken px-4 py-3 lg:border-s lg:border-t-0"
                       >
-                        <p lang={lang} dir={direction(lang)} className="mb-2 text-xs text-muted">
+                        <p lang={lang} dir={direction(lang)} className="mb-2 text-meta text-muted">
                           {e.preview}
                         </p>
                         {value.trim() ? (
@@ -606,7 +606,7 @@ function Editor({
             })}
           </ol>
 
-          <p className={`text-xs tabular-nums ${total > VERSION_MAX ? "font-medium text-danger" : "text-muted"}`}>
+          <p className={`text-meta tabular-nums ${total > VERSION_MAX ? "font-medium text-danger" : "text-muted"}`}>
             {fill(e.totalCharacters, {
               count: numbers.format(total),
               max: numbers.format(VERSION_MAX),
@@ -619,7 +619,7 @@ function Editor({
                 <legend className="mb-1 text-sm font-medium">
                   {saved.version >= 2 ? e.changeSummaryRequired : e.changeSummary}
                 </legend>
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {fill(e.changeSummaryHelp, {
                     language: languageNameIn(lang)(authoritative),
                   })}
@@ -657,7 +657,7 @@ function Editor({
                 />
                 <span>
                   <span className="font-medium">{e.ackRequired}</span>
-                  <span className="block text-xs text-muted">{e.ackRequiredHelp}</span>
+                  <span className="block text-meta text-muted">{e.ackRequiredHelp}</span>
                 </span>
               </label>
               {ackRequired && (
@@ -700,7 +700,7 @@ function Editor({
               >
                 {e.save}
               </Button>
-              <span className="text-xs text-muted">
+              <span className="text-meta text-muted">
                 {dirty ? e.unsaved : e.allSaved}
               </span>
               <Link

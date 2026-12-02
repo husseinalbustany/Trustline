@@ -851,8 +851,8 @@
       "committee_minutes_signature_due": "Le procès-verbal de la réunion de comité {reference} attend votre signature depuis {days} jours.",
       "committee_minutes_returned": "Le procès-verbal de la réunion de comité {reference} a été renvoyé en brouillon, avec un commentaire.",
       "committee_not_met": {
-        "since": "Le comité {code} ne s’est pas réuni depuis le {lastMetOn} : une réunion était attendue au plus tard le {dueBy}.",
-        "other": "Le comité {code} ne s’est pas encore réuni : une réunion était attendue au plus tard le {dueBy}."
+        "since": "Le comité {name} ne s’est pas réuni depuis le {lastMetOn} : une réunion était attendue au plus tard le {dueBy}.",
+        "other": "Le comité {name} ne s’est pas encore réuni : une réunion était attendue au plus tard le {dueBy}."
       }
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
@@ -3779,7 +3779,7 @@
         "help": "À la fin du mois, les enquêtes ouvertes dont l’échéance est passée."
       },
       "investigations.sentinel_on_time": {
-        "name": "Événements sentinelles analysés dans les délais",
+        "name": "Événements sentinelles ayant fait l’objet d’une enquête dans les délais",
         "help": "Parmi les événements sentinelles dont le délai d’enquête tombait dans le mois, la part couverte par une enquête approuvée dans ce délai."
       }
     },
@@ -6618,12 +6618,13 @@
       "stale_incident": "L’incident a changé pendant que vous le consultiez. Rechargez la page.",
       "incident_closed": "Un incident clôturé ou classé sans suite ne reçoit plus de nouvelle action.",
       "due_moved_once": "Vous avez déjà déplacé cette échéance une fois. Demandez à la personne qui gère l’action de la déplacer de nouveau.",
-      "due_move_overdue": "L’échéance est passée : seule la personne qui gère l’action peut la déplacer."
+      "due_move_overdue": "L’échéance est passée : seule la personne qui gère l’action peut la déplacer.",
+      "note_required": "Indiquez ce qui a été constaté : une note est obligatoire si l’action n’a pas été efficace."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Vérification en retard",
     "checkDue": "Vérification de l’efficacité attendue le {day}",
-    "evidenceReference": "Où la preuve est conservée",
+    "evidenceReference": "Lieu de conservation de la preuve",
     "evidenceHelp": "Par exemple : le registre de maintenance, tenu par le service technique.",
     "notEffectiveNote": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace.",
     "next": {
@@ -6645,7 +6646,8 @@
     "dueMoveUsed": "Vous avez déjà déplacé l’échéance une fois. Un gestionnaire peut la déplacer à nouveau.",
     "dueMoveOverdue": "Cette action est en retard : c’est désormais un gestionnaire qui déplace son échéance.",
     "completionHelpPrivate": "La preuve : ce qui a changé, et où le constater. N’écrivez ni nom ni détail permettant d’identifier une personne servie ou un membre du personnel.",
-    "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne."
+    "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne.",
+    "labelled": "{label} : {value}"
   },
   "committees": {
     "title": "Comités",
@@ -6701,8 +6703,8 @@
       "frequency": "Fréquence des réunions",
       "quorum": "Quorum",
       "quorumHelp": "Nombre de membres devant être présents. Laissez vide s’il n’y en a pas.",
-      "minutesDueDays": "Jours pour envoyer le procès-verbal après la réunion",
-      "signatureDueDays": "Jours pour la signature après l’envoi",
+      "minutesDueDays": "Délai d’envoi du procès-verbal après la réunion (jours)",
+      "signatureDueDays": "Délai de signature après l’envoi (jours)",
       "daysHelp": "De 1 à 90 jours. Un rappel suit une fois ce délai passé."
     },
     "page": {
@@ -6724,7 +6726,7 @@
       "noMatters": "Aucune action ouverte.",
       "inactive": "Ce comité est désactivé.",
       "packOf": "{number}, {month}",
-      "cadence": "Se réunit",
+      "cadence": "Fréquence des réunions",
       "notMet": "Aucune réunion depuis le {date}. Une réunion était attendue au plus tard le {dueBy}.",
       "neverMet": "Il ne s’est pas encore réuni. Une réunion était attendue au plus tard le {dueBy}.",
       "allActions": "Toutes les actions décidées",
@@ -6783,13 +6785,13 @@
       "title": "Présences",
       "edit": "Inscrire les présences",
       "none": "Les présences ne sont pas encore inscrites.",
-      "intro": "Seuls les membres du comité peuvent être inscrits.",
+      "intro": "Inscrivez la présence, l’excuse ou l’absence de chaque membre, puis ajoutez les autres personnes présentes.",
       "statusOf": "Présence de {name}",
       "saved": "Présences enregistrées.",
-      "guests": "Invités présents",
+      "guests": "Assistent également",
       "staffGuests": "Personnel présent sans être membre",
       "outsiders": "Autres personnes présentes, un nom par ligne",
-      "quorum": "Quorum : {present} présents sur {required}",
+      "quorum": "Membres présents : {present}. Quorum : {required}.",
       "quorumMet": "Quorum atteint",
       "quorumNotMet": "Quorum non atteint"
     },
@@ -6848,7 +6850,8 @@
       "noChair": "Personne d’autre ne détient le rôle de président : le procès-verbal ne peut pas être envoyé. Demandez à un administrateur d’attribuer ce rôle.",
       "confirm": "Envoyer",
       "sending": "Envoi…",
-      "sent": "Procès-verbal envoyé au président."
+      "sent": "Procès-verbal envoyé au président.",
+      "noQuorum": "Le quorum n’est pas atteint. Le procès-verbal peut tout de même être envoyé et signé ; il indiquera « Quorum non atteint ». Vérifiez d’abord les présences."
     },
     "sendBack": {
       "button": "Renvoyer en brouillon",
@@ -6911,7 +6914,9 @@
       "cannot_change_self": "Vous ne pouvez pas désigner un rôle que vous détenez vous-même.",
       "chair_is_preparer": "Envoyez le procès-verbal à un autre président : celui qui l’envoie ne peut pas le signer.",
       "action_due_passed": "L’échéance d’une action proposée est passée. Renvoyez le procès-verbal et choisissez une date ultérieure.",
-      "member_in_attendance": "Un membre est inscrit comme présent, excusé ou absent, pas comme invité."
+      "member_in_attendance": "Un membre est inscrit comme présent, excusé ou absent, pas parmi les personnes qui assistent également.",
+      "committee_in_use": "Ce comité ne peut pas être désactivé : une réunion est prévue, un procès-verbal est en brouillon ou attend sa signature, ou des risques lui sont soumis. Réglez cela d’abord.",
+      "unknown_person": "Choisissez des membres du personnel dans la liste."
     },
     "frequencies": {
       "none": "Selon les besoins",
@@ -6999,7 +7004,7 @@
       "released": "Obligation liée à l’événement sentinelle levée.",
       "releaseSamePerson": "Vous avez retiré le signalement : une autre personne lève l’obligation.",
       "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page.",
-      "notTracked": "Aucune analyse des causes profondes n’est suivie pour cet événement sentinelle : votre établissement n’a pas le module Enquêtes."
+      "notTracked": "Aucune analyse des causes profondes n’est suivie pour cet événement sentinelle : votre établissement ne dispose pas du module Enquêtes."
     },
     "facts": {
       "unit": "Unité",
@@ -7008,8 +7013,8 @@
       "openedAt": "Ouverte le",
       "originalDue": "Échéance déplacée ; initialement le {day}",
       "noLead": "Sans responsable d’enquête",
-      "sentinelDueOn": "Échéance sentinelle",
-      "sentinelDue": "Échéance sentinelle : {day}. Elle ne bouge pas."
+      "sentinelDueOn": "Date limite (événement sentinelle)",
+      "sentinelDue": "Date limite (événement sentinelle) : {day}. Elle ne peut pas être déplacée."
     },
     "moves": {
       "edit": "Modifier l’enquête",
@@ -7254,7 +7259,8 @@
         "prepared": "Toutes les personnes pouvant décider d’une étape ont participé à la préparation de ce rapport. Demandez à la personne qui gère les enquêtes pour tout l’établissement de désigner un second approbateur dans le circuit.",
         "none_eligible": "Personne ne détient ce que désigne une étape du circuit. Demandez à la personne qui gère les enquêtes pour tout l’établissement de modifier le circuit.",
         "not_enough_people": "Chaque étape exige une personne différente, et il n’y en a pas assez. Demandez à la personne qui gère les enquêtes pour tout l’établissement de modifier le circuit."
-      }
+      },
+      "weakOnlyAcknowledged": "La personne qui a soumis le rapport a reconnu que toutes les recommandations sont de type faible."
     },
     "settings": {
       "title": "Paramètres des enquêtes",
@@ -7281,7 +7287,7 @@
       "saveRoute": "Enregistrer le circuit",
       "routeSaved": "Circuit enregistré.",
       "rolesUnavailable": "Vous ne pouvez pas consulter la liste des rôles : le circuit est affiché mais ne peut pas être modifié ici.",
-      "untrackedAlertDays": "Événement sentinelle sans enquête : jours avant d’alerter les gestionnaires",
+      "untrackedAlertDays": "Événement sentinelle sans enquête : jours après la déclaration avant d’alerter les personnes qui gèrent les enquêtes",
       "untrackedHelp": "De 1 à 90 jours."
     },
     "errors": {
@@ -7340,6 +7346,7 @@
       "past": "Délai dépassé",
       "noInvestigation": "Pas encore d’enquête",
       "loadError": "Impossible de charger les événements sentinelles."
-    }
+    },
+    "noNames": "Ne nommez personne : ce texte figure dans le rapport signé et dans son PDF. Indiquez la fonction, pas le nom."
   }
 }

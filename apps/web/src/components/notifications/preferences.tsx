@@ -283,7 +283,7 @@ function PreferencesForm({
             <Items items={digestItems} />
             {policies && <p>{t.weekly}</p>}
           </Switch>
-          <p className="text-xs text-muted">{t.noDetails}</p>
+          <p className="text-meta text-muted">{t.noDetails}</p>
         </div>
       </Panel>
 

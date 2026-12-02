@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
+import { Filled } from "@/components/ui/filled";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
@@ -278,7 +279,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                 </dd>
                 {action.evidenceReference && (
                   <dd className="mt-1 text-meta text-muted">
-                    {fill(t.filters.chip, { label: t.evidenceReference, value: action.evidenceReference })}
+                    <Filled pattern={t.labelled} values={{ label: t.evidenceReference, value: action.evidenceReference }} />
                   </dd>
                 )}
                 {action.checkDueOn && action.status === "completed" && (
@@ -394,7 +395,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                     </p>
                   )}
                   {cycle.evidenceReference && (
-                    <p className="text-meta text-muted">{fill(t.filters.chip, { label: t.evidenceReference, value: cycle.evidenceReference })}</p>
+                    <p className="text-meta text-muted"><Filled pattern={t.labelled} values={{ label: t.evidenceReference, value: cycle.evidenceReference }} /></p>
                   )}
                   {cycle.verifiedAt && (
                     <p className="text-meta text-muted">{fill(t.verifiedByOn, { name: person(cycle.verifiedBy), date: moment(cycle.verifiedAt) })}</p>
@@ -406,7 +407,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                   )}
                   {cycle.cancelReason && (
                     <p dir="auto" className="break-words whitespace-pre-wrap">
-                      {fill(t.filters.chip, { label: t.cancelReason, value: cycle.cancelReason })}
+                      <Filled pattern={t.labelled} values={{ label: t.cancelReason, value: cycle.cancelReason }} />
                     </p>
                   )}
                   {cycle.reopenedAt && (

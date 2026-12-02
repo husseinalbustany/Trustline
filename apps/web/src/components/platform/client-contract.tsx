@@ -338,7 +338,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
               {d.status === "approved" && (
                 <>
                   <p>{c.runIt}</p>
-                  <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-xs break-all">
+                  <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-meta break-all">
                     {`pnpm --filter api platform:delete-client --deletion ${d.id} --backups-expire-on <YYYY-MM-DD>`}
                   </code>
                   <div>
@@ -354,7 +354,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                   {d.certificateSha256 && (
                     <>
                       <p className="text-muted">{c.certificateSha}</p>
-                      <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-xs break-all">
+                      <code dir="ltr" className="block rounded-md bg-sunken px-2 py-1 text-meta break-all">
                         {d.certificateSha256}
                       </code>
                     </>
@@ -362,7 +362,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                   {d.certificateText ? (
                     <>
                       <p className="text-muted">{c.certificateTextLabel}</p>
-                      <pre dir="ltr" className="max-h-80 overflow-auto rounded-md bg-sunken p-2 text-start text-xs whitespace-pre-wrap">
+                      <pre dir="ltr" className="max-h-80 overflow-auto rounded-md bg-sunken p-2 text-start text-meta whitespace-pre-wrap">
                         {d.certificateText}
                       </pre>
                       {d.signature?.keyId && (
@@ -371,7 +371,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
                           <code dir="ltr" className="break-all">{d.signature.keyId}</code>
                         </p>
                       )}
-                      <p className="text-xs text-muted">{c.certificateCheck}</p>
+                      <p className="text-meta text-muted">{c.certificateCheck}</p>
                       <div className="flex flex-wrap gap-2">
                         <Button variant="secondary" onClick={() => saveFile(d.certificateText!, "text/plain", `deletion-certificate-${d.id}.txt`)}>
                           {c.certificate}
@@ -441,7 +441,7 @@ export function ClientContract({ lang, t, tenantId }: PlatformProps & { tenantId
               </Field>
               <fieldset className="flex flex-col gap-3">
                 <legend className="mb-1 font-medium">{c.instruction}</legend>
-                <p className="text-xs text-muted">{c.instructionHelp}</p>
+                <p className="text-meta text-muted">{c.instructionHelp}</p>
                 {requestFields(false)}
               </fieldset>
               {said("deletion")}

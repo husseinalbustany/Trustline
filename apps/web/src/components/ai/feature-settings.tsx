@@ -83,7 +83,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
                 <input type="checkbox" name={`kind-${x}`} defaultChecked={s.kinds[x]} className="mt-0.5 size-4 accent-accent" />
                 <span>
                   {k.kind[x]}
-                  <span className="block text-xs text-muted">{k.kindHelp[x]}</span>
+                  <span className="block text-meta text-muted">{k.kindHelp[x]}</span>
                 </span>
               </label>
             ))}
@@ -99,7 +99,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
           </Field>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 font-medium">{k.clinical}</legend>
-            <p className="text-xs text-muted">{k.clinicalHelp}</p>
+            <p className="text-meta text-muted">{k.clinicalHelp}</p>
             {s.categories.filter((c) => c.active).map((c) => (
               <label key={c.id} className="flex min-h-9 items-center gap-2">
                 <input type="checkbox" name={`clinical-${c.id}`} defaultChecked={c.clinical} className="size-4 accent-accent" />
@@ -115,7 +115,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
                 <input type="checkbox" name="medicalOption" defaultChecked={m.switchedOn} className="mt-0.5 size-4 accent-accent" />
                 <span>
                   {k.medicalSwitch}
-                  <span className="block text-xs text-muted">{k.medicalHelp}</span>
+                  <span className="block text-meta text-muted">{k.medicalHelp}</span>
                 </span>
               </label>
               {m.switchedOn && !m.effective && (
@@ -130,7 +130,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
                 </p>
               )}
               {m.agreement.signed && (
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {fill(k.signedBy, {
                     name: inLang(m.agreement.signed.signedBy.name),
                     date: moments.format(momentFrom(m.agreement.signed.signedAt) ?? new Date()),
@@ -163,7 +163,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
                 ),
               })}
             </p>
-            <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted">
+            <ul className="mt-1 flex flex-col gap-0.5 text-meta text-muted">
               {Object.entries(s.outcomes.byKind).map(([kind, o]) => (
                 <li key={kind}>
                   {(k.kindByCode as Record<string, string>)[kind] ?? kind}:{" "}
@@ -255,14 +255,14 @@ export function AssistantSettingsPanel({ lang, t }: { lang: string; t: FeatureSe
             />
             <span>
               {k.answers}
-              <span className="block text-xs text-muted">{k.answersHelp}</span>
+              <span className="block text-meta text-muted">{k.answersHelp}</span>
             </span>
           </label>
           <label className="flex min-h-9 items-start gap-2">
             <input type="checkbox" name="actions" defaultChecked={s.actions} disabled={!answers} className="mt-0.5 size-4 accent-accent" />
             <span>
               {k.actions}
-              <span className="block text-xs text-muted">{k.actionsHelp}</span>
+              <span className="block text-meta text-muted">{k.actionsHelp}</span>
             </span>
           </label>
           <Field label={k.retention} help={k.retentionHelp}>

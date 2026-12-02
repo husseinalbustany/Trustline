@@ -247,7 +247,7 @@ function General({
             />
             <span>
               <span className="font-medium">{s.inherentRequired}</span>
-              <span className="block text-xs text-muted">{s.inherentRequiredHelp}</span>
+              <span className="block text-meta text-muted">{s.inherentRequiredHelp}</span>
             </span>
           </label>
           <Field label={s.acceptanceMaxMonths} help={s.acceptanceMaxMonthsHelp}>
@@ -418,11 +418,11 @@ function Matrices({
                 {fill(s.version, { version: numbers.format(h.version) })}
               </button>
               <Pill tone={statusTone[h.status]}>{t.matrixStatus[h.status]}</Pill>
-              <span className="text-xs text-muted">
+              <span className="text-meta text-muted">
                 {fill(s.size, { likelihood: numbers.format(h.likelihoodLevels), impact: numbers.format(h.impactLevels) })}
               </span>
               {h.putInUseAt && (
-                <span className="text-xs text-muted">
+                <span className="text-meta text-muted">
                   {fill(s.putInUseOn, { date: moments.format(momentFrom(h.putInUseAt) ?? new Date()) })}
                 </span>
               )}
@@ -460,7 +460,7 @@ function Matrices({
             <Button onClick={make} disabled={busy}>
               {s.newVersion}
             </Button>
-            <p className="basis-full text-xs text-muted">{s.newVersionHelp}</p>
+            <p className="basis-full text-meta text-muted">{s.newVersionHelp}</p>
             {error && (
               <p role="alert" className="basis-full text-sm text-danger">
                 {error}
@@ -680,7 +680,7 @@ function MatrixEditor({
 
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 text-sm font-semibold">{s.bands}</legend>
-            {!draft && <p className="text-xs text-muted">{t.settings.newVersionNeeded}</p>}
+            {!draft && <p className="text-meta text-muted">{t.settings.newVersionNeeded}</p>}
             {matrix.bands.map((b) => (
               <div key={b.code} className="flex flex-col gap-3 rounded-md border border-line p-3">
                 <p>
@@ -734,9 +734,9 @@ function MatrixEditor({
           {draft && (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-semibold">{s.cells}</legend>
-              <p className="text-xs text-muted">{s.cellsHelp}</p>
+              <p className="text-meta text-muted">{s.cellsHelp}</p>
               <div className="overflow-x-auto">
-                <table className="border-collapse text-xs">
+                <table className="border-collapse text-meta">
                   <thead>
                     <tr>
                       <td />
@@ -772,7 +772,7 @@ function MatrixEditor({
                                     ),
                                   )
                                 }
-                                className="h-9 rounded border border-line bg-panel px-1 text-xs"
+                                className="h-9 rounded border border-line bg-panel px-1 text-meta"
                               >
                                 {bands.map((x) => (
                                   <option key={x} value={x}>
@@ -797,7 +797,7 @@ function MatrixEditor({
               <details key={d.id} className="rounded-md border border-line">
                 <summary className="cursor-pointer px-3 py-2 text-sm">
                   <bdi>{inLang(d.name)}</bdi>
-                  {!d.active && <span className="ms-2 text-xs text-muted">{s.domainOff}</span>}
+                  {!d.active && <span className="ms-2 text-meta text-muted">{s.domainOff}</span>}
                 </summary>
                 <div className="flex flex-col gap-3 p-3">
                   <LocalizedField label={s.domainName} name={`domain-${d.id}-name`} locales={locales} required={session.tenant.defaultLocale} value={d.name} />
@@ -854,7 +854,7 @@ function MatrixEditor({
                 </Button>
               </div>
             )}
-            <p className="text-xs text-muted">{s.saveFirst}</p>
+            <p className="text-meta text-muted">{s.saveFirst}</p>
             {error && (
               <p role="alert" className="text-sm text-danger">
                 {error}
@@ -982,14 +982,14 @@ function Categories({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium"><bdi>{inLang(c.name)}</bdi></span>
               {!c.active && <Pill tone="neutral">{s.inactive}</Pill>}
-              <span className="text-xs text-muted">{fill(s.appetiteIs, { appetite: t.appetite[c.appetite] })}</span>
+              <span className="text-meta text-muted">{fill(s.appetiteIs, { appetite: t.appetite[c.appetite] })}</span>
               <BandPill band={c.toleranceBand} word={word} lang={lang} label={s.tolerance} />
             </div>
             {writes && editing !== c && (
               <button type="button" onClick={() => {
                   setEditing(c);
                   setSaved(false);
-                }} className="mt-1 text-xs font-medium text-accent-text hover:underline">
+                }} className="mt-1 text-meta font-medium text-accent-text hover:underline">
                 {t.moves.edit}
               </button>
             )}
@@ -1105,7 +1105,7 @@ function Committees({
           <input type="number" name="position" min={0} max={1000} dir="ltr" defaultValue={committee?.position ?? 0} className={inputClass} />
         </Field>
       </div>
-      <p className="text-xs text-muted">{s.membersHelp}</p>
+      <p className="text-meta text-muted">{s.membersHelp}</p>
       {committee && (
         <label className="flex min-h-9 items-center gap-2 text-sm">
           <input type="checkbox" name="active" defaultChecked={committee.active} className="size-4 accent-accent" />
@@ -1127,7 +1127,7 @@ function Committees({
               {!c.active && <Pill tone="neutral">{t.settings.categories.inactive}</Pill>}
             </div>
             {c.memberRoleId ? (
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 text-meta text-muted">
                 {fill(s.members, { role: roleName(c.memberRoleId) ?? "" })}
                 {c.chairRoleId && <> · {fill(s.chair, { role: roleName(c.chairRoleId) ?? "" })}</>}
               </p>
@@ -1138,7 +1138,7 @@ function Committees({
               <button type="button" onClick={() => {
                   setEditing(c);
                   setSaved(false);
-                }} className="mt-1 text-xs font-medium text-accent-text hover:underline">
+                }} className="mt-1 text-meta font-medium text-accent-text hover:underline">
                 {t.moves.edit}
               </button>
             )}
@@ -1229,7 +1229,7 @@ function Routes({ t, lang, writes }: RisksProps & { writes: boolean }) {
                 <p className="text-sm text-muted">{s.none}</p>
               )}
               {writes && editing !== key && (
-                <button type="button" onClick={() => setEditing(key)} className="mt-2 text-xs font-medium text-accent-text hover:underline">
+                <button type="button" onClick={() => setEditing(key)} className="mt-2 text-meta font-medium text-accent-text hover:underline">
                   {route ? t.moves.edit : s.add}
                 </button>
               )}
@@ -1375,7 +1375,7 @@ function RouteForm({
           {s.addStep}
         </Button>
       </div>
-      <p className="text-xs text-muted">{s.lastApproves}</p>
+      <p className="text-meta text-muted">{s.lastApproves}</p>
       {route && (
         <label className="flex min-h-9 items-center gap-2 text-sm">
           <input type="checkbox" name="active" defaultChecked={route.active} className="size-4 accent-accent" />

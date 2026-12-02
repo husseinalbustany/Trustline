@@ -83,7 +83,7 @@ export function MyRisks({ lang, t }: RisksProps) {
                     {s.overdue && <Pill tone="danger">{t.approvals.overdue}</Pill>}
                   </div>
                   <p className="mt-1 text-sm font-medium"><bdi>{inLang(s.title)}</bdi></p>
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 text-meta text-muted">
                     {fill(t.steps.position, { position: numbers.format(s.position) })} · {t.steps.kind[s.step]}
                     {s.dueAt && <> · {fill(t.steps.due, { date: moments.format(momentFrom(s.dueAt) ?? new Date()) })}</>}
                   </p>
@@ -123,11 +123,11 @@ export function MyRisks({ lang, t }: RisksProps) {
                   inLang={inLang}
                   extra={
                     action.risk ? (
-                      <Link href={riskPath(lang, action.risk.id)} className="text-xs text-accent-text hover:underline">
+                      <Link href={riskPath(lang, action.risk.id)} className="text-meta text-accent-text hover:underline">
                         <bdi dir="ltr">{action.risk.reference}</bdi>
                       </Link>
                     ) : action.assessment ? (
-                      <Link href={assessmentPath(lang, action.assessment.id)} className="text-xs text-accent-text hover:underline">
+                      <Link href={assessmentPath(lang, action.assessment.id)} className="text-meta text-accent-text hover:underline">
                         <bdi dir="ltr">{action.assessment.reference}</bdi>
                       </Link>
                     ) : null
@@ -311,7 +311,7 @@ export function CommitteeRisks({ lang, t }: RisksProps) {
                   names={data}
                   word={word}
                   extra={
-                    <span className="text-xs text-muted">
+                    <span className="text-meta text-muted">
                       {risk.lastReview
                         ? risk.lastReview.committeeId
                           ? fill(t.review.byCommittee, {

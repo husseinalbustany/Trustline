@@ -851,8 +851,8 @@
       "committee_minutes_signature_due": "The minutes of committee meeting {reference} have been waiting for your signature for {days} days.",
       "committee_minutes_returned": "The minutes of committee meeting {reference} were sent back to draft, with a comment.",
       "committee_not_met": {
-        "since": "Committee {code} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
-        "other": "Committee {code} has not met: a meeting was due by {dueBy}."
+        "since": "Committee {name} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
+        "other": "Committee {name} has not met: a meeting was due by {dueBy}."
       }
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
@@ -3772,11 +3772,11 @@
       },
       "investigations.on_time": {
         "name": "Investigations completed on time",
-        "help": "Of the investigations approved in the month and those due in it that were not approved, the share approved by their due day. Cancelled ones are left out."
+        "help": "Of the investigations approved in the month and those due in it that were not approved, the share approved by their due date. Cancelled ones are left out."
       },
       "investigations.overdue": {
-        "name": "Open investigations past their due day",
-        "help": "At the end of the month, open investigations past their due day."
+        "name": "Open investigations past their due date",
+        "help": "At the end of the month, open investigations past their due date."
       },
       "investigations.sentinel_on_time": {
         "name": "Sentinel events investigated in time",
@@ -6441,7 +6441,7 @@
       "checkRequiredHelp": "Applies to actions made from now on.",
       "saved": "Settings saved.",
       "loadError": "The settings could not be loaded.",
-      "checkDueDays": "Effectiveness check due, days after completion",
+      "checkDueDays": "Days from completion to the effectiveness check",
       "checkDueHelp": "From 1 to 365 days."
     },
     "filters": {
@@ -6618,7 +6618,8 @@
       "stale_incident": "The incident changed while you were looking at it. Reload the page.",
       "incident_closed": "You cannot add an action to an incident that is closed or not taken forward.",
       "due_moved_once": "You have already moved this due date once. Ask whoever manages the action to move it again.",
-      "due_move_overdue": "The due date has passed, so only whoever manages the action can move it."
+      "due_move_overdue": "The due date has passed, so only whoever manages the action can move it.",
+      "note_required": "Say what was found: a note is required when the action was not effective."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Check overdue",
@@ -6645,7 +6646,8 @@
     "dueMoveUsed": "You have moved the due date once. A manager can move it again.",
     "dueMoveOverdue": "This action is overdue: a manager moves its due date now.",
     "completionHelpPrivate": "The evidence: what changed, where it can be seen. Do not write names or details that identify a person served or a member of staff.",
-    "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person."
+    "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person.",
+    "labelled": "{label}: {value}"
   },
   "committees": {
     "title": "Committees",
@@ -6702,7 +6704,7 @@
       "quorum": "Quorum",
       "quorumHelp": "How many members must be present. Leave empty for none.",
       "minutesDueDays": "Days to send the minutes after the meeting",
-      "signatureDueDays": "Days for the signature once sent",
+      "signatureDueDays": "Days to sign the minutes once sent",
       "daysHelp": "From 1 to 90 days. A reminder follows when they pass."
     },
     "page": {
@@ -6783,13 +6785,13 @@
       "title": "Attendance",
       "edit": "Record attendance",
       "none": "Attendance is not recorded yet.",
-      "intro": "Only members of the committee can be recorded.",
+      "intro": "Record each member as present, with apologies or absent. Add anyone else who attended below.",
       "statusOf": "Attendance of {name}",
       "saved": "Attendance saved.",
       "guests": "In attendance",
       "staffGuests": "Staff in attendance, not members",
       "outsiders": "Others in attendance, one name per line",
-      "quorum": "Quorum: {present} of {required} present",
+      "quorum": "Members present: {present}. Quorum: {required}.",
       "quorumMet": "Quorum met",
       "quorumNotMet": "Quorum not met"
     },
@@ -6848,7 +6850,8 @@
       "noChair": "Nobody else holds the chair role, so the minutes cannot be sent. Ask an administrator to give the chair role to someone.",
       "confirm": "Send",
       "sending": "Sending…",
-      "sent": "Minutes sent to the chair."
+      "sent": "Minutes sent to the chair.",
+      "noQuorum": "The quorum is not met. The minutes can still be sent and signed, and will record “Quorum not met”. Check the attendance first."
     },
     "sendBack": {
       "button": "Send back to draft",
@@ -6911,7 +6914,9 @@
       "cannot_change_self": "You cannot choose a role that you hold yourself.",
       "chair_is_preparer": "Send the minutes to another chair: whoever sends them cannot sign them.",
       "action_due_passed": "A proposed action's due date has passed. Send the minutes back and choose a later date.",
-      "member_in_attendance": "A member is recorded as present, with apologies or absent, not as a guest."
+      "member_in_attendance": "A member is recorded as present, with apologies or absent, not as a guest.",
+      "committee_in_use": "This committee still has a meeting planned, in draft or awaiting signature, or risks are before it. Deal with those first.",
+      "unknown_person": "Choose staff from the list."
     },
     "frequencies": {
       "none": "As needed",
@@ -7009,7 +7014,7 @@
       "originalDue": "Due date moved; first due {day}",
       "noLead": "No lead",
       "sentinelDueOn": "Sentinel deadline",
-      "sentinelDue": "Sentinel deadline: {day}. It does not move."
+      "sentinelDue": "Sentinel deadline: {day}. It cannot be moved."
     },
     "moves": {
       "edit": "Edit the investigation",
@@ -7190,7 +7195,7 @@
         "root_cause": "Mark at least one root cause.",
         "other": "Something is still missing from the report.",
         "recommendation_for_root_cause": "Give each root cause a recommendation, or say why one has none.",
-        "strong_action": "A sentinel event needs an action of the stronger or intermediate kind made from it, or a stated reason."
+        "strong_action": "A sentinel event needs at least one stronger or intermediate action created from the investigation, or a reason why there is none."
       },
       "notSubmitted": "The report has not been submitted yet.",
       "asSubmitted": "The report as submitted",
@@ -7252,9 +7257,10 @@
       "acknowledgeWeakOnly": "I understand that every recommendation and action here is of the weaker kind, and submit the report as it is.",
       "noAssignee": {
         "prepared": "Everyone who could decide a step helped prepare this report. Ask whoever manages investigations for the whole organization to name a second approver in the route.",
-        "none_eligible": "Nobody holds what a step of the route names. Ask whoever manages investigations for the whole organization to change the route.",
+        "none_eligible": "Nobody holds the role a step of the route names. Ask whoever manages investigations for the whole organization to change the route.",
         "not_enough_people": "Each step needs its own person, and there are too few. Ask whoever manages investigations for the whole organization to change the route."
-      }
+      },
+      "weakOnlyAcknowledged": "The submitter acknowledged that every recommendation is of the weaker kind."
     },
     "settings": {
       "title": "Investigation settings",
@@ -7281,7 +7287,7 @@
       "saveRoute": "Save the route",
       "routeSaved": "Route saved.",
       "rolesUnavailable": "You may not read the list of roles, so the route is shown but cannot be changed here.",
-      "untrackedAlertDays": "Sentinel event with no investigation: days before the managers are told",
+      "untrackedAlertDays": "Sentinel event with no investigation: days after it is reported before those who manage investigations are told",
       "untrackedHelp": "From 1 to 90 days."
     },
     "errors": {
@@ -7340,6 +7346,7 @@
       "past": "Deadline passed",
       "noInvestigation": "No investigation yet",
       "loadError": "The sentinel events could not be loaded."
-    }
+    },
+    "noNames": "Do not name people: this text goes into the signed report and its PDF. Write the role, not the name."
   }
 }

@@ -234,13 +234,13 @@ export function IncidentBreakdowns({
             </>
           ) : (
             <>
-              {by === "category" && <p className="text-xs text-muted">{b.paretoHelp}</p>}
+              {by === "category" && <p className="text-meta text-muted">{b.paretoHelp}</p>}
               {bars(by, d)}
             </>
           )}
           {d && (
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <p className="text-xs text-muted">
+              <p className="text-meta text-muted">
                 {fill(b.total, { total: f.numbers.format(d.total) })} ·{" "}
                 {fill(t.current.asOf, { time: f.moment(d.asOf) })}
               </p>

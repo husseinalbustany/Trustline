@@ -90,7 +90,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
   }
 
   const fingerprint = (value: string) => (
-    <code dir="ltr" className="block text-start font-mono text-xs break-all">
+    <code dir="ltr" className="block text-start font-mono text-meta break-all">
       {value}
     </code>
   );
@@ -231,7 +231,7 @@ export function ImportRegister({ lang, t }: PoliciesProps) {
                     <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                       {rows.map(([label, value]) => (
                         <div key={label} className="flex min-w-0 flex-col">
-                          <dt className="text-xs text-muted">{label}</dt>
+                          <dt className="text-meta text-muted">{label}</dt>
                           <dd className="min-w-0 break-words">{value}</dd>
                         </div>
                       ))}

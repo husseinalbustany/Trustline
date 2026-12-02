@@ -452,7 +452,7 @@ export function DocumentFields({
                 <bdi>
                   {inLang(doc ? doc.type.name : lists.types.find((x) => x.id === typeId)?.name)}
                 </bdi>
-                {doc && <span className="block text-xs text-muted">{f.typeFixed}</span>}
+                {doc && <span className="block text-meta text-muted">{f.typeFixed}</span>}
               </p>
             ) : (
               <Field label={f.type} help={f.typeHelp}>
@@ -570,7 +570,7 @@ export function DocumentFields({
                   ))}
                 </select>
                 {ownerError && (
-                  <span role="alert" className="text-xs font-normal text-danger">
+                  <span role="alert" className="text-meta font-normal text-danger">
                     {ownerError}
                   </span>
                 )}
@@ -618,7 +618,7 @@ export function DocumentFields({
                 />
                 <span>
                   {f.someUnits}
-                  <span className="block text-xs text-muted">{f.someUnitsHelp}</span>
+                  <span className="block text-meta text-muted">{f.someUnitsHelp}</span>
                 </span>
               </label>
             </fieldset>
@@ -641,9 +641,9 @@ export function DocumentFields({
             )}
             <fieldset className="flex flex-col gap-1">
               <legend className="mb-1 text-sm font-medium">{f.roles}</legend>
-              <p className="mb-1 text-xs text-muted">{f.rolesHelp}</p>
+              <p className="mb-1 text-meta text-muted">{f.rolesHelp}</p>
               {roles.length === 0 ? (
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {lists.roles ? f.noRoles : f.rolesUnavailable}
                 </p>
               ) : (
@@ -663,7 +663,7 @@ export function DocumentFields({
                 </div>
               )}
               {!lists.roles && roles.length > 0 && (
-                <p className="text-xs text-muted">{f.rolesUnavailable}</p>
+                <p className="text-meta text-muted">{f.rolesUnavailable}</p>
               )}
             </fieldset>
             <fieldset className="flex flex-col gap-2">
@@ -679,7 +679,7 @@ export function DocumentFields({
                   />
                   <span>
                     {t.confidentiality[value]}
-                    <span className="block text-xs text-muted">
+                    <span className="block text-meta text-muted">
                       {t.confidentialityHelp[value]}
                     </span>
                   </span>
@@ -771,7 +771,7 @@ export function DocumentFields({
                   />
                   <span>
                     <span className="font-medium">{t.editor.ackRequired}</span>
-                    <span className="block text-xs text-muted">{t.editor.ackRequiredHelp}</span>
+                    <span className="block text-meta text-muted">{t.editor.ackRequiredHelp}</span>
                   </span>
                 </label>
                 {ackRequired && (

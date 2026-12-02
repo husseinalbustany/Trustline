@@ -72,7 +72,7 @@ export function SessionSheet({ lang, t, sessionId, observed }: { lang: string; t
         <div className="flex flex-col gap-3 p-4 text-sm">
           <p>
             {fill(x.signedOffBy, { name: inLang(sheet.signOff.by) || t.someone, at: when(sheet.signOff.at) })}
-            <span className="block text-xs text-muted">
+            <span className="block text-meta text-muted">
               {sh.fingerprint}{" "}
               <bdi dir="ltr" className="font-mono break-all">
                 {sheet.signOff.listHash}
@@ -83,7 +83,7 @@ export function SessionSheet({ lang, t, sessionId, observed }: { lang: string; t
           <div className="overflow-x-auto">
             <table className="w-full min-w-[32rem] border-collapse text-sm">
               <thead>
-                <tr className="text-xs text-muted">
+                <tr className="text-meta text-muted">
                   <th scope="col" className={cell}>{sh.person}</th>
                   <th scope="col" className={cell}>{sh.number}</th>
                   <th scope="col" className={cell}>{sh.outcome}</th>
@@ -107,7 +107,7 @@ export function SessionSheet({ lang, t, sessionId, observed }: { lang: string; t
                 {sheet.struck.map((s, i) => (
                   <li key={i}>
                     <bdi className="line-through">{inLang(s.name)}</bdi> · {outcome(s)}
-                    <span className="block text-xs text-muted">
+                    <span className="block text-meta text-muted">
                       {fill(sh.struckLine, { by: inLang(s.struckBy) || t.someone, at: when(s.struckAt), reason: s.reason })}
                     </span>
                   </li>

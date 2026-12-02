@@ -44,7 +44,7 @@ export function DocumentRisks({
   if (!on || !data || data.total === 0) return null;
   return (
     <div>
-      <dt className="text-xs text-muted">
+      <dt className="text-meta text-muted">
         {fill(label, { count: numberFormat(lang).format(data.total) })}
       </dt>
       <dd className="mt-1">

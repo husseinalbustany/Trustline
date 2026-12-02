@@ -255,7 +255,7 @@ export function ControlledDocument({
       <header className="rounded-lg border border-line print:rounded-none">
         <div className="border-b border-line px-4 py-3">
           <p
-            className={`text-xs ${standing ? "font-semibold text-danger" : "text-muted"}`}
+            className={`text-meta ${standing ? "font-semibold text-danger" : "text-muted"}`}
           >
             {standing ? t.notInForce[standing] : d.controlBlock}
           </p>
@@ -365,7 +365,7 @@ export function ControlledDocument({
                   <p
                     lang={lang}
                     dir={direction(lang)}
-                    className="rounded-md border border-warn bg-warn-soft px-3 py-1.5 text-xs text-warn"
+                    className="rounded-md border border-warn bg-warn-soft px-3 py-1.5 text-meta text-warn"
                   >
                     {fill(d.sectionLagging, {
                       language: languageName(textLang),
@@ -388,7 +388,7 @@ export function ControlledDocument({
                   <p
                     lang={lang}
                     dir={direction(lang)}
-                    className="rounded-md border border-warn bg-warn-soft px-3 py-1.5 text-xs text-warn"
+                    className="rounded-md border border-warn bg-warn-soft px-3 py-1.5 text-meta text-warn"
                   >
                     {fill(d.sectionInOther, {
                       language: languageName(textLang),
@@ -471,7 +471,7 @@ function ApprovedBefore({
   return (
     <div className="border-t border-line px-4 py-3">
       <p className="text-sm font-medium">{m.title}</p>
-      <p className="mt-1 text-xs text-muted">{m.notThroughRoute}</p>
+      <p className="mt-1 text-meta text-muted">{m.notThroughRoute}</p>
       {rows.length > 0 && (
         <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {rows.map(([label, value]) => (
@@ -549,7 +549,7 @@ function AuthoritativeText({
         {body}
       </details>
       <div className="hidden rounded-md border border-line px-3 py-2 print:block">
-        <p lang={lang} dir={direction(lang)} className="text-xs font-medium">
+        <p lang={lang} dir={direction(lang)} className="text-meta font-medium">
           {fill(t.document.authoritativeText, { language: name })}
         </p>
         {body}

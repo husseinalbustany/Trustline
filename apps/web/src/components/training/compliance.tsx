@@ -164,7 +164,7 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
           ) : (
             <div className="flex flex-col gap-3 p-4 text-sm">
               <p className="flex flex-wrap items-center gap-3">
-                <span className="text-2xl font-semibold tabular-nums">{share(summary.measure.value)}</span>
+                <span className="text-display font-semibold tabular-nums">{share(summary.measure.value)}</span>
                 <span className="text-muted">
                   {fill(c.overall, { compliant: numbers.format(summary.total.compliant), counted: numbers.format(summary.total.counted) })}
                 </span>
@@ -178,7 +178,7 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[40rem] border-collapse">
                     <thead>
-                      <tr className="text-xs text-muted">
+                      <tr className="text-meta text-muted">
                         <th scope="col" className={cell}>{c.byOptions[by]}</th>
                         <th scope="col" className={cell}>{c.share}</th>
                         <th scope="col" className={cell}>{c.states.compliant}</th>
@@ -200,7 +200,7 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
                             </td>
                             <td className={cell}>
                               {figure(r.key, label, "compliant", r.compliant, "text-accent-text")}
-                              <span className="text-xs text-muted"> / {numbers.format(r.counted)}</span>
+                              <span className="text-meta text-muted"> / {numbers.format(r.counted)}</span>
                             </td>
                             <td className={cell}>{figure(r.key, label, "overdue", r.overdue, "text-danger")}</td>
                             <td className={cell}>{figure(r.key, label, "expired", r.expired, "text-danger")}</td>
@@ -239,12 +239,12 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
                         <a href={personFilePath(lang, p.person.id)} className="font-medium text-accent-text hover:underline">
                           <bdi>{inLang(p.person.name)}</bdi>
                         </a>
-                        {p.person.employeeNumber && <bdi dir="ltr" className="text-xs text-muted">{p.person.employeeNumber}</bdi>}
+                        {p.person.employeeNumber && <bdi dir="ltr" className="text-meta text-muted">{p.person.employeeNumber}</bdi>}
                       </span>
                       <span>
                         <bdi dir="ltr">{p.course.code}</bdi> <bdi>{inLang(p.course.name)}</bdi>
                       </span>
-                      <span className="text-xs text-muted">
+                      <span className="text-meta text-muted">
                         {p.validUntil
                           ? fill(t.records.expires, { date: day(p.validUntil) ?? "" })
                           : p.dueOn
@@ -255,7 +255,7 @@ export function Compliance({ lang, t }: { lang: string; t: TrainingText }) {
                   ))}
                 </ul>
               )}
-              {people?.truncated && <p className="text-xs text-muted">{fill(c.truncated, { total: numbers.format(people.total) })}</p>}
+              {people?.truncated && <p className="text-meta text-muted">{fill(c.truncated, { total: numbers.format(people.total) })}</p>}
             </div>
           </Panel>
         )}

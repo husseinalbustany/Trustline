@@ -113,7 +113,7 @@ export function PlansList({
                     >
                       <bdi>{pick(plan.name, lang)}</bdi>
                     </Link>
-                    <bdi dir="ltr" className="font-mono text-xs text-muted">
+                    <bdi dir="ltr" className="font-mono text-meta text-muted">
                       {plan.code}
                     </bdi>
                     <Pill tone={plan.active ? "good" : "neutral"}>
@@ -131,7 +131,7 @@ export function PlansList({
                       ? p.coreOnly
                       : moduleList(lang, moduleNames, plan.modules)}
                   </p>
-                  <p className="text-xs text-muted tabular-nums">
+                  <p className="text-meta text-muted tabular-nums">
                     {limitsLine(lang, plan.limits, p)}
                   </p>
                 </li>

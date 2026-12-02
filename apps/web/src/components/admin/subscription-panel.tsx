@@ -134,7 +134,7 @@ export function SubscriptionPanel({
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
                   {m.from && (
-                    <span className="text-xs text-muted">
+                    <span className="text-meta text-muted">
                       {m.from === "add_on" ? w.fromAddOn : w.fromPlan}
                     </span>
                   )}

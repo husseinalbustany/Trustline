@@ -191,7 +191,7 @@ export function RoleForm({
           <div>
             <p className="mb-2 text-sm font-medium">{f.permissions}</p>
             {readOnly && !locked && mode === "edit" && (
-              <p className="mb-2 text-xs text-muted">{f.permissionsReadOnly}</p>
+              <p className="mb-2 text-meta text-muted">{f.permissionsReadOnly}</p>
             )}
             <div className="grid gap-2 sm:grid-cols-2">
               {/* A permission of a module the client does not have is not
@@ -225,13 +225,13 @@ export function RoleForm({
                       {labels[permission] ?? permission}
                       {/* Who holds it, and who can give it, where it is not obvious. */}
                       {Object.hasOwn(t.permissionHints, permission) && (
-                        <span className="text-xs text-muted">
+                        <span className="text-meta text-muted">
                           {t.permissionHints[permission as keyof typeof t.permissionHints]}
                         </span>
                       )}
                       {/* What giving it really gives, where that is everything. */}
                       {Object.hasOwn(t.permissionWarnings, permission) && (
-                        <span className="mt-1 rounded-md border border-warn bg-warn-soft px-2 py-1 text-xs">
+                        <span className="mt-1 rounded-md border border-warn bg-warn-soft px-2 py-1 text-meta">
                           {t.permissionWarnings[permission as keyof typeof t.permissionWarnings]}
                         </span>
                       )}
