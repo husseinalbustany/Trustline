@@ -146,18 +146,7 @@ export class DigestService {
           })),
         });
       }
-      if (waiting.actions.length > 0) {
-        sections.push({
-          key: 'actionsDue',
-          count: waiting.actions.length,
-          overdueCount: waiting.actions.filter((a) => a.overdue).length,
-          items: waiting.actions.slice(0, DIGEST_ITEMS).map((a) => ({
-            label: a.reference,
-            href: link(a.riskId ? `/risks/${a.riskId}` : `/risks/assessments/${a.assessmentId}`),
-            overdue: a.overdue,
-          })),
-        });
-      }
+      // Actions due: of every source, below (quality review 8, B2).
       // Steps to sign wait while suspended, as for documents.
       if (!safetyOnly && waiting.steps.length > 0) {
         sections.push({
@@ -231,6 +220,24 @@ export class DigestService {
           })),
         });
       }
+    }
+    // Actions due (docs/specs/actions.md, "Reminders"; quality review 8,
+    // B2): the person's own open actions of every source whose module the
+    // client has, due within 7 days or past, with or without the actions or
+    // risks module; each opens at /actions/:id. Completing an action is
+    // safety work: listed while suspended too.
+    const due = await this.tracker.actionsDigestFor(auth);
+    if (due.length > 0) {
+      sections.push({
+        key: 'actionsDue',
+        count: due.length,
+        overdueCount: due.filter((a) => a.overdue).length,
+        items: due.slice(0, DIGEST_ITEMS).map((a) => ({
+          label: a.reference,
+          href: link(`/actions/${a.id}`),
+          overdue: a.overdue,
+        })),
+      });
     }
     // The effectiveness checks waiting on the person (quality review 6, A1):
     // those `ActionCheck` reminded them of, still not checked, of every

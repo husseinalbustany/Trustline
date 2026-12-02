@@ -743,7 +743,8 @@ describe('risk management: reviews, actions, escalation', () => {
         where o.tenant_id = ${h.id}`);
       const doers = mails.find((m) => m.user_id === doer.id && m.category === 'daily_digest')!;
       expect(doers.text_body).toMatch(/Actions due: \d+/);
-      expect(doers.text_body).toContain('/en/risks/');
+      // Linked to the action itself, whatever its source (quality review 8, B2).
+      expect(doers.text_body).toContain('/en/actions/');
       const owners = mails.find((m) => m.user_id === owner.id && m.category === 'daily_digest')!;
       expect(owners.text_body).toMatch(/Risks to review: \d+/);
       expect(owners.text_body).not.toContain(secret);

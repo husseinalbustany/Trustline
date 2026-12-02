@@ -658,7 +658,7 @@ describe('incident reporting after the second quality review', () => {
       expect(await told(id)).toEqual({});
     });
 
-    it('tell those who may sign off and those who triage everywhere when an incident is made a sentinel event, once', async () => {
+    it('tell those who may sign off, those who triage everywhere and those who view everywhere when an incident is made a sentinel event, once', async () => {
       const { id, reference } = await report(reporter, {
         harmLevel: 'severe',
       });
@@ -670,15 +670,16 @@ describe('incident reporting after the second quality review', () => {
         assignedTo: assignee.id,
       }).expect(200);
       // Not the one who made it so. The assignee is told of the assignment,
-      // which is another event.
+      // which is another event. Whoever views incidents for the whole
+      // organization (mixed) is told too: leadership (quality review 8, decision 4).
       expect(await told(id)).toEqual({
-        sentinel_flagged: sorted(quality2, wardQuality, signer)
+        sentinel_flagged: sorted(quality2, wardQuality, signer, mixed)
           .concat('Admin h')
           .sort(),
         incident_assigned: sorted(assignee),
       });
       expect(await dataOf(id, 'sentinel_flagged')).toEqual(
-        Array(4).fill({ reference, serious: true }),
+        Array(5).fill({ reference, serious: true }),
       );
       // Corrected again with the flag still set: not told again.
       await clear(id);

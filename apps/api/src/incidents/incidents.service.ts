@@ -1683,7 +1683,8 @@ export class IncidentsService {
           drafts: (who) => [
             {
               kind: 'sentinel_flagged',
-              to: [...who.maySignOff(), ...who.mayTriageEverywhere()],
+              // And leadership: who views incidents for the whole organization (quality review 8, decision 4).
+              to: [...who.maySignOff(), ...who.mayTriageEverywhere(), ...who.mayViewEverywhere()],
               internal: true,
             },
           ],

@@ -99,7 +99,8 @@ Dates are days on the organization's calendar (`YYYY-MM-DD`). Times are UTC ISO 
   - `actorId`;
   - `actions` (comma-separated keys);
   - `area`;
-  - `entityType` with optional `entityId`, **or** `reference` (an incident's reference or a document's number), not both.
+  - `entityType` with optional `entityId`, **or** `reference` (an incident's reference or a document's number, as written; or an investigation's, risk's, action's or committee meeting's reference, `INV-`, `RSK-`, `ACT-`, `CMT-`, in any case), not both.
+  - **"Audit trail" links (quality review 8, should-fix 3):** from an investigation, risk, action or committee meeting page, for holders of `audit.view`, open the trail with `?reference=<its reference>` (or `?entityType=investigation|risk|action|committee_meeting` with `&entityId=<id>`, which matches the same entries). Their entries carry `entity.label` = the reference and `canOpen: false` for now (no link back from the trail to these records).
   - **[R10/14]** `locale`: the language of `detailLines`. It must be one of the client's languages (otherwise 400 `language_mismatch`); by default, the client's own.
   - Refusals: `entityId` without `entityType`, `from` after `to`, a bad cursor, or an unknown action or area each give 400.
 - **Answer:**

@@ -246,6 +246,8 @@ export type Who = {
   mayTriage(unitIds: (string | null)[]): Set<string>;
   /** Everyone who may triage for the whole organization. */
   mayTriageEverywhere(): Set<string>;
+  /** Everyone who views incidents for the whole organization: leadership, for a sentinel event (quality review 8, decision 4). */
+  mayViewEverywhere(): Set<string>;
   /**
    * Everyone a handover brings to the incident, through the department it
    * has been handed to:
@@ -339,6 +341,7 @@ export class Notifier {
         // of them is covered from the whole organization alone.
         mayTriage: (ids) => holders.of('incidents.triage', ids),
         mayTriageEverywhere: () => holders.everywhere('incidents.triage'),
+        mayViewEverywhere: () => holders.everywhere('incidents.view'),
         newlyCovering: () => {
           if (event.handedOverFrom === undefined) return new Set();
           const before = [incident.orgUnitId, event.handedOverFrom];
