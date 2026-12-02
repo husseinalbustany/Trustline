@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Transaction } from '../database/client.js';
+import { pgErrorCode } from '../database/errors.js';
 import { jobRoles, orgUnits, roles, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { localizedText, type Localized } from '../i18n/locales.js';
@@ -22,6 +23,12 @@ const OPTIONAL_HEADINGS = ['job_role'] as const;
 /** In the `roles` cell: role codes apart, each with `@unit_code` or `@all` for where it applies. */
 const ROLE_SEPARATOR = /[|;]/;
 const WHOLE_ORGANIZATION = 'all';
+/**
+ * Invitations emailed by one import, one by one within the request
+ * (security review 30, L3): a larger file is imported with
+ * `sendInvites: false`, or in parts.
+ */
+export const MAX_INVITATIONS = 100;
 /** Given only under External reviewer access, never as a staff member's role. */
 const NOT_IMPORTED_ROLES = ['external_reviewer'];
 
@@ -100,10 +107,13 @@ export class StaffImportService {
   async import(auth: AuthContext, input: { csv: string; listHash: string; sendInvites: boolean }) {
     if (input.sendInvites) this.resetLinks.assertCanSend();
     const { tenant } = auth;
-    const made = await this.tenantDb.withTenant(tenant.id, async (tx) => {
+    const made = await this.guarded(() => this.tenantDb.withTenant(tenant.id, async (tx) => {
       const result = await this.rowsOf(tx, auth, input.csv);
       if (result.problems > 0) throw new BadRequestException({ code: 'import_has_problems', rows: result.rows.filter((r) => r.problems.length > 0) });
       if (result.listHash !== input.listHash) throw new ConflictException({ code: 'list_changed' });
+      if (input.sendInvites && result.rows.length > MAX_INVITATIONS) {
+        throw new BadRequestException({ code: 'too_many_invitations', limit: MAX_INVITATIONS });
+      }
       // Room for all of them, before anyone is added.
       await this.entitlements.makeRoom(tx, tenant.id, 'users', (t) => this.provisioning.countNamedUsers(t), result.rows.length);
       const created: { line: number; id: string; email: string; employeeNumber: string }[] = [];
@@ -127,12 +137,18 @@ export class StaffImportService {
         created.push({ line: row.line, id: user.id, email: user.email, employeeNumber: row.employeeNumber });
       }
       return { listHash: result.listHash, created, links };
-    });
+    }));
     // After the import is committed: one email each, a failure voiding
     // that person's link only.
     const notSent: string[] = [];
     for (const link of made.links) {
-      const sent = await this.resetLinks.sendInvitation(tenant, { id: link.userId, email: link.email, preferredLocale: null }, link);
+      // One failure, of any kind, is that person's only (security review 30, L3).
+      let sent = false;
+      try {
+        sent = await this.resetLinks.sendInvitation(tenant, { id: link.userId, email: link.email, preferredLocale: null }, link);
+      } catch {
+        sent = false;
+      }
       if (!sent) notSent.push(link.userId);
     }
     return {
@@ -140,6 +156,20 @@ export class StaffImportService {
       created: made.created,
       invitations: input.sendInvites ? { sent: made.links.length - notSent.length, notSent } : null,
     };
+  }
+
+  /**
+   * Someone added with one of these emails or employee numbers since the
+   * check, by another import or by hand (security review 30, M1 and L1):
+   * 409 `list_changed`, nothing written, to be checked again.
+   */
+  private async guarded<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (e) {
+      if (pgErrorCode(e) === '23505') throw new ConflictException({ code: 'list_changed' });
+      throw e;
+    }
   }
 
   private async rowsOf(tx: Transaction, auth: AuthContext, csvText: string) {
@@ -178,7 +208,7 @@ export class StaffImportService {
         ? (await tx.select({ n: users.employeeNumber }).from(users).where(inArray(users.employeeNumber, numbers))).map((u) => u.n!)
         : [],
     );
-    const places = parsed.flatMap((r) => r.roles.map((x) => x.split('@')[1]?.trim()).filter((c): c is string => !!c && c !== WHOLE_ORGANIZATION));
+    const places = parsed.flatMap((r) => r.roles.map((x) => x.split('@')[1]?.trim()).filter((c): c is string => !!c && c.toLowerCase() !== WHOLE_ORGANIZATION));
     const unitCodes = [...new Set([...parsed.map((r) => r.unitCode), ...places].filter(Boolean))];
     const units = unitCodes.length
       ? await tx.select({ id: orgUnits.id, code: orgUnits.code, name: orgUnits.name, active: orgUnits.active }).from(orgUnits).where(inArray(orgUnits.code, unitCodes))
@@ -219,7 +249,7 @@ export class StaffImportService {
         // Where it applies: the person's own unit unless the cell says.
         let place: { code: string; id: string; active: boolean } | null | undefined;
         if (placeCode === undefined || placeCode === '') place = home ?? undefined;
-        else if (placeCode === WHOLE_ORGANIZATION) place = null;
+        else if (placeCode.toLowerCase() === WHOLE_ORGANIZATION) place = null;
         else {
           place = units.find((u) => u.code === placeCode);
           if (!place) problems.push('unknown_role_place');
@@ -258,6 +288,8 @@ export class StaffImportService {
       problems: rows.filter((r) => r.problems.length > 0).length,
       // The plan's named users: null where there is no limit.
       limit: { max, used, adding: rows.length, fits: max === null || used + rows.length <= max },
+      // Above this many rows, import with `sendInvites: false` (security review 30, L3).
+      maxInvitations: MAX_INVITATIONS,
       listHash: createHash('sha256')
         .update(
           JSON.stringify(

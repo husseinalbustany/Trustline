@@ -287,7 +287,7 @@ Go to **Investigations › Settings** (**Investigation settings**). You need
 **Open and run investigations** for the whole organization.
 
 - **Deadlines**:
-  - **Sentinel event: days from the flag**: 45, counted from the day the
+  - **Sentinel event: days from the report**: 45, counted from the day the
     event was reported. It can be set from 1 to 45, never above. An investigation keeps the days in
     force when it was opened, so a later change moves no open
     investigation's deadline. The report's PDF shows the days applied;

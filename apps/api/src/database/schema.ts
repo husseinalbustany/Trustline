@@ -198,6 +198,9 @@ export const orgUnits = pgTable(
   (t) => [
     unique('org_units_tenant_id_id_key').on(t.tenantId, t.id),
     unique('org_units_tenant_id_code_key').on(t.tenantId, t.code),
+    // `ALL` is reserved: in a staff import, `role@all` means the whole
+    // organization (security review 30, decision 6).
+    check('org_units_code_not_all', sql`upper(${t.code}) <> 'ALL'`),
     // A parent must belong to the same tenant as its child.
     foreignKey({
       name: 'org_units_parent_fk',
@@ -279,6 +282,9 @@ export const users = pgTable(
   (t) => [
     unique('users_tenant_id_id_key').on(t.tenantId, t.id),
     unique('users_tenant_id_email_key').on(t.tenantId, t.email),
+    // One person per employee number (security review 30, M1): the
+    // job-role and training-record imports match people by it.
+    uniqueIndex('users_tenant_employee_number_key').on(t.tenantId, t.employeeNumber).where(sql`${t.employeeNumber} is not null`),
     foreignKey({
       name: 'users_org_unit_fk',
       columns: [t.tenantId, t.orgUnitId],

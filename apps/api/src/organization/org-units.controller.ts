@@ -84,6 +84,9 @@ export class OrgUnitsController {
     requireEverywhere(req, 'organization.manage');
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
+    // Reserved: `role@all` in a staff import means the whole organization
+    // (security review 30, decision 6).
+    if (parsed.data.code === 'ALL') throw new BadRequestException({ code: 'code_reserved' });
     this.assertLanguages(req, parsed.data.name);
     return this.orgUnits.create(req.auth, parsed.data);
   }
