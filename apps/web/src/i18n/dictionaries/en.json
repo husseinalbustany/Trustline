@@ -343,7 +343,8 @@
       "referenceLabel": "Reference",
       "exportCsv": "Export CSV",
       "exporting": "Preparing the file…",
-      "exportError": "The file could not be made. Narrow the filters, or try again."
+      "exportError": "The file could not be made. Narrow the filters, or try again.",
+      "categoryOff": "{name} (switched off)"
     },
     "form": {
       "noPermission": "Your role does not allow you to report incidents. Ask your administrator.",
@@ -2102,7 +2103,8 @@
         "general": "General",
         "profile": "Organization profile",
         "ai": "AI",
-        "jobRoles": "Job roles"
+        "jobRoles": "Job roles",
+        "incidentCategories": "Incident categories"
       },
       "moduleSettings": "Settings of each module"
     },
@@ -2220,6 +2222,56 @@
     },
     "permissionWarnings": {
       "data.export": "This gives everything the organization holds in Trustline: reporters' names, internal comments, restricted documents and the whole audit trail. It works only together with “See who reported an incident”, for the whole organization. A full export needs two people who hold it: one asks, the other approves. Give it only to those who will answer for the data once it leaves Trustline."
+    },
+    "incidentCategories": {
+      "title": "Incident categories",
+      "description": "The categories a report is filed under, in the order they are offered. A category is never deleted: switch it off to stop offering it.",
+      "add": "Add a category",
+      "code": "Code (cannot be changed later)",
+      "codeHelp": "Lowercase letters, digits and _, starting with a letter: 2 to 40 characters. Imports and exports use it.",
+      "name": "Name",
+      "nameHelp": "One name per language your organization uses, different from every other category's.",
+      "clinicalNote": "A new category is treated as needing a medical decision. Change that in the AI settings.",
+      "rename": "Rename",
+      "renameTitle": "Rename: {name}",
+      "switchOff": "Switch off",
+      "switchOn": "Switch on again",
+      "switchOffTitle": "Switch off: {name}",
+      "switchOffBody": "It is no longer offered for new reports. Incidents already filed under it keep it, and it stays in reports and filters. You can switch it on again.",
+      "moveUp": "Move up: {name}",
+      "moveDown": "Move down: {name}",
+      "col": {
+        "order": "Order",
+        "name": "Name",
+        "code": "Code",
+        "used": "Incidents filed under it",
+        "state": "State"
+      },
+      "inUse": "In use",
+      "off": "Switched off",
+      "usedBy": "Incidents filed under it: {count}",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "added": "Category added.",
+      "renamed": "Category renamed.",
+      "switchedOff": "Category switched off.",
+      "switchedOn": "Category switched on again.",
+      "moved": "Order saved.",
+      "loading": "Loading…",
+      "loadError": "Could not load the categories. Reload the page.",
+      "noAccess": "Incident categories are kept by those who manage settings for the whole organization.",
+      "errors": {
+        "code_taken": "Another category already has this code, possibly a switched-off one. Choose another code.",
+        "name_taken": "Another category, switched off or not, already has this name in one of its languages.",
+        "stale_category": "Someone changed this category since you opened the page. The page now shows it as it is: try again.",
+        "last_category": "This is the last category in use, and a report needs one. Switch another on first.",
+        "list_changed": "The list changed meanwhile. The page now shows it as it is: move it again.",
+        "unsupported_language": "A name is in a language your organization does not use.",
+        "missing_permission": "Incident categories are kept by those who manage settings for the whole organization.",
+        "invalid": "Check the code: lowercase letters, digits and _, starting with a letter, 2 to 40 characters.",
+        "other": "This could not be saved. Try again."
+      }
     }
   },
   "policies": {
