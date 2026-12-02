@@ -19,13 +19,14 @@ import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
 import { FilterSheet } from "@/components/ui/filter-sheet";
 import { Pagination } from "@/components/ui/pagination";
 import { Pill } from "@/components/ui/pill";
-import { api, download } from "@/lib/api";
+import { api, codeOf, detailsOf, download } from "@/lib/api";
 import { tellHandOff, useHandOff } from "@/lib/hand-off";
 import {
   dateTimeFormat,
   deadlineFormat,
   fill,
   timeAgoFormat,
+  numberFormat,
 } from "@/lib/format";
 import type { OrgUnit } from "@/lib/identity";
 import {
@@ -73,18 +74,23 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
   const filters = seesReporters ? asked : { ...asked, channel: "" as const };
   const query = filtersQuery(filters);
   const [exporting, setExporting] = useState(false);
-  const [exportFailed, setExportFailed] = useState(false);
+  // Why the file could not be made: too many rows, or anything else.
+  const [exportFailed, setExportFailed] = useState<string | null>(null);
   async function exportCsv() {
     setExporting(true);
-    setExportFailed(false);
+    setExportFailed(null);
     const params = new URLSearchParams(query);
     params.delete("page");
     params.delete("pageSize");
     params.set("locale", session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale);
     try {
       await download(`/incidents/export.csv?${params}`);
-    } catch {
-      setExportFailed(true);
+    } catch (err) {
+      setExportFailed(
+        codeOf(err) === "too_many_rows"
+          ? fill(l.exportTooMany, { limit: numberFormat(lang).format(Number(detailsOf(err).limit ?? 10000)) })
+          : l.exportError,
+      );
     }
     setExporting(false);
   }
@@ -462,7 +468,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
           </Button>
           {exportFailed && (
             <p role="alert" className="basis-full text-sm text-danger">
-              {l.exportError}
+              {exportFailed}
             </p>
           )}
           {narrowed && (

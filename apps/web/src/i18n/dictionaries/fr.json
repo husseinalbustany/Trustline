@@ -344,7 +344,8 @@
       "exportCsv": "Exporter en CSV",
       "exporting": "Préparation du fichier…",
       "exportError": "Le fichier n’a pas pu être créé. Affinez les filtres, ou réessayez.",
-      "categoryOff": "{name} (hors service)"
+      "categoryOff": "{name} (hors service)",
+      "exportTooMany": "La liste compte plus de {limit} incidents, trop pour un seul fichier. Affinez les filtres, par exemple par dates, et exportez chaque partie."
     },
     "form": {
       "noPermission": "Votre rôle ne vous permet pas de déclarer des incidents. Adressez-vous à votre administrateur.",
@@ -2270,7 +2271,8 @@
         "unsupported_language": "Un nom est dans une langue que votre établissement n’utilise pas.",
         "missing_permission": "Les catégories d’incidents sont gérées par les personnes qui gèrent les paramètres de tout l’établissement.",
         "invalid": "Vérifiez le code : lettres minuscules, chiffres et _, en commençant par une lettre, de 2 à 40 caractères.",
-        "other": "L’enregistrement a échoué. Réessayez."
+        "other": "L’enregistrement a échoué. Réessayez.",
+        "too_many_categories": "Il peut y avoir au plus 200 catégories, hors service comprises. Renommez ou remettez plutôt en service une catégorie que vous n’utilisez plus."
       }
     }
   },
