@@ -123,7 +123,8 @@ Go to **Administration › Organization**.
 - Start with **Add facility**, then **Add department** inside it, then
   **Add unit** inside a department.
 - Each has a **Name** and a **Code**: capital letters, digits or hyphens,
-  for example `ICU` or `WARD-3`. The code cannot be changed later.
+  for example `ICU` or `WARD-3`. The code cannot be changed later. `ALL`
+  is reserved and cannot be used.
 - Facilities count against the plan's limit. Departments and units do not.
 - Nothing is deleted: **Switch off** removes a unit from new choices and
   keeps its history.
@@ -148,17 +149,66 @@ job role**: for example `nurse`, `physician`, `pharmacist`, `cleaner`.
 
 Go to **Administration › Users and roles**.
 
-**There is no bulk import of users.** Add each person with **Add user**:
+Add the staff from the hospital's staff list with **Import staff** (below).
+Use **Add user** for one person at a time, or later on.
+
+**Add user:**
 
 - Fill in **Name**, **Email**, **Department**, **Job title**, and
   **Employee number**.
   - Fill in the employee number for everyone. The job-role and
-    training-record imports match people by it.
+    training-record imports match people by it. No two people may share
+    one.
 - Add one or more **Roles**, each with **Where the role applies**: **Whole
   organization**, or a facility, department or unit (it covers what lies
   beneath).
 - On saving, copy the one-time link and send it to the person. It works
   once, for 72 hours. **Create a new link** makes another one.
+
+**Import staff** (on **Users and roles**). You need **Manage users** for the
+whole organization.
+
+1. Save the staff list as a CSV:
+   - UTF-8, with cells separated by commas or semicolons;
+   - at most 100 kB per file (about 400 people); split a longer list.
+
+   **Download an example file** on the screen shows the layout. Replace its
+   codes with the hospital's own.
+2. The first line holds these headings, in lower case, in any order:
+
+   | Heading | What goes in it |
+   |---|---|
+   | `name` | The person's name, in the hospital's main language. |
+   | `email` | Their work email. It must be new to Trustline here. |
+   | `employee_number` | Their employee number. Required, and unique: no two people may share one. |
+   | `unit_code` | The code of the unit they belong to (2.1). |
+   | `roles` | One or more role codes (see below). |
+   | `job_role` | Optional: one job role code (2.2). |
+
+3. Writing the roles:
+   - `reporter` alone gives the role in the person's own unit;
+   - `department_manager@ICU` gives it in that unit and every unit beneath
+     it;
+   - `quality_officer@all` gives it across the whole organization;
+   - separate several roles with `|`, for example
+     `reporter|department_manager@ICU`;
+   - **External reviewer** access is never given by import: use its own
+     tab.
+4. **Check the file**. Nothing is written yet. Each row shows what it will
+   give, or its problems: for example an email or employee number already
+   in use, an unknown unit or role, or a role you may not give yourself.
+   Correct the file and check it again until every row is ready. The screen
+   also shows whether the file fits the plan's number of named users.
+5. Tick **Email each person a link to set their password** if wanted.
+   - Links can be emailed to at most 100 people per import. Above that,
+     leave the box unticked, or split the file.
+   - Without it, give each person a link later from their page.
+6. **Import the file**. Every row is added, or none. Each person is added
+   as invited, with their roles and job role, and recorded in the audit
+   trail.
+   - Anyone whose invitation could not be sent is listed under
+     **Invitations not sent**. Open their page and choose **Create a new
+     link**.
 
 The built-in roles (they cannot be changed; **Add role** makes your own):
 
@@ -463,7 +513,8 @@ first completions.
 - [ ] Structure entered: facilities, departments and units with codes
   (2.1).
 - [ ] Job roles added (2.2).
-- [ ] Users added with employee numbers. **Reporter** for all. **Quality
+- [ ] Users imported from the staff list (**Import staff**), with
+  employee numbers. **Reporter** for all. **Quality
   officer**, **Department manager** and **Approving authority** given
   (2.3).
 - [ ] Job-role holders imported (2.4).
@@ -524,17 +575,19 @@ data: none is needed to set up.
   standard (1.2).
 - [ ] **The list of units**: facilities, departments and units, each with
   where it sits, its name in each language used, and a short code (for
-  example `ICU`, `WARD-3`). Codes cannot be changed later (2.1).
-- [ ] **The staff list**, as a spreadsheet (CSV), for the pilot units
-  first:
-  - name, work email, department, job title, employee number;
-  - the Trustline role or roles each person needs, and where each applies
-    (2.3).
-
-  There is no import of users. The administrator enters each person from
-  this list, so keep the first list to the pilot units and the people who
-  approve, triage or sit on committees. The employee number is required:
-  the imports below match people by it.
+  example `ICU`, `WARD-3`). Codes cannot be changed later, and `ALL` is
+  reserved (2.1).
+- [ ] **The staff list**, as a CSV in the **Import staff** layout (2.3),
+  for the pilot units first. Give the hospital the example file from the
+  screen.
+  - Columns: `name`, `email`, `employee_number`, `unit_code`, `roles`,
+    and optionally `job_role`.
+  - Roles are written as role codes: `reporter`, `department_manager@ICU`,
+    `quality_officer@all`, several joined with `|`.
+  - Every person needs an employee number, and no two may share one: the
+    later imports match people by it.
+  - At most about 100 kB per file (about 400 people), and at most 100
+    emailed invitations per import. Split a longer list.
 - [ ] **Job roles**: the list (nurse, physician, pharmacist and so on),
   with a code for each (2.2). Also a CSV of who holds which, with the
   headings `employee_number, job_role` (2.4).
