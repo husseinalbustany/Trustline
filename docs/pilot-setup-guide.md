@@ -19,6 +19,17 @@ role:
 
 Give each person the guide for the role they were given in 2.3.
 
+**Demonstration data is not a pilot.** `pnpm db:seed` loads made-up
+hospitals for demonstrations: three "Demo Hospital" clients and the
+showcase, **Cedar Grove Demonstration Hospital**, with made-up people and
+records. They are for showing Trustline only:
+
+- never use one as a pilot client, and never rename one into a pilot;
+- never copy its users or records into a pilot;
+- never load the seed on a server that holds a real hospital.
+
+A pilot hospital is always created empty from the portal (section 1).
+
 ---
 
 ## 1. Create the client (Trustline staff, admin portal)
@@ -258,8 +269,11 @@ names. Set it up like this:
      the meetings and sign the minutes. You cannot name a role you hold
      yourself.
    - **How often it meets** and the **Quorum**.
-   - **Days to send the minutes after the meeting** and **Days for the
-     signature once sent**: a reminder follows when either passes.
+   - **Days to send the minutes after the meeting** and **Days to sign
+     the minutes once sent**: a reminder follows when either passes. If
+     fewer members than the quorum were present, Trustline warns before
+     the minutes are sent. They can still be sent and signed, and record
+     "Quorum not met".
 
 The **Risk committee** and **Governing body** exist from the start, with no
 roles set. Until a member role is set, the risk committee's members are
@@ -273,11 +287,11 @@ Go to **Investigations › Settings** (**Investigation settings**). You need
 **Open and run investigations** for the whole organization.
 
 - **Deadlines**:
-  - a sentinel event: 45 days from the day it was reported. It can be
-    shortened, never set above 45. An investigation keeps the days in
+  - **Sentinel event: days from the flag**: 45, counted from the day the
+    event was reported. It can be set from 1 to 45, never above. An investigation keeps the days in
     force when it was opened, so a later change moves no open
     investigation's deadline. The report's PDF shows the days applied;
-  - any other investigation: 60 days from opening;
+  - **Any other: days from opening**: 60 (1 to 365);
   - a sentinel event with no investigation: those who manage
     investigations for its unit are told 7 days after it was reported,
     and again by email when its deadline passes. Such events also count
@@ -401,7 +415,21 @@ need **Manage actions** for the whole organization.
 - **Require the effectiveness check for actions of a sentinel event or of a
   risk in the two highest bands**: on. It applies to actions made from then
   on, an investigation of a sentinel event included.
-- **Effectiveness check due, days after completion**: 90.
+- **Days from completion to the effectiveness check**: 90.
+
+When the check finds an action **not effective**, the person checking
+chooses what comes next:
+
+- **reopen** the action;
+- add a **follow-up** action;
+- or **nothing** more. This choice is only offered when the check was not
+  required. The managers of the action's source are then told by email at
+  once, so that it does not end unseen.
+
+An action whose check was required (a sentinel event's, or a risk's in
+the two highest bands) must be reopened or followed up. Tell the people
+who check actions before the first checks fall due, 90 days after the
+first completions.
 
 ---
 
@@ -416,7 +444,8 @@ need **Manage actions** for the whole organization.
   Trustline carry on either way.
 - **For each person:** **Notifications › Email preferences**.
   - **Immediate emails** and the **Morning summary** (07:00 hospital time)
-    can each be switched off, and the email language chosen.
+    can each be switched off, and the email language chosen. The morning
+    summary also lists the effectiveness checks waiting on the person.
   - Some emails cannot be switched off by the people others rely on:
     - serious-incident and sentinel alerts, for those who triage;
     - approval steps waiting for their decision, for those named in a step.
@@ -474,3 +503,112 @@ need **Manage actions** for the whole organization.
   covered.
 - [ ] Open questions written down for Trustline. AI left off until the
   hospital decides (1.3, 2.6).
+
+---
+
+## 11. Pilot-readiness checklist
+
+Go through this with the hospital before the pilot is agreed, and again on
+the day before go-live. The numbers in brackets point to the sections
+above.
+
+### 11.1 What the hospital provides
+
+Ask for these at least a week before set-up starts. Ask for no patient
+data: none is needed to set up.
+
+- [ ] **The administrator**: the name and work email of the person who
+  runs Trustline for the hospital, and of a backup (1.3, 2.3).
+- [ ] **Languages**: which of English, Arabic and French staff use, and
+  the hospital's main language. Also its time zone and accreditation
+  standard (1.2).
+- [ ] **The list of units**: facilities, departments and units, each with
+  where it sits, its name in each language used, and a short code (for
+  example `ICU`, `WARD-3`). Codes cannot be changed later (2.1).
+- [ ] **The staff list**, as a spreadsheet (CSV), for the pilot units
+  first:
+  - name, work email, department, job title, employee number;
+  - the Trustline role or roles each person needs, and where each applies
+    (2.3).
+
+  There is no import of users. The administrator enters each person from
+  this list, so keep the first list to the pilot units and the people who
+  approve, triage or sit on committees. The employee number is required:
+  the imports below match people by it.
+- [ ] **Job roles**: the list (nurse, physician, pharmacist and so on),
+  with a code for each (2.2). Also a CSV of who holds which, with the
+  headings `employee_number, job_role` (2.4).
+- [ ] **Risk matrix choices**: keep the starting 5 × 5 matrix, or the
+  hospital's own; the tolerance and appetite of each risk category; who
+  sits on the Risk committee and the Governing body (3, 4).
+- [ ] **Committees**: for each, its chair and members by name, how often
+  it meets, and its quorum (4).
+- [ ] **Approvers**:
+  - who gives the final approval of documents (**Approving authority**);
+  - at least two people who can approve an RCA, who will not write the
+    RCAs themselves (5, 6).
+- [ ] **Documents**: the policies to import that were approved before
+  Trustline, with their approval dates (6).
+- [ ] **Training**: the course list with codes, which job roles in which
+  units must take which course, and past training records as a CSV with
+  `employee_number, course_code, completed_on` (7).
+- [ ] **Decisions**: the triage and closure deadlines (2.5); whether staff
+  may report without signing in (2.1, 2.5); whether AI is used (1.3, 2.6).
+
+### 11.2 What Trustline sets up
+
+- [ ] The client created on the plan agreed, in **Trial** with an end date
+  (1.1 to 1.3).
+- [ ] Add-on modules and limits as agreed (1.3).
+- [ ] AI **Not offered** unless the hospital has decided otherwise. The
+  medical option only with the signed addendum (1.3).
+- [ ] The document import window checked (1.3).
+- [ ] The first administrator created, and the link sent to them directly
+  (1.3).
+- [ ] The mail service configured on the server, and a test email
+  received at the hospital (9).
+- [ ] With the administrator, steps 2 to 8 done from the hospital's lists:
+  structure, job roles, users, job-role import, settings, risks,
+  committees, investigation approvers, document routes, training and
+  actions.
+- [ ] Staff given the user guides for their roles from
+  `docs/training-guides/`.
+- [ ] Nothing from the demonstration hospitals copied in (see the start of
+  this guide).
+
+### 11.3 Go-live checks
+
+Do each of these in the pilot hospital itself, with made-up details,
+signed in as the people who will do it for real:
+
+- [ ] **Sign-in**: every administrator, Quality officer, Approving
+  authority, department manager and committee chair has signed in once.
+- [ ] **Incidents**: a reporter reports one, from a pilot unit. The right
+  person sees it, triages it and closes it. If reporting without sign-in
+  is on, the QR code of a pilot unit works.
+- [ ] **Serious incidents and sentinel events**: a severe incident reaches
+  the triagers by email at once. A practice sentinel event cannot be
+  closed until its investigation is approved.
+- [ ] **Investigation**: a practice RCA of the practice sentinel event is
+  opened, submitted by one person and approved by another, with a second
+  approver available (5). The report's PDF opens and shows the sentinel
+  deadline and the days applied.
+- [ ] **Actions**: an action is made, completed and checked. "Not
+  effective" on a required check is refused without a reopening or a
+  follow-up (8).
+- [ ] **Documents**: one document goes through its route to publication.
+  The people asked to acknowledge it see it waiting (6).
+- [ ] **Risks**: one risk entered, assessed and placed in the right band.
+  A **High** one reaches the Risk committee (3).
+- [ ] **Committees**: a meeting planned, minutes sent and signed by the
+  chair (4).
+- [ ] **Training**: a matrix requirement assigns a course to the right
+  people. Imported past records appear on their records (7).
+- [ ] **Email**: the morning summary arrives at 07:00 hospital time for
+  someone with something waiting. **Who has switched emails off** shows
+  that approvers and triagers are covered (9).
+- [ ] **Languages**: each language used is checked on a few screens,
+  Arabic included if used.
+- [ ] **Clean start**: records cannot be deleted, so every practice record
+  says plainly that it is practice. The hospital knows they will stay. Real
+  records only from go-live.
