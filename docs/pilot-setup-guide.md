@@ -7,6 +7,18 @@ parts in this order: each one depends on what comes before it.
 Throughout, "the hospital" means the client organization. Use made-up names
 and test data until go-live: no real patient data in a pilot's first week.
 
+This guide covers setting the hospital up, not teaching its staff. For staff
+training, hand out the user guides in `docs/training-guides/`, one for each
+role:
+
+- Staff member (Reporter);
+- Department manager;
+- Approving authority;
+- Quality officer;
+- Administrator.
+
+Give each person the guide for the role they were given in 2.3.
+
 ---
 
 ## 1. Create the client (Trustline staff, admin portal)
@@ -261,10 +273,15 @@ Go to **Investigations › Settings** (**Investigation settings**). You need
 **Open and run investigations** for the whole organization.
 
 - **Deadlines**:
-  - a sentinel event: 45 days from the day it was reported;
+  - a sentinel event: 45 days from the day it was reported. It can be
+    shortened, never set above 45. An investigation keeps the days in
+    force when it was opened, so a later change moves no open
+    investigation's deadline. The report's PDF shows the days applied;
   - any other investigation: 60 days from opening;
-  - managers are told of a sentinel event with no investigation after 7
-    days.
+  - a sentinel event with no investigation: those who manage
+    investigations for its unit are told 7 days after it was reported,
+    and again by email when its deadline passes. Such events also count
+    in their weekly email.
 - **Approval route**: starts as one approval step by the **Quality
   officer** role.
 
@@ -292,9 +309,23 @@ Choose one of these before the first sentinel event:
      units** and **Open and run investigations**, and give it to the
      medical director for the **Whole organization**.
    - In the **Approval route**, set the step to **Holders of a role: RCA
-     approver**, or to **One person**.
+     approver**.
    - That person can also open and run investigations. Ask them not to
      write in any RCA they will approve.
+
+**Name a second approver as well.** A step given to a role goes to every
+holder of it who did not prepare the report, and any one of them can decide
+it. With a single approver, the RCA waits whenever that person is away, or
+helped with the analysis. So give the approving role (the Quality officer
+role in option 1, "RCA approver" in option 2) to at least two people, for
+example the medical director and the director of nursing. Then:
+
+- one can decide while the other is away;
+- if one of them helped write an RCA, the other approves it.
+
+Do not use **One person** for the step: it leaves no backup. If the route
+has two steps, each step needs its own person, so a two-step route needs at
+least two eligible people besides everyone who prepared the report.
 
 A sentinel event cannot be closed until an investigation covering it is
 approved. Settle this before the pilot, not on the day of the first event.
@@ -416,8 +447,9 @@ need **Manage actions** for the whole organization.
   unless the hospital has its own (3).
 - [ ] Committee roles made and given. Committees' member and chair roles,
   frequency and quorum set (4).
-- [ ] Investigation approver settled for a small team (5). Try it: a
-  practice RCA submitted by one person and approved by another.
+- [ ] Investigation approvers settled for a small team, with a second
+  approver as backup (5). Try it: a practice RCA submitted by one person
+  and approved by another.
 - [ ] Document routes checked. Someone holds **Approving authority** (6).
 
 **Day 3 to 5**
@@ -430,6 +462,11 @@ need **Manage actions** for the whole organization.
 - [ ] A practice incident reported, triaged, an action made from it, and
   the action completed. A practice sentinel event closed only after its
   investigation is approved.
+
+**Training the staff (alongside days 1 to 5)**
+- [ ] Each person given the user guide for their role from
+  `docs/training-guides/` (Reporter, Department manager, Approving
+  authority, Quality officer, Administrator).
 
 **End of week 1**
 - [ ] **Dashboard** and **Reports** checked with the quality lead.
