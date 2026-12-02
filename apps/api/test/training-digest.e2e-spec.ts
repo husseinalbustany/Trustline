@@ -151,7 +151,7 @@ describe('the morning digest: training', () => {
     const authority = await bench.createStaff(h, 'authority', { role: 'approving_authority', orgUnitId: null });
     const owner = await bench.createStaff(h, 'courseowner', { role: 'reporter', orgUnitId: d1 });
     const policies = (path: string) => `/policies${path}`;
-    const decide = async (doc: { id: string }, version: { id: string; revision: number }) => {
+    const decide = async (doc: { id: string }, version: { id: string; revision: number; status?: string }) => {
       let v = version;
       for (const [who, step] of [
         [writer, 'submit'],
