@@ -789,7 +789,7 @@ export class EmailWorker implements OnModuleDestroy {
         // Risk reviews and actions wait too, as approval steps do.
         // Training's escalation waits too: managing training does while suspended.
         // Overdue actions wait too: only completing goes on while suspended.
-        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.topic === 'actions' || built.overdue === 0) return { skip: 'suspended' };
+        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.topic === 'actions' || built.topic === 'packs' || built.overdue === 0) return { skip: 'suspended' };
         built.stepsOverdue = 0;
       }
       content = built;
@@ -881,6 +881,12 @@ export class EmailWorker implements OnModuleDestroy {
         // its list of sentinel events with no investigation.
         href: link(Number(data.overdue) > 0 ? '/investigations?overdue=true' : '/investigations'),
       };
+    }
+    if (kind === 'report_pack_unsent') {
+      const number = short(data.number);
+      const packId = typeof data.packId === 'string' && UUID.test(data.packId) ? data.packId : null;
+      if (!number || !packId) return null;
+      return { category: 'weekly_digest', topic: 'packs', number, days: Number(data.days) || 0, href: link(`/reports/packs/${packId}`) };
     }
     if (kind === 'actions_overdue_digest') {
       return {

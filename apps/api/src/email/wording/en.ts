@@ -177,6 +177,12 @@ export const en: Wording = {
     untracked: "Sentinel events past their deadline with no investigation: {count}",
     open: "See the overdue investigations",
   },
+  weeklyPackUnsent: {
+    subject: "Committee pack {number} is still a draft",
+    body: "Committee pack {number} was drafted and has not been sent to its committee's chair yet. You receive this because you prepare committee packs.",
+    days: "Days since it was drafted: {count}",
+    open: "Open the pack",
+  },
   weeklyActions: {
     subject: "Actions overdue",
     body: "This is the weekly count of actions in your units that are well past their due date.",

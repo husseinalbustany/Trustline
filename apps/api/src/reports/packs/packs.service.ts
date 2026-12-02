@@ -10,7 +10,7 @@ import { PERMISSIONS } from '../../identity/permissions.js';
 import { TenantDb } from '../../database/tenant-db.service.js';
 import { nextReference } from '../../incidents/reference.js';
 import { fitsLanguages, SUPPORTED_LOCALES, type Locale, type Localized } from '../../i18n/locales.js';
-import { dayOf } from '../../i18n/time-zones.js';
+import { dayOf, isoWeekOf } from '../../i18n/time-zones.js';
 import { AuthService, type AuthContext } from '../../identity/auth.service.js';
 import { ProvisioningService } from '../../identity/provisioning.service.js';
 import { reachOf } from '../../identity/scope.js';
@@ -23,6 +23,9 @@ import { ActionsService } from '../../actions/actions.service.js';
 import { committeeActionsSection } from '../../committees/pack-section.js';
 
 type Reach = 'all' | string[];
+/** Days a monthly pack may stay a draft before its preparers are reminded (quality review 8): no setting for it yet. */
+export const UNSENT_DAYS = 7;
+
 const reaches = (r: Reach, unitId: string | null) => r === 'all' || (unitId !== null && r.includes(unitId));
 
 type Pack = typeof reportPacks.$inferSelect;
@@ -593,7 +596,7 @@ export class PacksService {
   }
 
   /** In-app notices, and their emails where the kind is emailed (`email/kinds.ts`). */
-  private async tell(tx: Transaction, tenantId: string, to: string[], kind: 'report_pack_to_sign' | 'report_pack_drafted', data: Record<string, string>) {
+  private async tell(tx: Transaction, tenantId: string, to: string[], kind: 'report_pack_to_sign' | 'report_pack_drafted' | 'report_pack_unsent', data: Record<string, string | number>) {
     const rows = [...new Set(to)].map((userId) => ({ id: randomUUID(), tenantId, userId, kind, data: { ...data, serious: false } }));
     if (rows.length === 0) return;
     await tx.insert(notifications).values(rows);
@@ -650,6 +653,58 @@ export class PacksService {
         where u.status = 'active' and u.kind = 'staff'`);
       await this.tell(tx, tenantId, preparers.map((p) => p.id), 'report_pack_drafted', { packId: pack.id, number, month: last.slice(0, 7) });
       return pack.id;
+    });
+  }
+
+  /**
+   * Monthly packs still drafts `UNSENT_DAYS` days after they were drafted
+   * (quality review 8): their preparers are told, the first time then once
+   * an ISO week while it stays a draft (`report_pack_unsent`, with the
+   * weekly emails). The preparers: whoever holds `reports.manage` for the
+   * whole organization, or, for a unit's pack, over the unit or one above
+   * it; and whoever prepared it. Each pack and week once, with any number
+   * of API processes (a transaction lock, then what was sent). Returns how
+   * many were told.
+   */
+  async remindUnsent(tenantId: string, now: Date) {
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      const [tenant] = await tx.select({ timeZone: tenants.timeZone, status: tenants.status }).from(tenants).where(eq(tenants.id, tenantId));
+      if (!tenant || tenant.status !== 'active') return 0;
+      const today = dayOf(now, tenant.timeZone);
+      const week = isoWeekOf(today);
+      const due = await tx
+        .select({ id: reportPacks.id, number: reportPacks.number, month: reportPacks.month, orgUnitId: reportPacks.orgUnitId, preparedBy: reportPacks.preparedBy, createdAt: reportPacks.createdAt })
+        .from(reportPacks)
+        .where(and(eq(reportPacks.status, 'draft'), sql`${reportPacks.createdAt} <= ${new Date(now.getTime() - UNSENT_DAYS * 86_400_000)}`));
+      let told = 0;
+      for (const pack of due) {
+        const { rows: lock } = await tx.execute<{ locked: boolean }>(
+          sql`select pg_try_advisory_xact_lock(hashtextextended(${`trustline.pack_unsent.${pack.id}.${week}`}, 0)) as locked`,
+        );
+        if (!lock[0].locked) continue;
+        const [sent] = await tx
+          .select({ id: notifications.id })
+          .from(notifications)
+          .where(and(sql`${notifications.kind}::text = 'report_pack_unsent'`, sql`${notifications.data} ->> 'packId' = ${pack.id}`, sql`${notifications.data} ->> 'week' = ${week}`))
+          .limit(1);
+        if (sent) continue;
+        const { rows: preparers } = await tx.execute<{ id: string }>(sql`
+          with recursive up (id, parent_id) as (
+            select o.id, o.parent_id from org_units o where o.id = ${pack.orgUnitId}
+            union
+            select o.id, o.parent_id from org_units o join up on o.id = up.parent_id
+          )
+          select distinct u.id from ${users} u
+          join ${roleAssignments} ra on ra.user_id = u.id
+          join ${roles} r on r.id = ra.role_id and 'reports.manage' = any (r.permissions)
+          where u.status = 'active' and u.kind = 'staff'
+            and (ra.org_unit_id is null or ra.org_unit_id in (select id from up))`);
+        const to = [...preparers.map((p) => p.id), ...(pack.preparedBy ? [pack.preparedBy] : [])];
+        const days = Math.floor((now.getTime() - pack.createdAt.getTime()) / 86_400_000);
+        await this.tell(tx, tenantId, to, 'report_pack_unsent', { packId: pack.id, number: pack.number, month: pack.month.slice(0, 7), days, week });
+        told += new Set(to).size;
+      }
+      return told;
     });
   }
 
