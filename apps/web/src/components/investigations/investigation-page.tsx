@@ -1,5 +1,6 @@
 "use client";
 
+import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -128,6 +129,7 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
   return (
     <div ref={root}>
       <RecordHeader
+        aside={<AuditTrailLink reference={inv.reference} />}
         reference={inv.reference}
         title={inLang(inv.title)}
         status={<InvestigationPills t={t} item={inv} />}

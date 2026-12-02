@@ -340,7 +340,10 @@
       "statusLabel": "Statut",
       "deadlineLabel": "Échéance",
       "reportedLabel": "Déclaré",
-      "referenceLabel": "Référence"
+      "referenceLabel": "Référence",
+      "exportCsv": "Exporter en CSV",
+      "exporting": "Préparation du fichier…",
+      "exportError": "Le fichier n’a pas pu être créé. Affinez les filtres, ou réessayez."
     },
     "form": {
       "noPermission": "Votre rôle ne vous permet pas de déclarer des incidents. Adressez-vous à votre administrateur.",
@@ -411,7 +414,10 @@
       "rejectionReason": "Motif du classement sans suite",
       "loadError": "Impossible de charger cet incident. Rechargez la page.",
       "behind": "Cette page n’a pas pu être actualisée et n’affiche peut-être pas les dernières modifications. Rechargez la page.",
-      "auditTrail": "Journal d’audit"
+      "auditTrail": "Journal d’audit",
+      "print": "Imprimer",
+      "printing": "Préparation du PDF…",
+      "printError": "Le PDF n’a pas pu être créé. Réessayez."
     },
     "signOff": {
       "others": "Personnes pouvant valider la clôture, hormis celle qui l’a demandée : {count}.",
@@ -6507,7 +6513,8 @@
     "personSearch": "Saisissez un nom",
     "personLooking": "Recherche…",
     "personMore": "Seuls les 50 premiers sont affichés. Précisez le nom.",
-    "personNone": "Aucune personne trouvée."
+    "personNone": "Aucune personne trouvée.",
+    "auditTrail": "Journal d’audit"
   },
   "actions": {
     "title": "Actions",

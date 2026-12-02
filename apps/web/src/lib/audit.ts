@@ -375,3 +375,11 @@ export const auditActionsByArea: Record<AuditArea, readonly string[]> = {
     "report_pack_pdf_made",
   ],
 };
+
+/**
+ * The trail of one record by its reference (an investigation's, risk's,
+ * action's or committee meeting's, in any case): the "Audit trail" link
+ * on its page, for those who may read the trail.
+ */
+export const auditPathForReference = (lang: string, reference: string) =>
+  `/${lang}/admin/audit?${auditQueryString({ reference })}`;

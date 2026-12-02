@@ -1,5 +1,6 @@
 "use client";
 
+import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import { Printer } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -231,11 +232,14 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         }
         more={more}
         aside={
-          // The action as a PDF, in the reader's language when the client uses it.
+          <>
+          <AuditTrailLink reference={action.reference} />
+          {/* The action as a PDF, in the reader's language when the client uses it. */}
           <Button variant="secondary" busy={printing} onClick={() => void printPdf()}>
             <Printer className="size-4" aria-hidden />
             {printing ? t.printing : t.print}
           </Button>
+          </>
         }
       />
 

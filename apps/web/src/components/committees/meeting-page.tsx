@@ -1,5 +1,6 @@
 "use client";
 
+import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import { ArrowDown, ArrowUp, Download, Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -203,6 +204,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
   return (
     <>
       <RecordHeader
+        aside={<AuditTrailLink reference={meeting.reference} />}
         reference={meeting.reference}
         title={inLang(meeting.committee.name)}
         trail={[{ text: inLang(meeting.committee.name), href: `/committees/${meeting.committee.id}` }]}
