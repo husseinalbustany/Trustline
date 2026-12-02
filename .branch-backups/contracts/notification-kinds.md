@@ -12,7 +12,7 @@ until its channel is decided); `channels.spec.ts` holds it to `email/kinds.ts`. 
 - Every email is held for a module the client lacks; while suspended, only safety work is sent
   (`SAFETY_WHILE_SUSPENDED`).
 
-99 kinds: 24 at once, 6 weekly, 22 through the morning digest, 47 in-app only.
+99 kinds: 24 at once, 6 weekly, 28 through the morning digest, 41 in-app only.
 
 | Kind | Module | Channel | Who receives it | Why not emailed |
 |---|---|---|---|---|
@@ -89,14 +89,14 @@ until its channel is decided); `channels.spec.ts` holds it to `email/kinds.ts`. 
 | `training_assigned` | training | in-app, and in the morning digest | the person | listed as courses due when within 7 days |
 | `training_due_soon` | training | in-app, and in the morning digest | the person | listed as courses due |
 | `training_overdue` | training | in-app, and in the morning digest | the person | listed as courses due, overdue marked |
-| `training_session_invited` | training | in-app only | the person | docs/specs/training.md asks for a digest section of sessions: not built yet |
+| `training_session_invited` | training | in-app, and in the morning digest | the person | listed as training sessions in the next 7 days |
 | `training_session_changed` | training | email at once | attendees and trainers |  |
-| `training_attempts_used` | training | in-app only | the course’s managers | docs/specs/training.md asks for a digest section: not built yet |
+| `training_attempts_used` | training | in-app, and in the morning digest | the course’s managers | listed as courses with people out of quiz attempts |
 | `risk_proposal_waiting` | risks | in-app, and in the morning digest | those who manage risks over it | listed as risks proposed for the register |
-| `training_session_tomorrow` | training | in-app only | attendees and trainers | docs/specs/training.md asks for a digest section of sessions: not built yet |
-| `training_session_not_signed_off` | training | in-app only | the trainers and the course’s managers | docs/specs/training.md asks for a digest section: not built yet |
-| `training_expiring` | training | in-app only | the person | its renewal is listed as a course due once open; docs/specs/training.md asks for a section of its own: not built yet |
-| `training_expired` | training | in-app only | the person and their managers | counted in the managers’ weekly email; docs/specs/training.md asks for a digest line: not built yet |
+| `training_session_tomorrow` | training | in-app, and in the morning digest | attendees and trainers | listed as training sessions in the next 7 days |
+| `training_session_not_signed_off` | training | in-app, and in the morning digest | the trainers and the course’s managers | listed as training sessions to sign off |
+| `training_expiring` | training | in-app, and in the morning digest | the person | listed as training expiring within 60 days, then as a course due |
+| `training_expired` | training | in-app, and in the morning digest | the person and their managers | listed as a course due, overdue marked; counted in the managers’ weekly email |
 | `training_overdue_digest` | training | weekly email | those who manage training over the people |  |
 | `committee_meeting_scheduled` | core | email at once | the committee’s members and chairs |  |
 | `committee_meeting_tomorrow` | core | email at once | the committee’s members and chairs |  |
@@ -118,11 +118,10 @@ until its channel is decided); `channels.spec.ts` holds it to `email/kinds.ts`. 
 
 ## Gaps against the specs
 
-- **Training (docs/specs/training.md, "Email"):** the morning digest has courses due only. The spec also
-  asks for training expiring, sessions in the next 7 days (`training_session_invited`,
-  `training_session_tomorrow`), and for managers sessions to sign off, people out of attempts and revised
-  procedures. Those kinds are in-app only until the sections are built.
-- **Fixed in this change:** `committee_meeting_scheduled`, `committee_meeting_tomorrow` and
-  `committee_minutes_signed` were raised and queued but never emailed, though docs/specs/committees.md
-  (item 9) says "in-app and by email": now emailed at once, in en, ar and fr, and sent while suspended
-  (committees are core).
+- None known. The training digest sections (expiring, sessions in the next 7 days, sessions to sign
+  off, people out of attempts, revised procedures) are built. The "revised procedure" section counts
+  courses whose linked document published a version after the course’s own; the spec’s decision
+  (retrain, or no change with a reason) is not built yet, so a course stays listed until it publishes
+  a new version.
+- Fixed earlier: `committee_meeting_scheduled`, `committee_meeting_tomorrow` and
+  `committee_minutes_signed` are emailed at once (docs/specs/committees.md, item 9).

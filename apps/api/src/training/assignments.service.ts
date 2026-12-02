@@ -25,6 +25,7 @@ import { covers } from '../identity/scope.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { JobRolesService } from '../organization/job-roles.service.js';
 import { TrainingCatalogueService, trainingSettingsOf } from './catalogue.service.js';
+import { NOT_SIGNED_OFF_AFTER_DAYS } from './session-check.js';
 import { tellTraining, type TrainingNotice } from './records.js';
 import { managesUnit, readsAnyTraining, readsPeopleOf, unitAndBeneath, unitWithin } from './visibility.js';
 
@@ -268,6 +269,79 @@ export class TrainingAssignmentsService {
         )
         .orderBy(asc(trainingAssignments.dueOn), asc(trainingCourses.code));
       return rows.map((r) => ({ ...r, overdue: r.dueOn < today }));
+    });
+  }
+
+  /**
+   * For the morning digest, beside the courses due (docs/specs/training.md,
+   * "Email"), what else waits on the caller, by course code or session
+   * reference only:
+   *
+   * - `expiring`: their own renewals due beyond the week the courses due
+   *   cover and within 60 days (the first expiry reminder's);
+   * - `sessions`: sessions they attend or teach starting within 7 days;
+   * - for those who manage a course (its owner, or `training.manage` over
+   *   its unit) or teach a session: `toSignOff`, sessions ended
+   *   `NOT_SIGNED_OFF_AFTER_DAYS` days ago or more and not signed off;
+   *   `outOfAttempts`, courses with someone on an open assignment who has
+   *   used every quiz attempt without passing; `revised`, courses whose
+   *   linked document published a version after the course's own.
+   */
+  async moreForDigest(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      const zone = auth.tenant.timeZone;
+      const me = auth.user.id;
+      const manages = (course: SQL) => sql`(${course}.owner_id = ${me}::uuid or ${unitWithin(auth, ['training.manage'], sql`${course}.owner_unit_id`)})`;
+      const { rows: expiring } = await tx.execute<{ code: string; due_on: string }>(sql`
+        select c.code, a.due_on::text as due_on from training_assignments a join training_courses c on c.id = a.course_id
+        where a.user_id = ${me}::uuid and a.status = 'open' and 'renewal' = any (a.reasons)
+          and a.due_on > ${shiftDay(today, TRAINING_DIGEST_DAYS)}::date and a.due_on <= ${shiftDay(today, 60)}::date
+        order by a.due_on, c.code`);
+      const { rows: sessions } = await tx.execute<{ id: string; reference: string }>(sql`
+        select s.id, s.reference from training_sessions s
+        where s.status in ('planned', 'signing')
+          and (s.starts_at at time zone ${zone})::date between ${today}::date and ${shiftDay(today, 7)}::date
+          and (exists (select from training_session_people p where p.session_id = s.id and p.user_id = ${me}::uuid and p.state not in ('absent', 'excused'))
+            or exists (select from training_session_trainers t where t.session_id = s.id and t.user_id = ${me}::uuid))
+        order by s.starts_at, s.reference`);
+      const { rows: toSignOff } = await tx.execute<{ id: string; reference: string }>(sql`
+        select s.id, s.reference from training_sessions s join training_courses c on c.id = s.course_id
+        where s.status in ('planned', 'signing')
+          and (s.ends_at at time zone ${zone})::date <= ${shiftDay(today, -NOT_SIGNED_OFF_AFTER_DAYS)}::date
+          and (exists (select from training_session_trainers t where t.session_id = s.id and t.user_id = ${me}::uuid) or ${manages(sql`c`)})
+        order by s.ends_at, s.reference`);
+      const { rows: outOfAttempts } = await tx.execute<{ id: string; code: string; people: number }>(sql`
+        select c.id, c.code, count(distinct x.user_id)::int as people
+        from (
+          select a.user_id, a.quiz_id, a.course_id, count(*) as used, bool_or(coalesce(a.passed, false)) as passed
+          from training_quiz_attempts a group by a.user_id, a.quiz_id, a.course_id
+        ) x
+        join training_quizzes q on q.id = x.quiz_id
+        join training_courses c on c.id = x.course_id
+        where not x.passed
+          and x.used >= q.max_attempts + coalesce((select sum(g.extra) from training_attempt_grants g where g.user_id = x.user_id and g.quiz_id = x.quiz_id), 0)
+          and exists (select from training_assignments o where o.user_id = x.user_id and o.course_id = x.course_id and o.status = 'open')
+          and ${manages(sql`c`)}
+        group by c.id, c.code
+        order by c.code`);
+      const { rows: revised } = await tx.execute<{ id: string; code: string }>(sql`
+        select c.id, c.code from training_courses c
+        join training_course_versions v on v.course_id = c.id and v.status = 'published'
+        where ${manages(sql`c`)}
+          and exists (
+            select from training_course_documents l
+            join documents d on d.id = l.document_id
+            join document_versions dv on dv.id = d.published_version_id
+            where l.course_id = c.id and dv.published_at > v.published_at)
+        order by c.code`);
+      return {
+        expiring: expiring.map((r) => ({ code: r.code, dueOn: r.due_on })),
+        sessions,
+        toSignOff,
+        outOfAttempts: outOfAttempts.map((r) => ({ id: r.id, code: r.code, people: Number(r.people) })),
+        revised,
+      };
     });
   }
 

@@ -221,6 +221,21 @@ export class DigestService {
         });
       }
     }
+    // The rest of training's morning sections (docs/specs/training.md,
+    // "Email"): what the person may see as a learner, a trainer or one who
+    // manages the course; references and counts only. Held while suspended,
+    // as the courses due are.
+    if (modules.includes('training') && !safetyOnly) {
+      const more = await this.training.moreForDigest(auth);
+      const push = (key: DigestSection['key'], items: { label: string; href: string; overdue?: boolean }[], count = items.length) => {
+        if (count > 0) sections.push({ key, count, items: items.slice(0, DIGEST_ITEMS) });
+      };
+      push('trainingExpiring', more.expiring.map((a) => ({ label: a.code, href: link('/training') })));
+      push('trainingSessions', more.sessions.map((s) => ({ label: s.reference, href: link(`/training/sessions/${s.id}`) })));
+      push('trainingToSignOff', more.toSignOff.map((s) => ({ label: s.reference, href: link(`/training/sessions/${s.id}`), overdue: true })));
+      push('trainingOutOfAttempts', more.outOfAttempts.map((c) => ({ label: c.code, href: link(`/training/courses/${c.id}`) })));
+      push('trainingRevised', more.revised.map((c) => ({ label: c.code, href: link(`/training/courses/${c.id}`) })));
+    }
     // Actions due (docs/specs/actions.md, "Reminders"; quality review 8,
     // B2): the person's own open actions of every source whose module the
     // client has, due within 7 days or past, with or without the actions or
