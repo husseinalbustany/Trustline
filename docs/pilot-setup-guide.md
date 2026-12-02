@@ -4,8 +4,13 @@ A step-by-step guide for Trustline staff and the hospital's first
 administrator. Every step names the screen as it appears in English. Do the
 parts in this order: each one depends on what comes before it.
 
-Throughout, "the hospital" means the client organization. Use made-up names
-and test data until go-live: no real patient data in a pilot's first week.
+Throughout, "the hospital" means the client organization.
+
+**Two clients per pilot hospital.** The pilot client holds the hospital's
+real work from day one. Records cannot be deleted, and every report counts
+in the hospital's figures and committee packs. So all practice happens in a
+second, **practice client**, set up the same way (1.4). The pilot client
+starts clean.
 
 This guide covers setting the hospital up, not teaching its staff. For staff
 training, hand out the user guides in `docs/training-guides/`, one for each
@@ -17,7 +22,10 @@ role:
 - Quality officer;
 - Administrator.
 
-Give each person the guide for the role they were given in 2.3.
+Give each person the guide for the role they were given in 2.3. Also hand
+out `docs/training-guides/supplements.md`. It covers what the role guides
+leave out: running and approving an RCA, actions and their checks,
+committee meetings and minutes, and a one-page guide for committee chairs.
 
 **Demonstration data is not a pilot.** `pnpm db:seed` loads made-up
 hospitals for demonstrations: three "Demo Hospital" clients and the
@@ -44,9 +52,11 @@ Go to **Plans**. A plan decides the modules, the limits (users, facilities,
 monthly AI allowance) and the extras. For a pilot, use a plan that includes
 everything the hospital will try:
 
-- **Incidents**, **Policies and procedures**, **Risks**, **Training**
-  and **Investigations** (it needs Incidents). Actions come with every
-  module that makes them.
+- **Incidents**, **Policies and procedures**, **Risks**, **Training**,
+  **Investigations** (it needs Incidents) and **Actions**.
+  - Without **Actions**, each person still sees their own actions, but there
+    is no single tracker across incidents, RCAs, risks and committees, no
+    unit view, no CSV and no standalone improvement action. Include it.
 - Core (sign-in, users and roles, the organization's structure,
   notifications, reports, committees, settings) is in every plan.
 
@@ -109,6 +119,20 @@ Open the client from **Clients**. Its panels:
 The client switches AI on or off itself (step 2.6). Offering it here only
 makes it available.
 
+### 1.4 The practice client
+
+Add a second client for the same hospital, for practice and for the go-live
+checks (11.3):
+
+- name it so nobody can mistake it, for example "<Hospital> – Practice";
+- use the same plan, modules and settings;
+- set it up with the same structure, roles, committees, routes and
+  settings, from the same lists (sections 2 to 8).
+
+In the staff import, send invitations only to the people who will practise.
+Use made-up incidents and no patient details. Once the pilot is under way,
+keep it for training new staff, or cancel it.
+
 ---
 
 ## 2. The organization (the hospital's administrator)
@@ -123,7 +147,8 @@ Go to **Administration › Organization**.
 - Start with **Add facility**, then **Add department** inside it, then
   **Add unit** inside a department.
 - Each has a **Name** and a **Code**: capital letters, digits or hyphens,
-  for example `ICU` or `WARD-3`. The code cannot be changed later.
+  for example `ICU` or `WARD-3`. The code cannot be changed later. `ALL`
+  is reserved and cannot be used.
 - Facilities count against the plan's limit. Departments and units do not.
 - Nothing is deleted: **Switch off** removes a unit from new choices and
   keeps its history.
@@ -148,17 +173,66 @@ job role**: for example `nurse`, `physician`, `pharmacist`, `cleaner`.
 
 Go to **Administration › Users and roles**.
 
-**There is no bulk import of users.** Add each person with **Add user**:
+Add the staff from the hospital's staff list with **Import staff** (below).
+Use **Add user** for one person at a time, or later on.
+
+**Add user:**
 
 - Fill in **Name**, **Email**, **Department**, **Job title**, and
   **Employee number**.
   - Fill in the employee number for everyone. The job-role and
-    training-record imports match people by it.
+    training-record imports match people by it. No two people may share
+    one.
 - Add one or more **Roles**, each with **Where the role applies**: **Whole
   organization**, or a facility, department or unit (it covers what lies
   beneath).
 - On saving, copy the one-time link and send it to the person. It works
   once, for 72 hours. **Create a new link** makes another one.
+
+**Import staff** (on **Users and roles**). You need **Manage users** for the
+whole organization.
+
+1. Save the staff list as a CSV:
+   - UTF-8, with cells separated by commas or semicolons;
+   - at most 100 kB per file (about 400 people); split a longer list.
+
+   **Download an example file** on the screen shows the layout. Replace its
+   codes with the hospital's own.
+2. The first line holds these headings, in lower case, in any order:
+
+   | Heading | What goes in it |
+   |---|---|
+   | `name` | The person's name, in the hospital's main language. |
+   | `email` | Their work email. It must be new to Trustline here. |
+   | `employee_number` | Their employee number. Required, and unique: no two people may share one. |
+   | `unit_code` | The code of the unit they belong to (2.1). |
+   | `roles` | One or more role codes (see below). |
+   | `job_role` | Optional: one job role code (2.2). |
+
+3. Writing the roles:
+   - `reporter` alone gives the role in the person's own unit;
+   - `department_manager@ICU` gives it in that unit and every unit beneath
+     it;
+   - `quality_officer@all` gives it across the whole organization;
+   - separate several roles with `|`, for example
+     `reporter|department_manager@ICU`;
+   - **External reviewer** access is never given by import: use its own
+     tab.
+4. **Check the file**. Nothing is written yet. Each row shows what it will
+   give, or its problems: for example an email or employee number already
+   in use, an unknown unit or role, or a role you may not give yourself.
+   Correct the file and check it again until every row is ready. The screen
+   also shows whether the file fits the plan's number of named users.
+5. Tick **Email each person a link to set their password** if wanted.
+   - Links can be emailed to at most 100 people per import. Above that,
+     leave the box unticked, or split the file.
+   - Without it, give each person a link later from their page.
+6. **Import the file**. Every row is added, or none. Each person is added
+   as invited, with their roles and job role, and recorded in the audit
+   trail.
+   - Anyone whose invitation could not be sent is listed under
+     **Invitations not sent**. Open their page and choose **Create a new
+     link**.
 
 The built-in roles (they cannot be changed; **Add role** makes your own):
 
@@ -172,6 +246,25 @@ The built-in roles (they cannot be changed; **Add role** makes your own):
 | **External reviewer** | Surveyors and auditors | Given for a limited time under **External reviewer access**, never as a normal user. |
 
 Give **Reporter** to everyone, then add the roles people need on top.
+
+**Leadership sees sentinel events.** The **Approving authority** role
+holds no incident permission. Make a role, for example "Leadership", with
+**View incidents**, and give it to the medical director and the CEO for
+the **Whole organization**. They can then read every incident (never who
+reported it), and they are told of each sentinel event. Holders of **View
+incidents** for the whole organization receive the sentinel notice.
+
+**At least two people can sign off a closure.** Closing a death or a
+sentinel event needs a second person, other than whoever asked for the
+closure, holding **Sign off closures that need a second signature**. Among
+the built-in roles, only the **Quality officer** has it. With a single
+Quality officer, the first death stays in "Awaiting sign-off" for good.
+Before go-live, make sure at least two people hold it for the whole
+organization:
+
+- a deputy Quality officer; or
+- the RCA approver role of section 5, with **View incidents** and **Sign off
+  closures that need a second signature** added.
 
 **Do this before anything waits on someone:** give **Approving authority**
 to at least one person. The starting document routes end with it. Until
@@ -220,6 +313,23 @@ Go to **Administration › Settings**, tab **AI**.
 
 ---
 
+### 2.7 Report settings: targets and the baseline
+
+Go to **Reports › Settings** (**Report settings**). You need **Correct
+report figures, and set targets and the baseline** for the whole
+organization.
+
+- **Targets**: enter the targets agreed with the hospital (11.1). Leave one
+  empty to keep the default target.
+- **Reporting baseline**: the hospital's monthly average of incident reports
+  before Trustline, and where it comes from (for example "paper register,
+  2025"). Enter it before go-live. Without it, the target for reports
+  submitted becomes the average of the first three full months.
+- Changes apply to the months taken from then on. Earlier months keep
+  theirs.
+
+---
+
 ## 3. Risks: the matrix, categories and committees
 
 Go to **Risks › Risk register**, then **Settings**, or **Administration ›
@@ -243,7 +353,10 @@ risks** for the whole organization (the Quality officer has it).
   - **Extreme** is reviewed by the **Quality officer**, then approved by
     the **Approving authority**.
   - A closure needing a second signature is approved by the **Quality
-    officer**.
+    officer**. As for incidents, make sure two people can sign it: a
+    second Quality officer, or set the step to a role two people hold.
+    The role must have **Sign the acceptance or closure of risks when
+    named in a step of a route**, as the **Approving authority** does.
   - The last step must approve, and nobody decides two steps.
 - **Assessment forms**: the area assessment and the HIRA.
 
@@ -260,9 +373,14 @@ names. Set it up like this:
 
 1. In **Administration › Users and roles**, choose **Add role** and make two
    roles per committee, for example "Risk committee member" and "Risk
-   committee chair". They need no permissions to be members. Give each to
-   the right people, for the **Whole organization**: only a whole-organization
-   grant counts.
+   committee chair". Give each to the right people, for the **Whole
+   organization**: only a whole-organization grant counts.
+   - Members need no permission to sit on the committee. To read the
+     committee packs presented to it, give them **View reports and
+     dashboards**.
+   - The chair role needs **View reports and dashboards** for the whole
+     organization. Without it, the chair is not offered when a monthly pack
+     is sent for signature.
 2. In **Committees**, open the committee (**Edit the committee**), or use
    **New committee**.
    - **Member role** and **Chair role**: the chair role's holders prepare
@@ -322,6 +440,9 @@ Choose one of these before the first sentinel event:
    - Make a role "RCA approver" with **View the investigations of their
      units** and **Open and run investigations**, and give it to the
      medical director for the **Whole organization**.
+   - Add **View incidents** and **Sign off closures that need a second
+     signature** to it. The same people can then also sign off the closure
+     of a death or a sentinel event (2.3).
    - In the **Approval route**, set the step to **Holders of a role: RCA
      approver**.
    - That person can also open and run investigations. Ask them not to
@@ -463,7 +584,8 @@ first completions.
 - [ ] Structure entered: facilities, departments and units with codes
   (2.1).
 - [ ] Job roles added (2.2).
-- [ ] Users added with employee numbers. **Reporter** for all. **Quality
+- [ ] Users imported from the staff list (**Import staff**), with
+  employee numbers. **Reporter** for all. **Quality
   officer**, **Department manager** and **Approving authority** given
   (2.3).
 - [ ] Job-role holders imported (2.4).
@@ -477,8 +599,15 @@ first completions.
 - [ ] Committee roles made and given. Committees' member and chair roles,
   frequency and quorum set (4).
 - [ ] Investigation approvers settled for a small team, with a second
-  approver as backup (5). Try it: a practice RCA submitted by one person
-  and approved by another.
+  approver as backup (5). Try it in the practice client: an RCA submitted
+  by one person and approved by another.
+- [ ] At least two people can sign off a death or sentinel closure, and two
+  can sign a risk closure (2.3, 3).
+- [ ] The medical director and the CEO hold **View incidents** for the
+  whole organization (2.3).
+- [ ] Committee chair roles hold **View reports and dashboards** (4).
+- [ ] **Report settings**: targets and the reporting baseline entered
+  (2.7).
 - [ ] Document routes checked. Someone holds **Approving authority** (6).
 
 **Day 3 to 5**
@@ -488,14 +617,16 @@ first completions.
 - [ ] Action settings confirmed (8).
 - [ ] **Reporting without sign-in** switched on if wanted, and QR codes
   printed for the pilot units (2.1, 2.5).
-- [ ] A practice incident reported, triaged, an action made from it, and
-  the action completed. A practice sentinel event closed only after its
-  investigation is approved.
+- [ ] In the practice client: an incident reported, triaged, an action
+  made from it, and the action completed. A sentinel event closed only
+  after its investigation is approved (11.3).
 
 **Training the staff (alongside days 1 to 5)**
 - [ ] Each person given the user guide for their role from
   `docs/training-guides/` (Reporter, Department manager, Approving
-  authority, Quality officer, Administrator).
+  authority, Quality officer, Administrator), and the supplements
+  (`supplements.md`) to Quality officers, department managers and
+  committee chairs.
 
 **End of week 1**
 - [ ] **Dashboard** and **Reports** checked with the quality lead.
@@ -524,17 +655,19 @@ data: none is needed to set up.
   standard (1.2).
 - [ ] **The list of units**: facilities, departments and units, each with
   where it sits, its name in each language used, and a short code (for
-  example `ICU`, `WARD-3`). Codes cannot be changed later (2.1).
-- [ ] **The staff list**, as a spreadsheet (CSV), for the pilot units
-  first:
-  - name, work email, department, job title, employee number;
-  - the Trustline role or roles each person needs, and where each applies
-    (2.3).
-
-  There is no import of users. The administrator enters each person from
-  this list, so keep the first list to the pilot units and the people who
-  approve, triage or sit on committees. The employee number is required:
-  the imports below match people by it.
+  example `ICU`, `WARD-3`). Codes cannot be changed later, and `ALL` is
+  reserved (2.1).
+- [ ] **The staff list**, as a CSV in the **Import staff** layout (2.3),
+  for the pilot units first. Give the hospital the example file from the
+  screen.
+  - Columns: `name`, `email`, `employee_number`, `unit_code`, `roles`,
+    and optionally `job_role`.
+  - Roles are written as role codes: `reporter`, `department_manager@ICU`,
+    `quality_officer@all`, several joined with `|`.
+  - Every person needs an employee number, and no two may share one: the
+    later imports match people by it.
+  - At most about 100 kB per file (about 400 people), and at most 100
+    emailed invitations per import. Split a longer list.
 - [ ] **Job roles**: the list (nurse, physician, pharmacist and so on),
   with a code for each (2.2). Also a CSV of who holds which, with the
   headings `employee_number, job_role` (2.4).
@@ -546,7 +679,11 @@ data: none is needed to set up.
 - [ ] **Approvers**:
   - who gives the final approval of documents (**Approving authority**);
   - at least two people who can approve an RCA, who will not write the
-    RCAs themselves (5, 6).
+    RCAs themselves (5, 6);
+  - at least two people who can sign off the closure of a death or a
+    sentinel event, and two who can sign a risk closure (2.3, 3);
+  - the leaders (medical director, CEO) to be told of sentinel events
+    (2.3).
 - [ ] **Documents**: the policies to import that were approved before
   Trustline, with their approval dates (6).
 - [ ] **Training**: the course list with codes, which job roles in which
@@ -554,11 +691,17 @@ data: none is needed to set up.
   `employee_number, course_code, completed_on` (7).
 - [ ] **Decisions**: the triage and closure deadlines (2.5); whether staff
   may report without signing in (2.1, 2.5); whether AI is used (1.3, 2.6).
+- [ ] **Targets and baseline**: the targets for each measure, and the
+  monthly average of incident reports before Trustline, with its source
+  (2.7).
+- [ ] **What is not in the pilot** (section 13): accepted by the hospital
+  in writing.
 
 ### 11.2 What Trustline sets up
 
 - [ ] The client created on the plan agreed, in **Trial** with an end date
-  (1.1 to 1.3).
+  (1.1 to 1.3). The plan includes **Actions**.
+- [ ] The practice client created and set up the same way (1.4).
 - [ ] Add-on modules and limits as agreed (1.3).
 - [ ] AI **Not offered** unless the hospital has decided otherwise. The
   medical option only with the signed addendum (1.3).
@@ -567,10 +710,10 @@ data: none is needed to set up.
   (1.3).
 - [ ] The mail service configured on the server, and a test email
   received at the hospital (9).
-- [ ] With the administrator, steps 2 to 8 done from the hospital's lists:
-  structure, job roles, users, job-role import, settings, risks,
-  committees, investigation approvers, document routes, training and
-  actions.
+- [ ] With the administrator, steps 2 to 8 done from the hospital's lists,
+  in both clients: structure, job roles, users, job-role import, settings,
+  report targets and baseline, risks, committees, investigation approvers,
+  document routes, training and actions.
 - [ ] Staff given the user guides for their roles from
   `docs/training-guides/`.
 - [ ] Nothing from the demonstration hospitals copied in (see the start of
@@ -578,8 +721,10 @@ data: none is needed to set up.
 
 ### 11.3 Go-live checks
 
-Do each of these in the pilot hospital itself, with made-up details,
-signed in as the people who will do it for real:
+Do each of these in the **practice client** (1.4), with made-up details,
+signed in as the people who will do it for real. Records cannot be deleted
+and every report counts in the figures, so none of this is done in the
+pilot client:
 
 - [ ] **Sign-in**: every administrator, Quality officer, Approving
   authority, department manager and committee chair has signed in once.
@@ -602,6 +747,12 @@ signed in as the people who will do it for real:
   A **High** one reaches the Risk committee (3).
 - [ ] **Committees**: a meeting planned, minutes sent and signed by the
   chair (4).
+- [ ] **Committee pack**: a monthly pack prepared, sent to the chair, and
+  signed and issued. Members can open it (4).
+- [ ] **Closures**: a death or sentinel closure signed off by the second
+  person of 2.3, while the first is away.
+- [ ] **Leadership**: the medical director receives the sentinel notice
+  (2.3).
 - [ ] **Training**: a matrix requirement assigns a course to the right
   people. Imported past records appear on their records (7).
 - [ ] **Email**: the morning summary arrives at 07:00 hospital time for
@@ -609,6 +760,69 @@ signed in as the people who will do it for real:
   that approvers and triagers are covered (9).
 - [ ] **Languages**: each language used is checked on a few screens,
   Arabic included if used.
-- [ ] **Clean start**: records cannot be deleted, so every practice record
-  says plainly that it is practice. The hospital knows they will stay. Real
-  records only from go-live.
+- [ ] **Clean start**: the pilot client holds no practice record. Its
+  first report is a real one, on go-live day, and its baseline is entered
+  (2.7).
+
+---
+
+## 12. Day to day
+
+**Forgotten passwords.** Staff cannot reset their own password: the
+sign-in page tells them to ask their administrator for a reset link.
+- An administrator opens the person's page in **Users and roles** and
+  chooses **Create a new link**, then gives the link to the person. It
+  works once, for 72 hours.
+- At night, with no administrator on hand, staff can still report through
+  **reporting without sign-in** (the QR code or the public link, 2.1 and
+  2.5), if it is switched on. Agree this with the hospital before go-live.
+
+**Before a survey.** In **Users and roles**, tab **External reviewers**,
+choose **Give access** for each surveyor or auditor, for the days of their
+visit.
+- They choose a password through a link, and confirm each sign-in with a
+  code sent by email.
+- They read the audit trail, documents, reports, the risk register,
+  training records and incidents, never who reported an incident.
+- They do not count as named users.
+- Give access a few days before the visit, so that they can sign in once
+  to try it.
+
+**The audit trail check.** **Administration › Audit trail**, panel **Is
+the trail whole?**, shows the result of the daily check of the trail's
+seals.
+- Each week, administrators are emailed the trail's latest seal. Ask them
+  to keep those emails.
+- If the panel ever says the trail no longer matches its seals, contact
+  Trustline at once.
+
+---
+
+## 13. What is not in the pilot
+
+Agree this list with the hospital before go-live, in writing. These are
+not part of the pilot:
+
+- **Regulator reporting**: nothing tracks notifying the ministry or a
+  patient-safety centre of a sentinel event. The hospital does this as it
+  does today.
+- **Patient identifiers and people involved**: incidents hold no patient
+  record number and do not say who was affected (patient, staff or
+  visitor). Staff injuries cannot be counted apart from patient harm.
+- **Medication details and the NCC MERP harm index**: harm uses
+  Trustline's own harm levels.
+- **File attachments**: no photos or files on incidents, actions or
+  investigations. Evidence on an action is a note and a reference to
+  where it is kept.
+- **Single sign-on (SSO)** and a **"Report" button inside other hospital
+  systems**: staff sign in with their email and password.
+- **A second sign-in factor (MFA)** for staff. External reviewers do
+  confirm each sign-in with an emailed code.
+- **Editing incident categories**: the ten categories are fixed for the
+  pilot, one list agreed with both pilot hospitals. Category management
+  comes later.
+- **Report builder and scheduled reports**: the reports are those under
+  **Reports**, with CSV and the signed committee packs.
+- **A printable incident record or an incident list export.**
+- **Safety alerts and "good catch" recognition**: planned for Phase 1,
+  after the pilot starts.
