@@ -251,8 +251,10 @@ Give **Reporter** to everyone, then add the roles people need on top.
 holds no incident permission. Make a role, for example "Leadership", with
 **View incidents**, and give it to the medical director and the CEO for
 the **Whole organization**. They can then read every incident (never who
-reported it), and they are told of each sentinel event. Holders of **View
-incidents** for the whole organization receive the sentinel notice.
+reported it). Everyone who holds **View incidents** for the whole
+organization is told of each sentinel event, in Trustline and by email at
+once. Unlike the triagers, they can switch that email off: ask them to keep
+**Immediate emails** on (9).
 
 **At least two people can sign off a closure.** Closing a death or a
 sentinel event needs a second person, other than whoever asked for the
@@ -531,6 +533,11 @@ Go to **Incidents › Actions**, then **Settings** (**Action settings**). You
 need **Manage actions** for the whole organization.
 
 - **Remind the owner, days before the due date**: 7.
+  - Owners hear of their actions from every source (incidents, RCAs,
+    risks, committees and standalone actions) in the **Morning summary**,
+    under "Actions due": those due within 7 days and those overdue.
+  - A newly assigned action is shown in Trustline only, not emailed. Ask
+    owners who rarely sign in to keep the morning summary on.
 - **Tell the managers, days after the due date**: 14. This also decides
   when an action counts in the weekly summary.
 - **Require the effectiveness check for actions of a sentinel event or of a
@@ -566,9 +573,12 @@ first completions.
 - **For each person:** **Notifications › Email preferences**.
   - **Immediate emails** and the **Morning summary** (07:00 hospital time)
     can each be switched off, and the email language chosen. The morning
-    summary also lists the effectiveness checks waiting on the person.
+    summary lists the person's actions due within 7 days or overdue, of
+    every source, and the effectiveness checks waiting on them.
   - Some emails cannot be switched off by the people others rely on:
-    - serious-incident and sentinel alerts, for those who triage;
+    - serious-incident and sentinel alerts, for those who triage. Leaders
+      who view incidents for the whole organization also get the sentinel
+      alert at once, but can switch it off (2.3);
     - approval steps waiting for their decision, for those named in a step.
   - **Who has switched emails off** (in **Settings**) lists them.
 - Emails carry references and counts only, never names or text.
@@ -751,8 +761,13 @@ pilot client:
   signed and issued. Members can open it (4).
 - [ ] **Closures**: a death or sentinel closure signed off by the second
   person of 2.3, while the first is away.
-- [ ] **Leadership**: the medical director receives the sentinel notice
-  (2.3).
+- [ ] **Leadership**: the medical director receives the sentinel notice,
+  in Trustline and by email (2.3).
+- [ ] **Action owners**: the owner of an incident action due within 7 days
+  sees it under "Actions due" in the next morning summary (8).
+- [ ] **Incident print and export**: an incident printed to PDF from its
+  page, and the incident list exported as CSV with a filter applied
+  (12).
 - [ ] **Training**: a matrix requirement assigns a course to the right
   people. Imported past records appear on their records (7).
 - [ ] **Email**: the morning summary arrives at 07:00 hospital time for
@@ -788,6 +803,21 @@ visit.
 - Give access a few days before the visit, so that they can sign in once
   to try it.
 
+**Incident records and lists.** For a regulator, a legal hold, a surveyor
+or a committee:
+
+- **Print** on an incident's page gives it as a PDF, in the reader's
+  language. It holds the header, the description, the timeline, comments,
+  actions, the investigation and linked risks.
+- Each reader gets what they may see: a reporter gets no internal comments,
+  and nobody sees who reported unless allowed.
+- **Export CSV** on the incident list gives the incidents as filtered (for
+  example "this quarter's falls"), at most 10,000 rows, with reference,
+  category, where, dates, harm, sentinel and status.
+- Both are recorded in the audit trail.
+- Neither holds patient identifiers, which Trustline does not record
+  (13).
+
 **The audit trail check.** **Administration › Audit trail**, panel **Is
 the trail whole?**, shows the result of the daily check of the trail's
 seals.
@@ -795,6 +825,9 @@ seals.
   to keep those emails.
 - If the panel ever says the trail no longer matches its seals, contact
   Trustline at once.
+- To see who did what on one record, search the audit trail by its
+  reference: an incident, document, investigation (INV-), risk (RSK-),
+  action (ACT-) or committee meeting (CMT-).
 
 ---
 
@@ -823,6 +856,5 @@ not part of the pilot:
   comes later.
 - **Report builder and scheduled reports**: the reports are those under
   **Reports**, with CSV and the signed committee packs.
-- **A printable incident record or an incident list export.**
 - **Safety alerts and "good catch" recognition**: planned for Phase 1,
   after the pilot starts.

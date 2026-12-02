@@ -109,6 +109,9 @@ are in **Incidents › Actions**. Use the quick filters under **Needing
 attention**: **Overdue**, **Due soon**, **Awaiting check**, **Check
 overdue**.
 
+Owners are reminded in the morning email, under "Actions due": their
+actions due within 7 days, and those overdue, from every source.
+
 **The owner's part:**
 1. **Mark in progress** while working on it.
 2. **Mark complete**, saying **What was done** and **Where the evidence is
