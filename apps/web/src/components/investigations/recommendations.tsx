@@ -107,6 +107,38 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
         </ul>
       )}
 
+      {/* Actions of the investigation that no recommendation made: a
+          follow-up added after a check, for one (quality review 7, B2). */}
+      {(() => {
+        const linked = new Set(recs.items.map((r) => r.actionId).filter(Boolean));
+        const others = recs.actions.filter((x) => !linked.has(x.id));
+        if (others.length === 0) return null;
+        return (
+          <section aria-label={w.otherActions} className="border-t border-line">
+            <h3 className="px-4 pt-4 text-sm font-medium lg:px-5">{w.otherActions}</h3>
+            <p className="px-4 pt-1 text-meta text-muted lg:px-5">{w.otherActionsHelp}</p>
+            <ul className="mt-2">
+              {others.map((x) => (
+                <li key={x.id} className="flex flex-col gap-1 border-b border-line px-4 py-3 last:border-b-0 lg:px-5">
+                  <p className="flex flex-wrap items-center gap-2 text-sm">
+                    <Link href={`/${c.lang}/actions/${x.id}`} className="font-medium text-accent-text hover:underline">
+                      <bdi dir="ltr">{x.reference}</bdi>
+                    </Link>
+                    <StatePill t={a} action={{ ...x, awaitingCheck: x.status === "completed" }} />
+                  </p>
+                  <p className="text-sm break-words">
+                    <bdi>{c.inLang(x.title)}</bdi>
+                  </p>
+                  <p className="text-meta text-muted">
+                    {fill(w.ownerDueLine, { name: c.inLang(x.owner?.name) || c.t.someone, date: c.day(x.dueOn) ?? "" })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
+
       <FormDialog
         open={!!form}
         onClose={() => setForm(null)}
