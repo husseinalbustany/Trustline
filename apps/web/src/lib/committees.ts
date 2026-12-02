@@ -43,6 +43,8 @@ export type ActionArising = {
   status: ActionStatus;
   overdue: boolean;
   completedAt: string | null;
+  /** The check's outcome, once the API sends it, so a failed one shows red. */
+  effectiveness?: "effective" | "not_effective" | null;
   meeting: { id: string; reference: string; meetingOn: string };
   item: { id: string; title: Localized } | null;
   addedAfterSigning: boolean;

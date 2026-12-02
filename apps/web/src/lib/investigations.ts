@@ -117,7 +117,20 @@ export type Recommendation = {
 export type Recommendations = {
   revision: number;
   items: Recommendation[];
-  actions: { id: string; reference: string; title: Localized; ownerId: string; dueOn: string; status: ActionStatus; overdue: boolean; strength: ActionStrength }[];
+  actions: {
+    id: string;
+    reference: string;
+    title: Localized;
+    ownerId: string;
+    dueOn: string;
+    status: ActionStatus;
+    overdue: boolean;
+    strength: ActionStrength;
+    /** The check's outcome, so a failed one is never shown as done (quality review 7, B1). */
+    effectiveness?: "effective" | "not_effective" | null;
+    checkOverdue?: boolean;
+    owner?: { name: Localized } | null;
+  }[];
   summary: { open: number; overdue: number; allWeaker: boolean };
   weakOnly: boolean;
   canWrite: boolean;

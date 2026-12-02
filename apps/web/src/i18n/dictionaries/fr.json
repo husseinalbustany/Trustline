@@ -211,7 +211,8 @@
       "due": "échéance le {date}",
       "wasDue": "échéance dépassée le {date}",
       "viewAll": "Ouvrir mes actions",
-      "loadError": "Impossible de charger vos actions. Rechargez la page."
+      "loadError": "Impossible de charger vos actions. Rechargez la page.",
+      "dueSoon": "Échéance proche : {count}"
     },
     "triageWaiting": "Déclarations en attente de tri",
     "viewTriage": "Les trier, du plus ancien au plus récent"
@@ -6456,7 +6457,8 @@
       "dueMovedChip": "Échéance déplacée",
       "chip": "{label} : {value}",
       "committee": "Comité",
-      "oneCommittee": "Actions d’un seul comité"
+      "oneCommittee": "Actions d’un seul comité",
+      "effectiveness": "Efficacité"
     },
     "sources": {
       "risk": "Risque",
@@ -6627,8 +6629,23 @@
     "next": {
       "label": "Si elle n’a pas été efficace",
       "none": "Enregistrer seulement la vérification",
-      "reopen": "Rouvrir l’action"
+      "reopen": "Rouvrir l’action",
+      "follow_up": "Ajouter une action de suivi",
+      "followUpIntro": "L’action de suivi est créée avec cette vérification, et son responsable en est informé."
     },
+    "followUpOf": "Suivi de {reference}",
+    "followUpMade": "Action de suivi : {reference}",
+    "changeLine": "{field} : {from} → {to}",
+    "changedField": "{field} modifié(e)",
+    "noteCorrected": "Corrigé",
+    "earlier": "Cycles précédents",
+    "earlierHelp": "Cette action a été rouverte. Ce qui a été fait et vérifié auparavant est conservé ici.",
+    "earlierCycle": "Cycle {number}",
+    "reopenedByOn": "Rouverte par {name} le {date}",
+    "dueMoveUsed": "Vous avez déjà déplacé l’échéance une fois. Un gestionnaire peut la déplacer à nouveau.",
+    "dueMoveOverdue": "Cette action est en retard : c’est désormais un gestionnaire qui déplace son échéance.",
+    "completionHelpPrivate": "La preuve : ce qui a changé, et où le constater. N’écrivez ni nom ni détail permettant d’identifier une personne servie ou un membre du personnel.",
+    "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne.",
     "labelled": "{label} : {value}"
   },
   "committees": {
@@ -7151,7 +7168,10 @@
       "action": "Action",
       "ownerDue": "{name}, échéance le {date}",
       "ownerOnly": "Responsable proposé : {name}",
-      "dueOnly": "Échéance proposée : {date}"
+      "dueOnly": "Échéance proposée : {date}",
+      "otherActions": "Autres actions",
+      "otherActionsHelp": "Actions de cette enquête qui ne viennent pas d’une recommandation, comme les actions de suivi ajoutées après une vérification.",
+      "ownerDueLine": "{name} · échéance le {date}"
     },
     "report": {
       "title": "Rapport",
