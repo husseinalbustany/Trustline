@@ -58,6 +58,8 @@ export type Wording = {
     training_session_changed: { subject: string; body: string };
     training_session_cancelled: { subject: string; body: string };
     investigation_step_assigned: { subject: string; body: string };
+    /** An action found not effective, nothing more to be done: {reference} the action's. */
+    action_not_effective: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };

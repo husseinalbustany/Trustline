@@ -851,7 +851,8 @@
       "committee_not_met": {
         "since": "Le comité {code} ne s’est pas réuni depuis le {lastMetOn} : une réunion était attendue au plus tard le {dueBy}.",
         "other": "Le comité {code} ne s’est pas encore réuni : une réunion était attendue au plus tard le {dueBy}."
-      }
+      },
+      "action_not_effective": "L’action {reference} n’a pas été efficace, et aucune autre action n’a été choisie."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -6615,7 +6616,11 @@
       "stale_incident": "L’incident a changé pendant que vous le consultiez. Rechargez la page.",
       "incident_closed": "Un incident clôturé ou classé sans suite ne reçoit plus de nouvelle action.",
       "due_moved_once": "Vous avez déjà déplacé cette échéance une fois. Demandez à la personne qui gère l’action de la déplacer de nouveau.",
-      "due_move_overdue": "L’échéance est passée : seule la personne qui gère l’action peut la déplacer."
+      "due_move_overdue": "L’échéance est passée : seule la personne qui gère l’action peut la déplacer.",
+      "next_required": "La vérification de cette action était requise : rouvrez-la ou ajoutez une action de suivi.",
+      "note_required": "Indiquez pourquoi elle n’a pas été efficace.",
+      "follow_up_required": "Décrivez l’action de suivi.",
+      "next_not_allowed": "Seule une action inefficace est rouverte ou suivie ici."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Vérification en retard",

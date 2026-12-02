@@ -644,6 +644,11 @@ export class ActionsService {
     if (input.outcome === 'not_effective' && !input.note) throw new BadRequestException({ code: 'note_required' });
     if (input.next && input.outcome !== 'not_effective') throw new BadRequestException({ code: 'next_not_allowed' });
     if ((input.next === 'follow_up') !== !!input.followUp) throw new BadRequestException({ code: 'follow_up_required' });
+    // Nothing next (left out: the same) is not allowed when the check was
+    // required (a sentinel event's, a High or Extreme risk's): it is
+    // reopened or followed up (quality review 7, decision 1).
+    const nothingNext = input.outcome === 'not_effective' && (input.next ?? 'nothing') === 'nothing';
+    if (nothingNext && action.checkRequired) throw new BadRequestException({ code: 'next_required' });
     const now = new Date();
     await tx
       .update(actions)
@@ -684,6 +689,12 @@ export class ActionsService {
     const verified = await this.after(tx, action.id);
     // Reopened, its note the reason: back to its owner to do again.
     if (input.next === 'reopen') return this.reopen(tx, who, verified, { revision: verified.revision, reason: input.note! });
+    // Not effective and nothing more: the source's managers are told, by
+    // email at once, so that it does not end unseen (quality review 7).
+    if (nothingNext) {
+      const managers = await this.rulesOf(action.sourceType).managersOf(tx, source);
+      await this.notifier.send(tx, who.tenant.id, action, source, who.userId, [{ kind: 'action_not_effective', to: managers }]);
+    }
     return verified;
   }
 

@@ -75,7 +75,7 @@ export const verifyActionSchema = z.strictObject({
   note: text(1, 4000).optional(),
   // Not effective only: reopen this action (the note is the reason), or
   // make a follow-up action of the same source, in the same call.
-  next: z.enum(['reopen', 'follow_up']).optional(),
+  next: z.enum(['reopen', 'follow_up', 'nothing']).optional(),
   followUp: followUpSchema.optional(),
 });
 export type VerifyActionInput = z.infer<typeof verifyActionSchema>;

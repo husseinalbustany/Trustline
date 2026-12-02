@@ -124,6 +124,10 @@ export const en: Wording = {
       subject: "Waiting for your decision: investigation {reference}",
       body: "A step of the approval of the report of investigation {reference} is waiting for your decision. Open it in Trustline to read the report and approve it or return it, with your signature.",
     },
+    action_not_effective: {
+      subject: "Action {reference} did not work",
+      body: "The effectiveness check of action {reference} found that it did not work, and no further action was chosen. You receive this because you manage its source. Open it in Trustline to decide whether more is needed.",
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   passwordReset: {

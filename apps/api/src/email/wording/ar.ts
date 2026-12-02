@@ -124,6 +124,10 @@ export const ar: Wording = {
       subject: "تقرير التحقيق {reference}: بانتظار قرارك",
       body: "خطوة من اعتماد تقرير التحقيق {reference} بانتظار قرارك. افتحه في Trustline لقراءة التقرير واعتماده أو إعادته، مع توقيعك.",
     },
+    action_not_effective: {
+      subject: "الإجراء {reference}: لم يكن فعّالًا",
+      body: "تبيّن من التحقق من فعالية الإجراء {reference} أنه لم يكن فعّالًا، ولم يُختر إجراء آخر. تصلك هذه الرسالة لأنك تدير مصدره. افتحه في Trustline لتقرر ما إذا كان يلزم المزيد.",
+    },
   },
   bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'بالغ الخطورة' },
   passwordReset: {

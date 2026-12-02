@@ -81,7 +81,7 @@ All under `/api/v1/actions`. **Two parts:**
 | `GET /actions/:id` | a reader of it | | `ActionDetail` |
 | `PATCH /actions/:id` | its owner (progress, due day) or a manager | `{ revision, title?, description?, ownerId?, orgUnitId?, dueOn?, strength?, hierarchy?, status?: 'open'\|'in_progress', reason? }` (`reason` required with a new due day; `ownerId` reassigns) | `ActionDetail`; 400 `reason_required`, `due_in_past`; 403 `due_moved_once` (its owner has moved it once already: a manager moves it now), `due_move_overdue` (overdue: a manager moves it); 403 `unit_out_of_reach` (a new `orgUnitId` must be one the caller holds `actions.manage` over, or a sourced action's own source unit: offer only those in the unit picker); 409 `action_not_open`, `stale_action` |
 | `POST /actions/:id/complete` | its owner or a manager | `{ revision, note, evidenceReference? }` (`evidenceReference`: 1–300 characters, where the evidence is kept) | `ActionDetail`, with `checkDueOn` (completion + the client's check days) |
-| `POST /actions/:id/verify` | a manager, not its owner nor who completed it | `{ revision, outcome: 'effective'\|'not_effective', note?, next?: 'reopen'\|'follow_up', followUp? }`; `followUp`: `{ title, description?, ownerId, orgUnitId?, dueOn, strength, hierarchy? }` | `ActionDetail` (reopened: status `open`, the check in `earlier`; followed up: the `verified` event's `details.followUpId` / `followUpReference`); 400 `note_required` (not effective needs a note), `next_not_allowed` (`next` with effective), `follow_up_required` (`next: 'follow_up'` and `followUp` go together); 403 `same_person`, `unit_out_of_reach` |
+| `POST /actions/:id/verify` | a manager, not its owner nor who completed it | `{ revision, outcome: 'effective'\|'not_effective', note?, next?: 'reopen'\|'follow_up'\|'nothing', followUp? }`; `followUp`: `{ title, description?, ownerId, orgUnitId?, dueOn, strength, hierarchy? }` | `ActionDetail` (reopened: status `open`, the check in `earlier`; followed up: the `verified` event's `details.followUpId` / `followUpReference`); 400 `note_required` (not effective needs a note), `next_not_allowed` (`next` with effective), `follow_up_required` (`next: 'follow_up'` and `followUp` go together), `next_required` (not effective, the action's `checkRequired` is true, and `next` is `'nothing'` or left out: offer only reopen or follow-up; quality review 7); with `'nothing'` (or none) on an action whose check was not required, the source's managers get `action_not_effective`; 403 `same_person`, `unit_out_of_reach` |
 | `POST /actions/:id/cancel` | a manager | `{ revision, reason }` | `ActionDetail` |
 | `POST /actions/:id/reopen` | a manager | `{ revision, reason }` | `ActionDetail` |
 
@@ -195,6 +195,10 @@ as the other action kinds; wording in `notifications.kinds.*` (added):
 - `action_check_overdue`: the check is past its day, to the same;
 - `action_check_escalated`: the check is past its day by the escalation
   days, to the source's managers.
+- `action_not_effective`: a check found the action not effective and
+  nothing more was chosen (only possible when its check was not required),
+  to the source's managers; also emailed at once (immediate), and while
+  suspended.
 
 Open them at `/actions/:id`. `action_completed` now goes to whoever checks
 the action (with `data.checkDueOn`), so it reaches managers when the source

@@ -129,7 +129,12 @@ people we serve"; not "patient" or "hospital", except in examples.
     make a follow-up action of the same source (`next: 'follow_up'` with
     `followUp`), in the checked action's unit unless another is asked; the
     timeline links the two (`followUpId`, `followUpOf`). For a risk it also
-    asks the source to look again (a prompt to re-rate it).
+    asks the source to look again (a prompt to re-rate it);
+  - **nothing next** (`next: 'nothing'`, or left out) is refused when the
+    check was required (400 `next_required`: it is reopened or followed
+    up); otherwise the source's managers are told (`action_not_effective`,
+    emailed at once), so that a failed action never ends unseen (quality
+    review 7, decision 1).
 - **Completing or verifying changes nothing else by itself.** A risk is
   re-rated by a person.
 - **Reopening** (with a reason, kept as a note like a due day's) is from

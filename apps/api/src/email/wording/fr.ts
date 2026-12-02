@@ -126,6 +126,10 @@ export const fr: Wording = {
       subject: "En attente de votre décision : enquête {reference}",
       body: "Une étape de l’approbation du rapport de l’enquête {reference} attend votre décision. Ouvrez-la dans Trustline pour lire le rapport et l’approuver ou le renvoyer, avec votre signature.",
     },
+    action_not_effective: {
+      subject: "L’action {reference} n’a pas été efficace",
+      body: "La vérification de l’efficacité de l’action {reference} a montré qu’elle n’a pas fonctionné, et aucune autre action n’a été choisie. Vous recevez ce message parce que vous gérez son origine. Ouvrez-la dans Trustline pour décider s’il faut faire davantage.",
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   passwordReset: {

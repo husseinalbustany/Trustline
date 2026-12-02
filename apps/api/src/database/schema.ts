@@ -1223,6 +1223,9 @@ export const notificationKind = pgEnum('notification_kind', [
   'action_check_due_soon',
   'action_check_overdue',
   'action_check_escalated',
+  // A check found an action not effective and nothing more is to be done
+  // (quality review 7): to the source's managers, emailed at once.
+  'action_not_effective',
   // Approvals of risks (step 6): a step is now the recipient's to decide
   // (emailed at once, not to be switched off); one has passed its due
   // time; an acceptance decided, ending in 30 days, lapsed; a risk closed.

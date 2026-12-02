@@ -56,6 +56,9 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // A step of an investigation report's approval that becomes someone's
   // (docs/specs/investigations.md): an approval step, as for documents.
   investigation_step_assigned: 'always',
+  // A check found an action not effective and nothing more is to be done
+  // (quality review 7): to the source's managers, the same day.
+  action_not_effective: 'always',
 };
 
 export type ImmediateKind =
@@ -76,7 +79,8 @@ export type ImmediateKind =
   | 'report_pack_to_sign'
   | 'committee_minutes_to_sign'
   | 'training_session_changed'
-  | 'investigation_step_assigned';
+  | 'investigation_step_assigned'
+  | 'action_not_effective';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -125,6 +129,8 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   // Signing a session already planned stays open while suspended
   // (training, decision 21): its people are told when it moves.
   'training_session_changed',
+  // An action found not to work, with nothing more to be done: safety work.
+  'action_not_effective',
 ];
 
 /**

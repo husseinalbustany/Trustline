@@ -707,6 +707,7 @@ export class EmailWorker implements OnModuleDestroy {
               riskId: notifications.riskId,
               trainingSessionId: notifications.trainingSessionId,
               actionSource: actions.sourceType,
+              actionId: notifications.actionId,
               investigationId: notifications.investigationId,
             })
             .from(notifications)
@@ -841,6 +842,7 @@ export class EmailWorker implements OnModuleDestroy {
       riskId?: string | null;
       trainingSessionId?: string | null;
       investigationId?: string | null;
+      actionId?: string | null;
     },
     link: (path: string) => string,
     /** Whether the client has the actions module's tracker to link to. */
@@ -954,6 +956,11 @@ export class EmailWorker implements OnModuleDestroy {
       const day = typeof data.meetingOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.meetingOn) ? data.meetingOn : undefined;
       if (!reference || !meetingId) return null;
       return { category: 'immediate', kind, reference, day, href: link(`/committees/meetings/${meetingId}`) };
+    }
+    if (kind === 'action_not_effective') {
+      const reference = short(data.reference);
+      if (!reference || !notification.actionId) return null;
+      return { category: 'immediate', kind, reference, href: link(`/actions/${notification.actionId}`) };
     }
     if (kind === 'investigation_step_assigned') {
       const reference = short(data.reference);
