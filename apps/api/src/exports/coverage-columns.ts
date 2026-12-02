@@ -7,7 +7,7 @@
  */
 export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   investigation_settings: ['tenant_id', 'sentinel_days', 'other_days', 'untracked_alert_days', 'revision', 'updated_by', 'updated_at'],
-  investigations: ['id', 'tenant_id', 'reference', 'title', 'org_unit_id', 'lead_id', 'status', 'sentinel', 'due_on', 'original_due_on', 'opened_by', 'opened_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'summary', 'findings', 'conclusions', 'approved_at', 'sentinel_due_on', 'no_recommendation_reason', 'no_strong_action_reason', 'revision', 'updated_at'],
+  investigations: ['id', 'tenant_id', 'reference', 'title', 'org_unit_id', 'lead_id', 'status', 'sentinel', 'due_on', 'original_due_on', 'opened_by', 'opened_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'summary', 'findings', 'conclusions', 'approved_at', 'sentinel_due_on', 'sentinel_days', 'no_recommendation_reason', 'no_strong_action_reason', 'revision', 'updated_at'],
   investigation_members: ['id', 'tenant_id', 'investigation_id', 'user_id', 'role', 'added_by', 'added_at', 'removed_at', 'removed_by'],
   investigation_incidents: ['id', 'tenant_id', 'investigation_id', 'incident_id', 'linked_by', 'linked_at', 'unlinked_at', 'unlinked_by'],
   investigation_timeline: ['id', 'tenant_id', 'investigation_id', 'written_by', 'written_at', 'updated_at', 'removed_at', 'removed_by', 'revision', 'at', 'precision', 'text', 'source'],
@@ -22,7 +22,7 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   investigation_reminders: ['id', 'tenant_id', 'investigation_id', 'kind', 'due_on', 'sent_at'],
   investigation_weekly_digests: ['id', 'tenant_id', 'week', 'sent_at'],
   investigation_note_versions: ['id', 'tenant_id', 'note_id', 'text', 'evidence_reference', 'revision', 'replaced_by', 'replaced_at'],
-  investigation_sentinel_alerts: ['id', 'tenant_id', 'incident_id', 'sent_at'],
+  investigation_sentinel_alerts: ['id', 'tenant_id', 'incident_id', 'stage', 'sent_at'],
   org_units: ['id', 'tenant_id', 'parent_id', 'type', 'code', 'created_at', 'name', 'active', 'updated_at'],
   users: ['id', 'tenant_id', 'org_unit_id', 'employee_number', 'email', 'phone', 'job_title', 'preferred_locale', 'theme', 'status', 'password_changed_at', 'sso_subject', 'last_sign_in_at', 'created_at', 'updated_at', 'name', 'signing_pin_set_at', 'kind', 'access_from', 'access_until', 'access_organization', 'access_purpose', 'access_extended_at', 'access_extension_reason', 'access_ended_at', 'access_revision'],
   roles: ['id', 'tenant_id', 'code', 'description', 'is_system', 'permissions', 'created_at', 'name'],
