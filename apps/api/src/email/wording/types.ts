@@ -58,11 +58,16 @@ export type Wording = {
     training_session_changed: { subject: string; body: string };
     training_session_cancelled: { subject: string; body: string };
     investigation_step_assigned: { subject: string; body: string };
+    /** A sentinel event, {reference}, with no investigation yet. */
+    sentinel_without_investigation: { subject: string; body: string };
+    /** The same once its deadline, {day}, has passed. */
+    sentinel_untracked_past_deadline: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };
   /** The weekly email to those who manage investigations. */
-  weeklyInvestigations: { subject: string; body: string; overdue: string; open: string };
+  /** {count}: investigations overdue; then sentinel events past their deadline with no investigation. */
+  weeklyInvestigations: { subject: string; body: string; overdue: string; untracked: string; open: string };
   /** The weekly count of overdue actions: {count} how many, then {count} the escalation days. */
   weeklyActions: { subject: string; body: string; overdue: string; days: string; open: string };
   weeklyRisks: {

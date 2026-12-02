@@ -14,7 +14,16 @@ export type ClosureGuard = (tx: Transaction, tenantId: string, incident: { id: s
 /** What an incident's page says of the investigation of it: see `IncidentInvestigations`. */
 export type InvestigationOfIncident = {
   /** The investigation covering it (the latest not cancelled), as the reader may open it. */
-  investigation: { id: string; reference: string; status: string; canOpen: boolean } | null;
+  investigation: {
+    id: string;
+    reference: string;
+    status: string;
+    canOpen: boolean;
+    /** Its due day, its sentinel deadline, and whether it is late (quality review 7): null and false to a reader who may not open it. */
+    dueOn: string | null;
+    sentinelDueOn: string | null;
+    overdue: boolean;
+  } | null;
   /** A sentinel event with no approved investigation yet: its closing waits for one. */
   required: boolean;
   /** Whether the reader may open one from it now. */

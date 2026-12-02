@@ -133,6 +133,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   investigation_decided: 'investigations',
   investigations_overdue_digest: 'investigations',
   sentinel_without_investigation: 'investigations',
+  sentinel_untracked_past_deadline: 'investigations',
 };
 
 /** The kinds of notification about an action, which follow the action's source. */

@@ -47,6 +47,8 @@ export type ReportContent = {
   dueOn?: string;
   originalDueOn?: string;
   sentinelDueOn?: string | null;
+  /** Quality review 7, decision 2: the sentinel days the deadline was set with. */
+  sentinelDays?: number | null;
   /** The 5 Whys and the fishbone, as lists. */
   chains?: { problem: Localized; whys: Localized[] }[];
   fishbone?: { category: { code: StartingCategory | null; name: Localized | null }; causes: { text: Localized; classification: 'none' | 'contributing' | 'root' }[] }[];

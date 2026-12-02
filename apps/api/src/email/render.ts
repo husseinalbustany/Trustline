@@ -85,6 +85,8 @@ export type MailContent =
       topic: 'investigations';
       /** Investigations past their due day in the reach of the manager. */
       investigationsOverdue: number;
+      /** Sentinel events past their deadline with no investigation, in the same reach. */
+      sentinelUntracked: number;
       href: string;
     }
   | {
@@ -274,6 +276,7 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     subject = w.weeklyInvestigations.subject;
     body.push({ kind: 'text', text: w.weeklyInvestigations.body });
     body.push({ kind: 'text', text: say(w.weeklyInvestigations.overdue, { count: content.investigationsOverdue }) });
+    if (content.sentinelUntracked > 0) body.push({ kind: 'text', text: say(w.weeklyInvestigations.untracked, { count: content.sentinelUntracked }) });
     body.push({ kind: 'link', text: w.weeklyInvestigations.open, href: content.href });
   } else if (content.category === 'weekly_digest' && content.topic === 'actions') {
     subject = w.weeklyActions.subject;

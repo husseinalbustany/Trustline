@@ -55,6 +55,7 @@ const fields = {
   dueOn: investigations.dueOn,
   originalDueOn: investigations.originalDueOn,
   sentinelDueOn: investigations.sentinelDueOn,
+  sentinelDays: investigations.sentinelDays,
   openedBy: investigations.openedBy,
   openedAt: investigations.openedAt,
   cancelledAt: investigations.cancelledAt,
@@ -152,6 +153,9 @@ export class InvestigationsService {
           dueOn: due.dueOn,
           originalDueOn: due.dueOn,
           sentinelDueOn: due.sentinel ? due.dueOn : null,
+          // Kept: a later change of the setting moves no open
+          // investigation's deadline (security review 29, M2).
+          sentinelDays: due.sentinel ? settings.sentinelDays : null,
           openedBy: auth.user.id,
         })
         .returning({ id: investigations.id });
@@ -290,12 +294,15 @@ export class InvestigationsService {
         .insert(investigationIncidents)
         .values({ tenantId: auth.tenant.id, investigationId: id, incidentId: input.incidentId, linkedBy: auth.user.id });
       const [basic] = await this.linked.forInvestigation(tx, auth, [input.incidentId]);
-      const settings = await investigationSettingsOf(tx);
       const set: Partial<typeof investigations.$inferInsert> = {};
-      // A sentinel event brings its own, earlier, due day.
+      // A sentinel event brings its own, earlier, due day, with the
+      // investigation's own sentinel days if it has them (security review
+      // 29, M2).
       if (basic.isSentinel && basic.flaggedAt) {
-        const due = shiftDay(dayOf(basic.flaggedAt, auth.tenant.timeZone), settings.sentinelDays);
+        const days = row.sentinelDays ?? (await investigationSettingsOf(tx)).sentinelDays;
+        const due = shiftDay(dayOf(basic.flaggedAt, auth.tenant.timeZone), days);
         set.sentinel = true;
+        if (row.sentinelDays === null) set.sentinelDays = days;
         if (due < row.dueOn) set.dueOn = due;
         if (!row.sentinelDueOn || due < row.sentinelDueOn) set.sentinelDueOn = due;
       }
@@ -304,6 +311,7 @@ export class InvestigationsService {
         incidentId: input.incidentId,
         sentinel: basic.isSentinel,
         ...(set.dueOn && { dueOn: { from: row.dueOn, to: set.dueOn } }),
+        ...(set.sentinelDueOn && { sentinelDueOn: { from: row.sentinelDueOn, to: set.sentinelDueOn } }),
       });
       return this.view(tx, auth, id);
     });
@@ -327,16 +335,29 @@ export class InvestigationsService {
         .set({ unlinkedAt: new Date(), unlinkedBy: auth.user.id })
         .where(and(eq(investigationIncidents.investigationId, id), eq(investigationIncidents.incidentId, incidentId), isNull(investigationIncidents.unlinkedAt)));
       const rest = await this.linked.forInvestigation(tx, auth, current.filter((c) => c !== incidentId));
+      // The sentinel deadline never moves later (security review 29, M2):
+      // cleared when no sentinel event is left; otherwise the earlier of the
+      // one it had and the one of those left, with the investigation's own
+      // sentinel days, never the setting as it stands now.
+      const sentinel = rest.some((r) => r.isSentinel);
+      const days = row.sentinelDays ?? (await investigationSettingsOf(tx)).sentinelDays;
+      const recomputed = sentinel ? this.sentinelDeadline(auth, rest, days) : null;
+      const sentinelDueOn = !sentinel ? null : row.sentinelDueOn && (!recomputed || row.sentinelDueOn < recomputed) ? row.sentinelDueOn : recomputed;
       await tx
         .update(investigations)
         .set({
-          sentinel: rest.some((r) => r.isSentinel),
-          sentinelDueOn: await this.sentinelDeadline(tx, auth, rest),
+          sentinel,
+          sentinelDueOn,
+          ...(sentinel && row.sentinelDays === null && { sentinelDays: days }),
           revision: row.revision + 1,
           updatedAt: new Date(),
         })
         .where(eq(investigations.id, id));
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_incident_unlinked', 'investigation', id, { incidentId });
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_incident_unlinked', 'investigation', id, {
+        incidentId,
+        ...(sentinel !== row.sentinel && { sentinel: { from: row.sentinel, to: sentinel } }),
+        ...(sentinelDueOn !== row.sentinelDueOn && { sentinelDueOn: { from: row.sentinelDueOn, to: sentinelDueOn } }),
+      });
       return this.view(tx, auth, id);
     });
   }
@@ -440,15 +461,16 @@ export class InvestigationsService {
       const zone = auth.tenant.timeZone;
       const today = dayOf(new Date(), zone);
       const inReach = reach === 'all' ? sql`true` : sql`n.org_unit_id = any(array[${sql.join(reach.map((id) => sql`${id}`), sql`, `)}]::uuid[])`;
-      const { rows } = await tx.execute<{ id: string; reported_on: string; deadline: string; investigation_id: string | null; investigation_reference: string | null; investigation_status: string | null }>(sql`
+      const { rows } = await tx.execute<{ id: string; reported_on: string; deadline: string; investigation_id: string | null; investigation_reference: string | null; investigation_status: string | null; readable: boolean | null }>(sql`
         select n.id, (n.reported_at at time zone ${zone})::date::text as reported_on,
           ((n.reported_at at time zone ${zone})::date + ${sentinelDays}::int)::text as deadline,
-          v.id as investigation_id, v.reference as investigation_reference, v.status::text as investigation_status
+          v.id as investigation_id, v.reference as investigation_reference, v.status::text as investigation_status, v.readable
         from incidents n
         left join lateral (
-          select i.id, i.reference, i.status from investigation_incidents l join investigations i on i.id = l.investigation_id
-          where l.incident_id = n.id and l.unlinked_at is null and i.status <> 'cancelled'
-          order by i.opened_at desc limit 1) v on true
+          select investigations.id, investigations.reference, investigations.status, (${this.readerCondition(auth)}) as readable
+          from investigation_incidents l join investigations on investigations.id = l.investigation_id
+          where l.incident_id = n.id and l.unlinked_at is null and investigations.status <> 'cancelled'
+          order by investigations.opened_at desc limit 1) v on true
         where n.sentinel_flagged and n.status <> 'rejected' and ${inReach}
           and (v.status is null or v.status <> 'approved')
         order by 3, n.reported_at
@@ -460,7 +482,13 @@ export class InvestigationsService {
         reportedOn: r.reported_on,
         deadline: r.deadline,
         pastDeadline: r.deadline < today,
-        investigation: r.investigation_id ? { id: r.investigation_id, reference: r.investigation_reference, status: r.investigation_status } : null,
+        // One under way the caller does not read is said to exist, and no
+        // more (security review 29, L1).
+        investigation: !r.investigation_id
+          ? null
+          : r.readable
+            ? { underWay: true, id: r.investigation_id, reference: r.investigation_reference, status: r.investigation_status }
+            : { underWay: true, id: null, reference: null, status: null },
       }));
       return { today, items, total: items.length };
     });
@@ -506,8 +534,12 @@ export class InvestigationsService {
       incidents: incidents.sort((a, b) => (a.reference < b.reference ? -1 : 1)),
       openedBy: row.openedBy,
       originalDueOn: row.originalDueOn,
+      // The sentinel days its deadline was set with (security review 29, M2).
+      sentinelDays: row.sentinelDays,
       cancelledAt: row.cancelledAt,
-      ...(manages || onTeam ? { cancelReason: row.cancelReason } : {}),
+      // Why its due day moved, oldest first (quality review 7, finding 3):
+      // to its team and managers, as the reason it was cancelled.
+      ...(manages || onTeam ? { cancelReason: row.cancelReason, dueChanges: await this.dueChangesOf(tx, id) } : {}),
       manages,
       onTeam,
       moves,
@@ -531,6 +563,22 @@ export class InvestigationsService {
       openedAt: r.openedAt,
       revision: r.revision,
     };
+  }
+
+  /** The due day's moves of an investigation, with their reasons, oldest first. */
+  private dueChangesOf(tx: Transaction, id: string) {
+    return tx
+      .select({
+        fromOn: investigationDueChanges.fromOn,
+        toOn: investigationDueChanges.toOn,
+        reason: investigationDueChanges.reason,
+        changedBy: { id: users.id, name: users.name },
+        changedAt: investigationDueChanges.changedAt,
+      })
+      .from(investigationDueChanges)
+      .innerJoin(users, eq(users.id, investigationDueChanges.changedBy))
+      .where(eq(investigationDueChanges.investigationId, id))
+      .orderBy(asc(investigationDueChanges.changedAt), asc(investigationDueChanges.id));
   }
 
   /**
@@ -571,9 +619,8 @@ export class InvestigationsService {
     return days[0] ?? null;
   }
 
-  /** The earliest sentinel deadline of these incidents (reported day plus the setting), or null. */
-  private async sentinelDeadline(tx: Transaction, auth: AuthContext, basics: { isSentinel: boolean; flaggedAt: Date | null }[]) {
-    const { sentinelDays } = await investigationSettingsOf(tx);
+  /** The earliest sentinel deadline of these incidents (reported day plus the investigation's sentinel days), or null. */
+  private sentinelDeadline(auth: AuthContext, basics: { isSentinel: boolean; flaggedAt: Date | null }[], sentinelDays: number) {
     const days = basics
       .filter((b) => b.isSentinel && b.flaggedAt)
       .map((b) => shiftDay(dayOf(b.flaggedAt!, auth.tenant.timeZone), sentinelDays))
@@ -590,23 +637,34 @@ export class InvestigationsService {
    */
   async incidentFlagged(tx: Transaction, auth: AuthContext, incidentId: string) {
     const covering = await tx
-      .select({ id: investigations.id, dueOn: investigations.dueOn, sentinelDueOn: investigations.sentinelDueOn, revision: investigations.revision })
+      .select({
+        id: investigations.id,
+        dueOn: investigations.dueOn,
+        sentinelDueOn: investigations.sentinelDueOn,
+        sentinelDays: investigations.sentinelDays,
+        revision: investigations.revision,
+      })
       .from(investigationIncidents)
       .innerJoin(investigations, eq(investigations.id, investigationIncidents.investigationId))
       .where(and(eq(investigationIncidents.incidentId, incidentId), isNull(investigationIncidents.unlinkedAt), inArray(investigations.status, [...ACTIVE])));
     if (covering.length === 0) return;
-    const deadline = await this.sentinelDeadline(tx, auth, await this.linked.forInvestigation(tx, auth, [incidentId]));
-    if (!deadline) return;
+    const flagged = await this.linked.forInvestigation(tx, auth, [incidentId]);
+    const setting = (await investigationSettingsOf(tx)).sentinelDays;
     for (const inv of covering) {
+      // With the investigation's own sentinel days if it has them (security review 29, M2).
+      const days = inv.sentinelDays ?? setting;
+      const deadline = this.sentinelDeadline(auth, flagged, days);
+      if (!deadline) continue;
       const sentinelDueOn = inv.sentinelDueOn && inv.sentinelDueOn < deadline ? inv.sentinelDueOn : deadline;
       const dueOn = inv.dueOn < sentinelDueOn ? inv.dueOn : sentinelDueOn;
       await tx
         .update(investigations)
-        .set({ sentinel: true, sentinelDueOn, dueOn, revision: inv.revision + 1, updatedAt: new Date() })
+        .set({ sentinel: true, sentinelDueOn, sentinelDays: days, dueOn, revision: inv.revision + 1, updatedAt: new Date() })
         .where(eq(investigations.id, inv.id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'investigation_updated', 'investigation', inv.id, {
-        changed: ['sentinel', ...(dueOn !== inv.dueOn ? ['dueOn'] : [])],
+        changed: ['sentinel', ...(sentinelDueOn !== inv.sentinelDueOn ? ['sentinelDueOn'] : []), ...(dueOn !== inv.dueOn ? ['dueOn'] : [])],
         incidentId,
+        ...(sentinelDueOn !== inv.sentinelDueOn && { sentinelDueOn: { from: inv.sentinelDueOn, to: sentinelDueOn } }),
         ...(dueOn !== inv.dueOn && { dueOn: { from: inv.dueOn, to: dueOn } }),
       });
     }

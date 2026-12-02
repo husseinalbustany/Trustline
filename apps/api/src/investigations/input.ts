@@ -56,7 +56,8 @@ export const cancelSchema = z.strictObject({ reason: text(1, 2000), revision });
 
 export const settingsSchema = z
   .strictObject({
-    sentinelDays: z.number().int().min(1).max(365).optional(),
+    // At most 45 (quality review 7, decision 2).
+    sentinelDays: z.number().int().min(1).max(45).optional(),
     otherDays: z.number().int().min(1).max(365).optional(),
     untrackedAlertDays: z.number().int().min(1).max(90).optional(),
     revision,

@@ -98,15 +98,39 @@ export class InvestigationNotifier {
     return rows.length;
   }
 
-  /** The weekly count of overdue investigations, to those who manage them: about no one investigation. */
-  async digest(tx: Transaction, tenantId: string, digests: { userId: string; overdue: number }[]) {
+  /**
+   * A sentinel event still with no investigation once its deadline has
+   * passed (quality review 7, finding 2): as `untracked`, with the deadline.
+   */
+  async untrackedPastDeadline(tx: Transaction, tenantId: string, incident: { id: string; reference: string }, to: string[], deadline: string) {
+    const wanted = [...new Set(to)];
+    if (wanted.length === 0) return 0;
+    const rows = wanted.map((userId) => ({
+      id: randomUUID(),
+      tenantId,
+      userId,
+      kind: 'sentinel_untracked_past_deadline' as const,
+      incidentId: incident.id,
+      data: { reference: incident.reference, serious: true, dueOn: deadline } satisfies NotificationData,
+    }));
+    for (const chunk of inChunks(rows)) await tx.insert(notifications).values(chunk);
+    await this.mail.enqueue(tx, tenantId, rows);
+    return rows.length;
+  }
+
+  /**
+   * The weekly count of overdue investigations, and of sentinel events past
+   * their deadline with no investigation (`untracked`), to those who manage
+   * them: about no one investigation.
+   */
+  async digest(tx: Transaction, tenantId: string, digests: { userId: string; overdue: number; untracked: number }[]) {
     if (digests.length === 0) return 0;
     const rows = digests.map((d) => ({
       id: randomUUID(),
       tenantId,
       userId: d.userId,
       kind: 'investigations_overdue_digest' as const,
-      data: { overdue: d.overdue, serious: false } satisfies NotificationData,
+      data: { overdue: d.overdue, untracked: d.untracked, serious: false } satisfies NotificationData,
     }));
     for (const chunk of inChunks(rows)) await tx.insert(notifications).values(chunk);
     await this.mail.enqueue(tx, tenantId, rows);

@@ -229,6 +229,7 @@ export class ReportService {
         dueOn: investigations.dueOn,
         originalDueOn: investigations.originalDueOn,
         sentinelDueOn: investigations.sentinelDueOn,
+        sentinelDays: investigations.sentinelDays,
         noRecommendationReason: investigations.noRecommendationReason,
         noStrongActionReason: investigations.noStrongActionReason,
       })
@@ -283,6 +284,7 @@ export class ReportService {
       dueOn: row.dueOn,
       originalDueOn: row.originalDueOn,
       sentinelDueOn: row.sentinelDueOn,
+      sentinelDays: row.sentinelDays,
       chains: analysis.chains.map((c) => ({ problem: c.problem, whys: c.whys })),
       fishbone: analysis.categories
         .map((c) => ({

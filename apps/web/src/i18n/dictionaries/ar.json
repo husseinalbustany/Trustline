@@ -845,6 +845,7 @@
       "action_check_overdue": "الإجراء {reference}: كان التحقق من فعاليته مستحقًا في {date}.",
       "action_check_escalated": "الإجراء {reference}: تأخّر التحقق من فعاليته، وصُعِّد إليك.",
       "sentinel_without_investigation": "الحدث الجسيم {reference}: لا تحقيق بعد {days} من الأيام.",
+      "sentinel_untracked_past_deadline": "الحدث الجسيم {reference}: انقضى الموعد النهائي ({date}) بلا تحقيق.",
       "committee_minutes_not_sent": "لم يُرسَل محضر اجتماع اللجنة {reference} بعد مرور {days} يومًا على الاجتماع.",
       "committee_minutes_signature_due": "محضر اجتماع اللجنة {reference} بانتظار توقيعك منذ {days} يومًا.",
       "committee_minutes_returned": "أُعيد محضر اجتماع اللجنة {reference} إلى المسودة مع تعليق.",
