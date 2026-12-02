@@ -14,6 +14,8 @@ import { RolesController } from './roles.controller.js';
 import { SessionGuard } from './session.guard.js';
 import { TenantSettingsService } from './tenant-settings.service.js';
 import { UsersController } from './users.controller.js';
+import { StaffImportController } from './staff-import.controller.js';
+import { StaffImportService } from './staff-import.service.js';
 
 /** Hospital users: sign-in, sessions, users, roles and permissions. */
 @Global()
@@ -22,7 +24,7 @@ import { UsersController } from './users.controller.js';
   imports: [OrganizationModule],
   // The external reviewers' routes before the users' own, whose `:id`
   // would otherwise take `external`.
-  controllers: [AuthController, SigningPinController, ExternalAccessController, UsersController, RolesController, PeopleController],
+  controllers: [AuthController, SigningPinController, ExternalAccessController, UsersController, RolesController, PeopleController, StaffImportController],
   providers: [
     AccessService,
     AuthService,
@@ -32,6 +34,7 @@ import { UsersController } from './users.controller.js';
     SessionGuard,
     SignInCodes,
     ResetLinks,
+    StaffImportService,
     TenantSettingsService,
   ],
   // Global so any module can protect its routes with SessionGuard.

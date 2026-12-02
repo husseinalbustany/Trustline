@@ -140,6 +140,12 @@ export const fr: Wording = {
     },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
+  invitation: {
+    subject: "Votre accès à Trustline",
+    body: "{organization} vous a donné accès à Trustline. Définissez votre mot de passe avec ce lien pour vous connecter la première fois.",
+    open: "Définir votre mot de passe",
+    expires: "Le lien ne peut servir qu’une fois, dans les {count} heures. Ne le donnez à personne. Si vous ne l’attendiez pas, prévenez votre établissement.",
+  },
   passwordReset: {
     subject: "Définir un nouveau mot de passe pour Trustline",
     body: "Un administrateur de votre établissement a demandé que vous définissiez un nouveau mot de passe pour Trustline. Votre mot de passe reste le même tant que vous n’en avez pas défini un nouveau avec ce lien.",

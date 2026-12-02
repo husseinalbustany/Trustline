@@ -138,6 +138,12 @@ export const en: Wording = {
     },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
+  invitation: {
+    subject: "You have been given access to Trustline",
+    body: "{organization} has given you access to Trustline. Set your password with this link to sign in for the first time.",
+    open: "Set your password",
+    expires: "The link can be used once, within {count} hours. Do not give it to anyone. If you did not expect it, tell your organization.",
+  },
   passwordReset: {
     subject: "Set a new password for Trustline",
     body: "An administrator of your organization asked for you to set a new password for Trustline. Your password stays as it is until you set a new one with this link.",

@@ -75,6 +75,15 @@ export type MailContent =
       hours: number;
     }
   | {
+      /**
+       * A first sign-in link, sent to a person added by a staff import
+       * when the administrator asked for invitations to be sent.
+       */
+      category: 'invitation';
+      href: string;
+      hours: number;
+    }
+  | {
       category: 'weekly_digest';
       topic: 'training';
       /** People's training overdue or expired past the escalation days. */
@@ -251,11 +260,12 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     subject = say(text.subject, values);
     body.push({ kind: 'text', text: say(text.body, values) });
     body.push({ kind: 'link', text: w.open, href: content.href });
-  } else if (content.category === 'password_reset') {
-    subject = w.passwordReset.subject;
-    body.push({ kind: 'text', text: w.passwordReset.body });
-    body.push({ kind: 'link', text: w.passwordReset.open, href: content.href });
-    body.push({ kind: 'text', text: say(w.passwordReset.expires, { count: content.hours }) });
+  } else if (content.category === 'password_reset' || content.category === 'invitation') {
+    const t = content.category === 'invitation' ? w.invitation : w.passwordReset;
+    subject = t.subject;
+    body.push({ kind: 'text', text: say(t.body, { organization: oneLine(envelope.organization) }) });
+    body.push({ kind: 'link', text: t.open, href: content.href });
+    body.push({ kind: 'text', text: say(t.expires, { count: content.hours }) });
     return finish(subject, body, [
       { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
     ]);
