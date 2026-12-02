@@ -163,11 +163,8 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         reference={action.reference}
         title={inLang(action.title)}
         status={<StatePill t={t} action={action} />}
-        severity={
-          action.effectiveness && (
-            <Pill tone={action.effectiveness === "effective" ? "good" : "danger"}>{t.effectiveness[action.effectiveness]}</Pill>
-          )
-        }
+        // "Not effective" is the state pill itself; "Effective" is said beside it.
+        severity={action.effectiveness === "effective" && <Pill tone="good">{t.effectiveness.effective}</Pill>}
         tags={
           <>
             <Tag>{t.sources[action.sourceType]}</Tag>
@@ -433,7 +430,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         done={t.done.completed}
         onSubmit={(data) => change("/complete", { note: data.note, ...(String(data.evidenceReference ?? "").trim() ? { evidenceReference: String(data.evidenceReference).trim() } : {}) })}
       >
-        <Field label={t.completionNote} help={t.completionHelp} helpFirst>
+        <Field label={t.completionNote} help={t.completionHelpPrivate} helpFirst>
           <textarea name="note" required rows={4} maxLength={4000} dir="auto" className={areaClass} />
         </Field>
         <Field label={t.evidenceReference} help={t.evidenceHelp} optional>
@@ -476,18 +473,29 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
           <legend className="mb-1 text-sm font-medium">{t.outcome}</legend>
           {(["effective", "not_effective"] as const).map((o) => (
             <label key={o} className="flex min-h-11 items-center gap-3 text-sm">
-              <input type="radio" name="outcome" value={o} required onChange={() => setOutcome(o)} className="size-4 accent-accent" />
+              <input
+                type="radio"
+                name="outcome"
+                value={o}
+                required
+                onChange={() => {
+                  setOutcome(o);
+                  if (o === "not_effective" && action.checkRequired && next === "none") setNext("reopen");
+                }}
+                className="size-4 accent-accent"
+              />
               {t.effectiveness[o]}
             </label>
           ))}
         </fieldset>
-        <Field label={t.verificationNote} optional={outcome !== "not_effective"} help={outcome === "not_effective" ? t.notEffectiveNote : undefined}>
+        <Field label={t.verificationNote} optional={outcome !== "not_effective"} help={outcome === "not_effective" ? t.notEffectiveNotePrivate : t.noPersonalDetails}>
           <textarea name="note" required={outcome === "not_effective"} rows={3} maxLength={4000} dir="auto" className={areaClass} />
         </Field>
         {outcome === "not_effective" && (
           <fieldset>
             <legend className="mb-1 text-sm font-medium">{t.next.label}</legend>
-            {(["none", "reopen", "follow_up"] as const).map((k) => (
+            {/* A required check that fails must lead somewhere (quality review 7, B1). */}
+            {(action.checkRequired ? (["reopen", "follow_up"] as const) : (["none", "reopen", "follow_up"] as const)).map((k) => (
               <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
                 <input type="radio" name="next" value={k} checked={next === k} onChange={() => setNext(k)} className="size-4 accent-accent" />
                 {t.next[k]}

@@ -156,8 +156,18 @@ export function sourcePath(lang: string, source: { type: ActionSource; id: strin
  * The one state a row shows (ui-refresh 5.8): time run out is `danger`,
  * waiting on a person `info`, done `good`.
  */
-export function stateOf(action: Pick<ActionListItem, "status" | "overdue" | "awaitingCheck">) {
+type StateOf = Pick<ActionListItem, "status" | "overdue" | "awaitingCheck"> &
+  Partial<Pick<ActionListItem, "effectiveness" | "checkOverdue">>;
+
+/**
+ * The one pill of an action's state, everywhere it is listed. A check that
+ * found it not effective is said so, in red, never as a success (quality
+ * review 7, B1); a check that is late is red too.
+ */
+export function stateOf(action: StateOf) {
   if (action.overdue) return { key: "overdue", tone: "danger" } as const;
+  if (action.status === "verified" && action.effectiveness === "not_effective") return { key: "notEffective", tone: "danger" } as const;
+  if (action.status === "completed" && action.checkOverdue) return { key: "checkOverdue", tone: "danger" } as const;
   if (action.awaitingCheck) return { key: "awaitingCheck", tone: "info" } as const;
   const tone = { open: "neutral", in_progress: "info", completed: "good", verified: "good", cancelled: "neutral" } as const;
   return { key: action.status, tone: tone[action.status] } as const;
@@ -165,7 +175,15 @@ export function stateOf(action: Pick<ActionListItem, "status" | "overdue" | "awa
 
 /** The words of a state, as `stateOf` names it. */
 export const stateWord = (t: ActionsText, key: ReturnType<typeof stateOf>["key"]) =>
-  key === "overdue" ? t.overdue : key === "awaitingCheck" ? t.awaitingCheck : t.status[key];
+  key === "overdue"
+    ? t.overdue
+    : key === "awaitingCheck"
+      ? t.awaitingCheck
+      : key === "notEffective"
+        ? t.effectiveness.not_effective
+        : key === "checkOverdue"
+          ? t.checkOverdue
+          : t.status[key];
 
 /** The words for a refusal, from the screen's own list of them. */
 export function explainWith(errors: Record<string, string>, err: unknown): string {

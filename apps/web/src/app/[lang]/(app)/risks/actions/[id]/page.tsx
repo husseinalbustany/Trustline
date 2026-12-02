@@ -1,19 +1,11 @@
-import { Suspense } from "react";
-import { ActionPage } from "@/components/risks/action-page";
-import { getDictionary } from "@/i18n/dictionaries";
-import { resolveLocale, type LangParams } from "@/i18n/locale";
+import { redirect } from "next/navigation";
 
-async function Content({ params }: { params: LangParams }) {
-  const lang = await resolveLocale(params);
-  const dict = await getDictionary(lang);
-  return <ActionPage lang={lang} t={dict.risks} />;
-}
-
-// The id is only known at request time, so this page streams in.
-export default function Page({ params }: { params: LangParams }) {
-  return (
-    <Suspense>
-      <Content params={params} />
-    </Suspense>
-  );
+/**
+ * The old page of a risk's action, retired (quality review 7): an action of
+ * any source opens on its own page. Kept as an address so links already
+ * sent (emails, bookmarks) still arrive.
+ */
+export default async function Page({ params }: PageProps<"/[lang]/risks/actions/[id]">) {
+  const { lang, id } = await params;
+  redirect(`/${lang}/actions/${encodeURIComponent(id)}`);
 }

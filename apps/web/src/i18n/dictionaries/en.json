@@ -6642,7 +6642,9 @@
     "earlierCycle": "Cycle {number}",
     "reopenedByOn": "Reopened by {name} on {date}",
     "dueMoveUsed": "You have moved the due date once. A manager can move it again.",
-    "dueMoveOverdue": "This action is overdue: a manager moves its due date now."
+    "dueMoveOverdue": "This action is overdue: a manager moves its due date now.",
+    "completionHelpPrivate": "The evidence: what changed, where it can be seen. Do not write names or details that identify a person served or a member of staff.",
+    "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person."
   },
   "committees": {
     "title": "Committees",
@@ -7161,7 +7163,10 @@
       "action": "Action",
       "ownerDue": "{name}, due {date}",
       "ownerOnly": "Proposed owner: {name}",
-      "dueOnly": "Proposed due date: {date}"
+      "dueOnly": "Proposed due date: {date}",
+      "otherActions": "Other actions",
+      "otherActionsHelp": "Actions of this investigation not made from a recommendation, such as follow-ups added after a check.",
+      "ownerDueLine": "{name} · due {date}"
     },
     "report": {
       "title": "Report",

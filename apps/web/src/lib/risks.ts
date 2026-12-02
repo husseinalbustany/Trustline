@@ -840,8 +840,8 @@ export type Assessment = AssessmentHead & {
 };
 
 export const assessmentPath = (lang: string, id: string) => `/${lang}/risks/assessments/${id}`;
-export const actionPath = (lang: string, id: string) =>
-  `/${lang}/risks/actions/${id}`;
+/** An action opens on its own page, whatever it came from (quality review 7). */
+export const actionPath = (lang: string, id: string) => `/${lang}/actions/${id}`;
 export const committeePath = (lang: string, id: string) =>
   `/${lang}/risks/committees/${id}`;
 
