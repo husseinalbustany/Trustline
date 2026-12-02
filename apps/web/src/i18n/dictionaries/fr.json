@@ -846,6 +846,7 @@
       "action_check_overdue": "La vérification de l’efficacité de l’action {reference} était à faire le {date}.",
       "action_check_escalated": "La vérification de l’efficacité de l’action {reference} est en retard et vous a été signalée.",
       "sentinel_without_investigation": "Événement sentinelle {reference} : aucune enquête après {days} jours.",
+      "sentinel_untracked_past_deadline": "Événement sentinelle {reference} : la date limite du {date} est passée sans enquête.",
       "committee_minutes_not_sent": "Le procès-verbal de la réunion de comité {reference} n’a pas été envoyé {days} jours après la réunion.",
       "committee_minutes_signature_due": "Le procès-verbal de la réunion de comité {reference} attend votre signature depuis {days} jours.",
       "committee_minutes_returned": "Le procès-verbal de la réunion de comité {reference} a été renvoyé en brouillon, avec un commentaire.",

@@ -1310,6 +1310,10 @@ export const notificationKind = pgEnum('notification_kind', [
   // reported, to those who manage investigations over it (quality review
   // 6, I1): about the incident.
   'sentinel_without_investigation',
+  // The same, once its deadline (the day it was reported plus the
+  // sentinel days) has passed with still no investigation (quality review
+  // 7, finding 2).
+  'sentinel_untracked_past_deadline',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -7522,7 +7526,9 @@ export const investigationSettings = pgTable(
       .primaryKey()
       .references(() => tenants.id),
     // A sentinel event's RCA within these days of the flag; any other
-    // within these days of opening (decision 7).
+    // within these days of opening (decision 7). At most 45 (quality review
+    // 7, decision 2): a longer one would make "sentinel RCA on time" mean
+    // nothing.
     sentinelDays: integer().notNull().default(45),
     otherDays: integer().notNull().default(60),
     // Managers are told of a sentinel event with no investigation this many
@@ -7538,7 +7544,7 @@ export const investigationSettings = pgTable(
       columns: [t.tenantId, t.updatedBy],
       foreignColumns: [users.tenantId, users.id],
     }),
-    check('investigation_settings_days', sql`${t.sentinelDays} between 1 and 365 and ${t.otherDays} between 1 and 365`),
+    check('investigation_settings_days', sql`${t.sentinelDays} between 1 and 45 and ${t.otherDays} between 1 and 365`),
     check('investigation_settings_untracked_days', sql`${t.untrackedAlertDays} between 1 and 90`),
     tenantIsolation(),
   ],
@@ -7582,6 +7588,12 @@ export const investigations = pgTable(
     // I1, decision Q2). Never moved: lateness is judged against it whatever
     // the due day is moved to. Null when it covers none.
     sentinelDueOn: date({ mode: 'string' }),
+    // The sentinel days in force when it first covered a sentinel event,
+    // kept: a later change of the setting moves no open investigation's
+    // deadline (security review 29, M2). A trigger refuses a later
+    // `sentinel_due_on` while it stays a sentinel event's, and any change
+    // of these days once set.
+    sentinelDays: integer(),
     // Stated in the draft and signed with the report (quality review 6, I2,
     // decision Q5): why a root cause has no recommendation, and why a
     // sentinel event's has no stronger or intermediate action.
@@ -7620,6 +7632,7 @@ export const investigations = pgTable(
       sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null)`,
     ),
     check('investigations_cancel_reason', sql`${t.cancelReason} is null or length(${t.cancelReason}) between 1 and 2000`),
+    check('investigations_sentinel_days', sql`${t.sentinelDays} is null or ${t.sentinelDays} between 1 and 365`),
     index('investigations_unit_idx').on(t.tenantId, t.orgUnitId, t.status),
     tenantIsolation(),
   ],
@@ -8117,11 +8130,15 @@ export const investigationSentinelAlerts = pgTable(
       .notNull()
       .references(() => tenants.id),
     incidentId: uuid().notNull(),
+    // `untracked`: some days after it was reported; `past_deadline`: once
+    // its deadline passed (quality review 7). Each once per incident.
+    stage: text().notNull().default('untracked'),
     sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     foreignKey({ name: 'investigation_sentinel_alerts_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
-    unique('investigation_sentinel_alerts_once_key').on(t.tenantId, t.incidentId),
+    unique('investigation_sentinel_alerts_stage_key').on(t.tenantId, t.incidentId, t.stage),
+    check('investigation_sentinel_alerts_stage', sql`${t.stage} in ('untracked', 'past_deadline')`),
     tenantIsolation(),
   ],
 );

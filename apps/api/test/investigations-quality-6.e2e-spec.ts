@@ -102,7 +102,7 @@ describe('investigations: quality review 6', () => {
       .select()
       .from(auditLog)
       .where(and(eq(auditLog.action, 'investigation_updated'), eq(auditLog.entityId, inv.id)));
-    expect(entry).toMatchObject({ actorId: quality.id, changes: expect.objectContaining({ incidentId: later, changed: ['sentinel', 'dueOn'] }) });
+    expect(entry).toMatchObject({ actorId: quality.id, changes: expect.objectContaining({ incidentId: later, changed: ['sentinel', 'sentinelDueOn', 'dueOn'] }) });
     // Moving the due day later does not move the sentinel deadline.
     inv = (await as(quality).patch(`/investigations/${inv.id}`).send({ dueOn: day(70), dueReason: 'Waiting for the coroner', revision: inv.revision }).expect(200)).body;
     expect(inv).toMatchObject({ dueOn: day(70), sentinelDueOn: day(45), overdue: false });

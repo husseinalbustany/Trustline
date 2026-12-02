@@ -16,7 +16,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { ClosureGuards, IncidentInvestigations } from '../incidents/closure-guards.js';
 import type { AuthContext } from '../identity/auth.service.js';
-import { investigationSettingsOf, InvestigationsService } from './investigations.service.js';
+import { deadlineOf, investigationSettingsOf, InvestigationsService } from './investigations.service.js';
 import { managesUnit } from './visibility.js';
 import { dayOf, isoWeekOf, shiftDay } from '../i18n/time-zones.js';
 import { allows, EntitlementsService } from '../subscriptions/entitlements.service.js';
@@ -100,15 +100,34 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
   private async investigationOf(tx: Transaction, auth: AuthContext, incident: { id: string; isSentinel: boolean; orgUnitId: string }) {
     if (!(await this.entitlements.mayUse(tx, auth.tenant.id, 'investigations'))) return null;
     const [covering] = await tx
-      .select({ id: investigations.id, reference: investigations.reference, status: investigations.status })
+      .select({
+        id: investigations.id,
+        reference: investigations.reference,
+        status: investigations.status,
+        dueOn: investigations.dueOn,
+        sentinelDueOn: investigations.sentinelDueOn,
+      })
       .from(investigationIncidents)
       .innerJoin(investigations, eq(investigations.id, investigationIncidents.investigationId))
       .where(and(eq(investigationIncidents.incidentId, incident.id), isNull(investigationIncidents.unlinkedAt), sql`${investigations.status} <> 'cancelled'`))
       .orderBy(sql`${investigations.openedAt} desc`)
       .limit(1);
     const underWay = covering && (covering.status === 'open' || covering.status === 'in_review');
+    const canOpen = covering ? await this.reads.readsInvestigation(tx, auth, covering.id) : false;
     return {
-      investigation: covering ? { ...covering, canOpen: await this.reads.readsInvestigation(tx, auth, covering.id) } : null,
+      // Its due day and sentinel deadline beside it (quality review 7,
+      // finding 5), to those who read the investigation; null otherwise.
+      investigation: covering
+        ? {
+            id: covering.id,
+            reference: covering.reference,
+            status: covering.status,
+            canOpen,
+            dueOn: canOpen ? covering.dueOn : null,
+            sentinelDueOn: canOpen ? covering.sentinelDueOn : null,
+            overdue: canOpen && underWay ? deadlineOf(covering) < dayOf(new Date(), auth.tenant.timeZone) : false,
+          }
+        : null,
       required: (await this.sentinelRefusal(tx, auth.tenant.id, incident)) !== null,
       canStart: !underWay && managesUnit(auth, incident.orgUnitId),
     };
@@ -193,7 +212,7 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
         notified += claimed;
       }
     }
-    notified += await this.tenantDb.withTenant(client.id, (tx) => this.weekly(tx, client.id, today));
+    notified += await this.tenantDb.withTenant(client.id, (tx) => this.weekly(tx, client.id, client.timeZone, today));
     notified += await this.tenantDb.withTenant(client.id, (tx) => this.untracked(tx, client.id, client.timeZone, today));
     return notified;
   }
@@ -261,37 +280,54 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
 
   /**
    * The sentinel events with no investigation (none, or only cancelled
-   * ones) the client's `untrackedAlertDays` after they were reported: each
-   * told once to those who manage investigations over it (quality review
-   * 6, I1). About the incident: its reference only.
+   * ones), each told once to those who manage investigations over it, about
+   * the incident, its reference only: the client's `untrackedAlertDays`
+   * after they were reported (quality review 6, I1), and again once their
+   * deadline, the day reported plus the sentinel days, has passed (quality
+   * review 7, finding 2). One whose deadline passed before the first alert
+   * gets the second only.
    */
   private async untracked(tx: Transaction, tenantId: string, zone: string, today: string) {
-    const { untrackedAlertDays } = await investigationSettingsOf(tx);
-    const { rows } = await tx.execute<{ id: string; reference: string; org_unit_id: string }>(sql`
-      select n.id, n.reference, n.org_unit_id from incidents n
-      where n.sentinel_flagged and n.status <> 'rejected'
-        and (n.reported_at at time zone ${zone})::date + ${untrackedAlertDays}::int <= ${today}::date
-        and not exists (
-          select from investigation_incidents l join investigations v on v.id = l.investigation_id
-          where l.incident_id = n.id and l.unlinked_at is null and v.status <> 'cancelled')
-        and not exists (select from investigation_sentinel_alerts a where a.incident_id = n.id)
-      order by n.reported_at limit ${BATCH}`);
+    const { untrackedAlertDays, sentinelDays } = await investigationSettingsOf(tx);
     let told = 0;
-    for (const n of rows) {
-      const [claim] = await tx
-        .insert(investigationSentinelAlerts)
-        .values({ tenantId, incidentId: n.id })
-        .onConflictDoNothing()
-        .returning({ id: investigationSentinelAlerts.id });
-      if (!claim) continue;
-      const holders = await this.access.holders(tx, ['investigations.manage'], [n.org_unit_id]);
-      told += await this.notifier.untracked(tx, tenantId, { id: n.id, reference: n.reference }, [...holders.of('investigations.manage', [n.org_unit_id])], untrackedAlertDays);
+    for (const stage of ['past_deadline', 'untracked'] as const) {
+      const due =
+        stage === 'past_deadline'
+          ? sql`(n.reported_at at time zone ${zone})::date + ${sentinelDays}::int < ${today}::date`
+          : sql`(n.reported_at at time zone ${zone})::date + ${untrackedAlertDays}::int <= ${today}::date`;
+      const { rows } = await tx.execute<{ id: string; reference: string; org_unit_id: string; deadline: string }>(sql`
+        select n.id, n.reference, n.org_unit_id, ((n.reported_at at time zone ${zone})::date + ${sentinelDays}::int)::text as deadline
+        from incidents n
+        where n.sentinel_flagged and n.status <> 'rejected' and ${due}
+          and not exists (
+            select from investigation_incidents l join investigations v on v.id = l.investigation_id
+            where l.incident_id = n.id and l.unlinked_at is null and v.status <> 'cancelled')
+          and not exists (select from investigation_sentinel_alerts a where a.incident_id = n.id and a.stage = ${stage})
+        order by n.reported_at limit ${BATCH}`);
+      for (const n of rows) {
+        const stages = stage === 'past_deadline' ? (['past_deadline', 'untracked'] as const) : (['untracked'] as const);
+        const claimed = await tx
+          .insert(investigationSentinelAlerts)
+          .values(stages.map((s) => ({ tenantId, incidentId: n.id, stage: s })))
+          .onConflictDoNothing()
+          .returning({ stage: investigationSentinelAlerts.stage });
+        if (!claimed.some((c) => c.stage === stage)) continue;
+        const holders = [...(await this.access.holders(tx, ['investigations.manage'], [n.org_unit_id])).of('investigations.manage', [n.org_unit_id])];
+        told +=
+          stage === 'past_deadline'
+            ? await this.notifier.untrackedPastDeadline(tx, tenantId, { id: n.id, reference: n.reference }, holders, n.deadline)
+            : await this.notifier.untracked(tx, tenantId, { id: n.id, reference: n.reference }, holders, untrackedAlertDays);
+      }
     }
     return told;
   }
 
-  /** The week's count of overdue investigations, to each manager whose reach has some. Once a week. */
-  private async weekly(tx: Transaction, tenantId: string, today: string) {
+  /**
+   * The week's count of overdue investigations, and of sentinel events
+   * past their deadline with no investigation (quality review 7, finding
+   * 2), to each manager whose reach has some. Once a week.
+   */
+  private async weekly(tx: Transaction, tenantId: string, zone: string, today: string) {
     const week = isoWeekOf(today);
     const [sent] = await tx.select({ id: investigationWeeklyDigests.id }).from(investigationWeeklyDigests).where(eq(investigationWeeklyDigests.week, week));
     if (sent) return 0;
@@ -304,20 +340,32 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
           sql`least(${investigations.dueOn}, coalesce(${investigations.sentinelDueOn}, ${investigations.dueOn})) < ${today}::date`,
         ),
       );
+    const { sentinelDays } = await investigationSettingsOf(tx);
+    const { rows: untracked } = await tx.execute<{ org_unit_id: string }>(sql`
+      select n.org_unit_id from incidents n
+      where n.sentinel_flagged and n.status <> 'rejected'
+        and (n.reported_at at time zone ${zone})::date + ${sentinelDays}::int < ${today}::date
+        and not exists (
+          select from investigation_incidents l join investigations v on v.id = l.investigation_id
+          where l.incident_id = n.id and l.unlinked_at is null and v.status <> 'cancelled')`);
     // Claimed only when there is something to say: a week with none yet
     // is looked at again on the next run.
-    if (overdue.length === 0) return 0;
+    if (overdue.length === 0 && untracked.length === 0) return 0;
     const [claim] = await tx.insert(investigationWeeklyDigests).values({ tenantId, week }).onConflictDoNothing().returning({ id: investigationWeeklyDigests.id });
     if (!claim) return 0;
-    const holders = await this.access.holders(tx, ['investigations.manage'], overdue.map((o) => o.orgUnitId));
-    const counts = new Map<string, number>();
-    for (const o of overdue) {
-      for (const userId of holders.of('investigations.manage', [o.orgUnitId])) counts.set(userId, (counts.get(userId) ?? 0) + 1);
-    }
+    const holders = await this.access.holders(tx, ['investigations.manage'], [...overdue.map((o) => o.orgUnitId), ...untracked.map((u) => u.org_unit_id)]);
+    const counts = new Map<string, { overdue: number; untracked: number }>();
+    const count = (userId: string, key: 'overdue' | 'untracked') => {
+      const c = counts.get(userId) ?? { overdue: 0, untracked: 0 };
+      c[key] += 1;
+      counts.set(userId, c);
+    };
+    for (const o of overdue) for (const userId of holders.of('investigations.manage', [o.orgUnitId])) count(userId, 'overdue');
+    for (const u of untracked) for (const userId of holders.of('investigations.manage', [u.org_unit_id])) count(userId, 'untracked');
     return this.notifier.digest(
       tx,
       tenantId,
-      [...counts.entries()].map(([userId, n]) => ({ userId, overdue: n })),
+      [...counts.entries()].map(([userId, c]) => ({ userId, ...c })),
     );
   }
 }

@@ -124,6 +124,14 @@ export const en: Wording = {
       subject: "Waiting for your decision: investigation {reference}",
       body: "A step of the approval of the report of investigation {reference} is waiting for your decision. Open it in Trustline to read the report and approve it or return it, with your signature.",
     },
+    sentinel_without_investigation: {
+      subject: "Sentinel event {reference}: no investigation yet",
+      body: "Sentinel event {reference} has no investigation yet. You receive this because you manage investigations for its unit.",
+    },
+    sentinel_untracked_past_deadline: {
+      subject: "Sentinel event {reference}: deadline passed with no investigation",
+      body: "The deadline for investigating sentinel event {reference} was {day}. It has passed and there is still no investigation. You receive this because you manage investigations for its unit.",
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   passwordReset: {
@@ -154,6 +162,7 @@ export const en: Wording = {
     subject: "Investigations overdue",
     body: "This is the weekly count of investigations past their due date in your reach.",
     overdue: "Investigations overdue: {count}",
+    untracked: "Sentinel events past their deadline with no investigation: {count}",
     open: "See the overdue investigations",
   },
   weeklyActions: {

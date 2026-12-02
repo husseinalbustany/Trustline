@@ -846,6 +846,7 @@
       "action_check_overdue": "The effectiveness check of action {reference} was due on {date}.",
       "action_check_escalated": "The effectiveness check of action {reference} is overdue and was brought to your attention.",
       "sentinel_without_investigation": "Sentinel event {reference} has no investigation after {days} days.",
+      "sentinel_untracked_past_deadline": "Sentinel event {reference}: its deadline, {date}, has passed with no investigation.",
       "committee_minutes_not_sent": "The minutes of committee meeting {reference} have not been sent {days} days after the meeting.",
       "committee_minutes_signature_due": "The minutes of committee meeting {reference} have been waiting for your signature for {days} days.",
       "committee_minutes_returned": "The minutes of committee meeting {reference} were sent back to draft, with a comment.",

@@ -355,10 +355,10 @@ export const AUDIT_ACTIONS = {
   // Security review 28, M1: the memory of a sentinel flag released by a second person.
   incident_sentinel_released: code('incidents', 'incident', ['clearedBy', 'reasonGiven']),
   investigation_opened: code('investigations', 'investigation', ['reference', 'incidentIds', 'leadId', 'memberIds', 'orgUnitId', 'dueOn', 'sentinel']),
-  investigation_updated: code('investigations', 'investigation', ['changed', 'leadId', 'dueOn', 'reasonGiven', 'noteId', 'incidentId']),
+  investigation_updated: code('investigations', 'investigation', ['changed', 'leadId', 'dueOn', 'sentinelDueOn', 'reasonGiven', 'noteId', 'incidentId']),
   investigation_members_changed: code('investigations', 'investigation', ['before', 'memberIds']),
-  investigation_incident_linked: code('investigations', 'investigation', ['incidentId', 'sentinel', 'dueOn']),
-  investigation_incident_unlinked: code('investigations', 'investigation', ['incidentId']),
+  investigation_incident_linked: code('investigations', 'investigation', ['incidentId', 'sentinel', 'dueOn', 'sentinelDueOn']),
+  investigation_incident_unlinked: code('investigations', 'investigation', ['incidentId', 'sentinel', 'sentinelDueOn']),
   investigation_cancelled: code('investigations', 'investigation', ['reasonGiven']),
   investigation_settings_changed: code('investigations', 'tenant', ['sentinelDays', 'otherDays', 'untrackedAlertDays']),
   investigation_route_changed: code('investigations', 'approval_route', ['steps', 'name']),

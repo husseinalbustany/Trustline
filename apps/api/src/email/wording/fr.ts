@@ -126,6 +126,14 @@ export const fr: Wording = {
       subject: "En attente de votre décision : enquête {reference}",
       body: "Une étape de l’approbation du rapport de l’enquête {reference} attend votre décision. Ouvrez-la dans Trustline pour lire le rapport et l’approuver ou le renvoyer, avec votre signature.",
     },
+    sentinel_without_investigation: {
+      subject: "Événement sentinelle {reference} : pas encore d’enquête",
+      body: "L’événement sentinelle {reference} n’a pas encore d’enquête. Vous recevez ce message parce que vous gérez les enquêtes de son unité.",
+    },
+    sentinel_untracked_past_deadline: {
+      subject: "Événement sentinelle {reference} : date limite passée sans enquête",
+      body: "La date limite pour enquêter sur l’événement sentinelle {reference} était le {day}. Elle est passée et il n’y a toujours pas d’enquête. Vous recevez ce message parce que vous gérez les enquêtes de son unité.",
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   passwordReset: {
@@ -156,6 +164,7 @@ export const fr: Wording = {
     subject: "Enquêtes en retard",
     body: "Voici le décompte hebdomadaire des enquêtes de votre périmètre dont l’échéance est passée.",
     overdue: "Enquêtes en retard : {count}",
+    untracked: "Événements sentinelles dont la date limite est passée sans enquête : {count}",
     open: "Voir les enquêtes en retard",
   },
   weeklyActions: {
