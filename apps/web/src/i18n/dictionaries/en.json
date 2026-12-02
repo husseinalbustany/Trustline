@@ -6572,7 +6572,8 @@
     "personLooking": "Looking…",
     "personMore": "Only the first 50 are shown. Type more of the name.",
     "personNone": "Nobody found.",
-    "auditTrail": "Audit trail"
+    "auditTrail": "Audit trail",
+    "anyLanguageRequired": "Write this in at least one of the organization's languages."
   },
   "actions": {
     "title": "Actions",
@@ -7370,7 +7371,8 @@
       "dueOnly": "Proposed due date: {date}",
       "otherActions": "Other actions",
       "otherActionsHelp": "Actions of this investigation not made from a recommendation, such as follow-ups added after a check.",
-      "ownerDueLine": "{name} · due {date}"
+      "ownerDueLine": "{name} · due {date}",
+      "markCause": "Tick at least one cause that this recommendation answers."
     },
     "report": {
       "title": "Report",

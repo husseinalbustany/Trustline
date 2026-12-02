@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "./button";
 import { Field } from "./field";
 import { focusBack } from "./focus-back";
@@ -135,6 +136,7 @@ export function ConfirmDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (open) cancel.current?.focus();
@@ -150,8 +152,13 @@ export function ConfirmDialog({
       setBusy(false);
       onClose();
     } catch (err) {
-      setError(explain(err));
-      setBusy(false);
+      // The button was disabled while busy, which drops focus to the page:
+      // put it back on the button, under the refusal that is read out.
+      flushSync(() => {
+        setError(explain(err));
+        setBusy(false);
+      });
+      confirmButton.current?.focus();
     }
   }
 
@@ -173,7 +180,7 @@ export function ConfirmDialog({
           <Button ref={cancel} variant="secondary" onClick={onClose} disabled={busy}>
             {w?.cancel}
           </Button>
-          <Button type="submit" variant={danger ? "danger" : "primary"} busy={busy}>
+          <Button ref={confirmButton} type="submit" variant={danger ? "danger" : "primary"} busy={busy}>
             {busy && busyLabel ? busyLabel : confirm}
           </Button>
         </div>

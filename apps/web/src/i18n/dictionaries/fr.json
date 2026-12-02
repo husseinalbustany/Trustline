@@ -6572,7 +6572,8 @@
     "personLooking": "Recherche…",
     "personMore": "Seuls les 50 premiers sont affichés. Précisez le nom.",
     "personNone": "Aucune personne trouvée.",
-    "auditTrail": "Journal d’audit"
+    "auditTrail": "Journal d’audit",
+    "anyLanguageRequired": "Écrivez ce texte dans au moins une des langues de l’organisation."
   },
   "actions": {
     "title": "Actions",
@@ -7370,7 +7371,8 @@
       "dueOnly": "Échéance proposée : {date}",
       "otherActions": "Autres actions",
       "otherActionsHelp": "Actions de cette enquête qui ne viennent pas d’une recommandation, comme les actions de suivi ajoutées après une vérification.",
-      "ownerDueLine": "{name} · échéance le {date}"
+      "ownerDueLine": "{name} · échéance le {date}",
+      "markCause": "Cochez au moins une cause à laquelle répond cette recommandation."
     },
     "report": {
       "title": "Rapport",
