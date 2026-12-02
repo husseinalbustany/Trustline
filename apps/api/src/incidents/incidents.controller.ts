@@ -215,7 +215,13 @@ export class IncidentsController {
     if (parsed.data.channel) requirePermission(req, 'incidents.see_reporter');
     const { from, to, locale, ...filters } = parsed.data;
     const { timeZone } = req.auth.tenant;
-    const names = Object.keys(parsed.data).filter((k) => k !== 'locale' && k !== 'sort' && (parsed.data as Record<string, unknown>)[k] !== false);
+    // The filters' names, never their values. The flags that default to
+    // false only when set; `sentinel` whenever given, false included, since
+    // `sentinel=false` narrows the file too (security review 31, L1).
+    const defaulted = new Set(['open', 'serious', 'overdue', 'assignedToMe', 'mine']);
+    const names = Object.entries(parsed.data)
+      .filter(([k, v]) => k !== 'locale' && k !== 'sort' && v !== undefined && !(defaulted.has(k) && v === false))
+      .map(([k]) => k);
     const file = await this.records.csv(
       req.auth,
       {
