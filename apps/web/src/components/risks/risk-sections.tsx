@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
+import { stateOf } from "@/lib/actions";
 import { api } from "@/lib/api";
 import { fill } from "@/lib/format";
 import type { Localized } from "@/lib/localized";
@@ -400,13 +401,6 @@ export function ControlsSection({
   );
 }
 
-const actionTone = {
-  open: "neutral",
-  in_progress: "warn",
-  completed: "good",
-  verified: "good",
-  cancelled: "neutral",
-} as const;
 
 export function ActionRow({
   t,
@@ -434,13 +428,21 @@ export function ActionRow({
             {action.reference}
           </bdi>
         </Link>
-        <Pill tone={actionTone[action.status]}>{a.status[action.status]}</Pill>
-        {action.overdue && <Pill tone="danger">{a.overdue}</Pill>}
-        {action.effectiveness && (
-          <Pill tone={action.effectiveness === "effective" ? "good" : "danger"}>
-            {a.effectiveness[action.effectiveness]}
-          </Pill>
-        )}
+        {/* One pill, as everywhere an action is listed (quality review 8). */}
+        {(() => {
+          const state = stateOf({ ...action, awaitingCheck: action.status === "completed" });
+          const word =
+            state.key === "overdue"
+              ? a.overdue
+              : state.key === "notEffective"
+                ? a.effectiveness.not_effective
+                : state.key === "checkOverdue"
+                  ? a.checkOverdue
+                  : state.key === "awaitingCheck"
+                    ? a.awaitingCheck
+                    : a.status[state.key];
+          return <Pill tone={state.tone}>{word}</Pill>;
+        })()}
         {extra}
       </div>
       <p className="mt-1.5 text-sm font-medium break-words">

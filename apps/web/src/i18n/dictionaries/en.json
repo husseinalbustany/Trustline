@@ -135,7 +135,9 @@
       "risksNotAddressed": "Risks above tolerance, not addressed",
       "risksPastReview": "Risks past their review date",
       "trainingCompliance": "Training compliance",
-      "trainingExpiring": "Training expiring in 60 days"
+      "trainingExpiring": "Training expiring in 60 days",
+      "sentinelUntracked": "Sentinel events without an approved investigation",
+      "overdueInvestigations": "Overdue investigations"
     },
     "seriousHelp": "Severe harm, death or sentinel event",
     "overdueHelp": "Past the deadline for triage or closure",
@@ -204,7 +206,8 @@
       "actions": "Actions",
       "documents": "Documents",
       "risks": "Risks",
-      "training": "Training"
+      "training": "Training",
+      "investigations": "Investigations"
     },
     "actionTasks": {
       "title": "My actions",
@@ -217,7 +220,10 @@
       "dueSoon": "Due soon: {count}"
     },
     "triageWaiting": "Reports awaiting triage",
-    "viewTriage": "Triage them, oldest first"
+    "viewTriage": "Triage them, oldest first",
+    "sentinelUntrackedHelp": "Sentinel events in your reach whose investigation is missing or not yet approved. Past their deadline: {past}.",
+    "overdueInvestigationsHelp": "Investigations under way past their due date or their sentinel deadline.",
+    "investigationsLoadError": "Could not load the investigation figures. Reload the page."
   },
   "reportIncident": {
     "title": "Report an incident",
@@ -5015,7 +5021,9 @@
       "verifiedByOn": "Checked by {name}, {date}",
       "cancelReason": "Why it was cancelled",
       "late": "Completed after its due date",
-      "assessment": "Assessment"
+      "assessment": "Assessment",
+      "awaitingCheck": "Awaiting check",
+      "checkOverdue": "Check overdue"
     },
     "settings": {
       "title": "Risk settings",
@@ -6938,7 +6946,8 @@
       "empty": "No item yet.",
       "emptyPlanned": "The minutes are written from the day of the meeting.",
       "saved": "Item saved.",
-      "removed": "Item removed."
+      "removed": "Item removed.",
+      "noNames": "Write what was discussed and decided, not who did what. Do not name patients or staff: the minutes are signed and shared."
     },
     "proposed": {
       "title": "Proposed actions",

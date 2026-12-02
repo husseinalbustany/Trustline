@@ -90,6 +90,30 @@ export function DashboardView({
   const [risks, setRisks] = useState<RiskSummaryFigures | null>(null);
   // Training compliance, for readers of training (quality review 5, T1).
   const trainingOn = hasModule(session, "training") && (can(session, "training.view") || can(session, "training.manage"));
+  // Sentinel events without an approved investigation, and overdue ones, for
+  // those who read investigations: the Investigations page's own lists.
+  const investigationsOn =
+    hasModule(session, "investigations") && (can(session, "investigations.view") || can(session, "investigations.manage"));
+  const [investigations, setInvestigations] = useState<{ untracked: number; pastDeadline: number; overdue: number } | null>(null);
+  const [investigationsDone, setInvestigationsDone] = useState(false);
+  useEffect(() => {
+    if (!investigationsOn) return;
+    let current = true;
+    Promise.all([
+      api<{ items: { pastDeadline: boolean }[]; total: number }>("/investigations/sentinel-events"),
+      api<{ total: number }>("/investigations?overdue=true&pageSize=1"),
+    ]).then(
+      ([sentinel, overdue]) => {
+        if (!current) return;
+        setInvestigations({ untracked: sentinel.total, pastDeadline: sentinel.items.filter((x) => x.pastDeadline).length, overdue: overdue.total });
+        setInvestigationsDone(true);
+      },
+      () => current && setInvestigationsDone(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [investigationsOn]);
   const [trainingDone, setTrainingDone] = useState(false);
   const [training, setTraining] = useState<{ value: number | null; target: number; met: boolean | null; expiring: number } | null>(null);
   useEffect(() => {
@@ -302,6 +326,26 @@ export function DashboardView({
           },
         ]
       : []),
+    ...(investigationsOn
+      ? [
+          {
+            key: "sentinelUntracked" as const,
+            live: true,
+            figure: investigations ? count(investigations.untracked) : undefined,
+            help: investigations ? fill(t.sentinelUntrackedHelp, { past: count(investigations.pastDeadline) ?? "" }) : undefined,
+            href: `/${lang}/investigations`,
+            alert: !!investigations && investigations.pastDeadline > 0,
+          },
+          {
+            key: "overdueInvestigations" as const,
+            live: true,
+            figure: investigations ? count(investigations.overdue) : undefined,
+            help: t.overdueInvestigationsHelp,
+            href: `/${lang}/investigations?overdue=true`,
+            alert: !!investigations && investigations.overdue > 0,
+          },
+        ]
+      : []),
     // The risk figures, over the risks the reader reads.
     ...(risksOn
       ? (() => {
@@ -467,7 +511,7 @@ export function DashboardView({
   const waiting = new Set<DashboardTileKey>([...(triager ? (["awaitingTriage"] as const) : []), "awaitingMyApproval", "awaitingMyAcknowledgement"]);
   const above = (figure: string | null | undefined) => !!figure && Number(figure.replace(/[^\d.]/g, "")) > 0;
   const attention = tiles.filter((x) => x.alert || (waiting.has(x.key) && above(x.figure)));
-  const groupOrder: DashboardGroup[] = ["incidents", "actions", "documents", "risks", "training"];
+  const groupOrder: DashboardGroup[] = ["incidents", "investigations", "actions", "documents", "risks", "training"];
   const groups = groupOrder
     .map((key) => ({
       key,
@@ -478,7 +522,11 @@ export function DashboardView({
 
   const pendingText = (key: DashboardTileKey, live?: boolean) =>
     live
-      ? dashboardTiles.find((x) => x.key === key)?.module === "policies"
+      ? dashboardTiles.find((x) => x.key === key)?.module === "investigations"
+        ? investigationsDone && !investigations
+          ? t.investigationsLoadError
+          : i.loading
+        : dashboardTiles.find((x) => x.key === key)?.module === "policies"
         ? policiesPending
         : key === "overdueActions" || dashboardTiles.find((x) => x.key === key)?.module === "risks"
           ? risksProblem
@@ -564,7 +612,8 @@ export function DashboardView({
     (!incidentsOn || !!data || problem) &&
     (!risksOn || !!risks || risksProblem) &&
     (!policiesOn || !!policies || policiesProblem) &&
-    (!trainingOn || trainingDone);
+    (!trainingOn || trainingDone) &&
+    (!investigationsOn || investigationsDone);
   if (!settled) {
     return (
       <>

@@ -185,6 +185,8 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
 
   const itemFields = (item?: MinuteItem) => (
     <>
+      {/* As on an investigation's notes (quality review 8). */}
+      <Banner tone="info">{t.items.noNames}</Banner>
       <LocalizedField label={t.items.itemTitle} name="title" locales={locales} required={defaultLocale} maxLength={300} value={item?.title} />
       <LocalizedField label={t.items.discussion} name="discussion" locales={locales} multiline maxLength={8000} value={item?.discussion} />
       <LocalizedField label={t.items.decision} name="decision" locales={locales} multiline maxLength={4000} value={item?.decision} help={t.items.decisionHelp} />

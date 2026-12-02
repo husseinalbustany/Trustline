@@ -210,8 +210,9 @@ factor, and self-service "forgot password" by email.
 The rules are in `docs/specs/incident-reporting.md` and
 `docs/specs/incident-safeguards-and-deadlines.md`.
 
-Not built yet: working-hours calendars for deadlines, attachments,
-investigations and actions.
+Not built yet: working-hours calendars for deadlines, and attachments.
+Investigations (root cause analysis) and the actions tracker are built:
+see `docs/specs/investigations.md` and `docs/specs/actions.md`.
 
 ## Modules, plans and subscriptions
 

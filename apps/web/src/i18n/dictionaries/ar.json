@@ -135,7 +135,9 @@
       "risksNotAddressed": "مخاطر فوق حدّ التحمّل دون معالجة",
       "risksPastReview": "مخاطر فات موعد مراجعتها",
       "trainingCompliance": "الالتزام بالتدريب",
-      "trainingExpiring": "تدريب تنتهي صلاحيته خلال 60 يومًا"
+      "trainingExpiring": "تدريب تنتهي صلاحيته خلال 60 يومًا",
+      "sentinelUntracked": "أحداث جسيمة دون تحقيق معتمد",
+      "overdueInvestigations": "تحقيقات متأخرة"
     },
     "seriousHelp": "ضرر شديد أو وفاة أو حدث جسيم",
     "overdueHelp": "فات موعدها النهائي للفرز أو الإغلاق",
@@ -204,7 +206,8 @@
       "actions": "الإجراءات",
       "documents": "الوثائق",
       "risks": "المخاطر",
-      "training": "التدريب"
+      "training": "التدريب",
+      "investigations": "التحقيقات"
     },
     "actionTasks": {
       "title": "إجراءاتي",
@@ -217,7 +220,10 @@
       "dueSoon": "يحين موعدها قريبًا: {count}"
     },
     "triageWaiting": "بلاغات بانتظار الفرز",
-    "viewTriage": "افرزها، الأقدم أولًا"
+    "viewTriage": "افرزها، الأقدم أولًا",
+    "sentinelUntrackedHelp": "الأحداث الجسيمة ضمن نطاقك التي لا تحقيق لها أو لم يُعتمد تحقيقها بعد. تجاوزت موعدها النهائي: {past}.",
+    "overdueInvestigationsHelp": "تحقيقات جارية تجاوزت موعد استحقاقها أو الموعد النهائي للحدث الجسيم.",
+    "investigationsLoadError": "تعذّر تحميل أرقام التحقيقات. أعد تحميل الصفحة."
   },
   "reportIncident": {
     "title": "الإبلاغ عن حادث",
@@ -5015,7 +5021,9 @@
       "verifiedByOn": "التحقق من الفعالية: {name}، {date}",
       "cancelReason": "سبب الإلغاء",
       "late": "أُنجز بعد موعد استحقاقه",
-      "assessment": "التقييم"
+      "assessment": "التقييم",
+      "awaitingCheck": "بانتظار التحقق",
+      "checkOverdue": "تأخّر التحقق"
     },
     "settings": {
       "title": "إعدادات المخاطر",
@@ -6938,7 +6946,8 @@
       "empty": "لا بنود بعد.",
       "emptyPlanned": "يُكتب المحضر ابتداءً من يوم الاجتماع.",
       "saved": "حُفظ البند.",
-      "removed": "حُذف البند."
+      "removed": "حُذف البند.",
+      "noNames": "اكتب ما نوقش وما تقرر، لا من فعل ماذا. لا تذكر أسماء المرضى أو الموظفين: يُوقَّع المحضر ويُتداول."
     },
     "proposed": {
       "title": "الإجراءات المقترحة",
