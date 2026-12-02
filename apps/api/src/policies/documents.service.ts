@@ -3240,26 +3240,59 @@ export class DocumentsService {
  * decision 6), for "Awaiting me" and the digest: numbers only.
  */
 export async function reviewsAwaitingFor(tx: Transaction, userId: string) {
-  const rows = await tx
-    .select({
-      documentId: documents.id,
-      number: documents.number,
-      title: documents.title,
-      ownerUnitId: documents.ownerUnitId,
-      dueOn: documentReviewApprovals.dueOn,
-      requestedBy: documentReviewApprovals.requestedBy,
-      requestedAt: documentReviewApprovals.requestedAt,
-    })
-    .from(documentReviewApprovals)
-    .innerJoin(documents, eq(documents.id, documentReviewApprovals.documentId))
-    .where(and(eq(documentReviewApprovals.status, 'pending'), eq(documents.status, 'active')))
-    .orderBy(asc(documentReviewApprovals.requestedAt));
-  const mine: typeof rows = [];
-  for (const row of rows) {
-    if (row.requestedBy === userId) continue;
-    if ((await reviewApproversOf(tx, row.ownerUnitId, row.requestedBy)).includes(userId)) mine.push(row);
-  }
-  return mine;
+  // One query, whatever the number of reviews waiting (security review 30):
+  // the same rule as `reviewApproversOf` for each review, worked out in SQL.
+  // A holder covers a unit when granted for the whole organization or for
+  // the unit or one above it; the Approving authority signs, or where only
+  // the requester holds it, the Administrator.
+  const { rows } = await tx.execute<{
+    document_id: string;
+    number: string;
+    title: Localized;
+    owner_unit_id: string;
+    due_on: string | null;
+    requested_by: string;
+    requested_at: Date;
+  }>(sql`
+    with recursive chain (unit_id, ancestor_id) as (
+      select o.id, o.id from org_units o
+      union
+      select c.unit_id, o.parent_id from chain c join org_units o on o.id = c.ancestor_id where o.parent_id is not null
+    ),
+    holders as (
+      select ra.user_id, r.code, ra.org_unit_id as unit
+      from role_assignments ra
+      join roles r on r.id = ra.role_id and r.is_system and r.code in ('approving_authority', 'administrator')
+      join users u on u.id = ra.user_id and u.status = 'active'
+    ),
+    pending as (
+      select d.id as document_id, d.number, d.title, d.owner_unit_id, a.due_on::text as due_on, a.requested_by, a.requested_at
+      from ${documentReviewApprovals} a join ${documents} d on d.id = a.document_id
+      where a.status = 'pending' and d.status = 'active' and a.requested_by <> ${userId}::uuid
+    )
+    select p.* from pending p
+    where exists (
+      select from holders h
+      where h.user_id = ${userId}::uuid
+        and (h.unit is null or exists (select from chain c where c.unit_id = p.owner_unit_id and c.ancestor_id = h.unit))
+        and h.code = case
+          when exists (
+            select from holders o
+            where o.code = 'approving_authority' and o.user_id <> p.requested_by
+              and (o.unit is null or exists (select from chain c where c.unit_id = p.owner_unit_id and c.ancestor_id = o.unit))
+          ) then 'approving_authority'
+          else 'administrator'
+        end)
+    order by p.requested_at asc`);
+  return rows.map((r) => ({
+    documentId: r.document_id,
+    number: r.number,
+    title: r.title,
+    ownerUnitId: r.owner_unit_id,
+    dueOn: r.due_on,
+    requestedBy: r.requested_by,
+    requestedAt: new Date(r.requested_at),
+  }));
 }
 
 /** Where an import's confirmation stands, on the client's day. */

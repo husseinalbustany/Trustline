@@ -184,11 +184,13 @@ export class PacksService {
    * transaction (the sidebar, `GET /me/waiting`): as `awaitingMe` says.
    */
   async toSignIn(tx: Transaction, auth: AuthContext) {
-    const [row] = await tx
-      .select({ n: sql<number>`count(*)::int` })
+    // Only those the chair may still open: `isChair`, `reports.view` over
+    // the pack's scope (security review 30, L5).
+    const rows = await tx
+      .select({ orgUnitId: reportPacks.orgUnitId, chairId: reportPacks.chairId })
       .from(reportPacks)
       .where(and(eq(reportPacks.status, 'awaiting_signature'), eq(reportPacks.chairId, auth.user.id)));
-    return Number(row?.n ?? 0);
+    return rows.filter((p) => this.isChair(auth, p)).length;
   }
 
   /** The packs this caller may read, newest month first. */

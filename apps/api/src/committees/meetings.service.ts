@@ -10,6 +10,7 @@ import {
   committeeMeetingAttendees,
   committeeMeetingGuests,
   committeeMeetings,
+  committees,
   committeeMinuteItems,
   committeeProposedActions,
   notifications,
@@ -780,11 +781,17 @@ export class CommitteeMeetings {
    * transaction (the sidebar, `GET /me/waiting`): sent to them as chair.
    */
   async toSignIn(tx: Transaction, auth: AuthContext) {
-    const [row] = await tx
-      .select({ n: sql<number>`count(*)::int` })
+    // Only for committees the caller still reads (their chair or member
+    // role, or committees.view/manage), as the meeting's page asks
+    // (security review 30, L5).
+    const rows = await tx
+      .select({ memberRoleId: committees.memberRoleId, chairRoleId: committees.chairRoleId })
       .from(committeeMeetings)
+      .innerJoin(committees, eq(committees.id, committeeMeetings.committeeId))
       .where(and(eq(committeeMeetings.status, 'awaiting_signature'), eq(committeeMeetings.chairId, auth.user.id)));
-    return Number(row?.n ?? 0);
+    if (rows.length === 0) return 0;
+    const held = await rolesHeld(tx, auth.user.id);
+    return rows.filter((c) => standingOf(auth, c, held).reads).length;
   }
 
   static sourceOf(meeting: Pick<Meeting, 'id' | 'reference' | 'chairId'>): SourceRecord {

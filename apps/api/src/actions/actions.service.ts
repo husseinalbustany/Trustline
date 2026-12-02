@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { actionEvents, actionNotes, actions, actionTextVersions, notifications, orgUnits, users } from '../database/schema.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -281,7 +281,7 @@ export class ActionsService {
    * whoever may check them) since the action was last completed, not yet
    * checked; check day first. Of the given source types.
    */
-  checksAwaiting(tx: Transaction, userId: string, types: ActionSourceType[]) {
+  checksAwaiting(tx: Transaction, userId: string, types: ActionSourceType[], within?: SQL) {
     if (types.length === 0) return Promise.resolve([]);
     return tx
       .select({ id: actions.id, reference: actions.reference, checkDueOn: actions.checkDueOn })
@@ -294,6 +294,8 @@ export class ActionsService {
             where n.action_id = ${actions.id} and n.user_id = ${userId}
               and n.kind::text in ('action_check_due_soon', 'action_check_overdue', 'action_check_escalated')
               and n.created_at >= ${actions.completedAt})`,
+          // And only those they can still open (security review 30, decision 4).
+          within,
         ),
       )
       .orderBy(asc(actions.checkDueOn), asc(actions.reference))

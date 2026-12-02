@@ -8,6 +8,7 @@ import type { Transaction } from '../database/client.js';
 import { approvalRoutes, approvalRouteSteps, investigationReports, investigations, orgUnits, roleAssignments, roles, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { AuthService, type AuthContext } from '../identity/auth.service.js';
+import { reachOf } from '../identity/scope.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, sameText, SUPPORTED_LOCALES, type Locale, type Localized } from '../i18n/locales.js';
 import { dayOf } from '../i18n/time-zones.js';
@@ -433,11 +434,21 @@ export class ReportService {
    * How many investigation reports' current step the caller may decide
    * now, in their transaction (the sidebar, `GET /me/waiting`): as
    * `blockOf` says, an assignee of the current step, who prepared none of
-   * the report and decided no earlier step of its run.
+   * the report and decided no earlier step of its run; and only where they
+   * can open the investigation, as `readable` says: on its team, or
+   * `investigations.view` or `investigations.manage` over its unit
+   * (security review 30, L4).
    */
   async stepsWaitingIn(tx: Transaction, auth: AuthContext) {
     const assignment = await this.engine.assignmentOf(tx, auth.user.id, SIGNER);
     const me = auth.user.id;
+    const reach = reachOf(auth, ['investigations.view', 'investigations.manage']);
+    const within =
+      reach === 'all'
+        ? sql`true`
+        : reach.length === 0
+          ? sql`false`
+          : sql`i.org_unit_id in (${sql.join(reach.map((id) => sql`${id}::uuid`), sql`, `)})`;
     const { rows } = await tx.execute<{ n: number }>(sql`
       select count(*)::int as n
       from approval_run_steps s
@@ -448,7 +459,9 @@ export class ReportService {
         and p.status = 'in_review'
         and ${this.engine.assignedTo(assignment, sql`i.org_unit_id`, { assigneeUserId: sql`s.assignee_user_id`, assigneeRoleId: sql`s.assignee_role_id` })}
         and not (${me}::uuid = any(p.prepared_by))
-        and not exists (select from approval_run_steps d where d.run_id = r.id and d.decided_by = ${me}::uuid)`);
+        and not exists (select from approval_run_steps d where d.run_id = r.id and d.decided_by = ${me}::uuid)
+        and (${within} or exists (select from investigation_members m
+          where m.investigation_id = i.id and m.user_id = ${me}::uuid and m.removed_at is null))`);
     return Number(rows[0]?.n ?? 0);
   }
 
@@ -781,6 +794,14 @@ export class ReportService {
           ),
         );
       if (!user) throw new BadRequestException({ code: 'user_cannot_approve', userId });
+      // The route is the whole organization's: a person named on it must be
+      // able to open a report of any unit, or its run would stall at them
+      // (security review 30, decision 5).
+      const { rows: wide } = await tx.execute<{ ok: boolean }>(sql`
+        select exists (select from ${roleAssignments} ra join ${roles} r on r.id = ra.role_id
+          where ra.user_id = ${userId}::uuid and ra.org_unit_id is null
+            and ('investigations.view' = any(r.permissions) or 'investigations.manage' = any(r.permissions))) as ok`);
+      if (!wide[0]?.ok) throw new BadRequestException({ code: 'signer_not_organization_wide', userId });
     }
   }
 
