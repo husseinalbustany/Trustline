@@ -86,6 +86,8 @@ export type Wording = {
   signInCode: { subject: string; body: string; expires: string; footer: string };
   /** A link to set a new password, asked for by an administrator; {count} hours. */
   passwordReset: { subject: string; body: string; open: string; expires: string };
+  /** A first sign-in link from a staff import: {organization} that added the person, {count} hours. */
+  invitation: { subject: string; body: string; open: string; expires: string };
   weekly: {
     subject: string;
     body: string;

@@ -74,11 +74,35 @@ export class ResetLinks {
     user: Pick<typeof users.$inferSelect, 'id' | 'email' | 'preferredLocale'>,
     link: { token: string; queueId: string },
   ) {
+    if (!(await this.deliver(tenant, user, link, 'password_reset'))) throw new ServiceUnavailableException({ code: 'link_not_sent' });
+  }
+
+  /**
+   * Sends a first sign-in link to a person added by a staff import, once
+   * its transaction has committed. Returns whether it was handed over;
+   * when it was not, the link is voided, as for `send`, and the person can
+   * be given a new one from their page. Never throws for one person, so
+   * that one bad address does not stop the others.
+   */
+  sendInvitation(
+    tenant: Pick<typeof tenants.$inferSelect, 'id' | 'slug' | 'name' | 'defaultLocale' | 'locales'>,
+    user: Pick<typeof users.$inferSelect, 'id' | 'email' | 'preferredLocale'>,
+    link: { token: string; queueId: string },
+  ) {
+    return this.deliver(tenant, user, link, 'invitation');
+  }
+
+  private async deliver(
+    tenant: Pick<typeof tenants.$inferSelect, 'id' | 'slug' | 'name' | 'defaultLocale' | 'locales'>,
+    user: Pick<typeof users.$inferSelect, 'id' | 'email' | 'preferredLocale'>,
+    link: { token: string; queueId: string },
+    category: 'password_reset' | 'invitation',
+  ) {
     const locale = localeFor(user.preferredLocale, tenant);
     const fragment = new URLSearchParams({ org: tenant.slug, token: link.token }).toString();
     const rendered = renderMail(
       // In the fragment: never sent to a server, so never in a log.
-      { category: 'password_reset', href: `${this.config.webBaseUrl}/${locale}/invite#${fragment}`, hours: INVITE_HOURS },
+      { category, href: `${this.config.webBaseUrl}/${locale}/invite#${fragment}`, hours: INVITE_HOURS },
       {
         locale,
         organization: pickText(tenant.name, locale, tenant.defaultLocale),
@@ -103,7 +127,7 @@ export class ResetLinks {
       });
     } catch (error) {
       failed = error instanceof MailFailure ? error.code : 'unknown';
-      this.logger.error(`Password link not sent for client ${tenant.id} (${failed})`);
+      this.logger.error(`${category === 'invitation' ? 'Invitation' : 'Password'} link not sent for client ${tenant.id} (${failed})`);
     }
     await this.tenantDb.withTenant(tenant.id, async (tx) => {
       await tx
@@ -121,6 +145,6 @@ export class ResetLinks {
         await tx.update(userTokens).set({ usedAt: new Date() }).where(eq(userTokens.tokenHash, hashToken(link.token)));
       }
     });
-    if (failed) throw new ServiceUnavailableException({ code: 'link_not_sent' });
+    return !failed;
   }
 }
