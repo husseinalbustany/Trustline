@@ -250,7 +250,7 @@ have none.
 
 Columns, in order: reference, title, source, source reference, owner, unit,
 due date, first due date, strength, state, overdue, completed on, what was
-done, evidence reference, effectiveness check required, check due date,
+done, where the evidence is kept, effectiveness check required, effectiveness check due date,
 effectiveness, checked by, checked on. Headed in the language asked
 ("State" / «الحالة» / « État »).
 

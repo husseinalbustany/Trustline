@@ -162,9 +162,9 @@ export const en: Wording = {
   },
   weeklyActions: {
     subject: "Actions overdue",
-    body: "This is the weekly count of actions in your units that are well past their due day.",
+    body: "This is the weekly count of actions in your units that are well past their due date.",
     overdue: "Actions overdue: {count}",
-    days: "Counted once overdue by more than this many days: {count}",
+    days: "Counted when overdue by more than {count} days.",
     open: "See the overdue actions",
   },
   weeklyTraining: {

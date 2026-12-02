@@ -520,7 +520,7 @@ export const fr: AuditWording = {
       sourceId: "Dossier d’origine",
       strength: "Force",
       originalDueOn: "Première échéance",
-      checkDueOn: "Échéance de la vérification",
+      checkDueOn: "Échéance de la vérification de l’efficacité",
       byOwner: "Déplacée par son responsable",
       next: "Suite donnée",
       followUpId: "Action de suivi",

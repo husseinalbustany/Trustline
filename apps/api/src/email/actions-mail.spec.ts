@@ -43,6 +43,6 @@ describe('the actions’ weekly email', () => {
     );
     expect(en.subject).toBe('Actions overdue');
     expect(en.text).toContain('Actions overdue: 4');
-    expect(en.text).toContain('Counted once overdue by more than this many days: 14');
+    expect(en.text).toContain('Counted when overdue by more than 14 days.');
   });
 });

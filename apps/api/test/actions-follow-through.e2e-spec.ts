@@ -280,7 +280,7 @@ describe('actions: quality review 6', () => {
     const en = (await as(quality).get(`/actions/export?reference=${a.reference}&locale=en`).expect(200)).text;
     const [header, row] = en.replace(/^﻿/, '').trim().split(/\r?\n/);
     expect(header).toContain('State');
-    for (const column of ['What was done', 'Evidence reference', 'Effectiveness check required', 'Check due date', 'Checked by', 'Checked on']) expect(header).toContain(column);
+    for (const column of ['What was done', 'Where the evidence is kept', 'Effectiveness check required', 'Effectiveness check due date', 'Checked by', 'Checked on']) expect(header).toContain(column);
     expect(row).toContain('All labelled.');
     expect(row).toContain('Audit sheet 7');
     expect(row).toContain(today);
