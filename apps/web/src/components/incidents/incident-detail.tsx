@@ -284,6 +284,13 @@ export function IncidentDetail({
         </Banner>
       )}
 
+      {/* A sentinel event where the client has no investigations module: said at the top, so nobody assumes an RCA is tracked. */}
+      {inv && incident.investigationNotTracked && (
+        <Banner tone="warn" className="mt-4">
+          <p>{inv.incident.notTracked}</p>
+        </Banner>
+      )}
+
       {/* Draws nothing for a reader who is sent no deadlines. */}
       <div className="mt-6 empty:hidden">
         <IncidentDeadlines
@@ -357,15 +364,6 @@ export function IncidentDetail({
             </div>
           )}
 
-          {/* A sentinel event where the client has no investigations module: said, so nobody assumes an RCA is tracked. */}
-          {inv && incident.investigationNotTracked && (
-            <div className="order-5 min-w-0 lg:order-none">
-              <Banner tone="warn">
-                <p>{inv.incident.notTracked}</p>
-              </Banner>
-            </div>
-          )}
-
           {/* Its investigations, where the client has them, for whoever reads it in full. */}
           {inv && incident.access === "full" && hasModule(session, "investigations") && (
             <div className="order-5 min-w-0 lg:order-none">
@@ -373,8 +371,8 @@ export function IncidentDetail({
             </div>
           )}
 
-          {/* The risks it is linked to, for whoever reads it in full. */}
-          {r && incident.access === "full" && (
+          {/* The risks it is linked to, for whoever reads it in full, where the client has the risks module (its settings are not asked for otherwise). */}
+          {r && incident.access === "full" && hasModule(session, "risks") && (
             <div className="order-5 min-w-0 lg:order-none">
               <IncidentRisks
                 lang={lang}

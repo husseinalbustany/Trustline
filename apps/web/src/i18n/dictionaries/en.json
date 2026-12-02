@@ -7292,7 +7292,8 @@
       "routeSaved": "Route saved.",
       "rolesUnavailable": "You may not read the list of roles, so the route is shown but cannot be changed here.",
       "untrackedAlertDays": "Sentinel event with no investigation: days after it is reported before those who manage investigations are told",
-      "untrackedHelp": "From 1 to 90 days."
+      "untrackedHelp": "From 1 to 90 days.",
+      "sentinelDaysHelp": "From 1 to 45 days."
     },
     "errors": {
       "generic": "Something went wrong and nothing was changed. Try again.",

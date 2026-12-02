@@ -147,8 +147,8 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
         <Panel title={s.deadlines}>
           <form key={settings.revision} onSubmit={(e) => void saveDeadlines(e)} className="flex flex-col gap-5 p-4 lg:p-5">
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label={s.sentinelDays} help={s.daysHelp}>
-                <input type="number" name="sentinelDays" required min={1} max={365} defaultValue={settings.sentinelDays} disabled={!mayChange} dir="ltr" className={`${inputClass} max-w-32`} />
+              <Field label={s.sentinelDays} help={s.sentinelDaysHelp}>
+                <input type="number" name="sentinelDays" required min={1} max={45} defaultValue={settings.sentinelDays} disabled={!mayChange} dir="ltr" className={`${inputClass} max-w-32`} />
               </Field>
               <Field label={s.otherDays} help={s.daysHelp}>
                 <input type="number" name="otherDays" required min={1} max={365} defaultValue={settings.otherDays} disabled={!mayChange} dir="ltr" className={`${inputClass} max-w-32`} />
