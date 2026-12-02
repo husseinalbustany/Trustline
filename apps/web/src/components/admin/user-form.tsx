@@ -118,6 +118,7 @@ export function UserForm({
     if (refused) return refused;
     const code = codeOf(err);
     if (code === "email_taken") return f.emailTaken;
+    if (code === "employee_number_taken") return f.employeeNumberTaken;
     if (code === "language_mismatch") return f.languageMismatch;
     if (code === "unknown_org_unit") return f.unknownUnit;
     if (code === "outside_scope") return f.outsideScope;

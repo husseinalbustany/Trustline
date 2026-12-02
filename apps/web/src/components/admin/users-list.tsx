@@ -1,7 +1,7 @@
 "use client";
 
 import { DataList } from "@/components/ui/data-list";
-import { Plus } from "lucide-react";
+import { FileUp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -67,10 +67,19 @@ export function UsersList({ lang, t }: AdminProps) {
         description={t.description}
         actions={
           !readOnly && (
-            <ButtonLink href={`/${lang}/admin/users/new`}>
-              <Plus className="size-4" aria-hidden />
-              {t.users.add}
-            </ButtonLink>
+            <div className="flex flex-wrap gap-2">
+              {/* Importing is for those who manage users for the whole organization. */}
+              {session.scope?.["users.manage"] === "all" && (
+                <ButtonLink variant="secondary" href={`/${lang}/admin/users/import`}>
+                  <FileUp className="size-4" aria-hidden />
+                  {t.users.import.open}
+                </ButtonLink>
+              )}
+              <ButtonLink href={`/${lang}/admin/users/new`}>
+                <Plus className="size-4" aria-hidden />
+                {t.users.add}
+              </ButtonLink>
+            </div>
           )
         }
       />
