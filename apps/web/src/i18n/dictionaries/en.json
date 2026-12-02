@@ -7282,7 +7282,7 @@
       "description": "The deadlines, and who approves a report.",
       "readOnly": "Only whoever manages investigations for the whole organization changes these.",
       "deadlines": "Deadlines",
-      "sentinelDays": "Sentinel event: days from the flag",
+      "sentinelDays": "Sentinel event: days from the report",
       "otherDays": "Any other: days from opening",
       "daysHelp": "From 1 to 365 days.",
       "saved": "Deadlines saved.",
