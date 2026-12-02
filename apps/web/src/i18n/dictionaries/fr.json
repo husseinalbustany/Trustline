@@ -1761,7 +1761,7 @@
         "title": "Importer du personnel",
         "description": "Ajoutez plusieurs personnes d’un coup à partir d’un tableur enregistré en CSV. Rien n’est enregistré avant l’import, et alors toutes les lignes sont ajoutées, ou aucune.",
         "file": "Le fichier CSV",
-        "fileHelp": "UTF-8, cellules séparées par des virgules ou des points-virgules, 500 lignes au plus.",
+        "fileHelp": "UTF-8, cellules séparées par des virgules ou des points-virgules, 100 ko au plus (environ 400 personnes).",
         "chosen": "Fichier choisi : {name}",
         "columnsTitle": "Les colonnes",
         "columnsHelp": "La première ligne contient les en-têtes, en minuscules, dans n’importe quel ordre.",
@@ -1851,7 +1851,9 @@
           "missing_permission": "L’import du personnel est réservé aux personnes qui gèrent les utilisateurs de tout l’établissement.",
           "subscription_suspended": "Le compte de votre établissement est suspendu : personne ne peut être ajouté.",
           "other": "Le fichier n’a pas pu être vérifié ou importé. Réessayez."
-        }
+        },
+        "tooBig": "Ce fichier fait {size}, plus que les 100 ko importables en une fois (environ 400 personnes). Divisez la liste en plusieurs fichiers et importez-les l’un après l’autre.",
+        "tooManyInvites": "Les liens peuvent être envoyés à 100 personnes au plus par import, et ce fichier en compte {count}. Divisez-le en fichiers plus petits, ou importez-le sans envoyer les liens."
       }
     },
     "roles": {

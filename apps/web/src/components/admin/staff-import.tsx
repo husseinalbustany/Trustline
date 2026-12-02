@@ -45,6 +45,9 @@ type Done = {
 };
 
 const COLUMNS = ["name", "email", "employee_number", "unit_code", "roles", "job_role"] as const;
+/** Security review 30: a file of at most about 100 kB, and at most 100 invitations an import. */
+const MAX_BYTES = 100 * 1024;
+const MAX_INVITES = 100;
 
 /**
  * Staff from a CSV (staff-import API contract): choose the file, check it
@@ -99,6 +102,12 @@ export function StaffImport({ lang, t }: AdminProps) {
     setDone(null);
     if (!file) return;
     setFileName(file.name);
+    // Too big to send: said here, before any upload, with what to do.
+    if (file.size > MAX_BYTES) {
+      setCsv(null);
+      setRefused(fill(w.tooBig, { size: new Intl.NumberFormat(lang, { style: "unit", unit: "kilobyte", maximumFractionDigits: 0 }).format(file.size / 1024) }));
+      return;
+    }
     setCsv(await file.text());
   }
 
@@ -153,7 +162,8 @@ export function StaffImport({ lang, t }: AdminProps) {
   };
   const problemWords = (row: Row) =>
     row.problems.map((p) => (Object.hasOwn(w.problems, p) ? w.problems[p as Problem] : p));
-  const canImport = !!checked && checked.problems === 0 && checked.limit.fits && checked.total > 0 && !readOnly;
+  const tooManyInvites = !!checked && sendInvites && checked.total > MAX_INVITES;
+  const canImport = !!checked && checked.problems === 0 && checked.limit.fits && checked.total > 0 && !tooManyInvites && !readOnly;
 
   return (
     <>
@@ -377,6 +387,11 @@ export function StaffImport({ lang, t }: AdminProps) {
                 <span className="block text-meta text-muted">{w.sendInvitesHelp}</span>
               </span>
             </label>
+            {tooManyInvites && (
+              <Banner tone="warn">
+                <p>{fill(w.tooManyInvites, { count: numbers.format(checked.total) })}</p>
+              </Banner>
+            )}
             <div>
               <Button onClick={() => void run()} disabled={!canImport} busy={busy === "import"}>
                 {busy === "import" ? w.importing : fill(w.import, { count: numbers.format(checked.total) })}

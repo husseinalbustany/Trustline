@@ -1761,7 +1761,7 @@
         "title": "Import staff",
         "description": "Add many people at once from a spreadsheet saved as CSV. Nothing is written until you import, and then every row is added or none.",
         "file": "The CSV file",
-        "fileHelp": "UTF-8, cells separated by commas or semicolons, at most 500 rows.",
+        "fileHelp": "UTF-8, cells separated by commas or semicolons, at most 100 kB (about 400 people).",
         "chosen": "Chosen: {name}",
         "columnsTitle": "The columns",
         "columnsHelp": "The first line holds the headings, in lower case, in any order.",
@@ -1851,7 +1851,9 @@
           "missing_permission": "Importing staff is for those who manage users for the whole organization.",
           "subscription_suspended": "Your organization's account is suspended: no one can be added.",
           "other": "The file could not be checked or imported. Try again."
-        }
+        },
+        "tooBig": "This file is {size}, more than the 100 kB that can be imported at once (about 400 people). Split the list into several files and import each in turn.",
+        "tooManyInvites": "Links can be emailed to at most 100 people per import, and this file has {count}. Split it into smaller files, or import it without emailing the links."
       }
     },
     "roles": {
