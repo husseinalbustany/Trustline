@@ -14,6 +14,6 @@ import { MeasureSnapshots } from './snapshots.service.js';
   imports: [ApprovalsModule, PoliciesModule, ActionsModule],
   controllers: [ReportsController, PacksController],
   providers: [MeasureSnapshots, MeasureSnapshotCheck, ReportsService, PacksService],
-  exports: [MeasureSnapshotCheck],
+  exports: [MeasureSnapshotCheck, PacksService],
 })
 export class ReportsModule {}

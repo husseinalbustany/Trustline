@@ -775,6 +775,18 @@ export class CommitteeMeetings {
   }
 
   /** The meeting as the actions engine names it: its reference, no unit, the chair as its owner. */
+  /**
+   * How many meetings' minutes wait for the caller's signature, in their
+   * transaction (the sidebar, `GET /me/waiting`): sent to them as chair.
+   */
+  async toSignIn(tx: Transaction, auth: AuthContext) {
+    const [row] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(committeeMeetings)
+      .where(and(eq(committeeMeetings.status, 'awaiting_signature'), eq(committeeMeetings.chairId, auth.user.id)));
+    return Number(row?.n ?? 0);
+  }
+
   static sourceOf(meeting: Pick<Meeting, 'id' | 'reference' | 'chairId'>): SourceRecord {
     return { id: meeting.id, reference: meeting.reference, orgUnitId: null, ownerId: meeting.chairId, serious: false };
   }

@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException,
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
 import { actionColumns, ActionsService, isCheckOverdue, sourceIdOf, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
-import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
+import type { CompleteActionInput, CorrectActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
 import { standaloneRecord, type ActionSourceType } from '../actions/sources.js';
 import type { Transaction } from '../database/client.js';
 import { actions, committeeMeetings, committees, incidents, investigations, risks, users } from '../database/schema.js';
@@ -256,20 +256,46 @@ export class ActionTrackerService implements OnModuleInit {
    * actions module: how many, overdue, due within 7 days.
    */
   mineCounts(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, (tx) => this.mineCountsIn(tx, auth));
+  }
+
+  /** The same, in the caller's transaction (the sidebar's counts, `GET /me/waiting`). */
+  async mineCountsIn(tx: Transaction, auth: AuthContext) {
+    const today = this.today(auth);
+    const sources = this.sourcesOn(auth);
+    if (sources.length === 0) return { open: 0, overdue: 0, dueSoon: 0 };
+    const [row] = await tx
+      .select({
+        open: sql<number>`count(*)::int`,
+        overdue: sql<number>`(count(*) filter (where ${actions.dueOn} < ${today}::date))::int`,
+        dueSoon: sql<number>`(count(*) filter (where ${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date))::int`,
+      })
+      .from(actions)
+      .where(and(eq(actions.ownerId, auth.user.id), inArray(actions.status, [...OPEN]), inArray(actions.sourceType, sources)));
+    return { open: Number(row.open), overdue: Number(row.overdue), dueSoon: Number(row.dueSoon) };
+  }
+
+  /**
+   * For the morning digest: the effectiveness checks waiting on the
+   * caller (`action_check_*` reminders, as `checksIn`), by reference, check
+   * day first.
+   */
+  checksDigestFor(auth: AuthContext) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = this.today(auth);
-      const sources = this.sourcesOn(auth);
-      if (sources.length === 0) return { open: 0, overdue: 0, dueSoon: 0 };
-      const [row] = await tx
-        .select({
-          open: sql<number>`count(*)::int`,
-          overdue: sql<number>`(count(*) filter (where ${actions.dueOn} < ${today}::date))::int`,
-          dueSoon: sql<number>`(count(*) filter (where ${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date))::int`,
-        })
-        .from(actions)
-        .where(and(eq(actions.ownerId, auth.user.id), inArray(actions.status, [...OPEN]), inArray(actions.sourceType, sources)));
-      return { open: Number(row.open), overdue: Number(row.overdue), dueSoon: Number(row.dueSoon) };
+      const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth));
+      return rows.map((r) => ({ id: r.id, reference: r.reference, overdue: r.checkDueOn !== null && r.checkDueOn < today }));
     });
+  }
+
+  /**
+   * The effectiveness checks waiting on the caller, of the sources whose
+   * module the client has: how many, and how many past their check day.
+   */
+  async checksIn(tx: Transaction, auth: AuthContext) {
+    const today = this.today(auth);
+    const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth));
+    return { due: rows.length, overdue: rows.filter((r) => r.checkDueOn !== null && r.checkDueOn < today).length };
   }
 
   /** `GET /actions/counts`: how many open per tab (`views`), how many in all (`totals`, as the list shows), and per state over everything the caller reads. */
@@ -443,6 +469,11 @@ export class ActionTrackerService implements OnModuleInit {
 
   reopen(auth: AuthContext, id: string, input: { revision: number; reason: string }) {
     return this.access.reopen(auth, id, this.readable(auth), input);
+  }
+
+  /** Corrects text written on an action, its earlier cycles' included (security review 29, M1). */
+  correct(auth: AuthContext, id: string, input: CorrectActionInput) {
+    return this.access.correct(auth, id, this.readable(auth), input);
   }
 }
 

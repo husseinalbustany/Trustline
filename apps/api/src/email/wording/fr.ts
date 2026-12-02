@@ -134,6 +134,10 @@ export const fr: Wording = {
       subject: "Événement sentinelle {reference} : date limite passée sans enquête",
       body: "La date limite pour enquêter sur l’événement sentinelle {reference} était le {day}. Elle est passée et il n’y a toujours pas d’enquête. Vous recevez ce message parce que vous gérez les enquêtes de son unité.",
     },
+    action_not_effective: {
+      subject: "L’action {reference} n’a pas été efficace",
+      body: "La vérification de l’efficacité de l’action {reference} a montré qu’elle n’a pas fonctionné, et aucune autre action n’a été choisie. Vous recevez ce message parce que vous gérez son origine. Ouvrez-la dans Trustline pour décider s’il faut faire davantage.",
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   passwordReset: {
@@ -200,6 +204,7 @@ export const fr: Wording = {
     riskReviews: 'Risques à revoir : {count}',
     actionsDue: 'Actions à échéance : {count}',
     trainingDue: 'Formations à suivre : {count}',
+    checksDue: 'Vérifications d’efficacité à faire : {count}',
     riskProposals: 'Risques proposés au registre : {count}',
     riskSteps: 'Étapes de risques à décider : {count}',
     more: 'Et {count} de plus dans Trustline.',

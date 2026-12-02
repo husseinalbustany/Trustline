@@ -14,5 +14,6 @@ import { ActionTrackerService } from './tracker.service.js';
   imports: [ActionsModule, InvestigationsModule],
   controllers: [ActionTrackerController, ActionWorkController],
   providers: [ActionTrackerService],
+  exports: [ActionTrackerService],
 })
 export class ActionTrackerModule {}

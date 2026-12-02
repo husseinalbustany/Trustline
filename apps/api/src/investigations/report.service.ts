@@ -429,6 +429,29 @@ export class ReportService {
     return { unitId: orgUnitId, permission: SIGNER };
   }
 
+  /**
+   * How many investigation reports' current step the caller may decide
+   * now, in their transaction (the sidebar, `GET /me/waiting`): as
+   * `blockOf` says, an assignee of the current step, who prepared none of
+   * the report and decided no earlier step of its run.
+   */
+  async stepsWaitingIn(tx: Transaction, auth: AuthContext) {
+    const assignment = await this.engine.assignmentOf(tx, auth.user.id, SIGNER);
+    const me = auth.user.id;
+    const { rows } = await tx.execute<{ n: number }>(sql`
+      select count(*)::int as n
+      from approval_run_steps s
+      join approval_runs r on r.id = s.run_id
+      join ${investigationReports} p on p.id = r.subject_id
+      join ${investigations} i on i.id = p.investigation_id
+      where r.subject_type = 'investigation_report' and r.status = 'in_progress' and s.status = 'pending'
+        and p.status = 'in_review'
+        and ${this.engine.assignedTo(assignment, sql`i.org_unit_id`, { assigneeUserId: sql`s.assignee_user_id`, assigneeRoleId: sql`s.assignee_role_id` })}
+        and not (${me}::uuid = any(p.prepared_by))
+        and not exists (select from approval_run_steps d where d.run_id = r.id and d.decided_by = ${me}::uuid)`);
+    return Number(rows[0]?.n ?? 0);
+  }
+
   // Deciding.
 
   /**

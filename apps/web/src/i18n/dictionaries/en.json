@@ -853,7 +853,8 @@
       "committee_not_met": {
         "since": "Committee {name} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
         "other": "Committee {name} has not met: a meeting was due by {dueBy}."
-      }
+      },
+      "action_not_effective": "Action {reference} did not work, and no further action was chosen."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -6619,7 +6620,10 @@
       "incident_closed": "You cannot add an action to an incident that is closed or not taken forward.",
       "due_moved_once": "You have already moved this due date once. Ask whoever manages the action to move it again.",
       "due_move_overdue": "The due date has passed, so only whoever manages the action can move it.",
-      "note_required": "Say what was found: a note is required when the action was not effective."
+      "note_required": "Say what was found: a note is required when the action was not effective.",
+      "next_required": "This action’s check was required: reopen it or add a follow-up action.",
+      "follow_up_required": "Describe the follow-up action.",
+      "next_not_allowed": "Only an action that did not work is reopened or followed up here."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Check overdue",

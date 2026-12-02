@@ -75,9 +75,32 @@ export const verifyActionSchema = z.strictObject({
   note: text(1, 4000).optional(),
   // Not effective only: reopen this action (the note is the reason), or
   // make a follow-up action of the same source, in the same call.
-  next: z.enum(['reopen', 'follow_up']).optional(),
+  next: z.enum(['reopen', 'follow_up', 'nothing']).optional(),
   followUp: followUpSchema.optional(),
 });
 export type VerifyActionInput = z.infer<typeof verifyActionSchema>;
 
 export const reasonSchema = z.strictObject({ revision, reason: text(1, 1000) });
+
+/**
+ * The correction of an action's text (security reviews 15 and 17): its
+ * notes, the evidence's reference, its title and description, a reason kept
+ * as a note; and a part of an earlier cycle of a reopened action, by the
+ * id `earlier` gives it (security review 29, M1). For a manager of its
+ * source. The text replaced is kept, restricted.
+ */
+export const correctActionSchema = z.discriminatedUnion('field', [
+  z.strictObject({ revision, field: z.enum(['completionNote', 'verificationNote', 'cancelReason']), text: text(1, 4000) }),
+  z.strictObject({ revision, field: z.literal('evidenceReference'), text: text(1, 300) }),
+  z.strictObject({ revision, field: z.literal('title'), text: localizedText(300) }),
+  z.strictObject({ revision, field: z.literal('description'), text: optionalLocalizedText(4000).refine((v) => v !== null) }),
+  z.strictObject({ revision, field: z.literal('note'), noteId: z.uuid(), text: text(1, 4000) }),
+  z.strictObject({
+    revision,
+    field: z.literal('earlier'),
+    versionId: z.uuid(),
+    part: z.enum(['completionNote', 'verificationNote', 'cancelReason', 'evidenceReference']),
+    text: text(1, 4000),
+  }),
+]);
+export type CorrectActionInput = z.infer<typeof correctActionSchema>;

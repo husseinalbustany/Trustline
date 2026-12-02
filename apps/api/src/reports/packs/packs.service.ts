@@ -179,6 +179,18 @@ export class PacksService {
     });
   }
 
+  /**
+   * How many committee packs wait for the caller's signature, in their
+   * transaction (the sidebar, `GET /me/waiting`): as `awaitingMe` says.
+   */
+  async toSignIn(tx: Transaction, auth: AuthContext) {
+    const [row] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(reportPacks)
+      .where(and(eq(reportPacks.status, 'awaiting_signature'), eq(reportPacks.chairId, auth.user.id)));
+    return Number(row?.n ?? 0);
+  }
+
   /** The packs this caller may read, newest month first. */
   list(auth: AuthContext, input: { page: number; pageSize: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {

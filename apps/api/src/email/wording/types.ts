@@ -62,6 +62,8 @@ export type Wording = {
     sentinel_without_investigation: { subject: string; body: string };
     /** The same once its deadline, {day}, has passed. */
     sentinel_untracked_past_deadline: { subject: string; body: string };
+    /** An action found not effective, nothing more to be done: {reference} the action's. */
+    action_not_effective: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };
@@ -113,6 +115,8 @@ export type Wording = {
     riskProposals: string;
     riskSteps: string;
     trainingDue: string;
+    /** Effectiveness checks of completed actions waiting on the person. */
+    checksDue: string;
     more: string;
     open: string;
   };

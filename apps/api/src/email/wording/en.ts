@@ -132,6 +132,10 @@ export const en: Wording = {
       subject: "Sentinel event {reference}: deadline passed with no investigation",
       body: "The deadline for investigating sentinel event {reference} was {day}. It has passed and there is still no investigation. You receive this because you manage investigations for its unit.",
     },
+    action_not_effective: {
+      subject: "Action {reference} did not work",
+      body: "The effectiveness check of action {reference} found that it did not work, and no further action was chosen. You receive this because you manage its source. Open it in Trustline to decide whether more is needed.",
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   passwordReset: {
@@ -167,9 +171,9 @@ export const en: Wording = {
   },
   weeklyActions: {
     subject: "Actions overdue",
-    body: "This is the weekly count of actions in your units that are well past their due day.",
+    body: "This is the weekly count of actions in your units that are well past their due date.",
     overdue: "Actions overdue: {count}",
-    days: "Counted once overdue by more than this many days: {count}",
+    days: "Counted when overdue by more than {count} days.",
     open: "See the overdue actions",
   },
   weeklyTraining: {
@@ -198,6 +202,7 @@ export const en: Wording = {
     riskReviews: 'Risks to review: {count}',
     actionsDue: 'Actions due: {count}',
     trainingDue: 'Courses due: {count}',
+    checksDue: 'Effectiveness checks to make: {count}',
     riskProposals: 'Risks proposed for the register: {count}',
     riskSteps: 'Risk steps to decide: {count}',
     more: 'And {count} more in Trustline.',

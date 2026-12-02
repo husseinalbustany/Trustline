@@ -389,7 +389,7 @@ export const AUDIT_ACTIONS = {
   action_cancelled: code('actions', 'action', ['from', 'reasonGiven']),
   action_reopened: code('actions', 'action', ['from', 'reasonGiven', 'noteId']),
   // A note corrected by a manager of the source (security review 15, M1): which, never the text.
-  action_text_corrected: code('actions', 'action', ['field', 'noteId']),
+  action_text_corrected: code('actions', 'action', ['field', 'noteId', 'part', 'versionId', 'replaces']),
 
   // Exports: what was downloaded, in which language, how many rows.
   documents_exported: code('exports', 'tenant', ['filters', 'locale', 'rows']),

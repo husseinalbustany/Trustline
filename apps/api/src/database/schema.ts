@@ -1223,6 +1223,9 @@ export const notificationKind = pgEnum('notification_kind', [
   'action_check_due_soon',
   'action_check_overdue',
   'action_check_escalated',
+  // A check found an action not effective and nothing more is to be done
+  // (quality review 7): to the source's managers, emailed at once.
+  'action_not_effective',
   // Approvals of risks (step 6): a step is now the recipient's to decide
   // (emailed at once, not to be switched off); one has passed its due
   // time; an acceptance decided, ending in 30 days, lapsed; a risk closed.
@@ -5697,8 +5700,18 @@ export const actionTextVersions = pgTable(
     context: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     supersededBy: uuid().notNull(),
     supersededAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // A `reopened` row that a correction of an earlier cycle replaced
+    // (security review 29, M1): only rows nothing replaces are shown.
+    replaces: uuid(),
   },
   (t) => [
+    unique('action_text_versions_tenant_id_id_key').on(t.tenantId, t.id),
+    uniqueIndex('action_text_versions_replaces_key').on(t.tenantId, t.replaces).where(sql`${t.replaces} is not null`),
+    foreignKey({
+      name: 'action_text_versions_replaces_fk',
+      columns: [t.tenantId, t.replaces],
+      foreignColumns: [t.tenantId, t.id],
+    }),
     foreignKey({
       name: 'action_text_versions_action_fk',
       columns: [t.tenantId, t.actionId],

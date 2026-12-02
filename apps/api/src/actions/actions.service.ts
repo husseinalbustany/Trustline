@@ -7,14 +7,14 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
-import { actionEvents, actionNotes, actions, actionTextVersions, orgUnits, users } from '../database/schema.js';
+import { actionEvents, actionNotes, actions, actionTextVersions, notifications, orgUnits, users } from '../database/schema.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, type LanguageSettings, type Localized } from '../i18n/locales.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import { ActionNotifier } from './action-notifier.js';
 import { actionSettingsOf } from './settings.service.js';
-import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from './input.js';
+import type { CompleteActionInput, CorrectActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from './input.js';
 import type { ActionSourceRules, ActionSourceType, SourceRecord } from './sources.js';
 
 /**
@@ -276,6 +276,31 @@ export class ActionsService {
   }
 
   /**
+   * The completed actions whose effectiveness check waits on this person:
+   * those `ActionCheck` reminded them of (`action_check_*`, which go only to
+   * whoever may check them) since the action was last completed, not yet
+   * checked; check day first. Of the given source types.
+   */
+  checksAwaiting(tx: Transaction, userId: string, types: ActionSourceType[]) {
+    if (types.length === 0) return Promise.resolve([]);
+    return tx
+      .select({ id: actions.id, reference: actions.reference, checkDueOn: actions.checkDueOn })
+      .from(actions)
+      .where(
+        and(
+          eq(actions.status, 'completed'),
+          inArray(actions.sourceType, types),
+          sql`exists (select from ${notifications} n
+            where n.action_id = ${actions.id} and n.user_id = ${userId}
+              and n.kind::text in ('action_check_due_soon', 'action_check_overdue', 'action_check_escalated')
+              and n.created_at >= ${actions.completedAt})`,
+        ),
+      )
+      .orderBy(asc(actions.checkDueOn), asc(actions.reference))
+      .limit(200);
+  }
+
+  /**
    * Who checks an action's effectiveness, and is told when it is completed
    * and when its check is due (decision Q3): the source's owner where the
    * owner manages its actions; otherwise, or when the source has no owner
@@ -296,11 +321,35 @@ export class ActionsService {
    */
   async earlierOf(tx: Transaction, actionId: string) {
     const rows = await tx
-      .select({ text: actionTextVersions.text, context: actionTextVersions.context, reopenedAt: actionTextVersions.supersededAt, reopenedBy: actionTextVersions.supersededBy })
+      .select({
+        id: actionTextVersions.id,
+        text: actionTextVersions.text,
+        context: actionTextVersions.context,
+        reopenedAt: actionTextVersions.supersededAt,
+        reopenedBy: actionTextVersions.supersededBy,
+      })
       .from(actionTextVersions)
-      .where(and(eq(actionTextVersions.actionId, actionId), eq(actionTextVersions.reason, 'reopened')))
+      .where(
+        and(
+          eq(actionTextVersions.actionId, actionId),
+          eq(actionTextVersions.reason, 'reopened'),
+          // A corrected cycle shows as corrected (security review 29, M1).
+          sql`not exists (select from action_text_versions r where r.replaces = ${actionTextVersions.id})`,
+        ),
+      )
       .orderBy(asc(actionTextVersions.supersededAt), asc(actionTextVersions.id));
-    return rows.map((r) => ({ ...(r.text as EarlierText), ...(r.context as EarlierContext), reopenedAt: r.reopenedAt, reopenedBy: r.reopenedBy }));
+    // `versionId` names the cycle for its correction; a corrected one keeps who reopened it and when.
+    return rows.map((r) => {
+      const context = r.context as EarlierContext & { reopenedAt?: string; reopenedBy?: string };
+      return {
+        versionId: r.id,
+        ...(r.text as EarlierText),
+        ...context,
+        reopenedAt: context.reopenedAt ? new Date(context.reopenedAt) : r.reopenedAt,
+        reopenedBy: context.reopenedBy ?? r.reopenedBy,
+        corrected: context.reopenedBy !== undefined,
+      };
+    });
   }
 
   /** Keeps text the action no longer shows (decision Q8): insert-only. */
@@ -619,6 +668,11 @@ export class ActionsService {
     if (input.outcome === 'not_effective' && !input.note) throw new BadRequestException({ code: 'note_required' });
     if (input.next && input.outcome !== 'not_effective') throw new BadRequestException({ code: 'next_not_allowed' });
     if ((input.next === 'follow_up') !== !!input.followUp) throw new BadRequestException({ code: 'follow_up_required' });
+    // Nothing next (left out: the same) is not allowed when the check was
+    // required (a sentinel event's, a High or Extreme risk's): it is
+    // reopened or followed up (quality review 7, decision 1).
+    const nothingNext = input.outcome === 'not_effective' && (input.next ?? 'nothing') === 'nothing';
+    if (nothingNext && action.checkRequired) throw new BadRequestException({ code: 'next_required' });
     const now = new Date();
     await tx
       .update(actions)
@@ -659,6 +713,12 @@ export class ActionsService {
     const verified = await this.after(tx, action.id);
     // Reopened, its note the reason: back to its owner to do again.
     if (input.next === 'reopen') return this.reopen(tx, who, verified, { revision: verified.revision, reason: input.note! });
+    // Not effective and nothing more: the source's managers are told, by
+    // email at once, so that it does not end unseen (quality review 7).
+    if (nothingNext) {
+      const managers = await this.rulesOf(action.sourceType).managersOf(tx, source);
+      await this.notifier.send(tx, who.tenant.id, action, source, who.userId, [{ kind: 'action_not_effective', to: managers }]);
+    }
     return verified;
   }
 
@@ -784,16 +844,15 @@ export class ActionsService {
     tx: Transaction,
     who: ActionCaller,
     action: ActionRow,
-    input:
-      | { revision: number; field: 'completionNote' | 'verificationNote' | 'cancelReason' | 'evidenceReference'; text: string }
-      | { revision: number; field: 'title' | 'description'; text: Localized }
-      | { revision: number; field: 'note'; noteId: string; text: string },
+    input: CorrectActionInput,
   ) {
     if (who.suspended) throw forbidden('subscription_suspended');
     if (!who.manages && !who.ownsSource) throw forbidden();
     this.assertFresh(action, input.revision);
     let details: Record<string, unknown> = { field: input.field };
-    if (input.field === 'note') {
+    if (input.field === 'earlier') {
+      details = { ...details, ...(await this.correctEarlier(tx, who, action, input)) };
+    } else if (input.field === 'note') {
       // The text replaced is kept, restricted (decision Q8).
       const [before] = await tx
         .select({ text: actionNotes.text })
@@ -826,6 +885,63 @@ export class ActionsService {
     await this.event(tx, who, action.id, 'text_corrected', details);
     await this.provisioning.audit(tx, who.tenant.id, who.userId, 'action_text_corrected', 'action', action.id, details);
     return this.after(tx, action.id);
+  }
+
+  /**
+   * Corrects a part of an earlier cycle of a reopened action (security
+   * review 29, M1): a `reopened` row replacing the one shown, with the part
+   * corrected and who reopened it and when kept; the text replaced kept,
+   * restricted (`corrected`). Nothing is updated or deleted. 404 for a cycle
+   * of another action or one already replaced; 409 `nothing_to_correct` for
+   * a part the cycle does not have.
+   */
+  private async correctEarlier(
+    tx: Transaction,
+    who: ActionCaller,
+    action: ActionRow,
+    input: Extract<CorrectActionInput, { field: 'earlier' }>,
+  ) {
+    const [shown] = await tx
+      .select({
+        id: actionTextVersions.id,
+        text: actionTextVersions.text,
+        context: actionTextVersions.context,
+        at: actionTextVersions.supersededAt,
+        by: actionTextVersions.supersededBy,
+      })
+      .from(actionTextVersions)
+      .where(
+        and(
+          eq(actionTextVersions.id, input.versionId),
+          eq(actionTextVersions.actionId, action.id),
+          eq(actionTextVersions.reason, 'reopened'),
+          sql`not exists (select from action_text_versions r where r.replaces = ${actionTextVersions.id})`,
+        ),
+      );
+    // No row lock: the table is insert-only (no UPDATE grant). The action's
+    // row, locked for this change, makes corrections of it take turns, and a
+    // unique index allows one replacement per row.
+    if (!shown) throw new NotFoundException();
+    const text = shown.text as EarlierText;
+    if (text[input.part] === null || text[input.part] === undefined) throw new ConflictException({ code: 'nothing_to_correct' });
+    if (input.part === 'evidenceReference' && input.text.length > 300) throw new BadRequestException({ code: 'invalid' });
+    await this.keep(tx, who, action.id, { reason: 'corrected', field: input.part, text: text[input.part], context: { versionId: shown.id } });
+    const context = shown.context as { reopenedAt?: unknown; reopenedBy?: unknown };
+    const [made] = await tx
+      .insert(actionTextVersions)
+      .values({
+        tenantId: who.tenant.id,
+        actionId: action.id,
+        reason: 'reopened',
+        field: 'cycle',
+        text: { ...text, [input.part]: input.text },
+        // Who reopened it and when, as the cycle first said.
+        context: { ...shown.context, reopenedAt: context.reopenedAt ?? shown.at, reopenedBy: context.reopenedBy ?? shown.by },
+        supersededBy: who.userId,
+        replaces: shown.id,
+      })
+      .returning({ id: actionTextVersions.id });
+    return { part: input.part, versionId: made.id, replaces: shown.id };
   }
 
   /** The newest first, for a source's page: the counts a screen shows. */

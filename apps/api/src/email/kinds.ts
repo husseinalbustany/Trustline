@@ -62,6 +62,9 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // investigations over it, at once.
   sentinel_without_investigation: 'always',
   sentinel_untracked_past_deadline: 'always',
+  // A check found an action not effective and nothing more is to be done
+  // (quality review 7): to the source's managers, the same day.
+  action_not_effective: 'always',
 };
 
 export type ImmediateKind =
@@ -84,7 +87,8 @@ export type ImmediateKind =
   | 'training_session_changed'
   | 'investigation_step_assigned'
   | 'sentinel_without_investigation'
-  | 'sentinel_untracked_past_deadline';
+  | 'sentinel_untracked_past_deadline'
+  | 'action_not_effective';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -136,6 +140,8 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   // A sentinel event with no investigation is safety work.
   'sentinel_without_investigation',
   'sentinel_untracked_past_deadline',
+  // An action found not to work, with nothing more to be done: safety work.
+  'action_not_effective',
 ];
 
 /**
