@@ -28,12 +28,18 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
   const [form, setForm] = useState<{ rec: Recommendation | null } | null>(null);
   const [making, setMaking] = useState<Recommendation | null>(null);
   const [removing, setRemoving] = useState<Recommendation | null>(null);
+  // How many causes are ticked: a recommendation answers at least one.
+  const [marked, setMarked] = useState(0);
   const rec = form?.rec ?? null;
   const answerable = analysis.causes.filter((x) => x.classification !== "none");
+  const openForm = (rec: Recommendation | null) => {
+    setForm({ rec });
+    setMarked(rec ? rec.causeIds.filter((id) => answerable.some((x) => x.id === id)).length : 0);
+  };
   const causeText = (id: string) => c.inLang(analysis.causes.find((x) => x.id === id)?.text);
 
   return (
-    <Panel title={w.title} actions={recs.canWrite && <AddButton onClick={() => setForm({ rec: null })}>{w.add}</AddButton>}>
+    <Panel title={w.title} actions={recs.canWrite && <AddButton onClick={() => openForm(null)}>{w.add}</AddButton>}>
       {recs.weakOnly && (
         <Banner tone="warn" title={w.weakOnlyTitle} className="m-4">
           <p>{w.weakOnly}</p>
@@ -48,7 +54,7 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
             const menu = [
               ...(recs.canWrite && !r.actionId
                 ? [
-                    { key: "edit", label: c.t.edit, onSelect: () => setForm({ rec: r }) },
+                    { key: "edit", label: c.t.edit, onSelect: () => openForm(r) },
                     { key: "remove", label: c.t.remove, danger: true, onSelect: () => setRemoving(r) },
                   ]
                 : []),
@@ -148,6 +154,7 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
         wide
         explain={c.explain}
         done={c.t.saved}
+        blocked={marked === 0}
         onSubmit={async (data, el) => {
           const body = {
             text: localizedIn(data.text) ?? {},
@@ -161,8 +168,9 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
         }}
       >
         <LocalizedField label={w.text} name="text" locales={c.locales} required={c.defaultLocale} multiline maxLength={2000} value={rec?.text} />
-        <fieldset>
+        <fieldset onChange={(e) => setMarked(e.currentTarget.querySelectorAll("input[name=causeIds]:checked").length)}>
           <legend className="mb-1 text-sm font-medium">{w.answers}</legend>
+          {answerable.length > 0 && marked === 0 && <p className="mb-1 text-meta text-muted">{w.markCause}</p>}
           {answerable.length === 0 ? (
             <p className="text-sm text-muted">{w.needCauses}</p>
           ) : (

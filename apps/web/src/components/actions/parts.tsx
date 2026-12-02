@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useSession } from "@/components/shell/session";
 import { useSubscriptionRefusal } from "@/components/shell/subscription";
 import { Button } from "@/components/ui/button";
@@ -109,6 +110,7 @@ export function FormDialog({
   onSubmit,
   explain,
   done,
+  blocked = false,
   children,
 }: {
   open: boolean;
@@ -124,12 +126,15 @@ export function FormDialog({
   explain: (err: unknown) => string;
   /** Said in a toast once done. */
   done?: string;
+  /** Not ready to send yet; the form says why. */
+  blocked?: boolean;
   children: ReactNode;
 }) {
   const w = useUiWords();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
 
   const close = () => {
     setError(null);
@@ -147,8 +152,13 @@ export function FormDialog({
       close();
       if (done) toast(done);
     } catch (err) {
-      setError(explain(err));
-      setBusy(false);
+      // The button was disabled while busy, which drops focus to the page:
+      // put it back on the button, under the refusal that is read out.
+      flushSync(() => {
+        setError(explain(err));
+        setBusy(false);
+      });
+      confirmButton.current?.focus();
     }
   }
 
@@ -166,7 +176,7 @@ export function FormDialog({
           <Button variant="secondary" onClick={close} disabled={busy}>
             {w?.cancel}
           </Button>
-          <Button type="submit" variant={danger ? "danger" : "primary"} busy={busy}>
+          <Button ref={confirmButton} type="submit" variant={danger ? "danger" : "primary"} busy={busy} disabled={blocked}>
             {busy ? busyLabel : confirm}
           </Button>
         </div>

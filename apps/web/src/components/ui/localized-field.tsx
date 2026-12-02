@@ -37,9 +37,9 @@ export function LocalizedField({
   locales: string[];
   /**
    * The language that must be filled in: the client's default; `true` for
-   * every one of them.
+   * every one of them; `"any"` for at least one, whichever it is.
    */
-  required?: string | true;
+  required?: string | true | "any";
   value?: Localized | null;
   maxLength?: number;
   /** Shown and sent as it is, but not editable. */
@@ -57,12 +57,22 @@ export function LocalizedField({
   );
   const nameOf = (l: string) => (hasLocale(l) ? localeNames[l] : l);
   const inLanguage = (l: string) => (w ? fill(w.inLanguage, { label, language: nameOf(l) }) : label);
-  const isRequired = (l: string) => required === true || l === required;
+  const isRequired = (l: string) => required === true || l === required || (required === "any" && locales.length === 1);
   const anyRequired = required !== undefined;
+  // "At least one language": while every box is empty, the reader's box
+  // carries the message, so the browser stops the form there and says why.
+  const reader = lang && locales.includes(lang) ? lang : locales[0];
+  const checkAny = (root: HTMLElement | null) => {
+    if (required !== "any" || locales.length < 2 || !w || !root) return;
+    const boxes = [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name^="${name}."]`)];
+    const some = boxes.some((b) => b.value.trim());
+    for (const b of boxes) b.setCustomValidity(!some && b.lang === reader ? w.anyLanguageRequired : "");
+  };
 
   // The value is read while the event still names its box: by the time
   // React runs an updater, `currentTarget` may be null.
-  const noteFilled = (locale: string, text: string) => {
+  const noteFilled = (locale: string, text: string, box: HTMLElement) => {
+    checkAny(box.closest<HTMLElement>("[data-localized]"));
     const now = !!text.trim();
     setFilled((f) => (f[locale] === now ? f : { ...f, [locale]: now }));
   };
@@ -78,7 +88,7 @@ export function LocalizedField({
         rows={3}
         defaultValue={value?.[locale] ?? ""}
         readOnly={readOnly}
-        onInput={(e) => noteFilled(locale, e.currentTarget.value)}
+        onInput={(e) => noteFilled(locale, e.currentTarget.value, e.currentTarget)}
         className={areaClass}
       />
     ) : (
@@ -90,7 +100,7 @@ export function LocalizedField({
         dir={direction(locale)}
         defaultValue={value?.[locale] ?? ""}
         readOnly={readOnly}
-        onInput={(e) => noteFilled(locale, e.currentTarget.value)}
+        onInput={(e) => noteFilled(locale, e.currentTarget.value, e.currentTarget)}
         className={`${inputClass} read-only:bg-sunken read-only:text-muted`}
       />
     );
@@ -110,6 +120,8 @@ export function LocalizedField({
 
   return (
     <div
+      data-localized
+      ref={checkAny}
       className="flex flex-col gap-1.5 text-sm"
       // A required box left empty in a hidden tab: open that tab before the
       // browser points at it.

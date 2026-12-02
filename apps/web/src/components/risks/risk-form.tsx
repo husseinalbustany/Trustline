@@ -204,6 +204,7 @@ export function RiskForm({ lang, t, mode }: RisksProps & { mode: "new" | "edit" 
             label={f[field]}
             name={field}
             locales={locales}
+            required="any"
             multiline
             maxLength={4000}
             value={risk?.[field] as Localized | null | undefined}
