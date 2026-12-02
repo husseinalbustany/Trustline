@@ -356,7 +356,7 @@ export const fr: AuditWording = {
       leadId: "Responsable de l’enquête",
       memberIds: "Équipe",
       sentinel: "Événement sentinelle",
-      sentinelDays: "Jours pour un événement sentinelle",
+      sentinelDays: "Événement sentinelle : jours à compter de la déclaration",
       sentinelDueOn: "Date limite (événement sentinelle)",
       untrackedAlertDays: "Événement sentinelle sans enquête : jours après la déclaration avant d’alerter les personnes qui gèrent les enquêtes",
       clearedBy: "Mention retirée par",

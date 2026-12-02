@@ -172,7 +172,9 @@ export const fr: Wording = {
   },
   weeklyInvestigations: {
     subject: "Enquêtes en retard",
-    body: "Voici le décompte hebdomadaire des enquêtes de votre périmètre dont l’échéance est passée.",
+    subjectUntracked: "Événements sentinelles sans enquête",
+    subjectBoth: "Enquêtes en retard et événements sentinelles sans enquête",
+    body: "Voici le décompte hebdomadaire, dans votre périmètre, des enquêtes dont l’échéance est passée et des événements sentinelles dont la date limite est passée sans enquête.",
     overdue: "Enquêtes en retard : {count}",
     untracked: "Événements sentinelles dont la date limite est passée sans enquête : {count}",
     open: "Voir les enquêtes en retard",

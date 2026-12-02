@@ -16,6 +16,8 @@ export type ActionPdfWording = {
   noHistory: string;
   completion: string;
   completedBy: string;
+  completedOn: string;
+  listSeparator: string;
   check: string;
   checkNote: string;
   notDue: string;
@@ -46,9 +48,11 @@ export const ACTION_PDF_WORDING: Record<Locale, ActionPdfWording> = {
     noHistory: 'Nothing recorded.',
     completion: 'Completion',
     completedBy: 'Completed by',
+    completedOn: 'Completed on',
+    listSeparator: ', ',
     check: 'Effectiveness check',
     checkNote: 'What the check found',
-    notDue: 'Not yet made.',
+    notDue: 'Not done yet.',
     cancelled: 'Cancellation',
     cancelReason: 'Why it was cancelled',
     earlier: 'Earlier cycles',
@@ -75,14 +79,16 @@ export const ACTION_PDF_WORDING: Record<Locale, ActionPdfWording> = {
   ar: {
     title: 'إجراء',
     description: 'الوصف',
-    createdBy: 'أضافه',
+    createdBy: 'جهة الإضافة',
     createdOn: 'تاريخ الإضافة',
     hierarchy: 'تسلسل الضوابط',
     details: 'التفاصيل',
     history: 'السجل',
     noHistory: 'لا شيء مسجّل.',
     completion: 'الإنجاز',
-    completedBy: 'أنجزه',
+    completedBy: 'جهة الإنجاز',
+    completedOn: 'تاريخ الإنجاز',
+    listSeparator: '، ',
     check: 'التحقق من الفعالية',
     checkNote: 'نتيجة التحقق',
     notDue: 'لم يُجرَ بعد.',
@@ -91,7 +97,7 @@ export const ACTION_PDF_WORDING: Record<Locale, ActionPdfWording> = {
     earlier: 'الدورات السابقة',
     cycle: 'الدورة {number}',
     reopenedOn: 'تاريخ إعادة الفتح',
-    corrected: 'مصحَّح',
+    corrected: 'صُحِّح',
     reasonGiven: 'السبب',
     fieldsChanged: 'ما تغيّر: {fields}',
     events: {
@@ -120,6 +126,8 @@ export const ACTION_PDF_WORDING: Record<Locale, ActionPdfWording> = {
     noHistory: 'Rien d’enregistré.',
     completion: 'Réalisation',
     completedBy: 'Réalisée par',
+    completedOn: 'Réalisée le',
+    listSeparator: ', ',
     check: 'Vérification de l’efficacité',
     checkNote: 'Constat de la vérification',
     notDue: 'Pas encore faite.',
@@ -128,9 +136,9 @@ export const ACTION_PDF_WORDING: Record<Locale, ActionPdfWording> = {
     earlier: 'Cycles précédents',
     cycle: 'Cycle {number}',
     reopenedOn: 'Rouverte le',
-    corrected: 'Corrigé',
+    corrected: 'correction apportée',
     reasonGiven: 'Motif',
-    fieldsChanged: 'Modifié : {fields}',
+    fieldsChanged: 'Champs modifiés : {fields}',
     events: {
       created: 'Ajout',
       updated: 'Modification',
@@ -227,10 +235,14 @@ export function actionPdfHtml(
     (text ?? '')
       .split(/\n{2,}/)
       .filter((p) => p.trim() !== '')
-      .map((p) => `<p>${e(p).replace(/\n/g, '<br>')}</p>`)
+      .map((p) => `<p dir="auto">${e(p).replace(/\n/g, '<br>')}</p>`)
       .join('');
-  const rows = (pairs: [string, string][]) =>
-    `<table class="head">${pairs.filter(([, v]) => v !== '').map(([k, v]) => `<tr><th scope="row">${e(k)}</th><td>${e(v)}</td></tr>`).join('')}</table>`;
+  // `typed`: text a person wrote (an evidence reference), isolated in its own direction (language review 19, M8).
+  const rows = (pairs: ([string, string] | [string, string, 'typed'])[]) =>
+    `<table class="head">${pairs
+      .filter(([, v]) => v !== '')
+      .map(([k, v, typed]) => `<tr><th scope="row">${e(k)}</th><td>${typed ? `<bdi>${e(v)}</bdi>` : e(v)}</td></tr>`)
+      .join('')}</table>`;
   const status = (s: string) => t.statuses[s as keyof typeof t.statuses] ?? s;
   const effect = (s: string | null) => (s ? (t.effectivenesses[s as keyof typeof t.effectivenesses] ?? s) : '');
 
@@ -260,7 +272,7 @@ export function actionPdfHtml(
       const fields = Object.keys(d).filter((k) => k in w.fields).map((k) => w.fields[k]);
       const named = typeof d.field === 'string' && d.field in w.fields ? [w.fields[d.field]] : [];
       const all = [...new Set([...fields, ...named])];
-      if (all.length > 0) what = `${what}. ${fill(w.fieldsChanged, { fields: all.join(', ') })}`;
+      if (all.length > 0) what = `${what}. ${fill(w.fieldsChanged, { fields: all.join(w.listSeparator) })}`;
     } else if (ev.kind === 'verified' && typeof d.outcome === 'string') {
       what = `${what}: ${effect(d.outcome)}`;
     }
@@ -271,9 +283,9 @@ export function actionPdfHtml(
   const completion =
     a.completedAt || a.completionNote
       ? `<h2>${e(w.completion)}</h2>${rows([
-          [t.completedAt, moment(a.completedAt)],
+          [w.completedOn, moment(a.completedAt)],
           [w.completedBy, person(a.completedBy)],
-          [t.evidenceReference, a.evidenceReference ?? ''],
+          [t.evidenceReference, a.evidenceReference ?? '', 'typed'],
         ])}${a.completionNote ? `<h3>${e(t.completionNote)}</h3>${paragraphs(a.completionNote)}` : ''}`
       : '';
   const check =
@@ -296,8 +308,8 @@ export function actionPdfHtml(
             (c, i) =>
               `<div class="cycle"><h3>${e(fill(w.cycle, { number: String(i + 1) }))}${c.corrected ? ` (${e(w.corrected)})` : ''}</h3>${rows([
                 [t.status, status(c.status)],
-                [t.completedAt, moment(c.completedAt)],
-                [t.evidenceReference, c.evidenceReference ?? ''],
+                [w.completedOn, moment(c.completedAt)],
+                [t.evidenceReference, c.evidenceReference ?? '', 'typed'],
                 [t.effectiveness, effect(c.effectiveness)],
                 [t.checkedBy, person(c.verifiedBy)],
                 [w.reopenedOn, moment(c.reopenedAt)],
