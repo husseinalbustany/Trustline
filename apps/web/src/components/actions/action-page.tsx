@@ -1,5 +1,6 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,7 +19,7 @@ import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Tag } from "@/components/ui/tag";
 import { useToast } from "@/components/ui/toast";
 import { sourcePath, type ActionBase, type ActionCycle, type ActionDetail, type ActionsText } from "@/lib/actions";
-import { api, codeOf, statusOf } from "@/lib/api";
+import { api, codeOf, download, statusOf } from "@/lib/api";
 import { dateTimeFormat, dayFormat, fill, momentFrom } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { pick, type Localized } from "@/lib/localized";
@@ -43,6 +44,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
   const [open, setOpen] = useState<Open>(null);
   const [stale, setStale] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
   // The outcome chosen in the check's form: "not effective" asks for a note and what happens next.
   const [outcome, setOutcome] = useState<"effective" | "not_effective" | null>(null);
   // What follows a check that found it not effective: nothing, reopening it, or a follow-up action.
@@ -156,6 +158,17 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
       throw err;
     }
   };
+  const printPdf = async () => {
+    setPrinting(true);
+    setRefused(null);
+    const locale = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
+    try {
+      await download(`${base}/${action.id}/pdf?locale=${locale}`);
+    } catch {
+      setRefused(t.printError);
+    }
+    setPrinting(false);
+  };
   /** A change with no form of its own: its refusal is said on the page. */
   const progress = (status: "open" | "in_progress") =>
     change("", { status }, "PATCH").then(
@@ -217,6 +230,13 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
           </>
         }
         more={more}
+        aside={
+          // The action as a PDF, in the reader's language when the client uses it.
+          <Button variant="secondary" busy={printing} onClick={() => void printPdf()}>
+            <Printer className="size-4" aria-hidden />
+            {printing ? t.printing : t.print}
+          </Button>
+        }
       />
 
       <div className="mt-4 flex flex-col gap-3 empty:hidden">

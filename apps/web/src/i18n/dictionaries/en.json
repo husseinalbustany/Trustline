@@ -6759,7 +6759,10 @@
     "correct": "Correct",
     "correctTitle": "Correct the wording: {what}",
     "correctIntro": "For a typing mistake only. The earlier wording is kept for the data export, and this cycle is marked as corrected.",
-    "correctedText": "Corrected wording"
+    "correctedText": "Corrected wording",
+    "print": "Print",
+    "printing": "Preparing the PDF…",
+    "printError": "The PDF could not be made. Try again."
   },
   "committees": {
     "title": "Committees",

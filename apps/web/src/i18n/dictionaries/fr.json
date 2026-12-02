@@ -6759,7 +6759,10 @@
     "correct": "Corriger",
     "correctTitle": "Corriger la formulation : {what}",
     "correctIntro": "Pour une faute de frappe uniquement. La formulation précédente est conservée pour l’export des données, et ce cycle est marqué comme corrigé.",
-    "correctedText": "Formulation corrigée"
+    "correctedText": "Formulation corrigée",
+    "print": "Imprimer",
+    "printing": "Préparation du PDF…",
+    "printError": "Le PDF n’a pas pu être créé. Réessayez."
   },
   "committees": {
     "title": "Comités",
