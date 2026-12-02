@@ -1,6 +1,6 @@
 # Duplicate incident reports (proposal, not built)
 
-Status: recommendation of 2 December 2026, for the owner's approval. Nothing
+Status: approved by the owner on 2 December 2026, to build in a later session. Nothing
 is built yet.
 
 ## The problem

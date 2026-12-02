@@ -64,7 +64,7 @@ Everything is merged into `claude/wonderful-mendel-bb1urc`. Last full API run:
   person may manage (search by reference/title, filter by unit, sentinel
   first), with the same rules as linking from the investigation (sentinel
   deadline only moves earlier, audited). Also an "Unlink" where allowed.
-- **Merge duplicate incidents** (recommendation in docs/specs/incident-duplicates.md, awaiting approval). When several staff report the same event,
+- **Merge duplicate incidents** (recommendation in docs/specs/incident-duplicates.md, approved 2 Dec, build later). When several staff report the same event,
   a handler marks one report as a duplicate of another: the duplicate is
   closed as "merged into INC-…" (never deleted), its reporters, comments,
   timeline and attachments of record show on the kept incident, each
