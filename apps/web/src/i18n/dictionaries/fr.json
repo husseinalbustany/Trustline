@@ -7303,7 +7303,8 @@
       "routeSaved": "Circuit enregistré.",
       "rolesUnavailable": "Vous ne pouvez pas consulter la liste des rôles : le circuit est affiché mais ne peut pas être modifié ici.",
       "untrackedAlertDays": "Événement sentinelle sans enquête : jours après la déclaration avant d’alerter les personnes qui gèrent les enquêtes",
-      "untrackedHelp": "De 1 à 90 jours."
+      "untrackedHelp": "De 1 à 90 jours.",
+      "sentinelDaysHelp": "De 1 à 45 jours."
     },
     "errors": {
       "generic": "Un problème est survenu et rien n’a été modifié. Réessayez.",
