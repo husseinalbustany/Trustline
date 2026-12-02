@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { auditLog, incidentCategories } from '../src/database/schema.js';
 import { DEFAULT_INCIDENT_CATEGORIES } from '../src/incidents/categories.js';
+import { INCIDENT_CATEGORIES_LIMIT } from '../src/incidents/categories.service.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 type Category = { id: string; code: string; name: Record<string, string>; position: number; active: boolean; clinical: boolean; revision: number; incidents: number };
@@ -175,5 +176,21 @@ describe('incident categories, kept by each client', () => {
     const app = bench.app.get((await import('../src/database/tenant-db.service.js')).TenantDb);
     await expect(app.withTenant(other.id, (tx) => tx.update(incidentCategories).set({ code: 'renamed_code' }).where(eq(incidentCategories.id, last.id)))).rejects.toThrow();
     await expect(app.withTenant(other.id, (tx) => tx.delete(incidentCategories).where(eq(incidentCategories.id, last.id)))).rejects.toThrow();
+  });
+
+  it('L4 (security review 31): at most 200 categories per client, switched-off ones included', async () => {
+    const full = await bench.createHospital('full');
+    const have = (await listOf(full)).length;
+    // Up to one short of the cap, put in directly; then the API takes one more, and no further.
+    await bench.owner.db.insert(incidentCategories).values(
+      Array.from({ length: INCIDENT_CATEGORIES_LIMIT - have - 1 }, (_, i) => ({ tenantId: full.id, code: `bulk_${i}`, name: { en: `Bulk ${i} ${run}` }, position: have + i + 1, active: i % 2 === 0 })),
+    );
+    await as(full).post(URL).send({ code: `last_${run}`, name: { en: `Last ${run}` } }).expect(201);
+    const refused = await as(full).post(URL).send({ code: `over_${run}`, name: { en: `Over ${run}` } }).expect(409);
+    expect(refused.body).toEqual({ code: 'too_many_categories', limit: INCIDENT_CATEGORIES_LIMIT });
+    // The whole list still reorders.
+    const items = await listOf(full);
+    expect(items).toHaveLength(INCIDENT_CATEGORIES_LIMIT);
+    await as(full).put(`${URL}/order`).send({ ids: [...items].reverse().map((c) => c.id) }).expect(200);
   });
 });

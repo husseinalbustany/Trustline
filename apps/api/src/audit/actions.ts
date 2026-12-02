@@ -170,7 +170,9 @@ export const AUDIT_ACTIONS = {
 
   // Incidents.
   // An incident printed, and the incident list exported (quality review 8, should-fix 1): never the filters' text.
-  incident_printed: code('incidents', 'incident', ['locale', 'pages', 'sha256']),
+  // Printed by its reporter, as the reporter (`byReporter`): masked as the
+  // report is, so the print does not name who reported (security review 31, H1).
+  incident_printed: code('incidents', 'incident', ['locale', 'pages', 'sha256', 'byReporter'], { maskActor: true }),
   incidents_exported: code('incidents', 'tenant', ['filters', 'locale', 'rows']),
   // The client's incident categories (quality review 8, decision 7): added,
   // renamed or switched on or off, and the list reordered (the codes in

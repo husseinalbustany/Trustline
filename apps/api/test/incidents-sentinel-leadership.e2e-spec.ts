@@ -1,7 +1,10 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { emailQueue, notifications } from '../src/database/schema.js';
+import { emailQueue, notifications, tenants, users } from '../src/database/schema.js';
+import { TenantDb } from '../src/database/tenant-db.service.js';
+import { AccessService } from '../src/identity/access.service.js';
+import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 /**
@@ -76,5 +79,54 @@ describe('incidents: sentinel events reach leadership', () => {
     expect(await flaggedFor(d2Viewer.id, incident.id)).toHaveLength(0);
     expect(await flaggedFor(otherDirector.id, incident.id)).toHaveLength(0);
     expect(await flaggedFor(quality.id, incident.id)).toHaveLength(0);
+  });
+
+  it('L3 (security review 31): never an external reviewer, in their window or not; holders() counts one only within it', async () => {
+    const [tenant] = await bench.owner.db.select({ timeZone: tenants.timeZone }).from(tenants).where(eq(tenants.id, h.id));
+    const today = dayOf(new Date(), tenant.timeZone);
+    const external = async (name: string, from: string, until: string) => {
+      const created = await http()
+        .post('/users/external')
+        .set('Cookie', h.cookie)
+        .send({ name: { en: `Surveyor ${name}` }, email: `${name}-${run}@test.invalid`, organization: 'Accreditation body', purpose: 'Survey', from, until, roleId: h.roles.external_reviewer })
+        .expect(201);
+      const id = created.body.reviewer.id as string;
+      // As if they had accepted their invitation.
+      await bench.owner.db.update(users).set({ status: 'active' }).where(eq(users.id, id));
+      return id;
+    };
+    const open = await external('open', today, shiftDay(today, 4));
+    const notYet = await external('notyet', shiftDay(today, 2), shiftDay(today, 6));
+    const past = await external('past', today, shiftDay(today, 4));
+    await bench.owner.db.update(users).set({ accessFrom: shiftDay(today, -10), accessUntil: shiftDay(today, -1) }).where(eq(users.id, past));
+    const ended = await external('ended', today, shiftDay(today, 4));
+    await bench.owner.db.update(users).set({ accessEndedAt: new Date() }).where(eq(users.id, ended));
+
+    // Who holds what, for every notification: only the one in their window, and not as staff.
+    const holders = await bench.app.get(TenantDb).withTenant(h.id, (tx) => bench.app.get(AccessService).holders(tx, ['incidents.view'], [d1]));
+    const viewers = holders.everywhere('incidents.view');
+    expect(viewers.has(open)).toBe(true);
+    for (const id of [notYet, past, ended]) {
+      expect(viewers.has(id)).toBe(false);
+      expect(holders.of('incidents.view', [d1]).has(id)).toBe(false);
+    }
+    const staff = holders.everywhere('incidents.view', { staffOnly: true });
+    expect(staff.has(open)).toBe(false);
+    expect(staff.has(director.id)).toBe(true);
+
+    const incident = (
+      await as(reporter)
+        .post('/incidents')
+        .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: d1, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: `Another fall ${run}.`, harmLevel: 'severe', anonymous: false })
+        .expect(201)
+    ).body;
+    await as(quality).post(`/incidents/${incident.id}/triage`).send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 }).expect(200);
+    expect(await flaggedFor(director.id, incident.id)).toHaveLength(1);
+    for (const id of [open, notYet, past, ended]) {
+      expect(await flaggedFor(id, incident.id)).toHaveLength(0);
+    }
+    // No email about it either.
+    const mails = await bench.owner.db.select({ category: emailQueue.category }).from(emailQueue).where(inArray(emailQueue.userId, [open, notYet, past, ended]));
+    expect(mails).toEqual([]);
   });
 });

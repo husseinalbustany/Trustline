@@ -150,11 +150,12 @@ export class TrailService {
   private maskedSql(auth: AuthContext): SQL {
     // What was decided when the entry was written, as the incident screens
     // decide it (security review 14, H2): the report, and the comments
-    // written as the reporter. Whatever else the reporter did, as one of
+    // written as the reporter, and its prints made as the reporter
+    // (security review 31, H1). Whatever else the reporter did, as one of
     // the incident's handlers, is theirs by name, as on the timeline.
     return sql`(a.action = any(${list(MASKABLE)}) and a.entity_type = 'incident' and not coalesce(${reporterToldTo(auth)}, false) and (
       a.action = 'incident_reported'
-      or (a.action = 'incident_commented' and coalesce((a.changes ->> 'byReporter')::boolean, false))))`;
+      or (a.action in ('incident_commented', 'incident_printed') and coalesce((a.changes ->> 'byReporter')::boolean, false))))`;
   }
 
   /** The filters, as SQL over `audit_log a`; null when nothing can match. */

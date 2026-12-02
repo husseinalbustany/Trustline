@@ -8,6 +8,13 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, sameText, type Localized } from '../i18n/locales.js';
 
+/**
+ * The most categories one client keeps, switched-off ones included (security
+ * review 31, L4): 409 `too_many_categories` past it. Well under what a
+ * reorder takes (500), and the public form lists those in use.
+ */
+export const INCIDENT_CATEGORIES_LIMIT = 200;
+
 /** What the API returns for a category to those who keep the list. */
 const categoryFields = {
   id: incidentCategories.id,
@@ -86,6 +93,8 @@ export class IncidentCategoriesService {
       .withTenant(auth.tenant.id, async (tx) => {
         // One change to the list at a time, so two additions do not take the same place.
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext('incident_categories:' || ${auth.tenant.id}))`);
+        const [{ all }] = await tx.select({ all: count() }).from(incidentCategories);
+        if (all >= INCIDENT_CATEGORIES_LIMIT) throw new ConflictException({ code: 'too_many_categories', limit: INCIDENT_CATEGORIES_LIMIT });
         await this.assertNameFree(tx, input.name, null);
         const [{ last }] = await tx.select({ last: sql<number>`coalesce(max(${incidentCategories.position}), 0)::int` }).from(incidentCategories);
         const [created] = await tx

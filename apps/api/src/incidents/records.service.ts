@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -13,7 +13,7 @@ import { IncidentsService, type ListInput } from './incidents.service.js';
 import { LinkedIncidents } from './linked-incidents.js';
 import { INCIDENT_RECORD_WORDING, incidentRecordHtml, type PrintedIncident, type PrintedIncidentAction } from './record-pdf.js';
 
-/** The most rows one CSV of the incident list holds: narrow the filters for more. */
+/** The most rows one CSV of the incident list holds: past it, 422 `too_many_rows`; narrow the filters. */
 export const INCIDENTS_CSV_LIMIT = 10_000;
 
 /**
@@ -33,6 +33,9 @@ export class IncidentRecords {
     private readonly linked: LinkedIncidents,
     private readonly renderer: PdfRenderer,
   ) {}
+
+  /** The most rows one CSV holds; a test lowers it. */
+  limit = INCIDENTS_CSV_LIMIT;
 
   private localeOf(auth: AuthContext, asked?: string) {
     const locale = (asked ?? auth.tenant.defaultLocale) as Locale;
@@ -69,17 +72,21 @@ export class IncidentRecords {
       ),
     );
     const sha256 = createHash('sha256').update(body).digest('hex');
+    // Printed by whoever sees it only as its reporter: that says who
+    // reported, so the entry is masked as the report is (security review
+    // 31, H1). One who handles it prints it by name, as on the timeline.
+    const byReporter = incident.access === 'reporter';
     const pages = (body.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
     await this.tenantDb.withTenant(auth.tenant.id, (tx) =>
-      this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'incident_printed', 'incident', id, { locale, pages, sha256 }, ip),
+      this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'incident_printed', 'incident', id, { locale, pages, sha256, ...(byReporter && { byReporter }) }, ip),
     );
     return { body, sha256, fileName: `${incident.reference ?? 'incident'}-${locale}.pdf` };
   }
 
   /**
    * `GET /incidents/export.csv`: the incident list as filtered, as the list
-   * gives it to this reader (the same rows, the same redactions), at most
-   * INCIDENTS_CSV_LIMIT rows, through `csvCell`. Audited
+   * gives it to this reader (the same rows, the same redactions), through
+   * `csvCell`. More than INCIDENTS_CSV_LIMIT rows: 422 `too_many_rows`. Audited
    * (`incidents_exported`) with the filters' names, never their values.
    */
   async csv(auth: AuthContext, input: Omit<ListInput, 'page' | 'pageSize'> & { locale?: string }, filterNames: string[], ip: string | null) {
@@ -89,13 +96,13 @@ export class IncidentRecords {
     const r = REPORTS_WORDING[locale];
     const pick = (v: Localized | null | undefined) => (v ? pickText(v, locale, auth.tenant.defaultLocale) : '');
     const moment = (v: Date | string | null | undefined) => (v ? momentIn(new Date(v), auth.tenant.timeZone) : '');
-    const items: Awaited<ReturnType<IncidentsService['list']>>['items'] = [];
-    for (let page = 1; items.length < INCIDENTS_CSV_LIMIT; page += 1) {
-      const got = await this.incidents.list(auth, { ...filters, page, pageSize: 1000 } as ListInput);
-      items.push(...got.items);
-      if (got.items.length < 1000) break;
-    }
-    const rows = items.slice(0, INCIDENTS_CSV_LIMIT).map((i) => [
+    // One read, in one transaction, so a report filed meanwhile cannot
+    // shift a page; one row past the limit, to know it was passed. A file
+    // is never cut short: past the limit it is refused, and the reader
+    // narrows the filters (security review 31, L2).
+    const { items } = await this.incidents.list(auth, { ...filters, page: 1, pageSize: this.limit + 1 } as ListInput);
+    if (items.length > this.limit) throw new UnprocessableEntityException({ code: 'too_many_rows', limit: this.limit });
+    const rows = items.map((i) => [
       i.reference,
       r.types[i.type as keyof typeof r.types] ?? i.type,
       pick(i.category.name),
