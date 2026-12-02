@@ -66,7 +66,9 @@
       "report": "Déclarer",
       "notifications": "Notifications",
       "menu": "Menu"
-    }
+    },
+    "waiting": "{count} en attente de votre part",
+    "waitingUrgent": "{count} en attente de votre part, dont en retard"
   },
   "nav": {
     "groups": {

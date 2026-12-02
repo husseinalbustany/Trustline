@@ -10,12 +10,17 @@ import {
 } from "@/config/navigation";
 import { moduleOn } from "@/config/modules";
 import type { Locale } from "@/i18n/config";
+import { fill } from "@/lib/format";
+import { groupCount, type NavCount } from "@/lib/waiting";
 
 export type SidebarLabels = {
   appName: string;
   navigation: string;
   closeMenu: string;
   phase2: string;
+  /** "{count} waiting for you", read beside a menu item's count. */
+  waiting: string;
+  waitingUrgent: string;
   /** "Open or close {section}", for the chevron beside a section. */
   toggleSection: string;
   groups: Record<NavGroupKey, string>;
@@ -77,6 +82,26 @@ export function activeItem(lang: string, pathname: string, items: NavItem[]): Na
 }
 
 /**
+ * How many things wait on the person behind a menu item: a small count,
+ * red when any of them is late. Its sentence is read, not the bare number.
+ */
+function CountPill({ value, labels }: { value: NavCount; labels: SidebarLabels }) {
+  const text = value.count > 99 ? "99+" : String(value.count);
+  return (
+    <span
+      className={`inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-micro font-semibold tabular-nums ${
+        value.urgent ? "bg-critical text-critical-fg" : "bg-neutral-soft text-neutral"
+      }`}
+    >
+      <span aria-hidden dir="ltr">
+        {text}
+      </span>
+      <span className="sr-only">{fill(value.urgent ? labels.waitingUrgent : labels.waiting, { count: text })}</span>
+    </span>
+  );
+}
+
+/**
  * The sidebar (ui-refresh 5.1): six or seven sections, each a module with
  * its parts. Only the section holding the current page is open unless the
  * person opened others; a section's name goes to its first page, the
@@ -93,6 +118,7 @@ export function Sidebar({
   permissions,
   modules,
   only,
+  counts = {},
 }: {
   lang: Locale;
   pathname: string;
@@ -109,6 +135,8 @@ export function Sidebar({
   footer?: ReactNode;
   /** When set, only these items (the exit window: the data export). */
   only?: string[];
+  /** What waits on the person, beside the items that open it. */
+  counts?: Partial<Record<NavItemKey, NavCount>>;
 }) {
   const sections = visibleSections({ permissions, modules, only });
   const current = activeItem(lang, pathname, sections.flatMap((s) => s.items));
@@ -183,6 +211,11 @@ export function Sidebar({
                       <Icon className={`size-4 shrink-0 ${here ? "" : "text-muted"}`} aria-hidden />
                       <span className="min-w-0 flex-1 truncate">{name}</span>
                       {single && first.phase === 2 && <Badge>{labels.phase2}</Badge>}
+                      {/* One item: its own count. A closed section: the sum of its items'. */}
+                      {(() => {
+                        const value = single ? (counts[first.key] ?? null) : expanded ? null : groupCount(section.items, counts);
+                        return value && <CountPill value={value} labels={labels} />;
+                      })()}
                     </Link>
                     {!single && (
                       <button
@@ -217,6 +250,7 @@ export function Sidebar({
                             >
                               <span className="min-w-0 flex-1 truncate">{labels.items[item.key]}</span>
                               {item.phase === 2 && <Badge>{labels.phase2}</Badge>}
+                              {counts[item.key] && <CountPill value={counts[item.key]!} labels={labels} />}
                             </Link>
                           </li>
                         );

@@ -22,6 +22,7 @@ import { isReviewer, type Session } from "@/lib/identity";
 import { pick } from "@/lib/localized";
 import { Breadcrumbs } from "./breadcrumbs";
 import { useExtras } from "./trail";
+import { navCounts, type Waiting } from "@/lib/waiting";
 import { CommandPalette, type PaletteLabels } from "./command-palette";
 import { MobileNav, type MobileNavLabels } from "./mobile-nav";
 import { LanguageList, UserMenu, type UserMenuLabels } from "./user-menu";
@@ -149,10 +150,27 @@ export function AppShell({
   }, []);
   const signedIn = !!session;
 
+  // What waits on the person, for the menu's counts (GET /me/waiting):
+  // asked with the bell's count, so no more often than it. Until the API
+  // answers, or if it cannot, the menu shows no counts.
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const waitingAsked = useRef(0);
+  const refreshWaiting = useCallback(() => {
+    const mine = ++waitingAsked.current;
+    return api<Waiting>("/me/waiting")
+      .then((next) => {
+        if (mine === waitingAsked.current) setWaiting(next);
+      })
+      .catch(() => {});
+  }, []);
+  const counts = useMemo(() => navCounts(waiting), [waiting]);
+
   // Counted when the app opens and on every change of page.
   useEffect(() => {
-    if (signedIn) void refreshUnread();
-  }, [signedIn, pathname, refreshUnread]);
+    if (!signedIn) return;
+    void refreshUnread();
+    void refreshWaiting();
+  }, [signedIn, pathname, refreshUnread, refreshWaiting]);
 
   // The modules and the state of the subscription are read again on every
   // change of page, so a module switched off, or an account made read-only,
@@ -177,7 +195,9 @@ export function AppShell({
   useEffect(() => {
     if (!signedIn) return;
     const ask = () => {
-      if (document.visibilityState === "visible") void refreshUnread();
+      if (document.visibilityState !== "visible") return;
+      void refreshUnread();
+      void refreshWaiting();
     };
     const timer = setInterval(ask, UNREAD_EVERY_MS);
     document.addEventListener("visibilitychange", ask);
@@ -185,7 +205,7 @@ export function AppShell({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", ask);
     };
-  }, [signedIn, refreshUnread]);
+  }, [signedIn, refreshUnread, refreshWaiting]);
 
   const unreadValue = useMemo(
     () => ({ unread, refresh: refreshUnread }),
@@ -319,6 +339,7 @@ export function AppShell({
                 permissions={session.permissions}
                 modules={session.tenant.modules}
                 only={exit ? ["dataExport"] : undefined}
+                counts={counts}
                 footer={
                   // In the drawer: the person's own settings, theme, language and the way out.
                   <div className="flex flex-col gap-3">
