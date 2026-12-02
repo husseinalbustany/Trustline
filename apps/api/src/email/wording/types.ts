@@ -55,6 +55,10 @@ export type Wording = {
     risk_step_assigned: { subject: string; body: string };
     report_pack_to_sign: { subject: string; body: string };
     committee_minutes_to_sign: { subject: string; body: string };
+    /** {reference} the meeting's, {day} its day. */
+    committee_meeting_scheduled: { subject: string; body: string };
+    committee_meeting_tomorrow: { subject: string; body: string };
+    committee_minutes_signed: { subject: string; body: string };
     training_session_changed: { subject: string; body: string };
     training_session_cancelled: { subject: string; body: string };
     investigation_step_assigned: { subject: string; body: string };

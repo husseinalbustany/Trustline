@@ -959,7 +959,7 @@ export class EmailWorker implements OnModuleDestroy {
       if (!reference || !code || !notification.trainingSessionId) return null;
       return { category: 'immediate', kind, reference, code, sessionChange, href: link(`/training/sessions/${notification.trainingSessionId}`) };
     }
-    if (kind === 'committee_minutes_to_sign') {
+    if (kind === 'committee_minutes_to_sign' || kind === 'committee_meeting_scheduled' || kind === 'committee_meeting_tomorrow' || kind === 'committee_minutes_signed') {
       const reference = short(data.reference);
       const meetingId = typeof data.meetingId === 'string' && UUID.test(data.meetingId) ? data.meetingId : null;
       const day = typeof data.meetingOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.meetingOn) ? data.meetingOn : undefined;

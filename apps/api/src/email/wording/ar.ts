@@ -108,6 +108,18 @@ export const ar: Wording = {
       subject: 'بانتظار توقيعك: تقرير اللجنة {number}',
       body: 'أُرسل إليك تقرير اللجنة {number} للتوقيع بصفتك رئاسة اللجنة. افتحه في Trustline لقراءته وتوقيعه أو إعادته إلى المسودة.',
     },
+    committee_meeting_scheduled: {
+      subject: "اجتماع اللجنة {reference}: {day}",
+      body: "حُدّد موعد اجتماع اللجنة {reference} في {day}. تصلك هذه الرسالة لأنك من أعضاء اللجنة. افتحه في Trustline للاطلاع على جدول الأعمال.",
+    },
+    committee_meeting_tomorrow: {
+      subject: "اجتماع اللجنة {reference}: غدًا",
+      body: "يُعقد اجتماع اللجنة {reference} غدًا، {day}. افتحه في Trustline للاطلاع على جدول الأعمال والإجراءات السابقة للمتابعة.",
+    },
+    committee_minutes_signed: {
+      subject: "محضر اجتماع اللجنة {reference}: وُقّع",
+      body: "وُقّع محضر اجتماع اللجنة {reference} المنعقد في {day}. تصلك هذه الرسالة لأنك حضرت الاجتماع. افتحه في Trustline لقراءته والاطلاع على الإجراءات المترتبة عليه.",
+    },
     committee_minutes_to_sign: {
       subject: 'بانتظار توقيعك: المحضر {reference}',
       body: 'أُرسل إليك محضر اجتماع اللجنة {reference} بتاريخ {day} لتوقيعه بصفتك رئاسة اللجنة. افتحه في Trustline لقراءته وتوقيعه أو إعادته.',
