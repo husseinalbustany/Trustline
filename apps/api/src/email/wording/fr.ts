@@ -110,6 +110,18 @@ export const fr: Wording = {
       subject: 'En attente de votre signature : dossier de comité {number}',
       body: 'Le dossier de comité {number} vous a été envoyé pour signature, au titre de la présidence du comité. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',
     },
+    committee_meeting_scheduled: {
+      subject: "Réunion de comité {reference} le {day}",
+      body: "La réunion de comité {reference} est prévue le {day}. Vous recevez ce message parce que vous siégez au comité. Ouvrez-la dans Trustline pour voir l’ordre du jour.",
+    },
+    committee_meeting_tomorrow: {
+      subject: "La réunion de comité {reference} a lieu demain",
+      body: "La réunion de comité {reference} a lieu demain, le {day}. Ouvrez-la dans Trustline pour voir l’ordre du jour et les actions à suivre.",
+    },
+    committee_minutes_signed: {
+      subject: "Procès-verbal {reference} signé",
+      body: "Le procès-verbal de la réunion de comité {reference} du {day} a été signé. Vous recevez ce message parce que vous étiez présent(e). Ouvrez-le dans Trustline pour le lire et voir les actions qui en découlent.",
+    },
     committee_minutes_to_sign: {
       subject: 'En attente de votre signature : procès-verbal {reference}',
       body: 'Le procès-verbal de la réunion de comité {reference} du {day} vous a été envoyé pour signature, au titre de la présidence du comité. Ouvrez-le dans Trustline pour le lire et le signer, ou le renvoyer.',

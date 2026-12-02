@@ -49,6 +49,11 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // A committee's minutes wait for the chair's signature: as an approval
   // step (docs/specs/committees.md, decision 9).
   committee_minutes_to_sign: 'always',
+  // A meeting planned or moved, the day before, and its minutes signed:
+  // in-app and by email (docs/specs/committees.md, item 9).
+  committee_meeting_scheduled: 'always',
+  committee_meeting_tomorrow: 'always',
+  committee_minutes_signed: 'always',
   // A training session moved or cancelled (docs/specs/training.md,
   // "Notifications and email"): to its list and trainers, at once, since a
   // person may come to a session that moved. The person may switch it off.
@@ -84,6 +89,9 @@ export type ImmediateKind =
   | 'risk_step_assigned'
   | 'report_pack_to_sign'
   | 'committee_minutes_to_sign'
+  | 'committee_meeting_scheduled'
+  | 'committee_meeting_tomorrow'
+  | 'committee_minutes_signed'
   | 'training_session_changed'
   | 'investigation_step_assigned'
   | 'sentinel_without_investigation'
@@ -140,6 +148,10 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   // A sentinel event with no investigation is safety work.
   'sentinel_without_investigation',
   'sentinel_untracked_past_deadline',
+  // Committees go on meeting while suspended (they are core).
+  'committee_meeting_scheduled',
+  'committee_meeting_tomorrow',
+  'committee_minutes_signed',
   // An action found not to work, with nothing more to be done: safety work.
   'action_not_effective',
 ];

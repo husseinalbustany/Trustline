@@ -108,6 +108,18 @@ export const en: Wording = {
       subject: 'Waiting for your signature: committee pack {number}',
       body: 'Committee pack {number} has been sent to you, as the committee’s chair, to sign. Open it in Trustline to read it and sign it, or send it back.',
     },
+    committee_meeting_scheduled: {
+      subject: "Committee meeting {reference} on {day}",
+      body: "Committee meeting {reference} is planned for {day}. You receive this because you sit on the committee. Open it in Trustline to see the agenda.",
+    },
+    committee_meeting_tomorrow: {
+      subject: "Committee meeting {reference} is tomorrow",
+      body: "Committee meeting {reference} takes place tomorrow, {day}. Open it in Trustline to see the agenda and the actions to follow up.",
+    },
+    committee_minutes_signed: {
+      subject: "Minutes {reference} signed",
+      body: "The minutes of committee meeting {reference} on {day} have been signed. You receive this because you attended. Open them in Trustline to read them and see the actions that follow from them.",
+    },
     committee_minutes_to_sign: {
       subject: 'Waiting for your signature: minutes {reference}',
       body: 'The minutes of committee meeting {reference} on {day} have been sent to you, as the committee’s chair, to sign. Open them in Trustline to read them and sign them, or send them back.',
