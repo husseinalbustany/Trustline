@@ -26,8 +26,10 @@ Everything is merged into `claude/wonderful-mendel-bb1urc`. Last full API run:
   checklist, and staff guide supplements (`docs/training-guides/supplements.md`).
 
 ## First jobs next session
-1. The forms check after the Field change (started 2 Dec evening; read its
-   report in `reviews/` if saved, otherwise run it again).
+1. Forms check (reviews/forms-check.md) is done and fixed. Left from it:
+   French, keyboard picking in the person picker, the investigation lead
+   picker, a form sent by Enter without a submit button, and sending a
+   whole risk after the "any language" change.
 2. A language review of the incident categories screen and today's last
    wording (pack notices, training digest, too_many_* messages).
 3. Screenshots of the new screens (staff import, categories, sidebar
