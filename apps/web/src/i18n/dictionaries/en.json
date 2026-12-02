@@ -6847,7 +6847,8 @@
       "noChair": "Nobody else holds the chair role, so the minutes cannot be sent. Ask an administrator to give the chair role to someone.",
       "confirm": "Send",
       "sending": "Sending…",
-      "sent": "Minutes sent to the chair."
+      "sent": "Minutes sent to the chair.",
+      "quorumWarning": "The quorum was not met: {present} of the {required} members required were present. The minutes can still be sent and signed, and they will say so."
     },
     "sendBack": {
       "button": "Send back to draft",
@@ -7339,6 +7340,7 @@
       "past": "Deadline passed",
       "noInvestigation": "No investigation yet",
       "loadError": "The sentinel events could not be loaded."
-    }
+    },
+    "noNamesInReport": "Describe the situation, not a person. Do not write names or details that identify anyone: this text goes into the signed report."
   }
 }

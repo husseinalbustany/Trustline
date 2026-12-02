@@ -726,6 +726,17 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         onSubmit={(form) => change("/send", "POST", { chairId: form.chairId, ...rev })}
       >
         {chairs.length === 0 && <Banner tone="warn">{t.send.noChair}</Banner>}
+        {/* Said before sending; it does not stop the minutes (quality review 7). */}
+        {meeting.quorum?.met === false && meeting.quorum.required !== null && (
+          <Banner tone="warn" title={t.attendees.quorumNotMet}>
+            <p>
+              {fill(t.send.quorumWarning, {
+                present: n.format(meeting.quorum.present),
+                required: n.format(meeting.quorum.required),
+              })}
+            </p>
+          </Banner>
+        )}
         <Field label={t.send.chair} help={t.send.chairHelp}>
           <select name="chairId" required defaultValue={chairs.length === 1 ? chairs[0].id : ""} disabled={chairs.length === 0} className={inputClass}>
             <option value="" disabled>

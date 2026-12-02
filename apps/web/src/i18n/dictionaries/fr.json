@@ -6847,7 +6847,8 @@
       "noChair": "Personne d’autre ne détient le rôle de président : le procès-verbal ne peut pas être envoyé. Demandez à un administrateur d’attribuer ce rôle.",
       "confirm": "Envoyer",
       "sending": "Envoi…",
-      "sent": "Procès-verbal envoyé au président."
+      "sent": "Procès-verbal envoyé au président.",
+      "quorumWarning": "Le quorum n’a pas été atteint : {present} membres présents sur les {required} requis. Le procès-verbal peut tout de même être envoyé et signé, et il le mentionnera."
     },
     "sendBack": {
       "button": "Renvoyer en brouillon",
@@ -7339,6 +7340,7 @@
       "past": "Délai dépassé",
       "noInvestigation": "Pas encore d’enquête",
       "loadError": "Impossible de charger les événements sentinelles."
-    }
+    },
+    "noNamesInReport": "Décrivez la situation, pas une personne. N’écrivez ni nom ni détail permettant d’identifier quelqu’un : ce texte figure dans le rapport signé."
   }
 }

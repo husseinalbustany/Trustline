@@ -453,6 +453,8 @@ export function IncidentInvestigations({
                 <bdi>{inLang(i.title)}</bdi>
               </p>
               <p className="text-meta text-muted">{fill(t.labelled, { label: t.facts.dueOn, value: day(i.dueOn) ?? "" })}</p>
+              {/* The sentinel deadline, which never moves, beside it (quality review 7). */}
+              {i.sentinelDueOn && <p className="text-meta text-muted">{fill(t.facts.sentinelDue, { day: day(i.sentinelDueOn) ?? "" })}</p>}
             </li>
           ))}
         </ul>
