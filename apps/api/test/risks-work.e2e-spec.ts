@@ -751,8 +751,9 @@ describe('risk management: reviews, actions, escalation', () => {
       const escalated = mails.filter((m) => m.user_id === quality.id && m.category === 'immediate' && m.subject.startsWith('Extreme risk escalated'));
       expect(escalated.length).toBeGreaterThan(0);
       expect(escalated[0].text_body).toMatch(/RSK-\d{4}-\d{5}/);
-      const weekly = mails.find((m) => m.user_id === d1Manager.id && m.category === 'weekly_digest')!;
-      expect(weekly.subject).toBe('Risk reviews and actions overdue this week');
+      // The risks' weekly count, beside any other weekly email (the overdue actions' count, actions.md).
+      const weekly = mails.filter((m) => m.user_id === d1Manager.id && m.category === 'weekly_digest').map((m) => m.subject);
+      expect(weekly).toEqual(expect.arrayContaining(['Risk reviews and actions overdue this week']));
       // Timeline entries of another client are not anyone's here.
       const theirs = await bench.owner.db.select({ n: sql<number>`count(*)` }).from(riskEvents).where(eq(riskEvents.tenantId, other.id));
       expect(Number(theirs[0].n)).toBeGreaterThan(0);
