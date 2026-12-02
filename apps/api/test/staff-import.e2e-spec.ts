@@ -173,4 +173,65 @@ describe('staff import', () => {
     expect(refused).toMatchObject({ code: 'limit_reached', limit: 'users', max: 2 });
     expect(await bench.owner.db.select({ id: users.id }).from(users).where(eq(users.orgUnitId, unit))).toHaveLength(0);
   });
+  it('security 30, L6: a users.manage-only holder may not grant more than they hold; a unit-scoped one is refused 403', async () => {
+    await bench.createRole(h, `usermgr_${run}`, ['users.manage']);
+    const manager = await bench.createStaff(h, 'usermgr', { role: `usermgr_${run}`, orgUnitId: null });
+    const text = csv([
+      ['Gus Example', email('gus'), `E-${run}-50`, WARD, 'administrator@all', ''],
+      ['Hal Example', email('hal'), `E-${run}-51`, WARD, 'quality_officer', ''],
+      ['Ida Example', email('ida'), `E-${run}-52`, WARD, `usermgr_${run}@ALL`, ''],
+    ]);
+    const body = (await check(manager, text).expect(200)).body;
+    expect(body.rows.map((r: { problems: string[] }) => r.problems)).toEqual([['cannot_grant_higher_access'], ['cannot_grant_higher_access'], []]);
+    // `@ALL`, in any case, is the whole organization (decision 6).
+    expect(body.rows[2].roles[0].place).toBeNull();
+    const scoped = await bench.createStaff(h, 'scopedmgr', { role: `usermgr_${run}`, orgUnitId: ward });
+    await check(scoped, text).expect(403);
+    await as(scoped).post('/staff-imports').send({ csv: text, listHash: body.listHash, sendInvites: false }).expect(403);
+  });
+
+  it('security 30, M1 and L1: one person per employee number and email, even with two imports at once', async () => {
+    // By hand: a taken employee number is refused on Add user and on a change.
+    const taken = `E-${run}-20`;
+    const add = await http()
+      .post('/users')
+      .set('Cookie', h.cookie)
+      .send({ name: { en: 'Copy' }, email: email('copy'), orgUnitId: ward, employeeNumber: taken, roles: [{ roleId: h.roles.reporter, orgUnitId: ward }] })
+      .expect(409);
+    expect(add.body.code).toBe('employee_number_taken');
+    const changed = await http().patch(`/users/${reporter.id}`).set('Cookie', h.cookie).send({ employeeNumber: taken }).expect(409);
+    expect(changed.body.code).toBe('employee_number_taken');
+    // Two imports of the same people at once: one adds them, the other is refused, never a 500, never a duplicate.
+    for (const [label, rowsOf] of [
+      ['number', (i: number) => [`Jo ${i}`, email(`jo${i}`), `E-${run}-60`, WARD, 'reporter', '']],
+      ['email', (i: number) => [`Kim ${i}`, email('kim'), `E-${run}-7${i}`, WARD, 'reporter', '']],
+    ] as const) {
+      const files = [csv([[...rowsOf(1)]]), csv([[...rowsOf(2)]])];
+      const hashes = await Promise.all(files.map(async (f) => (await check(h, f).expect(200)).body.listHash as string));
+      const answers = await Promise.all(files.map((f, i) => as(h).post('/staff-imports').send({ csv: f, listHash: hashes[i], sendInvites: false })));
+      const statuses = answers.map((a) => a.status).sort((x, y) => x - y);
+      expect(statuses[0], label).toBe(201);
+      // Refused as changed since the check, or, if the first had already committed, as a duplicate.
+      expect([[409, 'list_changed'], [400, 'import_has_problems']], label).toContainEqual([statuses[1], answers.find((a) => a.status !== 201)!.body.code]);
+    }
+    expect(await bench.owner.db.select({ id: users.id }).from(users).where(and(eq(users.tenantId, h.id), eq(users.employeeNumber, `E-${run}-60`)))).toHaveLength(1);
+    expect(await bench.owner.db.select({ id: users.id }).from(users).where(eq(users.email, email('kim')))).toHaveLength(1);
+  });
+
+  it('security 30, L3: at most 100 invitations per import; a larger file is imported without them', async () => {
+    const many = csv(Array.from({ length: 101 }, (_, i) => [`Many ${i}`, email(`many${i}`), `M-${run}-${i}`, WARD, 'reporter', '']));
+    const checked = (await check(h, many).expect(200)).body;
+    expect(checked.maxInvitations).toBe(100);
+    const refused = (await as(h).post('/staff-imports').send({ csv: many, listHash: checked.listHash, sendInvites: true }).expect(400)).body;
+    expect(refused).toEqual({ code: 'too_many_invitations', limit: 100 });
+    expect(await bench.owner.db.select({ id: users.id }).from(users).where(eq(users.email, email('many0')))).toHaveLength(0);
+    const done = (await as(h).post('/staff-imports').send({ csv: many, listHash: checked.listHash, sendInvites: false }).expect(201)).body;
+    expect(done.created).toHaveLength(101);
+  });
+
+  it('security 30, decision 6: the unit code ALL is reserved', async () => {
+    const refused = await http().post('/org-units').set('Cookie', h.cookie).send({ type: 'department', code: 'ALL', name: { en: 'All' } }).expect(400);
+    expect(refused.body.code).toBe('code_reserved');
+    await expect(bench.createUnit(h, 'department', 'ALL', null)).rejects.toThrow();
+  });
 });

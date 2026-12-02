@@ -29,7 +29,7 @@ import {
   users,
 } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
-import { pgErrorCode } from '../database/errors.js';
+import { pgConstraint, pgErrorCode } from '../database/errors.js';
 import { fitsLanguages, localizedText, sameText } from '../i18n/locales.js';
 import { optionalLine } from '../i18n/text.js';
 import { JobRolesService } from '../organization/job-roles.service.js';
@@ -329,6 +329,9 @@ export class UsersController {
       return await work();
     } catch (e) {
       const code = pgErrorCode(e);
+      // Another person has this employee number (security review 30, M1).
+      if (code === '23505' && pgConstraint(e) === 'users_tenant_employee_number_key')
+        throw new ConflictException({ code: 'employee_number_taken' });
       if (code === '23505')
         throw new ConflictException({ code: 'email_taken' });
       // A role or department that does not exist in this organization.
