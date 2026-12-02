@@ -39,8 +39,9 @@ import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import { ActionFields, FormDialog, StatePill, actionInput, useExplain, usePeopleOptions, useUnits } from "./parts";
 
-const FILTERS = ["source", "status", "ownerId", "orgUnitId", "strength", "dueMoved", "q", "state", "committeeId"] as const;
-const SHEET = ["source", "status", "ownerId", "orgUnitId", "strength"] as const;
+const FILTERS = ["source", "status", "ownerId", "orgUnitId", "strength", "effectiveness", "dueMoved", "q", "state", "committeeId"] as const;
+const SHEET = ["source", "status", "ownerId", "orgUnitId", "strength", "effectiveness"] as const;
+const effectivenessValues = ["effective", "not_effective"] as const;
 
 /**
  * The tracker (docs/specs/actions.md, "The actions module"): every action
@@ -151,6 +152,8 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
   if (asked("orgUnitId")) applied.push({ key: "orgUnitId", label: chip(t.filters.unit, unitName(asked("orgUnitId"))) });
   const strength = actionStrengths.find((s) => s === asked("strength"));
   if (strength) applied.push({ key: "strength", label: chip(t.filters.strength, t.strengthShort[strength]) });
+  const effectiveness = effectivenessValues.find((e) => e === asked("effectiveness"));
+  if (effectiveness) applied.push({ key: "effectiveness", label: chip(t.filters.effectiveness, t.effectiveness[effectiveness]) });
   if (asked("dueMoved") === "true") applied.push({ key: "dueMoved", label: t.filters.dueMovedChip });
   // From a committee's page: every action it decided.
   if (asked("committeeId")) applied.push({ key: "committeeId", label: t.filters.oneCommittee });
@@ -338,6 +341,7 @@ export function ActionTracker({ lang, t }: { lang: string; t: ActionsText }) {
               t.filters.unitHelp,
             )}
             {select("strength", t.filters.strength, actionStrengths.map((s) => ({ value: s, label: t.strengthShort[s] })))}
+            {select("effectiveness", t.filters.effectiveness, effectivenessValues.map((e) => ({ value: e, label: t.effectiveness[e] })))}
             <label className="flex min-h-11 items-center gap-3 text-sm">
               <input type="checkbox" name="dueMoved" defaultChecked={asked("dueMoved") === "true"} className="size-4 accent-accent" />
               {t.filters.dueMoved}

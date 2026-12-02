@@ -71,7 +71,29 @@ export type ActionEvent = {
   actorId: string | null;
   occurredAt: string;
   details: Record<string, unknown> | null;
+  /** The reason typed with a due-day move or a reopening, shown under its entry. */
+  note?: { text: string; writtenBy: string | null; writtenAt: string; corrected: boolean } | null;
 };
+
+/** A reopened action's earlier cycle: what was done and checked before. */
+export type ActionCycle = {
+  status: ActionStatus;
+  completedAt: string | null;
+  completedBy: string | null;
+  completionNote: string | null;
+  evidenceReference: string | null;
+  checkDueOn: string | null;
+  effectiveness: "effective" | "not_effective" | null;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  verificationNote: string | null;
+  cancelReason: string | null;
+  reopenedAt: string | null;
+  reopenedBy: string | null;
+};
+
+/** The caller's own open actions, of every source (`GET /actions/mine/counts`). */
+export type MyActionCounts = { open: number; overdue: number; dueSoon: number };
 
 export type ActionDetail = Omit<ActionListItem, "source"> &
   Names & {
@@ -92,6 +114,8 @@ export type ActionDetail = Omit<ActionListItem, "source"> &
     editable: "all" | "progress" | null;
     moves: ActionMove[];
     events: ActionEvent[];
+    /** Earlier cycles of a reopened action, oldest first. */
+    earlier?: ActionCycle[];
   };
 
 /** An action as an incident's answer lists it: the page's fields, without its names. */

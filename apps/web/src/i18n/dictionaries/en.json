@@ -211,7 +211,8 @@
       "due": "due {date}",
       "wasDue": "was due {date}",
       "viewAll": "Open my actions",
-      "loadError": "Could not load your actions. Reload the page."
+      "loadError": "Could not load your actions. Reload the page.",
+      "dueSoon": "Due soon: {count}"
     },
     "triageWaiting": "Reports awaiting triage",
     "viewTriage": "Triage them, oldest first"
@@ -6456,7 +6457,8 @@
       "dueMovedChip": "Due date moved",
       "chip": "{label}: {value}",
       "committee": "Committee",
-      "oneCommittee": "One committee's actions"
+      "oneCommittee": "One committee's actions",
+      "effectiveness": "Effectiveness"
     },
     "sources": {
       "risk": "Risk",
@@ -6626,8 +6628,21 @@
     "next": {
       "label": "If it was not effective",
       "none": "Record the check only",
-      "reopen": "Reopen the action"
-    }
+      "reopen": "Reopen the action",
+      "follow_up": "Add a follow-up action",
+      "followUpIntro": "The follow-up action is created with this check, and its owner is told."
+    },
+    "followUpOf": "Follow-up of {reference}",
+    "followUpMade": "Follow-up action: {reference}",
+    "changeLine": "{field}: {from} → {to}",
+    "changedField": "{field} changed",
+    "noteCorrected": "Corrected",
+    "earlier": "Earlier cycles",
+    "earlierHelp": "This action was reopened. What was done and checked before is kept here.",
+    "earlierCycle": "Cycle {number}",
+    "reopenedByOn": "Reopened by {name} on {date}",
+    "dueMoveUsed": "You have moved the due date once. A manager can move it again.",
+    "dueMoveOverdue": "This action is overdue: a manager moves its due date now."
   },
   "committees": {
     "title": "Committees",

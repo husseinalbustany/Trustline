@@ -6,11 +6,11 @@ import { useSession } from "@/components/shell/session";
 import { Pill } from "@/components/ui/pill";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { api } from "@/lib/api";
-import { actionPath, type ActionList } from "@/lib/actions";
+import { actionPath, type ActionList, type MyActionCounts } from "@/lib/actions";
 import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { pick } from "@/lib/localized";
 
-type Mine = { open: ActionList; inProgress: ActionList; overdue: number };
+type Mine = { counts: MyActionCounts; list: ActionList };
 
 /**
  * The actions part of "My tasks": every action the reader owns and has in
@@ -34,15 +34,13 @@ export function ActionTasks({
 
   useEffect(() => {
     let current = true;
-    Promise.all([
-      api<ActionList>("/actions?view=mine&status=open&pageSize=5"),
-      api<ActionList>("/actions?view=mine&status=in_progress&pageSize=5"),
-      api<ActionList>("/actions?view=mine&state=overdue&pageSize=1"),
-    ])
-      .then(([open, inProgress, overdue]) => {
+    // The counts, of every source and with or without the actions module;
+    // the soonest few from the "mine" list, overdue first as it orders them.
+    Promise.all([api<MyActionCounts>("/actions/mine/counts"), api<ActionList>("/actions?view=mine&pageSize=20")])
+      .then(([counts, list]) => {
         if (!current) return;
-        setMine({ open, inProgress, overdue: overdue.total });
-        onCount(open.total + inProgress.total);
+        setMine({ counts, list });
+        onCount(counts.open);
       })
       .catch(() => {
         if (!current) return;
@@ -56,19 +54,25 @@ export function ActionTasks({
 
   if (failed) return <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>;
   if (!mine) return null;
-  const total = mine.open.total + mine.inProgress.total;
+  const { open: total, overdue, dueSoon } = mine.counts;
   if (total === 0) return null;
-  // Overdue first, then the nearest due day: the order the list gives.
-  const items = [...mine.open.items, ...mine.inProgress.items]
+  // Those in hand, overdue first, then the nearest due day.
+  const items = mine.list.items
+    .filter((x) => x.status === "open" || x.status === "in_progress")
     .sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.dueOn.localeCompare(b.dueOn))
     .slice(0, 5);
   return (
     <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
       <h3 className="text-sm font-medium">{t.title}</h3>
       <ul className="flex flex-wrap gap-2 text-sm">
-        {mine.overdue > 0 && (
+        {overdue > 0 && (
           <li>
-            <Pill tone="danger">{fill(t.overdue, { count: numbers.format(mine.overdue) })}</Pill>
+            <Pill tone="danger">{fill(t.overdue, { count: numbers.format(overdue) })}</Pill>
+          </li>
+        )}
+        {dueSoon > 0 && (
+          <li>
+            <Pill tone="warn">{fill(t.dueSoon, { count: numbers.format(dueSoon) })}</Pill>
           </li>
         )}
         <li>

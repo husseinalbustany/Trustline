@@ -211,7 +211,8 @@
       "due": "موعد الاستحقاق: {date}",
       "wasDue": "كان موعد الاستحقاق: {date}",
       "viewAll": "فتح إجراءاتي",
-      "loadError": "تعذّر تحميل إجراءاتك. أعد تحميل الصفحة."
+      "loadError": "تعذّر تحميل إجراءاتك. أعد تحميل الصفحة.",
+      "dueSoon": "يحين موعدها قريبًا: {count}"
     },
     "triageWaiting": "بلاغات بانتظار الفرز",
     "viewTriage": "افرزها، الأقدم أولًا"
@@ -6456,7 +6457,8 @@
       "dueMovedChip": "نُقل موعد الاستحقاق",
       "chip": "{label}: {value}",
       "committee": "اللجنة",
-      "oneCommittee": "إجراءات لجنة واحدة"
+      "oneCommittee": "إجراءات لجنة واحدة",
+      "effectiveness": "الفعالية"
     },
     "sources": {
       "risk": "خطر",
@@ -6626,8 +6628,21 @@
     "next": {
       "label": "إذا لم يكن فعّالًا",
       "none": "تسجيل التحقق فقط",
-      "reopen": "إعادة فتح الإجراء"
-    }
+      "reopen": "إعادة فتح الإجراء",
+      "follow_up": "إضافة إجراء متابعة",
+      "followUpIntro": "يُنشأ إجراء المتابعة مع هذا التحقق، ويُبلَّغ المسؤول عنه."
+    },
+    "followUpOf": "متابعة للإجراء {reference}",
+    "followUpMade": "إجراء المتابعة: {reference}",
+    "changeLine": "{field}: {from} ← {to}",
+    "changedField": "تغيّر {field}",
+    "noteCorrected": "مصحَّح",
+    "earlier": "الدورات السابقة",
+    "earlierHelp": "أُعيد فتح هذا الإجراء. يُحتفظ هنا بما أُنجز وما تُحقّق منه سابقًا.",
+    "earlierCycle": "الدورة {number}",
+    "reopenedByOn": "أعاد فتحه {name} في {date}",
+    "dueMoveUsed": "نقلتَ موعد الاستحقاق مرة واحدة. يمكن للمدير نقله مرة أخرى.",
+    "dueMoveOverdue": "هذا الإجراء متأخر: ينقل المدير موعد استحقاقه الآن."
   },
   "committees": {
     "title": "اللجان",

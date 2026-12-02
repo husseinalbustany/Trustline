@@ -43,6 +43,8 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
   const [refused, setRefused] = useState<string | null>(null);
   // The outcome chosen in the check's form: "not effective" asks for a note and what happens next.
   const [outcome, setOutcome] = useState<"effective" | "not_effective" | null>(null);
+  // What follows a check that found it not effective: nothing, reopening it, or a follow-up action.
+  const [next, setNext] = useState<"none" | "reopen" | "follow_up">("none");
   const explain = useExplain(t.errors);
   const day = dayFormat(lang);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
@@ -80,6 +82,38 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
     const at = momentFrom(iso);
     return at ? moments.format(at) : "";
   };
+  /** What an "updated" entry changed: each field from what to what, in words. */
+  const changes = (d: Record<string, unknown>) => {
+    const named = (field: string, v: unknown): string => {
+      if (v === null || v === undefined || v === "") {
+        return field === "unit" ? t.wholeOrganization : field === "hierarchy" ? t.fields.hierarchyNone : "–";
+      }
+      const key = String(v);
+      if (field === "owner") return person(key);
+      if (field === "unit") return inLang(action.units[key]) || t.someone;
+      if (field === "strength") return (t.strength as Record<string, string>)[key] ?? key;
+      if (field === "hierarchy") return (t.fields.hierarchyOptions as Record<string, string>)[key] ?? key;
+      if (field === "status") return (t.status as Record<string, string>)[key] ?? key;
+      return key;
+    };
+    const label: Record<string, string> = {
+      owner: t.fields.owner,
+      unit: t.fields.unit,
+      strength: t.fields.strength,
+      hierarchy: t.fields.hierarchy,
+      status: t.fields.status,
+      title: t.fields.title,
+      description: t.fields.description,
+    };
+    const alias: Record<string, string> = { ownerId: "owner", orgUnitId: "unit" };
+    return Object.entries(d).flatMap(([raw, change]) => {
+      const field = alias[raw] ?? raw;
+      if (!label[field] || !change || typeof change !== "object") return [];
+      const c = change as { from?: unknown; to?: unknown; changed?: boolean };
+      if (c.changed) return [fill(t.changedField, { field: label[field] })];
+      return [fill(t.changeLine, { field: label[field], from: named(field, c.from), to: named(field, c.to) })];
+    });
+  };
   const may = (move: ActionDetail["moves"][number]) => !isReviewer(session) && action.moves.includes(move);
   const manages = may("edit") && action.editable === "all";
 
@@ -105,6 +139,12 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
       (err) => setRefused(explain(err)),
     );
 
+  // Its owner moves the due date once, and not once it is overdue: then a
+  // manager does (the API's `due_moved_once`, `due_move_overdue`).
+  const ownerOnly = action.editable !== "all";
+  const ownerMoved = action.events.some((e) => e.kind === "due_changed" && e.details?.byOwner === true);
+  const dueMoveBlocked = ownerOnly ? (ownerMoved ? t.dueMoveUsed : action.overdue ? t.dueMoveOverdue : null) : null;
+  const mayMoveDue = may("edit") && !dueMoveBlocked;
   const startOrPause = may("edit") && action.status === "open" ? "start" : may("edit") && action.status === "in_progress" ? "pause" : null;
   const primaryMove = may("complete") ? "complete" : may("verify") ? "verify" : null;
   const more: MenuItem[] = [
@@ -148,7 +188,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                 {t.moves[startOrPause]}
               </Button>
             )}
-            {may("edit") && (
+            {mayMoveDue && (
               <Button variant="secondary" onClick={() => setOpen("due")}>
                 {t.moves.moveDue}
               </Button>
@@ -208,6 +248,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
               <dd className="mt-0.5 text-sm">
                 {day(action.dueOn)}
                 {action.dueMoved && <span className="block text-meta text-muted">{fill(t.dueMoved, { day: day(action.originalDueOn) ?? "" })}</span>}
+                {may("edit") && dueMoveBlocked && <span className="mt-1 block text-meta text-muted">{dueMoveBlocked}</span>}
               </dd>
             </div>
             <div>
@@ -272,6 +313,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
           </dl>
         </Panel>
 
+        <div className="flex min-w-0 flex-col gap-6">
         <Panel title={t.timeline}>
           {action.events.length === 0 ? (
             <EmptyState>{t.timelineEmpty}</EmptyState>
@@ -292,7 +334,37 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                     {event.kind === "verified" && (d.outcome === "effective" || d.outcome === "not_effective") && (
                       <p className="text-sm text-muted">{t.effectiveness[d.outcome]}</p>
                     )}
-                    {(!!d.reasonGiven || !!d.noteId) && <p className="text-sm text-muted">{t.reasonGiven}</p>}
+                    {event.kind === "updated" && changes(d).map((line) => (
+                      <p key={line} className="text-sm text-muted">
+                        {line}
+                      </p>
+                    ))}
+                    {event.kind === "created" && typeof d.followUpOfReference === "string" && (
+                      <p className="text-sm text-muted">
+                        {d.followUpOf ? (
+                          <Link href={`/${lang}/actions/${String(d.followUpOf)}`} className="text-accent-text hover:underline">
+                            {fill(t.followUpOf, { reference: d.followUpOfReference })}
+                          </Link>
+                        ) : (
+                          fill(t.followUpOf, { reference: d.followUpOfReference })
+                        )}
+                      </p>
+                    )}
+                    {event.kind === "verified" && typeof d.followUpReference === "string" && (
+                      <p className="text-sm">
+                        <Link href={`/${lang}/actions/${String(d.followUpId)}`} className="text-accent-text hover:underline">
+                          {fill(t.followUpMade, { reference: d.followUpReference })}
+                        </Link>
+                      </p>
+                    )}
+                    {/* The reason typed with a due-date move or a reopening (A2). */}
+                    {event.note?.text && (
+                      <p dir="auto" className="mt-1 rounded-control bg-sunken px-3 py-2 text-sm break-words whitespace-pre-wrap">
+                        {event.note.text}
+                        {event.note.corrected && <span className="ms-2 text-meta text-muted">({t.noteCorrected})</span>}
+                      </p>
+                    )}
+                    {!event.note && (!!d.reasonGiven || !!d.noteId) && <p className="text-sm text-muted">{t.reasonGiven}</p>}
                     <p className="text-meta text-muted">
                       {fill(t.byline, { name: person(event.actorId), date: moment(event.occurredAt) })}
                     </p>
@@ -302,6 +374,53 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
             </ol>
           )}
         </Panel>
+
+        {/* A reopened action's earlier cycles, never shown as current (A4). */}
+        {action.earlier && action.earlier.length > 0 && (
+          <Panel title={t.earlier}>
+            <p className="px-4 pt-3 text-sm text-muted lg:px-5">{t.earlierHelp}</p>
+            <ol className="flex flex-col gap-4 p-4 lg:p-5">
+              {action.earlier.map((cycle, i) => (
+                <li key={`${cycle.reopenedAt ?? ""}${i}`} className="flex flex-col gap-1 border-s-2 border-line ps-3 text-sm">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {fill(t.earlierCycle, { number: String(i + 1) })}
+                    {cycle.effectiveness && (
+                      <Pill tone={cycle.effectiveness === "effective" ? "good" : "danger"}>{t.effectiveness[cycle.effectiveness]}</Pill>
+                    )}
+                  </p>
+                  {cycle.completedAt && (
+                    <p className="text-meta text-muted">{fill(t.completedByOn, { name: person(cycle.completedBy), date: moment(cycle.completedAt) })}</p>
+                  )}
+                  {cycle.completionNote && (
+                    <p dir="auto" className="break-words whitespace-pre-wrap">
+                      {cycle.completionNote}
+                    </p>
+                  )}
+                  {cycle.evidenceReference && (
+                    <p className="text-meta text-muted">{fill(t.filters.chip, { label: t.evidenceReference, value: cycle.evidenceReference })}</p>
+                  )}
+                  {cycle.verifiedAt && (
+                    <p className="text-meta text-muted">{fill(t.verifiedByOn, { name: person(cycle.verifiedBy), date: moment(cycle.verifiedAt) })}</p>
+                  )}
+                  {cycle.verificationNote && (
+                    <p dir="auto" className="break-words whitespace-pre-wrap">
+                      {cycle.verificationNote}
+                    </p>
+                  )}
+                  {cycle.cancelReason && (
+                    <p dir="auto" className="break-words whitespace-pre-wrap">
+                      {fill(t.filters.chip, { label: t.cancelReason, value: cycle.cancelReason })}
+                    </p>
+                  )}
+                  {cycle.reopenedAt && (
+                    <p className="text-meta text-muted">{fill(t.reopenedByOn, { name: person(cycle.reopenedBy), date: moment(cycle.reopenedAt) })}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        )}
+        </div>
       </div>
 
       <FormDialog
@@ -324,7 +443,12 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
 
       <FormDialog
         open={open === "verify"}
-        onClose={() => setOpen(null)}
+        onClose={() => {
+          setOpen(null);
+          setOutcome(null);
+          setNext("none");
+        }}
+        wide={next === "follow_up"}
         title={t.moves.verify}
         intro={t.verifyIntro}
         confirm={t.moves.verify}
@@ -332,13 +456,20 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         explain={explain}
         done={t.done.verified}
         onSubmit={async (data) => {
+          // Not effective: the check may reopen the action, or add a follow-up, as the person chooses.
+          const then = data.outcome === "not_effective" ? data.next : null;
+          const followUp =
+            then === "follow_up"
+              ? Object.fromEntries(Object.entries(actionInput(data)).filter(([, v]) => v !== undefined && v !== null))
+              : null;
           await change("/verify", {
             outcome: data.outcome,
             ...(String(data.note ?? "").trim() ? { note: data.note } : {}),
-            // Not effective: the check may reopen the action, as the person chooses.
-            ...(data.outcome === "not_effective" && data.next === "reopen" ? { next: "reopen" } : {}),
+            ...(then === "reopen" ? { next: "reopen" } : {}),
+            ...(followUp ? { next: "follow_up", followUp } : {}),
           });
           setOutcome(null);
+          setNext("none");
         }}
       >
         <fieldset>
@@ -356,13 +487,25 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         {outcome === "not_effective" && (
           <fieldset>
             <legend className="mb-1 text-sm font-medium">{t.next.label}</legend>
-            {(["none", "reopen"] as const).map((k) => (
+            {(["none", "reopen", "follow_up"] as const).map((k) => (
               <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
-                <input type="radio" name="next" value={k} defaultChecked={k === "none"} className="size-4 accent-accent" />
+                <input type="radio" name="next" value={k} checked={next === k} onChange={() => setNext(k)} className="size-4 accent-accent" />
                 {t.next[k]}
               </label>
             ))}
           </fieldset>
+        )}
+        {outcome === "not_effective" && next === "follow_up" && (
+          <div className="flex flex-col gap-4 rounded-panel border border-line p-4">
+            <p className="text-sm text-muted">{t.next.followUpIntro}</p>
+            <ActionFields
+              t={t}
+              lang={lang}
+              people={people}
+              purpose={action.sourceType === "committee" ? "committee" : "action"}
+              defaultStrength="stronger"
+            />
+          </div>
         )}
       </FormDialog>
 
