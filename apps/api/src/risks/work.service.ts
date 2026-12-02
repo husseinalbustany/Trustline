@@ -720,6 +720,16 @@ export class RiskWorkService implements OnModuleInit {
     });
   }
 
+  /**
+   * The acceptance and closure steps the caller may sign now, as a count,
+   * in their transaction (the sidebar, `GET /me/waiting`): the same list as
+   * the digest's and the steps screen's.
+   */
+  async stepsWaitingIn(tx: Transaction, auth: AuthContext) {
+    const viewer = await riskViewerOf(tx, auth);
+    return (await this.approvals.stepsFor(tx, auth, viewer)).length;
+  }
+
   // Actions on risks (step 4), through the shared engine.
 
   /** A risk's actions, for its readers in full; its owner's own for an action's owner. */

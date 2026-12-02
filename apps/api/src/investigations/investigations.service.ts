@@ -362,6 +362,29 @@ export class InvestigationsService {
   // Reading.
 
   /**
+   * The investigations the caller is on the team of (lead or member) that
+   * are still open or in review, as counts, in their transaction (the
+   * sidebar, `GET /me/waiting`); and of those, past their due day, as the
+   * list's `overdue` says.
+   */
+  async waitingIn(tx: Transaction, auth: AuthContext) {
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const [row] = await tx
+      .select({
+        assigned: sql<number>`count(*)::int`,
+        overdue: sql<number>`(count(*) filter (where least(${investigations.dueOn}, coalesce(${investigations.sentinelDueOn}, ${investigations.dueOn})) < ${today}::date))::int`,
+      })
+      .from(investigations)
+      .where(
+        and(
+          inArray(investigations.status, ['open', 'in_review']),
+          sql`exists (select from investigation_members m where m.investigation_id = "investigations"."id" and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`,
+        ),
+      );
+    return { assigned: Number(row?.assigned ?? 0), overdue: Number(row?.overdue ?? 0) };
+  }
+
+  /**
    * The investigations the caller reads (or is on the team of), newest
    * first, filtered; each with its lead's and unit's names, so that a
    * reader without the people picker sees who. `reference` looks one up:

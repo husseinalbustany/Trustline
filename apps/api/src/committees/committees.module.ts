@@ -12,6 +12,6 @@ import { CommitteeMeetings } from './meetings.service.js';
   imports: [ActionsModule, ApprovalsModule, PoliciesModule],
   controllers: [CommitteesController],
   providers: [CommitteesService, CommitteeMeetings, CommitteeCheck],
-  exports: [CommitteeCheck],
+  exports: [CommitteeCheck, CommitteeMeetings],
 })
 export class CommitteesModule {}

@@ -108,6 +108,8 @@ export type Wording = {
     riskProposals: string;
     riskSteps: string;
     trainingDue: string;
+    /** Effectiveness checks of completed actions waiting on the person. */
+    checksDue: string;
     more: string;
     open: string;
   };

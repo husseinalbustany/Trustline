@@ -256,20 +256,46 @@ export class ActionTrackerService implements OnModuleInit {
    * actions module: how many, overdue, due within 7 days.
    */
   mineCounts(auth: AuthContext) {
+    return this.tenantDb.withTenant(auth.tenant.id, (tx) => this.mineCountsIn(tx, auth));
+  }
+
+  /** The same, in the caller's transaction (the sidebar's counts, `GET /me/waiting`). */
+  async mineCountsIn(tx: Transaction, auth: AuthContext) {
+    const today = this.today(auth);
+    const sources = this.sourcesOn(auth);
+    if (sources.length === 0) return { open: 0, overdue: 0, dueSoon: 0 };
+    const [row] = await tx
+      .select({
+        open: sql<number>`count(*)::int`,
+        overdue: sql<number>`(count(*) filter (where ${actions.dueOn} < ${today}::date))::int`,
+        dueSoon: sql<number>`(count(*) filter (where ${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date))::int`,
+      })
+      .from(actions)
+      .where(and(eq(actions.ownerId, auth.user.id), inArray(actions.status, [...OPEN]), inArray(actions.sourceType, sources)));
+    return { open: Number(row.open), overdue: Number(row.overdue), dueSoon: Number(row.dueSoon) };
+  }
+
+  /**
+   * For the morning digest: the effectiveness checks waiting on the
+   * caller (`action_check_*` reminders, as `checksIn`), by reference, check
+   * day first.
+   */
+  checksDigestFor(auth: AuthContext) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = this.today(auth);
-      const sources = this.sourcesOn(auth);
-      if (sources.length === 0) return { open: 0, overdue: 0, dueSoon: 0 };
-      const [row] = await tx
-        .select({
-          open: sql<number>`count(*)::int`,
-          overdue: sql<number>`(count(*) filter (where ${actions.dueOn} < ${today}::date))::int`,
-          dueSoon: sql<number>`(count(*) filter (where ${actions.dueOn} between ${today}::date and ${shiftDay(today, DUE_SOON_DAYS)}::date))::int`,
-        })
-        .from(actions)
-        .where(and(eq(actions.ownerId, auth.user.id), inArray(actions.status, [...OPEN]), inArray(actions.sourceType, sources)));
-      return { open: Number(row.open), overdue: Number(row.overdue), dueSoon: Number(row.dueSoon) };
+      const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth));
+      return rows.map((r) => ({ id: r.id, reference: r.reference, overdue: r.checkDueOn !== null && r.checkDueOn < today }));
     });
+  }
+
+  /**
+   * The effectiveness checks waiting on the caller, of the sources whose
+   * module the client has: how many, and how many past their check day.
+   */
+  async checksIn(tx: Transaction, auth: AuthContext) {
+    const today = this.today(auth);
+    const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth));
+    return { due: rows.length, overdue: rows.filter((r) => r.checkDueOn !== null && r.checkDueOn < today).length };
   }
 
   /** `GET /actions/counts`: how many open per tab (`views`), how many in all (`totals`, as the list shows), and per state over everything the caller reads. */

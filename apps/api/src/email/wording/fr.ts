@@ -191,6 +191,7 @@ export const fr: Wording = {
     riskReviews: 'Risques à revoir : {count}',
     actionsDue: 'Actions à échéance : {count}',
     trainingDue: 'Formations à suivre : {count}',
+    checksDue: 'Vérifications d’efficacité à faire : {count}',
     riskProposals: 'Risques proposés au registre : {count}',
     riskSteps: 'Étapes de risques à décider : {count}',
     more: 'Et {count} de plus dans Trustline.',

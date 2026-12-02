@@ -4,6 +4,7 @@ import { IncidentsService } from '../incidents/incidents.service.js';
 import { LibraryService } from '../policies/library.service.js';
 import { RiskWorkService } from '../risks/work.service.js';
 import { TrainingAssignmentsService } from '../training/assignments.service.js';
+import { ActionTrackerService } from '../tracker/tracker.service.js';
 import { READ_PERMISSIONS } from '../policies/visibility.js';
 import { DIGEST_ITEMS, type DigestSection } from './render.js';
 
@@ -27,6 +28,7 @@ export class DigestService {
     private readonly library: LibraryService,
     private readonly risks: RiskWorkService,
     private readonly training: TrainingAssignmentsService,
+    private readonly tracker: ActionTrackerService,
   ) {}
 
   async sectionsFor(
@@ -226,6 +228,25 @@ export class DigestService {
             label: a.code,
             href: link('/training'),
             overdue: a.overdue,
+          })),
+        });
+      }
+    }
+    // The effectiveness checks waiting on the person (quality review 6, A1):
+    // those `ActionCheck` reminded them of, still not checked, of every
+    // source whose module the client has. Checks wait while suspended, as
+    // approvals do.
+    if (!safetyOnly) {
+      const checks = await this.tracker.checksDigestFor(auth);
+      if (checks.length > 0) {
+        sections.push({
+          key: 'checksDue',
+          count: checks.length,
+          overdueCount: checks.filter((c) => c.overdue).length,
+          items: checks.slice(0, DIGEST_ITEMS).map((c) => ({
+            label: c.reference,
+            href: link(`/actions/${c.id}`),
+            overdue: c.overdue,
           })),
         });
       }

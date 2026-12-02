@@ -574,6 +574,24 @@ export class LibraryService {
   }
 
   /**
+   * What waits on the caller in the policies module, as counts, in their
+   * transaction (the sidebar, `GET /me/waiting`): the approval steps and
+   * "no change" reviews they may decide now, and the documents waiting for
+   * their acknowledgement. The same conditions as `summary`.
+   */
+  async waitingIn(tx: Transaction, auth: AuthContext) {
+    const viewer = await viewerOf(tx, auth, this.engine);
+    const approve = auth.permissions.includes('policies.approve')
+      ? (await this.pendingFor(tx, viewer)).length + (await reviewsAwaitingFor(tx, viewer.userId)).length
+      : 0;
+    const [row] = await tx
+      .select({ acknowledge: sql<number>`count(*) filter (where ${this.awaitingMine(viewer)})`.mapWith(Number) })
+      .from(documents)
+      .where(visible(viewer, this.engine));
+    return { approve, acknowledge: row?.acknowledge ?? 0 };
+  }
+
+  /**
    * The steps the viewer may decide now: the current step of a run in
    * progress on a version in review, for which they are an assignee, of a
    * version they did not prepare, in a run none of whose earlier steps they

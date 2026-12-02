@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
-import { actionEvents, actionNotes, actions, actionTextVersions, orgUnits, users } from '../database/schema.js';
+import { actionEvents, actionNotes, actions, actionTextVersions, notifications, orgUnits, users } from '../database/schema.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, type LanguageSettings, type Localized } from '../i18n/locales.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
@@ -272,6 +272,31 @@ export class ActionsService {
       .from(actions)
       .where(and(eq(actions.ownerId, userId), inArray(actions.status, [...OPEN]), types ? inArray(actions.sourceType, types) : undefined))
       .orderBy(asc(actions.dueOn), asc(actions.reference))
+      .limit(200);
+  }
+
+  /**
+   * The completed actions whose effectiveness check waits on this person:
+   * those `ActionCheck` reminded them of (`action_check_*`, which go only to
+   * whoever may check them) since the action was last completed, not yet
+   * checked; check day first. Of the given source types.
+   */
+  checksAwaiting(tx: Transaction, userId: string, types: ActionSourceType[]) {
+    if (types.length === 0) return Promise.resolve([]);
+    return tx
+      .select({ id: actions.id, reference: actions.reference, checkDueOn: actions.checkDueOn })
+      .from(actions)
+      .where(
+        and(
+          eq(actions.status, 'completed'),
+          inArray(actions.sourceType, types),
+          sql`exists (select from ${notifications} n
+            where n.action_id = ${actions.id} and n.user_id = ${userId}
+              and n.kind::text in ('action_check_due_soon', 'action_check_overdue', 'action_check_escalated')
+              and n.created_at >= ${actions.completedAt})`,
+        ),
+      )
+      .orderBy(asc(actions.checkDueOn), asc(actions.reference))
       .limit(200);
   }
 

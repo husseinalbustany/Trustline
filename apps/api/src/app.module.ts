@@ -18,6 +18,7 @@ import { ReportsModule } from './reports/reports.module.js';
 import { ExportsModule } from './exports/exports.module.js';
 import { RisksModule } from './risks/risks.module.js';
 import { ActionTrackerModule } from './tracker/tracker.module.js';
+import { WaitingModule } from './waiting/waiting.module.js';
 import { TrainingModule } from './training/training.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
@@ -33,6 +34,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
     PoliciesModule,
     RisksModule,
     ActionTrackerModule,
+    WaitingModule,
     TrainingModule,
     InvestigationsModule,
     EmailModule,
