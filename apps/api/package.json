@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/database/migrate.ts",
-    "db:seed": "tsx src/database/seed.ts",
+    "db:seed": "tsx src/database/seed.ts && node scripts/seed-showcase.mjs",
     "platform:create-admin": "tsx src/platform/create-admin.ts",
     "platform:delete-client": "tsx src/platform/delete-client.ts"
   },
