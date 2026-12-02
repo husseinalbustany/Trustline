@@ -20,7 +20,7 @@ One incident as a PDF, A4, in one of the client's languages (the client's defaul
   - the description, immediate action, closure summary or reason it was not taken forward;
   - the timeline, comments, actions, investigation and linked risks;
   - a footer with the hospital name, "Printed by {name} on {date}", and page x of y.
-- **Audit:** `incident_printed` with `{ locale, pages, sha256 }`.
+- **Audit:** `incident_printed` with `{ locale, pages, sha256 }`, plus `byReporter: true` when the reader sees the incident only as its reporter. That entry is then masked like the report itself: anyone not told who reported sees "the reporter" as the actor (security review 31, H1).
 
 ## `GET /api/v1/incidents/export.csv`
 
@@ -28,7 +28,7 @@ The incident list as filtered, as a CSV.
 
 - **Filters:** the same as `GET /incidents` (`status`, `type`, `harmLevel`, `sentinel`, `categoryId`, `channel`, `orgUnitId`, `from`, `to`, `reference`, `open`, `serious`, `overdue`, `assignedToMe`, `mine`, `sort`), plus `locale`. There is no `page` or `pageSize`: sending them gets 400.
 - **Who:** the same as the list. Every signed-in user gets the rows the list gives them, so a reporter gets their own reports. `channel` needs `incidents.see_reporter` (403 otherwise).
-- **Limit:** at most 10,000 rows; narrow the filters for more.
+- **Limit:** at most 10,000 rows. A file is never cut short. If the filters match more, the answer is **422** with `{ "code": "too_many_rows", "limit": 10000 }` and no file (security review 31, L2). The web app needs a message for it, for example "This list has more than {limit} incidents. Narrow the filters (dates, status or unit) and export again." All rows are read in one transaction.
 - **Answer:** `text/csv; charset=utf-8` with a byte-order mark, CRLF line endings and cells neutralised against formulas (`csvCell`). `Content-Disposition: attachment; filename="incidents-<YYYY-MM-DD>.csv"`, `Cache-Control: no-store`.
 - **Columns:**
   - reference, type, category, where it happened, handled by;
@@ -36,7 +36,7 @@ The incident list as filtered, as a CSV.
   - harm level, sentinel event, status;
   - triage due, closure due, overdue: empty where the reader isn't told;
   - the description's start, cut as the list cuts it.
-- **Audit:** `incidents_exported` with `{ filters: [names only], locale, rows }`. Never the filters' values.
+- **Audit:** `incidents_exported` with `{ filters: [names only], locale, rows }`. Never the filters' values. `sentinel` is listed whenever it is sent, `false` included. `open`, `serious`, `overdue`, `assignedToMe` and `mine` are listed only when `true` (security review 31, L1).
 
 ## Web
 

@@ -48,6 +48,7 @@ No other keys are accepted.
   - 400 `unsupported_language` (`field: "name"`): a language the client doesn't use;
   - 409 `code_taken` (`field: "code"`);
   - 409 `name_taken` (`field: "name"`): another category, switched off or not, already has this name in one of its languages. The comparison ignores case and extra spaces.
+  - 409 `too_many_categories` (`limit: 200`): a client keeps at most 200 categories, switched-off ones included (security review 31, L4). Suggested wording: "You already have {limit} categories, the most allowed. Rename or switch on one you have instead."
 
 ### `PATCH /settings/incident-categories/:id`
 
@@ -122,5 +123,5 @@ with all categories in display order, switched-off ones included.
   switched off), and actions (rename, switch off/on, move up/down).
 - **Form:** add and rename forms take one name per client language, like the
   job roles form. The code is only on the add form.
-- **Errors to show by code:** `code_taken`, `name_taken`, `stale_category`,
+- **Errors to show by code:** `code_taken`, `name_taken`, `too_many_categories`, `stale_category`,
   `last_category`, `list_changed`, `unsupported_language`.
