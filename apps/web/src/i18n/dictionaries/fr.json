@@ -6644,7 +6644,9 @@
     "dueMoveUsed": "Vous avez déjà déplacé l’échéance une fois. Un gestionnaire peut la déplacer à nouveau.",
     "dueMoveOverdue": "Cette action est en retard : c’est désormais un gestionnaire qui déplace son échéance.",
     "completionHelpPrivate": "La preuve : ce qui a changé, et où le constater. N’écrivez ni nom ni détail permettant d’identifier une personne servie ou un membre du personnel.",
-    "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne."
+    "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne.",
+    "print": "Imprimer cette action",
+    "printedOn": "Imprimé le {date}. Consultez Trustline pour son état actuel."
   },
   "committees": {
     "title": "Comités",

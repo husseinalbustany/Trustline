@@ -1,5 +1,6 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -193,9 +194,17 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
           </>
         }
         more={more}
+        aside={
+          <Button variant="secondary" onClick={() => window.print()}>
+            <Printer className="size-4" aria-hidden />
+            {t.print}
+          </Button>
+        }
       />
+      {/* On paper: when it was printed, since the record moves on. */}
+      <p className="hidden text-meta text-muted print:mt-2 print:block">{fill(t.printedOn, { date: moments.format(new Date()) })}</p>
 
-      <div className="mt-4 flex flex-col gap-3 empty:hidden">
+      <div className="mt-4 flex flex-col gap-3 empty:hidden print:hidden">
         {stale && (
           <Banner tone="warn">
             <p role="status">{t.stale}</p>
@@ -218,7 +227,8 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
         )}
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* On paper the panels follow each other, at the page's full width. */}
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] print:block print:[&>*]:mb-4 print:[&_section]:break-inside-avoid">
         <Panel title={t.details}>
           <dl className="grid gap-4 p-4 sm:grid-cols-2 lg:p-5">
             <div className="sm:col-span-2">

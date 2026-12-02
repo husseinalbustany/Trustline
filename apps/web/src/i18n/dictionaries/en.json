@@ -6644,7 +6644,9 @@
     "dueMoveUsed": "You have moved the due date once. A manager can move it again.",
     "dueMoveOverdue": "This action is overdue: a manager moves its due date now.",
     "completionHelpPrivate": "The evidence: what changed, where it can be seen. Do not write names or details that identify a person served or a member of staff.",
-    "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person."
+    "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person.",
+    "print": "Print this action",
+    "printedOn": "Printed on {date}. Check Trustline for its current state."
   },
   "committees": {
     "title": "Committees",
