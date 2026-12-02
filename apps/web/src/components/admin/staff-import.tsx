@@ -414,7 +414,7 @@ export function StaffImport({ lang, t }: AdminProps) {
             )}
             <div>
               <Button onClick={() => void run()} disabled={!canImport} busy={busy === "import"}>
-                {busy === "import" ? w.importing : fill(w.import, { count: numbers.format(checked.total) })}
+                {busy === "import" ? w.importing : w.import}
               </Button>
             </div>
           </div>
