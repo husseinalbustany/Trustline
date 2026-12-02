@@ -363,7 +363,7 @@ export function AppShell({
 
               <div className="flex min-w-0 flex-1 flex-col">
                 {/* Paper gets the page, not the menu or the bar above it. */}
-                <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-panel px-3 sm:gap-3 sm:px-6 lg:px-8 print:hidden">
+                <header data-bar="header" className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-panel px-3 sm:gap-3 sm:px-6 lg:px-8 print:hidden">
                   <button
                     type="button"
                     onClick={() => setMenuOpen(true)}

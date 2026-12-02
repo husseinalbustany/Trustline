@@ -6,11 +6,13 @@
  */
 export function focusBack(opener: Element | null) {
   requestAnimationFrame(() => {
-    if (opener instanceof HTMLElement && opener.isConnected && opener.offsetParent !== null) {
+    // Drawn at all: a fixed bar's button has no offset parent, and is there all the same.
+    if (opener instanceof HTMLElement && opener.isConnected && opener.getClientRects().length > 0) {
       opener.focus();
       return;
     }
-    const heading = document.querySelector<HTMLElement>("#main h1") ?? document.getElementById("main");
+    // The heading of the page on screen: pages visited before stay mounted, hidden, with headings of their own.
+    const heading = [...document.querySelectorAll<HTMLElement>("#main h1")].find((h) => h.getClientRects().length > 0) ?? document.getElementById("main");
     if (!heading) return;
     if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
     heading.focus({ preventScroll: true });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePhoneBar, useTrail, type Crumb } from "@/components/shell/trail";
+import { useBarSpace } from "./bar-space";
 import { Menu, type MenuItem } from "./menu";
 import { useUiWords } from "./words";
 
@@ -54,6 +55,11 @@ export function RecordHeader({
   }, []);
 
   const hasActions = !!(primary || secondary || more.length > 0);
+  // The room its own bars take, so focus is never scrolled under them.
+  const slim = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  useBarSpace(slim, "--bar-record-top", away);
+  useBarSpace(foot, "--bar-record-bottom", hasActions);
   // The breadcrumb ends with the record's reference.
   useTrail(reference ? [...trail, { text: reference }] : trail);
   usePhoneBar(hasActions);
@@ -107,7 +113,7 @@ export function RecordHeader({
       </div>
       {/* Scrolled away: what you are looking at, and its next step. */}
       {away && (
-        <div className="fixed inset-x-0 top-14 z-10 border-b border-line bg-panel/95 shadow-e1 backdrop-blur max-lg:hidden lg:start-64 print:hidden">
+        <div ref={slim} data-bar="record-top" className="fixed inset-x-0 top-14 z-10 border-b border-line bg-panel/95 shadow-e1 backdrop-blur max-lg:hidden lg:start-64 print:hidden">
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-8">
             <p className="flex min-w-0 flex-1 items-baseline gap-2 text-sm font-medium">
               {/* Two boxes side by side, so neither runs into the other. */}
@@ -127,7 +133,7 @@ export function RecordHeader({
       )}
       {/* On a phone the actions sit at the bottom, above the bottom bar. */}
       {hasActions && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-panel px-4 py-2 shadow-e2 lg:hidden print:hidden">
+        <div ref={foot} data-bar="record-bottom" className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-panel px-4 py-2 shadow-e2 lg:hidden print:hidden">
           {actionsAt("top")}
         </div>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "./button";
 import { Field } from "./field";
 import { focusBack } from "./focus-back";
@@ -33,6 +33,8 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const w = useUiWords();
+  // Named by its title: without it a screen reader announces a bare "dialog".
+  const titleId = useId();
 
   // Taken away while open (its screen moved on): focus goes back all the same.
   useEffect(() => () => focusBack(opener.current), []);
@@ -51,6 +53,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={open ? titleId : undefined}
       onCancel={(e) => {
         e.preventDefault();
         if (!locked) onClose();
@@ -63,7 +66,7 @@ export function Dialog({
       {open && (
         <div className="flex max-h-[85dvh] flex-col">
           <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-            <h2 className="text-section font-semibold">{title}</h2>
+            <h2 id={titleId} className="text-section font-semibold">{title}</h2>
             {w && (
               <button
                 type="button"

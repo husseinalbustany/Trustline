@@ -257,6 +257,41 @@ body {
   color: var(--foreground);
 }
 
+/*
+ * Room for the bars that stay on screen (ui-refresh 3.4), so that a control
+ * taking focus is scrolled clear of them and never left underneath: the top
+ * bar, and under it a record's slim header and the investigation's parts
+ * (their heights are set by useBarSpace while they are drawn); at the foot,
+ * below the desktop width, the bottom bar and a record's actions above it.
+ */
+html {
+  scroll-padding-top: calc(3.5rem + var(--bar-record-top, 0px) + var(--bar-parts, 0px));
+}
+@media (max-width: 63.999rem) {
+  html {
+    scroll-padding-bottom: calc(3.5rem + env(safe-area-inset-bottom) + var(--bar-record-bottom, 0px));
+  }
+}
+/*
+ * A short window (a page zoomed to 400%, a phone on its side): the bars
+ * would leave almost nothing between them, so they scroll with the page.
+ */
+@media (max-height: 30rem) {
+  html {
+    scroll-padding-top: 0;
+    scroll-padding-bottom: 0;
+  }
+  [data-bar="header"],
+  [data-bar="bottom"],
+  [data-bar="record-bottom"],
+  #main .sticky {
+    position: static;
+  }
+  [data-bar="record-top"] {
+    display: none;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
