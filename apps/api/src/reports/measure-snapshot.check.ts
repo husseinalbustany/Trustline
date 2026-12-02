@@ -148,6 +148,12 @@ export class MeasureSnapshotCheck implements OnModuleDestroy {
         } catch (error) {
           this.logger.error(`Committee pack draft failed for client ${client.id}: ${kindOf(error)}`);
         }
+        // A pack left a draft: its preparers reminded, then weekly (quality review 8).
+        try {
+          await this.packs.remindUnsent(client.id, now);
+        } catch (error) {
+          this.logger.error(`Committee pack reminder failed for client ${client.id}: ${kindOf(error)}`);
+        }
       } catch (error) {
         done.failed += 1;
         this.logger.error(`Measure check failed for client ${client.id}: ${kindOf(error)}`);

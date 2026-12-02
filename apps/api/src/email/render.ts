@@ -101,6 +101,14 @@ export type MailContent =
     }
   | {
       category: 'weekly_digest';
+      topic: 'packs';
+      /** The pack's number, and how many days since it was drafted. */
+      number: string;
+      days: number;
+      href: string;
+    }
+  | {
+      category: 'weekly_digest';
       topic: 'actions';
       /** Actions of the manager's units overdue past the escalation days. */
       actionsOverdue: number;
@@ -294,6 +302,11 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     if (overdue) body.push({ kind: 'text', text: say(w.weeklyInvestigations.overdue, { count: content.investigationsOverdue }) });
     if (content.sentinelUntracked > 0) body.push({ kind: 'text', text: say(w.weeklyInvestigations.untracked, { count: content.sentinelUntracked }) });
     body.push({ kind: 'link', text: w.weeklyInvestigations.open, href: content.href });
+  } else if (content.category === 'weekly_digest' && content.topic === 'packs') {
+    subject = say(w.weeklyPackUnsent.subject, { number: content.number });
+    body.push({ kind: 'text', text: say(w.weeklyPackUnsent.body, { number: content.number }) });
+    body.push({ kind: 'text', text: say(w.weeklyPackUnsent.days, { count: content.days }) });
+    body.push({ kind: 'link', text: w.weeklyPackUnsent.open, href: content.href });
   } else if (content.category === 'weekly_digest' && content.topic === 'actions') {
     subject = w.weeklyActions.subject;
     body.push({ kind: 'text', text: w.weeklyActions.body });

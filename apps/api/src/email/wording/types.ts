@@ -72,6 +72,8 @@ export type Wording = {
   weeklyInvestigations: { subject: string; subjectUntracked: string; subjectBoth: string; body: string; overdue: string; untracked: string; open: string };
   /** The weekly count of overdue actions: {count} how many, then {count} the escalation days. */
   weeklyActions: { subject: string; body: string; overdue: string; days: string; open: string };
+  /** A committee pack still a draft: {number} its number, {count} the days since it was drafted. */
+  weeklyPackUnsent: { subject: string; body: string; days: string; open: string };
   weeklyRisks: {
     subject: string;
     body: string;

@@ -115,6 +115,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   // Committee packs: the Reports page's, core.
   report_pack_to_sign: 'core',
   report_pack_drafted: 'core',
+  report_pack_unsent: 'core',
   // Committees (docs/specs/committees.md): core.
   committee_meeting_scheduled: 'core',
   committee_meeting_tomorrow: 'core',

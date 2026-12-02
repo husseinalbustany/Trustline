@@ -179,6 +179,12 @@ export const fr: Wording = {
     untracked: "Événements sentinelles dont la date limite est passée sans enquête : {count}",
     open: "Voir les enquêtes en retard",
   },
+  weeklyPackUnsent: {
+    subject: "Le dossier de comité {number} est toujours un brouillon",
+    body: "Le dossier de comité {number} a été préparé et n’a pas encore été envoyé à la présidence du comité. Vous recevez ce message parce que vous préparez les dossiers de comité.",
+    days: "Jours depuis sa préparation : {count}",
+    open: "Ouvrir le dossier",
+  },
   weeklyActions: {
     subject: "Actions en retard",
     body: "Voici le décompte hebdomadaire des actions de vos unités dont l’échéance est largement dépassée.",
