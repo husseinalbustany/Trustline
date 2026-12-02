@@ -108,6 +108,7 @@ export const en: AuditWording = {
     actions_exported: 'Actions exported to CSV',
     action_settings_changed: 'Action settings changed',
     action_check_required: 'Effectiveness check made required',
+    action_printed: 'Action printed to PDF',
     action_created: 'Action added',
     action_updated: 'Action changed',
     action_due_changed: 'Action’s due date moved',

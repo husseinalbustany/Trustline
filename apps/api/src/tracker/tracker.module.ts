@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ActionsModule } from '../actions/actions.module.js';
 import { InvestigationsModule } from '../investigations/investigations.module.js';
+import { PoliciesModule } from '../policies/policies.module.js';
 import { ActionTrackerController, ActionWorkController } from './tracker.controller.js';
 import { ActionTrackerService } from './tracker.service.js';
 
@@ -11,7 +12,7 @@ import { ActionTrackerService } from './tracker.service.js';
  * of their records, through their plain visibility rules.
  */
 @Module({
-  imports: [ActionsModule, InvestigationsModule],
+  imports: [ActionsModule, InvestigationsModule, PoliciesModule],
   controllers: [ActionTrackerController, ActionWorkController],
   providers: [ActionTrackerService],
   exports: [ActionTrackerService],

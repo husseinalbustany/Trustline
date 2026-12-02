@@ -383,6 +383,8 @@ export const AUDIT_ACTIONS = {
   action_settings_changed: code('actions', 'tenant', ['changes']),
   // Quality review 7: the check became required, its record serious since.
   action_check_required: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'reason']),
+  // One action printed (quality review 6, A6).
+  action_printed: code('actions', 'action', ['reference', 'locale', 'pages', 'sha256']),
   action_created: code('actions', 'action', ['reference', 'sourceType', 'sourceId', 'ownerId', 'orgUnitId', 'dueOn', 'strength', 'hierarchy', 'followUpOf', 'followUpOfReference']),
   action_updated: code('actions', 'action', ['title', 'description', 'ownerId', 'orgUnitId', 'strength', 'hierarchy', 'status']),
   action_due_changed: code('actions', 'action', ['from', 'to', 'reasonGiven', 'noteId', 'originalDueOn', 'byOwner']),

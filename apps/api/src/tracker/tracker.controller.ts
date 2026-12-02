@@ -45,6 +45,7 @@ export const listQuery = z.preprocess(
   z.strictObject({ ...filters, page: z.coerce.number().int().min(1).max(10_000).default(1), pageSize: z.coerce.number().int().min(1).max(200).default(50) }),
 );
 // The tabs' counts are over every view: `view` is taken and left aside.
+export const pdfQuery = z.preprocess(blank, z.strictObject({ locale: z.enum(SUPPORTED_LOCALES).optional() }));
 export const countsQuery = z.preprocess(blank, z.strictObject(filters));
 export const exportQuery = z.preprocess(blank, z.strictObject({ ...filters, locale: z.enum(SUPPORTED_LOCALES).optional() }));
 // The action settings, on the revision read; at least one change.
@@ -132,6 +133,18 @@ export class ActionWorkController {
   @Get('mine/counts')
   mineCounts(@Req() req: AuthedRequest) {
     return this.tracker.mineCounts(req.auth);
+  }
+
+  /** One action printed, for whoever reads it (quality review 6, A6). Audited. */
+  @Get(':id/pdf')
+  async pdf(@Param('id') actionId: string, @Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
+    const file = await this.tracker.pdf(req.auth, id(actionId), parse(pdfQuery, query), req.ip ?? null);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-SHA256', file.sha256);
+    res.end(file.body);
   }
 
   @Get(':id')

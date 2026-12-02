@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { actionPdfHtml, type PrintedAction } from '../actions/action-pdf.js';
+import { PdfRenderer } from '../policies/pdf/renderer.js';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
@@ -73,6 +76,7 @@ export class ActionTrackerService implements OnModuleInit {
     private readonly holders: AccessService,
     private readonly provisioning: ProvisioningService,
     private readonly investigations: InvestigationsService,
+    private readonly renderer: PdfRenderer,
   ) {}
 
   /** The actions module's own source: a standalone action, managed over its unit. */
@@ -449,6 +453,37 @@ export class ActionTrackerService implements OnModuleInit {
 
   detail(auth: AuthContext, id: string) {
     return this.access.detail(auth, id, this.readable(auth));
+  }
+
+  /**
+   * One action printed (quality review 6, A6): for whoever reads it, as
+   * `GET /actions/:id`, in one of the client's languages (400
+   * `language_mismatch` otherwise), with the hospital's name and who printed
+   * it. Corrected text only, never the text a correction replaced. Audited
+   * (`action_printed`).
+   */
+  async pdf(auth: AuthContext, id: string, input: { locale?: string }, ip: string | null) {
+    const locale = (input.locale ?? auth.tenant.defaultLocale) as Locale;
+    if (!auth.tenant.locales.includes(locale)) throw new BadRequestException({ code: 'language_mismatch', field: 'locale' });
+    const action = (await this.detail(auth, id)) as unknown as PrintedAction;
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const body = await this.renderer.render(
+      actionPdfHtml(action, {
+        locale,
+        defaultLocale: auth.tenant.defaultLocale,
+        organization: auth.tenant.name as Localized,
+        zone: auth.tenant.timeZone,
+        today,
+        printedBy: auth.user.name,
+        fontFaces: this.renderer.fontFaces,
+      }),
+    );
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    const pages = (body.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    await this.tenantDb.withTenant(auth.tenant.id, (tx) =>
+      this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'action_printed', 'action', id, { reference: action.reference, locale, pages, sha256 }, ip),
+    );
+    return { body, sha256, fileName: `${action.reference}-${locale}.pdf` };
   }
 
   update(auth: AuthContext, id: string, input: UpdateActionInput) {
