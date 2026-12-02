@@ -31,7 +31,8 @@ export function useFocusOnNavigation(pathname: string) {
       const now = document.activeElement;
       // The person went somewhere themselves, or a dialog took over: left alone.
       if (document.querySelector("dialog[open]")) return;
-      if (now && now !== from && now !== document.body && visible(now)) return;
+      // (Focus parked on the page's frame, where a closing dialog leaves it when the heading is not there yet, is not theirs.)
+      if (now && now !== from && now !== document.body && now.id !== "main" && visible(now)) return;
       if (now instanceof HTMLElement && visible(now) && now.closest("#main") && /^(INPUT|TEXTAREA|SELECT)$/.test(now.tagName)) return;
       const heading = [...document.querySelectorAll<HTMLElement>("#main h1")].find(visible);
       if (heading) {

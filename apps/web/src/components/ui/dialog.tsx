@@ -37,15 +37,27 @@ export function Dialog({
   const titleId = useId();
 
   // Taken away while open (its screen moved on): focus goes back all the same.
-  useEffect(() => () => focusBack(opener.current), []);
+  // Only then: one that was never opened, or was closed, has no focus to give
+  // back, and would otherwise move it when its page is left or hidden (and,
+  // under the dev server's double mount, on the first load of every page).
+  const shown = useRef(false);
+  useEffect(
+    () => () => {
+      if (shown.current) focusBack(opener.current);
+      shown.current = false;
+    },
+    [],
+  );
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
       opener.current = document.activeElement;
+      shown.current = true;
       d.showModal();
     } else if (!open && d.open) {
+      shown.current = false;
       d.close();
     }
   }, [open]);
