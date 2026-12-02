@@ -137,7 +137,7 @@ async function build(tenant: typeof tenants.$inferSelect, password: string, db: 
     await risks(call, { rami, layla, sara, walid }, unit, today);
     await investigations(call, { rami, layla, sara, youssef, tarek }, unit, today, password);
     await committee(call, { admin: { id: '', cookie: admin }, rami, layla, hana, sara, tarek }, today, password, db);
-    await standalone(call, { rami, sara, walid }, unit, today);
+    await standalone(call, { rami, layla, sara, walid }, unit, today);
     await training(call, { rami, rima, youssef, sara, tarek, walid }, unit, today, password);
   } finally {
     await app.close();
@@ -379,6 +379,13 @@ async function committee(call: Call, p: Record<string, { id: string; cookie: str
   // Overdue, as it would be weeks on: the API takes no due day in the past,
   // and the database keeps the first due day as it was.
   if (late) await db.execute(sql`update actions set due_on = ${shiftDay(today, -6)}::date where id = ${late.id}::uuid`);
+  // One was done, checked and found not effective: reopened, so its page keeps the earlier cycle.
+  const again = firstActions.find((a: { title: Localized }) => a.title.en?.startsWith('Present the audit'));
+  if (again) {
+    let a = await call<{ revision: number }>('GET', `/actions/${again.id}`, undefined, p.layla.cookie);
+    a = await call('POST', `/actions/${again.id}/complete`, { revision: a.revision, note: 'Audit presented to the committee.', evidenceReference: 'Committee papers, quality office shared folder' }, p.layla.cookie);
+    await call('POST', `/actions/${again.id}/verify`, { revision: a.revision, outcome: 'not_effective', note: 'The audit covered two wards of six, so the committee could not decide on storage.', next: 'reopen' }, p.rami.cookie);
+  }
 
   await meeting(addMonths(today, -1), [
     {
@@ -400,14 +407,29 @@ async function committee(call: Call, p: Record<string, { id: string; cookie: str
   ], [], false);
 }
 
-/** Improvement ideas in the tracker. */
+/** Improvement ideas in the tracker; one did not work and has a follow-up. */
 async function standalone(call: Call, p: Record<string, { id: string; cookie: string }>, unit: (s: string) => string, today: string) {
   for (const [title, ownerId, dueIn, strength, home] of [
     [t('Night-light strips along the medical ward corridor', 'شرائط إضاءة ليلية على طول ممر جناح الباطنية', 'Bandes lumineuses de nuit le long du couloir de médecine'), p.walid.id, 30, 'stronger', '-NUR-MED'],
     [t('Laminated check card for high-alert medicines', 'بطاقة مراجعة مغلّفة للأدوية عالية الخطورة', 'Carte plastifiée de contrôle des médicaments à haut risque'), p.sara.id, 14, 'weaker', '-NUR'],
     [t('Replace call bells in bays 1 to 6', 'استبدال أجراس النداء في الأقسام من 1 إلى 6', 'Remplacer les sonnettes des chambres 1 à 6'), p.walid.id, 20, 'intermediate', '-NUR-MED'],
   ] as const) {
-    await call('POST', '/actions', { title, description: null, ownerId, orgUnitId: unit(home), dueOn: shiftDay(today, dueIn), strength, hierarchy: null }, p.rami.cookie);
+    const made = await call<{ id: string; revision: number }>('POST', '/actions', { title, description: null, ownerId, orgUnitId: unit(home), dueOn: shiftDay(today, dueIn), strength, hierarchy: null }, p.rami.cookie);
+    // The weaker one was done, checked and found not effective: a stronger action follows it.
+    if (strength !== 'weaker') continue;
+    const a = await call<{ revision: number }>('POST', `/actions/${made.id}/complete`, { revision: made.revision, note: 'Cards printed and hung at every medicine trolley.', evidenceReference: 'Photographs of the trolleys, nursing office' }, p.sara.cookie);
+    await call('POST', `/actions/${made.id}/verify`, {
+      revision: a.revision,
+      outcome: 'not_effective',
+      note: 'A spot check on three shifts found the card was not read before preparing a dose.',
+      next: 'follow_up',
+      followUp: {
+        title: t('Second-nurse check recorded in the chart for high-alert medicines', 'تسجيل تحقق ممرض ثانٍ في الملف للأدوية عالية الخطورة', 'Contrôle par un second infirmier noté au dossier pour les médicaments à haut risque'),
+        ownerId: p.sara.id,
+        dueOn: shiftDay(today, 30),
+        strength: 'stronger',
+      },
+    }, p.layla.cookie);
   }
 }
 

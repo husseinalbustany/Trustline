@@ -7282,7 +7282,7 @@
       "description": "Les délais, et qui approuve un rapport.",
       "readOnly": "Seule une personne qui gère les enquêtes pour tout l’établissement peut modifier ces paramètres.",
       "deadlines": "Délais",
-      "sentinelDays": "Événement sentinelle : jours à compter du signalement",
+      "sentinelDays": "Événement sentinelle : jours à compter de la déclaration",
       "otherDays": "Autres : jours à compter de l’ouverture",
       "daysHelp": "De 1 à 365 jours.",
       "saved": "Délais enregistrés.",
