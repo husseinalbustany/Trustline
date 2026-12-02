@@ -90,7 +90,8 @@ const inLanguages = (text: Record<Locale, string>, locales: Locale[]) =>
   Object.fromEntries(locales.map((l) => [l, text[l]])) as Localized;
 
 // Three fictional hospitals: one per accreditation standard, and one that
-// works in French first, to show a client is not tied to English and Arabic.
+// works in French first, to show a client is not tied to English and Arabic;
+// and the showcase hospital, in every language.
 const demoTenants: {
   slug: string;
   name: Record<Locale, string>;
@@ -134,6 +135,21 @@ const demoTenants: {
     defaultLocale: 'fr',
     accreditationStandard: 'JCI',
     structure: hospitalStructure('DHC'),
+  },
+  {
+    // The showcase hospital (seed-showcase.ts): a made-up name, clearly a
+    // demonstration, in the three languages. Its people and records are
+    // added by `pnpm db:seed`, not by the tests' setup.
+    slug: 'showcase',
+    name: {
+      en: 'Cedar Grove Demonstration Hospital',
+      ar: 'مستشفى بستان الأرز التجريبي',
+      fr: 'Hôpital de démonstration du Bosquet des Cèdres',
+    },
+    locales: ['en', 'ar', 'fr'],
+    defaultLocale: 'en',
+    accreditationStandard: 'JCI',
+    structure: hospitalStructure('CGH'),
   },
 ];
 
