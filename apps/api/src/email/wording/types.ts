@@ -123,6 +123,11 @@ export type Wording = {
     riskProposals: string;
     riskSteps: string;
     trainingDue: string;
+    trainingExpiring: string;
+    trainingSessions: string;
+    trainingToSignOff: string;
+    trainingOutOfAttempts: string;
+    trainingRevised: string;
     /** Effectiveness checks of completed actions waiting on the person. */
     checksDue: string;
     more: string;

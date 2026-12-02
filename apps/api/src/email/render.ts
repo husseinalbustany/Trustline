@@ -17,6 +17,11 @@ export type DigestSectionKey =
   | 'riskProposals'
   | 'riskSteps'
   | 'trainingDue'
+  | 'trainingExpiring'
+  | 'trainingSessions'
+  | 'trainingToSignOff'
+  | 'trainingOutOfAttempts'
+  | 'trainingRevised'
   | 'checksDue';
 
 export type DigestSection = {
