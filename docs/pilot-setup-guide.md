@@ -1,0 +1,476 @@
+# Setting up a pilot hospital
+
+A step-by-step guide for Trustline staff and the hospital's first
+administrator. Every step names the screen as it appears in English. Do the
+parts in this order: each one depends on what comes before it.
+
+Throughout, "the hospital" means the client organization. Use made-up names
+and test data until go-live: no real patient data in a pilot's first week.
+
+This guide covers setting the hospital up, not teaching its staff. For staff
+training, hand out the user guides in `docs/training-guides/`, one for each
+role:
+
+- Staff member (Reporter);
+- Department manager;
+- Approving authority;
+- Quality officer;
+- Administrator.
+
+Give each person the guide for the role they were given in 2.3.
+
+---
+
+## 1. Create the client (Trustline staff, admin portal)
+
+You need a Trustline portal account (made on the server with
+`pnpm platform:create-admin`). Sign in at `/platform/login`: **Sign in to the
+admin portal**.
+
+### 1.1 Check the plan
+
+Go to **Plans**. A plan decides the modules, the limits (users, facilities,
+monthly AI allowance) and the extras. For a pilot, use a plan that includes
+everything the hospital will try:
+
+- **Incidents**, **Policies and procedures**, **Risks**, **Training**
+  and **Investigations** (it needs Incidents). Actions come with every
+  module that makes them.
+- Core (sign-in, users and roles, the organization's structure,
+  notifications, reports, committees, settings) is in every plan.
+
+If no plan fits, choose **Add plan**. A plan is retired, never deleted.
+
+### 1.2 Add the client
+
+Go to **Clients** and choose **Add client**. Fill in:
+
+- **Name**, in each of the client's languages.
+- **Identifier**: lowercase letters, digits and hyphens. It is the
+  organization name typed at sign-in and cannot be changed later.
+- **Accreditation standard**, for example JCI or CBAHI.
+- **Languages** and the **Default language**. Names must be written in the
+  default language at least.
+- **Time zone**. Every date, deadline and reminder follows it, so check
+  **Time there now** before saving.
+- **Sign-in method**: **Email and password** for a pilot, unless single
+  sign-on is ready.
+- **Data region**, if it has been decided.
+- **Plan**.
+
+Choose **Add client**. The client is created with:
+
+- the built-in roles;
+- the incident categories and response deadlines;
+- the document types, categories and starting approval routes;
+- the 5 × 5 risk matrix, risk categories, the **Risk committee** and the
+  **Governing body**;
+- the starting approval route for investigation reports.
+
+### 1.3 The client's page
+
+Open the client from **Clients**. Its panels:
+
+- **Client administrator**: create the first administrator (name and
+  email). Copy the link under **Send this link to the user** and send it to
+  them yourself. It works once, expires in 72 hours and is not shown again.
+  The administrator adds everyone else.
+- **Subscription**:
+  - **Status**: use **Trial**, with a **Trial ends on** date, or **Active**.
+  - **Add-on modules**: modules on top of the plan, for this client only.
+  - **Limits for this client**: raise or lower the plan's limits for this
+    client only.
+- **AI**: what AI is offered to this client.
+  - For each feature (drafting, suggestions, chat assistant), choose a
+    **Connection** and **Model**, or **Not offered**.
+  - Set the **Monthly allowance** and, if wanted, a **Monthly spending
+    limit for this client**.
+  - Connections themselves are set once on the portal's **AI** page.
+  - **Insights on incidents** stay off for every client until cleared there
+    on a written legal acceptance.
+  - The **Medical option** needs the client's signed addendum, confirmed
+    here.
+- **Import of existing documents**: the window in which the hospital may
+  import documents approved before Trustline. It runs 90 days from the
+  first day of Policies and procedures. Change its end here, with a reason,
+  if the hospital needs longer.
+
+The client switches AI on or off itself (step 2.6). Offering it here only
+makes it available.
+
+---
+
+## 2. The organization (the hospital's administrator)
+
+The administrator signs in with the organization identifier, their email
+and the password they set from the link.
+
+### 2.1 Structure
+
+Go to **Administration › Organization**.
+
+- Start with **Add facility**, then **Add department** inside it, then
+  **Add unit** inside a department.
+- Each has a **Name** and a **Code**: capital letters, digits or hyphens,
+  for example `ICU` or `WARD-3`. The code cannot be changed later.
+- Facilities count against the plan's limit. Departments and units do not.
+- Nothing is deleted: **Switch off** removes a unit from new choices and
+  keeps its history.
+- Each unit has a **Reporting link and QR code** for reporting without
+  signing in. It works only once **Reporting without sign-in** is switched
+  on (step 2.5).
+
+Users, role scopes, incidents, risks and documents all hang on this
+structure. Get it roughly right before adding people. Units can be moved
+later: **To move it, choose another one**.
+
+### 2.2 Job roles
+
+Go to **Administration › Settings**, tab **Job roles**, and choose **Add a
+job role**: for example `nurse`, `physician`, `pharmacist`, `cleaner`.
+
+- The code is lower-case and cannot change.
+- Training requirements are set by unit and job role (step 7), so add job
+  roles before the training matrix.
+
+### 2.3 Users and their roles
+
+Go to **Administration › Users and roles**.
+
+**There is no bulk import of users.** Add each person with **Add user**:
+
+- Fill in **Name**, **Email**, **Department**, **Job title**, and
+  **Employee number**.
+  - Fill in the employee number for everyone. The job-role and
+    training-record imports match people by it.
+- Add one or more **Roles**, each with **Where the role applies**: **Whole
+  organization**, or a facility, department or unit (it covers what lies
+  beneath).
+- On saving, copy the one-time link and send it to the person. It works
+  once, for 72 hours. **Create a new link** makes another one.
+
+The built-in roles (they cannot be changed; **Add role** makes your own):
+
+| Role | For | Notes |
+|---|---|---|
+| **Administrator** | IT or the quality lead running Trustline | Everything, including users, roles and settings. |
+| **Quality officer** | The quality and patient-safety team | Triages incidents and signs off sentinel closures. Manages documents, risks, training, actions, investigations and committees. Reviews documents in the starting route, approves RCAs, signs risk closures. |
+| **Department manager** | Heads of department, given over their department | Sees its incidents. Manages its actions, risks, training and investigations. Reads and approves its documents. |
+| **Approving authority** | The medical director or CEO | Gives the final approval of documents and signs risk acceptances. **Cannot approve an RCA** (see step 5). |
+| **Reporter** | Every member of staff | Reports incidents and reads documents. |
+| **External reviewer** | Surveyors and auditors | Given for a limited time under **External reviewer access**, never as a normal user. |
+
+Give **Reporter** to everyone, then add the roles people need on top.
+
+**Do this before anything waits on someone:** give **Approving authority**
+to at least one person. The starting document routes end with it. Until
+someone holds it, documents cannot be sent for review, and the role's page
+says so.
+
+### 2.4 Who holds which job role (import)
+
+Once the users exist, go to **Training › Training imports**, section **Who
+holds which job role**.
+
+- The file is a CSV with the headings `employee_number, job_role`. Use the
+  job role's code, one row per person and job role, at most 500 rows.
+- **Check the file** first. Nothing is written until every row is right.
+- Then import. Job roles are added to what people already hold; none is
+  removed.
+
+You need **Manage users** for the whole organization. One person's job
+roles can also be changed on their page in **Users and roles**.
+
+### 2.5 General settings
+
+Go to **Administration › Settings**, tab **General**:
+
+- **Reporting without sign-in**: switch it on if staff or visitors will
+  report from the QR codes.
+- **Deadlines for triage and closure**: hours to triage and days to close,
+  by harm level. A sentinel event follows the row for a death.
+- **Email**: on by default (see step 9).
+- **Subscription**: read-only. What the plan includes and how much is used.
+
+The **Organization profile** tab feeds AI drafting of documents. Fill it in
+if drafting is offered.
+
+### 2.6 AI
+
+Go to **Administration › Settings**, tab **AI**.
+
+- It shows what Trustline offers the hospital, who processes requests and
+  where, and this month's use.
+- Those who manage the settings switch each feature on or off here.
+- The addendum for AI suggestions on incidents that need a medical decision
+  is signed here. Only someone holding **Sign the addendum for AI
+  suggestions…** for the whole organization can sign it. Nobody holds that
+  permission until it is given.
+
+---
+
+## 3. Risks: the matrix, categories and committees
+
+Go to **Risks › Risk register**, then **Settings**, or **Administration ›
+Settings › Settings of each module › Risk settings**. You need **Manage
+risks** for the whole organization (the Quality officer has it).
+
+- **Matrix**: the starting 5 × 5 matrix is in use, with the bands **Low**,
+  **Medium**, **High** and **Extreme**.
+  - Review intervals are 365, 180, 90 and 30 days.
+  - **High** is escalated to the **Risk committee** and **Extreme** to the
+    **Governing body**.
+  - To change what decides a band, choose **Make a new version**, edit it,
+    then **Put in use**. Wording can be changed in place.
+- **Categories**: nine starting categories, each with a **Risk appetite**,
+  a **Tolerance** and an **Appetite statement**. Agree the tolerances with
+  the hospital before risks are entered.
+- **Committees**: the same committees as under **Committees** (step 4).
+- **Acceptance and closure routes**:
+  - Accepting a **Medium** or **High** risk above tolerance is approved by
+    the **Approving authority**.
+  - **Extreme** is reviewed by the **Quality officer**, then approved by
+    the **Approving authority**.
+  - A closure needing a second signature is approved by the **Quality
+    officer**.
+  - The last step must approve, and nobody decides two steps.
+- **Assessment forms**: the area assessment and the HIRA.
+
+---
+
+## 4. Committees: chair and members
+
+Go to **Reports › Committees**. You need **Prepare the meetings and minutes
+of every committee** for the whole organization (the Quality officer has
+it).
+
+A committee's members and chair are **holders of a role**, not a list of
+names. Set it up like this:
+
+1. In **Administration › Users and roles**, choose **Add role** and make two
+   roles per committee, for example "Risk committee member" and "Risk
+   committee chair". They need no permissions to be members. Give each to
+   the right people, for the **Whole organization**: only a whole-organization
+   grant counts.
+2. In **Committees**, open the committee (**Edit the committee**), or use
+   **New committee**.
+   - **Member role** and **Chair role**: the chair role's holders prepare
+     the meetings and sign the minutes. You cannot name a role you hold
+     yourself.
+   - **How often it meets** and the **Quorum**.
+   - **Days to send the minutes after the meeting** and **Days for the
+     signature once sent**: a reminder follows when either passes.
+
+The **Risk committee** and **Governing body** exist from the start, with no
+roles set. Until a member role is set, the risk committee's members are
+those who manage risks for the whole organization.
+
+---
+
+## 5. Who approves an investigation (RCA) in a small hospital
+
+Go to **Investigations › Settings** (**Investigation settings**). You need
+**Open and run investigations** for the whole organization.
+
+- **Deadlines**:
+  - a sentinel event: 45 days from the day it was reported. It can be
+    shortened, never set above 45. An investigation keeps the days in
+    force when it was opened, so a later change moves no open
+    investigation's deadline. The report's PDF shows the days applied;
+  - any other investigation: 60 days from opening;
+  - a sentinel event with no investigation: those who manage
+    investigations for its unit are told 7 days after it was reported,
+    and again by email when its deadline passes. Such events also count
+    in their weekly email.
+- **Approval route**: starts as one approval step by the **Quality
+  officer** role.
+
+**The rule that matters in a small hospital:** nobody who prepared a report
+decides a step of it. Excluded are:
+
+- everyone ever on the investigation's team, the lead included;
+- anyone who wrote, changed or took off an entry of the analysis or a
+  recommendation;
+- anyone who saved the report's draft;
+- whoever submits it.
+
+A hospital with one Quality officer who leads or writes the RCA therefore
+has nobody left to approve. Submitting then fails with "nobody left to
+approve" (`no_assignee`, reason `prepared`).
+
+Choose one of these before the first sentinel event:
+
+1. **Give the Quality officer role to a second person** (a deputy) who
+   stays out of the analysis. Nothing else changes.
+2. **Name the medical director as the approver.** The **Approving
+   authority** role cannot be named: a step's role must include **Open and
+   run investigations**.
+   - Make a role "RCA approver" with **View the investigations of their
+     units** and **Open and run investigations**, and give it to the
+     medical director for the **Whole organization**.
+   - In the **Approval route**, set the step to **Holders of a role: RCA
+     approver**.
+   - That person can also open and run investigations. Ask them not to
+     write in any RCA they will approve.
+
+**Name a second approver as well.** A step given to a role goes to every
+holder of it who did not prepare the report, and any one of them can decide
+it. With a single approver, the RCA waits whenever that person is away, or
+helped with the analysis. So give the approving role (the Quality officer
+role in option 1, "RCA approver" in option 2) to at least two people, for
+example the medical director and the director of nursing. Then:
+
+- one can decide while the other is away;
+- if one of them helped write an RCA, the other approves it.
+
+Do not use **One person** for the step: it leaves no backup. If the route
+has two steps, each step needs its own person, so a two-step route needs at
+least two eligible people besides everyone who prepared the report.
+
+A sentinel event cannot be closed until an investigation covering it is
+approved. Settle this before the pilot, not on the day of the first event.
+
+---
+
+## 6. Documents: approval routes and imports
+
+Go to **Documents**, then **Settings** (**Document settings**). You need
+**Write and manage documents and their settings** for the whole
+organization.
+
+- **Types**: policy, procedure, work instruction and others, each with
+  sections, a **Number prefix** and a **Review period in months**.
+- **Categories**: their code becomes part of every document number, so
+  choose codes carefully. They cannot be changed.
+- **Approval routes**: each type starts with a route of two steps.
+  1. **Review** by the **Quality officer**, within 7 days.
+  2. **Approval** by the **Approving authority**, within 7 days.
+
+  A role in a step counts when held over the document's responsible area
+  (or the whole organization). Only roles that may approve documents are
+  listed. The person who prepared a version never decides a step of it. One
+  active route per type, plus one for **Any type without its own route**.
+
+**Existing documents**: on **Documents**, the **Import documents** button
+brings in documents approved before Trustline, as version 1, marked
+**Approved before Trustline**.
+- It needs **Import existing documents** (held by the Quality officer).
+- The button shows only while the import window is open (step 1.3).
+- For several at once, use **Import a batch from a file**; **How to lay out
+  the file** shows the columns.
+
+---
+
+## 7. Training: requirements and imports
+
+You need **Manage training** for the whole organization (the Quality
+officer has it).
+
+1. **Training settings** (**Administration › Settings › Settings of each
+   module**):
+   - **Days to complete a required course**: 30;
+   - **Days before expiry to ask for renewal**: 60;
+   - **Days overdue before managers are told**: 14;
+   - **Compliance target (%)**: 90.
+2. **Training › Course catalogue**: **New course**, with a code, then
+   **Publish** it. Publishing is signed. Only published courses can be
+   required or imported against.
+3. **Training › Training matrix**: **Add a requirement**, choosing the
+   **Unit**, **Job role**, course, **Kind** (**Mandatory** or
+   **Recommended**) and **Within (days)**.
+   - The people it covers are assigned the course within 15 minutes.
+   - Add requirements after users, units and job roles are in, or they
+     cover nobody.
+4. **Training › Training imports**, **Past training records**: training
+   done before Trustline.
+   - The CSV headings are `employee_number, course_code, completed_on,
+     expires_on (optional), reference (optional)`.
+   - **Check the file**, then import with your signature. Records are
+     marked imported.
+
+---
+
+## 8. Actions
+
+Go to **Incidents › Actions**, then **Settings** (**Action settings**). You
+need **Manage actions** for the whole organization.
+
+- **Remind the owner, days before the due date**: 7.
+- **Tell the managers, days after the due date**: 14. This also decides
+  when an action counts in the weekly summary.
+- **Require the effectiveness check for actions of a sentinel event or of a
+  risk in the two highest bands**: on. It applies to actions made from then
+  on, an investigation of a sentinel event included.
+- **Effectiveness check due, days after completion**: 90.
+
+---
+
+## 9. Notifications and email
+
+- **On the server (Trustline):** email is sent only once a mail service is
+  configured (`SMTP_HOST`, `MAIL_FROM_ADDRESS` and the related settings).
+  Until then, emails are kept in Trustline and never sent. **Settings ›
+  Email** says so. What was kept before is not sent later.
+- **For the hospital:** **Administration › Settings**, **Email**, is on by
+  default. Switching it off stops every email at once. Notifications inside
+  Trustline carry on either way.
+- **For each person:** **Notifications › Email preferences**.
+  - **Immediate emails** and the **Morning summary** (07:00 hospital time)
+    can each be switched off, and the email language chosen.
+  - Some emails cannot be switched off by the people others rely on:
+    - serious-incident and sentinel alerts, for those who triage;
+    - approval steps waiting for their decision, for those named in a step.
+  - **Who has switched emails off** (in **Settings**) lists them.
+- Emails carry references and counts only, never names or text.
+
+---
+
+## 10. First-week checklist
+
+**Before day 1**
+- [ ] Client created, the right plan, **Trial** status with an end date
+  (1.2, 1.3).
+- [ ] Administrator signed in. A second administrator added as a backup.
+- [ ] Structure entered: facilities, departments and units with codes
+  (2.1).
+- [ ] Job roles added (2.2).
+- [ ] Users added with employee numbers. **Reporter** for all. **Quality
+  officer**, **Department manager** and **Approving authority** given
+  (2.3).
+- [ ] Job-role holders imported (2.4).
+- [ ] Triage and closure deadlines agreed (2.5).
+- [ ] Mail service configured on the server, and a test email received
+  (9).
+
+**Day 1 to 2**
+- [ ] Risk categories' tolerances agreed. The matrix is left as it is
+  unless the hospital has its own (3).
+- [ ] Committee roles made and given. Committees' member and chair roles,
+  frequency and quorum set (4).
+- [ ] Investigation approvers settled for a small team, with a second
+  approver as backup (5). Try it: a practice RCA submitted by one person
+  and approved by another.
+- [ ] Document routes checked. Someone holds **Approving authority** (6).
+
+**Day 3 to 5**
+- [ ] Existing documents imported within the window (6).
+- [ ] Courses published, matrix requirements added, past records imported
+  (7).
+- [ ] Action settings confirmed (8).
+- [ ] **Reporting without sign-in** switched on if wanted, and QR codes
+  printed for the pilot units (2.1, 2.5).
+- [ ] A practice incident reported, triaged, an action made from it, and
+  the action completed. A practice sentinel event closed only after its
+  investigation is approved.
+
+**Training the staff (alongside days 1 to 5)**
+- [ ] Each person given the user guide for their role from
+  `docs/training-guides/` (Reporter, Department manager, Approving
+  authority, Quality officer, Administrator).
+
+**End of week 1**
+- [ ] **Dashboard** and **Reports** checked with the quality lead.
+- [ ] **Who has switched emails off** checked. Approvers and triagers are
+  covered.
+- [ ] Open questions written down for Trustline. AI left off until the
+  hospital decides (1.3, 2.6).
