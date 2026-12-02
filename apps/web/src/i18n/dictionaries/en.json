@@ -1754,7 +1754,8 @@
         "externalReviewer": "This person is an external reviewer: manage their access under External reviewers.",
         "auditTrail": "Audit trail",
         "linkEmailed": "A link to set a new password was emailed to them. It works once, within 72 hours.",
-        "linkNotSent": "The email could not be sent. Try again later, or ask Trustline."
+        "linkNotSent": "The email could not be sent. Try again later, or ask Trustline.",
+        "employeeNumberTaken": "Another user already has this employee number."
       },
       "import": {
         "open": "Import staff",
@@ -1845,15 +1846,17 @@
           "csv_empty": "The file has no rows under its headings.",
           "csv_too_long": "The file is too long: at most {limit} rows at a time.",
           "import_has_problems": "Some rows have problems. Correct them in the file and check it again.",
-          "list_changed": "Something changed since the check (the file, a unit, a role, or someone added). Check the file again.",
+          "list_changed": "Something changed since the check: the file, a unit or a role, or someone was added meanwhile, here or by another import. Check the file again.",
           "limit_reached": "These people would go over your plan's {max} named users. Nobody was added.",
           "link_not_sent": "Email cannot be sent at the moment, so nobody was added. Try again later, or import without emailing the links.",
           "missing_permission": "Importing staff is for those who manage users for the whole organization.",
           "subscription_suspended": "Your organization's account is suspended: no one can be added.",
-          "other": "The file could not be checked or imported. Try again."
+          "other": "The file could not be checked or imported. Try again.",
+          "too_many_invitations": "Links can be emailed to at most {limit} people per import. Untick the email box to import without them, or split the file.",
+          "too_large": "The file is too large: split it into smaller files and import each in turn."
         },
         "tooBig": "This file is {size}, more than the 100 kB that can be imported at once (about 400 people). Split the list into several files and import each in turn.",
-        "tooManyInvites": "Links can be emailed to at most 100 people per import, and this file has {count}. Split it into smaller files, or import it without emailing the links."
+        "tooManyInvites": "Links can be emailed to at most {limit} people per import, and this file has {count}. The import will add them without emailing links: give each a link from their page, or split the file to email them."
       }
     },
     "roles": {
@@ -1971,7 +1974,8 @@
         "has_active_children": "Something under it is still active. Switch off everything under it first, then switch this off.",
         "notFound": "It no longer exists. Go back to the structure.",
         "invalid": "Check the name and the code, then try again.",
-        "generic": "Could not save. Check your connection and try again."
+        "generic": "Could not save. Check your connection and try again.",
+        "code_reserved": "ALL is kept for “the whole organization” in imports. Enter a different code."
       }
     },
     "settings": {

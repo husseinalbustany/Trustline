@@ -37,6 +37,8 @@ type Checked = {
   total: number;
   problems: number;
   limit: { max: number | null; used: number; adding: number; fits: boolean };
+  /** The most people who can be emailed a link in one import (security review 30). */
+  maxInvitations?: number;
   listHash: string;
 };
 type Done = {
@@ -91,6 +93,9 @@ export function StaffImport({ lang, t }: AdminProps) {
       });
     if (code === "csv_too_long") return fill(e.csv_too_long, { limit: numbers.format(Number(d.limit ?? 500)) });
     if (code === "limit_reached") return fill(e.limit_reached, { max: numbers.format(Number(d.max ?? 0)) });
+    if (code === "too_many_invitations") return fill(e.too_many_invitations, { limit: numbers.format(Number(d.limit ?? MAX_INVITES)) });
+    // Over the size the API takes: no code, only the status.
+    if (statusOf(err) === 413) return e.too_large;
     if (code && Object.hasOwn(e, code)) return e[code as keyof typeof e];
     return e.other;
   };
@@ -129,7 +134,7 @@ export function StaffImport({ lang, t }: AdminProps) {
     setBusy("import");
     setRefused(null);
     try {
-      const answer = await api<Done>("/staff-imports", { method: "POST", body: { csv, listHash: checked.listHash, sendInvites } });
+      const answer = await api<Done>("/staff-imports", { method: "POST", body: { csv, listHash: checked.listHash, sendInvites: inviting } });
       setDone(answer);
       setChecked(null);
       setCsv(null);
@@ -167,8 +172,12 @@ export function StaffImport({ lang, t }: AdminProps) {
   };
   const problemWords = (row: Row) =>
     row.problems.map((p) => (Object.hasOwn(w.problems, p) ? w.problems[p as Problem] : p));
-  const tooManyInvites = !!checked && sendInvites && checked.total > MAX_INVITES;
-  const canImport = !!checked && checked.problems === 0 && checked.limit.fits && checked.total > 0 && !tooManyInvites && !readOnly;
+  // More people than links can be emailed to at once: they are imported
+  // without links, and the box says so (security review 30).
+  const maxInvites = checked?.maxInvitations ?? MAX_INVITES;
+  const tooManyInvites = !!checked && checked.total > maxInvites;
+  const inviting = sendInvites && !tooManyInvites;
+  const canImport = !!checked && checked.problems === 0 && checked.limit.fits && checked.total > 0 && !readOnly;
 
   return (
     <>
@@ -386,7 +395,13 @@ export function StaffImport({ lang, t }: AdminProps) {
 
           <div className="flex flex-col gap-3">
             <label className="flex min-h-11 items-start gap-3 text-sm">
-              <input type="checkbox" checked={sendInvites} onChange={(e) => setSendInvites(e.target.checked)} className="mt-0.5 size-4 accent-accent" />
+              <input
+                type="checkbox"
+                checked={inviting}
+                disabled={tooManyInvites}
+                onChange={(e) => setSendInvites(e.target.checked)}
+                className="mt-0.5 size-4 accent-accent disabled:opacity-60"
+              />
               <span>
                 <span className="font-medium">{w.sendInvites}</span>
                 <span className="block text-meta text-muted">{w.sendInvitesHelp}</span>
@@ -394,7 +409,7 @@ export function StaffImport({ lang, t }: AdminProps) {
             </label>
             {tooManyInvites && (
               <Banner tone="warn">
-                <p>{fill(w.tooManyInvites, { count: numbers.format(checked.total) })}</p>
+                <p>{fill(w.tooManyInvites, { count: numbers.format(checked.total), limit: numbers.format(maxInvites) })}</p>
               </Banner>
             )}
             <div>

@@ -1754,7 +1754,8 @@
         "externalReviewer": "Cette personne est un évaluateur externe : gérez son accès dans Évaluateurs externes.",
         "auditTrail": "Journal d’audit",
         "linkEmailed": "Un lien pour définir un nouveau mot de passe lui a été envoyé par e-⁠mail. Il ne fonctionne qu’une fois, dans les 72 heures.",
-        "linkNotSent": "L’e-⁠mail n’a pas pu être envoyé. Réessayez plus tard, ou adressez-vous à Trustline."
+        "linkNotSent": "L’e-⁠mail n’a pas pu être envoyé. Réessayez plus tard, ou adressez-vous à Trustline.",
+        "employeeNumberTaken": "Un autre utilisateur a déjà ce matricule."
       },
       "import": {
         "open": "Importer du personnel",
@@ -1845,15 +1846,17 @@
           "csv_empty": "Le fichier n’a aucune ligne sous ses en-têtes.",
           "csv_too_long": "Le fichier est trop long : {limit} lignes au plus à la fois.",
           "import_has_problems": "Certaines lignes posent problème. Corrigez-les dans le fichier, puis vérifiez-le à nouveau.",
-          "list_changed": "Quelque chose a changé depuis la vérification (le fichier, une unité, un rôle, ou une personne ajoutée). Vérifiez à nouveau le fichier.",
+          "list_changed": "Quelque chose a changé depuis la vérification : le fichier, une unité ou un rôle, ou quelqu’un a été ajouté entre-temps, ici ou par un autre import. Vérifiez à nouveau le fichier.",
           "limit_reached": "Ces personnes dépasseraient les {max} utilisateurs nommés de votre abonnement. Personne n’a été ajouté.",
           "link_not_sent": "Les e-⁠mails ne peuvent pas être envoyés pour l’instant, personne n’a donc été ajouté. Réessayez plus tard, ou importez sans envoyer les liens.",
           "missing_permission": "L’import du personnel est réservé aux personnes qui gèrent les utilisateurs de tout l’établissement.",
           "subscription_suspended": "Le compte de votre établissement est suspendu : personne ne peut être ajouté.",
-          "other": "Le fichier n’a pas pu être vérifié ou importé. Réessayez."
+          "other": "Le fichier n’a pas pu être vérifié ou importé. Réessayez.",
+          "too_many_invitations": "Les liens peuvent être envoyés à {limit} personnes au plus par import. Décochez l’envoi pour importer sans eux, ou divisez le fichier.",
+          "too_large": "Le fichier est trop volumineux : divisez-le en fichiers plus petits et importez-les l’un après l’autre."
         },
         "tooBig": "Ce fichier fait {size}, plus que les 100 ko importables en une fois (environ 400 personnes). Divisez la liste en plusieurs fichiers et importez-les l’un après l’autre.",
-        "tooManyInvites": "Les liens peuvent être envoyés à 100 personnes au plus par import, et ce fichier en compte {count}. Divisez-le en fichiers plus petits, ou importez-le sans envoyer les liens."
+        "tooManyInvites": "Les liens peuvent être envoyés à {limit} personnes au plus par import, et ce fichier en compte {count}. L’import les ajoutera sans envoyer de liens : donnez-en un à chacun depuis sa page, ou divisez le fichier pour les envoyer."
       }
     },
     "roles": {
@@ -1971,7 +1974,8 @@
         "has_active_children": "Des éléments qui en dépendent sont encore actifs. Désactivez-les tous d’abord, puis désactivez celui-ci.",
         "notFound": "Cet élément n’existe plus. Revenez à la structure.",
         "invalid": "Vérifiez le nom et le code, puis réessayez.",
-        "generic": "Enregistrement impossible. Vérifiez votre connexion puis réessayez."
+        "generic": "Enregistrement impossible. Vérifiez votre connexion puis réessayez.",
+        "code_reserved": "ALL est réservé à « tout l’établissement » dans les imports. Saisissez un autre code."
       }
     },
     "settings": {
