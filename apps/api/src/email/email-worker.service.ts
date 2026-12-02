@@ -874,7 +874,10 @@ export class EmailWorker implements OnModuleDestroy {
         category: 'weekly_digest',
         topic: 'investigations',
         investigationsOverdue: Number(data.overdue) || 0,
-        href: link('/investigations?overdue=true'),
+        sentinelUntracked: Number(data.untracked) || 0,
+        // The overdue list; with none overdue, the Investigations page and
+        // its list of sentinel events with no investigation.
+        href: link(Number(data.overdue) > 0 ? '/investigations?overdue=true' : '/investigations'),
       };
     }
     if (kind === 'actions_overdue_digest') {
@@ -959,6 +962,15 @@ export class EmailWorker implements OnModuleDestroy {
       const reference = short(data.reference);
       if (!reference || !notification.investigationId) return null;
       return { category: 'immediate', kind, reference, href: link(`/investigations/${notification.investigationId}`) };
+    }
+    if (kind === 'sentinel_without_investigation' || kind === 'sentinel_untracked_past_deadline') {
+      // To those who manage investigations, who may not read the incident
+      // in full: the Investigations page, which lists these events.
+      const reference = short(data.reference);
+      if (!reference || !notification.incidentId) return null;
+      const day = typeof data.dueOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.dueOn) ? data.dueOn : undefined;
+      if (kind === 'sentinel_untracked_past_deadline' && !day) return null;
+      return { category: 'immediate', kind, reference, day, href: link('/investigations') };
     }
     if (kind === 'report_pack_to_sign') {
       const number = short(data.number);

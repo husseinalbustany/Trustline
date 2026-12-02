@@ -474,7 +474,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                 onChange={(e) => ask({ serious: e.target.checked })}
               />
               {l.serious}
-              <span className="text-xs text-muted">{l.seriousHelp}</span>
+              <span className="text-meta text-muted">{l.seriousHelp}</span>
             </label>
             {/* Still shown to anyone whose address asks for it, so that it
                 can be taken off again. */}
@@ -487,7 +487,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                   onChange={(e) => ask({ overdue: e.target.checked })}
                 />
                 {l.overdue}
-                <span className="text-xs text-muted">{l.overdueHelp}</span>
+                <span className="text-meta text-muted">{l.overdueHelp}</span>
               </label>
             )}
           </div>
@@ -686,7 +686,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                           className={`mt-1.5 text-sm font-medium ${deadline.late ? "text-danger" : ""}`}
                         >
                           {deadline.text}{" "}
-                          <span className="inline-block text-xs font-normal text-muted">
+                          <span className="inline-block text-meta font-normal text-muted">
                             {"· "}
                             <time dateTime={deadline.due.toISOString()}>
                               {dates.format(deadline.due)}
@@ -694,7 +694,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                           </span>
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="mt-1 text-meta text-muted">
                         <span className="font-medium text-foreground">
                           {reportedAgo(item.reportedAt)}
                         </span>{" "}

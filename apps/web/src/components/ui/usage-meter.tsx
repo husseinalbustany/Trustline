@@ -58,8 +58,8 @@ export function UsageMeter({
           />
         </div>
       )}
-      {reached && <p className="text-xs font-medium text-warn">{t.atLimit}</p>}
-      {help && <p className="text-xs text-muted">{help}</p>}
+      {reached && <p className="text-meta font-medium text-warn">{t.atLimit}</p>}
+      {help && <p className="text-meta text-muted">{help}</p>}
     </div>
   );
 }

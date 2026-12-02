@@ -54,6 +54,8 @@ export type ActionArising = {
   status: string;
   overdue: boolean;
   completedAt: string | null;
+  /** The effectiveness check's outcome, once made (`effective`, `not_effective`); else null. */
+  effectiveness: string | null;
   meeting: { id: string; reference: string; meetingOn: string };
   item: { id: string; title: Localized } | null;
   addedAfterSigning: boolean;
@@ -283,6 +285,7 @@ export class CommitteeMeetings {
         status: r.status,
         overdue: isOverdue(r, today),
         completedAt: r.completedAt ? new Date(r.completedAt).toISOString() : null,
+        effectiveness: r.effectiveness ?? null,
         meeting: { id: m.id, reference: m.reference, meetingOn: m.meetingOn },
         item: item ? { id: item.id, title: item.title } : null,
         addedAfterSigning: !fromMinutes.has(r.id),
@@ -723,7 +726,8 @@ export class CommitteeMeetings {
       const salt = randomBytes(32).toString('hex');
       const now = new Date();
       const sent = { ...meeting, mattersArising: matters as unknown as Record<string, unknown>[], quorumRequired: committee.quorum, sentBy: auth.user.id, chairId: input.chairId };
-      const hash = contentHash(this.signedContent(sent, pack, minutes, salt, await this.namesFor(tx, sent, committee, minutes)));
+      const sentNames = await this.namesFor(tx, sent, committee, minutes);
+      const hash = contentHash(this.signedContent(sent, pack, minutes, salt, sentNames));
       await this.touch(tx, meeting, {
         status: 'awaiting_signature',
         chairId: input.chairId,
@@ -731,6 +735,7 @@ export class CommitteeMeetings {
         contentSalt: salt,
         mattersArising: sent.mattersArising,
         quorumRequired: committee.quorum,
+        sentNames,
         sentAt: now,
         sentBy: auth.user.id,
       }, false);
@@ -760,7 +765,7 @@ export class CommitteeMeetings {
       await this.touch(
         tx,
         meeting,
-        { status: 'draft', chairId: null, contentHash: null, contentSalt: null, mattersArising: null, quorumRequired: null, sentAt: null, sentBy: null, returnedComment: input.comment, returnedAt: new Date(), returnedBy: auth.user.id },
+        { status: 'draft', chairId: null, contentHash: null, contentSalt: null, mattersArising: null, quorumRequired: null, sentNames: null, sentAt: null, sentBy: null, returnedComment: input.comment, returnedAt: new Date(), returnedBy: auth.user.id },
         false,
       );
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_minutes_returned', 'committee_meeting', id, { reference: meeting.reference, reasonGiven: true });
@@ -807,7 +812,9 @@ export class CommitteeMeetings {
       await this.assertDueDaysAhead(tx, auth, id);
       const minutes = await this.minutesOf(tx, id);
       const pack = meeting.packId ? await issuedPackOf(tx, meeting.packId, committee.id) : null;
-      const content = this.signedContent(meeting, pack, minutes, meeting.contentSalt ?? '', await this.namesFor(tx, meeting, committee, minutes));
+      // The names as they were sent (security review 29, L3); read again only
+      // for minutes sent before they were kept.
+      const content = this.signedContent(meeting, pack, minutes, meeting.contentSalt ?? '', meeting.sentNames ?? (await this.namesFor(tx, meeting, committee, minutes)));
       const hash = contentHash(content);
       if (!meeting.contentSalt || hash !== meeting.contentHash || input.contentHash !== meeting.contentHash) {
         throw new ConflictException({ code: 'content_changed' });

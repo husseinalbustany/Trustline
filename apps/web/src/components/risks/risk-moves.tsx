@@ -948,7 +948,7 @@ export function AcceptanceForm({ c, onClose }: Props) {
         min={today}
         max={latest}
       />
-      <p className="text-xs text-muted">{a.fixed}</p>
+      <p className="text-meta text-muted">{a.fixed}</p>
     </MoveForm>
   );
 }
@@ -1029,7 +1029,7 @@ export function CloseForm({ c, onClose, asks }: Props & { asks: boolean }) {
             <input type="radio" name="basis" value={b} checked={basis === b} onChange={() => setBasis(b)} className="mt-1" />
             <span>
               {k.bases[b]}
-              <span className="block text-xs text-muted">{k.basesHelp[b]}</span>
+              <span className="block text-meta text-muted">{k.basesHelp[b]}</span>
             </span>
           </label>
         ))}

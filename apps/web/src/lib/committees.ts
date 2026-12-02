@@ -134,7 +134,7 @@ export type Meeting = {
 
 /** One state, one tone (ui-refresh 5.8): waiting on a person is `info`. */
 export const meetingTone = {
-  planned: "neutral",
+  planned: "info",
   draft: "info",
   awaiting_signature: "info",
   signed: "good",

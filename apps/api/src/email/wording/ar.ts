@@ -124,6 +124,14 @@ export const ar: Wording = {
       subject: "تقرير التحقيق {reference}: بانتظار قرارك",
       body: "خطوة من اعتماد تقرير التحقيق {reference} بانتظار قرارك. افتحه في Trustline لقراءة التقرير واعتماده أو إعادته، مع توقيعك.",
     },
+    sentinel_without_investigation: {
+      subject: "الحدث الجسيم {reference}: لا تحقيق بعد",
+      body: "الحدث الجسيم {reference}: لا تحقيق بعد. تصلك هذه الرسالة لأنك تدير التحقيقات في وحدته.",
+    },
+    sentinel_untracked_past_deadline: {
+      subject: "الحدث الجسيم {reference}: انقضى الموعد النهائي بلا تحقيق",
+      body: "الحدث الجسيم {reference}: كان الموعد النهائي للتحقيق فيه {day}، وقد انقضى ولا تحقيق بعد. تصلك هذه الرسالة لأنك تدير التحقيقات في وحدته.",
+    },
   },
   bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'بالغ الخطورة' },
   passwordReset: {
@@ -154,6 +162,7 @@ export const ar: Wording = {
     subject: "تحقيقات متأخرة",
     body: "هذا هو العدد الأسبوعي للتحقيقات التي تجاوزت موعد استحقاقها ضمن نطاقك.",
     overdue: "التحقيقات المتأخرة: {count}",
+    untracked: "أحداث جسيمة انقضى موعدها النهائي بلا تحقيق: {count}",
     open: "عرض التحقيقات المتأخرة",
   },
   weeklyActions: {

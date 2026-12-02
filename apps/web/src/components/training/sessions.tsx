@@ -207,7 +207,7 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
           <LocalizedField label={s.place} name="place" locales={session.tenant.locales} required={session.tenant.defaultLocale} maxLength={200} />
           <div className="flex flex-col gap-1">
             <PeoplePicker lang={lang} t={t} legend={s.trainers} chosen={trainers} onChange={setTrainers} />
-            <p className="text-xs text-muted">{s.trainersHelp}</p>
+            <p className="text-meta text-muted">{s.trainersHelp}</p>
           </div>
           <label className="flex min-h-9 items-center gap-2 text-sm">
             <input type="checkbox" name="walkIns" className="size-4 accent-accent" />
@@ -292,7 +292,7 @@ export function Sessions({ lang, t }: { lang: string; t: TrainingText }) {
                 <p>
                   <bdi dir="ltr">{x.course.code}</bdi> <bdi>{inLang(x.course.name)}</bdi>
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {fill(s.when, {
                     starts: moments.format(momentFrom(x.startsAt) ?? new Date()),
                     place: inLang(x.place),

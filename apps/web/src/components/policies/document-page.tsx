@@ -450,7 +450,7 @@ function DocumentView({
                       <VersionStatusPill t={t} status={v.status} />
                       {v.source === "imported" && <ImportedPill t={t} />}
                     </div>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-meta text-muted">
                       {v.publishedAt
                         ? fill(d.effectiveFrom, {
                             date: day(v.effectiveOn) ?? "",
@@ -489,7 +489,7 @@ function DocumentView({
                           ? d.outcome[r.outcome as keyof typeof d.outcome]
                           : d.outcome.other}
                       </p>
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="mt-1 text-meta text-muted">
                         {fill(d.reviewedOnBy, {
                           name: name(r.reviewedBy),
                           date: r.reviewedAt
@@ -500,7 +500,7 @@ function DocumentView({
                         })}
                       </p>
                       {r.nextReviewOn && (
-                        <p className="mt-1 text-xs text-muted">
+                        <p className="mt-1 text-meta text-muted">
                           {fill(d.nextReviewSet, {
                             date: day(r.nextReviewOn) ?? "",
                           })}
@@ -656,7 +656,7 @@ function DetailChanges({
               key={entry.id}
               className="border-b border-line px-4 py-3 text-sm last:border-b-0"
             >
-              <p className="text-xs text-muted">
+              <p className="text-meta text-muted">
                 {fill(d.reviewedOnBy, {
                   name: inLang(entry.by?.name) || d.unknownPerson,
                   date: moments.format(new Date(entry.at)),
@@ -804,13 +804,13 @@ function Details({ lang, t, doc }: PoliciesProps & { doc: PolicyDocument }) {
       <dl className="flex flex-col gap-3 px-4 py-3 text-sm">
         {rows.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-xs text-muted">{label}</dt>
+            <dt className="text-meta text-muted">{label}</dt>
             <dd className="mt-0.5 break-words">{value}</dd>
           </div>
         ))}
         {doc.keywords.length > 0 && (
           <div>
-            <dt className="text-xs text-muted">{d.keywords}</dt>
+            <dt className="text-meta text-muted">{d.keywords}</dt>
             <dd className="mt-1 flex flex-wrap gap-1.5">
               {doc.keywords.map((k) => (
                 <Pill key={k} tone="neutral">
@@ -823,7 +823,7 @@ function Details({ lang, t, doc }: PoliciesProps & { doc: PolicyDocument }) {
         <DocumentRisks lang={lang} documentId={doc.id} label={d.risks} />
         {doc.references.length > 0 && (
           <div>
-            <dt className="text-xs text-muted">{d.references}</dt>
+            <dt className="text-meta text-muted">{d.references}</dt>
             <dd className="mt-1">
               <ul className="flex flex-col gap-0.5">
                 {doc.references.map((r) => (
@@ -1260,7 +1260,7 @@ function DocumentActions({
                   {x.newVersion}
                 </Button>
               </div>
-              <p className="text-xs text-muted">{x.newVersionHelp}</p>
+              <p className="text-meta text-muted">{x.newVersionHelp}</p>
             </div>
           )}
 

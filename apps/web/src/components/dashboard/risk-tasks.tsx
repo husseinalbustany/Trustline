@@ -90,7 +90,7 @@ export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["d
           return (
             <li key={`${x.kind}-${x.actionId ?? x.riskId}-${x.reference}`} className="flex flex-col gap-0.5 border-b border-line py-2 text-sm last:border-b-0">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-xs text-muted">{t.kinds[x.kind]}</span>
+                <span className="text-meta text-muted">{t.kinds[x.kind]}</span>
                 {href ? (
                   <Link href={href} className="font-medium text-accent-text hover:underline">
                     <bdi dir="ltr" className="whitespace-nowrap">
@@ -103,7 +103,7 @@ export function RiskTasks({ lang, t, onCount }: { lang: string; t: Dictionary["d
                   </bdi>
                 )}
                 {x.dueOn && (
-                  <span className={`text-xs ${x.overdue ? "font-medium text-danger" : "text-muted"}`}>
+                  <span className={`text-meta ${x.overdue ? "font-medium text-danger" : "text-muted"}`}>
                     {fill(x.overdue ? t.wasDue : t.due, { date: day(x.dueOn) ?? "" })}
                   </span>
                 )}

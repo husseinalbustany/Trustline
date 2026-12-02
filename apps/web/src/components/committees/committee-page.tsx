@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FormDialog, localizedIn, useExplain } from "@/components/actions/parts";
 import { useSession } from "@/components/shell/session";
+import { hasModule } from "@/components/shell/subscription";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -168,7 +169,18 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
           </Panel>
 
           {data.allActions && (
-            <Panel title={t.page.allActions}>
+            <Panel
+              title={t.page.allActions}
+              actions={
+                // The tracker, filtered to this committee: with the actions module only.
+                hasModule(session, "actions") &&
+                data.allActions.length > 0 && (
+                  <Link href={`/${lang}/actions?committeeId=${committee.id}`} className="text-sm text-accent-text hover:underline">
+                    {t.page.inTracker}
+                  </Link>
+                )
+              }
+            >
               <p className="border-b border-line px-4 py-2 text-meta text-muted lg:px-5">{t.page.allActionsHelp}</p>
               <ArisingList lang={lang} t={t} a={a} actions={data.allActions} from empty={t.page.noActions} />
             </Panel>

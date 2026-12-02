@@ -121,7 +121,7 @@ export function TrainingSettingsPage({ lang, t }: { lang: string; t: TrainingTex
               <dl className="flex flex-col gap-3">
                 {fields.map((f) => (
                   <div key={f}>
-                    <dt className="text-xs text-muted">{s[f]}</dt>
+                    <dt className="text-meta text-muted">{s[f]}</dt>
                     <dd>{shown(f, settings[f])}</dd>
                   </div>
                 ))}

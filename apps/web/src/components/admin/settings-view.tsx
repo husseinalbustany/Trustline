@@ -363,10 +363,10 @@ function OptOutsPanel({ lang, t }: Props) {
                   </div>
                   {/* What others rely on them for stays on, whatever they chose. */}
                   {!person.immediate && person.reliedOn.approves && (
-                    <p className="text-xs text-muted">{o.stillApproves}</p>
+                    <p className="text-meta text-muted">{o.stillApproves}</p>
                   )}
                   {!person.immediate && person.reliedOn.triages && (
-                    <p className="text-xs text-muted">{o.stillTriages}</p>
+                    <p className="text-meta text-muted">{o.stillTriages}</p>
                   )}
                 </li>
               );
@@ -662,7 +662,7 @@ function DeadlinesPanel({
         <form key={stored.version} onSubmit={save}>
           {table}
           <div className="flex flex-col gap-3 p-4">
-            <p className="text-xs text-muted">{d.limits}</p>
+            <p className="text-meta text-muted">{d.limits}</p>
             <Said message={message} />
             <div>
               <Button type="submit" disabled={busy}>

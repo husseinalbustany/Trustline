@@ -62,7 +62,7 @@ export function UnitReporting({ lang, t, unit }: Props) {
               <Printer className="size-4" aria-hidden />
               {r.print}
             </Button>
-            <p className="max-w-56 text-xs text-muted">{r.printHelp}</p>
+            <p className="max-w-56 text-meta text-muted">{r.printHelp}</p>
           </div>
         </div>
       </div>

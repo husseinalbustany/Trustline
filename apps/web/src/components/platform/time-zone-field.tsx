@@ -182,7 +182,7 @@ export function TimeZoneField({
               >
                 <bdi dir="ltr">{name}</bdi>
                 {now && (
-                  <span className="shrink-0 text-xs text-muted tabular-nums">
+                  <span className="shrink-0 text-meta text-muted tabular-nums">
                     {clockIn(lang, name).format(now)}
                   </span>
                 )}
@@ -194,7 +194,7 @@ export function TimeZoneField({
           </ul>
         )}
       </div>
-      <p className="text-xs text-muted">{t.help}</p>
+      <p className="text-meta text-muted">{t.help}</p>
       {/* Read out when the choice changes, for someone who cannot see it. */}
       <p role="status" className="text-sm">
         {now &&

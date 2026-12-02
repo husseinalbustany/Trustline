@@ -621,7 +621,7 @@ export function DashboardView({
                 ) : summary.assignedToMe > 0 ? (
                   <div className="flex flex-col gap-3 p-4">
                     <p className="flex items-baseline gap-3">
-                      <span className="text-2xl font-semibold tabular-nums">
+                      <span className="text-display font-semibold tabular-nums">
                         {numbers.format(summary.assignedToMe)}
                       </span>
                       <span className="text-sm text-muted">{t.assignedToMe}</span>
@@ -642,7 +642,7 @@ export function DashboardView({
               {triageWaiting > 0 && (
                 <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
                   <p className="flex items-baseline gap-3">
-                    <span className="text-2xl font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
+                    <span className="text-display font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
                     <span className="text-sm text-muted">{t.triageWaiting}</span>
                   </p>
                   <p className="text-sm">
@@ -698,7 +698,7 @@ export function DashboardView({
                             )}
                           </bdi>
                         </p>
-                        <p className="mt-0.5 text-xs text-muted">
+                        <p className="mt-0.5 text-meta text-muted">
                           {fill(i.list.reported, {
                             date: dates.format(new Date(item.reportedAt)),
                           })}

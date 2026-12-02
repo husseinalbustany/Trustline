@@ -308,12 +308,12 @@ export function AiOverview({ lang, t }: PlatformProps) {
                     </p>
                     <p className="text-muted">
                       {a.credential}{" "}
-                      <code dir="ltr" className="text-xs">
+                      <code dir="ltr" className="text-meta">
                         {c.credentialEnv}
                       </code>{" "}
                       {c.credentialsPresent ? a.credentialSet : a.credentialNotSet}
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="text-meta text-muted">
                       {c.models.map((m) => m.label).join(", ")}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -367,7 +367,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-xs text-muted">
+                  <thead className="text-meta text-muted">
                     <tr className="border-b border-line">
                       <th scope="col" className="px-4 py-2 text-start font-medium">{a.client}</th>
                       <th scope="col" className="px-4 py-2 text-start font-medium">{a.features.drafting}</th>
@@ -384,7 +384,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
                             <Link href={`/${lang}/platform/clients/${u.tenantId}`} className="text-accent-text hover:underline">
                               <bdi>{pick(u.name, lang, "en")}</bdi>
                             </Link>
-                            <span className="block text-xs text-muted" dir="ltr">
+                            <span className="block text-meta text-muted" dir="ltr">
                               {u.slug}
                             </span>
                           </th>
@@ -398,7 +398,7 @@ export function AiOverview({ lang, t }: PlatformProps) {
                           <td className="px-4 py-2 whitespace-nowrap tabular-nums">
                             {money.format(u.costUsd)}
                             {u.monthlySpendingLimitUsd !== null && (
-                              <span className="block text-xs text-muted">
+                              <span className="block text-meta text-muted">
                                 {fill(a.ofLimit, { limit: money.format(u.monthlySpendingLimitUsd) })}
                               </span>
                             )}
@@ -534,7 +534,7 @@ function ConnectionForm({
         </Field>
       </div>
       <Field label={a.models} help={a.modelsHelp}>
-        <textarea name="models" required rows={3} defaultValue={modelsText} dir="ltr" className={`${inputClass} h-auto py-2 font-mono text-xs`} />
+        <textarea name="models" required rows={3} defaultValue={modelsText} dir="ltr" className={`${inputClass} h-auto py-2 font-mono text-meta`} />
       </Field>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="active" defaultChecked={c ? c.active : true} className="size-4" />

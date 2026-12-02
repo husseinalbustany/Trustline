@@ -152,7 +152,7 @@ export function OrgTree({ lang, t }: AdminProps) {
                           <Pill tone="neutral">{o.inactive[unit.type]}</Pill>
                         )}
                       </div>
-                      <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted">
+                      <p className="mt-0.5 flex flex-wrap gap-x-2 text-meta text-muted">
                         <span>{o.type[unit.type]}</span>
                         <bdi dir="ltr" className="font-mono">
                           {unit.code}

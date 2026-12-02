@@ -319,7 +319,7 @@ export function PlanForm({
               value={plan?.name}
               maxLength={100}
             />
-            <p className="text-xs text-muted">{f.nameHelp}</p>
+            <p className="text-meta text-muted">{f.nameHelp}</p>
           </div>
           <div className="flex flex-col gap-2">
             <LocalizedField
@@ -329,12 +329,12 @@ export function PlanForm({
               value={plan?.description}
               maxLength={1000}
             />
-            <p className="text-xs text-muted">{f.descriptionHelp}</p>
+            <p className="text-meta text-muted">{f.descriptionHelp}</p>
           </div>
 
           <fieldset className="flex flex-col gap-2">
             <legend className={legend}>{f.modules}</legend>
-            <p className="text-xs text-muted">{f.modulesHelp}</p>
+            <p className="text-meta text-muted">{f.modulesHelp}</p>
             {moduleCodes.map((module) => {
               const needs = needsText(lang, moduleNames, f, module);
               const on = modules.includes(module);
@@ -366,7 +366,7 @@ export function PlanForm({
                     </span>
                     {needs && (
                       <span
-                        className={`text-xs ${unmet ? "font-medium text-danger" : "text-muted"}`}
+                        className={`text-meta ${unmet ? "font-medium text-danger" : "text-muted"}`}
                       >
                         {needs}
                       </span>
@@ -375,12 +375,12 @@ export function PlanForm({
                 </label>
               );
             })}
-            <p className="text-xs text-muted">{f.coreNote}</p>
+            <p className="text-meta text-muted">{f.coreNote}</p>
           </fieldset>
 
           <fieldset className="flex flex-col gap-3">
             <legend className={legend}>{f.limits}</legend>
-            <p className="text-xs text-muted">{f.limitsHelp}</p>
+            <p className="text-meta text-muted">{f.limitsHelp}</p>
             <div className="grid gap-4 sm:grid-cols-2">
               {limitKeys.map((key) => {
                 const draft = limits[key];
@@ -416,12 +416,12 @@ export function PlanForm({
                 );
               })}
             </div>
-            <p className="text-xs text-muted">{f.notEnforced}</p>
+            <p className="text-meta text-muted">{f.notEnforced}</p>
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
             <legend className={legend}>{f.extras}</legend>
-            <p className="text-xs text-muted">{f.extrasHelp}</p>
+            <p className="text-meta text-muted">{f.extrasHelp}</p>
             {extraKeys.map((key) => (
               <label key={key} className="flex items-start gap-3 text-sm">
                 <input
@@ -439,7 +439,7 @@ export function PlanForm({
 
           <fieldset className="flex flex-col gap-3">
             <legend className={legend}>{f.prices}</legend>
-            <p className="text-xs text-muted">{f.pricesHelp}</p>
+            <p className="text-meta text-muted">{f.pricesHelp}</p>
             {prices.length === 0 && (
               <p className="text-sm text-muted">{f.noPrices}</p>
             )}

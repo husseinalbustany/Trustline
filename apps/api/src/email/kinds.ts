@@ -56,6 +56,12 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // A step of an investigation report's approval that becomes someone's
   // (docs/specs/investigations.md): an approval step, as for documents.
   investigation_step_assigned: 'always',
+  // A sentinel event with no investigation some days after it was
+  // reported, and again once its deadline has passed (quality review 6, I1;
+  // quality review 7; language review 18): to those who manage
+  // investigations over it, at once.
+  sentinel_without_investigation: 'always',
+  sentinel_untracked_past_deadline: 'always',
 };
 
 export type ImmediateKind =
@@ -76,7 +82,9 @@ export type ImmediateKind =
   | 'report_pack_to_sign'
   | 'committee_minutes_to_sign'
   | 'training_session_changed'
-  | 'investigation_step_assigned';
+  | 'investigation_step_assigned'
+  | 'sentinel_without_investigation'
+  | 'sentinel_untracked_past_deadline';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -125,6 +133,9 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   // Signing a session already planned stays open while suspended
   // (training, decision 21): its people are told when it moves.
   'training_session_changed',
+  // A sentinel event with no investigation is safety work.
+  'sentinel_without_investigation',
+  'sentinel_untracked_past_deadline',
 ];
 
 /**

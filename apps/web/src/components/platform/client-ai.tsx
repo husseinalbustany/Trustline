@@ -234,7 +234,7 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
                   />
                 </Field>
               </div>
-              <p className="text-xs text-muted">
+              <p className="text-meta text-muted">
                 {fill(a.featureUse, {
                   used: numbers.format(u?.used ?? 0),
                   allowance: plan(settings.allowances[f]),
@@ -261,7 +261,7 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
                 date: settings.medicalAgreement.signedAt.slice(0, 10),
               })}
             </p>
-            <p className="text-xs break-all text-muted" dir="ltr">{settings.medicalAgreement.textSha256}</p>
+            <p className="text-meta break-all text-muted" dir="ltr">{settings.medicalAgreement.textSha256}</p>
             {!settings.medicalAgreement.current && <p className="text-warn">{a.agreement.oldVersion}</p>}
             {settings.medicalAgreement.confirmedAt ? (
               <p>
@@ -275,7 +275,7 @@ export function ClientAi({ lang, t, tenantId }: PlatformProps & { tenantId: stri
           </div>
         )}
         {settings.insightOutcomes && (
-          <p className="text-xs text-muted">
+          <p className="text-meta text-muted">
             {Object.entries(settings.insightOutcomes)
               .map(([k, o]) => `${(a.suggestionKinds as Record<string, string>)[k] ?? k}: ${numbers.format(o.used)}/${numbers.format(o.shown)}`)
               .join(" · ")}

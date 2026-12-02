@@ -144,7 +144,7 @@ export function DraftChoice({ lang, t }: PoliciesProps) {
                 <Link href={`/${lang}/policies/drafts/${x.id}`} className="font-medium text-accent-text hover:underline">
                   <bdi dir="auto">{x.request.length > 120 ? `${x.request.slice(0, 120)}…` : x.request}</bdi>
                 </Link>
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {(d.status as Record<string, string>)[x.status] ?? x.status}
                   {" · "}
                   {fill(d.lastActivity, { time: moment.format(new Date(x.lastActivityAt)) })}
@@ -338,7 +338,7 @@ export function DraftVersionView({
       {version.gaps.length > 0 && (
         <div className="rounded-control border border-warn bg-warn-soft p-3 text-sm">
           <p className="font-medium">{d.gaps}</p>
-          <p className="text-xs">{d.gapsHelp}</p>
+          <p className="text-meta">{d.gapsHelp}</p>
           <ul className="mt-1 list-disc ps-5">
             {version.gaps.map((g, i) => (
               <li key={i}>
@@ -353,7 +353,7 @@ export function DraftVersionView({
       {version.assumptions.length > 0 && (
         <div className="rounded-control border border-line bg-sunken p-3 text-sm">
           <p className="font-medium">{d.assumptions}</p>
-          <p className="text-xs text-muted">{d.assumptionsHelp}</p>
+          <p className="text-meta text-muted">{d.assumptionsHelp}</p>
           <ul className="mt-1 list-disc ps-5">
             {version.assumptions.map((g, i) => (
               <li key={i}>
@@ -404,7 +404,7 @@ export function DraftTurns({ lang, t, draft }: PoliciesProps & { draft: Draft })
       {answered.map((turn) =>
         turn.kind === "answers" ? (
           <li key={turn.seq} className="flex flex-col gap-2">
-            <p className="text-xs font-medium text-muted">
+            <p className="text-meta font-medium text-muted">
               {fill(d.round, { round: String((turn.body as { round: number }).round) })}
             </p>
             {(turn.body as { answers: { questionId: string; answer: string | null }[] }).answers.map((a) => (
@@ -418,7 +418,7 @@ export function DraftTurns({ lang, t, draft }: PoliciesProps & { draft: Draft })
           </li>
         ) : (
           <li key={turn.seq} className="border-s-2 border-line ps-3">
-            <p className="text-xs font-medium text-muted">
+            <p className="text-meta font-medium text-muted">
               {fill(d.changeAsked, {
                 language: languageName(String((turn.body as { locale?: string }).locale ?? draft.locale)),
               })}
@@ -635,12 +635,12 @@ export function DraftConversation({ lang, t }: PoliciesProps) {
                 {draft.request}
               </p>
               <DraftTurns lang={lang} t={t} draft={draft} />
-              <p className="text-xs text-muted">
+              <p className="text-meta text-muted">
                 {fill(d.rounds, { rounds: String(draft.rounds), max: String(draft.maxRounds) })}
                 {" · "}
                 {fill(d.lastActivity, { time: moment.format(new Date(draft.lastActivityAt)) })}
               </p>
-              <p className="text-xs text-muted">{d.keptFor}</p>
+              <p className="text-meta text-muted">{d.keptFor}</p>
             </div>
           </Panel>
           {said}
@@ -659,7 +659,7 @@ export function DraftConversation({ lang, t }: PoliciesProps) {
                     </label>
                   </div>
                 ))}
-                <p className="text-xs text-muted">{d.emptyIsUndecided}</p>
+                <p className="text-meta text-muted">{d.emptyIsUndecided}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="submit" disabled={busy !== null}>
                     {busy === "answers" ? d.thinking : d.submitAnswers}
@@ -703,7 +703,7 @@ export function DraftConversation({ lang, t }: PoliciesProps) {
               <Button variant="secondary" disabled={busy !== null} onClick={() => void discard()}>
                 {d.discard}
               </Button>
-              <p className="mt-1 text-xs text-muted">{d.discardHelp}</p>
+              <p className="mt-1 text-meta text-muted">{d.discardHelp}</p>
             </div>
           )}
         </div>
@@ -748,7 +748,7 @@ export function DraftConversation({ lang, t }: PoliciesProps) {
               {version.author === "assistant" ? (
                 <AiPanel mark={d.aiDraft} notice={d.notice}>
                   <DraftVersionView lang={lang} t={t} version={version} sectionNames={sectionNames} locale={shownLocale} />
-                  {version.model && <p className="text-xs text-muted">{fill(d.model, { model: version.model })}</p>}
+                  {version.model && <p className="text-meta text-muted">{fill(d.model, { model: version.model })}</p>}
                 </AiPanel>
               ) : (
                 <Panel>
@@ -922,7 +922,7 @@ export function DraftHistory({ lang, t }: PoliciesProps) {
             {v.author === "assistant" ? (
               <AiPanel mark={d.aiDraft} notice={d.notice}>
                 <DraftVersionView lang={lang} t={t} version={v} sectionNames={sectionNames} locale={draft.locale} />
-                {v.model && <p className="text-xs text-muted">{fill(d.model, { model: v.model })}</p>}
+                {v.model && <p className="text-meta text-muted">{fill(d.model, { model: v.model })}</p>}
               </AiPanel>
             ) : (
               <Panel>

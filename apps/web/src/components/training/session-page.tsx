@@ -413,7 +413,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                           : stateWord(p.state)}
                     </Pill>
                     {p.signedAt && (
-                      <span className="text-xs text-muted">
+                      <span className="text-meta text-muted">
                         {fill(p.how === "paper" ? x.enteredAt : x.signedAt, {
                           at: moments.format(momentFrom(p.signedAt) ?? new Date()),
                           how: (x.how as Record<string, string>)[p.how ?? ""] ?? "",
@@ -422,7 +422,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                     )}
                   </div>
                   {p.struck && p.strikeReason && (
-                    <p className="text-xs text-muted">{fill(x.struckBecause, { reason: p.strikeReason })}</p>
+                    <p className="text-meta text-muted">{fill(x.struckBecause, { reason: p.strikeReason })}</p>
                   )}
                   {row?.userId === p.userId && row.what !== "strike" ? (
                     <form
@@ -461,17 +461,17 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
                   ) : (
                     <div className="flex flex-wrap gap-x-4">
                       {moves.includes("strike") && p.attendanceId && !p.struck && (
-                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "strike" })} className="text-xs font-medium text-accent-text hover:underline">
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "strike" })} className="text-meta font-medium text-accent-text hover:underline">
                           {x.strike}
                         </button>
                       )}
                       {moves.includes("paper") && !p.attendanceId && (
-                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "paper" })} className="text-xs font-medium text-accent-text hover:underline">
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "paper" })} className="text-meta font-medium text-accent-text hover:underline">
                           {x.paper}
                         </button>
                       )}
                       {moves.includes("states") && !p.attendanceId && (
-                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "state" })} className="text-xs font-medium text-accent-text hover:underline">
+                        <button type="button" onClick={() => setRow({ userId: p.userId, what: "state" })} className="text-meta font-medium text-accent-text hover:underline">
                           {x.markAs}
                         </button>
                       )}
@@ -485,7 +485,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
         <Panel title={t.courses.details}>
           <dl className="flex flex-col gap-3 p-4 text-sm">
             <div>
-              <dt className="text-xs text-muted">{x.course}</dt>
+              <dt className="text-meta text-muted">{x.course}</dt>
               <dd>
                 <Link href={coursePath(lang, s.course.id)} className="text-accent-text hover:underline">
                   <bdi dir="ltr">{s.course.code}</bdi>
@@ -494,16 +494,16 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">{x.trainers}</dt>
+              <dt className="text-meta text-muted">{x.trainers}</dt>
               <dd>{s.trainers.map((tr) => inLang(tr.name)).join(t.separator) || "—"}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">{x.endsAt}</dt>
+              <dt className="text-meta text-muted">{x.endsAt}</dt>
               <dd>{moments.format(momentFrom(s.endsAt) ?? new Date())}</dd>
             </div>
             {s.capacity && (
               <div>
-                <dt className="text-xs text-muted">{x.capacity}</dt>
+                <dt className="text-meta text-muted">{x.capacity}</dt>
                 <dd>{numberFormat(lang).format(s.capacity)}</dd>
               </div>
             )}

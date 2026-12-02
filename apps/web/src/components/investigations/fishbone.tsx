@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FormDialog, localizedIn } from "@/components/actions/parts";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
@@ -200,6 +201,7 @@ export function Fishbone({ c, analysis, head }: { c: Ctx; analysis: Analysis; he
           await (cause ? c.write(`/causes/${cause.id}`, "PATCH", { ...body, revision: cause.revision }) : c.write("/causes", "POST", body));
         }}
       >
+        <Banner tone="info">{c.t.noNames}</Banner>
         <LocalizedField label={w.cause} name="text" locales={c.locales} required={c.defaultLocale} multiline maxLength={1000} value={cause?.text} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={w.category} optional>

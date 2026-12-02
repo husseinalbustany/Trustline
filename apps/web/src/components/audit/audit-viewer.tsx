@@ -265,7 +265,7 @@ function EntryRow({
     <li className="flex flex-col gap-1 border-b border-line px-4 py-3 text-sm last:border-b-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="font-medium">{actions[entry.action] ?? entry.action}</span>
-        <span className="text-xs text-muted">
+        <span className="text-meta text-muted">
           <time dateTime={entry.at}>{when}</time>
           {" · "}
           <span className="inline-block">
@@ -290,7 +290,7 @@ function EntryRow({
             <button
               type="button"
               onClick={() => onRecord(e.type, e.id)}
-              className="text-xs text-accent-text hover:underline"
+              className="text-meta text-accent-text hover:underline"
             >
               {t.filters.onlyRecord}
             </button>
@@ -308,7 +308,7 @@ function EntryRow({
         </ul>
       )}
       {entry.ip && (
-        <p className="text-xs text-muted">
+        <p className="text-meta text-muted">
           {t.list.address}{" "}
           <bdi dir="ltr">{entry.ip}</bdi>
         </p>
@@ -478,7 +478,7 @@ function Filters({
       <button
         type="button"
         onClick={() => onApply({ ...asked, ...clear })}
-        className="text-xs text-accent-text hover:underline"
+        className="text-meta text-accent-text hover:underline"
       >
         {f.remove}
       </button>
@@ -723,7 +723,7 @@ function Downloads({ lang, t, asked }: { lang: string; t: AuditText; asked: Audi
             <li>{d.step4}</li>
           </ol>
           <p className="text-muted">{d.script}</p>
-          <code dir="ltr" className="block rounded-md bg-sunken px-3 py-2 text-xs break-all">
+          <code dir="ltr" className="block rounded-md bg-sunken px-3 py-2 text-meta break-all">
             {d.command}
           </code>
           <div>

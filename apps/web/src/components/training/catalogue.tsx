@@ -176,7 +176,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
           <LocalizedField label={c.descriptionLabel} name="description" locales={session.tenant.locales} multiline maxLength={2000} />
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-medium">{c.locales}</legend>
-            <p className="text-xs text-muted">{c.localesHelp}</p>
+            <p className="text-meta text-muted">{c.localesHelp}</p>
             {session.tenant.locales.map((l) => (
               <label key={l} className="flex min-h-9 items-center gap-2 text-sm">
                 <input type="checkbox" name={`locale-${l}`} defaultChecked={l === session.tenant.defaultLocale} className="size-4 accent-accent" />
@@ -239,7 +239,7 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
                   <p className="mt-1 text-sm font-medium">
                     <bdi>{inLang(x.name)}</bdi>
                   </p>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="mt-0.5 text-meta text-muted">
                     {durationFormat(lang)(x.durationMinutes, "minute")}
                     {x.renewalMonths && <> · {fill(c.renewEvery, { months: durationFormat(lang)(x.renewalMonths, "month") })}</>}
                   </p>
@@ -530,19 +530,19 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
           <Panel title={c.details}>
             <dl className="flex flex-col gap-3 p-4 text-sm">
               <div>
-                <dt className="text-xs text-muted">{c.owner}</dt>
+                <dt className="text-meta text-muted">{c.owner}</dt>
                 <dd><bdi>{person(course.ownerId)}</bdi></dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{c.length}</dt>
+                <dt className="text-meta text-muted">{c.length}</dt>
                 <dd>{durationFormat(lang)(course.durationMinutes, "minute")}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{c.renewalLabel}</dt>
+                <dt className="text-meta text-muted">{c.renewalLabel}</dt>
                 <dd>{course.renewalMonths ? durationFormat(lang)(course.renewalMonths, "month") : c.noRenewal}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{c.locales}</dt>
+                <dt className="text-meta text-muted">{c.locales}</dt>
                 <dd>{course.locales.map((l) => (hasLocale(l) ? localeNames[l] : l)).join(" · ")}</dd>
               </div>
             </dl>
@@ -574,7 +574,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
                       status: (c.versionStatus as Record<string, string>)[v.status] ?? v.status,
                     })}
                     {v.publishedAt && (
-                      <span className="text-xs text-muted"> · {moments.format(momentFrom(v.publishedAt) ?? new Date())}</span>
+                      <span className="text-meta text-muted"> · {moments.format(momentFrom(v.publishedAt) ?? new Date())}</span>
                     )}
                   </li>
                 ))}

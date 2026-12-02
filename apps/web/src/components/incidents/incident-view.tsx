@@ -122,7 +122,7 @@ export function IncidentReport(props: ViewProps) {
           ([label, text]) =>
             text && (
               <div key={label}>
-                <h3 className="text-xs font-medium text-muted">{label}</h3>
+                <h3 className="text-meta font-medium text-muted">{label}</h3>
                 <p
                   dir="auto"
                   className="mt-1 text-sm break-words whitespace-pre-wrap"
@@ -135,7 +135,7 @@ export function IncidentReport(props: ViewProps) {
         <dl className="grid gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
           {facts.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs font-medium text-muted">{label}</dt>
+              <dt className="text-meta font-medium text-muted">{label}</dt>
               <dd className="mt-0.5">{value}</dd>
             </div>
           ))}
@@ -325,7 +325,7 @@ export function IncidentTimeline(props: ViewProps) {
                   </bdi>
                 </p>
               )}
-              <p className="mt-0.5 text-xs text-muted">
+              <p className="mt-0.5 text-meta text-muted">
                 {fill(t.timeline.byline, {
                   name: doer(props, event.actor, event),
                   date: dates.format(new Date(event.occurredAt)),
@@ -358,7 +358,7 @@ export function IncidentComments({
               key={comment.id}
               className="border-b border-line px-4 py-3 text-sm"
             >
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-muted">
                 {fill(t.timeline.byline, {
                   name: doer(props, comment.author, comment),
                   date: dates.format(new Date(comment.createdAt)),
