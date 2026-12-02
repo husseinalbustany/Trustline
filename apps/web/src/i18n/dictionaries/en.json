@@ -344,7 +344,8 @@
       "exportCsv": "Export CSV",
       "exporting": "Preparing the file…",
       "exportError": "The file could not be made. Narrow the filters, or try again.",
-      "categoryOff": "{name} (switched off)"
+      "categoryOff": "{name} (switched off)",
+      "exportTooMany": "The list has more than {limit} incidents, too many for one file. Narrow the filters, for example by dates, and export each part."
     },
     "form": {
       "noPermission": "Your role does not allow you to report incidents. Ask your administrator.",
@@ -2270,7 +2271,8 @@
         "unsupported_language": "A name is in a language your organization does not use.",
         "missing_permission": "Incident categories are kept by those who manage settings for the whole organization.",
         "invalid": "Check the code: lowercase letters, digits and _, starting with a letter, 2 to 40 characters.",
-        "other": "This could not be saved. Try again."
+        "other": "This could not be saved. Try again.",
+        "too_many_categories": "There can be at most 200 categories, switched-off ones included. Rename or switch on one you no longer use instead."
       }
     }
   },
