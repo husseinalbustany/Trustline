@@ -154,6 +154,8 @@ export type Notification = {
     /** With `committee_not_met`: the last meeting held (empty if never) and the day one was due by. */
     lastMetOn?: string;
     dueBy?: string;
+    /** With `committee_not_met`: the committee's name, as the client wrote it. */
+    name?: Localized;
   } | null;
 };
 

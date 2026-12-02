@@ -372,9 +372,11 @@ export function NotificationsView({
       resetsOn: day(n.data?.resetsOn) ?? "",
       day: day(n.data?.endsOn) ?? "",
       kind: (t.auditBreaks as Record<string, string>)[n.data?.kind ?? ""] ?? "",
+      // A committee's notice names the committee (its code only where an older notice kept no name); the others, a person.
       name:
-        pick(n.person?.name, lang, session.tenant.defaultLocale) ||
-        t.unknownPerson,
+        n.kind === "committee_not_met"
+          ? pick(n.data?.name, lang, session.tenant.defaultLocale) || (n.data?.code ?? "")
+          : pick(n.person?.name, lang, session.tenant.defaultLocale) || t.unknownPerson,
       people: numbers.format(n.data?.people ?? 0),
       stepsOverdue: numbers.format(n.data?.stepsOverdue ?? 0),
       reviewsOverdue: numbers.format(n.data?.reviewsOverdue ?? 0),

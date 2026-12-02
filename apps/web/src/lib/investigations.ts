@@ -141,6 +141,8 @@ export type ReportContent = ReportText & {
   contributingFactors: ReportCause[];
   recommendations: { id: string; text: Localized; strength: ActionStrength; action: { id: string; reference: string } | null }[];
   weakOnly: boolean;
+  /** Set on submitting: the submitter acknowledged that every recommendation is of the weaker kind. */
+  weakOnlyAcknowledged?: boolean;
 };
 export type ReportStep = {
   position: number;

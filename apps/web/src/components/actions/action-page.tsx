@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
+import { Filled } from "@/components/ui/filled";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
@@ -240,7 +241,7 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                 </dd>
                 {action.evidenceReference && (
                   <dd className="mt-1 text-meta text-muted">
-                    {fill(t.filters.chip, { label: t.evidenceReference, value: action.evidenceReference })}
+                    <Filled pattern={t.labelled} values={{ label: t.evidenceReference, value: action.evidenceReference }} />
                   </dd>
                 )}
                 {action.checkDueOn && action.status === "completed" && (
