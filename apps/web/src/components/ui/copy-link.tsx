@@ -27,7 +27,7 @@ export function CopyLink({
         <code
           dir="ltr"
           className={`min-w-0 flex-1 basis-64 rounded-md border border-line bg-sunken px-3 break-all select-all ${
-            roomy ? "py-3 text-sm" : "py-2 text-xs"
+            roomy ? "py-3 text-sm" : "py-2 text-meta"
           }`}
         >
           {url}
@@ -44,7 +44,7 @@ export function CopyLink({
           {copied ? t.copied : ""}
         </span>
       </div>
-      {help && <p className="text-xs text-muted">{help}</p>}
+      {help && <p className="text-meta text-muted">{help}</p>}
     </div>
   );
 }

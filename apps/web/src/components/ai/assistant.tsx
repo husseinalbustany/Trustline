@@ -200,13 +200,13 @@ export function AssistantView({ lang, t, types }: { lang: string; t: AssistantTe
                     className="flex w-full flex-col items-start gap-0.5 px-4 py-2 text-start hover:bg-hover aria-[current]:bg-accent-soft"
                   >
                     <span dir="auto" className="line-clamp-2 text-sm">{h.first}</span>
-                    <span className="text-xs text-muted">{moments.format(momentFrom(h.lastActivityAt) ?? new Date())}</span>
+                    <span className="text-meta text-muted">{moments.format(momentFrom(h.lastActivityAt) ?? new Date())}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p className="border-t border-line px-4 py-3 text-xs text-muted">{t.privacy}</p>
+          <p className="border-t border-line px-4 py-3 text-meta text-muted">{t.privacy}</p>
         </Panel>
 
         <section aria-label={t.conversation} className="flex min-w-0 flex-col gap-4 rounded-panel border border-line border-s-4 border-s-ai bg-panel p-4">
@@ -272,7 +272,7 @@ export function AssistantView({ lang, t, types }: { lang: string; t: AssistantTe
                   placeholder={t.placeholder}
                   className="w-full rounded-control border border-line bg-panel px-3 py-2 text-sm font-normal placeholder-shown:[direction:inherit]"
                 />
-                <span className="text-xs font-normal text-muted">{t.messageHelp}</span>
+                <span className="text-meta font-normal text-muted">{t.messageHelp}</span>
               </label>
               {error && (
                 <p role="alert" className="text-sm text-danger">
@@ -376,7 +376,7 @@ function MessageItem({
   const mine = m.role === "user";
   return (
     <li className={`flex flex-col gap-2 ${mine ? "items-end" : "items-start"}`}>
-      <p className="text-xs text-muted">{mine ? t.you : t.assistantName}</p>
+      <p className="text-meta text-muted">{mine ? t.you : t.assistantName}</p>
       <p
         dir="auto"
         className={`max-w-full rounded-lg px-3 py-2 text-sm whitespace-pre-line break-words ${
@@ -388,7 +388,7 @@ function MessageItem({
       {!mine && (
         <>
           {m.sources.length > 0 && (
-            <div className="flex flex-col gap-1 text-xs">
+            <div className="flex flex-col gap-1 text-meta">
               <p className="font-medium text-muted">{t.sources}</p>
               <ul className="flex flex-col gap-0.5">
                 {m.sources.map((s, i) => (
@@ -411,7 +411,7 @@ function MessageItem({
           )}
           {m.options.length > 0 && (
             <div className="flex w-full flex-col gap-2">
-              <p className="text-xs text-muted">{optionsNotice}</p>
+              <p className="text-meta text-muted">{optionsNotice}</p>
               <ul className="flex flex-col gap-2">
                 {m.options.map((o, i) => (
                   <li key={i} className="rounded-control border border-line p-3 text-sm">
@@ -421,7 +421,7 @@ function MessageItem({
                     </p>
                     <p dir="auto" className="mt-1">{o.change}</p>
                     <p dir="auto" className="mt-1 text-muted">{o.why}</p>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-meta text-muted">
                       {t.options.effort[o.effort]} · {t.options.strength[o.strength]}
                     </p>
                   </li>
@@ -430,7 +430,7 @@ function MessageItem({
             </div>
           )}
           {m.action && <ActionCard t={t} lang={lang} a={m.action} readOnly={readOnly} onAction={onAction} />}
-          <p className="text-xs text-muted">{notice}</p>
+          <p className="text-meta text-muted">{notice}</p>
         </>
       )}
     </li>
@@ -508,7 +508,7 @@ function ActionCard({
       )}
       {a.kind === "comment_incident" && a.status === "proposed" && !readOnly && (
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium">{t.editComment}</span>
+          <span className="text-meta font-medium">{t.editComment}</span>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -517,7 +517,7 @@ function ActionCard({
             dir="auto"
             className="rounded-control border border-line bg-sunken px-3 py-2"
           />
-          <span className="text-xs text-muted">{t.draftedNote}</span>
+          <span className="text-meta text-muted">{t.draftedNote}</span>
         </label>
       )}
       <Pill tone={a.status === "done" ? "good" : a.status === "proposed" ? "info" : "neutral"}>{t.status[a.status]}</Pill>
@@ -548,7 +548,7 @@ function ActionCard({
         <>
           {a.kind === "comment_incident" && (
             <fieldset className="flex flex-col gap-1">
-              <legend className="mb-1 text-xs font-medium">{t.visibility}</legend>
+              <legend className="mb-1 text-meta font-medium">{t.visibility}</legend>
               {(["internal", "everyone"] as const).map((v) => (
                 <label key={v} className="flex min-h-9 items-center gap-2">
                   <input
@@ -563,7 +563,7 @@ function ActionCard({
               ))}
             </fieldset>
           )}
-          <p className="text-xs text-muted">{t.expires}</p>
+          <p className="text-meta text-muted">{t.expires}</p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => void decide("confirm")} disabled={busy || (a.kind === "comment_incident" && text.trim() === "")}>
               {t.confirm}

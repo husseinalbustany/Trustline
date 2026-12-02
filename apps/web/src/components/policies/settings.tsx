@@ -444,7 +444,7 @@ function Types({ lang, t, lists, reload }: PartProps) {
                   </Button>
                 )}
               </div>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 text-meta text-muted">
                 {fill(s.typeLine, {
                   months: durationFormat(lang)(type.defaultReviewMonths, "month"),
                   sections: type.sections
@@ -632,7 +632,7 @@ function TypeForm({
           />
           <span className="flex flex-col">
             {s.noChangeNeedsApproval}
-            <span className="text-xs text-muted">{s.noChangeNeedsApprovalHelp}</span>
+            <span className="text-meta text-muted">{s.noChangeNeedsApprovalHelp}</span>
           </span>
         </label>
         {type && (
@@ -648,7 +648,7 @@ function TypeForm({
         )}
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{s.sections}</legend>
-          <p className="text-xs text-muted">{s.sectionsHelp}</p>
+          <p className="text-meta text-muted">{s.sectionsHelp}</p>
           <ol className="flex flex-col gap-3">
             {sections.map((section, i) => (
               <li
@@ -707,7 +707,7 @@ function TypeForm({
                     />
                   </Field>
                 ) : (
-                  <p className="text-xs text-muted">
+                  <p className="text-meta text-muted">
                     {s.sectionKey}:{" "}
                     <bdi dir="ltr" className="font-mono">
                       {section.key}
@@ -895,7 +895,7 @@ function CategoryForm({
     <form onSubmit={submit} className="mt-3 flex flex-col gap-4 p-4">
       <ReadOnlyFieldset>
         {category ? (
-          <p className="text-xs text-muted">{s.categoryCodeFixed}</p>
+          <p className="text-meta text-muted">{s.categoryCodeFixed}</p>
         ) : (
           <Field label={s.code} help={s.categoryCodeHelp}>
             <input
@@ -1186,8 +1186,8 @@ function RouteForm({
         </label>
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{s.steps}</legend>
-          <p className="text-xs text-muted">{s.stepsHelp}</p>
-          {!lists.roles && <p className="text-xs text-muted">{s.rolesUnavailable}</p>}
+          <p className="text-meta text-muted">{s.stepsHelp}</p>
+          {!lists.roles && <p className="text-meta text-muted">{s.rolesUnavailable}</p>}
           <ol className="flex flex-col gap-3">
             {steps.map((step, i) => (
               <li key={i} className="flex flex-col gap-3 rounded-md border border-line p-3">

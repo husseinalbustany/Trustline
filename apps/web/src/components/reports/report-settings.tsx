@@ -273,7 +273,7 @@ function Baseline({
           value={settings.baseline?.note ?? null}
           maxLength={500}
         />
-        <p className="text-xs text-muted">{s.noteHelp}</p>
+        <p className="text-meta text-muted">{s.noteHelp}</p>
         <p className="text-sm">
           {settings.firstMonthsBaseline !== null
             ? fill(s.firstMonths, { value: f.value("count", settings.firstMonthsBaseline) })

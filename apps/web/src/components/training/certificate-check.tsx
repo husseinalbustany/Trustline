@@ -67,24 +67,24 @@ export function CertificateCheck({ lang, t }: { lang: string; t: TrainingText })
               <p>{c.verdict[check.status]}</p>
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-muted">{c.person}</dt>
+                  <dt className="text-meta text-muted">{c.person}</dt>
                   <dd>
                     <bdi>{inLang(check.person.name)}</bdi>
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">{c.course}</dt>
+                  <dt className="text-meta text-muted">{c.course}</dt>
                   <dd>
                     <bdi dir="ltr">{check.course.code}</bdi> <bdi>{inLang(check.course.name)}</bdi>{" "}
                     <span className="text-muted">{fill(t.sessions.version, { version: numberFormat(lang).format(check.course.version) })}</span>
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">{c.completedOn}</dt>
+                  <dt className="text-meta text-muted">{c.completedOn}</dt>
                   <dd>{day(check.completedOn)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">{c.validUntil}</dt>
+                  <dt className="text-meta text-muted">{c.validUntil}</dt>
                   <dd>{check.expiresOn ? day(check.expiresOn) : c.noExpiry}</dd>
                 </div>
               </dl>

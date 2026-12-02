@@ -533,7 +533,7 @@ export function Library({ lang, t }: PoliciesProps) {
                         {item.myAcknowledgement.overdue ? l.acknowledgeOverdue : l.acknowledge}
                       </Pill>
                       {item.myAcknowledgement.dueOn && (
-                        <span className={`text-xs ${item.myAcknowledgement.overdue ? "font-medium text-danger" : "text-muted"}`}>
+                        <span className={`text-meta ${item.myAcknowledgement.overdue ? "font-medium text-danger" : "text-muted"}`}>
                           {fill(item.myAcknowledgement.overdue ? l.ackWasDue : l.ackDue, { date: day(item.myAcknowledgement.dueOn) ?? "" })}
                         </span>
                       )}
@@ -585,7 +585,7 @@ export function Library({ lang, t }: PoliciesProps) {
                     )}
                   </p>
                   {item.inProgress && (
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-meta text-muted">
                       {fill(l.inProgress, {
                         version: numbers.format(item.inProgress.version),
                         status: versionStatusWord(t, item.inProgress.status),
@@ -593,7 +593,7 @@ export function Library({ lang, t }: PoliciesProps) {
                     </p>
                   )}
                   {ack?.dueOn && (
-                    <p className={`mt-1 text-xs font-medium ${ack.overdue ? "text-danger" : ""}`}>
+                    <p className={`mt-1 text-meta font-medium ${ack.overdue ? "text-danger" : ""}`}>
                       {fill(ack.overdue ? l.ackWasDue : l.ackDue, { date: day(ack.dueOn) ?? "" })}
                     </p>
                   )}
@@ -615,7 +615,7 @@ export function Library({ lang, t }: PoliciesProps) {
             <FileDown className="size-4" aria-hidden />
             {exporting ? t.export.preparing : t.export.list}
           </Button>
-          <p className="max-w-md text-xs text-muted">
+          <p className="max-w-md text-meta text-muted">
             {fill(t.export.listHelp, {
               language: languageNameIn(lang)(
                 fileLocale ?? session.tenant.defaultLocale,
@@ -625,7 +625,7 @@ export function Library({ lang, t }: PoliciesProps) {
           {exported && (
             <p
               role={exported.ok ? "status" : "alert"}
-              className={`text-xs ${exported.ok ? "text-accent-text" : "text-danger"}`}
+              className={`text-meta ${exported.ok ? "text-accent-text" : "text-danger"}`}
             >
               {exported.text}
             </p>

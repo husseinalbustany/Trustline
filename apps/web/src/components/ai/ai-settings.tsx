@@ -184,7 +184,7 @@ export function AiSettingsView({
                 </p>
                 <p className="text-muted">{t.switch.help}</p>
                 {settings.switchedAt && (
-                  <p className="text-xs text-muted">
+                  <p className="text-meta text-muted">
                     {fill(t.switch.lastChanged, {
                       name:
                         pick(settings.switchedBy?.name, lang, session.tenant.defaultLocale) || t.formerUser,
@@ -246,7 +246,7 @@ export function AiSettingsView({
                       f.reason && <p className="text-muted">{reasons[f.reason] ?? t.state.notOffered}</p>
                     )}
                     {full && f.model && (
-                      <p className="text-xs text-muted">
+                      <p className="text-meta text-muted">
                         {fill(t.model, { model: f.model })}
                       </p>
                     )}
@@ -255,7 +255,7 @@ export function AiSettingsView({
                 ))}
               </ul>
               {full && settings.month && (
-                <p className="border-t border-line px-4 py-2 text-xs text-muted">
+                <p className="border-t border-line px-4 py-2 text-meta text-muted">
                   {fill(t.usage.month, { date: day(settings.resetsOn) ?? "" })}
                 </p>
               )}

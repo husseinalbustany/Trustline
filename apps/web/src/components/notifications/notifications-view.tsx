@@ -463,7 +463,7 @@ export function NotificationsView({
             </p>
           )}
           {created && (
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-meta text-muted">
               {ago(created, at) ?? t.justNow}{" "}
               <span className="inline-block">
                 {"· "}
@@ -531,7 +531,7 @@ export function NotificationsView({
             </button>
           ))}
         </div>
-        {seriousNote && <p className="text-xs text-muted">{t.seriousNote}</p>}
+        {seriousNote && <p className="text-meta text-muted">{t.seriousNote}</p>}
       </div>
 
       {actionFailed && (

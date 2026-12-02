@@ -82,7 +82,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                     )}
                   </p>
                   {(a.state === "due" || a.state === "overdue" || a.state === "expired") && (
-                    <p className="mt-0.5 text-xs text-muted">{m.how[a.course.delivery]}</p>
+                    <p className="mt-0.5 text-meta text-muted">{m.how[a.course.delivery]}</p>
                   )}
                   {(a.state === "due" || a.state === "overdue" || a.state === "expired") &&
                     (a.course.delivery === "online" || a.course.delivery === "blended") && (
@@ -279,7 +279,7 @@ export function Requirements({ lang, t }: { lang: string; t: TrainingText }) {
                   </p>
                   {x.manages && !x.endedAt && !isReviewer(session) && (
                     <div>
-                      <button type="button" onClick={() => setEnding(x.id)} className="text-xs font-medium text-accent-text hover:underline">
+                      <button type="button" onClick={() => setEnding(x.id)} className="text-meta font-medium text-accent-text hover:underline">
                         {r.end}
                       </button>
                     </div>
@@ -498,7 +498,7 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
                     </Link>{" "}
                     <bdi>{inLang(x.course.name)}</bdi>
                   </p>
-                  <p className="text-xs text-muted">
+                  <p className="text-meta text-muted">
                     {fill(t.mine.dueOn, { date: day(x.dueOn) ?? "" })}
                     {x.dueOn !== x.originalDueOn && <> · {fill(a.firstDue, { date: day(x.originalDueOn) ?? "" })}</>}
                   </p>
@@ -528,10 +528,10 @@ export function Assignments({ lang, t }: { lang: string; t: TrainingText }) {
                       </form>
                     ) : (
                       <div className="flex flex-wrap gap-x-4">
-                        <button type="button" onClick={() => setOpen({ id: x.id, what: "due" })} className="text-xs font-medium text-accent-text hover:underline">
+                        <button type="button" onClick={() => setOpen({ id: x.id, what: "due" })} className="text-meta font-medium text-accent-text hover:underline">
                           {a.moveDue}
                         </button>
-                        <button type="button" onClick={() => setOpen({ id: x.id, what: "withdraw" })} className="text-xs font-medium text-accent-text hover:underline">
+                        <button type="button" onClick={() => setOpen({ id: x.id, what: "withdraw" })} className="text-meta font-medium text-accent-text hover:underline">
                           {a.withdraw}
                         </button>
                       </div>

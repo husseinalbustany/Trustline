@@ -101,15 +101,15 @@ export function TrendChart({
           ))}
         </svg>
         {/* The scale: its top and its bottom, at the inline start. */}
-        <span className="absolute start-0 top-0 text-xs text-muted tabular-nums" aria-hidden>
+        <span className="absolute start-0 top-0 text-meta text-muted tabular-nums" aria-hidden>
           {format(Math.round(top))}
         </span>
-        <span className="absolute start-0 bottom-[6%] text-xs text-muted tabular-nums" aria-hidden>
+        <span className="absolute start-0 bottom-[6%] text-meta text-muted tabular-nums" aria-hidden>
           {format(0)}
         </span>
         {target !== null && (
           <span
-            className="absolute end-0 -translate-y-full bg-panel/80 px-1 text-xs text-muted"
+            className="absolute end-0 -translate-y-full bg-panel/80 px-1 text-meta text-muted"
             style={{ top: `${y(target)}%` }}
             aria-hidden
           >
@@ -140,7 +140,7 @@ export function TrendChart({
           ),
         )}
       </div>
-      <div className="flex justify-between text-xs text-muted" aria-hidden>
+      <div className="flex justify-between text-meta text-muted" aria-hidden>
         <span>{firstMonth}</span>
         <span>{lastMonth}</span>
       </div>

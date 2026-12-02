@@ -205,7 +205,7 @@ export function TrainingRecords({
                   <bdi className={x.voided ? "line-through" : undefined}>{inLang(x.course.name)}</bdi>
                   <Pill tone={tones[standing]}>{r.standing[standing]}</Pill>
                 </div>
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {fill(r.line, {
                     date: day(x.completedOn) ?? "",
                     version: numbers.format(x.version),
@@ -213,7 +213,7 @@ export function TrainingRecords({
                   })}
                   {x.expiresOn && <> · {fill(r.expires, { date: day(x.expiresOn) ?? "" })}</>}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {r.certificate} <bdi dir="ltr" className="whitespace-nowrap">{x.certificateNumber}</bdi>
                   {x.externalIssuer && (
                     <span className="block">{fill(r.issuedBy, { issuer: x.externalIssuer, number: x.externalNumber ?? "" })}</span>
@@ -227,7 +227,7 @@ export function TrainingRecords({
                       <button
                         type="button"
                         onClick={() => setCertificate(x.id)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-accent-text hover:underline"
+                        className="inline-flex items-center gap-1 text-meta font-medium text-accent-text hover:underline"
                       >
                         <FileDown className="size-3.5" aria-hidden />
                         {r.download}
@@ -260,7 +260,7 @@ export function TrainingRecords({
                           setSaid(null);
                           setVoiding(x.id);
                         }}
-                        className="text-xs font-medium text-accent-text hover:underline"
+                        className="text-meta font-medium text-accent-text hover:underline"
                       >
                         {r.void}
                       </button>

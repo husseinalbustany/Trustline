@@ -247,7 +247,7 @@ function VersionView({
           <p className="font-medium">{r.returnedTitle}</p>
           {version.returned.map((item) => (
             <div key={item.position}>
-              <p className="text-xs">
+              <p className="text-meta">
                 {fill(r.returnedBy, {
                   name: name(item.by),
                   date: item.at ? moments.format(new Date(item.at)) : "",
@@ -417,7 +417,7 @@ function VersionView({
               {version.imported ? (
                 <>
                   <div>
-                    <dt className="text-xs text-muted">{t.imported.importedByLabel}</dt>
+                    <dt className="text-meta text-muted">{t.imported.importedByLabel}</dt>
                     <dd>
                       <bdi>{name(version.imported.importedBy)}</bdi>
                       <span className="text-muted">
@@ -428,7 +428,7 @@ function VersionView({
                   </div>
                   {version.imported.confirmation && (
                     <div>
-                      <dt className="text-xs text-muted">{t.confirmation.label}</dt>
+                      <dt className="text-meta text-muted">{t.confirmation.label}</dt>
                       <dd className="flex flex-col items-start gap-1">
                         <ConfirmationPill t={t} c={version.imported.confirmation} />
                         <span>{confirmationLine(version.imported.confirmation, version.control.owner.id)}</span>
@@ -437,7 +437,7 @@ function VersionView({
                   )}
                   {version.imported.sectionsNotWritten.length > 0 && (
                     <div>
-                      <dt className="text-xs text-muted">{t.imported.notWrittenLabel}</dt>
+                      <dt className="text-meta text-muted">{t.imported.notWrittenLabel}</dt>
                       <dd>
                         {new Intl.ListFormat(lang, { type: "conjunction" }).format(
                           version.imported.sectionsNotWritten.map((x) => {
@@ -451,7 +451,7 @@ function VersionView({
                 </>
               ) : (
                 <div>
-                  <dt className="text-xs text-muted">{r.preparedBy}</dt>
+                  <dt className="text-meta text-muted">{r.preparedBy}</dt>
                   <dd>
                     <bdi>{name(version.preparedBy)}</bdi>
                     {version.preparedAt && (
@@ -464,7 +464,7 @@ function VersionView({
                 </div>
               )}
               <div>
-                <dt className="text-xs text-muted">{r.acknowledgement}</dt>
+                <dt className="text-meta text-muted">{r.acknowledgement}</dt>
                 <dd>
                   {version.acknowledgementRequired
                     ? fill(r.acknowledgementWithin, {
@@ -475,8 +475,8 @@ function VersionView({
               </div>
               {doc.access === "full" && (
                 <div>
-                  <dt className="text-xs text-muted">{r.fingerprint}</dt>
-                  <dd dir="ltr" className="font-mono text-xs break-all text-start">
+                  <dt className="text-meta text-muted">{r.fingerprint}</dt>
+                  <dd dir="ltr" className="font-mono text-meta break-all text-start">
                     {version.contentHash}
                   </dd>
                 </div>
@@ -582,7 +582,7 @@ function Comparison({
                 <p
                   lang={lang}
                   dir={direction(lang)}
-                  className="border-b border-line px-4 py-2 text-xs text-warn"
+                  className="border-b border-line px-4 py-2 text-meta text-warn"
                 >
                   {fill(t.document.sectionInOther, {
                     language: languageName(locale),
@@ -594,7 +594,7 @@ function Comparison({
                 <p
                   lang={lang}
                   dir={direction(lang)}
-                  className="border-b border-line px-4 py-2 text-xs text-warn"
+                  className="border-b border-line px-4 py-2 text-meta text-warn"
                 >
                   {fill(r.laggingHere, {
                     language: languageName(locale),
@@ -703,7 +703,7 @@ function EarlierRounds({
                 {Object.hasOwn(r.roundStatus, round.status)
                   ? r.roundStatus[round.status as keyof typeof r.roundStatus]
                   : r.roundStatus.other}
-                <span className="block text-xs text-muted">
+                <span className="block text-meta text-muted">
                   {fill(r.roundStarted, {
                     date: moments.format(new Date(round.startedAt)),
                   })}
@@ -769,12 +769,12 @@ function StepList({
               </bdi>
             </p>
             {step.dueAt && step.status === "pending" && (
-              <p className={`mt-1 text-xs ${step.overdue ? "font-medium text-danger" : "text-muted"}`}>
+              <p className={`mt-1 text-meta ${step.overdue ? "font-medium text-danger" : "text-muted"}`}>
                 {fill(r.dueBy, { date: moments.format(new Date(step.dueAt)) })}
               </p>
             )}
             {step.decidedAt && (
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 text-meta text-muted">
                 {fill(r.decidedBy, {
                   name: inLang(step.decidedBy?.name) || t.document.unknownPerson,
                   date: moments.format(new Date(step.decidedAt)),
@@ -940,7 +940,7 @@ function VersionActions({
                   {x.submit}
                 </Button>
               </div>
-              <p className="text-xs text-muted">{x.submitHelp}</p>
+              <p className="text-meta text-muted">{x.submitHelp}</p>
             </div>
           )}
 
@@ -1063,7 +1063,7 @@ function VersionActions({
                 </Field>
               )}
               {version.acknowledgementRequired && (
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {fill(x.publishAcknowledge, {
                     days: durationFormat(lang)(version.acknowledgeWithinDays, "day"),
                   })}

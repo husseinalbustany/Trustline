@@ -216,13 +216,13 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
                 <FileDown className="size-4" aria-hidden />
                 {exporting ? t.export.preparing : t.export.acknowledgements}
               </Button>
-              <p className="max-w-sm text-xs text-muted">
+              <p className="max-w-sm text-meta text-muted">
                 {fill(t.export.acknowledgementsHelp, { language: fileLanguage })}
               </p>
               {exported && (
                 <p
                   role={exported.ok ? "status" : "alert"}
-                  className={`text-xs ${exported.ok ? "text-accent-text" : "text-danger"}`}
+                  className={`text-meta ${exported.ok ? "text-accent-text" : "text-danger"}`}
                 >
                   {exported.text}
                 </p>
@@ -254,7 +254,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
                 }`}
               >
                 <dt className="text-sm text-muted">{label}</dt>
-                <dd className="mt-2 text-2xl font-semibold tabular-nums">{value}</dd>
+                <dd className="mt-2 text-display font-semibold tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
@@ -297,7 +297,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
                       />
                     </div>
                     {row.overdue > 0 && (
-                      <p className="text-xs font-medium text-danger">
+                      <p className="text-meta font-medium text-danger">
                         {fill(k.unitOverdue, { count: numbers.format(row.overdue) })}
                       </p>
                     )}
@@ -326,7 +326,7 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
                 {k.includeLeft}
               </label>
               {withLeft && (
-                <p className="w-full text-xs text-muted">{k.leftHelp}</p>
+                <p className="w-full text-meta text-muted">{k.leftHelp}</p>
               )}
               {states.map((s) => (
                 <button

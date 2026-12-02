@@ -213,7 +213,7 @@ export function ReportFields({
   const card =
     "flex cursor-pointer items-start gap-3 rounded-panel border border-line bg-panel p-3 has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
   const radio = `mt-1 shrink-0 accent-accent ${roomy ? "size-5" : "size-4"}`;
-  const cardHelp = `block text-muted ${roomy ? "text-sm" : "text-xs"}`;
+  const cardHelp = `block text-muted ${roomy ? "text-sm" : "text-meta"}`;
   const input = roomy ? roomyInputClass : inputClass;
   const area = roomy ? `${textareaClass} text-base` : textareaClass;
 

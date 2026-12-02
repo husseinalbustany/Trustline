@@ -105,7 +105,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
               <span className="flex flex-wrap items-center gap-2">
                 {course(a.course)} <StatePill t={t} state={a.state} />
               </span>
-              <span className="text-xs text-muted">
+              <span className="text-meta text-muted">
                 {a.completedAt
                   ? fill(t.mine.completedOn, { date: day(a.completedAt.slice(0, 10)) ?? "" })
                   : fill(t.mine.dueOn, { date: day(a.dueOn) ?? "" })}
@@ -124,7 +124,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
                   {r.voided ? t.records.standing.voided : r.expired ? t.records.standing.expired : t.records.standing.valid}
                 </Pill>
               </span>
-              <span className="text-xs text-muted">
+              <span className="text-meta text-muted">
                 {fill(t.records.line, {
                   date: day(r.completedOn) ?? "",
                   version: numbers.format(r.version),
@@ -132,7 +132,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
                 })}
                 {r.expiresOn && <> · {fill(t.records.expires, { date: day(r.expiresOn) ?? "" })}</>}
               </span>
-              <span className="text-xs text-muted">
+              <span className="text-meta text-muted">
                 {t.records.certificate}{" "}
                 <Link href={`/${lang}/training/certificates/${r.certificateNumber}`} className="text-accent-text hover:underline">
                   <bdi dir="ltr" className="whitespace-nowrap">
@@ -158,7 +158,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
                 <span className={a.struck ? "line-through" : ""}>{course(a.course)}</span>
                 {a.struck && <Pill tone="danger">{t.sessions.struck}</Pill>}
               </span>
-              <span className="text-xs text-muted">
+              <span className="text-meta text-muted">
                 {a.how === "paper"
                   ? a.paperReference
                     ? fill(t.sessions.fromPaperSheet, { sheet: a.paperReference })
@@ -168,7 +168,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
                       how: (t.sessions.how as Record<string, string>)[a.how] ?? "",
                     })}
               </span>
-              {a.struck && <span className="text-xs text-muted">{fill(t.sessions.struckBecause, { reason: a.struck.reason })}</span>}
+              {a.struck && <span className="text-meta text-muted">{fill(t.sessions.struckBecause, { reason: a.struck.reason })}</span>}
             </li>
           )),
         )}
@@ -178,7 +178,7 @@ export function PersonFile({ lang, t }: { lang: string; t: TrainingText }) {
           file.quizzes.map((q) => (
             <li key={q.id} className={row}>
               <span>{course(q.course)}</span>
-              <span className="text-xs text-muted">
+              <span className="text-meta text-muted">
                 {q.submittedAt
                   ? fill(t.quiz.attemptScore, {
                       n: numbers.format(q.attempt),

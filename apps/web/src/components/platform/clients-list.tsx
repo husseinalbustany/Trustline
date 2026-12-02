@@ -80,7 +80,7 @@ export function ClientsList({ lang, t }: PlatformProps) {
                         >
                           {pick(client.name, lang, client.defaultLocale)}
                         </Link>
-                        <div className="text-xs text-muted">
+                        <div className="text-meta text-muted">
                           <span dir="ltr">{client.slug}</span>
                         </div>
                       </td>

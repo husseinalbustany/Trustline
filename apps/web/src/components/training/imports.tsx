@@ -130,7 +130,7 @@ function Import({ lang, t, kind }: { lang: string; t: TrainingText; kind: "jobRo
     <Panel title={k.title}>
       <div className="flex flex-col gap-3 p-4 text-sm">
         <p className="text-muted">{k.help}</p>
-        <p className="text-xs text-muted">
+        <p className="text-meta text-muted">
           {k.headings} <bdi dir="ltr" className="font-mono">{k.columns}</bdi>
         </p>
         <div className="flex flex-wrap items-end gap-2">
@@ -160,7 +160,7 @@ function Import({ lang, t, kind }: { lang: string; t: TrainingText; kind: "jobRo
             <div className="max-h-96 overflow-auto">
               <table className="w-full min-w-[36rem] border-collapse">
                 <thead>
-                  <tr className="text-xs text-muted">
+                  <tr className="text-meta text-muted">
                     <th scope="col" className={cell}>{im.line}</th>
                     <th scope="col" className={cell}>{im.person}</th>
                     <th scope="col" className={cell}>{k.what}</th>
@@ -176,16 +176,16 @@ function Import({ lang, t, kind }: { lang: string; t: TrainingText; kind: "jobRo
                         <td className={cell}>{numbers.format(r.line)}</td>
                         <td className={cell}>
                           {r.person ? <bdi>{inLang(r.person.name)}</bdi> : null}{" "}
-                          <bdi dir="ltr" className="text-xs text-muted">{r.employeeNumber}</bdi>
+                          <bdi dir="ltr" className="text-meta text-muted">{r.employeeNumber}</bdi>
                         </td>
                         <td className={cell}>
                           <bdi>{what(r)}</bdi>
-                          {r.held && <span className="block text-xs text-muted">{im.jobRoles.held}</span>}
+                          {r.held && <span className="block text-meta text-muted">{im.jobRoles.held}</span>}
                         </td>
                         {kind === "records" && (
                           <td className={cell}>
                             {day(r.completedOn ?? null) ?? r.completedOn}
-                            {r.expiresOn && <span className="block text-xs text-muted">{fill(t.records.expires, { date: day(r.expiresOn) ?? r.expiresOn })}</span>}
+                            {r.expiresOn && <span className="block text-meta text-muted">{fill(t.records.expires, { date: day(r.expiresOn) ?? r.expiresOn })}</span>}
                           </td>
                         )}
                         <td className={cell}>

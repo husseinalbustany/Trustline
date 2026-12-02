@@ -136,7 +136,7 @@ export function HeatMapGrid({
           <div className="flex items-stretch gap-2">
             {/* The axis name runs beside the rows. */}
             <div className="flex w-5 shrink-0 items-center justify-center">
-              <span className="-rotate-90 text-xs whitespace-nowrap text-muted rtl:rotate-90">{h.likelihood}</span>
+              <span className="-rotate-90 text-meta whitespace-nowrap text-muted rtl:rotate-90">{h.likelihood}</span>
             </div>
             <div className="min-w-0 overflow-x-auto print:overflow-visible">
               <table className="border-separate border-spacing-1 text-sm">
@@ -146,7 +146,7 @@ export function HeatMapGrid({
                     <tr key={row.level}>
                       <th scope="row" className="pe-1 text-end align-middle font-normal text-muted">
                         <span className="tabular-nums">{numbers.format(row.level)}</span>
-                        <span className="hidden max-w-28 truncate ps-1 text-xs sm:inline-block sm:align-middle">
+                        <span className="hidden max-w-28 truncate ps-1 text-meta sm:inline-block sm:align-middle">
                           <bdi>{inLang(row.label)}</bdi>
                         </span>
                       </th>
@@ -201,7 +201,7 @@ export function HeatMapGrid({
                     {cols.map((col) => (
                       <th key={col.level} scope="col" className="pt-1 text-center align-top font-normal text-muted">
                         <span className="block tabular-nums">{numbers.format(col.level)}</span>
-                        <span className="hidden w-16 truncate text-xs sm:block">
+                        <span className="hidden w-16 truncate text-meta sm:block">
                           <bdi>{inLang(col.label)}</bdi>
                         </span>
                       </th>
@@ -211,7 +211,7 @@ export function HeatMapGrid({
               </table>
             </div>
           </div>
-          <figcaption className="mt-1 ps-7 text-center text-xs text-muted">{h.impact}</figcaption>
+          <figcaption className="mt-1 ps-7 text-center text-meta text-muted">{h.impact}</figcaption>
         </figure>
         <div className="flex flex-col gap-2 text-sm">
           <p className="font-medium">{h.legend}</p>
@@ -235,7 +235,7 @@ export function HeatMapGrid({
       <details className="text-sm print:block" open={!linked}>
         <summary className="cursor-pointer text-accent-text print:hidden">{h.table}</summary>
         <div className="mt-2 overflow-x-auto">
-          <table className="border-collapse text-xs">
+          <table className="border-collapse text-meta">
             <caption className="sr-only">{h.table}</caption>
             <thead>
               <tr>

@@ -128,7 +128,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                     </p>
                     {item.dueAt && (
                       <p
-                        className={`mt-1 text-xs ${item.overdue ? "font-medium text-danger" : "text-muted"}`}
+                        className={`mt-1 text-meta ${item.overdue ? "font-medium text-danger" : "text-muted"}`}
                       >
                         {fill(t.review.dueBy, {
                           date: moments.format(new Date(item.dueAt)),
@@ -163,7 +163,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                   <p className="mt-1 text-sm">
                     <bdi>{inLang(item.title)}</bdi>
                   </p>
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 text-meta text-muted">
                     {item.requestedBy
                       ? fill(a.reviewAsked, {
                           name: inLang(item.requestedBy.name) || t.document.unknownPerson,
@@ -202,7 +202,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                   </p>
                   {item.myAcknowledgement?.dueOn && (
                     <p
-                      className={`mt-1 text-xs ${item.myAcknowledgement.overdue ? "font-medium text-danger" : "text-muted"}`}
+                      className={`mt-1 text-meta ${item.myAcknowledgement.overdue ? "font-medium text-danger" : "text-muted"}`}
                     >
                       {fill(
                         item.myAcknowledgement.overdue ? t.list.ackWasDue : t.list.ackDue,
@@ -217,7 +217,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
         </Panel>
 
         <Panel title={a.reviews}>
-          <p className="px-4 pt-3 text-xs text-muted">{a.reviewsHelp}</p>
+          <p className="px-4 pt-3 text-meta text-muted">{a.reviewsHelp}</p>
           {state(reviews, (v) => v.length === 0, a.noReviews) ?? (
             <ul>
               {(reviews as ReviewItem[]).map((item) => (
@@ -247,7 +247,7 @@ export function Awaiting({ lang, t }: PoliciesProps) {
                       <bdi>{inLang(item.ownerUnit.name)}</bdi>
                     </span>
                   </p>
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 text-meta text-muted">
                     {fill(
                       item.reissue
                         ? item.state === "overdue"

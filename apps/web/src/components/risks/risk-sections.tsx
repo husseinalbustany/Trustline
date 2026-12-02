@@ -34,7 +34,7 @@ type Props = { c: RiskContext };
 function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted">{term}</dt>
+      <dt className="text-meta text-muted">{term}</dt>
       <dd className="mt-0.5 text-sm break-words">{children}</dd>
     </div>
   );
@@ -66,7 +66,7 @@ export function Correct({ c, what }: Props & { what: Correction }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-start text-xs font-medium text-accent-text hover:underline"
+        className="self-start text-start text-meta font-medium text-accent-text hover:underline"
       >
         {t.correct.open}
       </button>
@@ -147,7 +147,7 @@ export function RiskDetails({ c }: Props) {
   const f = t.fields;
   const block = (field: "cause" | "event" | "consequence") => (
     <div className="flex flex-col gap-1">
-      <h3 className="text-xs text-muted">{t.form[field]}</h3>
+      <h3 className="text-meta text-muted">{t.form[field]}</h3>
       <Wording t={t} text={risk[field]} lang={lang} />
       {/* On the register or proposed, the wording is changed with Edit. */}
       {(risk.status === "closed" || risk.status === "rejected") && (
@@ -239,7 +239,7 @@ export function RatingsSection({
                       <span className="text-sm text-muted">{t.notRated}</span>
                     )}
                     {rating && (
-                      <span className="text-xs text-muted">
+                      <span className="text-meta text-muted">
                         {fill(t.rating.levels, {
                           likelihood: c.number(rating.likelihood),
                           impact: c.number(rating.impact),
@@ -251,7 +251,7 @@ export function RatingsSection({
                     <Wording t={t} text={record.rationale} lang={lang} className="ps-1 text-muted" />
                   )}
                   {record && (
-                    <p className="text-xs text-muted">
+                    <p className="text-meta text-muted">
                       {fill(t.byOn, { name: c.name.person(record.ratedBy), date: c.moment(record.ratedAt) })}
                     </p>
                   )}
@@ -295,7 +295,7 @@ export function RatingsSection({
                   <span className="flex flex-wrap items-center gap-2">
                     <span>{t.ratingKind[r.kind]}</span>
                     <BandPill band={r.band} score={r.score} word={c.word} lang={lang} />
-                    <span className="text-xs text-muted">
+                    <span className="text-meta text-muted">
                       {fill(t.byOn, { name: c.name.person(r.ratedBy), date: c.moment(r.ratedAt) })}
                     </span>
                   </span>
@@ -333,7 +333,7 @@ function ControlRow({
         {control.flag && <Pill tone="warn">{t.controls.flag[control.flag]}</Pill>}
       </div>
       <Wording t={t} text={control.description} lang={lang} className="mt-1.5" />
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-1 text-meta text-muted">
         {fill(k.ownedBy, { name: c.name.person(control.ownerId) })}
         {control.assessedOn && (
           <>
@@ -364,13 +364,13 @@ function ControlRow({
       )}
       {!control.active && control.inactiveReason && (
         <div className="mt-1 text-sm">
-          <span className="text-xs text-muted">{k.offReason}</span>
+          <span className="text-meta text-muted">{k.offReason}</span>
           <Plain text={control.inactiveReason} />
           <Correct c={c} what={{ kind: "control_reason", controlId: control.id, value: control.inactiveReason }} />
         </div>
       )}
       {control.active && c.risk.moves.includes("add_control") && !c.readOnly && (
-        <button type="button" onClick={onEdit} className="mt-1 text-xs font-medium text-accent-text hover:underline">
+        <button type="button" onClick={onEdit} className="mt-1 text-meta font-medium text-accent-text hover:underline">
           {k.edit}
         </button>
       )}
@@ -454,7 +454,7 @@ export function ActionRow({
         </span>
       </p>
       {action.dueMoved && (
-        <p className="mt-1 text-xs text-muted">{fill(a.dueMoved, { day: day(action.originalDueOn) ?? "" })}</p>
+        <p className="mt-1 text-meta text-muted">{fill(a.dueMoved, { day: day(action.originalDueOn) ?? "" })}</p>
       )}
     </li>
   );
@@ -529,7 +529,7 @@ export function ReviewsSection({ c }: Props) {
                 <Correct c={c} what={{ kind: "review_comment", reviewId: r.id, value: r.comment }} />
               </div>
               {r.nextReviewOn && (
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-meta text-muted">
                   {fill(t.list.nextReview, { date: c.day(r.nextReviewOn) ?? "" })}
                 </p>
               )}
@@ -559,7 +559,7 @@ function RunSteps({ c, run, signatures }: Props & { run: Run; signatures: { id: 
                 {(s.status as Record<string, string>)[step.status] ?? s.status.other}
               </Pill>
             </span>
-            <span className="block text-xs text-muted">
+            <span className="block text-meta text-muted">
               {who ? (
                 <bdi>{c.name.person(who)}</bdi>
               ) : step.roleName ? (
@@ -574,7 +574,7 @@ function RunSteps({ c, run, signatures }: Props & { run: Run; signatures: { id: 
               {!step.decidedAt && step.dueAt && <> · {fill(s.due, { date: c.moment(step.dueAt) })}</>}
             </span>
             {signature && (
-              <span className="block text-xs text-muted">
+              <span className="block text-meta text-muted">
                 {fill(s.signed, {
                   meaning: (s.meaning as Record<string, string>)[signature.meaning] ?? "",
                   date: c.moment(signature.signedAt),
@@ -610,15 +610,15 @@ function AcceptanceItem({ c, acceptance }: Props & { acceptance: Acceptance }) {
       {acceptance.lapsedReason && (
         <p className="mt-1 text-sm text-muted">{a.lapsed[acceptance.lapsedReason]}</p>
       )}
-      <h4 className="mt-2 text-xs text-muted">{a.rationale}</h4>
+      <h4 className="mt-2 text-meta text-muted">{a.rationale}</h4>
       <Wording t={t} text={acceptance.rationale} lang={lang} />
       {acceptance.conditions && (
         <>
-          <h4 className="mt-2 text-xs text-muted">{a.conditions}</h4>
+          <h4 className="mt-2 text-meta text-muted">{a.conditions}</h4>
           <Wording t={t} text={acceptance.conditions} lang={lang} />
         </>
       )}
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-1 text-meta text-muted">
         {fill(t.byOn, { name: c.name.person(acceptance.requestedBy), date: c.moment(acceptance.requestedAt) })}
       </p>
       {acceptance.run && <RunSteps c={c} run={acceptance.run} signatures={acceptance.signatures} />}
@@ -668,7 +668,7 @@ export function ApprovalsSection({ c }: Props) {
           )}
           {closure.closeReason && (
             <div className="mt-2">
-              <h4 className="text-xs text-muted">{t.closure.reason}</h4>
+              <h4 className="text-meta text-muted">{t.closure.reason}</h4>
               <Plain text={closure.closeReason} />
               <Correct c={c} what={{ kind: "close_reason", value: closure.closeReason }} />
             </div>
@@ -719,7 +719,7 @@ export function IncidentsSection({ c, linking }: Props & { linking: ReactNode })
                   <bdi dir="ltr">{link.incident.reference}</bdi>
                 </Link>
                 <Pill tone="neutral">{i.kind[link.kind]}</Pill>
-                <span className="text-xs text-muted">{c.day(link.incident.occurredOn)}</span>
+                <span className="text-meta text-muted">{c.day(link.incident.occurredOn)}</span>
               </div>
               {link.note && (
                 <div className="mt-1">
@@ -729,7 +729,7 @@ export function IncidentsSection({ c, linking }: Props & { linking: ReactNode })
               )}
               {mayLink && (
                 <details className="mt-1">
-                  <summary className="cursor-pointer text-xs font-medium text-accent-text">{i.unlink}</summary>
+                  <summary className="cursor-pointer text-meta font-medium text-accent-text">{i.unlink}</summary>
                   <form
                     className="mt-2 flex flex-col gap-2"
                     onSubmit={(e) => {
@@ -774,7 +774,7 @@ export function NotesSection({ c }: Props) {
       <ul>
         {notes.map((n) => (
           <li key={n.id} className="border-b border-line px-4 py-3 last:border-b-0">
-            <p className="text-xs text-muted">
+            <p className="text-meta text-muted">
               {t.notes.kind[n.kind]} · {fill(t.byOn, { name: c.name.person(n.writtenBy), date: c.moment(n.writtenAt) })}
               {n.correctedAt && <> · {t.notes.corrected}</>}
             </p>
@@ -892,7 +892,7 @@ export function TimelineSection({ c }: Props) {
                     {line}
                   </p>
                 ))}
-                <p className="text-xs text-muted">
+                <p className="text-meta text-muted">
                   {event.actorId ? <bdi>{c.name.person(event.actorId)}</bdi> : t.timeline.system} · {c.moment(event.occurredAt)}
                 </p>
               </li>

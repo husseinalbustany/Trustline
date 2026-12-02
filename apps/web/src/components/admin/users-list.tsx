@@ -93,7 +93,7 @@ export function UsersList({ lang, t }: AdminProps) {
                 cell: (user) => (
                   <span>
                     <bdi className="font-medium">{inLang(user.name)}</bdi>
-                    <span className="block text-xs text-muted" dir="ltr">
+                    <span className="block text-meta text-muted" dir="ltr">
                       {user.email}
                     </span>
                   </span>
@@ -115,7 +115,7 @@ export function UsersList({ lang, t }: AdminProps) {
                   </Link>
                   <Pill tone={statusTone[user.status]}>{t.users.status[user.status]}</Pill>
                 </div>
-                <p className="text-xs text-muted" dir="ltr">
+                <p className="text-meta text-muted" dir="ltr">
                   {user.email}
                 </p>
                 <p className="text-muted">

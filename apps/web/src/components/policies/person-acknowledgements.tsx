@@ -198,7 +198,7 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                     </p>
                   )}
                   {/* Laid out with gaps: a wrapped line never starts with a separator. */}
-                  <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted">
+                  <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-meta text-muted">
                     <span>
                       {fill(p.asked, {
                         date: moment.format(new Date(item.assignedAt)),

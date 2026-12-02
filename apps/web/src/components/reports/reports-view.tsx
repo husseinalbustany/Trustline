@@ -390,11 +390,11 @@ function MeasurePanel({
       <div className="flex min-w-0 flex-col gap-4 p-4">
         {/* The month so far, against the target in force now. */}
         <div className="flex flex-col gap-2 rounded-md bg-sunken p-3">
-          <p className="text-xs font-medium text-muted">{t.current.title}</p>
+          <p className="text-meta font-medium text-muted">{t.current.title}</p>
           {c && c.value !== null ? (
             <>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-2xl font-semibold tabular-nums">{f.value(m.valueUnit, c.value)}</span>
+                <span className="text-display font-semibold tabular-nums">{f.value(m.valueUnit, c.value)}</span>
                 <MetPill t={t} met={c.met} />
                 {c.provisional && <Pill tone="neutral">{t.current.provisional}</Pill>}
               </div>
@@ -417,7 +417,7 @@ function MeasurePanel({
             )}
           </p>
           {c && <DetailLines lang={lang} t={t} details={c.details} />}
-          {c && <p className="text-xs text-muted">{fill(t.current.asOf, { time: f.moment(c.asOf) })}</p>}
+          {c && <p className="text-meta text-muted">{fill(t.current.asOf, { time: f.moment(c.asOf) })}</p>}
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
@@ -490,7 +490,7 @@ function MonthsTable({
     <div className="mt-2 flex min-w-0 flex-col gap-3">
       <div className="max-w-full overflow-x-auto">
         <table className="w-full text-start text-sm">
-          <thead className="text-xs text-muted">
+          <thead className="text-meta text-muted">
             <tr className="border-b border-line">
               {/* The month stays in view while the figures scroll beside it. */}
               <th scope="col" className="sticky start-0 bg-panel py-2 pe-3 text-start font-medium">{tr.month}</th>
@@ -525,11 +525,11 @@ function MonthsTable({
                 <td className="py-2">
                   <div className="flex flex-col items-start gap-1">
                     {x.method === "corrected" && x.correctedAt ? (
-                      <span className="rounded-md bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
+                      <span className="rounded-md bg-warn-soft px-2 py-0.5 text-micro font-medium text-warn">
                         {fill(t.marks.corrected, { date: f.moment(x.correctedAt) })}
                       </span>
                     ) : x.method === "reconstructed" ? (
-                      <span className="rounded-md bg-sunken px-2 py-0.5 text-xs font-medium text-muted">
+                      <span className="rounded-md bg-sunken px-2 py-0.5 text-micro font-medium text-muted">
                         {t.marks.reconstructed}
                       </span>
                     ) : (
@@ -540,7 +540,7 @@ function MonthsTable({
                       type="button"
                       onClick={() => onOpen(open === x.month ? null : x.month)}
                       aria-expanded={open === x.month}
-                      className="text-xs text-accent-text hover:underline"
+                      className="text-meta text-accent-text hover:underline"
                     >
                       {fill(tr.openRevisions, { month: f.month(x.month) })}
                     </button>
@@ -603,7 +603,7 @@ function Revisions({
     <div role="region" aria-label={fill(h.title, { month: f.month(month) })} className="flex min-w-0 flex-col gap-2 rounded-md border border-line p-3 break-words">
       <div className="flex items-center justify-between gap-2">
         <p className="font-medium">{fill(h.title, { month: f.month(month) })}</p>
-        <button type="button" onClick={onClose} className="text-xs text-accent-text hover:underline">
+        <button type="button" onClick={onClose} className="text-meta text-accent-text hover:underline">
           {h.close}
         </button>
       </div>

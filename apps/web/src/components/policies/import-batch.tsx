@@ -629,7 +629,7 @@ function Batches({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
                     >
                       {fill(m.signBatchOpen, { batch: numbers.format(signedCount + b + 1) })}
                     </Button>
-                    <p className="text-xs text-muted">{m.signBatchHelp}</p>
+                    <p className="text-meta text-muted">{m.signBatchHelp}</p>
                   </div>
                 )}
               </div>
@@ -690,7 +690,7 @@ function Batches({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
                   </bdi>
                 </Link>
                 <bdi>{inLang(row.fields.title)}</bdi>
-                <span className="text-xs text-muted">{placeOf(row.at)}</span>
+                <span className="text-meta text-muted">{placeOf(row.at)}</span>
               </li>
             ))}
           </ul>
@@ -759,7 +759,7 @@ function RowItem({
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-xs text-muted">{place}</span>
+        <span className="text-meta text-muted">{place}</span>
         {f.number && (
           <bdi dir="ltr" className="text-sm font-medium whitespace-nowrap">
             {f.number}
@@ -1093,7 +1093,7 @@ function RowEditor({
       {type ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{m.text}</p>
-          <p className="text-xs text-muted">
+          <p className="text-meta text-muted">
             {fill(m.textHelp, { language: languageNameIn(lang)(authoritative) })}
           </p>
           <SectionsFields

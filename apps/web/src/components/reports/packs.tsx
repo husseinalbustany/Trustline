@@ -383,7 +383,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
         )}
         {pack.may.prepare && !readOnly && open !== s && (
           <div>
-            <button type="button" onClick={() => setOpen(s)} className="text-xs font-medium text-accent-text hover:underline">
+            <button type="button" onClick={() => setOpen(s)} className="text-meta font-medium text-accent-text hover:underline">
               {t.editCommentary}
             </button>
           </div>
@@ -442,7 +442,7 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
       {pack.contentHash && (
         <div className="mt-4 text-sm">
           <p className="text-meta text-muted">{t.fingerprint}</p>
-          <code dir="ltr" className="mt-1 block rounded-control bg-sunken px-2 py-1 text-xs break-all">{pack.contentHash}</code>
+          <code dir="ltr" className="mt-1 block rounded-control bg-sunken px-2 py-1 text-meta break-all">{pack.contentHash}</code>
         </div>
       )}
 
@@ -541,8 +541,8 @@ export function PackPage({ lang, t, r }: { lang: string; t: PacksText; r: Report
                 <div className="flex flex-col gap-2">
                   <p className="font-medium">{t.signTitle}</p>
                   <p>{t.signIntro}</p>
-                  <p className="text-xs text-muted">{t.fingerprint}</p>
-                  <code dir="ltr" className="block rounded-md bg-panel px-2 py-1 text-xs break-all">
+                  <p className="text-meta text-muted">{t.fingerprint}</p>
+                  <code dir="ltr" className="block rounded-md bg-panel px-2 py-1 text-meta break-all">
                     {pack.contentHash}
                   </code>
                 </div>
@@ -610,7 +610,7 @@ function PdfButton({ lang, t, pack }: { lang: string; t: PacksText; pack: Pack }
         {busy ? t.making : t.pdf}
       </Button>
       {error && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-meta text-danger">
           {error}
         </p>
       )}
@@ -659,7 +659,7 @@ function SectionBody({
             <bdi>{words?.name ?? m.code}</bdi>,
             <>
               {last ? f.value(m.valueUnit, last.value) : "—"}
-              <span className="ms-2 text-xs text-muted">
+              <span className="ms-2 text-meta text-muted">
                 {last?.met === true ? r.target.met : last?.met === false ? r.target.notMet : r.target.unknown}
               </span>
             </>,
@@ -713,7 +713,7 @@ function SectionBody({
         {i.topCategories.length === 0 ? (
           <p className="text-sm text-muted">{t.noneTopCategories}</p>
         ) : (
-          <ul>{i.topCategories.map((x) => row(<bdi>{inLang(i.categories[x.categoryId])}</bdi>, <>{count(x)}{x.share !== null && <span className="ms-2 text-xs text-muted">{f.share(x.share)}</span>}</>, x.categoryId))}</ul>
+          <ul>{i.topCategories.map((x) => row(<bdi>{inLang(i.categories[x.categoryId])}</bdi>, <>{count(x)}{x.share !== null && <span className="ms-2 text-meta text-muted">{f.share(x.share)}</span>}</>, x.categoryId))}</ul>
         )}
       </div>
     );

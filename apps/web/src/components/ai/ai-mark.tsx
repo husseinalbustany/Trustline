@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  */
 export function AiMark({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 self-start rounded-full border border-ai px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ai">
+    <span className="inline-flex items-center gap-1 self-start rounded-full border border-ai px-2 py-0.5 text-micro font-medium whitespace-nowrap text-ai">
       <Sparkles className="size-3.5 shrink-0" aria-hidden />
       {children}
     </span>

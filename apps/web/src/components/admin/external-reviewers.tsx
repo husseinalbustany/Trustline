@@ -245,7 +245,7 @@ function ReviewerRow({
       {r.endedAt && (
         <p className="text-muted">{fill(x.endedOn, { date: moment.format(new Date(r.endedAt)) })}</p>
       )}
-      <p className="text-xs text-muted">
+      <p className="text-meta text-muted">
         {r.lastSignInAt
           ? fill(x.lastSignIn, { date: moment.format(new Date(r.lastSignInAt)) })
           : x.neverSignedIn}

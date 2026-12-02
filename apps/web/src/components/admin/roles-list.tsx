@@ -135,7 +135,7 @@ export function RolesList({ lang, t }: AdminProps) {
                               )}
                             </div>
                             {role.description && (
-                              <p className="mt-1 max-w-xl text-xs text-muted">
+                              <p className="mt-1 max-w-xl text-meta text-muted">
                                 {pick(
                                   role.description,
                                   lang,
@@ -152,7 +152,7 @@ export function RolesList({ lang, t }: AdminProps) {
                               {role.assignments}
                             </span>
                             {role.assignments === 0 && (
-                              <span className="mt-1 block text-xs text-muted">
+                              <span className="mt-1 block text-meta text-muted">
                                 {t.roles.nobodyYet}
                               </span>
                             )}
@@ -161,7 +161,7 @@ export function RolesList({ lang, t }: AdminProps) {
                         {warn && (
                           <tr className="border-b border-line last:border-0">
                             <td colSpan={3} className="px-4 pb-3">
-                              <p className="flex items-start gap-2 rounded-md border border-warn bg-warn-soft px-3 py-2 text-xs">
+                              <p className="flex items-start gap-2 rounded-md border border-warn bg-warn-soft px-3 py-2 text-meta">
                                 <TriangleAlert
                                   className="mt-0.5 size-3.5 shrink-0 text-warn"
                                   aria-hidden

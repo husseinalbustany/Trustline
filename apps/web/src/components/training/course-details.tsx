@@ -153,7 +153,7 @@ export function CourseDetailsForm({
       <LocalizedField label={c.descriptionLabel} name="description" locales={session.tenant.locales} multiline maxLength={2000} value={course.description} />
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-sm font-medium">{c.locales}</legend>
-        <p className="text-xs text-muted">{fixed ? c.localesFixed : c.localesHelp}</p>
+        <p className="text-meta text-muted">{fixed ? c.localesFixed : c.localesHelp}</p>
         {session.tenant.locales.map((l) => (
           <label key={l} className="flex min-h-9 items-center gap-2 text-sm">
             <input type="checkbox" name={`locale-${l}`} defaultChecked={course.locales.includes(l)} disabled={fixed} className="size-4 accent-accent" />

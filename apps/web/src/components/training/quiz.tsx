@@ -244,7 +244,7 @@ function TakeAttempt({ lang, t, attempt, onDone }: { lang: string; t: TrainingTe
         <fieldset key={x.id} className="flex flex-col gap-2 rounded-md border border-line p-3">
           <legend className="px-1 text-sm font-medium">{fill(q.question, { n: numberFormat(lang).format(i + 1) })}</legend>
           <p dir="auto" className="text-sm whitespace-pre-line">{inLang(x.prompt)}</p>
-          {x.kind === "multiple" && <p className="text-xs text-muted">{q.chooseAll}</p>}
+          {x.kind === "multiple" && <p className="text-meta text-muted">{q.chooseAll}</p>}
           {x.options.map((o) => (
             <label key={o.key} className="flex min-h-9 items-start gap-2 text-sm">
               {x.kind === "multiple" ? (
@@ -455,7 +455,7 @@ export function QuizPanel({ lang, t, course, onCourseChanged }: { lang: string; 
             <p className="text-muted">{q.noneYet}</p>
           )}
           {state.draft && state.manages && (
-            <p className="text-xs text-muted">{fill(q.draftCount, { count: numbers.format(state.draft.questionCount) })}</p>
+            <p className="text-meta text-muted">{fill(q.draftCount, { count: numbers.format(state.draft.questionCount) })}</p>
           )}
           {result && (
             <div className={`rounded-md border px-3 py-2 ${result.passed ? "border-accent bg-accent-soft" : "border-danger bg-danger-soft"}`} role="status">
@@ -473,7 +473,7 @@ export function QuizPanel({ lang, t, course, onCourseChanged }: { lang: string; 
                 {mine.passed ? <Pill tone="good">{q.youPassed}</Pill> : <span>{fill(q.left, { left: numbers.format(mine.left), allowed: numbers.format(mine.allowed) })}</span>}
               </p>
               {mine.attempts.filter((a) => a.submittedAt).length > 0 && (
-                <ul className="text-xs text-muted">
+                <ul className="text-meta text-muted">
                   {mine.attempts
                     .filter((a) => a.submittedAt)
                     .map((a) => (
