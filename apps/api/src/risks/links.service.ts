@@ -53,6 +53,8 @@ export class RiskLinksService implements OnModuleInit {
 
   /** Told when a document is retired: the owners of risks it is a control of. */
   onModuleInit() {
+    // An incident printed (quality review 8) names the risks linked to it that its reader reads.
+    this.incidents.onRisksOf(async (auth, incidentId) => (await this.forIncident(auth, incidentId)).items);
     this.documents.onRetired((tx, tenant, documentId, actorId) =>
       tenant.modules.includes('risks') ? this.documentRetired(tx, tenant.id, documentId, actorId) : Promise.resolve(),
     );

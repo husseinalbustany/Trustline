@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ActionsModule } from '../actions/actions.module.js';
+import { PoliciesModule } from '../policies/policies.module.js';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { IncidentActionsController } from './incident-actions.controller.js';
 import { IncidentActionsService } from './incident-actions.service.js';
@@ -11,6 +12,7 @@ import {
   IncidentCategoriesController,
   IncidentsController,
 } from './incidents.controller.js';
+import { IncidentRecords } from './records.service.js';
 import { IncidentsService } from './incidents.service.js';
 import { LinkedIncidents } from './linked-incidents.js';
 import { NotificationsController } from './notifications.controller.js';
@@ -28,7 +30,7 @@ import { IncidentSettingsController } from './settings.controller.js';
 @Module({
   // The approval engine, for whether a notification's document can be
   // opened by its reader.
-  imports: [ApprovalsModule, OrganizationModule, ActionsModule],
+  imports: [ApprovalsModule, OrganizationModule, ActionsModule, PoliciesModule],
   controllers: [
     IncidentActionsController,
     IncidentCategoriesController,
@@ -44,6 +46,7 @@ import { IncidentSettingsController } from './settings.controller.js';
     IncidentAiSources,
     IncidentActionsService,
     IncidentsService,
+    IncidentRecords,
     LinkedIncidents,
     NotificationsService,
     Notifier,

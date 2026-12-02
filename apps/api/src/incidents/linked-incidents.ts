@@ -47,6 +47,18 @@ const shown = {
  */
 @Injectable()
 export class LinkedIncidents {
+  private risksLookup: ((auth: AuthContext, incidentId: string) => Promise<{ reference: string; title: Localized; currentBand?: string | null }[]>) | null = null;
+
+  /** Registered by the risks module: the risks linked to an incident that a reader reads (its incident panel). */
+  onRisksOf(fn: (auth: AuthContext, incidentId: string) => Promise<{ reference: string; title: Localized; currentBand?: string | null }[]>) {
+    this.risksLookup = fn;
+  }
+
+  /** The risks linked to an incident that this reader reads; null without the risks module. */
+  risksOf(auth: AuthContext, incidentId: string) {
+    return this.risksLookup && auth.tenant.modules.includes('risks') ? this.risksLookup(auth, incidentId) : Promise.resolve(null);
+  }
+
   /**
    * An incident `auth` sees in full, for linking it or raising a risk from
    * it, with what raising offers (its unit and harm level); null for one

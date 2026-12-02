@@ -34,6 +34,8 @@ export const en: AuditWording = {
     ai_use_changed: 'AI switched on or off',
     organization_profile_updated: 'Organization profile changed',
 
+    incident_printed: 'Incident printed to PDF',
+    incidents_exported: 'Incident list exported',
     incident_reported: 'Incident reported',
     incident_triaged: 'Incident triaged',
     incident_status_changed: 'Incident status changed',

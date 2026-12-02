@@ -168,6 +168,9 @@ export const AUDIT_ACTIONS = {
   assistant_conversations_removed_by_system: code('organization', 'tenant', ['conversations']),
 
   // Incidents.
+  // An incident printed, and the incident list exported (quality review 8, should-fix 1): never the filters' text.
+  incident_printed: code('incidents', 'incident', ['locale', 'pages', 'sha256']),
+  incidents_exported: code('incidents', 'tenant', ['filters', 'locale', 'rows']),
   incident_reported: code('incidents', 'incident', ['reference', 'type', 'anonymous', 'channel'], { maskActor: true }),
   incident_triaged: code('incidents', 'incident', ['from', 'to', 'harmLevel', 'isSentinel', 'categoryId', 'ownerUnitId', 'assignedTo']),
   // Never the reporter's as reporter: no status move is (security review 14, H2).

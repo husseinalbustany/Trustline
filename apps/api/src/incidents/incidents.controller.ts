@@ -9,8 +9,10 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { z } from 'zod';
 import {
   incidentChannel,
@@ -28,6 +30,9 @@ import { optionalText, text } from '../i18n/text.js';
 import { shiftDay, startOfDay } from '../i18n/time-zones.js';
 import { IncidentAiSources } from './ai-sources.service.js';
 import { IncidentsService } from './incidents.service.js';
+import { IncidentRecords } from './records.service.js';
+import { SUPPORTED_LOCALES } from '../i18n/locales.js';
+import { CSV_CONTENT_TYPE } from '../policies/csv.js';
 import { MOVE_KINDS } from './status.js';
 import { parseReport, reportSchema } from './report-input.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
@@ -43,9 +48,7 @@ const blankAsUnset = (query: unknown) =>
     ? Object.fromEntries(Object.entries(query).filter(([, v]) => v !== ''))
     : query;
 
-const listSchema = z.preprocess(
-  blankAsUnset,
-  z.strictObject({
+const listFields = {
     status: z.enum(incidentStatus.enumValues).optional(),
     type: z.enum(incidentType.enumValues).optional(),
     harmLevel: z.enum(incidentHarmLevel.enumValues).optional(),
@@ -78,10 +81,20 @@ const listSchema = z.preprocess(
     assignedToMe: flag.default(false),
     mine: flag.default(false),
     sort: z.enum(['newest', 'oldest', 'harm', 'due']).default('newest'),
+};
+
+const listSchema = z.preprocess(
+  blankAsUnset,
+  z.strictObject({
+    ...listFields,
     page: z.coerce.number().int().min(1).max(100_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
   }),
 );
+
+// The list as filtered, as a CSV (quality review 8): its filters, and a language.
+const exportSchema = z.preprocess(blankAsUnset, z.strictObject({ ...listFields, locale: z.enum(SUPPORTED_LOCALES).optional() }));
+const pdfSchema = z.preprocess(blankAsUnset, z.strictObject({ locale: z.enum(SUPPORTED_LOCALES).optional() }));
 
 const triageSchema = z.strictObject({
   harmLevel: z.enum(incidentHarmLevel.enumValues),
@@ -135,6 +148,7 @@ export class IncidentCategoriesController {
 export class IncidentsController {
   constructor(
     private readonly incidents: IncidentsService,
+    private readonly records: IncidentRecords,
     private readonly aiSources: IncidentAiSources,
   ) {}
 
@@ -163,6 +177,52 @@ export class IncidentsController {
       // Up to the end of the last day, which is where the next one starts.
       ...(to && { reportedBefore: startOfDay(shiftDay(to, 1), timeZone) }),
     });
+  }
+
+  /**
+   * The list as filtered, as a CSV (quality review 8, should-fix 1): what
+   * `GET /incidents` gives this reader, with the same filters and rules.
+   * Before ':id'. Audited.
+   */
+  @Get('export.csv')
+  async exportCsv(@Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
+    const parsed = exportSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    if (parsed.data.channel) requirePermission(req, 'incidents.see_reporter');
+    const { from, to, locale, ...filters } = parsed.data;
+    const { timeZone } = req.auth.tenant;
+    const names = Object.keys(parsed.data).filter((k) => k !== 'locale' && k !== 'sort' && (parsed.data as Record<string, unknown>)[k] !== false);
+    const file = await this.records.csv(
+      req.auth,
+      {
+        ...filters,
+        ...(locale && { locale }),
+        ...(from && { reportedFrom: startOfDay(from, timeZone) }),
+        ...(to && { reportedBefore: startOfDay(shiftDay(to, 1), timeZone) }),
+      },
+      names,
+      req.ip ?? null,
+    );
+    res.status(200);
+    res.setHeader('Content-Type', CSV_CONTENT_TYPE);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(file.body);
+  }
+
+  /** One incident printed, for whoever reads it, as its page shows it to them. Audited. */
+  @Get(':id/pdf')
+  async pdf(@Param('id') id: string, @Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
+    const incidentId = this.parseId(id);
+    const parsed = pdfSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    const file = await this.records.pdf(req.auth, incidentId, parsed.data, req.ip ?? null);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-SHA256', file.sha256);
+    res.end(file.body);
   }
 
   // Declared before ':id', or Nest would take "summary" for an id.
