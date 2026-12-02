@@ -855,7 +855,9 @@
       "committee_not_met": {
         "since": "Committee {name} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
         "other": "Committee {name} has not met: a meeting was due by {dueBy}."
-      }
+      },
+      "investigations_overdue_digest_untracked": "Sentinel events in your reach past their deadline with no investigation: {untracked}.",
+      "investigations_overdue_digest_both": "Investigations in your reach past their due date: {overdue}. Sentinel events past their deadline with no investigation: {untracked}."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -7351,6 +7353,11 @@
       "noInvestigation": "No investigation yet",
       "loadError": "The sentinel events could not be loaded."
     },
-    "noNames": "Do not name people: this text goes into the signed report and its PDF. Write the role, not the name."
+    "noNames": "Do not name people: this text goes into the signed report and its PDF. Write the role, not the name.",
+    "dueChanges": {
+      "title": "Due date changes",
+      "line": "From {from} to {to}",
+      "byline": "{name}, {date}"
+    }
   }
 }
