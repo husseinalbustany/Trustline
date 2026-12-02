@@ -399,7 +399,7 @@ export function moduleOfPath(path: string): ModuleOrCore {
 export type DashboardTileKey = keyof Dictionary["dashboard"]["tiles"];
 
 /** The headings the dashboard's figures are grouped under. */
-export type DashboardGroup = "incidents" | "actions" | "documents" | "risks" | "training";
+export type DashboardGroup = "incidents" | "investigations" | "actions" | "documents" | "risks" | "training";
 
 /** The dashboard's figures, in order, each with the module it counts in. */
 export const dashboardTiles: {
@@ -415,6 +415,9 @@ export const dashboardTiles: {
   { key: "overdueIncidents", module: "incidents", group: "incidents" },
   { key: "triagedOnTime", module: "incidents", group: "incidents" },
   { key: "timeToReport", module: "incidents", group: "incidents" },
+  // Sentinel events and root cause analyses (quality review 8).
+  { key: "sentinelUntracked", module: "investigations", group: "investigations" },
+  { key: "overdueInvestigations", module: "investigations", group: "investigations" },
   // Actions on risks count too (risk management, decision 1).
   { key: "overdueActions", module: ["actions", "risks"], group: "actions" },
   { key: "highAndExtremeRisks", module: "risks", group: "risks" },

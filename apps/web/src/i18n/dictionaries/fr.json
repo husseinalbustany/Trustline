@@ -68,7 +68,7 @@
       "menu": "Menu"
     },
     "waiting": "{count} en attente de votre part",
-    "waitingUrgent": "{count} en attente de votre part, dont en retard"
+    "waitingUrgent": "{count} en attente de votre part, dont certains en retard"
   },
   "nav": {
     "groups": {
@@ -135,7 +135,9 @@
       "risksNotAddressed": "Risques au-delà de la tolérance, non traités",
       "risksPastReview": "Risques dont la revue est dépassée",
       "trainingCompliance": "Conformité de la formation",
-      "trainingExpiring": "Formations expirant sous 60 jours"
+      "trainingExpiring": "Formations expirant sous 60 jours",
+      "sentinelUntracked": "Événements sentinelles sans enquête approuvée",
+      "overdueInvestigations": "Enquêtes en retard"
     },
     "seriousHelp": "Préjudice grave, décès ou événement sentinelle",
     "overdueHelp": "Échéance de tri ou de clôture dépassée",
@@ -204,7 +206,8 @@
       "actions": "Actions",
       "documents": "Documents",
       "risks": "Risques",
-      "training": "Formation"
+      "training": "Formation",
+      "investigations": "Enquêtes"
     },
     "actionTasks": {
       "title": "Mes actions",
@@ -217,7 +220,10 @@
       "dueSoon": "Échéance proche : {count}"
     },
     "triageWaiting": "Déclarations en attente de tri",
-    "viewTriage": "Les trier, du plus ancien au plus récent"
+    "viewTriage": "Les trier, du plus ancien au plus récent",
+    "sentinelUntrackedHelp": "Événements sentinelles de votre périmètre sans enquête, ou dont l’enquête n’est pas encore approuvée. Échéance passée : {past}.",
+    "overdueInvestigationsHelp": "Enquêtes en cours dont l’échéance ou la date limite sentinelle est passée.",
+    "investigationsLoadError": "Impossible de charger les chiffres des enquêtes. Rechargez la page."
   },
   "reportIncident": {
     "title": "Déclarer un incident",
@@ -856,8 +862,8 @@
         "since": "Le comité {name} ne s’est pas réuni depuis le {lastMetOn} : une réunion était attendue au plus tard le {dueBy}.",
         "other": "Le comité {name} ne s’est pas encore réuni : une réunion était attendue au plus tard le {dueBy}."
       },
-      "investigations_overdue_digest_untracked": "Événements sentinelles de votre périmètre dont l’échéance est passée, sans enquête : {untracked}.",
-      "investigations_overdue_digest_both": "Enquêtes de votre périmètre en retard : {overdue}. Événements sentinelles dont l’échéance est passée, sans enquête : {untracked}.",
+      "investigations_overdue_digest_untracked": "Événements sentinelles de votre périmètre dont la date limite est passée sans enquête : {untracked}.",
+      "investigations_overdue_digest_both": "Enquêtes de votre périmètre en retard : {overdue}. Événements sentinelles dont la date limite est passée sans enquête : {untracked}.",
       "action_not_effective": "L’action {reference} n’a pas été efficace, et aucune autre action n’a été choisie."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
@@ -1811,7 +1817,7 @@
         "sendInvites": "Envoyer à chaque personne un lien pour choisir son mot de passe",
         "sendInvitesHelp": "Chaque lien fonctionne une fois, pendant 72 heures. Sinon, donnez plus tard un lien à chaque personne depuis sa page.",
         "import": "Importer le fichier",
-        "importing": "Import…",
+        "importing": "Import en cours…",
         "done": "Personnes ajoutées : {count}.",
         "doneSent": "Invitations envoyées : {count}.",
         "doneNoInvites": "Aucune invitation n’a été envoyée : donnez un lien à chaque personne depuis sa page.",
@@ -1858,7 +1864,8 @@
         "tooBig": "Ce fichier fait {size}, plus que les 100 ko importables en une fois (environ 400 personnes). Divisez la liste en plusieurs fichiers et importez-les l’un après l’autre.",
         "tooManyInvites": "Les liens peuvent être envoyés à {limit} personnes au plus par import, et ce fichier en compte {count}. L’import les ajoutera sans envoyer de liens : donnez-en un à chacun depuis sa page, ou divisez le fichier pour les envoyer.",
         "chooseFile": "Choisir un fichier CSV",
-        "noFile": "Aucun fichier choisi."
+        "noFile": "Aucun fichier choisi.",
+        "lineNumber": "Ligne {line}"
       }
     },
     "roles": {
@@ -5015,7 +5022,9 @@
       "verifiedByOn": "Vérifiée par {name}, {date}",
       "cancelReason": "Motif de l’annulation",
       "late": "Terminée après l’échéance",
-      "assessment": "Évaluation"
+      "assessment": "Évaluation",
+      "awaitingCheck": "À vérifier",
+      "checkOverdue": "Vérification en retard"
     },
     "settings": {
       "title": "Paramètres des risques",
@@ -6731,9 +6740,9 @@
       "due_moved_once": "Vous avez déjà déplacé cette échéance une fois. Demandez à la personne qui gère l’action de la déplacer de nouveau.",
       "due_move_overdue": "L’échéance est passée : seule la personne qui gère l’action peut la déplacer.",
       "note_required": "Indiquez ce qui a été constaté : une note est obligatoire si l’action n’a pas été efficace.",
-      "next_required": "La vérification de cette action était requise : rouvrez-la ou ajoutez une action de suivi.",
+      "next_required": "La vérification de l’efficacité de cette action est obligatoire : si elle n’a pas été efficace, rouvrez-la ou ajoutez une action de suivi.",
       "follow_up_required": "Décrivez l’action de suivi.",
-      "next_not_allowed": "Seule une action inefficace est rouverte ou suivie ici.",
+      "next_not_allowed": "Seule une action jugée inefficace peut être rouverte ou faire l’objet d’une action de suivi ici.",
       "nothing_to_correct": "Il n’y a rien d’écrit à corriger ici.",
       "cycle_replaced": "Ceci a été corrigé entre-temps. La page affiche maintenant la dernière formulation."
     },
@@ -6753,14 +6762,14 @@
     "followUpOf": "Suivi de {reference}",
     "followUpMade": "Action de suivi : {reference}",
     "changeLine": "{field} : {from} → {to}",
-    "changedField": "{field} modifié(e)",
-    "noteCorrected": "Corrigé",
+    "changedField": "Modification : {field}",
+    "noteCorrected": "(correction apportée)",
     "earlier": "Cycles précédents",
     "earlierHelp": "Cette action a été rouverte. Ce qui a été fait et vérifié auparavant est conservé ici.",
     "earlierCycle": "Cycle {number}",
     "reopenedByOn": "Rouverte par {name} le {date}",
-    "dueMoveUsed": "Vous avez déjà déplacé l’échéance une fois. Un gestionnaire peut la déplacer à nouveau.",
-    "dueMoveOverdue": "Cette action est en retard : c’est désormais un gestionnaire qui déplace son échéance.",
+    "dueMoveUsed": "Vous avez déjà déplacé l’échéance une fois. La personne qui gère l’action peut la déplacer à nouveau.",
+    "dueMoveOverdue": "Cette action est en retard : seule la personne qui gère l’action peut désormais déplacer son échéance.",
     "completionHelpPrivate": "La preuve : ce qui a changé, et où le constater. N’écrivez ni nom ni détail permettant d’identifier une personne servie ou un membre du personnel.",
     "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne.",
     "labelled": "{label} : {value}",
@@ -6938,7 +6947,8 @@
       "empty": "Aucun point pour l’instant.",
       "emptyPlanned": "Le procès-verbal se rédige à partir du jour de la réunion.",
       "saved": "Point enregistré.",
-      "removed": "Point retiré."
+      "removed": "Point retiré.",
+      "noNames": "Écrivez ce qui a été discuté et décidé, pas qui a fait quoi. Ne nommez ni patients ni membres du personnel : le procès-verbal est signé et diffusé."
     },
     "proposed": {
       "title": "Actions proposées",
