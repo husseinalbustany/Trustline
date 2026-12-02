@@ -4,7 +4,8 @@ import { ForModule } from '../subscriptions/module.decorator.js';
 import { requireEverywhere, SessionGuard, type AuthedRequest } from './session.guard.js';
 import { StaffImportService } from './staff-import.service.js';
 
-const csvText = z.string().min(1).max(500_000);
+// About 100 kB, the request body's own limit (security review 30, L2).
+const csvText = z.string().min(1).max(100_000);
 const checkSchema = z.strictObject({ csv: csvText });
 const importSchema = z.strictObject({
   csv: csvText,

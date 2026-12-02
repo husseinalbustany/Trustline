@@ -7,7 +7,8 @@ with **Add user**. It works like the job-role and training-record imports:
 2. Check it. Each row comes back with its problems, and nothing is written.
 3. Import the file that was checked, all rows or none.
 
-It is built in the API on branch `staff-import`. There is no screen yet.
+It is built in the API on branch `staff-import`, changed after security
+review 30 on branch `staff-import-security-30`. There is no screen yet.
 
 ## Who
 
@@ -25,7 +26,12 @@ It is built in the API on branch `staff-import`. There is no screen yet.
 - UTF-8 CSV. Cells are separated by commas, or by semicolons if the
   heading line uses them (as French and Arabic spreadsheets do).
 - A byte-order mark is fine. Each request takes at most 500 rows and
-  500,000 characters.
+  about **100 kB** (security review 30, L2):
+  - The request body is limited to 100 kB, and an Arabic letter takes two
+    bytes. A larger file is refused with **413** and no body code, before
+    any check.
+  - The `csv` string is at most 100,000 characters (400 otherwise).
+  - Split a long list into several files.
 - The headings are lower case and may come in any order:
 
 | Heading | Required | Meaning |
@@ -45,7 +51,9 @@ Any other heading, a missing one, or the same heading twice gives 400
   `department_manager`, or the code of a role the hospital made.
 - By default a role applies to the person's own unit.
 - `code@UNIT_CODE` applies it to another unit, and everything beneath it.
-- `code@all` applies it to the whole organization.
+- `code@all` applies it to the whole organization. `all` is matched in
+  any case, and no unit may be coded `ALL` (security review 30, decision 6).
+  Creating one gives 400 `code_reserved`.
 - Example: `reporter|department_manager@ICU|quality_officer@all`.
 - Inside a semicolon-separated file, quote the cell or use `|`.
 
@@ -75,6 +83,7 @@ type StaffImportCheck = {
   total: number;
   problems: number;                  // how many rows have at least one problem
   limit: { max: number | null; used: number; adding: number; fits: boolean }; // named users; max null: no limit
+  maxInvitations: number;            // 100: above this many rows, import with sendInvites: false
   listHash: string;                  // give it back to import
 };
 ```
@@ -92,7 +101,7 @@ body.
 | `email_taken` | Someone in the hospital already has this email, whatever their status (disabled and external reviewers included). That person is never changed. |
 | `email_repeated` | The same email appears twice in the file. |
 | `employee_number_required` / `employee_number_invalid` | Empty, or longer than 50 characters or not one line. |
-| `employee_number_taken` | Someone in the hospital already has this number. |
+| `employee_number_taken` | Someone in the hospital already has this number. The database now enforces one person per number (security review 30, M1). |
 | `employee_number_repeated` | The same number appears twice in the file. |
 | `unknown_unit` / `unit_switched_off` | `unit_code` matches no unit, or a unit no longer in use. |
 | `roles_required` | The `roles` cell is empty. |
@@ -134,13 +143,16 @@ type StaffImportDone = {
     for each invitation made.
 - Grants that would interest others (for example `policies.import`) are
   reported as they are for a user added by hand.
-- **`sendInvites: true`:**
+- **`sendInvites: true`** (at most **100 rows**; above that, 400
+  `too_many_invitations` with `limit: 100`, and nothing is written. Import
+  such a file with `sendInvites: false`, or in parts):
   - Once the import is committed, each person is emailed a first sign-in
     link: subject "You have been given access to Trustline" (in their
     language), valid once for 72 hours, leading to the same `/invite` page
     as other links.
-  - If one email cannot be handed over, that person's link is voided and
-    their id is listed in `notSent`. The others are still sent.
+  - If one email cannot be handed over, or anything else fails for that
+    person, their link is voided and their id is listed in `notSent`. The
+    others are still sent.
   - Where mail could only be kept in the outbox, in production, the import
     is refused at once with 503 `link_not_sent`, and nothing is written.
 - **`sendInvites: false`:** no link is made. The administrator gives each
@@ -152,7 +164,8 @@ type StaffImportDone = {
 |---|---|---|
 | 400 | `import_has_problems` | Some rows have problems. `rows` lists only those rows. |
 | 400 | (none) | Bad body, or `not_csv`, `csv_headings`, `csv_empty`, `csv_too_long`. |
-| 409 | `list_changed` | The file, or what it names (a unit, a role, someone added since), changed after the check. Check again. |
+| 400 | `too_many_invitations` | `{ limit: 100 }`: more rows than invitations allowed with `sendInvites: true`. Nothing is written. |
+| 409 | `list_changed` | The file, or what it names (a unit, a role, someone added since), changed after the check. This also covers someone added with one of its emails or employee numbers while the import ran, by another import or by hand (security review 30, M1 and L1). Check again. |
 | 409 | `limit_reached` | `{ limit: 'users', max }`: the people would go over the plan's named-user limit. Nobody is added. |
 | 503 | `link_not_sent` | See `sendInvites: true` above. |
 
@@ -176,3 +189,17 @@ not sent, with a link to their page.
 
 The web dictionaries need wording for each problem code and refusal in
 `en`, `ar` and `fr`. None of it is in the dictionaries yet.
+
+## Changes from security review 30 (for the screens)
+
+- **New code `too_many_invitations`** (400, `{ limit: 100 }`) on import,
+  and `maxInvitations` in the check response. When the file has more rows
+  than that, untick or disable the invitations box.
+- **`list_changed`** can now also come from a race with another import or
+  with Add user.
+- **Add user and editing a user**: an employee number someone else already
+  has gives 409 **`employee_number_taken`** (new for those screens; until
+  now only `email_taken`).
+- **New unit**: the code `ALL` gives 400 **`code_reserved`**.
+- **File size**: about 100 kB. A larger file gives 413 with no code; say
+  "The file is too large: split it."
