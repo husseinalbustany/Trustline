@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpCode, NotFoundException
 import { ActionSettingsService } from '../actions/settings.service.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { completeActionSchema, createActionSchema, reasonSchema, updateActionSchema, verifyActionSchema } from '../actions/input.js';
+import { completeActionSchema, correctActionSchema, createActionSchema, reasonSchema, updateActionSchema, verifyActionSchema } from '../actions/input.js';
 import { actionEffectiveness, actionSource, actionStatus, actionStrength } from '../database/schema.js';
 import { SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { SUPPORTED_LOCALES } from '../i18n/locales.js';
@@ -168,5 +168,16 @@ export class ActionWorkController {
   @HttpCode(200)
   reopen(@Param('id') actionId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     return this.tracker.reopen(req.auth, id(actionId), parse(reasonSchema, body));
+  }
+
+  /**
+   * Corrects text written on an action, for a manager of its source:
+   * its notes, title, description, a reason, and a part of an earlier
+   * cycle (security review 29, M1). The text replaced is kept, restricted.
+   */
+  @Post(':id/corrections')
+  @HttpCode(200)
+  correct(@Param('id') actionId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    return this.tracker.correct(req.auth, id(actionId), parse(correctActionSchema, body));
   }
 }

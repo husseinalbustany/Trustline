@@ -101,6 +101,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   action_check_due_soon: 'core',
   action_check_overdue: 'core',
   action_check_escalated: 'core',
+  action_not_effective: 'core',
   risk_step_assigned: 'risks',
   risk_step_overdue: 'risks',
   risk_acceptance_decided: 'risks',
@@ -146,6 +147,7 @@ export const ACTION_NOTIFICATION_KINDS: NotificationKind[] = [
   'action_check_due_soon',
   'action_check_overdue',
   'action_check_escalated',
+  'action_not_effective',
 ];
 
 /**

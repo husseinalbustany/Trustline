@@ -29,6 +29,6 @@ import { ReportService } from './report.service.js';
   controllers: [ReportController, InvestigationsController, AnalysisController, RecommendationsController],
   providers: [InvestigationsService, AnalysisService, RecommendationsService, ReportService, InvestigationNotifier, InvestigationCheck],
   // For other modules: who reads an investigation (`readsInvestigation`), and the check, started by main.ts.
-  exports: [InvestigationsService, InvestigationCheck],
+  exports: [InvestigationsService, InvestigationCheck, ReportService],
 })
 export class InvestigationsModule {}

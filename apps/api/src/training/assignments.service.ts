@@ -272,6 +272,23 @@ export class TrainingAssignmentsService {
   }
 
   /**
+   * The caller's own open courses, as counts, in their transaction (the
+   * sidebar, `GET /me/waiting`): due within 7 days or past (as the digest),
+   * and of those, past.
+   */
+  async waitingIn(tx: Transaction, auth: AuthContext) {
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const [row] = await tx
+      .select({
+        due: sql<number>`(count(*) filter (where ${trainingAssignments.dueOn} <= ${shiftDay(today, TRAINING_DIGEST_DAYS)}::date))::int`,
+        overdue: sql<number>`(count(*) filter (where ${trainingAssignments.dueOn} < ${today}::date))::int`,
+      })
+      .from(trainingAssignments)
+      .where(and(eq(trainingAssignments.userId, auth.user.id), eq(trainingAssignments.status, 'open')));
+    return { due: Number(row?.due ?? 0), overdue: Number(row?.overdue ?? 0) };
+  }
+
+  /**
    * The assignments of the people the caller reads (`training.view` or
    * `training.manage` over their unit), with filters.
    */

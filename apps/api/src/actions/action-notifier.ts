@@ -21,6 +21,7 @@ export type ActionNotice = {
     | 'action_check_due_soon'
     | 'action_check_overdue'
     | 'action_check_escalated'
+    | 'action_not_effective'
   >;
   to: Iterable<string | null>;
   /** Short values only: a day. Never a title or a name. */

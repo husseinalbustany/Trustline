@@ -17,6 +17,17 @@ describe('the actions’ weekly email', () => {
     expect(SAFETY_WHILE_SUSPENDED).not.toContain('actions_overdue_digest');
   });
 
+  it('tells the source’s managers at once that an action did not work, by its reference only, in each language', () => {
+    expect(categoryOf('action_not_effective', { reference: 'ACT-2026-00007', serious: false })).toBe('immediate');
+    for (const locale of ['en', 'ar', 'fr'] as const) {
+      const href = `${BASE}/${locale}/actions/x`;
+      const mail = renderMail({ category: 'immediate', kind: 'action_not_effective', reference: 'ACT-2026-00007', href }, envelope(locale));
+      expect(mail.subject).toContain('ACT-2026-00007');
+      expect(mail.text).toContain('ACT-2026-00007');
+      expect(mail.html).toContain(`href="${href}"`);
+    }
+  });
+
   it('says how many and after how many days, and links to the overdue actions, in each language', () => {
     for (const locale of ['en', 'ar', 'fr'] as const) {
       const href = `${BASE}/${locale}/actions?state=overdue`;
@@ -32,6 +43,6 @@ describe('the actions’ weekly email', () => {
     );
     expect(en.subject).toBe('Actions overdue');
     expect(en.text).toContain('Actions overdue: 4');
-    expect(en.text).toContain('Counted once overdue by more than this many days: 14');
+    expect(en.text).toContain('Counted when overdue by more than 14 days.');
   });
 });
