@@ -158,7 +158,12 @@ export function StaffImport({ lang, t }: AdminProps) {
   const roleLine = (r: Row["roles"][number]) => {
     const name = inLang(r.name) || r.code;
     if (!r.id) return fill(w.unknown, { code: r.written || r.code });
-    return r.place ? fill(w.roleIn, { role: name, place: r.place.code }) : fill(w.roleAll, { role: name });
+    if (r.place) return fill(w.roleIn, { role: name, place: r.place.code });
+    // No place: the whole organization only when written so; else a place
+    // not found (named in the row's problems), or the person's unknown unit.
+    const at = r.written.split("@")[1];
+    if (at?.toLowerCase() === "all") return fill(w.roleAll, { role: name });
+    return at ? fill(w.unknown, { code: r.written }) : name;
   };
   const problemWords = (row: Row) =>
     row.problems.map((p) => (Object.hasOwn(w.problems, p) ? w.problems[p as Problem] : p));
