@@ -664,7 +664,7 @@ export const en: AuditWording = {
       minutesDueDays: "Days to send the minutes",
       quorum: "Quorum",
       frequency: "Meeting frequency",
-      outsiders: "Others from outside",
+      outsiders: "Others in attendance (not staff)",
       inAttendance: "In attendance",
       absent: "Absent",
       reference: "Reference",

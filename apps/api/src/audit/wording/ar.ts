@@ -665,7 +665,7 @@ export const ar: AuditWording = {
       quorum: "النصاب",
       frequency: "دورية الاجتماعات",
       outsiders: "آخرون من خارج المنشأة",
-      inAttendance: "المدعوون من غير الأعضاء",
+      inAttendance: "الحاضرون من غير الأعضاء",
       absent: "الغياب",
       reference: "المرجع",
       references: "المراجع",

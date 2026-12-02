@@ -4253,6 +4253,9 @@ export const committeeMeetings = pgTable(
     // What the chair signed, names as they were (C3): the minutes print
     // from it, whatever changes later.
     signedContent: jsonb().$type<Record<string, unknown>>(),
+    // The names as they were when the minutes were sent, which the chair
+    // signs (security review 29, L3): a rename meanwhile blocks nothing.
+    sentNames: jsonb().$type<{ committee: Localized; people: Record<string, Localized> }>(),
     revision: integer().notNull().default(1),
     createdBy: uuid().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
