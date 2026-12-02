@@ -22,6 +22,8 @@ import { PublicLimits } from './public-limits.js';
 import { PublicReportingController } from './public.controller.js';
 import { ResponseRulesService } from './response-rules.service.js';
 import { IncidentSettingsController } from './settings.controller.js';
+import { IncidentCategorySettingsController } from './categories.controller.js';
+import { IncidentCategoriesService } from './categories.service.js';
 
 /**
  * Reporting an incident, triaging it, and following it to its close; its
@@ -36,10 +38,12 @@ import { IncidentSettingsController } from './settings.controller.js';
     IncidentCategoriesController,
     IncidentsController,
     IncidentSettingsController,
+    IncidentCategorySettingsController,
     NotificationsController,
     PublicReportingController,
   ],
   providers: [
+    IncidentCategoriesService,
     ClosureGuards,
     IncidentInvestigations,
     DeadlineCheck,
