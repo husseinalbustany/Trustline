@@ -279,6 +279,101 @@ describe('what waits on me: the sidebar counts', () => {
     });
   });
 
+  // Security review 30: the counts follow each area's read rule too (L4,
+  // L5, decision 4), and a person named on the organization-wide
+  // investigation route can read every unit (decision 5).
+  describe('security review 30', () => {
+    const setRoles = (who: Staff, roles: { roleId: string; orgUnitId: string | null }[]) =>
+      http().put(`/users/${who.id}/roles`).set('Cookie', h.cookie).send({ roles }).expect(200);
+
+    it('names on the investigation route only people who read every unit, and counts a report only while its signer can open it', async () => {
+      const d2 = await bench.createUnit(h, 'department', 'D2b', null);
+      const narrow = await bench.createStaff(h, 'narrowsigner', { role: 'quality_officer', orgUnitId: d2 });
+      const signer = await bench.createStaff(h, 'wide_signer', { role: 'quality_officer', orgUnitId: null });
+      const route = (await as(quality).get('/investigations/settings/route').expect(200)).body;
+      const named = (userId: string) => ({ steps: [{ kind: 'approve', userId, dueInDays: 7 }], revision: route.revision });
+      const refused = await as(quality).put('/investigations/settings/route').send(named(narrow.id)).expect(400);
+      expect(refused.body).toMatchObject({ code: 'signer_not_organization_wide', userId: narrow.id });
+      await as(quality).put('/investigations/settings/route').send(named(signer.id)).expect(200);
+      // A D1 report goes to them.
+      const lead = await bench.createStaff(h, 'sr30lead', { role: 'department_manager', orgUnitId: d1 });
+      const incident = (
+        await as(reporter)
+          .post('/incidents')
+          .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: d1, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: `A fall ${run}.`, harmLevel: 'moderate', anonymous: false })
+          .expect(201)
+      ).body;
+      const inv = (await as(lead).post('/investigations').send({ incidentIds: [incident.id], title: { en: 'Falls' }, leadId: lead.id }).expect(201)).body;
+      const url = `/investigations/${inv.id}/report`;
+      const revisionOf = async () => (await as(lead).get(`/investigations/${inv.id}`).expect(200)).body.revision as number;
+      await http()
+        .patch(url)
+        .set('Cookie', lead.cookie)
+        .send({ summary: { en: 'A patient fell.' }, findings: { en: 'Rails were loose.' }, conclusions: { en: 'No check of rails.' }, revision: await revisionOf() })
+        .expect(200);
+      const cause = (await as(lead).post(`/investigations/${inv.id}/causes`).send({ text: { en: 'No check of bed rails' }, classification: 'root' }).expect(201)).body;
+      await as(lead).post(`/investigations/${inv.id}/recommendations`).send({ text: { en: 'Fit rail sensors' }, strength: 'stronger', hierarchy: 'engineering', causeIds: [cause.id] }).expect(201);
+      await as(lead).post(`${url}/submit`).send({ revision: await revisionOf(), acknowledgeWeakOnly: true }).expect(200);
+      expect((await waiting(signer)).approvals.investigations).toBe(1);
+      await as(signer).get(`/investigations/${inv.id}`).expect(200);
+      // Their grant narrowed to D2: the report answers 404, and is no longer counted (L4).
+      await setRoles(signer, [{ roleId: h.roles.quality_officer, orgUnitId: d2 }]);
+      await as(signer).get(`/investigations/${inv.id}`).expect(404);
+      expect((await waiting(signer)).approvals.investigations).toBe(0);
+      // Put back as it was, for the tests after.
+      const current = (await as(quality).get('/investigations/settings/route').expect(200)).body;
+      await as(quality)
+        .put('/investigations/settings/route')
+        .send({ steps: [{ kind: 'approve', roleId: h.roles.quality_officer, dueInDays: 7 }], revision: current.revision })
+        .expect(200);
+    }, 60_000);
+
+    it('counts packs and minutes for a chair only while they may open them', async () => {
+      // The chair role reads no reports; reports.view comes with a role of its own.
+      await bench.createRole(h, 'sr30chair', ['incidents.report']);
+      await bench.createRole(h, 'sr30member', ['incidents.report']);
+      await bench.createRole(h, 'sr30viewer', ['reports.view']);
+      const chair = await bench.createStaff(h, 'sr30chair', [
+        { role: 'sr30chair', orgUnitId: null },
+        { role: 'sr30viewer', orgUnitId: null },
+      ]);
+      const member = await bench.createStaff(h, 'sr30member', { role: 'sr30member', orgUnitId: null });
+      const committeeId = (
+        await as(h)
+          .post('/committees')
+          .send({ code: `sr30_${run}`, name: { en: 'Safety committee' }, memberRoleId: h.roles.sr30member, chairRoleId: h.roles.sr30chair })
+          .expect(201)
+      ).body.id as string;
+      // A pack sent to the chair to sign.
+      const lastMonth = shiftDay(`${today.slice(0, 7)}-01`, -1).slice(0, 7);
+      const pack = (await as(quality).post('/reports/packs').send({ kind: 'monthly_quality', month: lastMonth }).expect(201)).body;
+      await as(quality)
+        .post(`/reports/packs/${pack.id}/submit`)
+        .send({ committeeId, meetingOn: today, chairId: chair.id, revision: pack.revision })
+        .expect(200);
+      // Minutes sent to the chair to sign.
+      let m = (await as(chair).post(`/committees/${committeeId}/meetings`).send({ meetingOn: day(-1) }).expect(201)).body;
+      m = (
+        await as(quality)
+          .put(`/committees/meetings/${m.id}/attendees`)
+          .send({ attendees: [{ userId: chair.id, status: 'present' }, { userId: member.id, status: 'present' }], revision: m.revision })
+          .expect(200)
+      ).body;
+      m = (await as(quality).post(`/committees/meetings/${m.id}/items`).send({ title: { en: 'Falls' }, decision: { en: 'Act.' }, revision: m.revision }).expect(201)).body;
+      m = (await as(quality).post(`/committees/meetings/${m.id}/send`).send({ chairId: chair.id, revision: m.revision }).expect(200)).body;
+      expect((await waiting(chair)).approvals).toMatchObject({ reportPacks: 1, committeeMinutes: 1 });
+      // Without reports.view, the pack cannot be opened (403: the route needs it) and is no longer counted;
+      // the minutes still are, by the chair role (L5).
+      await setRoles(chair, [{ roleId: h.roles.sr30chair, orgUnitId: null }]);
+      await as(chair).get(`/reports/packs/${pack.id}`).expect(403);
+      expect((await waiting(chair)).approvals).toMatchObject({ reportPacks: 0, committeeMinutes: 1 });
+      // Without the chair role either, the minutes answer 404 and go too.
+      await setRoles(chair, [{ roleId: h.roles.reporter, orgUnitId: null }]);
+      await as(chair).get(`/committees/meetings/${m.id}`).expect(404);
+      expect((await waiting(chair)).approvals).toMatchObject({ reportPacks: 0, committeeMinutes: 0 });
+    }, 60_000);
+  });
+
   it('counts minutes to sign on a client without the modules, null for what it lacks, and nothing to sign while suspended', async () => {
     await bench.createRole(bare, 'cmtchair', ['reports.view']);
     await bench.createRole(bare, 'cmtmember', ['incidents.report']);

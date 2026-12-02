@@ -7352,7 +7352,8 @@
       "stale_route": "Le circuit a changé pendant que vous le consultiez.",
       "signing_pin_required": "Vous signez avec un code de signature. Définissez-en un d’abord.",
       "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau.",
-      "weak_only_unacknowledged": "Cochez la case relative aux recommandations faibles avant de soumettre."
+      "weak_only_unacknowledged": "Cochez la case relative aux recommandations faibles avant de soumettre.",
+      "signer_not_organization_wide": "Une personne nommée dans le circuit doit pouvoir consulter les enquêtes de toutes les unités : donnez-lui les enquêtes (consultation ou gestion) pour tout l’établissement, ou nommez plutôt un rôle."
     },
     "untracked": {
       "title": "Événements sentinelles sans enquête approuvée",

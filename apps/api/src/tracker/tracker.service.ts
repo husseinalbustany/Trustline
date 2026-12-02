@@ -287,7 +287,7 @@ export class ActionTrackerService implements OnModuleInit {
   checksDigestFor(auth: AuthContext) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = this.today(auth);
-      const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth));
+      const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth), await this.reach(tx, auth));
       return rows.map((r) => ({ id: r.id, reference: r.reference, overdue: r.checkDueOn !== null && r.checkDueOn < today }));
     });
   }
@@ -298,7 +298,7 @@ export class ActionTrackerService implements OnModuleInit {
    */
   async checksIn(tx: Transaction, auth: AuthContext) {
     const today = this.today(auth);
-    const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth));
+    const rows = await this.engine.checksAwaiting(tx, auth.user.id, this.sourcesOn(auth), await this.reach(tx, auth));
     return { due: rows.length, overdue: rows.filter((r) => r.checkDueOn !== null && r.checkDueOn < today).length };
   }
 

@@ -98,8 +98,23 @@ suspended.
   areas refuse them the decision. Own actions, training and investigation
   membership are the caller's own rows.
 - **Nothing but counts:** no id, reference, title or name is returned.
-- **Known, accepted:** `checksDue` follows the check reminders sent to the
-  person; one who has since lost the right to check still counts those
-  actions until they are checked (a count only, of actions they were told
-  of). Committee minutes and packs count for the named chair as long as
-  they await that chair's signature.
+- **Read rule too (security review 30, decision 4):** every count also
+  follows the read rule of the area that owns it, so a badge never counts
+  what answers 404:
+  - `actions.checksDue`: only actions the person can still open
+    (`GET /actions/:id`'s rule);
+  - `approvals.investigations`: only reports of investigations they read
+    (`investigations.view` or `investigations.manage` over the unit, or on
+    the team), L4;
+  - `approvals.reportPacks`: only packs whose scope they still hold
+    `reports.view` over, L5;
+  - `approvals.committeeMinutes`: only committees whose chair or member
+    role they still hold, or with `committees.view`/`manage`, L5.
+  The earlier "known, accepted" note is withdrawn.
+- **Named signers (decision 5):** a person named on the investigation
+  report route must hold `investigations.view` or `investigations.manage`
+  for the whole organization; otherwise `PUT` of the route answers 400
+  `signer_not_organization_wide` (with `userId`), worded in the
+  dictionaries (`investigations.errors.signer_not_organization_wide`).
+- **Cost:** the "no change" reviews waiting on the person are one query,
+  whatever their number (it was a query per review).
