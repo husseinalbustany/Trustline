@@ -49,7 +49,9 @@ export function RecordHeader({
   useEffect(() => {
     const el = head.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const watch = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: "-56px 0px 0px 0px" });
+    // The latest of what it reports: after a long jump (focus moving from the foot of the page to its top) two
+    // changes can arrive together, and the first of them is already out of date.
+    const watch = new IntersectionObserver((entries) => setAway(!entries[entries.length - 1].isIntersecting), { rootMargin: "-56px 0px 0px 0px" });
     watch.observe(el);
     return () => watch.disconnect();
   }, []);

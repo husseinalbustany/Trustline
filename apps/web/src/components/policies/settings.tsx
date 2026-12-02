@@ -922,7 +922,7 @@ function CategoryForm({
               .filter(({ category: c }) => c.id !== category?.id)
               .map(({ category: c, depth }) => (
                 <option key={c.id} value={c.id}>
-                  {`${"— ".repeat(depth)}${inLang(c.name)}`}
+                  {`${"\u00a0\u00a0\u00a0".repeat(depth)}${inLang(c.name)}`}
                 </option>
               ))}
           </select>

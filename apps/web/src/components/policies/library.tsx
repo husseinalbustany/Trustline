@@ -402,7 +402,7 @@ export function Library({ lang, t }: PoliciesProps) {
                 <option value="">{l.all}</option>
                 {categoriesInOrder(categories).map(({ category, depth }) => (
                   <option key={category.id} value={category.id}>
-                    {`${"— ".repeat(depth)}${inLang(category.name)}`}
+                    {`${"\u00a0\u00a0\u00a0".repeat(depth)}${inLang(category.name)}`}
                   </option>
                 ))}
               </select>

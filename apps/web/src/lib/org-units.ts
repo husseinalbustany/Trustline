@@ -51,7 +51,8 @@ export function inTreeOrder<T extends TreeUnit>(units: T[]): T[] {
   return out;
 }
 
-const indent = { facility: "", department: "— ", unit: "— — " };
+// No-break spaces: an indent that an <option> keeps, and that a screen reader does not read out (dashes were).
+const indent = { facility: "", department: "\u00a0\u00a0\u00a0", unit: "\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0" };
 
 export type UnitOption = { id: string; label: string; inactive: boolean };
 
