@@ -1856,7 +1856,9 @@
           "too_large": "Le fichier est trop volumineux : divisez-le en fichiers plus petits et importez-les l’un après l’autre."
         },
         "tooBig": "Ce fichier fait {size}, plus que les 100 ko importables en une fois (environ 400 personnes). Divisez la liste en plusieurs fichiers et importez-les l’un après l’autre.",
-        "tooManyInvites": "Les liens peuvent être envoyés à {limit} personnes au plus par import, et ce fichier en compte {count}. L’import les ajoutera sans envoyer de liens : donnez-en un à chacun depuis sa page, ou divisez le fichier pour les envoyer."
+        "tooManyInvites": "Les liens peuvent être envoyés à {limit} personnes au plus par import, et ce fichier en compte {count}. L’import les ajoutera sans envoyer de liens : donnez-en un à chacun depuis sa page, ou divisez le fichier pour les envoyer.",
+        "chooseFile": "Choisir un fichier CSV",
+        "noFile": "Aucun fichier choisi."
       }
     },
     "roles": {

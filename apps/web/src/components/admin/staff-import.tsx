@@ -9,7 +9,6 @@ import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { DataList } from "@/components/ui/data-list";
-import { Field } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -218,15 +217,16 @@ export function StaffImport({ lang, t }: AdminProps) {
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Panel title={w.file}>
             <div className="flex flex-col gap-4 p-4 lg:p-5">
-              <Field label={w.file} help={w.fileHelp}>
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) => void choose(e)}
-                  className="block w-full text-sm file:me-3 file:rounded-control file:border file:border-line-strong file:bg-panel file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-hover"
-                />
-              </Field>
-              {fileName && <p className="text-meta text-muted">{fill(w.chosen, { name: fileName })}</p>}
+              {/* The browser's own file button speaks its own language: this one speaks the page's. */}
+              <div className="flex flex-col gap-1.5">
+                <label className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-panel px-3 text-sm font-medium hover:bg-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+                  <FileUp className="size-4" aria-hidden />
+                  {w.chooseFile}
+                  <input type="file" accept=".csv,text/csv" onChange={(e) => void choose(e)} className="sr-only" />
+                </label>
+                <p className="text-meta text-muted">{fileName ? fill(w.chosen, { name: fileName }) : w.noFile}</p>
+                <p className="text-meta text-muted">{w.fileHelp}</p>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => void check()} disabled={csv === null || readOnly} busy={busy === "check"}>
                   <FileUp className="size-4" aria-hidden />
