@@ -5693,8 +5693,18 @@ export const actionTextVersions = pgTable(
     context: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     supersededBy: uuid().notNull(),
     supersededAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // A `reopened` row that a correction of an earlier cycle replaced
+    // (security review 29, M1): only rows nothing replaces are shown.
+    replaces: uuid(),
   },
   (t) => [
+    unique('action_text_versions_tenant_id_id_key').on(t.tenantId, t.id),
+    uniqueIndex('action_text_versions_replaces_key').on(t.tenantId, t.replaces).where(sql`${t.replaces} is not null`),
+    foreignKey({
+      name: 'action_text_versions_replaces_fk',
+      columns: [t.tenantId, t.replaces],
+      foreignColumns: [t.tenantId, t.id],
+    }),
     foreignKey({
       name: 'action_text_versions_action_fk',
       columns: [t.tenantId, t.actionId],

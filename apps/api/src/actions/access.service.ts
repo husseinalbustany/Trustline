@@ -7,7 +7,7 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { covers } from '../identity/scope.js';
 import type { Localized } from '../i18n/locales.js';
 import { actionColumns, ActionsService, sourceCondition, sourceIdOf, type ActionCaller, type ActionRow } from './actions.service.js';
-import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from './input.js';
+import type { CompleteActionInput, CorrectActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from './input.js';
 import type { ActionSourceRules, ActionSourceType, SourceRecord } from './sources.js';
 
 /** Whether the caller reads this action: the reach of the module serving the route. */
@@ -210,6 +210,10 @@ export class ActionAccess {
 
   reopen(auth: AuthContext, id: string, readable: Readable, input: { revision: number; reason: string }, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {
     return this.change(auth, id, readable, (tx, f) => this.engine.reopen(tx, f.caller, f.action, input), after);
+  }
+
+  correct(auth: AuthContext, id: string, readable: Readable, input: CorrectActionInput, after?: (tx: Transaction, a: ActionRow) => Promise<void>) {
+    return this.change(auth, id, readable, (tx, f) => this.engine.correct(tx, f.caller, f.action, input), after);
   }
 
   /** The actions of one record, as its screen lists them, with the strength check. */

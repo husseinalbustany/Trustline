@@ -526,6 +526,8 @@ export const fr: AuditWording = {
       followUpId: "Action de suivi",
       followUpOf: "Suite de",
       followUpOfReference: "Suite de (référence)",
+      part: "Partie corrigée",
+      replaces: "Cycle antérieur remplacé",
       onTime: "Dans les délais",
       note: "Note",
       includePdfs: "Fichiers PDF demandés",
@@ -745,6 +747,7 @@ export const fr: AuditWording = {
       ai_draft_handed_over: { version: "Version" },
       action_created: { ownerId: "Responsable de l’action" },
       action_updated: { ownerId: "Responsable de l’action" },
+      action_text_corrected: { versionId: "Cycle antérieur" },
     },
     values: {
       timeline_entry: "Entrée de la chronologie",

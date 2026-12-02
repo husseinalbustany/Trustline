@@ -477,19 +477,8 @@ export const reviewsQuery = z.preprocess(
   }),
 );
 
-/**
- * The correction of an action's text (security reviews 15 and 17): its
- * notes, its title and description, a reason kept as a note. For a manager
- * of its source.
- */
-export const actionCorrectionSchema = z.discriminatedUnion('field', [
-  z.strictObject({ revision, field: z.enum(['completionNote', 'verificationNote', 'cancelReason']), text: text(1, 4000) }),
-  z.strictObject({ revision, field: z.literal('evidenceReference'), text: text(1, 300) }),
-  z.strictObject({ revision, field: z.literal('title'), text: localizedText(300) }),
-  z.strictObject({ revision, field: z.literal('description'), text: requiredText(4000) }),
-  z.strictObject({ revision, field: z.literal('note'), noteId: z.uuid(), text: text(1, 4000) }),
-]);
-export type ActionCorrectionInput = z.infer<typeof actionCorrectionSchema>;
+// The correction of an action's text: the actions engine's (actions/input.ts).
+export { correctActionSchema as actionCorrectionSchema, type CorrectActionInput as ActionCorrectionInput } from '../actions/input.js';
 
 
 // Approvals (step 6).

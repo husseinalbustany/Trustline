@@ -525,6 +525,8 @@ export const ar: AuditWording = {
       followUpId: "إجراء المتابعة",
       followUpOf: "متابعة لـ",
       followUpOfReference: "مرجع الإجراء المتابَع",
+      part: "الجزء المصحَّح",
+      replaces: "الدورة السابقة المستبدَلة",
       onTime: "في الموعد",
       exportId: "التصدير",
       note: "ملاحظة",
@@ -744,6 +746,7 @@ export const ar: AuditWording = {
       // المسؤول عن إجراء، لا عن وثيقة (مراجعة اللغة 16، H6).
       action_created: { ownerId: "المسؤول عن الإجراء" },
       action_updated: { ownerId: "المسؤول عن الإجراء" },
+      action_text_corrected: { versionId: "الدورة السابقة" },
     },
     values: {
       timeline_entry: "واقعة في التسلسل الزمني",

@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException,
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
 import { actionColumns, ActionsService, isCheckOverdue, sourceIdOf, type ActionCaller, type ActionRow } from '../actions/actions.service.js';
-import type { CompleteActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
+import type { CompleteActionInput, CorrectActionInput, CreateActionInput, UpdateActionInput, VerifyActionInput } from '../actions/input.js';
 import { standaloneRecord, type ActionSourceType } from '../actions/sources.js';
 import type { Transaction } from '../database/client.js';
 import { actions, committeeMeetings, committees, incidents, investigations, risks, users } from '../database/schema.js';
@@ -469,6 +469,11 @@ export class ActionTrackerService implements OnModuleInit {
 
   reopen(auth: AuthContext, id: string, input: { revision: number; reason: string }) {
     return this.access.reopen(auth, id, this.readable(auth), input);
+  }
+
+  /** Corrects text written on an action, its earlier cycles' included (security review 29, M1). */
+  correct(auth: AuthContext, id: string, input: CorrectActionInput) {
+    return this.access.correct(auth, id, this.readable(auth), input);
   }
 }
 

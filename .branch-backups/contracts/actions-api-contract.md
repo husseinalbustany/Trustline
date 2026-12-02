@@ -84,6 +84,7 @@ All under `/api/v1/actions`. **Two parts:**
 | `POST /actions/:id/verify` | a manager, not its owner nor who completed it | `{ revision, outcome: 'effective'\|'not_effective', note?, next?: 'reopen'\|'follow_up'\|'nothing', followUp? }`; `followUp`: `{ title, description?, ownerId, orgUnitId?, dueOn, strength, hierarchy? }` | `ActionDetail` (reopened: status `open`, the check in `earlier`; followed up: the `verified` event's `details.followUpId` / `followUpReference`); 400 `note_required` (not effective needs a note), `next_not_allowed` (`next` with effective), `follow_up_required` (`next: 'follow_up'` and `followUp` go together), `next_required` (not effective, the action's `checkRequired` is true, and `next` is `'nothing'` or left out: offer only reopen or follow-up; quality review 7); with `'nothing'` (or none) on an action whose check was not required, the source's managers get `action_not_effective`; 403 `same_person`, `unit_out_of_reach` |
 | `POST /actions/:id/cancel` | a manager | `{ revision, reason }` | `ActionDetail` |
 | `POST /actions/:id/reopen` | a manager | `{ revision, reason }` | `ActionDetail` |
+| `POST /actions/:id/corrections` (core) | a manager of the source (its `moves` include `reopen` or `cancel`; not the action's owner as such) | one of: `{ revision, field: 'completionNote'\|'verificationNote'\|'cancelReason', text }`; `{ revision, field: 'evidenceReference', text }` (1–300); `{ revision, field: 'title', text: Localized }`; `{ revision, field: 'description', text: Localized }`; `{ revision, field: 'note', noteId, text }` (a reason shown with a timeline entry: its `details.noteId`); **`{ revision, field: 'earlier', versionId, part: 'completionNote'\|'verificationNote'\|'cancelReason'\|'evidenceReference', text }`** (an earlier cycle, by its `versionId`) | `ActionDetail` (an earlier cycle corrected comes back with a new `versionId` and `corrected: true`); 400 for anything else; 403 `missing_permission`; 404 (a note or cycle of another action, or a cycle already replaced: reload); 409 `nothing_to_correct` (that part is empty), `stale_action` |
 
 **Query of `GET /actions`** (all optional): `view=mine|unit|all` (default
 `all`: everything the caller reads; `mine`: owned by the caller; `unit`: of
@@ -135,7 +136,9 @@ verificationNote, cancelReason, createdBy, createdAt, editable, moves`, with:
 - **`earlier`**: a reopened action's earlier cycles, oldest first:
   `[{ status, completedAt, completedBy, completionNote, evidenceReference,
   checkDueOn, effectiveness, verifiedBy, verifiedAt, verificationNote,
-  cancelReason, reopenedAt, reopenedBy }]`. After a reopening the action's
+  cancelReason, reopenedAt, reopenedBy, versionId, corrected }]`. `versionId` names the
+  cycle for its correction ("Correct" on each part, security review 29, M1);
+  `corrected`: a part of it was corrected since. After a reopening the action's
   own completion, check and cancellation fields are empty; show these
   under "Earlier", never as current (A4);
 - `people`, `units`.
