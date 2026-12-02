@@ -1,5 +1,6 @@
 "use client";
 
+import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import { Printer } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -260,6 +261,7 @@ export function RiskPage({ lang, t }: RisksProps) {
         ]}
         aside={
           <>
+            <AuditTrailLink reference={risk.reference} />
             <ButtonLink variant="secondary" href={`/${lang}/risks/${risk.id}/print`}>
               <Printer className="size-4" aria-hidden />
               {t.print.risk}

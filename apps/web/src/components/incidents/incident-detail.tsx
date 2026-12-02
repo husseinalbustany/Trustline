@@ -1,5 +1,6 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import Link from "next/link";
 import { isReviewer } from "@/lib/identity";
 import { auditPathFor } from "@/lib/audit";
@@ -11,7 +12,7 @@ import { Field } from "@/components/ui/field";
 import { Banner } from "@/components/ui/banner";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
-import { api, statusOf } from "@/lib/api";
+import { api, download, statusOf } from "@/lib/api";
 import { dateTimeFormat, fill, numberFormat } from "@/lib/format";
 import type { OrgUnit } from "@/lib/identity";
 import type {
@@ -81,6 +82,8 @@ export function IncidentDetail({
     categoryId: string | null;
     harmLevel: string | null;
   } | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const [printFailed, setPrintFailed] = useState(false);
   // The move open in the drawer, if any.
   const [doing, setDoing] = useState<Doing>(null);
   // Visited pages stay mounted: no move waits open there.
@@ -159,6 +162,17 @@ export function IncidentDetail({
     );
   }
 
+  const printPdf = async () => {
+    setPrinting(true);
+    setPrintFailed(false);
+    const locale = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
+    try {
+      await download(`/incidents/${incident.id}/pdf?locale=${locale}`);
+    } catch {
+      setPrintFailed(true);
+    }
+    setPrinting(false);
+  };
   const inLang = (text: Localized | null | undefined) =>
     pick(text, lang, session.tenant.defaultLocale);
   const d = t.detail;
@@ -242,17 +256,29 @@ export function IncidentDetail({
             : []),
         ]}
         aside={
-          // Its entries in the trail, for whoever may read the trail.
-          session.scope?.["audit.view"] === "all" && (
-            <Link
-              href={auditPathFor(lang, "incident", incident.id)}
-              className="inline-flex h-9 items-center rounded-control border border-line-strong bg-panel px-3 text-sm font-medium hover:bg-hover"
-            >
-              {d.auditTrail}
-            </Link>
-          )
+          <>
+            {/* Its entries in the trail, for whoever may read the trail. */}
+            {session.scope?.["audit.view"] === "all" && (
+              <Link
+                href={auditPathFor(lang, "incident", incident.id)}
+                className="inline-flex h-9 items-center rounded-control border border-line-strong bg-panel px-3 text-sm font-medium hover:bg-hover"
+              >
+                {d.auditTrail}
+              </Link>
+            )}
+            {/* The incident as a PDF, as this reader sees it, in their language when the client uses it. */}
+            <Button variant="secondary" busy={printing} onClick={() => void printPdf()}>
+              <Printer className="size-4" aria-hidden />
+              {printing ? d.printing : d.print}
+            </Button>
+          </>
         }
       />
+      {printFailed && (
+        <Banner tone="danger" className="mt-4">
+          <p role="alert">{d.printError}</p>
+        </Banner>
+      )}
       {behind && (
         <Banner tone="danger" className="mt-4">
           <p>{d.behind}</p>

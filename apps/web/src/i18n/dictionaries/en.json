@@ -340,7 +340,10 @@
       "statusLabel": "Status",
       "deadlineLabel": "Deadline",
       "reportedLabel": "Reported",
-      "referenceLabel": "Reference"
+      "referenceLabel": "Reference",
+      "exportCsv": "Export CSV",
+      "exporting": "Preparing the file…",
+      "exportError": "The file could not be made. Narrow the filters, or try again."
     },
     "form": {
       "noPermission": "Your role does not allow you to report incidents. Ask your administrator.",
@@ -411,7 +414,10 @@
       "rejectionReason": "Reason for not taking it forward",
       "loadError": "Could not load this incident. Reload the page.",
       "behind": "This page could not be updated and may not show the latest changes. Reload the page.",
-      "auditTrail": "Audit trail"
+      "auditTrail": "Audit trail",
+      "print": "Print",
+      "printing": "Preparing the PDF…",
+      "printError": "The PDF could not be made. Try again."
     },
     "signOff": {
       "others": "People who can sign it off, other than the person who asked: {count}.",
@@ -6507,7 +6513,8 @@
     "personSearch": "Type a name",
     "personLooking": "Looking…",
     "personMore": "Only the first 50 are shown. Type more of the name.",
-    "personNone": "Nobody found."
+    "personNone": "Nobody found.",
+    "auditTrail": "Audit trail"
   },
   "actions": {
     "title": "Actions",

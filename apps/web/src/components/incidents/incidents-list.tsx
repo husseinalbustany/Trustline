@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Search } from "lucide-react";
+import { Clock, FileDown, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -14,11 +14,12 @@ import { can, useSession } from "@/components/shell/session";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
+import { Button } from "@/components/ui/button";
 import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
 import { FilterSheet } from "@/components/ui/filter-sheet";
 import { Pagination } from "@/components/ui/pagination";
 import { Pill } from "@/components/ui/pill";
-import { api } from "@/lib/api";
+import { api, download } from "@/lib/api";
 import { tellHandOff, useHandOff } from "@/lib/hand-off";
 import {
   dateTimeFormat,
@@ -71,6 +72,22 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
   const asked = readFilters(useSearchParams());
   const filters = seesReporters ? asked : { ...asked, channel: "" as const };
   const query = filtersQuery(filters);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  async function exportCsv() {
+    setExporting(true);
+    setExportFailed(false);
+    const params = new URLSearchParams(query);
+    params.delete("page");
+    params.delete("pageSize");
+    params.set("locale", session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale);
+    try {
+      await download(`/incidents/export.csv?${params}`);
+    } catch {
+      setExportFailed(true);
+    }
+    setExporting(false);
+  }
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // Asked again with "Try again", after a failed load.
@@ -435,6 +452,16 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
             <p className="text-meta text-muted">{fill(l.hospitalDays, { zone: zoneLabel(lang, timeZone) })}</p>
           </FilterSheet>
           <DensityToggle />
+          {/* The list as filtered, as a CSV, in the reader's language when the client uses it. */}
+          <Button variant="secondary" busy={exporting} onClick={() => void exportCsv()}>
+            <FileDown className="size-4" aria-hidden />
+            {exporting ? l.exporting : l.exportCsv}
+          </Button>
+          {exportFailed && (
+            <p role="alert" className="basis-full text-sm text-danger">
+              {l.exportError}
+            </p>
+          )}
           {narrowed && (
             <button
               type="button"
