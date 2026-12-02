@@ -34,6 +34,8 @@ export const fr: AuditWording = {
     ai_use_changed: 'Activation ou désactivation de l’IA',
     organization_profile_updated: 'Modification du profil de l’établissement',
 
+    incident_printed: 'Impression d’un incident en PDF',
+    incidents_exported: 'Export de la liste des incidents',
     incident_reported: 'Déclaration d’un incident',
     incident_triaged: 'Tri d’un incident',
     incident_status_changed: 'Changement de statut d’un incident',

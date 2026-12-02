@@ -1,0 +1,407 @@
+import { escapeHtml } from '../exports/html.js';
+import { wordDay } from '../i18n/dates.js';
+import { directionOf, pickText, type Locale, type Localized } from '../i18n/locales.js';
+import { momentIn } from '../i18n/time-zones.js';
+import { REPORTS_WORDING } from '../reports/wording/index.js';
+import { TRACKER_WORDS } from '../tracker/wording.js';
+
+/** The words of an incident's record and of the incident list's CSV (quality review 8, should-fix 1). */
+export type IncidentRecordWording = {
+  title: string;
+  reference: string;
+  type: string;
+  category: string;
+  place: string;
+  handledBy: string;
+  occurred: string;
+  reported: string;
+  harm: string;
+  sentinel: string;
+  status: string;
+  reporter: string;
+  anonymous: string;
+  notShown: string;
+  assignedTo: string;
+  triageDue: string;
+  closeDue: string;
+  closed: string;
+  description: string;
+  immediateAction: string;
+  closureSummary: string;
+  rejectionReason: string;
+  timeline: string;
+  theReporter: string;
+  staff: string;
+  internal: string;
+  comments: string;
+  noComments: string;
+  actions: string;
+  noActions: string;
+  investigation: string;
+  noInvestigation: string;
+  risks: string;
+  noRisks: string;
+  owner: string;
+  dueOn: string;
+  band: string;
+  yes: string;
+  no: string;
+  overdue: string;
+  excerpt: string;
+  statuses: Record<'new' | 'triaged' | 'in_progress' | 'awaiting_sign_off' | 'closed' | 'rejected', string>;
+  events: Record<'reported' | 'triaged' | 'assigned' | 'status_changed' | 'commented' | 'reopened' | 'closed' | 'rejected' | 'sign_off_requested' | 'signed_off' | 'sent_back', string>;
+  investigationStatuses: Record<'open' | 'in_review' | 'approved' | 'cancelled', string>;
+  printedBy: string;
+  pageOf: string;
+};
+
+export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
+  en: {
+    title: 'Incident record',
+    reference: 'Reference',
+    type: 'Type',
+    category: 'Category',
+    place: 'Where it happened',
+    handledBy: 'Handled by',
+    occurred: 'Occurred',
+    reported: 'Reported',
+    harm: 'Harm level',
+    sentinel: 'Sentinel event',
+    status: 'Status',
+    reporter: 'Reported by',
+    anonymous: 'Anonymous',
+    notShown: 'Not shown',
+    assignedTo: 'Assigned to',
+    triageDue: 'Triage due',
+    closeDue: 'Closure due',
+    closed: 'Closed',
+    description: 'What happened',
+    immediateAction: 'Immediate action',
+    closureSummary: 'Closure summary',
+    rejectionReason: 'Why it was not taken forward',
+    timeline: 'Timeline',
+    theReporter: 'The reporter',
+    staff: 'Staff',
+    internal: 'Internal',
+    comments: 'Comments',
+    noComments: 'No comments.',
+    actions: 'Actions',
+    noActions: 'No actions.',
+    investigation: 'Investigation',
+    noInvestigation: 'No investigation.',
+    risks: 'Linked risks',
+    noRisks: 'No linked risk you can read.',
+    owner: 'Owner',
+    dueOn: 'Due date',
+    band: 'Current rating',
+    yes: 'Yes',
+    no: 'No',
+    overdue: 'Overdue',
+    excerpt: 'Description (start)',
+    statuses: { new: 'New', triaged: 'Triaged', in_progress: 'In progress', awaiting_sign_off: 'Awaiting sign-off', closed: 'Closed', rejected: 'Not taken forward' },
+    events: {
+      reported: 'Reported',
+      triaged: 'Triaged',
+      assigned: 'Assigned',
+      status_changed: 'Status changed',
+      commented: 'Comment added',
+      reopened: 'Reopened',
+      closed: 'Closed',
+      rejected: 'Not taken forward',
+      sign_off_requested: 'Sign-off asked for',
+      signed_off: 'Signed off',
+      sent_back: 'Sent back',
+    },
+    investigationStatuses: { open: 'Open', in_review: 'In review', approved: 'Approved', cancelled: 'Cancelled' },
+    printedBy: 'Printed by {name} on {date}',
+    pageOf: 'Page {page} of {pages}',
+  },
+  ar: {
+    title: 'سجل الحادث',
+    reference: 'المرجع',
+    type: 'النوع',
+    category: 'الفئة',
+    place: 'مكان الوقوع',
+    handledBy: 'الجهة المتابِعة',
+    occurred: 'تاريخ الوقوع',
+    reported: 'تاريخ الإبلاغ',
+    harm: 'مستوى الضرر',
+    sentinel: 'حدث جسيم',
+    status: 'الحالة',
+    reporter: 'المبلِّغ',
+    anonymous: 'دون ذكر الاسم',
+    notShown: 'غير معروض',
+    assignedTo: 'المكلَّف بالمتابعة',
+    triageDue: 'موعد الفرز',
+    closeDue: 'موعد الإغلاق',
+    closed: 'تاريخ الإغلاق',
+    description: 'ما حدث',
+    immediateAction: 'الإجراء الفوري',
+    closureSummary: 'ملخص الإغلاق',
+    rejectionReason: 'سبب الاستبعاد',
+    timeline: 'التسلسل الزمني',
+    theReporter: 'المبلِّغ',
+    staff: 'الموظفون',
+    internal: 'داخلي',
+    comments: 'التعليقات',
+    noComments: 'لا تعليقات.',
+    actions: 'الإجراءات',
+    noActions: 'لا إجراءات.',
+    investigation: 'التحقيق',
+    noInvestigation: 'لا تحقيق.',
+    risks: 'المخاطر المرتبطة',
+    noRisks: 'لا مخاطر مرتبطة يمكنك الاطلاع عليها.',
+    owner: 'المسؤول',
+    dueOn: 'موعد الاستحقاق',
+    band: 'التصنيف الحالي',
+    yes: 'نعم',
+    no: 'لا',
+    overdue: 'متأخر',
+    excerpt: 'الوصف (البداية)',
+    statuses: { new: 'جديد', triaged: 'مفروز', in_progress: 'قيد المتابعة', awaiting_sign_off: 'بانتظار الاعتماد', closed: 'مغلق', rejected: 'مُستبعَد' },
+    events: {
+      reported: 'الإبلاغ',
+      triaged: 'الفرز',
+      assigned: 'التكليف',
+      status_changed: 'تغيير الحالة',
+      commented: 'إضافة تعليق',
+      reopened: 'إعادة الفتح',
+      closed: 'الإغلاق',
+      rejected: 'الاستبعاد',
+      sign_off_requested: 'طلب الاعتماد',
+      signed_off: 'الاعتماد',
+      sent_back: 'الإعادة',
+    },
+    investigationStatuses: { open: 'مفتوح', in_review: 'قيد المراجعة', approved: 'معتمد', cancelled: 'ملغى' },
+    printedBy: 'طباعة: {name}، {date}',
+    pageOf: 'الصفحة {page} من {pages}',
+  },
+  fr: {
+    title: 'Fiche d’incident',
+    reference: 'Référence',
+    type: 'Type',
+    category: 'Catégorie',
+    place: 'Lieu',
+    handledBy: 'Suivi par',
+    occurred: 'Survenu le',
+    reported: 'Signalé le',
+    harm: 'Niveau de dommage',
+    sentinel: 'Événement sentinelle',
+    status: 'Statut',
+    reporter: 'Déclarant',
+    anonymous: 'Anonyme',
+    notShown: 'Non affiché',
+    assignedTo: 'Attribué à',
+    triageDue: 'Échéance du tri',
+    closeDue: 'Échéance de clôture',
+    closed: 'Clôturé le',
+    description: 'Ce qui s’est passé',
+    immediateAction: 'Mesure immédiate',
+    closureSummary: 'Synthèse de clôture',
+    rejectionReason: 'Motif du classement sans suite',
+    timeline: 'Chronologie',
+    theReporter: 'Le déclarant',
+    staff: 'Personnel',
+    internal: 'Interne',
+    comments: 'Commentaires',
+    noComments: 'Aucun commentaire.',
+    actions: 'Actions',
+    noActions: 'Aucune action.',
+    investigation: 'Enquête',
+    noInvestigation: 'Aucune enquête.',
+    risks: 'Risques liés',
+    noRisks: 'Aucun risque lié que vous pouvez consulter.',
+    owner: 'Responsable',
+    dueOn: 'Échéance',
+    band: 'Cotation actuelle',
+    yes: 'Oui',
+    no: 'Non',
+    overdue: 'En retard',
+    excerpt: 'Description (début)',
+    statuses: { new: 'Nouveau', triaged: 'Trié', in_progress: 'En cours', awaiting_sign_off: 'En attente de validation', closed: 'Clôturé', rejected: 'Classé sans suite' },
+    events: {
+      reported: 'Signalement',
+      triaged: 'Tri',
+      assigned: 'Attribution',
+      status_changed: 'Changement de statut',
+      commented: 'Ajout d’un commentaire',
+      reopened: 'Réouverture',
+      closed: 'Clôture',
+      rejected: 'Classement sans suite',
+      sign_off_requested: 'Demande de validation',
+      signed_off: 'Validation',
+      sent_back: 'Renvoi',
+    },
+    investigationStatuses: { open: 'Ouverte', in_review: 'En relecture', approved: 'Approuvée', cancelled: 'Annulée' },
+    printedBy: 'Imprimé par {name} le {date}',
+    pageOf: 'Page {page} sur {pages}',
+  },
+};
+
+const fill = (t: string, v: Record<string, string>) => t.replace(/\{([a-zA-Z]+)\}/g, (all, k: string) => v[k] ?? all);
+const FONT = `"Trustline Document", "DejaVu Sans", "Noto Sans", "Noto Naskh Arabic", sans-serif`;
+const cssString = (text: string) => `"${text.replace(/[\\"]/g, (c) => `\\${c}`).replace(/[\n\r\f]/g, ' ')}"`;
+const LRI = '⁦';
+const PDI = '⁩';
+
+type Named = { id: string; name: Localized } | null;
+/** The incident as its detail gives it to this reader: redactions already made. */
+export type PrintedIncident = {
+  reference?: string;
+  type: string;
+  category: { name: Localized };
+  orgUnit: { name: Localized };
+  ownerUnit: { name: Localized } | null;
+  occurredAt: Date | string;
+  reportedAt: Date | string;
+  harmLevel: string;
+  isSentinel: boolean;
+  status: string;
+  description: string;
+  immediateAction: string | null;
+  closureSummary: string | null;
+  rejectionReason: string | null;
+  closedAt: Date | string | null;
+  reporter: Named;
+  reporterShown: boolean;
+  assignedTo: Named;
+  triageDueAt: Date | string | null;
+  closeDueAt: Date | string | null;
+  access: 'full' | 'reporter';
+  investigation: { reference: string; status: string; canOpen: boolean; dueOn: string | null } | null;
+  events: { kind: string; occurredAt: Date | string; actor: Named; byReporter: boolean }[];
+  comments: { author: Named; byReporter: boolean; body: string; visibility: string; createdAt: Date | string }[];
+};
+export type PrintedIncidentAction = { reference: string; title: Localized; ownerId: string; dueOn: string; status: string; overdue: boolean };
+export type PrintedRisk = { reference: string; title: Localized; currentBand?: string | null };
+
+/**
+ * One incident printed (quality review 8, should-fix 1): what this reader
+ * sees of it, as its page shows it, and no more: the detail's own
+ * redactions (an anonymous reporter, internal comments and timeline entries
+ * for a reporter, deadlines for those not handling it) are already made.
+ * With its actions, its investigation and the risks linked to it that the
+ * reader reads; A4 portrait, one language.
+ */
+export function incidentRecordHtml(
+  i: PrintedIncident,
+  extra: { actions: PrintedIncidentAction[]; people: Record<string, Localized>; risks: PrintedRisk[] | null },
+  o: { locale: Locale; defaultLocale: string; organization: Localized; zone: string; today: string; printedBy: Localized; fontFaces: string },
+) {
+  const w = INCIDENT_RECORD_WORDING[o.locale];
+  const r = REPORTS_WORDING[o.locale];
+  const tw = TRACKER_WORDS[o.locale];
+  const e = escapeHtml;
+  const dir = directionOf(o.locale);
+  const start = dir === 'rtl' ? 'right' : 'left';
+  const end = dir === 'rtl' ? 'left' : 'right';
+  const pick = (v: Localized | null | undefined) => (v ? pickText(v, o.locale, o.defaultLocale) : '');
+  const ref = (v: string) => `${LRI}${v}${PDI}`;
+  const moment = (v: Date | string | null | undefined) => (v ? momentIn(new Date(v), o.zone) : '');
+  const paragraphs = (text: string | null) =>
+    (text ?? '')
+      .split(/\n{2,}/)
+      .filter((p) => p.trim() !== '')
+      .map((p) => `<p>${e(p).replace(/\n/g, '<br>')}</p>`)
+      .join('');
+  const rows = (pairs: [string, string][]) =>
+    `<table class="head">${pairs.filter(([, v]) => v !== '').map(([k, v]) => `<tr><th scope="row">${e(k)}</th><td>${e(v)}</td></tr>`).join('')}</table>`;
+  const table = (heads: string[], body: string[][]) =>
+    `<table><thead><tr>${heads.map((h) => `<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${body.map((row) => `<tr>${row.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const full = i.access === 'full';
+  const who = (named: Named, byReporter: boolean) => (named ? pick(named.name) : byReporter ? w.theReporter : w.staff);
+  const reporter = i.reporterShown ? (i.reporter ? pick(i.reporter.name) : w.anonymous) : w.notShown;
+
+  const head = rows([
+    [w.reference, i.reference ? ref(i.reference) : ''],
+    [w.type, r.types[i.type as keyof typeof r.types] ?? i.type],
+    [w.category, pick(i.category.name)],
+    [w.place, pick(i.orgUnit.name)],
+    [w.handledBy, i.ownerUnit ? pick(i.ownerUnit.name) : ''],
+    [w.occurred, moment(i.occurredAt)],
+    [w.reported, moment(i.reportedAt)],
+    [w.harm, r.harm[i.harmLevel as keyof typeof r.harm] ?? i.harmLevel],
+    [w.sentinel, i.isSentinel ? w.yes : w.no],
+    [w.status, w.statuses[i.status as keyof typeof w.statuses] ?? i.status],
+    [w.reporter, reporter],
+    [w.assignedTo, full && i.assignedTo ? pick(i.assignedTo.name) : ''],
+    [w.triageDue, full ? moment(i.triageDueAt) : ''],
+    [w.closeDue, full ? moment(i.closeDueAt) : ''],
+    [w.closed, moment(i.closedAt)],
+  ]);
+  const timeline = table(
+    [w.reported, w.staff, w.timeline],
+    i.events.map((ev) => [moment(ev.occurredAt), who(ev.actor, ev.byReporter), w.events[ev.kind as keyof typeof w.events] ?? ev.kind]),
+  );
+  const comments =
+    i.comments.length === 0
+      ? `<p>${e(w.noComments)}</p>`
+      : i.comments
+          .map(
+            (c) =>
+              `<div class="comment"><p class="meta">${e(`${moment(c.createdAt)} · ${who(c.author, c.byReporter)}${c.visibility === 'internal' ? ` · ${w.internal}` : ''}`)}</p>${paragraphs(c.body)}</div>`,
+          )
+          .join('');
+  const actions =
+    extra.actions.length === 0
+      ? `<p>${e(w.noActions)}</p>`
+      : table(
+          [w.reference, tw.title, w.owner, w.dueOn, w.status],
+          extra.actions.map((a) => [
+            ref(a.reference),
+            pick(a.title),
+            pick(extra.people[a.ownerId]),
+            wordDay(a.dueOn, o.locale),
+            `${tw.statuses[a.status as keyof typeof tw.statuses] ?? a.status}${a.overdue ? ` · ${w.overdue}` : ''}`,
+          ]),
+        );
+  const investigation = i.investigation
+    ? rows([
+        [w.reference, ref(i.investigation.reference)],
+        [w.status, w.investigationStatuses[i.investigation.status as keyof typeof w.investigationStatuses] ?? i.investigation.status],
+        [w.dueOn, i.investigation.dueOn ? wordDay(i.investigation.dueOn, o.locale) : ''],
+      ])
+    : `<p>${e(w.noInvestigation)}</p>`;
+  const risks =
+    extra.risks === null
+      ? ''
+      : `<h2>${e(w.risks)}</h2>${
+          extra.risks.length === 0 ? `<p>${e(w.noRisks)}</p>` : table([w.reference, tw.title], extra.risks.map((k) => [ref(k.reference), pick(k.title)]))
+        }`;
+
+  const box = `font-family: ${FONT}; font-size: 8pt; color: #000; direction: ${dir};`;
+  const pageOf = w.pageOf
+    .split(/(\{page\}|\{pages\})/)
+    .filter((p) => p !== '')
+    .map((p) => (p === '{page}' ? 'counter(page)' : p === '{pages}' ? 'counter(pages)' : cssString(p)))
+    .join(' ');
+  const label = i.reference ?? '';
+  return [
+    '<!doctype html>',
+    `<html lang="${o.locale}" dir="${dir}"><head><meta charset="utf-8">`,
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:">`,
+    `<title>${e(`${w.title} · ${label}`)}</title><style>`,
+    o.fontFaces,
+    `@page { size: A4; margin: 18mm 16mm 20mm;
+  @top-${start} { content: ${cssString(`${pick(o.organization)} · ${w.title} · ${label}`)}; ${box} text-align: start; }
+  @bottom-${start} { content: ${cssString(fill(w.printedBy, { name: pick(o.printedBy), date: wordDay(o.today, o.locale) }))}; ${box} text-align: start; vertical-align: top; }
+  @bottom-${end} { content: ${pageOf}; ${box} text-align: ${end}; vertical-align: top; white-space: nowrap; } }`,
+    `body { font-family: ${FONT}; font-size: 10pt; color: #000; margin: 0; } h1 { font-size: 15pt; margin: 0 0 3mm; } h2 { font-size: 12pt; margin: 6mm 0 2mm; break-after: avoid; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: start; vertical-align: top; padding: 0.8mm 1.5mm; border-block-end: 0.2mm solid #999; }
+.head th { white-space: nowrap; padding-inline-end: 4mm; width: 1%; } tr { break-inside: avoid; } .comment { break-inside: avoid; border-block-end: 0.2mm solid #999; } .meta { font-size: 8.5pt; margin: 1mm 0; }`,
+    '</style></head><body>',
+    `<h1>${e(w.title)}</h1>`,
+    head,
+    `<h2>${e(w.description)}</h2>${paragraphs(i.description)}`,
+    i.immediateAction ? `<h2>${e(w.immediateAction)}</h2>${paragraphs(i.immediateAction)}` : '',
+    i.closureSummary ? `<h2>${e(w.closureSummary)}</h2>${paragraphs(i.closureSummary)}` : '',
+    i.rejectionReason ? `<h2>${e(w.rejectionReason)}</h2>${paragraphs(i.rejectionReason)}` : '',
+    `<h2>${e(w.timeline)}</h2>${timeline}`,
+    `<h2>${e(w.comments)}</h2>${comments}`,
+    `<h2>${e(w.actions)}</h2>${actions}`,
+    full ? `<h2>${e(w.investigation)}</h2>${investigation}` : '',
+    risks,
+    '</body></html>',
+    '',
+  ].join('\n');
+}

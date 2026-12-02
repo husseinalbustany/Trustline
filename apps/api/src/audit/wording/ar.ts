@@ -34,6 +34,8 @@ export const ar: AuditWording = {
     ai_use_changed: 'تفعيل الذكاء الاصطناعي أو إيقافه',
     organization_profile_updated: 'تعديل الملف التعريفي للمنشأة',
 
+    incident_printed: 'طباعة حادث بصيغة PDF',
+    incidents_exported: 'تصدير قائمة الحوادث',
     incident_reported: 'تقديم بلاغ',
     incident_triaged: 'فرز حادث',
     incident_status_changed: 'تغيير حالة حادث',
