@@ -66,7 +66,9 @@
       "report": "Report",
       "notifications": "Notifications",
       "menu": "Menu"
-    }
+    },
+    "waiting": "{count} waiting for you",
+    "waitingUrgent": "{count} waiting for you, some overdue"
   },
   "nav": {
     "groups": {
@@ -854,6 +856,8 @@
         "since": "Committee {name} has not met since {lastMetOn}: a meeting was due by {dueBy}.",
         "other": "Committee {name} has not met: a meeting was due by {dueBy}."
       },
+      "investigations_overdue_digest_untracked": "Sentinel events in your reach past their deadline with no investigation: {untracked}.",
+      "investigations_overdue_digest_both": "Investigations in your reach past their due date: {overdue}. Sentinel events past their deadline with no investigation: {untracked}.",
       "action_not_effective": "Action {reference} did not work, and no further action was chosen."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
@@ -6588,7 +6592,8 @@
       "cancelled": "Action cancelled.",
       "reopened": "Action reopened.",
       "dueMoved": "Due date moved.",
-      "reassigned": "Action reassigned."
+      "reassigned": "Action reassigned.",
+      "corrected": "Corrected."
     },
     "panel": {
       "title": "Actions",
@@ -6623,7 +6628,9 @@
       "note_required": "Say what was found: a note is required when the action was not effective.",
       "next_required": "This action’s check was required: reopen it or add a follow-up action.",
       "follow_up_required": "Describe the follow-up action.",
-      "next_not_allowed": "Only an action that did not work is reopened or followed up here."
+      "next_not_allowed": "Only an action that did not work is reopened or followed up here.",
+      "nothing_to_correct": "There is nothing written there to correct.",
+      "cycle_replaced": "This was corrected meanwhile. The page now shows the latest wording."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Check overdue",
@@ -6651,7 +6658,13 @@
     "dueMoveOverdue": "This action is overdue: a manager moves its due date now.",
     "completionHelpPrivate": "The evidence: what changed, where it can be seen. Do not write names or details that identify a person served or a member of staff.",
     "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person.",
-    "labelled": "{label}: {value}"
+    "print": "Print this action",
+    "printedOn": "Printed on {date}. Check Trustline for its current state.",
+    "labelled": "{label}: {value}",
+    "correct": "Correct",
+    "correctTitle": "Correct the wording: {what}",
+    "correctIntro": "For a typing mistake only. The earlier wording is kept for the data export, and this cycle is marked as corrected.",
+    "correctedText": "Corrected wording"
   },
   "committees": {
     "title": "Committees",
@@ -7351,6 +7364,11 @@
       "noInvestigation": "No investigation yet",
       "loadError": "The sentinel events could not be loaded."
     },
-    "noNames": "Do not name people: this text goes into the signed report and its PDF. Write the role, not the name."
+    "noNames": "Do not name people: this text goes into the signed report and its PDF. Write the role, not the name.",
+    "dueChanges": {
+      "title": "Due date changes",
+      "line": "From {from} to {to}",
+      "byline": "{name}, {date}"
+    }
   }
 }

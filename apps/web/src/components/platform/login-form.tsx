@@ -58,7 +58,7 @@ export function LoginForm({ lang, t }: PlatformProps) {
       >
         <div>
           <p className="text-sm font-medium text-accent-text">{t.title}</p>
-          <h1 className="mt-1 text-xl font-semibold ltr:tracking-tight">
+          <h1 className="mt-1 text-title font-semibold ltr:tracking-tight">
             {t.login.title}
           </h1>
         </div>

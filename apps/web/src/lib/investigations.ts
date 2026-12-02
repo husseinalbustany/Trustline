@@ -50,6 +50,10 @@ export type Investigation = InvestigationSummary & {
   originalDueOn: string;
   cancelledAt: string | null;
   cancelReason?: string | null;
+  /** Each move of the due date, with its reason, oldest first: for the team and managers only. */
+  dueChanges?: { fromOn: string; toOn: string; reason: string; changedBy: { id: string; name: Localized } | null; changedAt: string }[];
+  /** The sentinel days its deadline was set with. */
+  sentinelDays?: number | null;
   manages: boolean;
   onTeam: boolean;
   moves: InvestigationMove[];

@@ -66,7 +66,9 @@
       "report": "Déclarer",
       "notifications": "Notifications",
       "menu": "Menu"
-    }
+    },
+    "waiting": "{count} en attente de votre part",
+    "waitingUrgent": "{count} en attente de votre part, dont en retard"
   },
   "nav": {
     "groups": {
@@ -854,6 +856,8 @@
         "since": "Le comité {name} ne s’est pas réuni depuis le {lastMetOn} : une réunion était attendue au plus tard le {dueBy}.",
         "other": "Le comité {name} ne s’est pas encore réuni : une réunion était attendue au plus tard le {dueBy}."
       },
+      "investigations_overdue_digest_untracked": "Événements sentinelles de votre périmètre dont l’échéance est passée, sans enquête : {untracked}.",
+      "investigations_overdue_digest_both": "Enquêtes de votre périmètre en retard : {overdue}. Événements sentinelles dont l’échéance est passée, sans enquête : {untracked}.",
       "action_not_effective": "L’action {reference} n’a pas été efficace, et aucune autre action n’a été choisie."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
@@ -6588,7 +6592,8 @@
       "cancelled": "Action annulée.",
       "reopened": "Action rouverte.",
       "dueMoved": "Échéance déplacée.",
-      "reassigned": "Action réattribuée."
+      "reassigned": "Action réattribuée.",
+      "corrected": "Corrigé."
     },
     "panel": {
       "title": "Actions",
@@ -6623,7 +6628,9 @@
       "note_required": "Indiquez ce qui a été constaté : une note est obligatoire si l’action n’a pas été efficace.",
       "next_required": "La vérification de cette action était requise : rouvrez-la ou ajoutez une action de suivi.",
       "follow_up_required": "Décrivez l’action de suivi.",
-      "next_not_allowed": "Seule une action inefficace est rouverte ou suivie ici."
+      "next_not_allowed": "Seule une action inefficace est rouverte ou suivie ici.",
+      "nothing_to_correct": "Il n’y a rien d’écrit à corriger ici.",
+      "cycle_replaced": "Ceci a été corrigé entre-temps. La page affiche maintenant la dernière formulation."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Vérification en retard",
@@ -6651,7 +6658,13 @@
     "dueMoveOverdue": "Cette action est en retard : c’est désormais un gestionnaire qui déplace son échéance.",
     "completionHelpPrivate": "La preuve : ce qui a changé, et où le constater. N’écrivez ni nom ni détail permettant d’identifier une personne servie ou un membre du personnel.",
     "notEffectiveNotePrivate": "Indiquez ce qui a été constaté : obligatoire si l’action n’a pas été efficace. N’écrivez ni nom ni détail permettant d’identifier une personne.",
-    "labelled": "{label} : {value}"
+    "print": "Imprimer cette action",
+    "printedOn": "Imprimé le {date}. Consultez Trustline pour son état actuel.",
+    "labelled": "{label} : {value}",
+    "correct": "Corriger",
+    "correctTitle": "Corriger la formulation : {what}",
+    "correctIntro": "Pour une faute de frappe uniquement. La formulation précédente est conservée pour l’export des données, et ce cycle est marqué comme corrigé.",
+    "correctedText": "Formulation corrigée"
   },
   "committees": {
     "title": "Comités",
@@ -7351,6 +7364,11 @@
       "noInvestigation": "Pas encore d’enquête",
       "loadError": "Impossible de charger les événements sentinelles."
     },
-    "noNames": "Ne nommez personne : ce texte figure dans le rapport signé et dans son PDF. Indiquez la fonction, pas le nom."
+    "noNames": "Ne nommez personne : ce texte figure dans le rapport signé et dans son PDF. Indiquez la fonction, pas le nom.",
+    "dueChanges": {
+      "title": "Changements d’échéance",
+      "line": "Du {from} au {to}",
+      "byline": "{name}, {date}"
+    }
   }
 }

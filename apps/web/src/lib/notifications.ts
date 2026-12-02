@@ -80,6 +80,8 @@ export type Notification = {
      * whether the owner's confirmation is overdue.
      */
     overdue?: number | boolean;
+    /** Sentinel events past their deadline with no investigation (the weekly count). */
+    untracked?: number;
     people?: number;
     /** With `document_owner_assigned`: the day the owner's confirmation is due. */
     confirmationDueOn?: string;
@@ -246,6 +248,15 @@ export function sentenceFor(
   }
   // The weekly summary: overdue acknowledgements, overdue approval steps,
   // or both, whichever it counts.
+  // The weekly count of investigations: those overdue, sentinel events with
+  // none past their deadline, or both; `overdue` may be 0 (quality review 7).
+  if (kind === "investigations_overdue_digest") {
+    const overdue = Number(data?.overdue ?? 0);
+    const untracked = Number(data?.untracked ?? 0);
+    const key = untracked > 0 ? (overdue > 0 ? `${kind}_both` : `${kind}_untracked`) : kind;
+    const wording = kinds[key] ?? kinds[kind];
+    return typeof wording === "string" ? wording : general;
+  }
   // A committee that has not met: since when, or never yet.
   if (kind === "committee_not_met") {
     const wording = kinds[kind];

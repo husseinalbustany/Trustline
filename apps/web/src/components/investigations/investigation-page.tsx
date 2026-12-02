@@ -157,6 +157,28 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
       <div className="mt-4 flex flex-col gap-3 empty:hidden">
         {inv.dueOn !== inv.originalDueOn && <p className="text-meta text-muted">{fill(t.facts.originalDue, { day: day(inv.originalDueOn) ?? "" })}</p>}
         {inv.sentinelDueOn && <p className="text-meta text-muted">{fill(t.facts.sentinelDue, { day: day(inv.sentinelDueOn) ?? "" })}</p>}
+        {/* Why the due date moved, each time (quality review 7): team and managers only. */}
+        {inv.dueChanges && inv.dueChanges.length > 0 && (
+          <details className="rounded-panel border border-line bg-panel px-4 py-3 text-sm">
+            <summary className="cursor-pointer font-medium">{t.dueChanges.title}</summary>
+            <ol className="mt-3 flex flex-col gap-3">
+              {inv.dueChanges.map((change) => (
+                <li key={change.changedAt} className="border-s-2 border-line ps-3">
+                  <p className="font-medium">{fill(t.dueChanges.line, { from: day(change.fromOn) ?? "", to: day(change.toOn) ?? "" })}</p>
+                  <p dir="auto" className="mt-1 break-words whitespace-pre-wrap">
+                    {change.reason}
+                  </p>
+                  <p className="mt-1 text-meta text-muted">
+                    {fill(t.dueChanges.byline, {
+                      name: inLang(change.changedBy?.name) || t.someone,
+                      date: dateTimeFormat(lang, session.tenant.timeZone).format(new Date(change.changedAt)),
+                    })}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
         {inv.status === "cancelled" && (
           <Banner tone="warn" title={t.status.cancelled}>
             {inv.cancelReason && (

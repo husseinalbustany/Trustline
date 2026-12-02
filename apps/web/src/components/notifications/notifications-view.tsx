@@ -352,6 +352,7 @@ export function NotificationsView({
       dueBy: day(n.data?.dueBy) ?? "",
       position: numbers.format(n.data?.position ?? 0),
       overdue: numbers.format(Number(n.data?.overdue ?? 0)),
+      untracked: numbers.format(Number(n.data?.untracked ?? 0)),
       confirmBy: day(n.data?.confirmationDueOn) ?? "",
       // The type by its name now; else its name then; else its code.
       type:

@@ -67,7 +67,7 @@ export function MobileNav({
               aria-hidden
               dir="ltr"
               data-count={unreadText}
-              className="absolute -end-2 -top-1.5 min-w-4 rounded-full bg-critical px-1 text-center text-[0.625rem] leading-4 font-semibold text-critical-fg tabular-nums after:content-[attr(data-count)]"
+              className="absolute -end-2 -top-1.5 min-w-4 rounded-full bg-critical px-1 text-center text-micro leading-4 font-semibold text-critical-fg tabular-nums after:content-[attr(data-count)]"
             />
           )}
         </span>

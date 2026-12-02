@@ -208,7 +208,7 @@ export function PublicReport({
   const notice = (title: string, text?: string, more?: string) =>
     frame(
       <div className="rounded-panel border border-line bg-panel p-5">
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <h1 className="text-title font-semibold">{title}</h1>
         {text && <p className="mt-2 text-base text-muted">{text}</p>}
         {more && <p className="mt-3 text-base">{more}</p>}
       </div>,
@@ -241,7 +241,7 @@ export function PublicReport({
           role="status"
           className="rounded-lg border border-accent bg-accent-soft p-4"
         >
-          <h1 className="text-xl font-semibold">{p.sentTitle}</h1>
+          <h1 className="text-title font-semibold">{p.sentTitle}</h1>
           <p className="mt-1 text-base">{p.sentHelp}</p>
         </div>
         {code && (
@@ -293,7 +293,7 @@ export function PublicReport({
     return frame(
       <div className="flex flex-col gap-5">
         <div className="rounded-panel border border-line bg-panel p-5">
-          <h1 className="text-xl font-semibold">{p.pausedTitle}</h1>
+          <h1 className="text-title font-semibold">{p.pausedTitle}</h1>
           <p className="mt-2 text-base text-muted">
             {resumesAt
               ? fill(p.paused, { time: clockTimeAt(lang, zone)(resumesAt) })
