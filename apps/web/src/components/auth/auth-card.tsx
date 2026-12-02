@@ -23,7 +23,7 @@ export function AuthCard({
             </div>
           )}
           <p className="text-sm font-medium text-accent-text">{eyebrow}</p>
-          <h1 className="mt-1 text-xl font-semibold ltr:tracking-tight">
+          <h1 className="mt-1 text-title font-semibold ltr:tracking-tight">
             {title}
           </h1>
         </div>

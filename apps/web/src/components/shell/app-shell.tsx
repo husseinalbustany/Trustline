@@ -416,7 +416,7 @@ export function AppShell({
                         // figure inside is set left to right ("99+").
                         <span
                           aria-hidden
-                          className="absolute end-0.5 top-0.5 min-w-4 rounded-full bg-critical px-1 text-center text-[0.625rem] leading-4 font-semibold text-critical-fg tabular-nums"
+                          className="absolute end-0.5 top-0.5 min-w-4 rounded-full bg-critical px-1 text-center text-micro leading-4 font-semibold text-critical-fg tabular-nums"
                         >
                           <span dir="ltr">{unreadText}</span>
                         </span>

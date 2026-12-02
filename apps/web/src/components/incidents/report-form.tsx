@@ -108,7 +108,7 @@ export function ReportForm({
             {sent.reference && (
               <p
                 dir="ltr"
-                className="text-center text-3xl font-semibold tracking-tight break-all tabular-nums select-all"
+                className="text-center text-display font-semibold tracking-tight break-all tabular-nums select-all"
               >
                 {sent.reference}
               </p>

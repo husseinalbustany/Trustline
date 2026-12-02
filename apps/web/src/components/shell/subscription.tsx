@@ -131,7 +131,7 @@ export function NotInSubscription({
   const manager = session?.scope?.["settings.manage"] === "all";
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
-      <h1 className="text-xl font-semibold ltr:tracking-tight">
+      <h1 className="text-title font-semibold ltr:tracking-tight">
         {t.notIncluded.title}
       </h1>
       <p className="text-sm text-muted">
