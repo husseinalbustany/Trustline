@@ -710,7 +710,8 @@ export const incidentCommentVisibility = pgEnum('incident_comment_visibility', [
 ]);
 
 // What kind of thing went wrong. Every client starts with the default list in
-// incidents/categories.ts.
+// incidents/categories.ts, then keeps its own: adds, renames, reorders and
+// switches off (never deletes; the grants allow no DELETE).
 export const incidentCategories = pgTable(
   'incident_categories',
   {
@@ -727,10 +728,14 @@ export const incidentCategories = pgTable(
     // client has the medical option. Set by the client; the defaults of a
     // patient's care start set.
     clinical: boolean().notNull().default(false),
+    revision: integer().notNull().default(1),
   },
   (t) => [
     unique('incident_categories_tenant_id_id_key').on(t.tenantId, t.id),
     unique('incident_categories_tenant_id_code_key').on(t.tenantId, t.code),
+    // Never changes (trigger incident_categories_code_kept): measures, packs,
+    // the AI and reports find a category by it.
+    check('incident_categories_code_shape', sql`${t.code} ~ '^[a-z][a-z0-9_]{1,39}$'`),
     tenantIsolation(),
   ],
 );

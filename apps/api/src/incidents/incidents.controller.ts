@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Body,
   Controller,
   Get,
@@ -29,6 +30,7 @@ import {
 import { optionalText, text } from '../i18n/text.js';
 import { shiftDay, startOfDay } from '../i18n/time-zones.js';
 import { IncidentAiSources } from './ai-sources.service.js';
+import { IncidentCategoriesService } from './categories.service.js';
 import { IncidentsService } from './incidents.service.js';
 import { IncidentRecords } from './records.service.js';
 import { SUPPORTED_LOCALES } from '../i18n/locales.js';
@@ -119,6 +121,13 @@ const statusSchema = z.strictObject({
 
 const medicalDecisionSchema = z.strictObject({ needed: z.boolean() });
 
+const categoryListSchema = z.strictObject({
+  includeInactive: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+});
+
 const commentSchema = z.strictObject({
   body: text(1, 2000),
   visibility: z.enum(incidentCommentVisibility.enumValues),
@@ -128,12 +137,27 @@ const commentSchema = z.strictObject({
 @UseGuards(SessionGuard)
 @ForModule('incidents')
 export class IncidentCategoriesController {
-  constructor(private readonly incidents: IncidentsService) {}
+  constructor(
+    private readonly incidents: IncidentsService,
+    private readonly categories: IncidentCategoriesService,
+  ) {}
 
-  /** The categories a report can be filed under, in display order. */
+  /**
+   * The categories a report can be filed under, in display order. With
+   * `includeInactive=true`, the switched-off ones too (each with `active`),
+   * for the incident list's filter and reports: for whoever reads incidents
+   * or keeps the settings.
+   */
   @Get()
-  list(@Req() req: AuthedRequest) {
-    return this.incidents.categories(req.auth);
+  list(@Query() query: unknown, @Req() req: AuthedRequest) {
+    const parsed = categoryListSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    if (!parsed.data.includeInactive) return this.incidents.categories(req.auth);
+    const { permissions } = req.auth;
+    if (!permissions.includes('incidents.view') && !permissions.includes('settings.manage')) {
+      throw new ForbiddenException({ code: 'missing_permission', permission: 'incidents.view' });
+    }
+    return this.categories.everyCategory(req.auth);
   }
 }
 

@@ -53,6 +53,7 @@ export type AuditEntityType =
   | 'risk'
   | 'risk_matrix'
   | 'risk_category'
+  | 'incident_category'
   | 'risk_committee'
   | 'action'
   | 'risk_assessment'
@@ -171,6 +172,12 @@ export const AUDIT_ACTIONS = {
   // An incident printed, and the incident list exported (quality review 8, should-fix 1): never the filters' text.
   incident_printed: code('incidents', 'incident', ['locale', 'pages', 'sha256']),
   incidents_exported: code('incidents', 'tenant', ['filters', 'locale', 'rows']),
+  // The client's incident categories (quality review 8, decision 7): added,
+  // renamed or switched on or off, and the list reordered (the codes in
+  // their new order). Never deleted.
+  incident_category_created: code('incidents', 'incident_category', ['code', 'name', 'position']),
+  incident_category_updated: code('incidents', 'incident_category', ['name', 'active']),
+  incident_categories_reordered: code('incidents', 'tenant', ['order']),
   incident_reported: code('incidents', 'incident', ['reference', 'type', 'anonymous', 'channel'], { maskActor: true }),
   incident_triaged: code('incidents', 'incident', ['from', 'to', 'harmLevel', 'isSentinel', 'categoryId', 'ownerUnitId', 'assignedTo']),
   // Never the reporter's as reporter: no status move is (security review 14, H2).
