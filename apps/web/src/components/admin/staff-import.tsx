@@ -319,11 +319,12 @@ export function StaffImport({ lang, t }: AdminProps) {
                   cell: (r) => (
                     <span className="flex flex-col">
                       <bdi className="font-medium">{r.name}</bdi>
-                      <span dir="ltr" className="text-meta text-muted">
-                        {r.email}
+                      {/* Each on its own line, at the page's start, kept left to right. */}
+                      <span className="block text-meta text-muted">
+                        <bdi dir="ltr">{r.email}</bdi>
                       </span>
-                      <span dir="ltr" className="text-meta text-muted">
-                        {r.employeeNumber}
+                      <span className="block text-meta text-muted">
+                        <bdi dir="ltr">{r.employeeNumber}</bdi>
                       </span>
                     </span>
                   ),
@@ -366,12 +367,15 @@ export function StaffImport({ lang, t }: AdminProps) {
               card={(r) => (
                 <div className="flex flex-col gap-1 px-4 py-3 text-sm">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className="text-meta text-muted">{w.col.line} {numbers.format(r.line)}</span>
+                    <span className="text-meta text-muted">{fill(w.lineNumber, { line: numbers.format(r.line) })}</span>
                     <bdi className="font-medium">{r.name}</bdi>
                     {r.problems.length === 0 && <Pill tone="good">{w.rowOk}</Pill>}
                   </p>
-                  <p dir="ltr" className="text-meta text-muted text-start">
-                    {r.email} · {r.employeeNumber}
+                  <p className="text-meta text-muted">
+                    <bdi dir="ltr">{r.email}</bdi>
+                  </p>
+                  <p className="text-meta text-muted">
+                    <bdi dir="ltr">{r.employeeNumber}</bdi>
                   </p>
                   <p>{r.unit ? <bdi>{inLang(r.unit.name)}</bdi> : "–"}</p>
                   <ul className="text-muted">

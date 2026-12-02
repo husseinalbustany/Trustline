@@ -864,7 +864,7 @@
       },
       "investigations_overdue_digest_untracked": "Sentinel events in your reach past their deadline with no investigation: {untracked}.",
       "investigations_overdue_digest_both": "Investigations in your reach past their due date: {overdue}. Sentinel events past their deadline with no investigation: {untracked}.",
-      "action_not_effective": "Action {reference} did not work, and no further action was chosen."
+      "action_not_effective": "Action {reference} was found not effective, and no further action was chosen."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1858,13 +1858,14 @@
           "missing_permission": "Importing staff is for those who manage users for the whole organization.",
           "subscription_suspended": "Your organization's account is suspended: no one can be added.",
           "other": "The file could not be checked or imported. Try again.",
-          "too_many_invitations": "Links can be emailed to at most {limit} people per import. Untick the email box to import without them, or split the file.",
+          "too_many_invitations": "Links can be emailed to at most {limit} people per import. Untick the email option to import without them, or split the file.",
           "too_large": "The file is too large: split it into smaller files and import each in turn."
         },
         "tooBig": "This file is {size}, more than the 100 kB that can be imported at once (about 400 people). Split the list into several files and import each in turn.",
         "tooManyInvites": "Links can be emailed to at most {limit} people per import, and this file has {count}. The import will add them without emailing links: give each a link from their page, or split the file to email them.",
         "chooseFile": "Choose a CSV file",
-        "noFile": "No file chosen yet."
+        "noFile": "No file chosen yet.",
+        "lineNumber": "Line {line}"
       }
     },
     "roles": {
@@ -1983,7 +1984,7 @@
         "notFound": "It no longer exists. Go back to the structure.",
         "invalid": "Check the name and the code, then try again.",
         "generic": "Could not save. Check your connection and try again.",
-        "code_reserved": "ALL is kept for “the whole organization” in imports. Enter a different code."
+        "code_reserved": "ALL is reserved: in imports it means the whole organization. Enter a different code."
       }
     },
     "settings": {
@@ -6739,9 +6740,9 @@
       "due_moved_once": "You have already moved this due date once. Ask whoever manages the action to move it again.",
       "due_move_overdue": "The due date has passed, so only whoever manages the action can move it.",
       "note_required": "Say what was found: a note is required when the action was not effective.",
-      "next_required": "This action’s check was required: reopen it or add a follow-up action.",
+      "next_required": "This action's effectiveness check is required, so a result of not effective needs a next step: reopen it or add a follow-up action.",
       "follow_up_required": "Describe the follow-up action.",
-      "next_not_allowed": "Only an action that did not work is reopened or followed up here.",
+      "next_not_allowed": "Only an action found not effective can be reopened or followed up here.",
       "nothing_to_correct": "There is nothing written there to correct.",
       "cycle_replaced": "This was corrected meanwhile. The page now shows the latest wording."
     },
@@ -6767,12 +6768,12 @@
     "earlierHelp": "This action was reopened. What was done and checked before is kept here.",
     "earlierCycle": "Cycle {number}",
     "reopenedByOn": "Reopened by {name} on {date}",
-    "dueMoveUsed": "You have moved the due date once. A manager can move it again.",
-    "dueMoveOverdue": "This action is overdue: a manager moves its due date now.",
+    "dueMoveUsed": "You have moved the due date once. Whoever manages the action can move it again.",
+    "dueMoveOverdue": "This action is overdue: only whoever manages it can move its due date now.",
     "completionHelpPrivate": "The evidence: what changed, where it can be seen. Do not write names or details that identify a person served or a member of staff.",
     "notEffectiveNotePrivate": "Say what was found: required when the action was not effective. Do not write names or details that identify a person.",
     "labelled": "{label}: {value}",
-    "correct": "Correct",
+    "correct": "Correct wording",
     "correctTitle": "Correct the wording: {what}",
     "correctIntro": "For a typing mistake only. The earlier wording is kept for the data export, and this cycle is marked as corrected.",
     "correctedText": "Corrected wording",
