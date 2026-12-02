@@ -169,7 +169,7 @@ describe('committees: quality review 6', () => {
     expect(text).toContain('Actions added after the minutes were signed, not part of them: 1');
     expect(text).toContain('In attendance');
     expect(text).toContain('Prepared by');
-    expect(text).toMatch(/Quorum 2 of the 3 members required present: quorum not met/);
+    expect(text).toMatch(/Quorum Members present: 2; quorum: 3. Quorum not met./);
     await http().patch(`/users/${member.id}`).set('Cookie', h.cookie).send({ name: { en: member.name } }).expect(200);
     await bench.owner.db.update(committees).set({ name: { en: 'Quality committee' } }).where(eq(committees.id, committee.id));
   });

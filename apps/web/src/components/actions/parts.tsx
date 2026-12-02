@@ -17,7 +17,6 @@ import {
   explainWith,
   stateOf,
   stateWord,
-  type ActionListItem,
   type ActionsText,
 } from "@/lib/actions";
 import { api } from "@/lib/api";
@@ -88,7 +87,7 @@ export function useUnits(): OrgUnit[] {
 }
 
 /** The one state of an action, as a pill. */
-export function StatePill({ t, action }: { t: ActionsText; action: Pick<ActionListItem, "status" | "overdue" | "awaitingCheck"> }) {
+export function StatePill({ t, action }: { t: ActionsText; action: Parameters<typeof stateOf>[0] }) {
   const state = stateOf(action);
   return <Pill tone={state.tone}>{stateWord(t, state.key)}</Pill>;
 }

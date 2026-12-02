@@ -9,7 +9,7 @@ import { DATABASE } from '../database/database.constants.js';
 import { committeeReminders, committees, notifications, tenants, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
-import { cadenceOf, committeeById, committeeFields, membersOf } from './access.js';
+import { cadenceOf, committeeById, committeeFields, membersOf, rolesHeld, type Committee } from './access.js';
 import { CommitteeMeetings } from './meetings.service.js';
 
 /** Every fifteen minutes, as the other checks: a day starts at a different moment for each client. */
@@ -154,8 +154,10 @@ export class CommitteeCheck implements OnModuleDestroy {
           const matters = await this.meetings.mattersArising(tx, zone, committee.id, m.meeting_on, m.id);
           await this.meetings.tellMembers(tx, null, committee, meeting, 'committee_meeting_tomorrow', { mattersArising: matters.length }, tenantId);
         } else if (kind === 'minutes_not_sent') {
-          const active = await this.activeOf(tx, [m.created_by]);
-          const to = active.length > 0 ? active : await this.keepers(tx);
+          // Who planned it, while they still prepare the committee's minutes
+          // (security review 29, L2); else those who keep committees.
+          const preparer = (await this.activeOf(tx, [m.created_by]))[0];
+          const to = preparer && (await this.stillPrepares(tx, preparer, committee)) ? [preparer] : await this.keepers(tx);
           await this.meetings.tell(tx, tenantId, to, 'committee_minutes_not_sent', committee, meeting, { days: committee.minutesDueDays });
         } else if (m.chair_id) {
           await this.meetings.tell(tx, tenantId, await this.activeOf(tx, [m.chair_id]), 'committee_minutes_signature_due', committee, meeting, { days: committee.signatureDueDays });
@@ -190,7 +192,7 @@ export class CommitteeCheck implements OnModuleDestroy {
           tenantId,
           userId,
           kind: 'committee_not_met' as const,
-          data: { committeeId: c.id, code: c.code, frequency: c.frequency!, lastMetOn: cadence.lastMetOn ?? '', dueBy: cadence.dueBy!, serious: false },
+          data: { committeeId: c.id, name: c.name, frequency: c.frequency!, lastMetOn: cadence.lastMetOn ?? '', dueBy: cadence.dueBy!, serious: false },
         }));
         if (rows.length > 0) {
           await tx.insert(notifications).values(rows);
@@ -202,10 +204,19 @@ export class CommitteeCheck implements OnModuleDestroy {
     });
   }
 
-  /** Those of these who are still active staff. */
+  /** Those of these who are still active staff (security review 29, L2: staff, as said). */
   private async activeOf(tx: Transaction, ids: string[]) {
-    const rows = await tx.select({ id: users.id }).from(users).where(and(inArray(users.id, ids), eq(users.status, 'active')));
+    const rows = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(inArray(users.id, ids), eq(users.status, 'active'), eq(users.kind, 'staff')));
     return rows.map((r) => r.id);
+  }
+
+  /** Whether a person still prepares a committee's minutes: one who keeps committees, or its chair. */
+  private async stillPrepares(tx: Transaction, userId: string, committee: Pick<Committee, 'chairRoleId'>) {
+    if ((await this.keepers(tx)).includes(userId)) return true;
+    return !!committee.chairRoleId && (await rolesHeld(tx, userId)).has(committee.chairRoleId);
   }
 
   /** Those who keep committees: `committees.manage` for the whole organization. */

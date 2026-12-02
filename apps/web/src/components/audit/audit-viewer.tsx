@@ -56,7 +56,7 @@ const recordPath = (lang: string, type: string, id: string) =>
             : type === "risk"
               ? `/${lang}/risks/${id}`
               : type === "action"
-                ? `/${lang}/risks/actions/${id}`
+                ? `/${lang}/actions/${id}`
                 : null;
 
 /**
