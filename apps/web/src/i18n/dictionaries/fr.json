@@ -3777,7 +3777,7 @@
         "help": "À la fin du mois, les enquêtes ouvertes dont l’échéance est passée."
       },
       "investigations.sentinel_on_time": {
-        "name": "Événements sentinelles analysés dans les délais",
+        "name": "Événements sentinelles ayant fait l’objet d’une enquête dans les délais",
         "help": "Parmi les événements sentinelles dont le délai d’enquête tombait dans le mois, la part couverte par une enquête approuvée dans ce délai."
       }
     },
