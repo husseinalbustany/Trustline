@@ -144,6 +144,141 @@ describe('what waits on me: the sidebar counts', () => {
     expect(all.approvals).toEqual({ total: 0, documents: 0, risks: 0, investigations: 0, committeeMinutes: 0, reportPacks: 0 });
   });
 
+  // Approvals, one real step of each kind: counted for whoever may decide
+  // it now, nobody else, and gone once decided. Another client and another
+  // unit's people see none of it (the area's own assignment rules).
+  describe('steps to sign', () => {
+    let other: Hospital;
+    let otherQuality: Staff;
+    let authority: Staff;
+    let d2Manager: Staff;
+    // The routes' own roles, held for unit D2 only: D1's steps are not theirs.
+    let d2Quality: Staff;
+    let d2Authority: Staff;
+    const patch = (who: { cookie: string }, url: string, body: object) => http().patch(url).set('Cookie', who.cookie).send(body);
+    const approvalsOf = async (who: Staff) => (await waiting(who)).approvals;
+
+    beforeAll(async () => {
+      other = await bench.createHospital('other');
+      otherQuality = await bench.createStaff(other, 'quality', { role: 'quality_officer', orgUnitId: null });
+      authority = await bench.createStaff(h, 'authority', { role: 'approving_authority', orgUnitId: null });
+      const d2 = await bench.createUnit(h, 'department', 'D2', null);
+      d2Manager = await bench.createStaff(h, 'd2manager', { role: 'department_manager', orgUnitId: d2 });
+      d2Quality = await bench.createStaff(h, 'd2quality', { role: 'quality_officer', orgUnitId: d2 });
+      d2Authority = await bench.createStaff(h, 'd2authority', { role: 'approving_authority', orgUnitId: d2 });
+    }, 60_000);
+
+    it('counts a document’s review and approval steps for each assignee in turn, and nothing once decided', async () => {
+      await bench.createRole(h, 'writer', ['policies.view', 'policies.manage']);
+      const writer = await bench.createStaff(h, 'writer', { role: 'writer', orgUnitId: null });
+      const types = Object.fromEntries((await as(writer).get('/policies/types').expect(200)).body.map((t: { code: string; id: string }) => [t.code, t.id]));
+      const categories = Object.fromEntries((await as(writer).get('/policies/categories').expect(200)).body.map((t: { code: string; id: string }) => [t.code, t.id]));
+      const doc = (
+        await as(writer)
+          .post('/policies/documents')
+          .send({ typeId: types.procedure, categoryId: categories.SAF, title: { en: `Doc ${run}` }, ownerId: writer.id, ownerUnitId: d1 })
+          .expect(201)
+      ).body;
+      let version = (await as(writer).get(`/policies/documents/${doc.id}/versions/${doc.inProgress.id}`).expect(200)).body;
+      version = (
+        await patch(writer, `/policies/documents/${doc.id}/versions/${version.id}`, {
+          content: { en: { purpose: 'Why.', scope: 'Who.', responsibilities: 'Whose.', steps: '1. First.' } },
+          revision: version.revision,
+        }).expect(200)
+      ).body;
+      const before = { quality: (await approvalsOf(quality)).documents, authority: (await approvalsOf(authority)).documents };
+      const decide = async (who: Staff, action: 'submit' | 'approve') => {
+        version = (
+          await as(who)
+            .post(`/policies/documents/${doc.id}/versions/${version.id}/${action}`)
+            .send({ revision: version.revision, ...(action === 'approve' && { password }) })
+            .expect(200)
+        ).body;
+      };
+      await decide(writer, 'submit');
+      // The Quality officer's step first; the Approving authority's waits.
+      expect((await approvalsOf(quality)).documents).toBe(before.quality + 1);
+      expect((await approvalsOf(authority)).documents).toBe(before.authority);
+      expect((await approvalsOf(writer)).documents).toBe(0);
+      expect((await approvalsOf(otherQuality)).documents).toBe(0);
+      expect((await approvalsOf(d2Quality)).documents).toBe(0);
+      await decide(quality, 'approve');
+      expect((await approvalsOf(quality)).documents).toBe(before.quality);
+      expect((await approvalsOf(authority)).documents).toBe(before.authority + 1);
+      expect((await approvalsOf(d2Authority)).documents).toBe(0);
+      const counted = await approvalsOf(authority);
+      expect(counted.total).toBeGreaterThanOrEqual(1);
+      await decide(authority, 'approve');
+      expect(version.status).toBe('approved');
+      expect((await approvalsOf(authority)).documents).toBe(before.authority);
+    });
+
+    it('counts a risk acceptance for whoever signs it, not its owner, another unit or another client', async () => {
+      const owner = await bench.createStaff(h, 'riskowner', { role: 'reporter', orgUnitId: null });
+      const settings = (await as(quality).get('/risks/settings').expect(200)).body;
+      const people = settings.categories.find((c: { code: string }) => c.code === 'people_safety') ?? settings.categories[0];
+      const risk = (
+        await as(quality)
+          .post('/risks')
+          .send({
+            orgUnitId: d1,
+            categoryId: people.id,
+            title: { en: `A risk of the waiting spec ${run}` },
+            cause: { en: 'A part wears out.' },
+            event: { en: 'It fails in use.' },
+            consequence: { en: 'A service stops.' },
+            ownerId: owner.id,
+            inherent: { likelihood: 4, impact: 4 },
+            // High (12): above the tolerance of Medium.
+            current: { likelihood: 3, impact: 4 },
+            target: { likelihood: 1, impact: 3 },
+          })
+          .expect(201)
+      ).body;
+      const before = (await approvalsOf(authority)).risks;
+      const asked = (
+        await as(owner)
+          .post(`/risks/${risk.id}/acceptance`)
+          .send({ revision: risk.revision, rationale: { en: 'The second machine is on order.' }, conditions: { en: 'Checked weekly.' }, until: day(90) })
+          .expect(200)
+      ).body;
+      expect((await approvalsOf(authority)).risks).toBe(before + 1);
+      // Its owner asked for it, and signs nothing of it; nor another unit's manager, nor another client.
+      expect((await approvalsOf(owner)).risks).toBe(0);
+      expect((await approvalsOf(d2Manager)).risks).toBe(0);
+      expect((await approvalsOf(d2Authority)).risks).toBe(0);
+      expect((await approvalsOf(otherQuality)).risks).toBe(0);
+      await as(authority).post(`/risks/${risk.id}/acceptance/approve`).send({ revision: asked.revision, password }).expect(200);
+      expect((await approvalsOf(authority)).risks).toBe(before);
+    });
+
+    it('counts an investigation report for the Quality officers who did not prepare it, and nothing once approved', async () => {
+      const lead = await bench.createStaff(h, 'invlead', { role: 'department_manager', orgUnitId: d1 });
+      const incident = (
+        await as(reporter)
+          .post('/incidents')
+          .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: d1, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: `A fall ${run}.`, harmLevel: 'moderate', anonymous: false })
+          .expect(201)
+      ).body;
+      const inv = (await as(lead).post('/investigations').send({ incidentIds: [incident.id], title: { en: 'Falls' }, leadId: lead.id }).expect(201)).body;
+      const url = `/investigations/${inv.id}/report`;
+      const revisionOf = async () => (await as(lead).get(`/investigations/${inv.id}`).expect(200)).body.revision as number;
+      await patch(lead, url, { summary: { en: 'A patient fell.' }, findings: { en: 'Rails were loose.' }, conclusions: { en: 'No check of rails.' }, revision: await revisionOf() }).expect(200);
+      const cause = (await as(lead).post(`/investigations/${inv.id}/causes`).send({ text: { en: 'No check of bed rails' }, classification: 'root' }).expect(201)).body;
+      await as(lead).post(`/investigations/${inv.id}/recommendations`).send({ text: { en: 'Fit rail sensors' }, strength: 'stronger', hierarchy: 'engineering', causeIds: [cause.id] }).expect(201);
+      const before = (await approvalsOf(quality)).investigations;
+      const submitted = (await as(lead).post(`${url}/submit`).send({ revision: await revisionOf(), acknowledgeWeakOnly: true }).expect(200)).body;
+      expect((await approvalsOf(quality)).investigations).toBe(before + 1);
+      // Its lead prepared it; another unit's manager and another client have none.
+      expect((await approvalsOf(lead)).investigations).toBe(0);
+      expect((await approvalsOf(d2Manager)).investigations).toBe(0);
+      expect((await approvalsOf(d2Quality)).investigations).toBe(0);
+      expect((await approvalsOf(otherQuality)).investigations).toBe(0);
+      await as(quality).post(`${url}/approve`).send({ revision: submitted.revision, password }).expect(200);
+      expect((await approvalsOf(quality)).investigations).toBe(before);
+    });
+  });
+
   it('counts minutes to sign on a client without the modules, null for what it lacks, and nothing to sign while suspended', async () => {
     await bench.createRole(bare, 'cmtchair', ['reports.view']);
     await bench.createRole(bare, 'cmtmember', ['incidents.report']);

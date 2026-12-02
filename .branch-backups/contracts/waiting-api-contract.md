@@ -81,3 +81,25 @@ The daily email gains a section "Effectiveness checks to make: {count}"
 (with "Of these, overdue: {count}"), listing the actions by reference with a
 link to `/actions/:id`: the same checks as `actions.checksDue`. Held while
 suspended.
+
+## Security self-check (2 December 2026)
+
+- **Tenant:** every count runs in one `TenantDb.withTenant` transaction on
+  the session's client, under row-level security; raw SQL included (the
+  investigation report steps). Tested: another client's Quality officer
+  counts 0 of each step kind.
+- **Units:** the approval counts use each area's assignment rule
+  (`ApprovalEngine.assignedTo`, the role's reach over the subject's unit).
+  Tested: a Quality officer and an Approving authority whose roles are
+  granted for D2 only count none of D1's document, risk or investigation
+  steps; nor does D2's department manager.
+- **People:** a step is not counted for whoever prepared it or started it
+  (the document's writer, the risk's owner, the report's team), as the
+  areas refuse them the decision. Own actions, training and investigation
+  membership are the caller's own rows.
+- **Nothing but counts:** no id, reference, title or name is returned.
+- **Known, accepted:** `checksDue` follows the check reminders sent to the
+  person; one who has since lost the right to check still counts those
+  actions until they are checked (a count only, of actions they were told
+  of). Committee minutes and packs count for the named chair as long as
+  they await that chair's signature.
