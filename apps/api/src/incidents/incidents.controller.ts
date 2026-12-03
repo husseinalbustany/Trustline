@@ -345,7 +345,7 @@ export class IncidentsController {
   }
 
   /** Reports that may be of the same event: for whoever may triage this one. */
-  @Get(':id/possible-duplicates')
+  @Get(':id/duplicates/candidates')
   possibleDuplicates(@Param('id') id: string, @Req() req: AuthedRequest) {
     return this.incidents.possibleDuplicates(req.auth, this.parseId(id));
   }

@@ -959,7 +959,7 @@ export class IncidentsService {
     const of = await this.investigations.of(tx, auth, { id: found.id, isSentinel: flagged, orgUnitId: found.orgUnit.id });
     // Duplicates (docs/specs/incident-duplicates.md): the reports joined to
     // this one, and whether this reader may mark it, or undo its marking.
-    const alsoReportedAs = await this.alsoReportedAs(tx, auth, found.id);
+    const duplicates = await this.alsoReportedAs(tx, auth, found.id, found);
     let canUndoDuplicate = false;
     if (found.status === 'duplicate' && found.duplicateOf?.id) {
       const [kept] = await tx
@@ -970,9 +970,9 @@ export class IncidentsService {
     }
     return {
       ...found,
-      alsoReportedAs,
+      duplicates,
       // Its own triage reach: the kept one is chosen afterwards, and checked then.
-      canMarkDuplicate: found.canTriage && (['new', 'triaged', 'in_progress'] as IncidentStatus[]).includes(found.status) && alsoReportedAs.length === 0,
+      canMarkDuplicate: found.canTriage && (['new', 'triaged', 'in_progress'] as IncidentStatus[]).includes(found.status) && duplicates.length === 0,
       canUndoDuplicate,
       investigation: of?.investigation ?? null,
       investigationRequired: of?.required ?? false,
@@ -1281,7 +1281,7 @@ export class IncidentsService {
       access: full ? ('full' as const) : ('reporter' as const),
       duplicateOf,
       // Filled in by `detail` for those who see it in full.
-      alsoReportedAs: [] as Awaited<ReturnType<IncidentsService['alsoReportedAs']>>,
+      duplicates: [] as Awaited<ReturnType<IncidentsService['alsoReportedAs']>>,
       canMarkDuplicate: false,
       canUndoDuplicate: false,
       canTriage,
@@ -1512,6 +1512,35 @@ export class IncidentsService {
     }
   }
 
+  /**
+   * Why `duplicate` may not be marked as a duplicate of `kept`, or null.
+   * The same reasons the marking is refused with (409) and the candidates
+   * list shows (`blocked`):
+   * - `kept_closed`: the kept one is closed;
+   * - `duplicate_is_severe`: it is a sentinel event and the kept one is
+   *   not; or a death, or has been a sentinel event or called for a second
+   *   signature, and the kept one is neither a sentinel event nor a death;
+   * - `has_open_actions` (with `count`), `has_investigation`: its own work,
+   *   moved or closed first.
+   */
+  private async duplicateBlock(
+    tx: Transaction,
+    duplicate: { id: string; harmLevel: HarmLevel; isSentinel: boolean; sentinelFlagged: boolean; signOffNeeded: boolean },
+    kept: { status: IncidentStatus; harmLevel: HarmLevel; isSentinel: boolean },
+  ): Promise<{ code: string; count?: number } | null> {
+    if (kept.status === 'closed') return { code: 'kept_closed' };
+    const keptSevere = kept.isSentinel || kept.harmLevel === 'death';
+    if (duplicate.isSentinel && !kept.isSentinel) return { code: 'duplicate_is_severe' };
+    if ((duplicate.harmLevel === 'death' || duplicate.sentinelFlagged || duplicate.signOffNeeded) && !keptSevere) return { code: 'duplicate_is_severe' };
+    const { rows } = await tx.execute<{ actions: number; investigations: number }>(sql`
+      select
+        (select count(*)::int from actions a where a.incident_id = ${duplicate.id}::uuid and a.status in ('open', 'in_progress')) as actions,
+        (select count(*)::int from investigation_incidents l where l.incident_id = ${duplicate.id}::uuid and l.unlinked_at is null) as investigations`);
+    if (rows[0].actions > 0) return { code: 'has_open_actions', count: rows[0].actions };
+    if (rows[0].investigations > 0) return { code: 'has_investigation' };
+    return null;
+  }
+
   /** Both incidents, locked in a fixed order so that two markings cannot deadlock. */
   private async lockPair(tx: Transaction, auth: AuthContext, a: string, b: string) {
     const [first, second] = a < b ? [a, b] : [b, a];
@@ -1526,12 +1555,12 @@ export class IncidentsService {
    * - it is not open, or awaits sign-off (`not_markable`);
    * - the kept one is a duplicate or was not taken forward (`kept_not_usable`);
    * - others are marked as duplicates of it (`has_duplicates`);
-   * - it is a sentinel event and the kept one is not (`sentinel_not_on_kept`),
-   *   or a death, or has called for a second signature, and the kept one is
-   *   neither a sentinel event nor a death (`severe_duplicate`): the severe
-   *   one always wins;
-   * - it has open actions (`open_actions`) or an investigation
-   *   (`has_investigation`): moved or closed first, so nothing gets lost.
+   * - the kept one is closed (`kept_closed`);
+   * - it is more severe than the kept one (`duplicate_is_severe`): see
+   *   `duplicateBlock`; the severe one always wins;
+   * - it has open actions (`has_open_actions`, with `count`) or an
+   *   investigation (`has_investigation`): moved or closed first, so nothing
+   *   gets lost.
    */
   markDuplicate(auth: AuthContext, id: string, input: { keptId: string; reason: string; revision?: number }) {
     const { tenant, user } = auth;
@@ -1544,19 +1573,12 @@ export class IncidentsService {
         throw new ConflictException({ code: 'not_markable' });
       }
       if (kept.status === 'duplicate' || kept.status === 'rejected') throw new ConflictException({ code: 'kept_not_usable' });
+      // The link is made, and undone, only while the kept one is open.
+      if (kept.status === 'closed') throw new ConflictException({ code: 'kept_closed' });
       const [{ n: keptFor }] = await tx.select({ n: count() }).from(incidents).where(eq(incidents.duplicateOf, id));
       if (keptFor > 0) throw new ConflictException({ code: 'has_duplicates' });
-      const keptSevere = kept.isSentinel || kept.harmLevel === 'death';
-      if (duplicate.isSentinel && !kept.isSentinel) throw new ConflictException({ code: 'sentinel_not_on_kept' });
-      if ((duplicate.harmLevel === 'death' || duplicate.sentinelFlagged || duplicate.signOffNeeded) && !keptSevere) {
-        throw new ConflictException({ code: 'severe_duplicate' });
-      }
-      const { rows: blockers } = await tx.execute<{ actions: number; investigations: number }>(sql`
-        select
-          (select count(*)::int from actions a where a.incident_id = ${id}::uuid and a.status in ('open', 'in_progress')) as actions,
-          (select count(*)::int from investigation_incidents l where l.incident_id = ${id}::uuid and l.unlinked_at is null) as investigations`);
-      if (blockers[0].actions > 0) throw new ConflictException({ code: 'open_actions', count: blockers[0].actions });
-      if (blockers[0].investigations > 0) throw new ConflictException({ code: 'has_investigation' });
+      const blocked = await this.duplicateBlock(tx, duplicate, kept);
+      if (blocked) throw new ConflictException(blocked);
 
       const now = new Date();
       await tx
@@ -1664,7 +1686,17 @@ export class IncidentsService {
   possibleDuplicates(auth: AuthContext, id: string) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const [incident] = await tx
-        .select({ id: incidents.id, orgUnitId: incidents.orgUnitId, ownerUnitId: incidents.ownerUnitId, categoryId: incidents.categoryId, occurredAt: incidents.occurredAt })
+        .select({
+          id: incidents.id,
+          orgUnitId: incidents.orgUnitId,
+          ownerUnitId: incidents.ownerUnitId,
+          categoryId: incidents.categoryId,
+          occurredAt: incidents.occurredAt,
+          harmLevel: incidents.harmLevel,
+          isSentinel: incidents.isSentinel,
+          sentinelFlagged: incidents.sentinelFlagged,
+          signOffNeeded: incidents.signOffNeeded,
+        })
         .from(incidents)
         .where(and(eq(incidents.id, id), visibleTo(auth)));
       if (!incident) throw new NotFoundException();
@@ -1674,12 +1706,14 @@ export class IncidentsService {
         );
       }
       const window = POSSIBLE_DUPLICATE_HOURS * 3_600_000;
-      const items = await tx
+      const found = await tx
         .select({
           id: incidents.id,
           reference: incidents.reference,
           type: incidents.type,
           status: incidents.status,
+          category: { id: incidentCategories.id, name: incidentCategories.name },
+          orgUnit: { id: place.id, name: place.name },
           harmLevel: incidents.harmLevel,
           isSentinel: incidents.isSentinel,
           occurredAt: incidents.occurredAt,
@@ -1687,6 +1721,8 @@ export class IncidentsService {
           descriptionExcerpt: sql<string>`case when char_length(${incidents.description}) > ${EXCERPT_LENGTH} then left(${incidents.description}, ${EXCERPT_LENGTH - 1}) || '…' else ${incidents.description} end`,
         })
         .from(incidents)
+        .innerJoin(incidentCategories, eq(incidentCategories.id, incidents.categoryId))
+        .innerJoin(place, eq(place.id, incidents.orgUnitId))
         .where(
           and(
             visibleTo(auth),
@@ -1700,6 +1736,13 @@ export class IncidentsService {
         )
         .orderBy(sql`abs(extract(epoch from ${incidents.occurredAt} - ${incident.occurredAt.toISOString()}::timestamptz))`, asc(incidents.reference))
         .limit(20);
+      // Why each is offered (all three, by how they are found), and why this
+      // incident could not be marked a duplicate of it, if it could not.
+      const items = [];
+      for (const c of found) {
+        const blocked = await this.duplicateBlock(tx, incident, c);
+        items.push({ ...c, why: ['same_unit', 'same_category', 'within_48h'] as const, blocked: blocked?.code ?? null });
+      }
       return { items, withinHours: POSSIBLE_DUPLICATE_HOURS };
     });
   }
@@ -1711,7 +1754,14 @@ export class IncidentsService {
    * (its own units' `see_reporter`, or their own report). Only those the
    * reader can see.
    */
-  private async alsoReportedAs(tx: Transaction, auth: AuthContext, keptId: string) {
+  private async alsoReportedAs(
+    tx: Transaction,
+    auth: AuthContext,
+    keptId: string,
+    kept: { status: IncidentStatus; orgUnit: { id: string }; ownerUnit: { id: string | null } | null },
+  ) {
+    // The same for each: who may triage the kept one, while it is open.
+    const canUndo = kept.status !== 'closed' && this.holds(auth, 'incidents.triage', { orgUnitId: kept.orgUnit.id, ownerUnitId: kept.ownerUnit?.id ?? null });
     const rows = await tx
       .select({
         id: incidents.id,
@@ -1725,6 +1775,8 @@ export class IncidentsService {
         reporter: { id: reporter.id, name: reporter.name },
         markedAt: incidents.duplicateMarkedAt,
         markedBy: { id: actor.id, name: actor.name },
+        // Why it was marked: the latest marking's reason, for those handling the kept one.
+        reason: sql<string | null>`(select e.details ->> 'note' from incident_events e where e.incident_id = ${incidents.id} and e.kind = 'marked_duplicate' order by e.occurred_at desc, e.id desc limit 1)`,
       })
       .from(incidents)
       .leftJoin(reporter, eq(reporter.id, incidents.reportedBy))
@@ -1733,7 +1785,7 @@ export class IncidentsService {
       .orderBy(asc(incidents.reportedAt), asc(incidents.reference));
     return rows.map(({ reportedBy, reporter: named, orgUnitId, ownerUnitId, ...r }) => {
       const told = reportedBy === auth.user.id || this.holds(auth, 'incidents.see_reporter', { orgUnitId, ownerUnitId });
-      return { ...r, reporter: told ? named : null, reporterShown: told };
+      return { ...r, reporter: told ? named : null, reporterShown: told, canUndo };
     });
   }
 

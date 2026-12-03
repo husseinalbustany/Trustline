@@ -78,12 +78,13 @@ describe('incidents: duplicate reports', () => {
     const elsewhere = await report(nurse, h, d2, c1);
     const otherKind = await report(nurse, h, d1, c2);
     const late = await report(nurse, h, d1, c1, { occurredAt: new Date(Date.now() - 3 * 86_400_000).toISOString() });
-    await http().get(`/incidents/${a.id}/possible-duplicates`).expect(401);
-    expect((await as(nurse).get(`/incidents/${a.id}/possible-duplicates`).expect(403)).body).toEqual({ code: 'missing_permission', permission: 'incidents.triage' });
-    await as(d1Viewer).get(`/incidents/${a.id}/possible-duplicates`).expect(403);
-    await as(otherQuality).get(`/incidents/${a.id}/possible-duplicates`).expect(404);
-    await as(quality).get('/incidents/not-a-uuid/possible-duplicates').expect(404);
-    const found = (await as(d1Triager).get(`/incidents/${a.id}/possible-duplicates`).expect(200)).body as { items: { id: string; descriptionExcerpt: string }[]; withinHours: number };
+    await http().get(`/incidents/${a.id}/duplicates/candidates`).expect(401);
+    expect((await as(nurse).get(`/incidents/${a.id}/duplicates/candidates`).expect(403)).body).toEqual({ code: 'missing_permission', permission: 'incidents.triage' });
+    await as(d1Viewer).get(`/incidents/${a.id}/duplicates/candidates`).expect(403);
+    await as(otherQuality).get(`/incidents/${a.id}/duplicates/candidates`).expect(404);
+    await as(quality).get('/incidents/not-a-uuid/duplicates/candidates').expect(404);
+    const found = (await as(d1Triager).get(`/incidents/${a.id}/duplicates/candidates`).expect(200)).body as { items: { id: string; descriptionExcerpt: string; why: string[]; blocked: string | null }[]; withinHours: number };
+    expect(found.items.find((i) => i.id === b.id)).toMatchObject({ why: ['same_unit', 'same_category', 'within_48h'], blocked: null, category: { id: c1 }, orgUnit: { id: d1 } });
     expect(found.withinHours).toBe(48);
     const ids = found.items.map((i) => i.id);
     expect(ids).toEqual(expect.arrayContaining([b.id, anon.id]));
@@ -121,14 +122,14 @@ describe('incidents: duplicate reports', () => {
     // The kept one: "Also reported as", with the duplicate's own text; its
     // reporter only to one told reporters.
     const kept = (await as(quality).get(`/incidents/${a.id}`).expect(200)).body;
-    expect(kept.alsoReportedAs).toEqual([
-      expect.objectContaining({ id: b.id, reference: b.reference, description: `Saw a patient fall near bed 4 ${run}.`, reporterShown: true, reporter: { id: nurse2.id, name: { en: nurse2.name } } }),
+    expect(kept.duplicates).toEqual([
+      expect.objectContaining({ id: b.id, reference: b.reference, description: `Saw a patient fall near bed 4 ${run}.`, reason: `Same fall as the earlier report ${run}`, canUndo: true, markedBy: { id: d1Triager.id, name: { en: d1Triager.name } }, reporterShown: true, reporter: { id: nurse2.id, name: { en: nurse2.name } } }),
     ]);
     const keptForTriager = (await as(d1Triager).get(`/incidents/${a.id}`).expect(200)).body;
-    expect(keptForTriager.alsoReportedAs[0]).toMatchObject({ id: b.id, reporter: null, reporterShown: false });
+    expect(keptForTriager.duplicates[0]).toMatchObject({ id: b.id, reporter: null, reporterShown: false });
     // The kept one's reporter sees no other report, nor its reporter.
     const keptForReporter = (await as(nurse).get(`/incidents/${a.id}`).expect(200)).body;
-    expect(keptForReporter.alsoReportedAs).toEqual([]);
+    expect(keptForReporter.duplicates).toEqual([]);
     expect(JSON.stringify(keptForReporter)).not.toContain(nurse2.name);
 
     // The duplicate's reporter keeps following it: the kept one's status,
@@ -175,17 +176,17 @@ describe('incidents: duplicate reports', () => {
     expect((await as(quality).post(`/incidents/${a.id}/status`).send({ to: 'rejected', note: 'x' }).expect(409)).body.code).toBe('has_duplicates');
     // A death or a sentinel event is never the duplicate of a lesser one.
     const death = await report(nurse, h, d1, c1, { harmLevel: 'death' });
-    expect((await mark(quality, death.id, { keptId: c.id, reason: 'x' }).expect(409)).body.code).toBe('severe_duplicate');
+    expect((await mark(quality, death.id, { keptId: c.id, reason: 'x' }).expect(409)).body.code).toBe('duplicate_is_severe');
     const sentinel = await report(nurse, h, d1, c1);
     await as(quality).post(`/incidents/${sentinel.id}/triage`).send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 }).expect(200);
-    expect((await mark(quality, sentinel.id, { keptId: c.id, reason: 'x' }).expect(409)).body.code).toBe('sentinel_not_on_kept');
+    expect((await mark(quality, sentinel.id, { keptId: c.id, reason: 'x' }).expect(409)).body.code).toBe('duplicate_is_severe');
     // But the lesser one may be the duplicate of the severe one.
     await mark(quality, c.id, { keptId: death.id, reason: 'x' }).expect(200);
     // Open actions first moved or closed.
     const withAction = await report(nurse, h, d1, c1);
     const page = (await as(quality).post(`/incidents/${withAction.id}/triage`).send({ harmLevel: 'none', isSentinel: false, ownerUnitId: d1 }).expect(200)).body;
     await as(quality).post(`/incidents/${withAction.id}/actions`).send({ revision: page.revision, title: { en: `Fix the rail ${run}` }, ownerId: quality.id, dueOn: '2099-01-01', strength: 'stronger' }).expect(201);
-    expect((await mark(quality, withAction.id, { keptId: death.id, reason: 'x' }).expect(409)).body).toEqual({ code: 'open_actions', count: 1 });
+    expect((await mark(quality, withAction.id, { keptId: death.id, reason: 'x' }).expect(409)).body).toEqual({ code: 'has_open_actions', count: 1 });
     // An investigation too.
     const investigated = await report(nurse, h, d1, c1);
     await as(quality).post(`/incidents/${investigated.id}/triage`).send({ harmLevel: 'moderate', isSentinel: false, ownerUnitId: d1 }).expect(200);
@@ -214,6 +215,12 @@ describe('incidents: duplicate reports', () => {
     await as(quality).post(`/incidents/${a.id}/triage`).send({ harmLevel: 'none', isSentinel: false, ownerUnitId: d1 }).expect(200);
     await as(quality).post(`/incidents/${a.id}/status`).send({ to: 'closed', note: `Rail fixed; thank you for reporting ${run}` }).expect(200);
     expect((await as(quality).post(`/incidents/${b.id}/duplicate/undo`).send({ reason: 'x' }).expect(409)).body.code).toBe('kept_closed');
+    // Nor is anything newly joined to it; the candidates say so beforehand.
+    const late = await report(nurse2, h, d1, c1);
+    const offered = (await as(quality).get(`/incidents/${late.id}/duplicates/candidates`).expect(200)).body.items as { id: string; blocked: string | null }[];
+    expect(offered.find((i) => i.id === a.id)!.blocked).toBe('kept_closed');
+    expect((await mark(quality, late.id, { keptId: a.id, reason: 'x' }).expect(409)).body.code).toBe('kept_closed');
+    expect((await as(quality).get(`/incidents/${a.id}`).expect(200)).body.duplicates[0].canUndo).toBe(false);
     // Its reporter now reads the kept one's closing words.
     const own = (await as(nurse2).get(`/incidents/${b.id}`).expect(200)).body;
     expect(own.duplicateOf).toMatchObject({ status: 'closed', closureSummary: `Rail fixed; thank you for reporting ${run}` });

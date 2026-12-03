@@ -264,7 +264,7 @@ export type PrintedIncident = {
   /** A duplicate's incident kept (incident-duplicates.md), as this reader is told it. */
   duplicateOf?: { reference?: string; status: string } | null;
   /** The reports joined to it, for a reader who sees it in full. */
-  alsoReportedAs?: { reference: string }[];
+  duplicates?: { reference: string }[];
   reference?: string;
   type: string;
   category: { name: Localized };
@@ -342,7 +342,7 @@ export function incidentRecordHtml(
     [w.sentinel, i.isSentinel ? w.yes : w.no],
     [w.status, w.statuses[i.status as keyof typeof w.statuses] ?? i.status],
     [w.duplicateOf, i.duplicateOf ? `${i.duplicateOf.reference ? `${ref(i.duplicateOf.reference)} · ` : ''}${w.statuses[i.duplicateOf.status as keyof typeof w.statuses] ?? i.duplicateOf.status}` : ''],
-    [w.alsoReportedAs, (i.alsoReportedAs ?? []).map((d) => ref(d.reference)).join(o.locale === 'ar' ? '، ' : ', ')],
+    [w.alsoReportedAs, (i.duplicates ?? []).map((d) => ref(d.reference)).join(o.locale === 'ar' ? '، ' : ', ')],
     [w.reporter, reporter],
     [w.assignedTo, full && i.assignedTo ? pick(i.assignedTo.name) : ''],
     [w.triageDue, full ? moment(i.triageDueAt) : ''],
