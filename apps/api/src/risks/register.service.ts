@@ -206,10 +206,12 @@ export class RiskRegisterService {
   /** An owner is an active member of staff. */
   private async assertPerson(tx: Transaction, userId: string) {
     const [person] = await tx
-      .select({ id: users.id })
+      .select({ id: users.id, kind: users.kind })
       .from(users)
       .where(and(eq(users.id, userId), eq(users.status, 'active')));
     if (!person) throw new BadRequestException({ code: 'unknown_owner' });
+    // An external reviewer reads only, and owns nothing.
+    if (person.kind !== 'staff') throw new BadRequestException({ code: 'external_reviewer_not_assignable' });
   }
 
   /**

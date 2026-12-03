@@ -1975,13 +1975,17 @@ export class IncidentsService {
       }
       if (input.assignedTo) {
         const [person] = await tx
-          .select({ id: users.id })
+          .select({ id: users.id, kind: users.kind })
           .from(users)
           .where(
             and(eq(users.id, input.assignedTo), eq(users.status, 'active')),
           );
         if (!person) {
           throw new BadRequestException({ code: 'unknown_assignee' });
+        }
+        // An external reviewer reads only, and is never assigned anything.
+        if (person.kind !== 'staff') {
+          throw new BadRequestException({ code: 'external_reviewer_not_assignable' });
         }
       }
 

@@ -1444,11 +1444,13 @@ export class DocumentsService {
   /** The owner is an active member of the client's staff. */
   async assertOwner(tx: Transaction, id: string) {
     const [owner] = await tx
-      .select({ id: users.id })
+      .select({ id: users.id, kind: users.kind })
       .from(users)
       .where(and(eq(users.id, id), eq(users.status, 'active')))
       .for('share');
     if (!owner) throw new BadRequestException({ code: 'unknown_owner' });
+    // An external reviewer reads only, and owns nothing.
+    if (owner.kind !== 'staff') throw new BadRequestException({ code: 'external_reviewer_not_assignable' });
   }
 
   async assertRoles(tx: Transaction, ids: string[]) {
