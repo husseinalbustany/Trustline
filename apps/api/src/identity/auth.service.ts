@@ -952,6 +952,7 @@ export class AuthService {
         email: row.user.email,
         organization: tenant.name,
         defaultLocale: tenant.defaultLocale,
+        industryProfile: tenant.industryProfile,
       };
     });
   }

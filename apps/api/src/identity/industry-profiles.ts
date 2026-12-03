@@ -4,6 +4,16 @@ import { DEFAULT_INCIDENT_CATEGORIES } from '../incidents/categories.js';
 import type { HarmLevel } from '../incidents/status.js';
 import type { Localized } from '../i18n/locales.js';
 import { STARTING_CATEGORIES, type StartingCategory } from '../investigations/categories.js';
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_DOMAINS,
+  DEFAULT_IMPACT,
+  DEFAULT_LIKELIHOOD,
+  type DefaultCategory as RiskCategory,
+  type DefaultDomain,
+  type DefaultLevel,
+} from '../risks/defaults.js';
+import { INFOSEC_IMPACT, INFOSEC_IMPACT_DOMAINS, INFOSEC_INCIDENT_CATEGORIES, INFOSEC_LIKELIHOOD, INFOSEC_RISK_CATEGORIES } from './infosec-content.js';
 
 /**
  * A client's industry profile (docs/specs/industry-profiles.md): what a
@@ -16,11 +26,10 @@ import { STARTING_CATEGORIES, type StartingCategory } from '../investigations/ca
  * are internal values, and both profiles' rules land on the same ones:
  * "death or sentinel" is "Critical or major incident".
  */
-export const INDUSTRY_PROFILES = ['healthcare', 'infosec'] as const;
-export type IndustryProfile = (typeof INDUSTRY_PROFILES)[number];
-
-/** Clients made before profiles existed are hospitals. */
-export const DEFAULT_PROFILE: IndustryProfile = 'healthcare';
+// One list of profiles, the wording's (i18n/profiles.ts). Clients made
+// before profiles existed are hospitals (DEFAULT_PROFILE).
+import { DEFAULT_PROFILE, INDUSTRY_PROFILES, type IndustryProfile } from '../i18n/profiles.js';
+export { DEFAULT_PROFILE, INDUSTRY_PROFILES, type IndustryProfile };
 
 /** The accreditation or certification a client names, if any (decision 5): informational. */
 export const STANDARDS = ['JCI', 'CBAHI', 'PCI_DSS_4', 'ISO_27001'] as const;
@@ -40,24 +49,29 @@ export type ProfileValues = {
   roleNames: Partial<Record<string, Localized>>;
   /** Refuse text that looks like a full card number (decision 10). */
   cardNumberGuard: boolean;
-  /** What a new client starts with (decision 8). */
+  /**
+   * What a new client starts with (decision 8). Starter risks, documents
+   * and courses (infosec-content.ts) are offered later, never created at
+   * provisioning.
+   */
   defaults: {
     incidentCategories: readonly DefaultCategory[];
     fishbone: readonly StartingCategory[];
+    /** The risk matrix's levels, impact domains and risk categories (`ensureRiskDefaults`). */
+    risk: {
+      likelihood: readonly DefaultLevel[];
+      impact: readonly DefaultLevel[];
+      domains: readonly DefaultDomain[];
+      categories: readonly RiskCategory[];
+    };
+    /**
+     * How soon to triage and to close, by severity (`ensureResponseRules`).
+     * Left out, the shared defaults of incidents/response-rules.ts.
+     */
+    responseRules?: Partial<Record<HarmLevel, { triageWithinHours: number; closeWithinDays: number }>>;
   };
 };
 
-/**
- * Placeholders for the information-security content, until it is written
- * from docs/specs/pci-dss-profile-research.md (stage 2): only the
- * categories that are no hospital's own, none of them clinical, and the
- * fishbone without "person served".
- */
-const INFOSEC_PLACEHOLDER_CATEGORIES = DEFAULT_INCIDENT_CATEGORIES.filter((c) => ['facility', 'security', 'other'].includes(c.code)).map((c, i) => ({
-  ...c,
-  clinical: false,
-  position: i + 1,
-}));
 
 export const PROFILES: Record<IndustryProfile, ProfileValues> = {
   healthcare: {
@@ -71,6 +85,7 @@ export const PROFILES: Record<IndustryProfile, ProfileValues> = {
     defaults: {
       incidentCategories: DEFAULT_INCIDENT_CATEGORIES,
       fishbone: STARTING_CATEGORIES,
+      risk: { likelihood: DEFAULT_LIKELIHOOD, impact: DEFAULT_IMPACT, domains: DEFAULT_DOMAINS, categories: DEFAULT_CATEGORIES },
     },
   },
   infosec: {
@@ -89,8 +104,12 @@ export const PROFILES: Record<IndustryProfile, ProfileValues> = {
     },
     cardNumberGuard: true,
     defaults: {
-      incidentCategories: INFOSEC_PLACEHOLDER_CATEGORIES,
+      // From docs/specs/pci-dss-profile-research.md (identity/infosec-content.ts).
+      incidentCategories: INFOSEC_INCIDENT_CATEGORIES,
+      // Until the research gives its own: without "person served".
       fishbone: STARTING_CATEGORIES.filter((c) => c !== 'person_served'),
+      risk: { likelihood: INFOSEC_LIKELIHOOD, impact: INFOSEC_IMPACT, domains: INFOSEC_IMPACT_DOMAINS, categories: INFOSEC_RISK_CATEGORIES },
+      // responseRules: to come with the research's response times.
     },
   },
 };
