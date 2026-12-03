@@ -6578,7 +6578,7 @@
         "roles": "Rôles"
       },
       "found": "Personnes trouvées : {count}",
-      "chosen": "Choisis : {count}",
+      "chosen": "Personnes choisies : {count}",
       "loading": "Recherche…",
       "none": "Personne ne correspond. Essayez un autre service, rôle ou nom.",
       "error": "La liste des personnes n’a pas pu être chargée.",
@@ -6590,7 +6590,7 @@
       "addAll": "Ajouter toutes les personnes trouvées ({count})",
       "showAll": "Tout afficher ({count})",
       "showFewer": "Afficher moins",
-      "already": "Déjà inclus",
+      "already": "Déjà incluse",
       "file": "Dossier de formation",
       "fileOf": "Dossier de formation de {name} (s’ouvre dans un nouvel onglet)"
     }
@@ -7151,24 +7151,24 @@
       "title": "Dossiers examinés",
       "add": "Ajouter un dossier",
       "edit": "Modifier les dossiers",
-      "intro": "Indiquez les incidents, investigations et risques examinés dans ce point, jusqu’à {max}. Tous les membres du comité voient ces références, même ceux qui ne peuvent pas ouvrir les dossiers.",
+      "intro": "Indiquez les incidents, enquêtes et risques examinés dans ce point, jusqu’à {max}. Tous les membres du comité voient ces références, même ceux qui ne peuvent pas ouvrir les dossiers.",
       "type": "Type de dossier",
       "types": {
         "incident": "Incident",
-        "investigation": "Investigation",
+        "investigation": "Enquête",
         "risk": "Risque"
       },
       "reference": "Référence",
-      "referenceHelp": "Saisissez la référence, par exemple INC-2026-00007. Une investigation se trouve par sa référence complète.",
+      "referenceHelp": "Saisissez la référence, par exemple INC-2026-00007. Une enquête se trouve par sa référence complète.",
       "find": "Rechercher",
       "finding": "Recherche…",
-      "results": "Trouvés",
+      "results": "Résultats",
       "noMatch": "Aucun dossier que vous pouvez lire ne correspond à {reference}.",
       "lookupFailed": "La recherche n’a pas abouti. Réessayez.",
       "pick": "Ajouter",
       "pickLabel": "Ajouter {reference}",
-      "already": "Ajouté",
-      "chosen": "Indiqués pour ce point",
+      "already": "Déjà ajouté",
+      "chosen": "Dossiers indiqués pour ce point",
       "none": "Aucun dossier indiqué pour l’instant.",
       "remove": "Retirer {reference}",
       "count": "{n} sur {max}",
@@ -7181,7 +7181,7 @@
     },
     "discussed": {
       "title": "Examiné en comité",
-      "line": "Examiné en {committee} le {date}",
+      "line": "{committee} : examiné le {date}",
       "item": "{meeting}, point {n}",
       "loadError": "Impossible de charger les comités où ce dossier a été examiné."
     }

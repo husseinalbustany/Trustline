@@ -92,7 +92,8 @@ export function RecordHeader({
             )}
             <bdi>{title}</bdi>
           </h1>
-          {aside && <div className="flex shrink-0 flex-wrap gap-2 print:hidden">{aside}</div>}
+          {/* Never wider than the page: on a phone its buttons wrap among themselves (three of them in French are wider than the screen). */}
+          {aside && <div className="flex max-w-full shrink-0 flex-wrap gap-2 print:hidden">{aside}</div>}
         </div>
         {(status || severity || tags) && (
           <div className="flex flex-wrap items-center gap-2">
