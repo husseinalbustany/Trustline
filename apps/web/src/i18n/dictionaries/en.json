@@ -7178,8 +7178,7 @@
       "cannotOpen": "You cannot open this record.",
       "unknownNamed": "{reference} does not exist, or you cannot read it. Remove it and try again.",
       "tooMany": "An item can name up to {max} records. Remove some and try again.",
-      "kept": "The records with a lock stay on the item: you cannot open them, so only someone who can may take them off.",
-      "moduleOff": "Saving takes off {references}: the organization no longer has the module for these records, so nobody can open them."
+      "kept": "The records with a lock stay on the item: you cannot open them, so only someone who can may take them off."
     },
     "discussed": {
       "title": "Discussed at committees",

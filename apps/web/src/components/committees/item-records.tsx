@@ -96,11 +96,9 @@ export function ItemRecordsDialog({
 
   // A record already named that the reader cannot open has no id: the API keeps it in its place,
   // whatever is sent, so only those with an id are sent. It still counts towards the ten.
-  // Kept whatever is sent, except one whose module is off (security review 32), which this
-  // preparer may take off. With its id it is sent like any other and kept; without one (an API
-  // from before that change) any save takes it off, and the warning below says so.
-  const kept = picked.filter((p) => !p.id && !p.removable);
-  const goes = picked.filter((p) => !p.id && p.removable);
+  // One whose module is off and that this preparer may take off (security review 32) comes with
+  // its id: it is sent, and removed, like any other.
+  const kept = picked.filter((p) => !p.id);
   const sendable = picked.filter((p): p is ItemRecord & { id: string } => !!p.id);
   const full = picked.length >= MAX_ITEM_RECORDS;
 
@@ -180,7 +178,7 @@ export function ItemRecordsDialog({
                 <bdi dir="ltr" className="font-medium">
                   {p.reference}
                 </bdi>
-                {p.id || p.removable ? (
+                {p.id ? (
                   <button type="button" className={quietIcon} aria-label={fill(r.remove, { reference: p.reference })} title={fill(r.remove, { reference: p.reference })} onClick={() => setPicked((all) => all.filter((x) => x !== p))}>
                     <X className="size-4" aria-hidden />
                   </button>
@@ -196,11 +194,6 @@ export function ItemRecordsDialog({
           </ul>
         )}
         {kept.length > 0 && <p className="mt-2 text-meta text-muted">{r.kept}</p>}
-        {goes.length > 0 && (
-          <Banner tone="warn" className="mt-3">
-            {fill(r.moduleOff, { references: new Intl.ListFormat(lang, { type: "unit", style: "short" }).format(goes.map((p) => p.reference)) })}
-          </Banner>
-        )}
       </section>
 
       {full ? (
