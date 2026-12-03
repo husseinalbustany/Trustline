@@ -982,7 +982,11 @@
       "report_pack_to_sign": "Le dossier de comité {reference} attend votre signature.",
       "report_pack_drafted": "Le dossier de comité {reference} de {month} a été préparé : vérifiez-le et envoyez-le à la présidence du comité.",
       "report_pack_unsent": "Le dossier de comité {reference} est toujours un brouillon. Jours depuis sa préparation : {days}.",
-      "risk_proposal_waiting": "Le risque {reference}, proposé au registre, attend toujours une décision. Jours d’attente, au moins : {days}."
+      "risk_proposal_waiting": "Le risque {reference}, proposé au registre, attend toujours une décision. Jours d’attente, au moins : {days}.",
+      "provider_aoc_expiring": "L’attestation de conformité du prestataire {reference} expire dans les 30 jours.",
+      "provider_aoc_expired": "L’attestation de conformité du prestataire {reference} a expiré.",
+      "provider_review_due": "La revue annuelle du prestataire {reference} arrive à échéance dans les 30 jours.",
+      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1154,7 +1158,8 @@
     "policies": "Politiques et procédures",
     "risks": "Gestion des risques",
     "training": "Formation et sensibilisation",
-    "ai_assistant": "Assistant IA"
+    "ai_assistant": "Assistant IA",
+    "providers": "Prestataires tiers"
   },
   "subscription": {
     "pastDue": "Le paiement de l’abonnement de votre établissement est en retard. Tout continue de fonctionner. Pour le régulariser, contactez Trustline.",
@@ -2245,7 +2250,9 @@
       "investigations.view": "Consulter les enquêtes de leurs unités",
       "investigations.manage": "Ouvrir et mener les enquêtes et, pour tout l’établissement, leurs paramètres",
       "committees.view": "Consulter tous les comités, leurs réunions, procès-verbaux et actions",
-      "committees.manage": "Préparer les réunions et procès-verbaux de tous les comités"
+      "committees.manage": "Préparer les réunions et procès-verbaux de tous les comités",
+      "providers.view": "Consulter le registre des prestataires tiers",
+      "providers.manage": "Tenir le registre des prestataires tiers"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3851,7 +3858,12 @@
       "investigation_approved": "Approbation du rapport d’enquête",
       "investigation_returned": "Renvoi du rapport d’enquête pour modification",
       "investigation_report_printed": "Impression du rapport d’enquête en PDF",
-      "user_theme_changed": "Thème modifié"
+      "user_theme_changed": "Thème modifié",
+      "provider_created": "Ajout d’un prestataire tiers",
+      "provider_updated": "Modification d’un prestataire tiers",
+      "provider_ended": "Fin de la relation avec un prestataire tiers",
+      "provider_responsibilities_set": "Modification de la matrice des responsabilités",
+      "provider_reviewed": "Revue d’un prestataire tiers"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3866,7 +3878,8 @@
       "risks": "Risques",
       "actions": "Actions",
       "training": "Formation",
-      "investigations": "Enquêtes"
+      "investigations": "Enquêtes",
+      "providers": "Prestataires tiers"
     },
     "entities": {
       "user": "Personne",
@@ -3894,7 +3907,8 @@
       "training_assignment": "Inscription à une formation",
       "training_record": "Attestation de formation",
       "training_session": "Session de formation",
-      "investigation": "Enquête"
+      "investigation": "Enquête",
+      "provider": "Prestataire tiers"
     },
     "actors": {
       "system": "Système",

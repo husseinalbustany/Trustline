@@ -1,6 +1,6 @@
 # Third-party service providers (PCI DSS 12.8, 12.9)
 
-Status: proposed 3 December 2026 for the information security profile
+Status: decided 3 December 2026 (decisions 1, 2 and 6 confirmed by the owner); API built on `karim/tpsp`. For the information security profile
 (docs/specs/industry-profiles.md, docs/deployments/pci-company.md, gap 3).
 Requirements from docs/specs/pci-dss-profile-research.md, 1.3.
 
@@ -29,7 +29,7 @@ them to.
   provider, the client, both, or neither (not applicable).
 - **Review:** the yearly check of a provider's compliance status (12.8.4).
 
-## Decisions (proposed)
+## Decisions
 
 1. **Module.** A new module, `providers` ("Third-party providers"). It stands
    on core and needs no other module. It is in the plans for infosec clients,
@@ -43,6 +43,9 @@ them to.
      Given to Administrator and Quality officer.
    - Both are for the whole organization only: a provider serves the
      organization, not a unit.
+   - A provider's owner may open that provider (read only) without
+     `providers.view`, since its reminders reach them.
+   - Existing clients' built-in roles get them by migration, audited.
    - Another client's provider is 404.
 3. **A provider** (`providers`) has:
    - a reference (`TPP-2026-00001`);
@@ -84,7 +87,10 @@ them to.
    | `provider_review_due` | 30 days before the next review day | `daily_digest` |
    | `provider_review_overdue` | The day after the review day | `immediate` |
 
-   Ended providers get none.
+   Ended providers get none. The two "lapsed" emails go out while a
+   subscription is suspended too: security work, like sentinel alerts.
+   The module is in the Complete plan, not in `everything` (existing
+   clients get it when their plan does).
 7. **Audit:** every change is audited in the same transaction. This covers
    creation, each change (names of the fields changed, never their text),
    ending, the matrix, and each review.
