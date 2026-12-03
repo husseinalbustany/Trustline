@@ -280,7 +280,7 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
       >
         <LocalizedField label={t.open.name} name="title" locales={locales} required={defaultLocale} maxLength={200} value={inv.title} help={t.open.nameHelp} />
         <Field label={t.open.lead}>
-          <PersonSelect name="leadId" required known={people} value={inv.lead} />
+          <PersonSelect name="leadId" purpose="investigation" required known={people} value={inv.lead} />
         </Field>
       </FormDialog>
 
@@ -317,7 +317,7 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
           await c.write("/members", "PUT", { memberIds: new FormData(el).getAll("memberIds").map(String), ...rev });
         }}
       >
-        <PeopleChecklist name="memberIds" legend={t.open.members} known={people} chosen={inv.members} exclude={inv.leadId ? [inv.leadId] : []} />
+        <PeopleChecklist name="memberIds" purpose="investigation" legend={t.open.members} known={people} chosen={inv.members} exclude={inv.leadId ? [inv.leadId] : []} />
       </FormDialog>
 
       <LinkIncident c={c} open={open === "link"} onClose={() => setOpen(null)} covered={inv.incidents.map((i) => i.id)} revision={inv.revision} />
