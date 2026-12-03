@@ -140,4 +140,25 @@ describe('industry profiles', () => {
     // A hospital: as before.
     await report(hq, hospital, hUnit, `A number ${CARD} on a form.`).expect(201);
   });
+
+  it('tells the public form and the follow-up by code the client’s profile, and nothing more of it', async () => {
+    for (const [h, unit, profile] of [
+      [hospital, hUnit, 'healthcare'],
+      [secure, sUnit, 'infosec'],
+    ] as const) {
+      await http().put('/settings/reporting').set('Cookie', h.cookie).send({ publicReporting: true }).expect(200);
+      const form = (await http().get(`/public/reporting/${h.slug}`).set('X-Forwarded-For', '198.51.100.71').expect(200)).body;
+      expect(form.industryProfile).toBe(profile);
+      const sent = (
+        await http()
+          .post(`/public/reporting/${h.slug}`)
+          .set('X-Forwarded-For', '198.51.100.72')
+          .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: unit, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: `Seen ${run}.`, harmLevel: 'mild' })
+          .expect(201)
+      ).body;
+      const view = (await http().post(`/public/follow-up/${h.slug}`).set('X-Forwarded-For', '198.51.100.73').send({ code: sent.followUpCode }).expect(200)).body;
+      expect(view.hospital).toMatchObject({ industryProfile: profile });
+      expect(view.hospital).not.toHaveProperty('accreditationStandard');
+    }
+  });
 });

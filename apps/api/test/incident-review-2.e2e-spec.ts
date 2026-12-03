@@ -1090,6 +1090,8 @@ describe('incident reporting after the second quality review', () => {
         locales: ['en'],
         defaultLocale: 'en',
         timeZone: 'Asia/Riyadh',
+        // The profile, for the public pages' wording (industry profiles).
+        industryProfile: 'healthcare',
       });
       const said = await http()
         .post(`/public/follow-up/${h.slug}/comments`)

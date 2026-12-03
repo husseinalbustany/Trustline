@@ -146,6 +146,9 @@ export class PublicReportingController {
         name: tenant.name,
         locales: tenant.locales,
         defaultLocale: tenant.defaultLocale,
+        // Its industry profile, for the form's wording and the card-number
+        // notice (industry profiles, decisions 9 and 10). Only the profile.
+        industryProfile: tenant.industryProfile,
         // The hospital's own clock, so the form can ask when it happened in
         // the hospital's time whatever the sender's device is set to.
         timeZone: tenant.timeZone,
@@ -194,6 +197,7 @@ export class PublicReportingController {
     locales: string[];
     defaultLocale: string;
     timeZone: string;
+    industryProfile: string;
   }) {
     return {
       hospital: {
@@ -201,6 +205,8 @@ export class PublicReportingController {
         locales: tenant.locales,
         defaultLocale: tenant.defaultLocale,
         timeZone: tenant.timeZone,
+        // For the wording and the card-number notice (industry profiles).
+        industryProfile: tenant.industryProfile,
       },
     };
   }
