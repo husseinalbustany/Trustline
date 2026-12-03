@@ -111,7 +111,8 @@
       "trainingSessions": "Sessions de formation",
       "trainingImports": "Imports de formation",
       "trainingCompliance": "Conformité de la formation",
-      "committees": "Comités"
+      "committees": "Comités",
+      "providers": "Prestataires tiers"
     }
   },
   "dashboard": {
@@ -985,7 +986,11 @@
       "report_pack_to_sign": "Le dossier de comité {reference} attend votre signature.",
       "report_pack_drafted": "Le dossier de comité {reference} de {month} a été préparé : vérifiez-le et envoyez-le à la présidence du comité.",
       "report_pack_unsent": "Le dossier de comité {reference} est toujours un brouillon. Jours depuis sa préparation : {days}.",
-      "risk_proposal_waiting": "Le risque {reference}, proposé au registre, attend toujours une décision. Jours d’attente, au moins : {days}."
+      "risk_proposal_waiting": "Le risque {reference}, proposé au registre, attend toujours une décision. Jours d’attente, au moins : {days}.",
+      "provider_aoc_expiring": "L’AOC de {reference} expire le {date}.",
+      "provider_aoc_expired": "L’AOC de {reference} a expiré : demandez au prestataire la nouvelle.",
+      "provider_review_due": "La revue annuelle de {reference} est due le {date}.",
+      "provider_review_overdue": "La revue annuelle de {reference} est en retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1157,7 +1162,8 @@
     "policies": "Politiques et procédures",
     "risks": "Gestion des risques",
     "training": "Formation et sensibilisation",
-    "ai_assistant": "Assistant IA"
+    "ai_assistant": "Assistant IA",
+    "providers": "Prestataires tiers"
   },
   "subscription": {
     "pastDue": "Le paiement de l’abonnement de votre établissement est en retard. Tout continue de fonctionner. Pour le régulariser, contactez Trustline.",
@@ -7768,6 +7774,175 @@
       "title": "Changements d’échéance",
       "line": "Du {from} au {to}",
       "byline": "{name}, {date}"
+    }
+  },
+  "providers": {
+    "title": "Prestataires de services tiers",
+    "description": "Chaque prestataire qui traite des données de compte ou pourrait en affecter la sécurité : son attestation, l’accord écrit, les responsabilités et la revue annuelle (PCI DSS 12.8).",
+    "loading": "Chargement du registre…",
+    "loadError": "Le registre n’a pas pu être chargé.",
+    "loadErrorOne": "Ce prestataire n’a pas pu être chargé.",
+    "notFound": "Ce prestataire n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+    "noAccess": "Le registre est réservé à ceux qui peuvent consulter les prestataires tiers pour tout l’établissement. Demandez-le à votre administrateur si nécessaire.",
+    "empty": "Aucun prestataire au registre pour l’instant.",
+    "emptyFiltered": "Aucun prestataire ne correspond à ces filtres.",
+    "add": "Ajouter un prestataire",
+    "added": "Prestataire ajouté.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré.",
+    "back": "Retour au registre",
+    "filters": {
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "relation": "Données de compte",
+      "allRelations": "Les traite ou pourrait les affecter",
+      "aoc": "Attestation",
+      "aocAny": "Toutes",
+      "aocExpiring": "Expire dans les 30 jours",
+      "aocExpired": "Expirée",
+      "review": "Revue",
+      "reviewAny": "Toutes",
+      "reviewDue": "Due dans les 30 jours",
+      "reviewOverdue": "En retard",
+      "search": "Nom ou référence",
+      "clear": "Effacer les filtres"
+    },
+    "status": {
+      "onboarding": "En intégration",
+      "active": "Actif",
+      "ended": "Terminé"
+    },
+    "relation": {
+      "handles": "Traite des données de compte",
+      "could_affect": "Pourrait en affecter la sécurité"
+    },
+    "relationHelp": {
+      "handles": "Stocke, traite ou transmet des données de compte pour nous.",
+      "could_affect": "Ne traite pas de données de compte, mais pourrait en affecter la sécurité, par exemple en administrant nos systèmes."
+    },
+    "compliance": {
+      "aoc": "Attestation de conformité (AOC)",
+      "in_client_assessment": "Couvert par notre propre évaluation",
+      "not_assessed": "Non évalué"
+    },
+    "col": {
+      "reference": "Référence",
+      "name": "Prestataire",
+      "relation": "Données de compte",
+      "status": "Statut",
+      "owner": "Responsable",
+      "aoc": "Attestation",
+      "review": "Prochaine revue"
+    },
+    "pill": {
+      "aocExpiring": "AOC expire dans {days} jours",
+      "aocExpiresToday": "AOC expire aujourd’hui",
+      "aocExpired": "AOC expirée",
+      "aocValid": "AOC valide jusqu’au {date}",
+      "noAoc": "Pas d’AOC",
+      "reviewDue": "Revue due dans {days} jours",
+      "reviewOverdue": "Revue en retard",
+      "reviewOn": "Revue d’ici le {date}"
+    },
+    "none": "–",
+    "fields": {
+      "name": "Nom",
+      "services": "Services fournis",
+      "servicesHelp": "Ce qu’il fait pour nous, en une ou deux phrases. N’entrez jamais de numéro de carte.",
+      "relation": "Son lien avec les données de compte",
+      "owner": "Responsable",
+      "ownerHelp": "Qui suit la relation. Les rappels lui sont envoyés, ainsi qu’à ceux qui gèrent les prestataires.",
+      "status": "Statut",
+      "dueDiligenceOn": "Due diligence achevée le",
+      "dueDiligenceNote": "Notes de due diligence",
+      "agreement": "Un accord écrit reconnaît sa responsabilité dans la sécurité des données de compte",
+      "agreementSignedOn": "Accord signé le",
+      "agreementReference": "Référence du contrat",
+      "agreementReferenceHelp": "Où le contrat est conservé, par exemple son numéro. Pas le contrat lui-même.",
+      "compliance": "Comment sa conformité est démontrée",
+      "aocDate": "Date de l’AOC",
+      "aocExpiresOn": "AOC expire le",
+      "aocExpiresHelp": "12 mois après la date de l’AOC, sauf mention contraire de l’AOC.",
+      "nextReviewOn": "Prochaine revue",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "sections": {
+      "details": "Détails",
+      "agreement": "Accord et due diligence",
+      "compliance": "Conformité"
+    },
+    "edit": "Modifier les détails",
+    "editTitle": "Modifier le prestataire",
+    "addTitle": "Ajouter un prestataire",
+    "matrix": {
+      "title": "Matrice des responsabilités",
+      "intro": "Pour chaque exigence PCI DSS, qui la satisfait : le prestataire, nous, les deux, ou personne (12.8.5).",
+      "requirement": "Exigence",
+      "responsibility": "Qui la satisfait",
+      "note": "Note",
+      "edit": "Modifier la matrice",
+      "notStated": "Non précisé",
+      "saved": "Matrice enregistrée.",
+      "values": {
+        "provider": "Prestataire",
+        "client": "Nous",
+        "shared": "Partagée",
+        "not_applicable": "Sans objet"
+      },
+      "requirements": {
+        "1": "1. Installer et maintenir des contrôles de sécurité réseau",
+        "2": "2. Appliquer des configurations sécurisées à tous les composants du système",
+        "3": "3. Protéger les données de compte stockées",
+        "4": "4. Protéger les données de titulaires de carte par une cryptographie forte lors de leur transmission sur des réseaux publics ouverts",
+        "5": "5. Protéger tous les systèmes et réseaux contre les logiciels malveillants",
+        "6": "6. Développer et maintenir des systèmes et logiciels sécurisés",
+        "7": "7. Restreindre l’accès aux composants du système et aux données de titulaires de carte selon le besoin d’en connaître",
+        "8": "8. Identifier les utilisateurs et authentifier l’accès aux composants du système",
+        "9": "9. Restreindre l’accès physique aux données de titulaires de carte",
+        "10": "10. Journaliser et surveiller tous les accès aux composants du système et aux données de titulaires de carte",
+        "11": "11. Tester régulièrement la sécurité des systèmes et des réseaux",
+        "12": "12. Soutenir la sécurité de l’information par des politiques et des programmes organisationnels"
+      }
+    },
+    "reviews": {
+      "title": "Revues",
+      "add": "Enregistrer une revue",
+      "dialogTitle": "Enregistrer la revue annuelle",
+      "intro": "La vérification de son état de conformité, au moins tous les 12 mois (12.8.4). Une revue ne peut plus être modifiée une fois enregistrée.",
+      "reviewedOn": "Revue le",
+      "outcome": "Résultat",
+      "outcomes": {
+        "compliant": "Conforme",
+        "not_compliant": "Non conforme",
+        "no_evidence": "Aucune preuve reçue"
+      },
+      "newAoc": "Une nouvelle AOC a été vue",
+      "note": "Note",
+      "none": "Aucune revue enregistrée pour l’instant.",
+      "recorded": "Revue enregistrée.",
+      "by": "{name}, le {date}"
+    },
+    "end": {
+      "button": "Mettre fin à la relation",
+      "title": "Mettre fin à la relation avec {name}",
+      "body": "Il reste au registre, marqué terminé, avec ses revues. Plus aucun rappel n’est envoyé à son sujet.",
+      "endedOn": "Terminé le",
+      "reason": "Motif",
+      "ended": "Relation terminée.",
+      "endedFact": "Terminée le {date} : {reason}"
+    },
+    "errors": {
+      "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "signedOut": "Votre session a expiré. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+      "notFound": "Ce prestataire n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas la permission de faire cela. Demandez-la à votre administrateur si nécessaire.",
+      "stale_provider": "Ce prestataire a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
+      "provider_ended": "Ce prestataire est terminé : il ne peut plus être modifié ni revu.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
+      "module_not_enabled": "Votre établissement n’a pas le module prestataires tiers."
     }
   }
 }
