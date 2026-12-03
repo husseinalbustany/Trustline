@@ -39,13 +39,13 @@ export const MODULE_RULES: Record<ModuleCode, ModuleRule> = {
   // Root cause analysis of incidents: nothing to analyse without them.
   investigations: { built: true, requiresAnyOf: ['incidents'] },
   // Fed by any other module that is on, but a tracker on its own works.
-  actions: { built: false, requiresAnyOf: [] },
+  actions: { built: true, requiresAnyOf: [] },
   policies: { built: true, requiresAnyOf: [] },
   risks: { built: true, requiresAnyOf: [] },
   training: { built: true, requiresAnyOf: [] },
   // Assists another module: on its own it has nothing to assist.
   ai_assistant: {
-    built: false,
+    built: true,
     requiresAnyOf: MODULES.filter((m) => m !== 'ai_assistant'),
   },
 };
