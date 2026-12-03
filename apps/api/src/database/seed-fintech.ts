@@ -150,6 +150,7 @@ async function build(db: Db, password: string) {
           defaultLocale: 'en',
           industryProfile: 'infosec',
           accreditationStandard: 'PCI_DSS_4',
+          timeZone: 'Asia/Beirut',
         })
         .returning();
       await tx.insert(subscriptions).values({ tenantId: created.id, planId: complete.id, status: 'active', startsOn: new Date().toISOString().slice(0, 10) });
