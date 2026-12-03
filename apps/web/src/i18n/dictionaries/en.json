@@ -584,6 +584,43 @@
     "risks": {
       "title": "Risks",
       "raise": "Raise a risk"
+    },
+    "duplicates": {
+      "possible": "Possible duplicates",
+      "possibleCount": "Possible duplicates: {count}",
+      "possibleHelp": "Other reports from the same unit and category within 48 hours, and any the AI suggests. Check whether they describe the same event before triaging.",
+      "loading": "Looking for possible duplicates…",
+      "none": "No other report looks like the same event.",
+      "loadError": "Possible duplicates could not be loaded.",
+      "retry": "Try again",
+      "openNewTab": "{reference} (opens in a new tab)",
+      "occurred": "Happened {date}",
+      "whyLabel": "Why it is suggested",
+      "why": {
+        "same_unit": "Same unit",
+        "same_category": "Same category",
+        "within_48h": "Within 48 hours",
+        "ai": "Suggested by AI"
+      },
+      "mark": "Mark this report as a duplicate of {reference}",
+      "blocked": {
+        "duplicate_is_severe": "This report cannot be joined to it: it is a sentinel event or a death and that one is not.",
+        "has_open_actions": "This report has open actions: close or move them first.",
+        "has_investigation": "This report has an investigation: move it to the other incident first.",
+        "kept_closed": "That incident is closed: a report cannot be joined to it.",
+        "other": "This report cannot be joined to it."
+      },
+      "alsoTitle": "Also reported as ({count})",
+      "alsoHelp": "Other reports of the same event, joined to this incident. Each stays as it was written; the event is counted once.",
+      "reported": "Reported {date}",
+      "occurredLabel": "Happened",
+      "reporterLabel": "Reported by",
+      "anonymous": "Anonymous",
+      "joinedLabel": "Joined",
+      "joinedBy": "By {name}, {date}",
+      "reasonLabel": "Why",
+      "undo": "Undo: separate {reference} again",
+      "joinedTo": "This report was joined to the report of the same event:"
     }
   },
   "publicReport": {

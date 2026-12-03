@@ -6,6 +6,7 @@ import { canIn, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { Drawer } from "@/components/ui/drawer";
+import { PossibleDuplicates } from "./duplicates";
 import { useToast } from "@/components/ui/toast";
 import { api, codeOf } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
@@ -136,6 +137,12 @@ export function MoveDrawer({
 
   return (
     <Drawer open={doing !== null} onClose={close} title={title}>
+      {/* Before deciding: other reports that may be of the same event. */}
+      {doing === "triage" && incident.canRetriage && !incident.duplicateOf && (
+        <div className="mb-5">
+          <PossibleDuplicates lang={shared.lang} t={t} incidentId={incident.id} />
+        </div>
+      )}
       {doing === "triage" &&
         (incident.canRetriage ? (
           <TriageForm
