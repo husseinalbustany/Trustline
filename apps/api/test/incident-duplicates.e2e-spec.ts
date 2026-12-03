@@ -116,6 +116,10 @@ describe('incidents: duplicate reports', () => {
   it('marks a duplicate: linked, never folded; audited with the reason; its reporter told, nobody named to the other', async () => {
     const marked = (await mark(d1Triager, b.id, { keptId: a.id, reason: `Same fall as the earlier report ${run}` }).expect(200)).body;
     expect(marked).toMatchObject({ status: 'duplicate', duplicateOf: { id: a.id, reference: a.reference, status: 'new', closureSummary: null } });
+    // No deadline while it is a duplicate, in its detail or the list.
+    expect(marked).toMatchObject({ triageDueAt: null, closeDueAt: null, overdue: null });
+    const listed = (await as(quality).get(`/incidents?reference=${b.reference}`).expect(200)).body.items[0];
+    expect(listed).toMatchObject({ status: 'duplicate', triageDueAt: null, closeDueAt: null, overdue: null });
     // The duplicate stays whole.
     expect(marked.description).toBe(`Saw a patient fall near bed 4 ${run}.`);
 
@@ -126,7 +130,11 @@ describe('incidents: duplicate reports', () => {
       expect.objectContaining({ id: b.id, reference: b.reference, description: `Saw a patient fall near bed 4 ${run}.`, reason: `Same fall as the earlier report ${run}`, canUndo: true, markedBy: { id: d1Triager.id, name: { en: d1Triager.name } }, reporterShown: true, reporter: { id: nurse2.id, name: { en: nurse2.name } } }),
     ]);
     const keptForTriager = (await as(d1Triager).get(`/incidents/${a.id}`).expect(200)).body;
-    expect(keptForTriager.duplicates[0]).toMatchObject({ id: b.id, reporter: null, reporterShown: false });
+    // L3 (security review 33): not the reason either, which may name its reporter, nor on the duplicate's timeline.
+    expect(keptForTriager.duplicates[0]).toMatchObject({ id: b.id, reporter: null, reporterShown: false, reason: null, canUndo: true });
+    const dupForTriager = (await as(d1Triager).get(`/incidents/${b.id}`).expect(200)).body;
+    expect(dupForTriager.events.find((e: { kind: string }) => e.kind === 'marked_duplicate').details).toMatchObject({ note: null, keptReference: a.reference });
+    expect(JSON.stringify(dupForTriager)).not.toContain('Same fall as the earlier report');
     // The kept one's reporter sees no other report, nor its reporter.
     const keptForReporter = (await as(nurse).get(`/incidents/${a.id}`).expect(200)).body;
     expect(keptForReporter.duplicates).toEqual([]);
@@ -165,6 +173,11 @@ describe('incidents: duplicate reports', () => {
     expect(view.duplicateOf).toEqual({ status: 'new', closureSummary: null });
     expect(JSON.stringify(view)).not.toContain(`"${nurse.name}"`);
     expect(JSON.stringify(view)).not.toContain(a.id);
+    // L1 (security review 33): nor the kept one's number, in its timeline either.
+    expect(JSON.stringify(view)).not.toContain(a.reference);
+    const step = view.events.find((e: { kind: string }) => e.kind === 'marked_duplicate');
+    expect(step).toBeDefined();
+    expect(step.details).toBeNull();
   });
 
   it('keeps chains, severe reports and unfinished work out', async () => {
@@ -255,16 +268,100 @@ describe('incidents: duplicate reports', () => {
   });
 
   it('keeps each hospital apart in the database too', async () => {
-    // The application role cannot point one hospital's report at another's.
-    await expect(
-      bench.app.get(TenantDb).withTenant(h.id, (tx) =>
-        tx.update(incidents).set({ status: 'duplicate', duplicateOf: theirs.id, duplicateMarkedAt: new Date() }).where(eq(incidents.id, a.id)),
-      ),
-    ).rejects.toThrow();
+    // The application role cannot point one hospital's report at another's:
+    // a fresh report, which nothing points to, so that only the foreign key
+    // can refuse it (security review 33, L4).
+    const fresh = await report(nurse, h, d1, c1);
+    const refused = await bench.app
+      .get(TenantDb)
+      .withTenant(h.id, (tx) => tx.update(incidents).set({ status: 'duplicate', duplicateOf: theirs.id, duplicateMarkedAt: new Date() }).where(eq(incidents.id, fresh.id)))
+      .then(() => null, (error: { cause?: { constraint?: string }; constraint?: string }) => error.cause?.constraint ?? error.constraint);
+    expect(refused).toBe('incidents_duplicate_of_fk');
     // Nor make a chain behind the API's back.
     const [x] = await bench.owner.db.select({ id: incidents.id }).from(incidents).where(and(eq(incidents.tenantId, h.id), eq(incidents.status, 'new'))).limit(1);
     await expect(
       bench.app.get(TenantDb).withTenant(h.id, (tx) => tx.update(incidents).set({ status: 'duplicate', duplicateOf: b.id, duplicateMarkedAt: new Date() }).where(eq(incidents.id, x.id))),
     ).rejects.toThrow();
+    // Nor written so from the start (decision 4: the guard on INSERT too).
+    const [row] = await bench.owner.db.select().from(incidents).where(eq(incidents.id, fresh.id));
+    const { id: _id, reference: _ref, ...copy } = row;
+    const inserted = await bench.app
+      .get(TenantDb)
+      .withTenant(h.id, (tx) =>
+        tx.insert(incidents).values({ ...copy, reference: `INC-2026-9${run.slice(0, 4)}`, status: 'duplicate', duplicateOf: b.id, duplicateMarkedAt: new Date() }),
+      )
+      .then(() => null, (error: { cause?: { constraint?: string }; constraint?: string }) => error.cause?.constraint ?? error.constraint);
+    expect(inserted).toBe('incidents_duplicate_kept_is_not_one');
+  });
+
+  describe('security review 33', () => {
+    let d2Triager: Staff;
+    let d1Only: Staff;
+
+    beforeAll(async () => {
+      await bench.createRole(h, `triager2_${run}`, ['incidents.view', 'incidents.triage', 'incidents.report']);
+      d2Triager = await bench.createStaff(h, 't2', { role: `triager2_${run}`, orgUnitId: d2 });
+      d1Only = await bench.createStaff(h, 't1only', { role: `triager2_${run}`, orgUnitId: d1 });
+    });
+
+    it('H1: marking takes triage over both incidents; undo takes triage over either, the duplicate’s own triagers always', async () => {
+      // A D1 incident assigned to a D2 triager: they see it, and may not close it this way.
+      const x = await report(quality, h, d1, c1, { harmLevel: 'moderate' });
+      await as(quality).post(`/incidents/${x.id}/triage`).send({ harmLevel: 'moderate', isSentinel: false, ownerUnitId: d1, assignedTo: d2Triager.id }).expect(200);
+      const y = await report(quality, h, d2, c1, { harmLevel: 'moderate' });
+      expect((await mark(d2Triager, x.id, { keptId: y.id, reason: 'x' }).expect(403)).body).toEqual({ code: 'outside_scope' });
+      // Nor one they reported in D1.
+      const own = await report(d2Triager, h, d1, c1);
+      expect((await mark(d2Triager, own.id, { keptId: y.id, reason: 'x' }).expect(403)).body).toEqual({ code: 'outside_scope' });
+      // The other way round too: a D1 triager cannot join to a D2 incident (which they do not even see).
+      await mark(d1Only, x.id, { keptId: y.id, reason: 'x' }).expect(404);
+
+      // Marked by one who triages both; each unit's triager may undo.
+      await mark(quality, x.id, { keptId: y.id, reason: 'x' }).expect(200);
+      const seen = (await as(d1Only).get(`/incidents/${x.id}`).expect(200)).body;
+      expect(seen).toMatchObject({ status: 'duplicate', canUndoDuplicate: true });
+      await as(d1Only).post(`/incidents/${x.id}/duplicate/undo`).send({ reason: 'Not the same' }).expect(200);
+      await mark(quality, x.id, { keptId: y.id, reason: 'x' }).expect(200);
+      const kept = (await as(d2Triager).get(`/incidents/${y.id}`).expect(200)).body;
+      expect(kept.duplicates.find((d: { id: string }) => d.id === x.id)).toMatchObject({ canUndo: true });
+      await as(d2Triager).post(`/incidents/${x.id}/duplicate/undo`).send({ reason: 'Not the same' }).expect(200);
+      // One who triages neither: refused.
+      await mark(quality, x.id, { keptId: y.id, reason: 'x' }).expect(200);
+      expect((await as(d1Viewer).post(`/incidents/${x.id}/duplicate/undo`).send({ reason: 'x' }).expect(403)).body.code).toBe('missing_permission');
+    });
+
+    it('H2 and M1: the kept incident must be at least as severe, by what staff graded, never a public sender’s claim', async () => {
+      await http().put('/settings/reporting').set('Cookie', h.cookie).send({ publicReporting: true }).expect(200);
+      const death = await report(quality, h, d1, c1, { harmLevel: 'death' });
+      const description = `Public ${run} ${randomBytes(3).toString('hex')}`;
+      await http()
+        .post(`/public/reporting/${h.slug}`)
+        .set('X-Forwarded-For', '198.51.100.91')
+        .send({ type: 'incident', categoryId: c1, orgUnitId: d1, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description, harmLevel: 'death' })
+        .expect(201);
+      const [p] = await bench.owner.db.select({ id: incidents.id }).from(incidents).where(and(eq(incidents.tenantId, h.id), eq(incidents.description, description)));
+      // The reviewer's proof: the public report's own claim of a death does not make it severe enough.
+      expect((await mark(quality, death.id, { keptId: p.id, reason: 'same' }).expect(409)).body.code).toBe('duplicate_is_severe');
+      // Once a triager has graded it a death, it may be kept; and then it takes two people to close.
+      await as(quality).post(`/incidents/${p.id}/triage`).send({ harmLevel: 'death', isSentinel: false, ownerUnitId: d1 }).expect(200);
+      await mark(quality, death.id, { keptId: p.id, reason: 'same' }).expect(200);
+      const [weight] = await bench.owner.db.select({ signOffNeeded: incidents.signOffNeeded }).from(incidents).where(eq(incidents.id, p.id));
+      expect(weight.signOffNeeded).toBe(true);
+      // Not triaged down below the death joined to it.
+      expect((await as(quality).post(`/incidents/${p.id}/triage`).send({ harmLevel: 'none', isSentinel: false, ownerUnitId: d1 }).expect(409)).body.code).toBe('duplicates_more_severe');
+      const after = (await as(quality).post(`/incidents/${p.id}/status`).send({ to: 'closed', note: 'done' }).expect(409)).body;
+      expect(after.code).toBe('sign_off_required');
+
+      // M1: a severe report is not the duplicate of a lesser one either.
+      const severe = await report(quality, h, d1, c1, { harmLevel: 'severe' });
+      const minor = await report(quality, h, d1, c1, { harmLevel: 'mild' });
+      expect((await mark(quality, severe.id, { keptId: minor.id, reason: 'x' }).expect(409)).body.code).toBe('duplicate_is_severe');
+      await mark(quality, minor.id, { keptId: severe.id, reason: 'x' }).expect(200);
+      // A sentinel report only to a sentinel event.
+      const flagged = await report(quality, h, d1, c1, { harmLevel: 'severe' });
+      await as(quality).post(`/incidents/${flagged.id}/triage`).send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 }).expect(200);
+      const plain = await report(quality, h, d1, c1, { harmLevel: 'severe' });
+      expect((await mark(quality, flagged.id, { keptId: plain.id, reason: 'x' }).expect(409)).body.code).toBe('duplicate_is_severe');
+    });
   });
 });

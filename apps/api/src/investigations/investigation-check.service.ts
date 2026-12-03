@@ -298,7 +298,7 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
       const { rows } = await tx.execute<{ id: string; reference: string; org_unit_id: string; deadline: string }>(sql`
         select n.id, n.reference, n.org_unit_id, ((n.reported_at at time zone ${zone})::date + ${sentinelDays}::int)::text as deadline
         from incidents n
-        where n.sentinel_flagged and n.status <> 'rejected' and ${due}
+        where n.sentinel_flagged and n.status::text not in ('rejected', 'duplicate') and ${due}
           and not exists (
             select from investigation_incidents l join investigations v on v.id = l.investigation_id
             where l.incident_id = n.id and l.unlinked_at is null and v.status <> 'cancelled')
@@ -343,7 +343,7 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
     const { sentinelDays } = await investigationSettingsOf(tx);
     const { rows: untracked } = await tx.execute<{ org_unit_id: string }>(sql`
       select n.org_unit_id from incidents n
-      where n.sentinel_flagged and n.status <> 'rejected'
+      where n.sentinel_flagged and n.status::text not in ('rejected', 'duplicate')
         and (n.reported_at at time zone ${zone})::date + ${sentinelDays}::int < ${today}::date
         and not exists (
           select from investigation_incidents l join investigations v on v.id = l.investigation_id
