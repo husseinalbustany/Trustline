@@ -88,7 +88,19 @@ export function JobRoleSettings({
     <form onSubmit={(e) => void save(e, role)} className="flex flex-col gap-3 rounded-md border border-line bg-sunken p-3">
       {!role && (
         <Field label={j.code} help={j.codeHelp}>
-          <input name="code" required pattern="[a-z][a-z0-9_]{1,39}" maxLength={40} dir="ltr" className={`${inputClass} sm:max-w-64`} />
+          <input
+            name="code"
+            required
+            pattern="[a-z][a-z0-9_]{1,39}"
+            title={j.codeHelp}
+            // The browser's own words for a pattern mismatch are in the
+            // browser's language, and say nothing of the format.
+            onInvalid={(e) => e.currentTarget.setCustomValidity(e.currentTarget.validity.patternMismatch ? j.codeHelp : "")}
+            onInput={(e) => e.currentTarget.setCustomValidity("")}
+            maxLength={40}
+            dir="ltr"
+            className={`${inputClass} sm:max-w-64`}
+          />
         </Field>
       )}
       <LocalizedField label={j.name} name="name" locales={session.tenant.locales} required={session.tenant.defaultLocale} value={role?.name} />
