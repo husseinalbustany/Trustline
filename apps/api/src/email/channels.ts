@@ -104,6 +104,12 @@ export const CHANNELS: Record<NotificationKind, { channel: Channel; to: string; 
   action_check_overdue: { channel: 'daily_digest', to: 'whoever checks it', why: 'listed as effectiveness checks to make, overdue marked' },
   action_check_escalated: { channel: 'daily_digest', to: 'the source’s managers', why: 'listed as effectiveness checks to make' },
   action_not_effective: { channel: 'immediate', to: 'the source’s managers' },
+  // Third-party providers (docs/specs/third-party-providers.md, decision 6):
+  // what is coming up in the digest; what has lapsed at once.
+  provider_aoc_expiring: { channel: 'daily_digest', to: 'the provider’s owner and those who manage providers', why: 'listed as providers due within 30 days' },
+  provider_aoc_expired: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
+  provider_review_due: { channel: 'daily_digest', to: 'the provider’s owner and those who manage providers', why: 'listed as providers due within 30 days' },
+  provider_review_overdue: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
   actions_overdue_digest: { channel: 'weekly', to: 'those who manage actions over the units' },
   // Training.
   training_assigned: { channel: 'daily_digest', to: 'the person', why: 'listed as courses due when within 7 days' },

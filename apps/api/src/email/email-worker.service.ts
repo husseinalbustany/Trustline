@@ -973,6 +973,14 @@ export class EmailWorker implements OnModuleDestroy {
       if (!reference || !notification.actionId) return null;
       return { category: 'immediate', kind, reference, href: link(`/actions/${notification.actionId}`) };
     }
+    if (kind === 'provider_aoc_expired' || kind === 'provider_review_overdue') {
+      // A provider's AOC expired, or its review overdue: the provider's page.
+      const reference = short(data.reference);
+      const providerId = typeof data.providerId === 'string' && UUID.test(data.providerId) ? data.providerId : null;
+      const day = typeof data.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.day) ? data.day : null;
+      if (!reference || !providerId || !day) return null;
+      return { category: 'immediate', kind, reference, day, href: link(`/providers/${providerId}`) };
+    }
     if (kind === 'investigation_step_assigned') {
       const reference = short(data.reference);
       if (!reference || !notification.investigationId) return null;

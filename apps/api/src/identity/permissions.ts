@@ -85,6 +85,12 @@ export const PERMISSIONS = [
   // Keep the committees and prepare any committee's meetings (the
   // secretary's right). A committee's chair prepares its own without it.
   'committees.manage',
+  // Third-party service providers (docs/specs/third-party-providers.md,
+  // decision 2), for the whole organization only: read the register, its
+  // matrices and reviews (read only, so an external reviewer may hold it);
+  // and keep it.
+  'providers.view',
+  'providers.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -110,6 +116,8 @@ export const READ_ONLY_PERMISSIONS: readonly Permission[] = [
   'investigations.view',
   // Committee minutes, as surveyors read them (committees, decision 2).
   'committees.view',
+  // The provider register, as an assessor reads it (PCI DSS 12.8).
+  'providers.view',
 ];
 
 /**
@@ -151,6 +159,8 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'investigations.manage': 'investigations',
   'committees.view': 'core',
   'committees.manage': 'core',
+  'providers.view': 'providers',
+  'providers.manage': 'providers',
 };
 
 /** Whether a permission does anything for a client with these modules. */
@@ -231,6 +241,8 @@ export const SYSTEM_ROLES: {
       'investigations.manage',
       'committees.view',
       'committees.manage',
+      'providers.view',
+      'providers.manage',
     ],
   },
   {
@@ -310,6 +322,6 @@ export const SYSTEM_ROLES: {
     },
     // `risks.view` from migration 0075 (risk management, decision 17).
     // `training.view` from the training module's migration (decision 19).
-    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view', 'investigations.view', 'committees.view'],
+    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view', 'investigations.view', 'committees.view', 'providers.view'],
   },
 ];
