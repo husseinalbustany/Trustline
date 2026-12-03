@@ -7177,7 +7177,7 @@
       "cannotOpen": "Vous ne pouvez pas ouvrir ce dossier.",
       "unknownNamed": "{reference} n’existe pas, ou vous ne pouvez pas le lire. Retirez-le et réessayez.",
       "tooMany": "Un point peut indiquer {max} dossiers au plus. Retirez-en et réessayez.",
-      "dropped": "L’enregistrement retire {references} : vous ne pouvez pas les ouvrir, ils ne peuvent donc pas être indiqués à nouveau d’ici."
+      "kept": "Les dossiers marqués d’un cadenas restent sur le point : vous ne pouvez pas les ouvrir, seule une personne qui le peut les retirera."
     },
     "discussed": {
       "title": "Examiné en comité",

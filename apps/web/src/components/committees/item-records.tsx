@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { FormDialog } from "@/components/actions/parts";
@@ -94,10 +94,11 @@ export function ItemRecordsDialog({
   const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
   const r = t.records;
 
-  // A record already named that the reader cannot open has no id to send back.
-  const lost = picked.filter((p) => !p.id);
+  // A record already named that the reader cannot open has no id: the API keeps it in its place,
+  // whatever is sent, so only those with an id are sent. It still counts towards the ten.
+  const kept = picked.filter((p) => !p.id);
   const sendable = picked.filter((p): p is ItemRecord & { id: string } => !!p.id);
-  const full = sendable.length >= MAX_ITEM_RECORDS;
+  const full = picked.length >= MAX_ITEM_RECORDS;
 
   async function find() {
     const reference = typed.trim().toUpperCase();
@@ -163,7 +164,7 @@ export function ItemRecordsDialog({
       <section aria-label={r.chosen}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-medium">{r.chosen}</h3>
-          <span className="text-meta text-muted">{fill(r.count, { n: n.format(sendable.length), max: n.format(MAX_ITEM_RECORDS) })}</span>
+          <span className="text-meta text-muted">{fill(r.count, { n: n.format(picked.length), max: n.format(MAX_ITEM_RECORDS) })}</span>
         </div>
         {picked.length === 0 ? (
           <p className="mt-1 text-sm text-muted">{r.none}</p>
@@ -172,7 +173,7 @@ export function ItemRecordsDialog({
             {picked.map((p) => (
               <li key={`${p.type}-${p.id ?? p.reference}`} className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-sunken py-0.5 ps-3 pe-0.5 text-sm">
                 <span className="text-meta text-muted">{r.types[p.type]}</span>
-                <bdi dir="ltr" className={`font-medium ${p.id ? "" : "text-muted line-through"}`}>
+                <bdi dir="ltr" className="font-medium">
                   {p.reference}
                 </bdi>
                 {p.id ? (
@@ -180,17 +181,17 @@ export function ItemRecordsDialog({
                     <X className="size-4" aria-hidden />
                   </button>
                 ) : (
-                  <span className="pe-2.5" />
+                  // Fixed: it stays on the item, and says why there is no way to take it off.
+                  <span className={`${quietIcon} hover:bg-transparent hover:text-muted`} title={r.cannotOpen}>
+                    <Lock className="size-3.5" aria-hidden />
+                    <span className="sr-only">{r.cannotOpen}</span>
+                  </span>
                 )}
               </li>
             ))}
           </ul>
         )}
-        {lost.length > 0 && (
-          <Banner tone="warn" className="mt-3">
-            {fill(r.dropped, { references: lost.map((p) => p.reference).join(", ") })}
-          </Banner>
-        )}
+        {kept.length > 0 && <p className="mt-2 text-meta text-muted">{r.kept}</p>}
       </section>
 
       {full ? (
