@@ -46,17 +46,25 @@ join the others to it.
 - You need to triage both reports.
 - A report with open actions or an investigation cannot be joined: finish
   or move those first.
+- **Mark within the triage deadline.** Marking counts as the report's
+  triage for "Triaged on time".
+- **A late report** of an event already closed can still be joined to the
+  closed incident. Its reporter reads the closing words at once.
+- **Investigations** belong to the incident kept. A duplicate cannot open
+  or join one.
 - **To undo:** **Undo: separate … again** on the incident kept, or **Undo:
   handle this report on its own again** on the duplicate, with a reason. It
   goes back to the status it had. Anyone who triages either report can
-  undo, until the incident kept is closed.
+  undo, until the incident kept is closed: not after.
+- The incident kept's timeline shows each join and separation.
 
 **Reporters and figures:**
 - The reporter is told. Their report reads "Joined to another report of
   the same event", and they follow the incident kept. An anonymous reporter
   sees the same through their code, without the reference.
 - When you close the incident kept, its closing words go to every reporter
-  of the joined reports too. Write them for all of them.
+  of the joined reports too. Write them for all of them. They are also
+  told when it is closed, and if it is reopened.
 - Reports count the event once, and show the duplicates apart.
 
 ### A1. Opening an investigation (RCA)
@@ -72,8 +80,9 @@ the event was reported, unless your hospital set fewer days.
 3. Give the **Title of the investigation**, the **Lead** and the **Team
    members**. The team is told.
    - **Choose a person** (the lead) and **Choose people** (the team) open a
-     pop-up: filter by **Department** and **Role**, search by **Name or
-     employee number**, and tick several team members at once.
+     pop-up: filter by **Department**, **Role** and **Job**, search by
+     **Name or employee number**, and tick several team members at once.
+     Outside surveyors (external reviewers) are never offered.
    - The team can include people from any department.
 4. Choose **Open the investigation**.
 
