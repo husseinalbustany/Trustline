@@ -155,3 +155,10 @@ Actions, in area `providers` and entity `provider`:
 - `provider_reviewed`
 
 The API words them in en/ar/fr.
+
+## Choosing the owner
+
+`GET /people?for=provider` is the people picker for a provider's owner. It
+needs `providers.manage` (403 `missing_permission` otherwise). It returns any
+active member of staff of the client and takes the same filters as the other
+purposes (`q`, `unitId`, `role`, `jobRoleId`, `page`).
