@@ -106,10 +106,10 @@ export function OpenInvestigation({
       )}
       <LocalizedField label={o.name} name="title" locales={session.tenant.locales} required={session.tenant.defaultLocale} maxLength={200} help={o.nameHelp} />
       <Field label={o.lead}>
-        <PersonSelect name="leadId" required known={people} />
+        <PersonSelect name="leadId" purpose="investigation" required known={people} />
       </Field>
       <div>
-        <PeopleChecklist name="memberIds" legend={o.members} known={people} />
+        <PeopleChecklist name="memberIds" purpose="investigation" legend={o.members} known={people} />
         <p className="mt-1.5 text-meta text-muted">{o.membersHelp}</p>
       </div>
     </FormDialog>

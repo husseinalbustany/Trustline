@@ -208,7 +208,7 @@ export function InvestigationsList({ lang, t }: { lang: string; t: Investigation
             {select("status", l.status, status, investigationStatuses.map((s) => ({ value: s, label: t.status[s] })))}
             {select("unitId", l.unit, unitId, unitOptions(units, (u) => inLang(u.name)).map((o) => ({ value: o.id, label: o.label })))}
             <Field label={l.lead}>
-              <PersonSelect name="leadId" known={people} value={people.find((p) => p.id === leadId) ?? null} />
+              <PersonSelect name="leadId" purpose="investigation" known={people} value={people.find((p) => p.id === leadId) ?? null} />
             </Field>
           </FilterSheet>
           <div className="ms-auto">

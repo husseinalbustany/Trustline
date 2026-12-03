@@ -6420,16 +6420,6 @@
       "noExpiry": "N’expire pas",
       "back": "Mes formations"
     },
-    "picker": {
-      "search": "Rechercher par nom",
-      "unit": "Unité",
-      "allUnits": "Toutes les unités",
-      "everyone": "Choisir tout le personnel de cette unité",
-      "chosen": "Choisis : {count}",
-      "more": "{shown} affichés sur {total} : recherchez ou choisissez une unité pour affiner",
-      "none": "Aucune personne trouvée.",
-      "file": "Dossier de formation"
-    },
     "file": {
       "language": "Langue du fichier",
       "csv": "Télécharger le CSV",
@@ -6569,10 +6559,6 @@
     "inLanguage": "{label} · {language}",
     "joined": "{first} · {second}",
     "noFigure": "–",
-    "personSearch": "Saisissez un nom",
-    "personLooking": "Recherche…",
-    "personMore": "Seuls les 50 premiers sont affichés. Précisez le nom.",
-    "personNone": "Aucune personne trouvée.",
     "auditTrail": "Journal d’audit",
     "anyLanguageRequired": "Écrivez ce texte dans au moins une des langues de l’établissement.",
     "picker": {
@@ -6587,7 +6573,7 @@
       "allRoles": "Tous les rôles",
       "col": {
         "name": "Nom",
-        "number": "Matricule",
+        "job": "Fonction",
         "unit": "Service",
         "roles": "Rôles"
       },

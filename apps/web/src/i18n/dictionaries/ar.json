@@ -6420,16 +6420,6 @@
       "noExpiry": "لا تنتهي صلاحيتها",
       "back": "تدريبي"
     },
-    "picker": {
-      "search": "البحث بالاسم",
-      "unit": "الوحدة",
-      "allUnits": "كل الوحدات",
-      "everyone": "اختيار كل من في هذه الوحدة",
-      "chosen": "المختارون: {count}",
-      "more": "يُعرض {shown} من {total}: ابحث أو اختر وحدة لتضييق القائمة",
-      "none": "لم يُعثر على أحد.",
-      "file": "ملف التدريب"
-    },
     "file": {
       "language": "لغة الملف",
       "csv": "تنزيل CSV",
@@ -6569,10 +6559,6 @@
     "inLanguage": "{label} · {language}",
     "joined": "{first} · {second}",
     "noFigure": "–",
-    "personSearch": "اكتب اسمًا",
-    "personLooking": "جارٍ البحث…",
-    "personMore": "تُعرض أول 50 فقط. اكتب جزءًا أكبر من الاسم.",
-    "personNone": "لم يُعثر على أحد.",
     "auditTrail": "سجل التدقيق",
     "anyLanguageRequired": "اكتب هذا بإحدى لغات المنشأة على الأقل.",
     "picker": {
@@ -6587,7 +6573,7 @@
       "allRoles": "كل الأدوار",
       "col": {
         "name": "الاسم",
-        "number": "الرقم الوظيفي",
+        "job": "الوظيفة",
         "unit": "القسم",
         "roles": "الأدوار"
       },

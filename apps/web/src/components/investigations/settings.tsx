@@ -237,6 +237,7 @@ export function InvestigationSettingsView({ lang, t }: { lang: string; t: Invest
                         {canEditRoute ? (
                           <PersonSelect
                             name={`user-${step.key}`}
+                            purpose="investigation"
                             required
                             known={people}
                             value={step.userId ? { id: step.userId, name: { [lang]: userName(step.userId) } } : null}

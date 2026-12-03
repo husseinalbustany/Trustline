@@ -208,7 +208,7 @@ export function RecommendationsPanel({ c, a, recs, analysis, people }: { c: Ctx;
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={w.proposedOwner} optional>
-            <PersonSelect name="proposedOwnerId" known={people} value={rec?.proposedOwner ?? null} />
+            <PersonSelect name="proposedOwnerId" purpose="investigation" known={people} value={rec?.proposedOwner ?? null} />
           </Field>
           <Field label={w.proposedDue} optional>
             <input type="date" name="proposedDueOn" min={todayIn(c.timeZone)} defaultValue={rec?.proposedDueOn ?? ""} dir="ltr" className={inputClass} />

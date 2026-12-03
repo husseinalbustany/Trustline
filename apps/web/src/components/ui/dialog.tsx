@@ -69,9 +69,14 @@ export function Dialog({
       aria-labelledby={open ? titleId : undefined}
       onCancel={(e) => {
         e.preventDefault();
+        // A dialog over a dialog (drawn elsewhere, still inside it for React): Escape closes this one only.
+        e.stopPropagation();
         if (!locked) onClose();
       }}
-      onClose={() => focusBack(opener.current)}
+      onClose={(e) => {
+        e.stopPropagation();
+        focusBack(opener.current);
+      }}
       className={`m-auto w-[min(var(--dw),calc(100vw-2rem))] rounded-panel border border-line bg-raised p-0 text-foreground shadow-e3 backdrop:bg-scrim max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none ${
         width === "xl" ? "[--dw:52rem]" : width === "lg" ? "[--dw:40rem]" : "[--dw:30rem]"
       }`}

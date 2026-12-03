@@ -22,18 +22,18 @@ export type PeoplePurpose = "action" | "committee" | "investigation" | "training
 export type PersonOption = {
   id: string;
   name: Localized | null;
-  employeeNumber?: string | null;
   unit?: { id: string; name: Localized } | null;
-  roles?: { id: string; name: Localized }[];
+  roles?: { code: string; name: Localized }[];
+  jobRoles?: { code: string; name: Localized }[];
 };
 
 type Filters = {
   units: { id: string; parentId: string | null; type: "facility" | "department" | "unit"; name: Localized; active?: boolean }[];
-  roles: { id: string; name: Localized }[];
+  roles: { code: string; name: Localized }[];
 };
 type Page = { items: PersonOption[]; total: number };
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 20;
 
 /**
  * The pop-up people picker (owner's request, 2 Dec): for a hospital with
@@ -164,19 +164,19 @@ function PickerBody({
     else next.delete(x.id);
     setDraft(next);
   };
-  /** Everyone the filters find, a hundred at a time, up to two thousand. */
+  /** Everyone the filters find, fifty at a time, up to two thousand. */
   async function addEveryone() {
     setAdding(true);
     const next = new Map(draft);
-    for (let at = 1; at <= 20; at++) {
-      const params = new URLSearchParams({ for: purpose, page: String(at), pageSize: "100" });
+    for (let at = 1; at <= 40; at++) {
+      const params = new URLSearchParams({ for: purpose, page: String(at), pageSize: "50" });
       if (unitId) params.set("unitId", unitId);
       if (role) params.set("role", role);
       if (term) params.set("q", term);
       const r = await api<Page>(`/people?${params}`).catch(() => null);
       if (!r) break;
       for (const x of r.items) if (!exclude.includes(x.id)) next.set(x.id, x);
-      if (at * 100 >= r.total) break;
+      if (at * 50 >= r.total) break;
     }
     setDraft(next);
     setAdding(false);
@@ -196,8 +196,9 @@ function PickerBody({
     />
   );
   const unitOf = (x: PersonOption) => (x.unit ? inLang(x.unit.name) : "");
-  const rolesOf = (x: PersonOption) => new Intl.ListFormat(lang, { type: "unit", style: "short" }).format((x.roles ?? []).map((r) => inLang(r.name)));
-  const number = (x: PersonOption) => (x.employeeNumber ? <bdi dir="ltr">{x.employeeNumber}</bdi> : null);
+  const list = (xs: { name: Localized }[] | undefined) => new Intl.ListFormat(lang, { type: "unit", style: "short" }).format((xs ?? []).map((r) => inLang(r.name)));
+  const rolesOf = (x: PersonOption) => list(x.roles);
+  const jobOf = (x: PersonOption) => list(x.jobRoles);
 
   let status: ReactNode;
   if (loading) status = p.loading;
@@ -259,7 +260,7 @@ function PickerBody({
                 <select value={role} onChange={(e) => narrow(() => setRole(e.target.value))} disabled={!filters} className={inputClass}>
                   <option value="">{p.allRoles}</option>
                   {(filters?.roles ?? []).map((r) => (
-                    <option key={r.id} value={r.id}>
+                    <option key={r.code} value={r.code}>
                       {inLang(r.name)}
                     </option>
                   ))}
@@ -305,7 +306,7 @@ function PickerBody({
                     {p.col.name}
                   </th>
                   <th scope="col" className="px-2 py-2 text-start font-medium">
-                    {p.col.number}
+                    {p.col.job}
                   </th>
                   <th scope="col" className="px-2 py-2 text-start font-medium">
                     {p.col.unit}
@@ -324,7 +325,9 @@ function PickerBody({
                         <bdi className="font-medium">{inLang(x.name)}</bdi>
                       </label>
                     </td>
-                    <td className="px-2 py-1.5 text-muted tabular-nums">{number(x)}</td>
+                    <td className="px-2 py-1.5 text-muted">
+                      <bdi>{jobOf(x)}</bdi>
+                    </td>
                     <td className="px-2 py-1.5 text-muted">
                       <bdi>{unitOf(x)}</bdi>
                     </td>
@@ -345,9 +348,9 @@ function PickerBody({
                     <span className="mt-0.5 flex">{control(x)}</span>
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <bdi className="font-medium">{inLang(x.name)}</bdi>
-                      {x.employeeNumber && (
+                      {jobOf(x) && (
                         <span className="text-meta text-muted">
-                          {p.col.number}: {number(x)}
+                          <bdi>{jobOf(x)}</bdi>
                         </span>
                       )}
                       {x.unit && (

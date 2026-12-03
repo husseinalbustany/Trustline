@@ -6420,16 +6420,6 @@
       "noExpiry": "Does not expire",
       "back": "My training"
     },
-    "picker": {
-      "search": "Search by name",
-      "unit": "Unit",
-      "allUnits": "Every unit",
-      "everyone": "Choose everyone in this unit",
-      "chosen": "Chosen: {count}",
-      "more": "showing {shown} of {total}: search or choose a unit to narrow",
-      "none": "Nobody found.",
-      "file": "Training file"
-    },
     "file": {
       "language": "Language of the file",
       "csv": "Download CSV",
@@ -6569,10 +6559,6 @@
     "inLanguage": "{label} · {language}",
     "joined": "{first} · {second}",
     "noFigure": "–",
-    "personSearch": "Type a name",
-    "personLooking": "Looking…",
-    "personMore": "Only the first 50 are shown. Type more of the name.",
-    "personNone": "Nobody found.",
     "auditTrail": "Audit trail",
     "anyLanguageRequired": "Write this in at least one of the organization's languages.",
     "picker": {
@@ -6587,7 +6573,7 @@
       "allRoles": "Every role",
       "col": {
         "name": "Name",
-        "number": "Employee number",
+        "job": "Job",
         "unit": "Department",
         "roles": "Roles"
       },
