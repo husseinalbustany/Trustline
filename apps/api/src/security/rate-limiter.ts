@@ -24,7 +24,13 @@ export const UNKNOWN_CLIENT = 'unknown';
 export function clientKey(ip: string | undefined): string {
   // The longest address there is has 45 characters; nothing longer is read.
   if (!ip || ip.length > 64) return UNKNOWN_CLIENT;
-  const address = ip.split('%')[0].toLowerCase();
+  // A front end that writes the port too (Azure App Service: `ip:port`,
+  // `[v6]:port`) is read without it (security review 34, M6): otherwise
+  // every caller would count as one.
+  const bracketed = /^\[([^\]]+)\](?::\d{1,5})?$/.exec(ip);
+  const v4WithPort = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.exec(ip);
+  const bare = bracketed ? bracketed[1] : v4WithPort ? v4WithPort[1] : ip;
+  const address = bare.split('%')[0].toLowerCase();
   if (isIP(address) === 0) return UNKNOWN_CLIENT;
   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(address);
   if (mapped) return isIP(mapped[1]) === 4 ? mapped[1] : UNKNOWN_CLIENT;

@@ -1,3 +1,4 @@
+import { noCardNumber } from '../security/card-guard.js';
 import { BadRequestException, Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { ForModule } from '../subscriptions/module.decorator.js';
@@ -5,7 +6,8 @@ import { requireEverywhere, SessionGuard, type AuthedRequest } from './session.g
 import { StaffImportService } from './staff-import.service.js';
 
 // About 100 kB, the request body's own limit (security review 30, L2).
-const csvText = z.string().min(1).max(100_000);
+// No card number in an imported file (security review 34).
+const csvText = z.string().min(1).max(100_000).refine(noCardNumber);
 const checkSchema = z.strictObject({ csv: csvText });
 const importSchema = z.strictObject({
   csv: csvText,
