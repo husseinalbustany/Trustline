@@ -82,12 +82,16 @@ function Candidates({ lang, t, incidentId, chosen, onChoose }: { lang: string; t
 
   // What is typed is searched for once the typing pauses.
   useEffect(() => {
+    const next = typed.trim();
+    // Nothing new typed (the dialog has just opened): the page being read is left alone.
+    if (next === search) return;
     const timer = window.setTimeout(() => {
-      setSearch(typed.trim());
+      setSearch(next);
       setPage(1);
+      onChoose(null);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [typed]);
+  }, [typed, search, onChoose]);
 
   useEffect(() => {
     let current = true;
@@ -103,6 +107,11 @@ function Candidates({ lang, t, incidentId, chosen, onChoose }: { lang: string; t
     };
   }, [incidentId, search, unitId, page, key]);
 
+  // Another page, another search: a choice made on the list before it is no longer on screen, so it is dropped.
+  const turn = (to: number) => {
+    setPage(to);
+    onChoose(null);
+  };
   const list = answer?.list ?? null;
   const loading = answer?.key !== key && failed !== key;
   const filtered = search !== "" || unitId !== "";
@@ -121,6 +130,7 @@ function Candidates({ lang, t, incidentId, chosen, onChoose }: { lang: string; t
             onChange={(e) => {
               setUnitId(e.target.value);
               setPage(1);
+              onChoose(null);
             }}
             className={inputClass}
           >
@@ -182,7 +192,7 @@ function Candidates({ lang, t, incidentId, chosen, onChoose }: { lang: string; t
             ))}
           </ul>
         )}
-        {list && list.total > list.pageSize && <Pagination lang={lang} page={list.page} pageSize={list.pageSize} total={list.total} onPage={setPage} />}
+        {list && list.total > list.pageSize && <Pagination lang={lang} page={list.page} pageSize={list.pageSize} total={list.total} onPage={turn} />}
       </fieldset>
     </div>
   );
