@@ -26,6 +26,7 @@ describe('committees: the records discussed, by reader', () => {
   let d2Reader: Staff; // committees.view; reads records of D2 only
   let d2Chair: Staff; // chairs (so prepares) the committee; reads records of D2 only
   let d1Reports: Staff; // reports.view over D1 only
+  let d2Unit: string;
   let today: string;
   let lastMonth: string;
   let committee: { id: string };
@@ -68,6 +69,7 @@ describe('committees: the records discussed, by reader', () => {
     lastMonth = monthOf(shiftDay(monthOf(today), -1));
     const d1 = await bench.createUnit(h, 'department', 'D1', null);
     const d2 = await bench.createUnit(h, 'department', 'D2', null);
+    d2Unit = d2;
     await bench.createRole(h, 'cmtchair', ['reports.view']);
     await bench.createRole(h, 'cmtmember', ['incidents.report']);
     await bench.createRole(h, 'icchair', ['reports.view']);
@@ -172,6 +174,34 @@ describe('committees: the records discussed, by reader', () => {
     for (const r of all()) {
       expect((await as(d2Chair).put(recordsOf(draft)).send({ records: [r], revision: draft.revision }).expect(400)).body.code).toBe('unknown_record');
     }
+  });
+
+  it('a preparer who cannot read a record already named keeps it: a replacement takes off and adds only what they read', async () => {
+    // Named by the Quality officer: three records of D1.
+    const named = await meetingWithRecords();
+    const asChair = (await as(d2Chair).get(`/committees/meetings/${named.id}`).expect(200)).body as Meeting;
+    expect(asChair.items[0].records.map((r) => r.id)).toEqual([null, null, null]);
+    // The screen sends back what it can: nothing. The three stay.
+    let m = (await as(d2Chair).put(recordsOf(named)).send({ records: [], revision: asChair.revision }).expect(200)).body as Meeting;
+    const byQuality = async () => ((await as(quality).get(`/committees/meetings/${named.id}`).expect(200)).body as Meeting).items[0].records.map((r) => r.id);
+    expect(await byQuality()).toEqual(all().map((r) => r.id));
+    // Sent again by someone who knows an id: kept once, not refused.
+    m = (await as(d2Chair).put(recordsOf(named)).send({ records: [all()[0]], revision: m.revision }).expect(200)).body;
+    expect(await byQuality()).toEqual(all().map((r) => r.id));
+    // A record of D2 they read is added after them.
+    const d2Nurse = await bench.createStaff(h, 'd2nurse', { role: 'reporter', orgUnitId: d2Unit });
+    const d2Incident = (
+      await as(d2Nurse)
+        .post('/incidents')
+        .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: d2Unit, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: `A slip ${run}.`, harmLevel: 'moderate', anonymous: false })
+        .expect(201)
+    ).body;
+    m = (await as(d2Chair).put(recordsOf(named)).send({ records: [{ type: 'incident', id: d2Incident.id }], revision: m.revision }).expect(200)).body;
+    expect(await byQuality()).toEqual([...all().map((r) => r.id), d2Incident.id]);
+    expect(m.items[0].records.map((r) => r.id)).toEqual([null, null, null, d2Incident.id]);
+    // And taken off again, the three still kept.
+    m = (await as(d2Chair).put(recordsOf(named)).send({ records: [], revision: m.revision }).expect(200)).body;
+    expect(await byQuality()).toEqual(all().map((r) => r.id));
   });
 
   it('cancelled minutes: their records are frozen, and listed nowhere as discussed', async () => {

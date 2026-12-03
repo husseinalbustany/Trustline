@@ -20,8 +20,14 @@ committee side; each record type is read under its own module's rules).
 
 - **Who:** the meeting's preparer, while the minutes are `planned` or `draft`, as for the other item routes.
 - **What it does:**
-  - replaces the item's whole list, so send the full list each time; `[]` clears it;
-  - keeps the order sent;
+  - replaces the item's list **of the records the caller reads**: send all of those each time; `[]`
+    takes all of them off;
+  - **keeps every record already on the item that the caller cannot read** (shown to them with
+    `id: null`, `canOpen: false`), whatever the request says. The caller can neither send it back
+    (it has no id for them) nor take it off. It stays in its place, and the records sent fill the
+    other places in the order sent, then follow (decision of 3 Dec). Sending such a record's id
+    anyway is not an error: it is kept once;
+  - keeps the order sent for the records the caller reads;
   - drops duplicates;
   - returns the meeting view (as `GET /committees/meetings/:id`).
 - **`type`:** `incident`, `investigation` or `risk`.
@@ -29,8 +35,8 @@ committee side; each record type is read under its own module's rules).
 
   | Status | Body | When |
   | --- | --- | --- |
-  | 400 | `unknown_record` (with `type`, `id`) | The record does not exist, is of another type, or is one the caller cannot read. A record already on the item is kept even if the caller can no longer read it. |
-  | 400 | `too_many_records` (with `max: 10`) | More than ten records. |
+  | 400 | `unknown_record` (with `type`, `id`) | The record does not exist, is of another type, or is one the caller cannot read and that is not already on the item. |
+  | 400 | `too_many_records` (with `max: 10`) | More than ten records, counting the kept ones the caller cannot read. |
   | 400 | (no code) | Bad shape: unknown field, bad uuid, other `type`. |
   | 403 | `missing_permission` | A reader who does not prepare the minutes. |
   | 404 | | Meeting or item not found, or another client's. |
@@ -129,3 +135,22 @@ Suggested wording (web dictionaries, en/ar/fr): an item sub-heading "Records dis
   re-run, not yet numbered).
 - **Export:** `committees/item_records`.
 - **Removing an item** removes its records.
+
+## Kept records the caller cannot read (3 Dec)
+
+A preparer may not read every record already named on an item: the
+Quality officer named a D1 incident, and the chair, who reads D2 only,
+prepares the minutes. Such a record comes back with `id: null`.
+
+- **Screen:**
+  - show it as a fixed, unremovable chip with its reference and "You
+    cannot open this record";
+  - send only the records the caller can open (`id` not null);
+  - the response shows the full list, the kept ones included.
+- **API:** `PUT …/records` keeps it in its place whatever is sent. Only
+  someone who reads it can take it off.
+- **Tests:**
+  - `test/committees-records-reach.e2e-spec.ts`: "a preparer who cannot
+    read a record already named keeps it";
+  - `test/committees-records.e2e-spec.ts`: the chair's rewrite now keeps
+    all three.

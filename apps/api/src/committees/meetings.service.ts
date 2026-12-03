@@ -728,10 +728,13 @@ export class CommitteeMeetings {
 
   /**
    * The records an item discussed, replaced (quality review 8, should-fix
-   * 2): incidents, investigations and risks, at most ten. A record newly
-   * named must be one the preparer reads (400 `unknown_record` otherwise,
-   * as for one that does not exist); one already named stays, whoever now
-   * reads it. Each is kept with its reference as it is now.
+   * 2): incidents, investigations and risks, at most ten. The caller adds
+   * and takes off only records they read: one they send must be one they
+   * read (400 `unknown_record` otherwise, as for one that does not exist).
+   * A record already on the item that the caller cannot read (shown to them
+   * with `id: null`) is kept as it is, in its place, whatever the request
+   * says: it can be neither sent back nor taken off by them. The ten count
+   * them too. Each is kept with its reference as it is now.
    */
   setItemRecords(auth: AuthContext, id: string, itemId: string, input: { records: RecordRef[]; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -740,16 +743,24 @@ export class CommitteeMeetings {
       const wanted = [...new Map(input.records.map((r) => [keyOf(r), r])).values()];
       if (wanted.length > MAX_ITEM_RECORDS) throw new BadRequestException({ code: 'too_many_records', max: MAX_ITEM_RECORDS });
       const current = (await this.minutesOf(tx, id)).items.find((i) => i.id === itemId)?.records ?? [];
-      const had = new Set(current.map(keyOf));
-      const seen = await recordsSeen(tx, auth, wanted);
-      for (const r of wanted) {
-        const record = seen.get(keyOf(r));
-        if (!record || (!record.canOpen && !had.has(keyOf(r)))) throw new BadRequestException({ code: 'unknown_record', type: r.type, id: r.id });
+      const seen = await recordsSeen(tx, auth, [...current, ...wanted]);
+      const opens = (r: RecordRef) => seen.get(keyOf(r))?.canOpen === true;
+      // Those the caller cannot read stay in their places (sent again or
+      // not); the ones sent fill the other places, in the order sent.
+      const hidden: (RecordRef | null)[] = current.map((r) => (opens(r) ? null : { type: r.type, id: r.id }));
+      const kept = new Set(hidden.filter((r): r is RecordRef => r !== null).map(keyOf));
+      const sent = wanted.filter((r) => !kept.has(keyOf(r)));
+      for (const r of sent) {
+        if (!opens(r)) throw new BadRequestException({ code: 'unknown_record', type: r.type, id: r.id });
       }
+      const records: RecordRef[] = hidden.map((r) => r ?? sent.shift() ?? null).filter((r): r is RecordRef => r !== null);
+      records.push(...sent);
+      if (records.length > MAX_ITEM_RECORDS) throw new BadRequestException({ code: 'too_many_records', max: MAX_ITEM_RECORDS });
+      const referenceOf = (r: RecordRef) => seen.get(keyOf(r))?.reference ?? current.find((c) => keyOf(c) === keyOf(r))!.reference;
       await tx.delete(committeeItemRecords).where(eq(committeeItemRecords.itemId, itemId));
-      if (wanted.length > 0) {
+      if (records.length > 0) {
         await tx.insert(committeeItemRecords).values(
-          wanted.map((r, index) => ({
+          records.map((r, index) => ({
             tenantId: auth.tenant.id,
             meetingId: id,
             itemId,
@@ -758,7 +769,7 @@ export class CommitteeMeetings {
             incidentId: r.type === 'incident' ? r.id : null,
             investigationId: r.type === 'investigation' ? r.id : null,
             riskId: r.type === 'risk' ? r.id : null,
-            reference: seen.get(keyOf(r))!.reference,
+            reference: referenceOf(r),
             addedBy: auth.user.id,
           })),
         );
@@ -766,7 +777,7 @@ export class CommitteeMeetings {
       await this.touch(tx, meeting);
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_item_records_set', 'committee_meeting', id, {
         itemId,
-        records: wanted.map((r) => ({ type: r.type, reference: seen.get(keyOf(r))!.reference })),
+        records: records.map((r) => ({ type: r.type, reference: referenceOf(r) })),
       });
       return this.reread(tx, auth, id);
     });

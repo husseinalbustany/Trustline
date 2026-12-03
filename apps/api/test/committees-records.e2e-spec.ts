@@ -163,9 +163,11 @@ describe('committees: the records a minute item discussed', () => {
     ]);
     expect(JSON.stringify(seen)).not.toContain(incident.id);
 
-    // The chair, who reads none of them, may still keep them when writing the item's records again.
+    // The chair, who reads none of them, can neither take them off nor lose
+    // them by writing the item's records again: they are kept as they are
+    // (decision of 3 Dec on the minute records).
     m = (await as(chair).put(recordsOf(m)).send({ records: all().slice(0, 2), revision: m.revision }).expect(200)).body;
-    expect(m.items[0].records.map((r) => r.reference)).toEqual([incident.reference, investigation.reference]);
+    expect(m.items[0].records.map((r) => r.reference)).toEqual([incident.reference, investigation.reference, risk.reference]);
     m = (await as(quality).put(recordsOf(m)).send({ records: all(), revision: m.revision }).expect(200)).body;
 
     // Not "discussed" until signed.
