@@ -1,0 +1,72 @@
+import { incidentRecordHtml, INCIDENT_RECORD_WORDING, type PrintedIncident } from './record-pdf.js';
+
+/** Language review 20: H2, M1, M4 and the status change's from/to. */
+describe('the incident record PDF', () => {
+  const incident: PrintedIncident = {
+    reference: 'INC-2026-0001',
+    type: 'incident',
+    category: { name: { en: 'Falls' } },
+    orgUnit: { name: { en: 'Ward A' } },
+    ownerUnit: null,
+    occurredAt: '2026-11-01T08:00:00Z',
+    reportedAt: '2026-11-01T09:00:00Z',
+    harmLevel: 'none',
+    isSentinel: false,
+    status: 'in_progress',
+    description: 'First paragraph.\n\nSecond paragraph.',
+    immediateAction: null,
+    closureSummary: null,
+    rejectionReason: null,
+    closedAt: null,
+    reporter: null,
+    reporterShown: true,
+    assignedTo: null,
+    triageDueAt: null,
+    closeDueAt: null,
+    access: 'full',
+    investigation: null,
+    events: [
+      { kind: 'reported', occurredAt: '2026-11-01T09:00:00Z', actor: null, byReporter: true },
+      { kind: 'status_changed', occurredAt: '2026-11-02T09:00:00Z', actor: null, byReporter: false, fromStatus: 'triaged', toStatus: 'in_progress' },
+      { kind: 'sign_off_requested', occurredAt: '2026-11-03T09:00:00Z', actor: null, byReporter: false },
+    ],
+    comments: [{ author: { id: 'u1', name: { en: 'Sam Example' } }, byReporter: false, body: 'A comment.', visibility: 'internal', createdAt: '2026-11-02T10:00:00Z' }],
+  };
+  const print = (locale: 'en' | 'ar' | 'fr') =>
+    incidentRecordHtml(
+      incident,
+      { actions: [], people: {}, risks: null },
+      { locale, defaultLocale: 'en', organization: { en: 'Demo Hospital' }, zone: 'UTC', today: '2026-12-03', printedBy: { en: 'Pat Example' }, fontFaces: '' },
+    );
+
+  it.each(['en', 'ar', 'fr'] as const)('heads the timeline with when, by and the step (%s)', (locale) => {
+    const w = INCIDENT_RECORD_WORDING[locale];
+    expect(print(locale)).toContain(`<th scope="col">${w.when}</th><th scope="col">${w.by}</th><th scope="col">${w.event}</th>`);
+  });
+
+  it('calls the Arabic step «الخطوة», not a corrective action', () => {
+    expect(INCIDENT_RECORD_WORDING.ar.event).toBe('الخطوة');
+  });
+
+  it('prints a status change with its from and to, in the screen’s words', () => {
+    expect(print('en')).toContain('Status changed from “Triaged” to “In progress”');
+    expect(print('ar')).toContain('تغيير الحالة من «تم الفرز» إلى «قيد المعالجة»');
+    expect(print('fr')).toContain('Statut passé de «\u00a0Trié\u00a0» à «\u00a0En cours\u00a0»');
+  });
+
+  it('uses the screen’s words for sign-off and a member of staff', () => {
+    expect(print('en')).toContain('Sign-off requested for closure');
+    expect(print('en')).toContain('A member of staff');
+    expect(print('ar')).toContain('طلب اعتماد الإغلاق');
+    expect(print('ar')).toContain('أحد الموظفين');
+    expect(print('fr')).toContain('Demande de validation de la clôture');
+    expect(print('fr')).toContain('Un membre du personnel');
+  });
+
+  it('gives typed text its own direction and isolates the name in a comment’s meta line', () => {
+    const html = print('ar');
+    expect(html).toContain('<p dir="auto">First paragraph.</p><p dir="auto">Second paragraph.</p>');
+    expect(html).toContain('<p dir="auto">A comment.</p>');
+    expect(html).toContain('⁨Sam Example⁩');
+  });
+});
