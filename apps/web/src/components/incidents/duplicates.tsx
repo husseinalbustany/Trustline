@@ -247,11 +247,16 @@ export function DuplicateOfNotice({
         <p>
           {w.joinedTo}{" "}
           {kept.id && kept.reference ? (
-            <Link href={`/${lang}/incidents/${kept.id}`} className="font-medium text-accent-text hover:underline">
+            // The reference in one piece: never broken at its hyphens.
+            <Link href={`/${lang}/incidents/${kept.id}`} className="font-medium whitespace-nowrap text-accent-text hover:underline">
               <bdi dir="ltr">{kept.reference}</bdi>
             </Link>
           ) : (
-            kept.reference && <bdi dir="ltr">{kept.reference}</bdi>
+            kept.reference && (
+              <bdi dir="ltr" className="whitespace-nowrap">
+                {kept.reference}
+              </bdi>
+            )
           )}
         </p>
       )}

@@ -57,11 +57,17 @@ function withoutNames(view: FollowUpView): FollowUpView {
     assignedTo: null,
     closureRequestedBy: null,
     people: {},
-    events: view.events.map((event) =>
-      event.actor
-        ? { ...event, actor: null, byStaff: !event.byReporter }
-        : event,
-    ),
+    events: view.events
+      .map((event) =>
+        event.actor
+          ? { ...event, actor: null, byStaff: !event.byReporter }
+          : event,
+      )
+      // Joined to another report: someone who came with a code is given no
+      // number of that report, as they are given none of their own.
+      .map((event) => (event.kind === "marked_duplicate" ? { ...event, details: null } : event)),
+    // Nor here: only how that report stands.
+    duplicateOf: view.duplicateOf ? { status: view.duplicateOf.status, closureSummary: view.duplicateOf.closureSummary } : view.duplicateOf,
     comments: view.comments.map((comment) =>
       comment.author
         ? { ...comment, author: null, byStaff: !comment.byReporter }

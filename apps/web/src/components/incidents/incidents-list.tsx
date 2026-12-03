@@ -581,12 +581,20 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                 header: l.statusLabel,
                 sort: "harm",
                 cell: (item) => (
-                  <IncidentPills
-                    t={item.access === "reporter" ? forReporter(t) : t}
-                    status={item.status}
-                    harmLevel={item.harmLevel}
-                    isSentinel={item.isSentinel}
-                  />
+                  <>
+                    <IncidentPills
+                      t={item.access === "reporter" ? forReporter(t) : t}
+                      status={item.status}
+                      harmLevel={item.harmLevel}
+                      isSentinel={item.isSentinel}
+                    />
+                    {/* A duplicate says which incident it was joined to. */}
+                    {item.duplicateOf && (
+                      <p className="mt-1 text-meta text-muted">
+                        <Filled pattern={t.duplicates.of} values={{ reference: <span dir="ltr">{item.duplicateOf}</span> }} />
+                      </p>
+                    )}
+                  </>
                 ),
               },
               {
