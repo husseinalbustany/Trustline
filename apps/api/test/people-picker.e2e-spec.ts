@@ -1,0 +1,224 @@
+import '../src/env.js';
+import { randomBytes } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { users } from '../src/database/schema.js';
+import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
+
+/**
+ * The pop-up people picker (`GET /people` paged and filtered, and
+ * `GET /people/filters`), and "Link to an investigation" on an incident's
+ * page (`GET /incidents/:id/investigation-candidates`): each within the
+ * reach of the route that takes the choice, in one hospital only.
+ */
+describe('people picker and investigation candidates', () => {
+  const run = randomBytes(4).toString('hex');
+  let bench: TestBench;
+  const http = () => bench.http();
+  let h: Hospital;
+  let other: Hospital;
+  let d1: string;
+  let u1: string;
+  let d2: string;
+  let otherUnit: string;
+  let quality: Staff;
+  let manager1: Staff;
+  let alice: Staff;
+  let bob: Staff;
+  let carl: Staff;
+  let zed: Staff;
+  const JOB = `nurse_${run}`;
+
+  const get = (who: { cookie: string }, url: string) => http().get(url).set('Cookie', who.cookie);
+  const ids = (body: { items: { id: string }[] }) => body.items.map((i) => i.id);
+
+  beforeAll(async () => {
+    bench = await testBench('picker', run);
+    h = await bench.createHospital('main');
+    other = await bench.createHospital('other');
+    d1 = await bench.createUnit(h, 'department', `D1-${run}`.toUpperCase(), null);
+    u1 = await bench.createUnit(h, 'unit', `U1-${run}`.toUpperCase(), d1);
+    d2 = await bench.createUnit(h, 'department', `D2-${run}`.toUpperCase(), null);
+    otherUnit = await bench.createUnit(other, 'department', `O1-${run}`.toUpperCase(), null);
+    quality = await bench.createStaff(h, 'quality', { role: 'quality_officer', orgUnitId: null });
+    manager1 = await bench.createStaff(h, 'manager1', { role: 'department_manager', orgUnitId: d1 });
+    alice = await bench.createStaff(h, 'alice', { role: 'reporter', orgUnitId: u1 });
+    bob = await bench.createStaff(h, 'bob', { role: 'reporter', orgUnitId: d2 });
+    carl = await bench.createStaff(h, 'carl', { role: 'reporter', orgUnitId: d1 });
+    zed = await bench.createStaff(other, 'zed', { role: 'reporter', orgUnitId: otherUnit });
+    // Each person's own unit (the bench gives grants, not a home).
+    for (const [who, unit] of [
+      [manager1, d1],
+      [carl, d1],
+      [alice, u1],
+      [bob, d2],
+      [zed, otherUnit],
+    ] as const) {
+      await bench.owner.db.update(users).set({ orgUnitId: unit }).where(eq(users.id, who.id));
+    }
+    await bench.owner.db.update(users).set({ employeeNumber: `EMP-${run}-B` }).where(eq(users.id, bob.id));
+    const job = (await http().post('/job-roles').set('Cookie', h.cookie).send({ code: JOB, name: { en: 'Nurse' } }).expect(201)).body;
+    await http().put(`/users/${alice.id}/job-roles`).set('Cookie', h.cookie).send({ jobRoleIds: [job.id] }).expect(200);
+  }, 120_000);
+
+  afterAll(() => bench.close());
+
+  describe('GET /people', () => {
+    it('refuses without a session (401), for whoever chooses nobody for that purpose (403), and invalid input (400)', async () => {
+      await http().get('/people?for=action').expect(401);
+      await http().get('/people/filters?for=action').expect(401);
+      for (const purpose of ['action', 'committee', 'investigation', 'training']) {
+        await get(alice, `/people?for=${purpose}`).expect(403);
+        await get(alice, `/people/filters?for=${purpose}`).expect(403);
+      }
+      await get(quality, '/people?for=everyone').expect(400);
+      await get(quality, '/people?for=action&pageSize=51').expect(400);
+      await get(quality, '/people?for=action&page=0').expect(400);
+      await get(quality, '/people?for=action&unitId=nope').expect(400);
+      await get(quality, '/people?for=action&role=Not%20A%20Code').expect(400);
+      await get(quality, '/people?for=action&extra=1').expect(400);
+      await get(quality, '/people/filters?for=action&q=x').expect(400);
+    });
+
+    it('pages people with their unit, roles and job role, never an email, and searches names and employee numbers', async () => {
+      const body = (await get(quality, `/people?for=action&q=Person%20alice`).expect(200)).body;
+      expect(body).toMatchObject({ total: 1, page: 1, pageSize: 50, more: false });
+      expect(body.items[0]).toEqual({
+        id: alice.id,
+        name: expect.anything(),
+        unit: { id: u1, name: expect.anything() },
+        roles: [{ code: 'reporter', name: expect.anything() }],
+        jobRole: { code: JOB, name: { en: 'Nurse' } },
+        jobRoles: [{ code: JOB, name: { en: 'Nurse' } }],
+      });
+      expect(ids((await get(quality, `/people?for=action&q=EMP-${run}`).expect(200)).body)).toEqual([bob.id]);
+      // Paged: one a page, the second page, and the total.
+      const all = (await get(quality, `/people?for=action&unitId=${d1}`).expect(200)).body;
+      expect(all.total).toBe(3);
+      const second = (await get(quality, `/people?for=action&unitId=${d1}&pageSize=1&page=2`).expect(200)).body;
+      expect(second).toMatchObject({ total: 3, page: 2, pageSize: 1, more: true });
+      expect(ids(second)).toEqual([ids(all)[1]]);
+    });
+
+    it('filters by a unit and those beneath it, a unit alone, and a role', async () => {
+      expect(ids((await get(quality, `/people?for=action&unitId=${d1}`).expect(200)).body).sort()).toEqual([alice.id, carl.id, manager1.id].sort());
+      expect(ids((await get(quality, `/people?for=action&orgUnitId=${d1}`).expect(200)).body).sort()).toEqual([carl.id, manager1.id].sort());
+      expect(ids((await get(quality, `/people?for=action&role=department_manager`).expect(200)).body)).toEqual([manager1.id]);
+      expect(ids((await get(quality, `/people?for=action&role=department_manager&unitId=${d2}`).expect(200)).body)).toEqual([]);
+    });
+
+    it('keeps each purpose’s reach: actions and training in the units managed, investigations any staff, committees for their keepers', async () => {
+      // A department's manager: its people and those beneath, never another department's.
+      for (const purpose of ['action', 'training']) {
+        const found = ids((await get(manager1, `/people?for=${purpose}`).expect(200)).body);
+        expect(found, purpose).toEqual(expect.arrayContaining([alice.id, carl.id, manager1.id]));
+        expect(found, purpose).not.toContain(bob.id);
+        expect(found, purpose).not.toContain(quality.id);
+        // A filter cannot widen it.
+        expect(ids((await get(manager1, `/people?for=${purpose}&unitId=${d2}`).expect(200)).body), purpose).toEqual([]);
+      }
+      // An investigation's team: any active member of staff, as its routes take.
+      expect(ids((await get(manager1, '/people?for=investigation').expect(200)).body)).toEqual(expect.arrayContaining([alice.id, bob.id, carl.id, quality.id]));
+      // Committees: not for a department's manager; for the Quality officer, everyone.
+      await get(manager1, '/people?for=committee').expect(403);
+      expect(ids((await get(quality, '/people?for=committee').expect(200)).body)).toEqual(expect.arrayContaining([alice.id, bob.id]));
+    });
+
+    it('offers as filters the units within reach and the roles, never the external reviewer’s', async () => {
+      const mine = (await get(manager1, '/people/filters?for=action').expect(200)).body;
+      expect(mine.units.map((u: { id: string }) => u.id).sort()).toEqual([d1, u1].sort());
+      expect(mine.roles.map((r: { code: string }) => r.code)).toEqual(expect.arrayContaining(['reporter', 'department_manager', 'quality_officer']));
+      expect(mine.roles.map((r: { code: string }) => r.code)).not.toContain('external_reviewer');
+      const everywhere = (await get(quality, '/people/filters?for=action').expect(200)).body;
+      expect(everywhere.units.map((u: { id: string }) => u.id)).toEqual(expect.arrayContaining([d1, u1, d2]));
+      await get(manager1, '/people/filters?for=committee').expect(403);
+    });
+
+    it('stays within one hospital', async () => {
+      const found = ids((await get(quality, '/people?for=investigation&pageSize=50').expect(200)).body);
+      expect(found).not.toContain(zed.id);
+      expect((await get(quality, `/people?for=action&unitId=${otherUnit}`).expect(200)).body).toMatchObject({ items: [], total: 0 });
+      const filters = (await get(quality, '/people/filters?for=action').expect(200)).body;
+      expect(filters.units.map((u: { id: string }) => u.id)).not.toContain(otherUnit);
+      expect(ids((await get(other, `/people?for=action&q=Person%20alice`).expect(200)).body)).toEqual([]);
+    });
+  });
+
+  describe('GET /incidents/:id/investigation-candidates', () => {
+    const report = async (unit: string) =>
+      (
+        await http()
+          .post('/incidents')
+          .set('Cookie', alice.cookie)
+          .send({
+            type: 'incident',
+            categoryId: Object.values(h.categories)[0],
+            orgUnitId: unit,
+            occurredAt: new Date(Date.now() - 3_600_000).toISOString(),
+            description: 'A fall near the bed.',
+            harmLevel: 'severe',
+            anonymous: false,
+          })
+          .expect(201)
+      ).body.id as string;
+    const triage = async (id: string, unit: string, isSentinel: boolean) => {
+      const { revision } = (await get(quality, `/incidents/${id}`).expect(200)).body;
+      await http().post(`/incidents/${id}/triage`).set('Cookie', quality.cookie).send({ harmLevel: 'severe', isSentinel, ownerUnitId: unit, revision }).expect(200);
+    };
+    const open = async (incidentId: string, title: string) =>
+      (await http().post('/investigations').set('Cookie', quality.cookie).send({ incidentIds: [incidentId], title: { en: title }, leadId: quality.id }).expect(201)).body;
+
+    let plain: { id: string; reference: string };
+    let sentinel: { id: string; reference: string };
+    let other2: { id: string; reference: string };
+    let incident: string;
+    let covered: string;
+
+    beforeAll(async () => {
+      const a = await report(d2);
+      await triage(a, d2, false);
+      plain = await open(a, `Plain ${run}`);
+      const b = await report(d1);
+      await triage(b, d1, true);
+      sentinel = await open(b, `Sentinel ${run}`);
+      covered = b;
+      const c = await report(d1);
+      await triage(c, d1, false);
+      other2 = await open(c, `Second ${run}`);
+      const cancelled = await open(await report(d1), `Cancelled ${run}`);
+      await http().post(`/investigations/${cancelled.id}/cancel`).set('Cookie', quality.cookie).send({ reason: 'Opened by mistake', revision: cancelled.revision }).expect(200);
+      incident = await report(d1);
+    }, 60_000);
+
+    const url = (id: string, query = '') => `/incidents/${id}/investigation-candidates${query}`;
+
+    it('refuses without a session (401), without investigations.manage (403), another hospital’s or an unknown incident (404), invalid input (400)', async () => {
+      await http().get(url(incident)).expect(401);
+      await get(alice, url(incident)).expect(403);
+      await get(other, url(incident)).expect(404);
+      await get(quality, url('not-an-id')).expect(404);
+      await get(quality, url(zed.id)).expect(404);
+      await get(quality, url(incident, '?page=0')).expect(400);
+      await get(quality, url(incident, '?unitId=nope')).expect(400);
+      await get(quality, url(incident, '?extra=1')).expect(400);
+    });
+
+    it('lists the open investigations the caller manages, sentinel events first, and links with the revision given', async () => {
+      const body = (await get(quality, url(incident, `?q=${run}`)).expect(200)).body;
+      expect(body).toMatchObject({ alreadyInvestigated: false, total: 3, page: 1, pageSize: 20 });
+      expect(ids(body)[0]).toBe(sentinel.id);
+      expect(ids(body).sort()).toEqual([sentinel.id, plain.id, other2.id].sort());
+      expect(body.items[0]).toMatchObject({ reference: sentinel.reference, sentinel: true, unit: { id: d1 }, lead: { id: quality.id }, incidentCount: 1, overdue: false });
+      // Searched by reference, filtered by unit and those beneath it.
+      expect(ids((await get(quality, url(incident, `?q=${plain.reference}`)).expect(200)).body)).toEqual([plain.id]);
+      expect(ids((await get(quality, url(incident, `?q=${run}&unitId=${d2}`)).expect(200)).body)).toEqual([plain.id]);
+      // A department's manager: only those of their department.
+      expect(ids((await get(manager1, url(incident, `?q=${run}`)).expect(200)).body).sort()).toEqual([sentinel.id, other2.id].sort());
+      // The link, as from the investigation, with the revision listed.
+      const target = body.items.find((i: { id: string }) => i.id === other2.id);
+      await http().post(`/investigations/${other2.id}/incidents`).set('Cookie', quality.cookie).send({ incidentId: incident, revision: target.revision }).expect(200);
+      // Now in an open investigation: it joins no other.
+      expect((await get(quality, url(incident)).expect(200)).body).toMatchObject({ alreadyInvestigated: true, items: [], total: 0 });
+      expect((await get(quality, url(covered)).expect(200)).body.alreadyInvestigated).toBe(true);
+    });
+  });
+});

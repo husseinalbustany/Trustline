@@ -7,6 +7,7 @@ import { AnalysisController } from './analysis.controller.js';
 import { AnalysisService } from './analysis.service.js';
 import { InvestigationCheck } from './investigation-check.service.js';
 import { InvestigationsController } from './investigations.controller.js';
+import { LinkCandidatesController } from './link-candidates.controller.js';
 import { InvestigationsService } from './investigations.service.js';
 import { InvestigationNotifier } from './notifier.js';
 import { RecommendationsController } from './recommendations.controller.js';
@@ -26,7 +27,7 @@ import { ReportService } from './report.service.js';
 @Module({
   imports: [IncidentsModule, ActionsModule, ApprovalsModule, PoliciesModule],
   // The report's routes before the investigation's own, whose `:id` would otherwise take `settings`.
-  controllers: [ReportController, InvestigationsController, AnalysisController, RecommendationsController],
+  controllers: [ReportController, InvestigationsController, AnalysisController, RecommendationsController, LinkCandidatesController],
   providers: [InvestigationsService, AnalysisService, RecommendationsService, ReportService, InvestigationNotifier, InvestigationCheck],
   // For other modules: who reads an investigation (`readsInvestigation`), and the check, started by main.ts.
   exports: [InvestigationsService, InvestigationCheck, ReportService],
