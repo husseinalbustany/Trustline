@@ -3619,7 +3619,7 @@
       "risk_matrix_created": "Préparation d’une nouvelle version de la matrice des risques",
       "risk_matrix_changed": "Modification de la matrice des risques",
       "risk_matrix_discarded": "Abandon d’un brouillon de matrice des risques",
-      "risk_matrix_put_in_use": "Mise en service d’une version de la matrice des risques",
+      "risk_matrix_put_in_use": "Mise en vigueur d’une version de la matrice des risques",
       "risk_category_created": "Ajout d’une catégorie de risques",
       "risk_category_updated": "Modification d’une catégorie de risques",
       "risk_committee_created": "Ajout d’un comité",
@@ -4472,7 +4472,7 @@
     "movesLabel": "Ce que vous pouvez faire",
     "inBrief": "Vous êtes responsable d’une action sur ce risque : vous en voyez donc ceci, et vos actions.",
     "gone": "Votre décision est enregistrée. Vous ne voyez plus ce risque.",
-    "noMatrix": "Aucune matrice des risques n’est encore en service. La personne qui gère les risques pour tout l’établissement la définit dans les paramètres des risques.",
+    "noMatrix": "Aucune matrice des risques n’est encore en vigueur. La personne qui gère les risques pour tout l’établissement la définit dans les paramètres des risques.",
     "targetAboveCurrent": "Le niveau cible est au-dessus du niveau actuel. Réévaluez la cible.",
     "byOn": "{name}, {date}",
     "bands": {
@@ -4707,7 +4707,7 @@
       "timeline": "Historique"
     },
     "matrix": {
-      "caption": "La place des évaluations sur la matrice en service",
+      "caption": "La place des évaluations sur la matrice en vigueur",
       "cell": "{band}, score {score}",
       "axes": "Lignes : vraisemblance. Colonnes : impact.",
       "mark": {
@@ -5114,7 +5114,7 @@
       "frameworkOpen": "Ouvrir le document",
       "frameworkMissing": "Liez le document qui constitue votre politique ou votre cadre de gestion des risques.",
       "committeeNoRole": "Aucun rôle n’est encore défini pour ce comité. D’ici là, ses avis vont à la personne qui gère les risques pour tout l’établissement.",
-      "putInUseConfirm": "{changing} risques changeront de niveau et {outOfRange} devront être réévalués. Mettre cette version en service ?",
+      "putInUseConfirm": "{changing} risques changeront de niveau et {outOfRange} devront être réévalués. Mettre cette version en vigueur ?",
       "newVersionNeeded": "Les intervalles de revue, la remontée et les signatures font partie de la matrice : modifiez-les dans une nouvelle version.",
       "matrix": {
         "versions": "Versions de la matrice",
@@ -5122,8 +5122,8 @@
         "size": "{likelihood} × {impact}",
         "putInUseOn": "En service depuis le {date}",
         "newVersion": "Créer une nouvelle version",
-        "newVersionHelp": "Un brouillon, rempli à partir de la version en service. Choisissez un autre nombre de niveaux pour en changer la taille.",
-        "draftHelp": "Un brouillon : modifiez tout sauf sa taille, puis mettez-le en service. Les risques passent aussitôt à ses niveaux.",
+        "newVersionHelp": "Un brouillon, rempli à partir de la version en vigueur. Choisissez un autre nombre de niveaux pour en changer la taille.",
+        "draftHelp": "Un brouillon : modifiez tout sauf sa taille, puis mettez-le en vigueur. Les risques passent aussitôt à ses niveaux.",
         "inUseHelp": "En service : sa formulation peut être modifiée aussitôt. Ce qui détermine un niveau demande une nouvelle version.",
         "retiredHelp": "Retirée : conservée telle quelle, pour les évaluations faites sur elle.",
         "label": "Libellé",
@@ -5143,9 +5143,9 @@
         "domainName": "Nom du domaine",
         "domainLevel": "Niveau {level} : {label}",
         "domainActive": "Affiché lors de l’évaluation",
-        "putInUse": "Mettre en service",
+        "putInUse": "Mettre en vigueur",
         "discard": "Abandonner le brouillon",
-        "saveFirst": "Enregistrez vos modifications avant de mettre le brouillon en service.",
+        "saveFirst": "Enregistrez vos modifications avant de mettre le brouillon en vigueur.",
         "targetAbove": "Risques dont la cible dépassera le niveau actuel : {count}",
         "putInUseDone": "En service. {rebanded} risques ont changé de niveau ; {outOfRange} doivent être réévalués.",
         "discarded": "Le brouillon a été abandonné."
@@ -5268,7 +5268,7 @@
       "matrix_in_use": "Cela modifie le classement des risques. Créez une nouvelle version de la matrice.",
       "matrix_retired": "Une version retirée ne peut pas être modifiée.",
       "not_draft": "Cette version n’est plus un brouillon.",
-      "no_matrix": "Aucune matrice n’est encore en service.",
+      "no_matrix": "Aucune matrice n’est encore en vigueur.",
       "code_taken": "Ce code est déjà utilisé. Choisissez-en un autre.",
       "committee_in_use": "Un niveau de la matrice remonte à ce comité, ou des risques sont devant lui. Modifiez cela d’abord.",
       "not_editable": "Un risque clos ou non retenu ne peut pas être modifié.",
@@ -5288,7 +5288,7 @@
       "acceptance_too_long_by": "L’acceptation peut durer au plus tard jusqu’au {date}.",
       "acceptance_required": "Au-delà de la tolérance, un risque n’est pas simplement accepté : demandez son acceptation.",
       "within_tolerance": "Le risque est dans la tolérance : il n’y a rien à accepter.",
-      "rerate_needed": "Évaluez d’abord le risque sur la matrice en service.",
+      "rerate_needed": "Évaluez d’abord le risque sur la matrice en vigueur.",
       "already_accepted": "Le risque est déjà accepté.",
       "acceptance_in_progress": "Une demande d’acceptation est en cours d’approbation. Attendez-la, ou retirez-la.",
       "closure_in_progress": "Une demande de clôture attend sa signature. Attendez qu’elle soit signée.",
@@ -5328,7 +5328,7 @@
     },
     "heatMap": {
       "title": "Cartographie des risques",
-      "description": "Le nombre de risques dans chaque case de la matrice en service, selon les filtres du registre. Ouvrez une case pour en lister les risques.",
+      "description": "Le nombre de risques dans chaque case de la matrice en vigueur, selon les filtres du registre. Ouvrez une case pour en lister les risques.",
       "toRegister": "Retour au registre",
       "ratingLabel": "Quel niveau",
       "rating": {
@@ -5384,7 +5384,7 @@
     "backToRisk": "Retour au risque",
     "assessments": {
       "title": "Évaluations des risques",
-      "description": "Évaluations de zone et identification des dangers de chaque unité : chaque ligne évaluée sur la matrice en service, les plus sérieuses inscrites ou liées au registre.",
+      "description": "Évaluations de zone et identification des dangers de chaque unité : chaque ligne évaluée sur la matrice en vigueur, les plus sérieuses inscrites ou liées au registre.",
       "new": "Nouvelle évaluation",
       "empty": "Aucune évaluation pour l’instant.",
       "reviewOn": "Revue le {day}",
