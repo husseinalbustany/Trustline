@@ -5,6 +5,7 @@ import type { Transaction } from '../database/client.js';
 import { documents, incidents } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { pickText, type Locale, type Localized } from '../i18n/locales.js';
+import { profileOf } from '../i18n/profiles.js';
 import { dayOf, momentIn, shiftDay, startOfDay } from '../i18n/time-zones.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -23,7 +24,7 @@ import {
 import { AuditKeys } from './audit-keys.js';
 import { bodyOf } from './chain.js';
 import { detailLines, idsIn, type DetailContext } from './details.js';
-import { AUDIT_WORDING } from './wording/index.js';
+import { AUDIT_WORDING, auditWording } from './wording/index.js';
 
 /** What the trail is filtered by, on screen and exported. */
 export type TrailFilters = {
@@ -369,7 +370,7 @@ export class TrailService {
       const { sealedBefore } = await sealedBeforeIn(tx);
       const page = rows.slice(0, pageSize);
       const more = rows.length > pageSize;
-      const ctx = { words: AUDIT_WORDING[locale], locale, defaultLocale: auth.tenant.defaultLocale, names: await this.namesFor(tx, page) };
+      const ctx = { words: auditWording(locale, profileOf(auth.tenant)), locale, profile: profileOf(auth.tenant), defaultLocale: auth.tenant.defaultLocale, names: await this.namesFor(tx, page) };
       return {
         items: page.map((r) => this.shown(r, sealedBefore, ctx, auth)),
         more,
@@ -387,11 +388,11 @@ export class TrailService {
   exportEntries(auth: AuthContext, filters: TrailFilters, locale: Locale) {
     const zone = auth.tenant.timeZone;
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const words = AUDIT_WORDING[locale];
+      const words = auditWording(locale, profileOf(auth.tenant));
       const where = await this.whereOf(tx, auth, filters);
       const rows = where ? await this.rows(tx, auth, where, { limit: EXPORT_CAP }) : [];
       const { sealedBefore } = await sealedBeforeIn(tx);
-      const ctx = { words, locale, defaultLocale: auth.tenant.defaultLocale, names: await this.namesFor(tx, rows) };
+      const ctx = { words, locale, profile: profileOf(auth.tenant), defaultLocale: auth.tenant.defaultLocale, names: await this.namesFor(tx, rows) };
       const body = csv(
         this.csvHeadings(locale, zone),
         rows.map((row) => this.csvCells(row, this.shown(row, sealedBefore, ctx, auth), locale, auth)),
@@ -425,7 +426,7 @@ export class TrailService {
 
   /** One entry as a line of the CSV file, in one language. */
   private csvCells(row: Row, e: ReturnType<TrailService['shown']>, locale: Locale, auth: AuthContext): Cell[] {
-    const words = AUDIT_WORDING[locale];
+    const words = auditWording(locale, profileOf(auth.tenant));
     const zone = auth.tenant.timeZone;
     const name = (value: Localized | string | null | undefined) =>
       value == null ? null : typeof value === 'string' ? value : pickText(value, locale, auth.tenant.defaultLocale);
@@ -473,7 +474,7 @@ export class TrailService {
     for (;;) {
       const rows = await this.rows(tx, auth, where, { before, limit: WORDED_PAGE });
       if (rows.length === 0) break;
-      const ctx = { words: AUDIT_WORDING[locale], locale, defaultLocale: auth.tenant.defaultLocale, names: await this.namesFor(tx, rows) };
+      const ctx = { words: auditWording(locale, profileOf(auth.tenant)), locale, profile: profileOf(auth.tenant), defaultLocale: auth.tenant.defaultLocale, names: await this.namesFor(tx, rows) };
       for (const row of rows) await write(this.csvCells(row, this.shown(row, sealedBefore, ctx, auth), locale, auth));
       count += rows.length;
       if (rows.length < WORDED_PAGE) break;

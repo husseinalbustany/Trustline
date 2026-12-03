@@ -1,8 +1,10 @@
 import { escapeHtml } from '../exports/html.js';
 import { wordDay } from '../i18n/dates.js';
 import { directionOf, pickText, type Locale, type Localized } from '../i18n/locales.js';
+import { INFOSEC_TERMS } from '../i18n/infosec-terms.js';
+import { profiled, type IndustryProfile, type ProfileOverrides } from '../i18n/profiles.js';
 import { momentIn } from '../i18n/time-zones.js';
-import { REPORTS_WORDING } from '../reports/wording/index.js';
+import { reportsWording } from '../reports/wording/index.js';
 import { TRACKER_WORDS } from '../tracker/wording.js';
 
 /** The words of an incident's record and of the incident list's CSV (quality review 8, should-fix 1). */
@@ -300,6 +302,18 @@ const referenceIn = (details: unknown) => {
   return typeof value === 'string' ? value : '';
 };
 /** The incident as its detail gives it to this reader: redactions already made. */
+/** The information security profile's overrides: only what changes (docs/specs/industry-profiles.md, decision 9). */
+export const INCIDENT_RECORD_OVERRIDES = {
+  infosec: {
+    en: { harm: INFOSEC_TERMS.en.severity, sentinel: INFOSEC_TERMS.en.major },
+    ar: { harm: INFOSEC_TERMS.ar.severity, sentinel: INFOSEC_TERMS.ar.major },
+    fr: { harm: INFOSEC_TERMS.fr.severity, sentinel: INFOSEC_TERMS.fr.major },
+  } satisfies ProfileOverrides<IncidentRecordWording>,
+};
+
+/** The record's wording for a language and a client's profile. */
+export const incidentRecordWording = profiled(INCIDENT_RECORD_WORDING, INCIDENT_RECORD_OVERRIDES);
+
 export type PrintedIncident = {
   /** A duplicate's incident kept (incident-duplicates.md), as this reader is told it. */
   duplicateOf?: { reference?: string; status: string } | null;
@@ -353,10 +367,11 @@ export type PrintedRisk = { reference: string; title: Localized; currentBand?: s
 export function incidentRecordHtml(
   i: PrintedIncident,
   extra: { actions: PrintedIncidentAction[]; people: Record<string, Localized>; risks: PrintedRisk[] | null },
-  o: { locale: Locale; defaultLocale: string; organization: Localized; zone: string; today: string; printedBy: Localized; fontFaces: string },
+  o: { locale: Locale; profile?: IndustryProfile; defaultLocale: string; organization: Localized; zone: string; today: string; printedBy: Localized; fontFaces: string },
 ) {
-  const w = INCIDENT_RECORD_WORDING[o.locale];
-  const r = REPORTS_WORDING[o.locale];
+  // In the client's profile's terms (docs/specs/industry-profiles.md, decision 9).
+  const w = incidentRecordWording(o.locale, o.profile);
+  const r = reportsWording(o.locale, o.profile);
   const tw = TRACKER_WORDS[o.locale];
   const e = escapeHtml;
   const dir = directionOf(o.locale);

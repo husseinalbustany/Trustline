@@ -1,4 +1,5 @@
-import { PACK_WORDING } from './wording.js';
+import { overrideProblems } from '../../i18n/profiles.js';
+import { PACK_OVERRIDES, PACK_WORDING, packWording } from './wording.js';
 
 /** The keys of a wording, nested, as paths. */
 const paths = (o: unknown, prefix = ''): string[] =>
@@ -19,5 +20,23 @@ describe('the committee pack’s wording', () => {
         );
       }
     }
+  });
+});
+
+describe('the committee pack’s wording by profile (docs/specs/industry-profiles.md, decision 9)', () => {
+  it('has the same override keys in every language, each one a key of the base, with its placeholders', () => {
+    expect(overrideProblems(PACK_WORDING, PACK_OVERRIDES)).toEqual([]);
+    const placeholders = (t: string) => (t.match(/\{[a-zA-Z0-9]+\}/g) ?? []).sort().join(',');
+    for (const locale of ['en', 'ar', 'fr'] as const) {
+      expect(placeholders(packWording(locale, 'infosec').incidents.seriousCount)).toBe('{count}');
+    }
+  });
+
+  it('keeps healthcare as it is, and says the information security terms', () => {
+    for (const locale of ['en', 'ar', 'fr'] as const) expect(packWording(locale, 'healthcare')).toEqual(PACK_WORDING[locale]);
+    expect(packWording('en', 'infosec').incidents.serious).toBe('High, critical and major incidents of the month');
+    expect(packWording('en', 'infosec').investigations.sentinelEvent).toBe('Major incident');
+    expect(packWording('en', 'infosec').incidents.reported).toBe(PACK_WORDING.en.incidents.reported);
+    expect(packWording('fr', 'infosec').incidents.seriousCount).toContain('\u00a0: {count}');
   });
 });

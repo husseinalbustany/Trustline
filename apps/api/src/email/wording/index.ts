@@ -2,12 +2,20 @@ import { SUPPORTED_LOCALES, type Locale } from '../../i18n/locales.js';
 import { ar } from './ar.js';
 import { en } from './en.js';
 import { fr } from './fr.js';
+import { infosec } from './infosec.js';
 import type { Wording } from './types.js';
+import { profiled } from '../../i18n/profiles.js';
 
 export type { Wording } from './types.js';
 
-/** The wording of every language the product has. */
+/** The wording of every language the product has: the base, the healthcare profile's. */
 export const WORDING: Record<Locale, Wording> = { en, ar, fr };
+
+/** The profiles' overrides (docs/specs/industry-profiles.md, decision 9). */
+export const WORDING_OVERRIDES = { infosec };
+
+/** The emails' wording for a language and a client's profile. */
+export const emailWording = profiled(WORDING, WORDING_OVERRIDES);
 
 export const isLocale = (value: unknown): value is Locale =>
   typeof value === 'string' &&
