@@ -1,0 +1,278 @@
+{
+  "incidents": {
+    "harm": {
+      "none": "Aucun impact",
+      "mild": "Faible",
+      "moderate": "Moyen",
+      "severe": "Élevé",
+      "death": "Critique"
+    },
+    "harmHelp": {
+      "none": "L’incident s’est produit, mais la confidentialité, l’intégrité et la disponibilité n’ont pas été touchées, et aucune donnée client ou de titulaire de carte n’est en cause.",
+      "mild": "Un effet limité et maîtrisé : une courte interruption ou une faiblesse découverte, sans donnée exposée ni client touché.",
+      "moderate": "Un service dégradé ou indisponible pendant un temps, ou des données internes exposées, avec un effet limité sur les clients et sans donnée de titulaire de carte en cause.",
+      "severe": "Une perturbation majeure, des données clients exposées, ou des données de titulaires de carte peut-être menacées ; les autorités ou les réseaux de cartes devront peut-être être informés.",
+      "death": "Des données de titulaires de carte compromises ou largement exposées, une interruption prolongée de services critiques, ou une violation à déclarer."
+    },
+    "form": {
+      "harmLevel": "Gravité"
+    },
+    "detail": {
+      "harmLevel": "Gravité"
+    },
+    "triage": {
+      "harmLevel": "Gravité",
+      "help": "Confirmez la gravité, puis confiez l’incident à l’équipe qui le traitera.",
+      "sentinel": "C’est un incident majeur",
+      "sentinelAsk": "S’agit-il d’un incident majeur ?",
+      "sentinelAskHelp": "Posée pour chaque incident élevé ou critique, par exemple une compromission présumée de données de titulaires de carte. La clôture d’un incident majeur demande la validation d’une seconde personne."
+    },
+    "timeline": {
+      "changed": {
+        "harmLevel": "Gravité :",
+        "isSentinel": "Incident majeur :"
+      }
+    },
+    "list": {
+      "sort": {
+        "harm": "Les plus graves d’abord"
+      },
+      "seriousHelp": "Gravité élevée ou critique, ou incident majeur"
+    },
+    "typeHelp": {
+      "hazard": "Une situation qui pourrait conduire à un incident si rien n’est fait."
+    },
+    "sentinel": "Incident majeur",
+    "errors": {
+      "harm_not_applicable": "Un presque-incident ou un danger n’a eu aucun effet : il n’a donc pas de gravité. Rechargez la page, puis réessayez.",
+      "sentinel_not_applicable": "Un presque-incident ou un danger ne peut pas être un incident majeur. Rechargez la page, puis réessayez.",
+      "serious_cannot_be_rejected": "Cet incident ne peut pas être marqué « Ne pas donner suite » : sa gravité est critique, c’est un incident majeur, ou sa clôture a demandé une seconde signature. Dès qu’une clôture a demandé une seconde signature, elle la demande toujours, même si le tri est corrigé ensuite. La page montre maintenant les étapes possibles. S’il a été classé critique par erreur, corrigez d’abord la gravité dans le tri.",
+      "investigation_required": "Un incident majeur ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
+      "duplicates_more_severe": "Des déclarations rattachées à cet incident sont plus graves. Conservez au moins cette gravité et la qualification d’incident majeur, ou annulez d’abord ces rattachements."
+    },
+    "duplicates": {
+      "reasonHelp": "Conservé avec les deux déclarations et dans la piste d’audit. Le déclarant ne le voit pas. Ne nommez ni clients ni membres du personnel, et n’entrez jamais de numéro de carte.",
+      "errors": {
+        "duplicate_is_severe": "La déclaration la plus grave est celle à conserver : celle-ci est classée plus haut, est ou a été un incident majeur, ou demande une seconde signature, et l’autre non. Rattachez plutôt l’autre à celle-ci, ou relevez d’abord l’autre au tri."
+      }
+    }
+  },
+  "dashboard": {
+    "seriousHelp": "Gravité élevée ou critique, ou incident majeur",
+    "tiles": {
+      "sentinelUntracked": "Incidents majeurs sans enquête approuvée"
+    },
+    "sentinelUntrackedHelp": "Incidents majeurs de votre périmètre dont l’enquête manque ou n’est pas encore approuvée. Échéance dépassée : {past}.",
+    "overdueInvestigationsHelp": "Enquêtes en cours ayant dépassé leur échéance ou celle de l’incident majeur."
+  },
+  "notifications": {
+    "seriousNote": "« Grave » signale une gravité élevée ou critique, un incident majeur, ou un risque dans la tranche la plus haute.",
+    "kinds": {
+      "sentinel_flagged": "{reference} a été qualifié d’incident majeur : sa clôture demandera la validation d’une seconde personne.",
+      "sentinel_without_investigation": "L’incident majeur {reference} n’a pas d’enquête après {days} jours.",
+      "sentinel_untracked_past_deadline": "Incident majeur {reference} : son échéance, le {date}, est passée sans enquête.",
+      "investigations_overdue_digest_untracked": "Incidents majeurs de votre périmètre ayant dépassé leur échéance sans enquête : {untracked}.",
+      "investigations_overdue_digest_both": "Enquêtes de votre périmètre ayant dépassé leur échéance : {overdue}. Incidents majeurs ayant dépassé leur échéance sans enquête : {untracked}."
+    },
+    "preferences": {
+      "immediateItems": {
+        "sentinel": "un incident qualifié d’incident majeur, lorsque vous pouvez en valider la clôture ou trier pour toute l’organisation"
+      },
+      "alwaysOn": {
+        "serious_incident_alerts": "Alertes d’incidents graves et d’incidents majeurs"
+      }
+    }
+  },
+  "admin": {
+    "settings": {
+      "deadlines": {
+        "what": "Ces durées fixent le temps que votre organisation se donne pour trier une nouvelle déclaration et clore un incident, selon la gravité. Les deux se comptent à partir de la déclaration. Ce qui dépasse son délai apparaît en retard dans la liste des incidents et sur le tableau de bord, et les responsables en sont avertis.",
+        "applies": "Un changement s’applique aux nouvelles déclarations, et à un incident dont la gravité ou la qualification d’incident majeur change ensuite : son échéance de clôture est alors recalculée d’après ce tableau. Les autres échéances déjà fixées ne bougent pas. Heures et jours sont comptés en temps calendaire : nuits, week-ends et jours fériés comptent.",
+        "sentinel": "Un incident majeur suit la ligne de la gravité critique, quelle que soit sa gravité.",
+        "level": "Gravité"
+      },
+      "optOuts": {
+        "stillTriages": "Les alertes d’incidents graves et d’incidents majeurs restent actives pour eux : elles ne peuvent pas être coupées."
+      }
+    },
+    "external": {
+      "description": "Un accès en lecture seule pendant quelques jours, pour un QSA ou un autre auditeur externe. Il choisit un mot de passe via un lien, et confirme chaque connexion par un code envoyé par e-⁠mail.",
+      "form": {
+        "organizationHelp": "Par exemple : le cabinet QSA ou l’organisme de certification."
+      }
+    },
+    "permissionHints": {
+      "policies.import": "Détenue par le responsable de la sécurité de l’information. Un administrateur peut l’attribuer sans la détenir."
+    }
+  },
+  "actions": {
+    "settings": {
+      "checkRequired": "Exiger la vérification d’efficacité pour les actions d’un incident majeur ou d’un risque des deux tranches les plus hautes"
+    },
+    "noPersonalDetails": "Décrivez la situation, pas une personne. N’écrivez ni nom ni détail permettant d’identifier un client ou un membre du personnel, et n’entrez jamais de numéro de carte.",
+    "completionHelpPrivate": "La preuve : ce qui a changé, où le constater. N’écrivez ni nom ni détail permettant d’identifier un client ou un membre du personnel, et n’entrez jamais de numéro de carte."
+  },
+  "publicReport": {
+    "description": "Signalez à {organization} ce qui s’est mal passé, a failli mal se passer, ou pourrait mettre en danger les systèmes, les données ou les clients. Cela prend environ deux minutes.",
+    "form": {
+      "harmLevel": "Y a-t-il eu un impact ?"
+    },
+    "harm": {
+      "none": "Aucun impact",
+      "moderate": "Un certain impact",
+      "severe": "Impact grave ou données exposées"
+    }
+  },
+  "reports": {
+    "incidents": {
+      "harmLabel": "Gravité",
+      "filtered": "Restreint par type ou gravité",
+      "by": {
+        "harm": "Par gravité"
+      },
+      "harm": {
+        "none": "Aucun impact",
+        "mild": "Faible",
+        "moderate": "Moyen",
+        "severe": "Élevé",
+        "death": "Critique"
+      }
+    },
+    "measures": {
+      "investigations.sentinel_on_time": {
+        "name": "Incidents majeurs enquêtés dans les délais",
+        "help": "Parmi les incidents majeurs dont l’échéance d’enquête tombait dans le mois, la part couverte par une enquête approuvée à cette échéance."
+      }
+    }
+  },
+  "packs": {
+    "byHarm": "Par gravité",
+    "harms": {
+      "none": "Aucun impact",
+      "mild": "Faible",
+      "moderate": "Moyen",
+      "severe": "Élevé",
+      "death": "Critique"
+    },
+    "serious": "Incidents graves et majeurs",
+    "sentinel": "Incident majeur"
+  },
+  "insights": {
+    "harm": "Gravité",
+    "ask": {
+      "triage": "Catégorie et gravité"
+    },
+    "kinds": {
+      "triage": "Catégorie et gravité"
+    },
+    "harmLevels": {
+      "none": "Aucun impact",
+      "mild": "Faible",
+      "moderate": "Moyen",
+      "severe": "Élevé",
+      "death": "Critique"
+    }
+  },
+  "aiSettings": {
+    "insights": {
+      "kind": {
+        "triage": "Catégorie et gravité"
+      },
+      "kindByCode": {
+        "triage": "Catégorie et gravité"
+      }
+    }
+  },
+  "platform": {
+    "ai": {
+      "suggestionKinds": {
+        "triage": "Catégorie et gravité"
+      }
+    },
+    "form": {
+      "accreditationStandard": "Référentiel"
+    }
+  },
+  "assistant": {
+    "placeholder": "Combien de signalements d’hameçonnage ce mois-ci ?"
+  },
+  "investigations": {
+    "sentinel": "Incident majeur",
+    "list": {
+      "sentinelOnly": "Incidents majeurs",
+      "pageOnly": "Les filtres incident majeur et responsable ne portent que sur les enquêtes de cette page. Restreignez par état ou unité pour les voir toutes."
+    },
+    "incident": {
+      "releasable": "La qualification d’incident majeur a été retirée au tri, mais l’obligation demeure jusqu’à ce qu’une seconde personne la lève.",
+      "release": "Lever l’obligation liée à l’incident majeur",
+      "released": "Obligation liée à l’incident majeur levée.",
+      "notTracked": "Aucune analyse des causes n’est suivie pour cet incident majeur : votre organisation n’a pas le module enquêtes.",
+      "linkIntro": "Choisissez une enquête en cours que vous gérez. L’incident y est ajouté. Un incident majeur peut avancer l’échéance de l’enquête, jamais la repousser.",
+      "releaseJoinedSentinel": "Une déclaration d’incident majeur est rattachée à cet incident. Annulez ce rattachement avant de lever l’obligation liée à l’incident majeur."
+    },
+    "facts": {
+      "sentinelDueOn": "Échéance de l’incident majeur",
+      "sentinelDue": "Échéance de l’incident majeur : {day}. Elle ne peut pas être déplacée."
+    },
+    "fishbone": {
+      "categories": {
+        "person_served": "Clients et données"
+      }
+    },
+    "report": {
+      "missing": {
+        "strong_action": "Un incident majeur demande au moins une action forte ou intermédiaire issue de l’enquête, ou la raison de son absence."
+      }
+    },
+    "settings": {
+      "sentinelDays": "Incident majeur : jours depuis la déclaration",
+      "untrackedAlertDays": "Incident majeur sans enquête : jours après la déclaration avant d’avertir ceux qui gèrent les enquêtes",
+      "sentinelDaysHelp": "De 1 à 90 jours."
+    },
+    "errors": {
+      "sentinel_needs_investigation": "Un incident majeur doit faire l’objet d’une enquête : celle-ci ne peut pas être annulée, ni l’incident en être retiré."
+    },
+    "untracked": {
+      "title": "Incidents majeurs sans enquête approuvée",
+      "none": "Chaque incident majeur a une enquête approuvée.",
+      "loadError": "Les incidents majeurs n’ont pas pu être chargés."
+    }
+  },
+  "audit": {
+    "actions": {
+      "incident_sentinel_released": "Qualification d’incident majeur levée après son retrait"
+    },
+    "downloads": {
+      "title": "Fichiers à conserver ou à remettre à un auditeur",
+      "howTitle": "Comment un auditeur vérifie la piste",
+      "script": "Le script publié par Trustline fait ces vérifications sur l’ordinateur de l’auditeur, sans envoyer le fichier nulle part. Il a besoin des clés publiques de Trustline dans keys.json, à télécharger ci-dessous :"
+    }
+  },
+  "policies": {
+    "importing": {
+      "noAccess": "L’import de documents est réservé à ceux qui détiennent la permission d’import pour toute l’organisation, comme le responsable de la sécurité de l’information."
+    }
+  },
+  "risks": {
+    "form": {
+      "noPersonalDetails": "Décrivez la situation, pas une personne. N’écrivez ni nom ni détail permettant d’identifier un client ou un membre du personnel, et n’entrez jamais de numéro de carte."
+    },
+    "assessments": {
+      "whoHarmed": "Qui ou quoi pourrait être touché, et comment",
+      "raiseHelp": "Il entre au registre comme risque proposé de l’unité : sa cause et son événement sont le danger, sa conséquence ce qui ou qui pourrait être touché."
+    }
+  },
+  "committees": {
+    "items": {
+      "noNames": "Écrivez ce qui a été discuté et décidé, pas qui a fait quoi. Ne nommez ni clients ni membres du personnel, et n’entrez jamais de numéro de carte : le compte rendu est signé et diffusé."
+    }
+  },
+  "training": {
+    "jobRoles": {
+      "description": "Ce que font les personnes, par exemple développeur ou agent du support. Les exigences de formation se fixent par unité et par fonction."
+    }
+  },
+  "profile": {
+    "organizationTypeHelp": "En quelques mots, par exemple : un prestataire de services de paiement, ou l’unité monétique d’une banque."
+  }
+}

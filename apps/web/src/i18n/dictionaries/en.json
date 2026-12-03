@@ -595,7 +595,8 @@
       "investigation_required": "A sentinel event cannot be closed until an investigation that covers it is approved.",
       "duplicates_more_severe": "Reports joined to this incident are more severe. Keep at least that harm level and the sentinel flag, or undo those joins first.",
       "has_duplicates": "Other reports are joined to this incident, so it cannot be set aside. Undo those joins first.",
-      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept."
+      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "inactiveUnit": "a department that is now inactive",
     "risks": {
@@ -730,7 +731,8 @@
       "unknown_category": "Your report was not sent: the choice under “What it is about” is no longer available. Choose another one, then send it again. What you wrote is still here.",
       "unknown_org_unit": "Your report was not sent: the place chosen under “Where it happened” is no longer available. Choose another one, then send it again. What you wrote is still here.",
       "harm_not_applicable": "Your report was not sent. Under “What are you reporting?”, choose your answer again, then send it again. What you wrote is still here.",
-      "generic": "Your report was not sent. Check your internet connection, then send it again. What you wrote is still here."
+      "generic": "Your report was not sent. Check your internet connection, then send it again. What you wrote is still here.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "poster": "Scan this code with your phone to report something that went wrong, nearly went wrong, or is unsafe. No sign-in, and you are not asked for your name.",
     "theme": {
@@ -772,7 +774,8 @@
       "light": "Light",
       "dark": "Dark",
       "current": "{label}: {choice}"
-    }
+    },
+    "cardNumber": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
   },
   "notifications": {
     "title": "Notifications",
@@ -5432,7 +5435,8 @@
       "duplicate_hazard": "Each hazard's code is used once.",
       "basis_mismatch": "Choose the risk it is merged into, or another reason for closing it.",
       "not_within_tolerance": "Its current rating is above tolerance, so it is not treated yet. Review it and rate it again first, or keep it open.",
-      "no_committee_signer": "This risk is before a committee, and no member of that committee can sign its closure. Ask an administrator to give the committee's role, with the right to sign for risks, to someone other than you and the risk's owner."
+      "no_committee_signer": "This risk is before a committee, and no member of that committee can sign its closure. Ask an administrator to give the committee's role, with the right to sign for risks, to someone other than you and the risk's owner.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "heatMap": {
       "title": "Heat map",
@@ -6704,7 +6708,8 @@
       "tooMany": "Too many searches in a minute: trying again in {seconds} s.",
       "job": "Job",
       "allJobs": "Every job"
-    }
+    },
+    "cardNotice": "Never enter card numbers or other cardholder data."
   },
   "actions": {
     "title": "Actions",
@@ -6941,7 +6946,8 @@
       "follow_up_required": "Describe the follow-up action.",
       "next_not_allowed": "Only an action found not effective can be reopened or followed up here.",
       "nothing_to_correct": "There is nothing written there to correct.",
-      "cycle_replaced": "This was corrected meanwhile. The page now shows the latest wording."
+      "cycle_replaced": "This was corrected meanwhile. The page now shows the latest wording.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Check overdue",
@@ -7248,7 +7254,8 @@
       "committee_in_use": "This committee still has a meeting planned, in draft or awaiting signature, or risks are before it. Deal with those first.",
       "unknown_person": "Choose staff from the list.",
       "unknown_record": "One of the records does not exist, or you cannot read it. Remove it and try again.",
-      "too_many_records": "An item can name up to ten records. Remove some and try again."
+      "too_many_records": "An item can name up to ten records. Remove some and try again.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "frequencies": {
       "none": "As needed",
@@ -7725,7 +7732,8 @@
       "signing_pin_locked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one.",
       "weak_only_unacknowledged": "Tick the box about weaker recommendations before submitting.",
       "signer_not_organization_wide": "A person named on the route must be able to read investigations of every unit: give them Investigations (view or manage) for the whole organization, or name a role instead.",
-      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept."
+      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "untracked": {
       "title": "Sentinel events with no approved investigation",

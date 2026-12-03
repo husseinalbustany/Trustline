@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { CardNotice } from "@/components/ui/card-notice";
 import { Field, inputClass, roomyInputClass } from "@/components/ui/field";
 import {
   harmLevels,
@@ -120,6 +121,7 @@ export function ReportFields({
   send,
   explain,
   cancel,
+  cardNotice,
 }: IncidentsProps & {
   categories: IncidentCategory[];
   units: TreeUnit[];
@@ -132,6 +134,8 @@ export function ReportFields({
   timeNote: string;
   /** Whether the reporter chooses between giving their name and not. */
   anonymousChoice: boolean;
+  /** Information security: never enter card numbers (industry profiles, decision 10). */
+  cardNotice?: string | null;
   /** Who will see the reporter's name: said before they send. */
   privacy: (anonymous: boolean) => ReactNode;
   /** Larger controls, for the page built for a phone first. */
@@ -295,6 +299,7 @@ export function ReportFields({
         />
       </Field>
 
+      <CardNotice text={cardNotice} />
       <Field label={f.description} help={f.descriptionHelp}>
         <textarea
           name="description"

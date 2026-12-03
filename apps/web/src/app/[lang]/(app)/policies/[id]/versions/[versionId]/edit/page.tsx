@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { VersionEditor } from "@/components/policies/version-editor";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getSessionDictionary } from "@/i18n/dictionaries";
 import { resolveLocale, type LangParams } from "@/i18n/locale";
 
 async function Content({ params }: { params: LangParams }) {
   const lang = await resolveLocale(params);
-  const dict = await getDictionary(lang);
+  const dict = await getSessionDictionary(lang);
   return <VersionEditor lang={lang} t={dict.policies} />;
 }
 

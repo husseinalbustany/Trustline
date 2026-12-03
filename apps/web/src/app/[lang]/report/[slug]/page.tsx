@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { PublicReport } from "@/components/public/public-report";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getDictionary, getProfileDictionary } from "@/i18n/dictionaries";
 import { resolveLocale } from "@/i18n/locale";
 
 type Props = {
@@ -11,6 +11,8 @@ type Props = {
 async function Content({ params, searchParams }: Props) {
   const lang = await resolveLocale(params);
   const dict = await getDictionary(lang);
+  // The client's profile is known only once the form arrives: its words come along.
+  const infosec = await getProfileDictionary(lang, "infosec");
   const { slug } = await params;
   const { unit } = await searchParams;
   return (
@@ -20,6 +22,7 @@ async function Content({ params, searchParams }: Props) {
       languageLabel={dict.shell.language}
       t={dict.incidents}
       p={dict.publicReport}
+      infosec={{ t: infosec.incidents, p: infosec.publicReport, cardNotice: infosec.ui.cardNotice }}
       slug={slug}
       unit={typeof unit === "string" ? unit : undefined}
     />

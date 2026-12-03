@@ -511,6 +511,8 @@ export type FollowUpView = IncidentView & {
 /** What the report form needs, for someone who has not signed in. */
 export type PublicReporting = {
   name: Localized;
+  /** Chooses the form's words; absent from an API before profiles (healthcare). */
+  industryProfile?: "healthcare" | "infosec";
   locales: string[];
   defaultLocale: string;
   /**

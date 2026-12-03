@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { OrgUnitForm } from "@/components/admin/org-unit-form";
 import { locales } from "@/i18n/config";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getSessionDictionary } from "@/i18n/dictionaries";
 import { resolveLocale } from "@/i18n/locale";
 
 type Params = Promise<{ lang: string; id: string }>;
 
 async function Content({ params }: { params: Params }) {
   const lang = await resolveLocale(params);
-  const dict = await getDictionary(lang);
+  const dict = await getSessionDictionary(lang);
   const { id } = await params;
   // The poster with a unit's QR code is written in the hospital's languages,
   // whichever one the person printing it reads the app in.
@@ -16,7 +16,7 @@ async function Content({ params }: { params: Params }) {
     await Promise.all(
       locales.map(
         async (locale) =>
-          [locale, (await getDictionary(locale)).publicReport.poster] as const,
+          [locale, (await getSessionDictionary(locale)).publicReport.poster] as const,
       ),
     ),
   );

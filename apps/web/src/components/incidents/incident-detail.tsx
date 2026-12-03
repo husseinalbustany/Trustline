@@ -40,6 +40,7 @@ import {
 import { IncidentPills } from "./pills";
 import { useToast } from "@/components/ui/toast";
 import { MarkDuplicateDialog, UndoDuplicateDialog } from "./duplicate-dialogs";
+import { CardNotice, useCardNotice } from "@/components/ui/card-notice";
 import { AlsoReportedAs, DuplicateOfNotice } from "./duplicates";
 import { MoveDrawer, moveKey, moveLabel, type Doing } from "./triage-panel";
 import {
@@ -497,6 +498,7 @@ function CommentBox({
   incident: Incident;
   onAdded: () => Promise<void>;
 }) {
+  const cardNotice = useCardNotice();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const c = t.comments;
@@ -525,6 +527,7 @@ function CommentBox({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+      <CardNotice text={cardNotice} />
       <Field label={c.body} help={full ? c.bodyHelp : c.reporterHelp}>
         <textarea
           name="body"

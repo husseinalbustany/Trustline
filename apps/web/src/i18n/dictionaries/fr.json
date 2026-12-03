@@ -595,7 +595,8 @@
       "investigation_required": "Un événement sentinelle ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
       "duplicates_more_severe": "Des déclarations rattachées à cet incident sont plus graves. Conservez au moins ce niveau de préjudice et la qualification d’événement sentinelle, ou annulez d’abord ces rattachements.",
       "has_duplicates": "D’autres déclarations sont rattachées à cet incident : il ne peut pas être classé sans suite. Annulez d’abord ces rattachements.",
-      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé."
+      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "inactiveUnit": "un service désormais inactif",
     "risks": {
@@ -730,7 +731,8 @@
       "unknown_category": "Votre déclaration n’a pas été envoyée : le choix fait sous « De quoi s’agit-il ? » n’est plus disponible. Choisissez-en un autre, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
       "unknown_org_unit": "Votre déclaration n’a pas été envoyée : le lieu choisi sous « Lieu de l’événement » n’est plus disponible. Choisissez-en un autre, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
       "harm_not_applicable": "Votre déclaration n’a pas été envoyée. Sous « Que souhaitez-vous déclarer ? », choisissez de nouveau votre réponse, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
-      "generic": "Votre déclaration n’a pas été envoyée. Vérifiez votre connexion Internet, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là."
+      "generic": "Votre déclaration n’a pas été envoyée. Vérifiez votre connexion Internet, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "poster": "Scannez ce code avec votre téléphone pour déclarer un incident, un incident évité de justesse ou une situation dangereuse. Sans compte, et sans donner votre nom.",
     "theme": {
@@ -772,7 +774,8 @@
       "light": "Clair",
       "dark": "Sombre",
       "current": "{label} : {choice}"
-    }
+    },
+    "cardNumber": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
   },
   "notifications": {
     "title": "Notifications",
@@ -5432,7 +5435,8 @@
       "duplicate_hazard": "Chaque code de danger n’est utilisé qu’une fois.",
       "basis_mismatch": "Choisissez le risque avec lequel il est fusionné, ou un autre motif de clôture.",
       "not_within_tolerance": "Son niveau actuel dépasse la tolérance : il n’est pas encore traité. Revoyez-le et évaluez-le de nouveau d’abord, ou laissez-le ouvert.",
-      "no_committee_signer": "Ce risque est devant un comité, et aucun membre de ce comité ne peut signer sa clôture. Demandez à un administrateur de donner le rôle du comité, avec le droit de signer pour les risques, à une autre personne que vous et le propriétaire du risque."
+      "no_committee_signer": "Ce risque est devant un comité, et aucun membre de ce comité ne peut signer sa clôture. Demandez à un administrateur de donner le rôle du comité, avec le droit de signer pour les risques, à une autre personne que vous et le propriétaire du risque.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "heatMap": {
       "title": "Cartographie des risques",
@@ -6704,7 +6708,8 @@
       "tooMany": "Trop de recherches en une minute : nouvel essai dans {seconds} s.",
       "job": "Fonction",
       "allJobs": "Toutes les fonctions"
-    }
+    },
+    "cardNotice": "N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte."
   },
   "actions": {
     "title": "Actions",
@@ -6941,7 +6946,8 @@
       "follow_up_required": "Décrivez l’action de suivi.",
       "next_not_allowed": "Seule une action jugée inefficace peut être rouverte ou faire l’objet d’une action de suivi ici.",
       "nothing_to_correct": "Il n’y a rien d’écrit à corriger ici.",
-      "cycle_replaced": "Ceci a été corrigé entre-temps. La page affiche maintenant la dernière formulation."
+      "cycle_replaced": "Ceci a été corrigé entre-temps. La page affiche maintenant la dernière formulation.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Vérification en retard",
@@ -7248,7 +7254,8 @@
       "committee_in_use": "Ce comité ne peut pas être désactivé : une réunion est prévue, un procès-verbal est en brouillon ou attend sa signature, ou des risques lui sont soumis. Réglez cela d’abord.",
       "unknown_person": "Choisissez des membres du personnel dans la liste.",
       "unknown_record": "Un des dossiers n’existe pas, ou vous ne pouvez pas le lire. Retirez-le et réessayez.",
-      "too_many_records": "Un point peut indiquer dix dossiers au plus. Retirez-en et réessayez."
+      "too_many_records": "Un point peut indiquer dix dossiers au plus. Retirez-en et réessayez.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "frequencies": {
       "none": "Selon les besoins",
@@ -7725,7 +7732,8 @@
       "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau.",
       "weak_only_unacknowledged": "Cochez la case relative aux recommandations faibles avant de soumettre.",
       "signer_not_organization_wide": "Une personne nommée dans le circuit doit pouvoir consulter les enquêtes de toutes les unités : donnez-lui les enquêtes (consultation ou gestion) pour tout l’établissement, ou nommez plutôt un rôle.",
-      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé."
+      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "untracked": {
       "title": "Événements sentinelles sans enquête approuvée",
