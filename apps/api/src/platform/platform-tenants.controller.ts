@@ -279,6 +279,9 @@ export class PlatformTenantsController {
         // has no incident (industry profiles, decision 1).
         const reprofiled = values.industryProfile !== undefined && values.industryProfile !== before.industryProfile;
         if (reprofiled) {
+          // No incident may be added meanwhile (security review 34, L4):
+          // inserts wait until this change has committed. Brief, and rare.
+          await appTx.execute(sql`lock table incidents in share mode`);
           const [held] = await appTx.select({ id: incidents.id }).from(incidents).limit(1);
           if (held) throw new ConflictException({ code: 'profile_locked' });
         }
@@ -324,7 +327,9 @@ export class PlatformTenantsController {
         if (after.status === 'suspended' && before.status !== 'suspended') {
           await this.provisioning.endAllAccess(appTx);
         }
-        if (reprofiled) newProfile = after.industryProfile;
+        // Sent again unchanged, the defaults are made the profile's again:
+        // a change whose second step failed can be finished so (L4).
+        if (values.industryProfile !== undefined) newProfile = after.industryProfile;
         return after;
       }),
     );
@@ -335,9 +340,9 @@ export class PlatformTenantsController {
     if (newProfile) {
       const profile = newProfile;
       await this.tenantDb.withTenant(tenantId, async (tx) => {
-        await this.provisioning.ensureSystemRoles(tx, tenantId, profile);
-        await this.provisioning.ensureIncidentCategories(tx, tenantId, profile);
-        await this.provisioning.ensureResponseRules(tx, tenantId, profile);
+        // Only while the client still has no incident: never under its data.
+        const [held] = await tx.select({ id: incidents.id }).from(incidents).limit(1);
+        if (!held) await this.provisioning.replaceProfileDefaults(tx, tenantId, profile);
       });
     }
     return updated;

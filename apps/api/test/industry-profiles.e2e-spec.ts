@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { incidentResponseRules, riskCategories, tenants } from '../src/database/schema.js';
+import { and, eq } from 'drizzle-orm';
+import { incidentCategories, incidentResponseRules, riskCategories, tenants } from '../src/database/schema.js';
 import { INFOSEC_INCIDENT_CATEGORIES, INFOSEC_RISK_CATEGORIES } from '../src/identity/infosec-content.js';
 import { DEFAULT_RESPONSE_RULES } from '../src/incidents/response-rules.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -135,9 +135,101 @@ describe('industry profiles', () => {
       'card_number_detected',
     );
     await as(sq).post(`/incidents/${ok.id}/comments`).send({ body: 'Contained.', visibility: 'everyone' }).expect(201);
-    // Without sign-in, by the client's slug.
-    expect((await http().post(`/public/reporting/${secure.slug}`).send({ description: `Card ${CARD}` }).expect(400)).body.code).toBe('card_number_detected');
+    // Without sign-in, by the client's slug: once counted and the client found (security review 34, L3).
+    await http().put('/settings/reporting').set('Cookie', secure.cookie).send({ publicReporting: true }).expect(200);
+    const publicBody = { type: 'incident', categoryId: Object.values(secure.categories)[0], orgUnitId: sUnit, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), harmLevel: 'mild' };
+    expect(
+      (await http().post(`/public/reporting/${secure.slug}`).set('X-Forwarded-For', '198.51.100.61').send({ ...publicBody, description: `Card ${CARD}` }).expect(400)).body,
+    ).toEqual({ code: 'card_number_detected' });
+    // A slug nobody has: not found, as any other, the guard never reached.
+    await http().post(`/public/reporting/nobody-${run}`).set('X-Forwarded-For', '198.51.100.62').send({ ...publicBody, description: `Card ${CARD}` }).expect(404);
     // A hospital: as before.
     await report(hq, hospital, hUnit, `A number ${CARD} on a form.`).expect(201);
+  });
+
+  it('tells the public form and the follow-up by code the client’s profile, and nothing more of it', async () => {
+    for (const [h, unit, profile] of [
+      [hospital, hUnit, 'healthcare'],
+      [secure, sUnit, 'infosec'],
+    ] as const) {
+      await http().put('/settings/reporting').set('Cookie', h.cookie).send({ publicReporting: true }).expect(200);
+      const form = (await http().get(`/public/reporting/${h.slug}`).set('X-Forwarded-For', '198.51.100.71').expect(200)).body;
+      expect(form.industryProfile).toBe(profile);
+      const sent = (
+        await http()
+          .post(`/public/reporting/${h.slug}`)
+          .set('X-Forwarded-For', '198.51.100.72')
+          .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: unit, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: `Seen ${run}.`, harmLevel: 'mild' })
+          .expect(201)
+      ).body;
+      const view = (await http().post(`/public/follow-up/${h.slug}`).set('X-Forwarded-For', '198.51.100.73').send({ code: sent.followUpCode }).expect(200)).body;
+      expect(view.hospital).toMatchObject({ industryProfile: profile });
+      expect(view.hospital).not.toHaveProperty('accreditationStandard');
+    }
+  });
+
+  it('security review 34, M2 and L2: every free-text write, whatever the route or the case of its path; identifiers never', async () => {
+    const riskBody = async (who: Staff, unit: string, title: string) => {
+      const settings = (await as(who).get('/risks/settings').expect(200)).body;
+      return {
+        orgUnitId: unit,
+        categoryId: settings.categories[0].id,
+        title: { en: title },
+        cause: { en: 'A cause.' },
+        event: { en: 'An event.' },
+        consequence: { en: 'A consequence.' },
+        ownerId: who.id,
+        inherent: { likelihood: 3, impact: 3 },
+        current: { likelihood: 2, impact: 2 },
+      };
+    };
+    // A risk, which the old guard did not see.
+    expect((await as(sq).post('/risks').send(await riskBody(sq, sUnit, `Card ${CARD} in a log`)).expect(400)).body).toEqual({ code: 'card_number_detected' });
+    await as(sq).post('/risks').send(await riskBody(sq, sUnit, 'Logs keep too much')).expect(201);
+    // An investigation's title, which it did not see either.
+    const incident = (await report(sq, secure, sUnit, 'A laptop was lost.').expect(201)).body;
+    const open = (title: string) => as(sq).post('/investigations').send({ incidentIds: [incident.id], title: { en: title }, leadId: sq.id });
+    expect((await open(`Card ${CARD}`).expect(400)).body).toEqual({ code: 'card_number_detected' });
+    await open('Lost laptop').expect(201);
+    // The path written in capitals reaches the same route, and the same check.
+    expect((await http().post(`/INCIDENTS/${incident.id}/comments`).set('Cookie', sq.cookie).send({ body: `It was ${CARD}.`, visibility: 'everyone' }).expect(400)).body).toEqual({
+      code: 'card_number_detected',
+    });
+    // A hospital writes the same as before.
+    await as(hq).post('/risks').send(await riskBody(hq, hUnit, `Card ${CARD} in a log`)).expect(201);
+  });
+
+  it('security review 34, L4: a profile change replaces the defaults, clamps the RCA days, and can be run again', async () => {
+    const client = await bench.createHospital('switcher');
+    const categoryCodes = async () =>
+      (await bench.owner.db.select({ code: incidentCategories.code }).from(incidentCategories).where(and(eq(incidentCategories.tenantId, client.id), eq(incidentCategories.active, true))))
+        .map((c) => c.code)
+        .sort();
+    const riskCodes = async () =>
+      (await bench.owner.db.select({ code: riskCategories.code }).from(riskCategories).where(and(eq(riskCategories.tenantId, client.id), eq(riskCategories.active, true))))
+        .map((r) => r.code)
+        .sort();
+    const severeRule = async () =>
+      (await bench.owner.db.select().from(incidentResponseRules).where(eq(incidentResponseRules.tenantId, client.id))).find((r) => r.harmLevel === 'severe')!;
+    const toProfile = (industryProfile: string) => http().patch(`/platform/tenants/${client.id}`).set('Cookie', bench.platform).send({ industryProfile });
+    expect(await categoryCodes()).toContain('medication');
+
+    await toProfile('infosec').expect(200);
+    expect(await categoryCodes()).toEqual(INFOSEC_INCIDENT_CATEGORIES.map((c) => c.code).sort());
+    expect(await riskCodes()).toEqual(INFOSEC_RISK_CATEGORIES.map((c) => c.code).sort());
+    expect(await severeRule()).toMatchObject({ triageWithinHours: 4, closeWithinDays: 30 });
+    // Ninety days, as information security allows; then back to a hospital: brought to 45.
+    const qo = await bench.createStaff(client, 'switchqo', { role: 'quality_officer', orgUnitId: null });
+    const settings = (await as(qo).get('/investigations/settings').expect(200)).body;
+    await as(qo).patch('/investigations/settings').send({ sentinelDays: 90, revision: settings.revision }).expect(200);
+    await toProfile('healthcare').expect(200);
+    expect((await as(qo).get('/investigations/settings').expect(200)).body.sentinelDays).toBe(45);
+    expect(await categoryCodes()).toContain('medication');
+    expect(await categoryCodes()).not.toContain(INFOSEC_INCIDENT_CATEGORIES.find((c) => !['other'].includes(c.code))!.code);
+    expect(await severeRule()).toMatchObject(DEFAULT_RESPONSE_RULES.severe);
+    // Sent again unchanged: nothing more changes, and nothing fails.
+    const before = await categoryCodes();
+    await toProfile('healthcare').expect(200);
+    expect(await categoryCodes()).toEqual(before);
   });
 });

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, count, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import {
   approvalRoutes,
@@ -10,7 +10,9 @@ import {
   documentTypes,
   incidentCategories,
   incidentResponseRules,
+  investigationSettings,
   notifications,
+  risks,
   riskAssessmentForms,
   riskBands,
   riskCategories,
@@ -226,6 +228,57 @@ export class ProvisioningService {
           incidentResponseRules.harmLevel,
         ],
       });
+  }
+
+  /**
+   * A client's defaults made its profile's (security review 34, decision
+   * 6), for a client changing profile while it has no incident. Safe to
+   * repeat: run again, it changes nothing more. Replaces:
+   *
+   * - the built-in roles' names;
+   * - the incident categories: the new profile's, the others switched off
+   *   (never deleted);
+   * - the response times: the new profile's;
+   * - the risk categories, while the client has no risk: the new
+   *   profile's, the others switched off;
+   * - the RCA days, brought within the new profile's cap.
+   *
+   * The risk matrix's levels and impact domains are left as they are (a
+   * matrix in use is changed by a new version, in the risk settings).
+   */
+  async replaceProfileDefaults(tx: Transaction, tenantId: string, profile: IndustryProfile) {
+    const values = profileValues(profile);
+    await this.ensureSystemRoles(tx, tenantId, profile);
+    const codes = values.defaults.incidentCategories.map((c) => c.code);
+    // Switched off, never deleted, as a client's own are; the profile's switched on.
+    await tx.update(incidentCategories).set({ active: false }).where(and(eq(incidentCategories.tenantId, tenantId), notInArray(incidentCategories.code, codes)));
+    await this.ensureIncidentCategories(tx, tenantId, profile);
+    await tx.update(incidentCategories).set({ active: true }).where(and(eq(incidentCategories.tenantId, tenantId), inArray(incidentCategories.code, codes)));
+    const own = values.defaults.responseRules ?? {};
+    for (const harmLevel of HARM_LEVELS) {
+      const rule = own[harmLevel] ?? DEFAULT_RESPONSE_RULES[harmLevel];
+      await tx
+        .insert(incidentResponseRules)
+        .values({ ...rule, harmLevel, tenantId })
+        .onConflictDoUpdate({
+          target: [incidentResponseRules.tenantId, incidentResponseRules.harmLevel],
+          set: { triageWithinHours: rule.triageWithinHours, closeWithinDays: rule.closeWithinDays },
+        });
+    }
+    const [anyRisk] = await tx.select({ id: risks.id }).from(risks).where(eq(risks.tenantId, tenantId)).limit(1);
+    if (!anyRisk) {
+      const riskCodes = values.defaults.risk.categories.map((c) => c.code);
+      await tx.update(riskCategories).set({ active: false }).where(and(eq(riskCategories.tenantId, tenantId), notInArray(riskCategories.code, riskCodes)));
+      await tx
+        .insert(riskCategories)
+        .values(values.defaults.risk.categories.map((c) => ({ ...c, tenantId, appetite: DEFAULT_APPETITE, toleranceBand: DEFAULT_TOLERANCE })))
+        .onConflictDoNothing({ target: [riskCategories.tenantId, riskCategories.code] });
+      await tx.update(riskCategories).set({ active: true }).where(and(eq(riskCategories.tenantId, tenantId), inArray(riskCategories.code, riskCodes)));
+    }
+    await tx
+      .update(investigationSettings)
+      .set({ sentinelDays: sql`least(${investigationSettings.sentinelDays}, ${values.investigationDays.cap})` })
+      .where(eq(investigationSettings.tenantId, tenantId));
   }
 
   /**

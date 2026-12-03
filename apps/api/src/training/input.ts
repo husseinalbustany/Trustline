@@ -1,3 +1,4 @@
+import { noCardNumber } from '../security/card-guard.js';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { localeSchema } from '../i18n/locales.js';
@@ -212,7 +213,8 @@ export const voidSchema = z.strictObject({ reason, password });
 // Imports of past records (quality review 5, T9): the CSV as text (the
 // body limit, 100 kB, keeps it to a few hundred rows), checked first; the
 // import names the fingerprint the check answered.
-const csvText = z.string().min(1).max(100_000);
+// No card number in an imported file (security review 34).
+const csvText = z.string().min(1).max(100_000).refine(noCardNumber);
 export const importCheckSchema = z.strictObject({ csv: csvText });
 export const importSchema = z.strictObject({ csv: csvText, listHash: z.string().regex(/^[0-9a-f]{64}$/), password });
 

@@ -84,10 +84,11 @@ const LATIN_VARIANTS: Record<string, string> = {
 
 const TATWEEL = 'ـ';
 
-/** Arabic-Indic and Eastern Arabic-Indic digits, as Latin ones. */
+/** Arabic-Indic, Eastern Arabic-Indic and fullwidth digits, as Latin ones (security review 34, L7). */
 function latinDigit(code: number): string | null {
   if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
   if (code >= 0x06f0 && code <= 0x06f9) return String(code - 0x06f0);
+  if (code >= 0xff10 && code <= 0xff19) return String(code - 0xff10);
   return null;
 }
 
@@ -606,6 +607,13 @@ const RECORD_NEAR_WORDS = [
 ];
 const RECORD_NEAR = new RegExp(`${B}(?:${RECORD_NEAR_WORDS.join('|')})[^\\d\\n]{0,30}?(?<![\\p{L}\\p{N}])(\\d{6,20})(?![\\p{N}])`, 'gu');
 
+/**
+ * 13 to 19 digits run into letters ("visa4111111111111111"), which
+ * `LONG_NUMBER` leaves alone: taken only when it is a card number
+ * (security review 34, L7).
+ */
+const GLUED_DIGITS = /(?<!\d)\d{13,19}(?!\d)/g;
+
 /** A run of digits too long to be anything but an identifier. */
 const LONG_DIGITS = /(?<!\d)\d{20,}(?!\d)/g;
 
@@ -729,6 +737,9 @@ export class Redaction {
     }
     for (const m of folded.text.matchAll(LONG_DIGITS)) {
       claim(m.index, m.index + m[0].length, 'ID', m[0]);
+    }
+    for (const m of folded.text.matchAll(GLUED_DIGITS)) {
+      if (isCardNumber(m[0])) claim(m.index, m.index + m[0].length, 'CARD', m[0]);
     }
     for (const m of folded.text.matchAll(LONG_NUMBER)) {
       const kind = kindOfNumber(m[0]);
