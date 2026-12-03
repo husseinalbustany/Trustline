@@ -99,6 +99,8 @@ export const EARLIEST_OCCURRED_AT = new Date('1900-01-01T00:00:00Z');
 /** A form opened longer ago than this was not being filled in all that time. */
 export const LONGEST_REPORT_HOURS = 24;
 export const EXCERPT_LENGTH = 140;
+/** How far apart in time two reports may be and still be offered as possible duplicates. */
+export const POSSIBLE_DUPLICATE_HOURS = 48;
 
 export type ReportInput = {
   type: IncidentType;
@@ -852,6 +854,8 @@ export class IncidentsService {
               incidents.closeDueAt,
             ),
           overdue,
+          // A duplicate's incident kept, by its number (incident-duplicates.md).
+          duplicateOf: sql<string | null>`(select k.reference from incidents k where k.tenant_id = ${incidents.tenantId} and k.id = ${incidents.duplicateOf})`,
           // Cut in the database, so the full text never leaves it for a list.
           descriptionExcerpt: sql<string>`case when char_length(${incidents.description}) > ${EXCERPT_LENGTH} then left(${incidents.description}, ${EXCERPT_LENGTH - 1}) || '…' else ${incidents.description} end`,
         })
@@ -953,8 +957,23 @@ export class IncidentsService {
     const [memory] = await tx.select({ flagged: incidents.sentinelFlagged }).from(incidents).where(eq(incidents.id, found.id));
     const flagged = memory?.flagged ?? found.isSentinel;
     const of = await this.investigations.of(tx, auth, { id: found.id, isSentinel: flagged, orgUnitId: found.orgUnit.id });
+    // Duplicates (docs/specs/incident-duplicates.md): the reports joined to
+    // this one, and whether this reader may mark it, or undo its marking.
+    const alsoReportedAs = await this.alsoReportedAs(tx, auth, found.id);
+    let canUndoDuplicate = false;
+    if (found.status === 'duplicate' && found.duplicateOf?.id) {
+      const [kept] = await tx
+        .select({ orgUnitId: incidents.orgUnitId, ownerUnitId: incidents.ownerUnitId, status: incidents.status })
+        .from(incidents)
+        .where(eq(incidents.id, found.duplicateOf.id));
+      canUndoDuplicate = !!kept && kept.status !== 'closed' && this.holds(auth, 'incidents.triage', kept);
+    }
     return {
       ...found,
+      alsoReportedAs,
+      // Its own triage reach: the kept one is chosen afterwards, and checked then.
+      canMarkDuplicate: found.canTriage && (['new', 'triaged', 'in_progress'] as IncidentStatus[]).includes(found.status) && alsoReportedAs.length === 0,
+      canUndoDuplicate,
       investigation: of?.investigation ?? null,
       investigationRequired: of?.required ?? false,
       canOpenInvestigation: of?.canStart ?? false,
@@ -1048,6 +1067,7 @@ export class IncidentsService {
         closedAt: incidents.closedAt,
         closureSummary: incidents.closureSummary,
         rejectionReason: incidents.rejectionReason,
+        duplicateOf: incidents.duplicateOf,
         closureRequestedBy: { id: requester.id, name: requester.name },
         closureRequestedAt: incidents.closureRequestedAt,
       })
@@ -1079,6 +1099,7 @@ export class IncidentsService {
       signOffNeeded,
       triageDueAt: triageDue,
       closeDueAt: closeDue,
+      duplicateOf: keptId,
       ...incident
     } = row;
     // Whether it takes two people to close, as status.ts weighs it.
@@ -1200,6 +1221,23 @@ export class IncidentsService {
 
     const names = await this.namesIn(tx, events);
     const twoPeople = needsSignOff(weighed);
+    // A duplicate: the incident kept, as far as every reader of this one is
+    // told it (docs/specs/incident-duplicates.md, 4): its status, and what
+    // it says to reporters when closed. Its id and number to those signed
+    // in; to a reader with a follow-up code neither, as for this one.
+    // Nothing of who reported either.
+    let duplicateOf: { id?: string; reference?: string; status: IncidentStatus; closureSummary: string | null } | null = null;
+    if (keptId) {
+      const [kept] = await tx
+        .select({ id: incidents.id, reference: incidents.reference, status: incidents.status, closureSummary: incidents.closureSummary })
+        .from(incidents)
+        .where(eq(incidents.id, keptId));
+      duplicateOf = {
+        ...(seesStaff && { id: kept.id, reference: kept.reference }),
+        status: kept.status,
+        closureSummary: kept.status === 'closed' ? kept.closureSummary : null,
+      };
+    }
     return {
       // The incident's id and number, for everyone who is signed in.
       ...(seesStaff && { id: incidentId, reference }),
@@ -1241,6 +1279,11 @@ export class IncidentsService {
       closureRequestedBy: full ? closureRequestedBy : null,
       closureRequestedAt: full ? closureRequestedAt : null,
       access: full ? ('full' as const) : ('reporter' as const),
+      duplicateOf,
+      // Filled in by `detail` for those who see it in full.
+      alsoReportedAs: [] as Awaited<ReturnType<IncidentsService['alsoReportedAs']>>,
+      canMarkDuplicate: false,
+      canUndoDuplicate: false,
       canTriage,
       // What this reader may do next, so no screen has to know the rules.
       canRetriage: canTriage && TRIAGE_FROM.includes(row.status),
@@ -1307,6 +1350,12 @@ export class IncidentsService {
    */
   private forReporter(event: { kind: EventKind; details: unknown }): unknown {
     if (event.kind === 'sent_back') return null;
+    // Joined to another report, or undone: which one, never why (the reason
+    // may name the other reporter).
+    if (event.kind === 'marked_duplicate' || event.kind === 'duplicate_undone') {
+      const d = event.details as { keptReference?: unknown } | null;
+      return event.kind === 'marked_duplicate' ? { keptReference: d?.keptReference ?? null } : null;
+    }
     const details = event.details as Record<string, unknown> | null;
     if (details?.withdrawn === true) return { withdrawn: true };
     // The actions left open at closing are the handlers' business.
@@ -1439,6 +1488,253 @@ export class IncidentsService {
       .for('update');
     if (!incident) throw new NotFoundException();
     return { ...incident, graded: gradedByStaff(incident) };
+  }
+
+  // ---------------------------------------------------------------------
+  // Duplicate reports (docs/specs/incident-duplicates.md). A report of an
+  // event already reported is closed with the status `duplicate`, linked
+  // to the incident kept: never folded into it, never deleted, and both
+  // stay whole and readable.
+  // ---------------------------------------------------------------------
+
+  /**
+   * Who may mark or undo: whoever may triage the incident kept, and sees the
+   * duplicate (the same unit reach). 404 for either that the caller cannot
+   * see; 403 without triage over the kept one.
+   */
+  private assertTriagesKept(auth: AuthContext, kept: { orgUnitId: string; ownerUnitId: string | null }) {
+    if (!this.holds(auth, 'incidents.triage', kept)) {
+      throw new ForbiddenException(
+        auth.permissions.includes('incidents.triage')
+          ? { code: 'outside_scope' }
+          : { code: 'missing_permission', permission: 'incidents.triage' },
+      );
+    }
+  }
+
+  /** Both incidents, locked in a fixed order so that two markings cannot deadlock. */
+  private async lockPair(tx: Transaction, auth: AuthContext, a: string, b: string) {
+    const [first, second] = a < b ? [a, b] : [b, a];
+    const one = await this.lock(tx, auth, first);
+    const two = await this.lock(tx, auth, second);
+    return a < b ? [one, two] : [two, one];
+  }
+
+  /**
+   * Marks `id` as a duplicate of `keptId`, with a reason (audited with it).
+   * Refused (409) while the duplicate cannot be set aside this way:
+   * - it is not open, or awaits sign-off (`not_markable`);
+   * - the kept one is a duplicate or was not taken forward (`kept_not_usable`);
+   * - others are marked as duplicates of it (`has_duplicates`);
+   * - it is a sentinel event and the kept one is not (`sentinel_not_on_kept`),
+   *   or a death, or has called for a second signature, and the kept one is
+   *   neither a sentinel event nor a death (`severe_duplicate`): the severe
+   *   one always wins;
+   * - it has open actions (`open_actions`) or an investigation
+   *   (`has_investigation`): moved or closed first, so nothing gets lost.
+   */
+  markDuplicate(auth: AuthContext, id: string, input: { keptId: string; reason: string; revision?: number }) {
+    const { tenant, user } = auth;
+    if (input.keptId === id) throw new BadRequestException({ code: 'same_incident' });
+    return this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const [duplicate, kept] = await this.lockPair(tx, auth, id, input.keptId);
+      this.assertTriagesKept(auth, kept);
+      this.assertFresh(duplicate, input.revision);
+      if (!(['new', 'triaged', 'in_progress'] as IncidentStatus[]).includes(duplicate.status)) {
+        throw new ConflictException({ code: 'not_markable' });
+      }
+      if (kept.status === 'duplicate' || kept.status === 'rejected') throw new ConflictException({ code: 'kept_not_usable' });
+      const [{ n: keptFor }] = await tx.select({ n: count() }).from(incidents).where(eq(incidents.duplicateOf, id));
+      if (keptFor > 0) throw new ConflictException({ code: 'has_duplicates' });
+      const keptSevere = kept.isSentinel || kept.harmLevel === 'death';
+      if (duplicate.isSentinel && !kept.isSentinel) throw new ConflictException({ code: 'sentinel_not_on_kept' });
+      if ((duplicate.harmLevel === 'death' || duplicate.sentinelFlagged || duplicate.signOffNeeded) && !keptSevere) {
+        throw new ConflictException({ code: 'severe_duplicate' });
+      }
+      const { rows: blockers } = await tx.execute<{ actions: number; investigations: number }>(sql`
+        select
+          (select count(*)::int from actions a where a.incident_id = ${id}::uuid and a.status in ('open', 'in_progress')) as actions,
+          (select count(*)::int from investigation_incidents l where l.incident_id = ${id}::uuid and l.unlinked_at is null) as investigations`);
+      if (blockers[0].actions > 0) throw new ConflictException({ code: 'open_actions', count: blockers[0].actions });
+      if (blockers[0].investigations > 0) throw new ConflictException({ code: 'has_investigation' });
+
+      const now = new Date();
+      await tx
+        .update(incidents)
+        .set({ status: 'duplicate', duplicateOf: kept.id, duplicateMarkedBy: user.id, duplicateMarkedAt: now, revision: duplicate.revision + 1, updatedAt: now })
+        .where(eq(incidents.id, id));
+      await this.addEvent(tx, tenant.id, id, {
+        kind: 'marked_duplicate',
+        actorId: user.id,
+        fromStatus: duplicate.status,
+        toStatus: 'duplicate',
+        details: { note: input.reason, keptId: kept.id, keptReference: kept.reference },
+        // The reporter learns it was joined, and to which, not why.
+        visibleToReporter: true,
+      });
+      await this.provisioning.audit(tx, tenant.id, user.id, 'incident_marked_duplicate', 'incident', id, {
+        from: duplicate.status,
+        keptId: kept.id,
+        keptReference: kept.reference,
+        reason: input.reason,
+      });
+      await this.notifier.send(tx, tenant.id, {
+        incident: duplicate,
+        actorId: user.id,
+        drafts: () => [
+          {
+            kind: 'status_changed',
+            data: { change: 'duplicate', keptReference: kept.reference },
+            to: [duplicate.reportedBy, duplicate.assignedTo],
+          },
+        ],
+      });
+      return this.detail(tx, auth, id);
+    });
+  }
+
+  /**
+   * Undoes a marking, with a reason (audited with it), by the same people,
+   * until the kept incident is closed (409 `kept_closed`). The report goes
+   * back to the status it was marked from. 409 `not_duplicate` for one that
+   * is not marked.
+   */
+  undoDuplicate(auth: AuthContext, id: string, input: { reason: string; revision?: number }) {
+    const { tenant, user } = auth;
+    return this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const duplicate = await this.lock(tx, auth, id);
+      const [link] = await tx.select({ keptId: incidents.duplicateOf }).from(incidents).where(eq(incidents.id, id));
+      if (duplicate.status !== 'duplicate' || !link?.keptId) throw new ConflictException({ code: 'not_duplicate' });
+      // The kept one, whether or not this caller sees it: without triage over it, 403.
+      const [kept] = await tx
+        .select({ id: incidents.id, reference: incidents.reference, status: incidents.status, orgUnitId: incidents.orgUnitId, ownerUnitId: incidents.ownerUnitId })
+        .from(incidents)
+        .where(eq(incidents.id, link.keptId))
+        .for('update');
+      this.assertTriagesKept(auth, kept);
+      this.assertFresh(duplicate, input.revision);
+      if (kept.status === 'closed') throw new ConflictException({ code: 'kept_closed' });
+      const [marked] = await tx
+        .select({ from: incidentEvents.fromStatus })
+        .from(incidentEvents)
+        .where(and(eq(incidentEvents.incidentId, id), eq(incidentEvents.kind, 'marked_duplicate')))
+        .orderBy(desc(incidentEvents.occurredAt), desc(incidentEvents.id))
+        .limit(1);
+      const back: IncidentStatus = marked?.from ?? (duplicate.triagedAt ? 'triaged' : 'new');
+      const now = new Date();
+      await tx
+        .update(incidents)
+        .set({ status: back, duplicateOf: null, duplicateMarkedBy: null, duplicateMarkedAt: null, revision: duplicate.revision + 1, updatedAt: now })
+        .where(eq(incidents.id, id));
+      await this.addEvent(tx, tenant.id, id, {
+        kind: 'duplicate_undone',
+        actorId: user.id,
+        fromStatus: 'duplicate',
+        toStatus: back,
+        details: { note: input.reason, keptId: kept.id, keptReference: kept.reference },
+        visibleToReporter: true,
+      });
+      await this.provisioning.audit(tx, tenant.id, user.id, 'incident_duplicate_undone', 'incident', id, {
+        to: back,
+        keptId: kept.id,
+        keptReference: kept.reference,
+        reason: input.reason,
+      });
+      await this.notifier.send(tx, tenant.id, {
+        incident: duplicate,
+        actorId: user.id,
+        drafts: () => [
+          {
+            kind: 'status_changed',
+            data: { change: 'duplicate_undone' },
+            to: [duplicate.reportedBy, duplicate.assignedTo],
+          },
+        ],
+      });
+      return this.detail(tx, auth, id);
+    });
+  }
+
+  /**
+   * "Possible duplicates", for whoever may triage this incident: open or
+   * closed reports of the same category in the same unit that happened
+   * within 48 hours of it, that the caller sees, not duplicates
+   * themselves, nearest in time first. At most 20.
+   */
+  possibleDuplicates(auth: AuthContext, id: string) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const [incident] = await tx
+        .select({ id: incidents.id, orgUnitId: incidents.orgUnitId, ownerUnitId: incidents.ownerUnitId, categoryId: incidents.categoryId, occurredAt: incidents.occurredAt })
+        .from(incidents)
+        .where(and(eq(incidents.id, id), visibleTo(auth)));
+      if (!incident) throw new NotFoundException();
+      if (!this.holds(auth, 'incidents.triage', incident)) {
+        throw new ForbiddenException(
+          auth.permissions.includes('incidents.triage') ? { code: 'outside_scope' } : { code: 'missing_permission', permission: 'incidents.triage' },
+        );
+      }
+      const window = POSSIBLE_DUPLICATE_HOURS * 3_600_000;
+      const items = await tx
+        .select({
+          id: incidents.id,
+          reference: incidents.reference,
+          type: incidents.type,
+          status: incidents.status,
+          harmLevel: incidents.harmLevel,
+          isSentinel: incidents.isSentinel,
+          occurredAt: incidents.occurredAt,
+          reportedAt: incidents.reportedAt,
+          descriptionExcerpt: sql<string>`case when char_length(${incidents.description}) > ${EXCERPT_LENGTH} then left(${incidents.description}, ${EXCERPT_LENGTH - 1}) || '…' else ${incidents.description} end`,
+        })
+        .from(incidents)
+        .where(
+          and(
+            visibleTo(auth),
+            sql`${incidents.id} <> ${id}::uuid`,
+            eq(incidents.orgUnitId, incident.orgUnitId),
+            eq(incidents.categoryId, incident.categoryId),
+            sql`${incidents.status}::text not in ('duplicate', 'rejected')`,
+            gte(incidents.occurredAt, new Date(incident.occurredAt.getTime() - window)),
+            lt(incidents.occurredAt, new Date(incident.occurredAt.getTime() + window)),
+          ),
+        )
+        .orderBy(sql`abs(extract(epoch from ${incidents.occurredAt} - ${incident.occurredAt.toISOString()}::timestamptz))`, asc(incidents.reference))
+        .limit(20);
+      return { items, withinHours: POSSIBLE_DUPLICATE_HOURS };
+    });
+  }
+
+  /**
+   * The reports marked as duplicates of this one, for a reader who sees it
+   * in full ("Also reported as"): each with its own description and times,
+   * and its reporter only where this reader is told that report's reporter
+   * (its own units' `see_reporter`, or their own report). Only those the
+   * reader can see.
+   */
+  private async alsoReportedAs(tx: Transaction, auth: AuthContext, keptId: string) {
+    const rows = await tx
+      .select({
+        id: incidents.id,
+        reference: incidents.reference,
+        occurredAt: incidents.occurredAt,
+        reportedAt: incidents.reportedAt,
+        description: incidents.description,
+        orgUnitId: incidents.orgUnitId,
+        ownerUnitId: incidents.ownerUnitId,
+        reportedBy: incidents.reportedBy,
+        reporter: { id: reporter.id, name: reporter.name },
+        markedAt: incidents.duplicateMarkedAt,
+        markedBy: { id: actor.id, name: actor.name },
+      })
+      .from(incidents)
+      .leftJoin(reporter, eq(reporter.id, incidents.reportedBy))
+      .leftJoin(actor, eq(actor.id, incidents.duplicateMarkedBy))
+      .where(and(eq(incidents.duplicateOf, keptId), visibleTo(auth)))
+      .orderBy(asc(incidents.reportedAt), asc(incidents.reference));
+    return rows.map(({ reportedBy, reporter: named, orgUnitId, ownerUnitId, ...r }) => {
+      const told = reportedBy === auth.user.id || this.holds(auth, 'incidents.see_reporter', { orgUnitId, ownerUnitId });
+      return { ...r, reporter: told ? named : null, reporterShown: told };
+    });
   }
 
   /**
@@ -1789,6 +2085,12 @@ export class IncidentsService {
         throw new ForbiddenException({ code: 'same_person' });
       }
       if (typeof move === 'string') throw new ConflictException({ code: move });
+      // An incident kept for other reports is the event's record: not set
+      // aside while they point to it (incident-duplicates.md).
+      if (move.kind === 'reject') {
+        const [{ n }] = await tx.select({ n: count() }).from(incidents).where(eq(incidents.duplicateOf, id));
+        if (n > 0) throw new ConflictException({ code: 'has_duplicates' });
+      }
       // Closing (outright or by the sign-off): what other modules require
       // first (a sentinel event's approved investigation). Asking for the
       // sign-off is only a proposal, and stays open.

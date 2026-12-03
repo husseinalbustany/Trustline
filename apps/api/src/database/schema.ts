@@ -682,6 +682,10 @@ export const incidentStatus = pgEnum('incident_status', [
   'awaiting_sign_off',
   'closed',
   'rejected',
+  // A report of an event already reported: closed, linked to the incident
+  // kept (`duplicate_of`). Never folded into it, never deleted
+  // (docs/specs/incident-duplicates.md).
+  'duplicate',
 ]);
 
 export const incidentEventKind = pgEnum('incident_event_kind', [
@@ -697,6 +701,9 @@ export const incidentEventKind = pgEnum('incident_event_kind', [
   'sign_off_requested',
   'signed_off',
   'sent_back',
+  // Marked as a duplicate of another incident, and that undone.
+  'marked_duplicate',
+  'duplicate_undone',
 ]);
 
 // How a report arrived: from a signed-in member of staff, or through the
@@ -801,6 +808,12 @@ export const incidents = pgTable(
     closedAt: timestamp({ withTimezone: true }),
     closureSummary: text(),
     rejectionReason: text(),
+    // A duplicate's incident kept, and who marked it when: set together
+    // with the status `duplicate`, cleared by an undo. Never a chain
+    // (trigger incidents_duplicate_kept_is_not_one).
+    duplicateOf: uuid(),
+    duplicateMarkedBy: uuid(),
+    duplicateMarkedAt: timestamp({ withTimezone: true }),
     // Marked by whoever triages it (docs/specs/ai-insights.md, decision 5):
     // it needs a medical decision, whatever its category. The AI assistant
     // makes no suggestion on it unless the client has the medical option.
@@ -904,6 +917,17 @@ export const incidents = pgTable(
       'incidents_sentinel_release_said',
       sql`(${t.sentinelReleasedAt} is null) = (${t.sentinelReleasedBy} is null) and (${t.sentinelReleasedAt} is null) = (${t.sentinelReleaseReason} is null)`,
     ),
+    foreignKey({
+      name: 'incidents_duplicate_of_fk',
+      columns: [t.tenantId, t.duplicateOf],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    foreignKey({ name: 'incidents_duplicate_marked_by_fk', columns: [t.tenantId, t.duplicateMarkedBy], foreignColumns: [users.tenantId, users.id] }),
+    check(
+      'incidents_duplicate_link',
+      sql`(${t.status}::text = 'duplicate') = (${t.duplicateOf} is not null) and (${t.duplicateOf} is null or ${t.duplicateOf} <> ${t.id}) and ((${t.duplicateOf} is null) = (${t.duplicateMarkedAt} is null)) and (${t.duplicateMarkedBy} is null or ${t.duplicateMarkedAt} is not null)`,
+    ),
+    index('incidents_duplicate_of_idx').on(t.tenantId, t.duplicateOf).where(sql`${t.duplicateOf} is not null`),
     foreignKey({
       name: 'incidents_triaged_by_fk',
       columns: [t.tenantId, t.triagedBy],

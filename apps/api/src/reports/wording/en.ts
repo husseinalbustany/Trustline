@@ -38,6 +38,7 @@ export const en: ReportsWording = {
     share: 'Share of reports (%)',
     runningShare: 'Running share (%)',
     partial: 'Month so far',
+    duplicates: 'Duplicate reports (not counted)',
     here: '{unit} itself',
   },
   organization: 'Whole organization',

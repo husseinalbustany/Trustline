@@ -426,7 +426,7 @@ export class ReportsService {
   incidents(auth: AuthContext, query: BreakdownQuery) {
     const now = new Date();
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const { unit, currentMonth, total, rows, median } = await this.breakdownIn(tx, auth, query, now);
+      const { unit, currentMonth, total, duplicates, rows, median } = await this.breakdownIn(tx, auth, query, now);
       return {
         unitId: unit,
         from: query.from,
@@ -435,6 +435,8 @@ export class ReportsService {
         type: query.type ?? null,
         harmLevel: query.harmLevel ?? null,
         total,
+        // Reports marked as duplicates of another: not in `total` or the rows (incident-duplicates.md, 6).
+        duplicates,
         median,
         currentMonth,
         asOf: now,
@@ -448,7 +450,7 @@ export class ReportsService {
     const now = new Date();
     const zone = auth.tenant.timeZone;
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const { unit, rows } = await this.breakdownIn(tx, auth, query, now);
+      const { unit, rows, duplicates } = await this.breakdownIn(tx, auth, query, now);
       const w = REPORTS_WORDING[locale];
       const { unitName, unitPath } = await this.unitLabel(tx, auth, unit, locale, w);
       const pick = (n: Localized) => pickText(n, locale, auth.tenant.defaultLocale);
@@ -470,7 +472,7 @@ export class ReportsService {
       };
       const kept = rows.slice(0, EXPORT_CAP);
       const body = csv(
-        [w.csv.unit, w.csv.unitPath, w.csv.from, w.csv.to, w.csv.typeFilter, w.csv.harmFilter, w.by[query.by], w.csv.count, w.csv.share, w.csv.runningShare, w.csv.partial],
+        [w.csv.unit, w.csv.unitPath, w.csv.from, w.csv.to, w.csv.typeFilter, w.csv.harmFilter, w.by[query.by], w.csv.count, w.csv.share, w.csv.runningShare, w.csv.partial, w.csv.duplicates],
         kept.map((r) => [
           unitName,
           unitPath,
@@ -483,6 +485,7 @@ export class ReportsService {
           r.share,
           r.runningShare ?? null,
           r.partial === undefined ? null : r.partial ? w.yes : w.no,
+          duplicates,
         ]),
       );
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'incident_figures_exported', 'tenant', auth.tenant.id, {

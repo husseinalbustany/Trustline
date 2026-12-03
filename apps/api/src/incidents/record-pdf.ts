@@ -48,8 +48,10 @@ export type IncidentRecordWording = {
   no: string;
   overdue: string;
   excerpt: string;
-  statuses: Record<'new' | 'triaged' | 'in_progress' | 'awaiting_sign_off' | 'closed' | 'rejected', string>;
-  events: Record<'reported' | 'triaged' | 'assigned' | 'status_changed' | 'commented' | 'reopened' | 'closed' | 'rejected' | 'sign_off_requested' | 'signed_off' | 'sent_back', string>;
+  statuses: Record<'new' | 'triaged' | 'in_progress' | 'awaiting_sign_off' | 'closed' | 'rejected' | 'duplicate', string>;
+  events: Record<'reported' | 'triaged' | 'assigned' | 'status_changed' | 'commented' | 'reopened' | 'closed' | 'rejected' | 'sign_off_requested' | 'signed_off' | 'sent_back' | 'marked_duplicate' | 'duplicate_undone', string>;
+  duplicateOf: string;
+  alsoReportedAs: string;
   investigationStatuses: Record<'open' | 'in_review' | 'approved' | 'cancelled', string>;
   printedBy: string;
   pageOf: string;
@@ -98,7 +100,7 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     no: 'No',
     overdue: 'Overdue',
     excerpt: 'Description (start)',
-    statuses: { new: 'New', triaged: 'Triaged', in_progress: 'In progress', awaiting_sign_off: 'Awaiting sign-off', closed: 'Closed', rejected: 'Not taken forward' },
+    statuses: { new: 'New', triaged: 'Triaged', in_progress: 'In progress', awaiting_sign_off: 'Awaiting sign-off', closed: 'Closed', rejected: 'Not taken forward', duplicate: 'Duplicate' },
     events: {
       reported: 'Reported',
       triaged: 'Triaged',
@@ -111,7 +113,11 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       sign_off_requested: 'Sign-off asked for',
       signed_off: 'Signed off',
       sent_back: 'Sent back',
+      marked_duplicate: 'Marked as a duplicate',
+      duplicate_undone: 'Duplicate marking undone',
     },
+    duplicateOf: 'Duplicate of',
+    alsoReportedAs: 'Also reported as',
     investigationStatuses: { open: 'Open', in_review: 'In review', approved: 'Approved', cancelled: 'Cancelled' },
     printedBy: 'Printed by {name} on {date}',
     pageOf: 'Page {page} of {pages}',
@@ -158,7 +164,7 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     no: 'لا',
     overdue: 'متأخر',
     excerpt: 'الوصف (البداية)',
-    statuses: { new: 'جديد', triaged: 'مفروز', in_progress: 'قيد المتابعة', awaiting_sign_off: 'بانتظار الاعتماد', closed: 'مغلق', rejected: 'مُستبعَد' },
+    statuses: { new: 'جديد', triaged: 'مفروز', in_progress: 'قيد المتابعة', awaiting_sign_off: 'بانتظار الاعتماد', closed: 'مغلق', rejected: 'مُستبعَد', duplicate: 'بلاغ مكرر' },
     events: {
       reported: 'الإبلاغ',
       triaged: 'الفرز',
@@ -171,7 +177,11 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       sign_off_requested: 'طلب الاعتماد',
       signed_off: 'الاعتماد',
       sent_back: 'الإعادة',
+      marked_duplicate: 'الوسم كبلاغ مكرر',
+      duplicate_undone: 'التراجع عن وسم التكرار',
     },
+    duplicateOf: 'بلاغ مكرر عن',
+    alsoReportedAs: 'أُبلغ عنه أيضًا في',
     investigationStatuses: { open: 'مفتوح', in_review: 'قيد المراجعة', approved: 'معتمد', cancelled: 'ملغى' },
     printedBy: 'طباعة: {name}، {date}',
     pageOf: 'الصفحة {page} من {pages}',
@@ -218,7 +228,7 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     no: 'Non',
     overdue: 'En retard',
     excerpt: 'Description (début)',
-    statuses: { new: 'Nouveau', triaged: 'Trié', in_progress: 'En cours', awaiting_sign_off: 'En attente de validation', closed: 'Clôturé', rejected: 'Classé sans suite' },
+    statuses: { new: 'Nouveau', triaged: 'Trié', in_progress: 'En cours', awaiting_sign_off: 'En attente de validation', closed: 'Clôturé', rejected: 'Classé sans suite', duplicate: 'Doublon' },
     events: {
       reported: 'Signalement',
       triaged: 'Tri',
@@ -231,7 +241,11 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       sign_off_requested: 'Demande de validation',
       signed_off: 'Validation',
       sent_back: 'Renvoi',
+      marked_duplicate: 'Marquage comme doublon',
+      duplicate_undone: 'Annulation du marquage comme doublon',
     },
+    duplicateOf: 'Doublon de',
+    alsoReportedAs: 'Également signalé sous',
     investigationStatuses: { open: 'Ouverte', in_review: 'En relecture', approved: 'Approuvée', cancelled: 'Annulée' },
     printedBy: 'Imprimé par {name} le {date}',
     pageOf: 'Page {page} sur {pages}',
@@ -247,6 +261,10 @@ const PDI = '⁩';
 type Named = { id: string; name: Localized } | null;
 /** The incident as its detail gives it to this reader: redactions already made. */
 export type PrintedIncident = {
+  /** A duplicate's incident kept (incident-duplicates.md), as this reader is told it. */
+  duplicateOf?: { reference?: string; status: string } | null;
+  /** The reports joined to it, for a reader who sees it in full. */
+  alsoReportedAs?: { reference: string }[];
   reference?: string;
   type: string;
   category: { name: Localized };
@@ -323,6 +341,8 @@ export function incidentRecordHtml(
     [w.harm, r.harm[i.harmLevel as keyof typeof r.harm] ?? i.harmLevel],
     [w.sentinel, i.isSentinel ? w.yes : w.no],
     [w.status, w.statuses[i.status as keyof typeof w.statuses] ?? i.status],
+    [w.duplicateOf, i.duplicateOf ? `${i.duplicateOf.reference ? `${ref(i.duplicateOf.reference)} · ` : ''}${w.statuses[i.duplicateOf.status as keyof typeof w.statuses] ?? i.duplicateOf.status}` : ''],
+    [w.alsoReportedAs, (i.alsoReportedAs ?? []).map((d) => ref(d.reference)).join(o.locale === 'ar' ? '، ' : ', ')],
     [w.reporter, reporter],
     [w.assignedTo, full && i.assignedTo ? pick(i.assignedTo.name) : ''],
     [w.triageDue, full ? moment(i.triageDueAt) : ''],

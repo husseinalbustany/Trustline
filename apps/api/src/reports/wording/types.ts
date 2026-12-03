@@ -33,6 +33,8 @@ export type ReportsWording = {
     share: string;
     runningShare: string;
     partial: string;
+    /** The period's reports marked as duplicates of another, not counted in the rows. */
+    duplicates: string;
     /** The unit's own row, beside those beneath it: `{unit}`. */
     here: string;
   };

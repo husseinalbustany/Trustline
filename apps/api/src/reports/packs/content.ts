@@ -132,6 +132,7 @@ export async function packContent(
       from incidents i
       where i.reported_at >= ${from} and i.reported_at < ${until} ${inUnit}
         and (i.harm_level in ('severe', 'death') or i.is_sentinel)
+        and i.status::text <> 'duplicate'
       order by i.reported_at, i.reference`);
     const { rows: overdue } = await tx.execute<{ reference: string; kind: 'triage' | 'closure'; due_at: Date }>(sql`
       select i.reference,
@@ -153,6 +154,8 @@ export async function packContent(
     };
     content.incidents = {
       reported: byType.total,
+      // Beside the reports: those marked as duplicates of another, not counted in it.
+      duplicates: byType.duplicates,
       byType: byType.rows.map((r) => ({ type: r.key, count: r.count })),
       byHarm: byHarm.rows.map((r) => ({ level: r.key, count: r.count })),
       serious: serious.map((s) => ({
@@ -302,6 +305,7 @@ export function incidentsAsRead(content: Record<string, unknown>, auth: AuthCont
   const incidents = content.incidents as
     | {
         reported: number;
+        duplicates?: number;
         byType: { type: string; count: number | null }[];
         byHarm: { level: string; count: number | null }[];
         serious: unknown[];
@@ -340,6 +344,11 @@ export function incidentsAsRead(content: Record<string, unknown>, auth: AuthCont
       ...rest,
       reported: smallOr(incidents.reported, 'reported') ? null : incidents.reported,
       ...(smallOr(incidents.reported, 'reported') ? { reportedFewerThanFive: true } : {}),
+      // Few enough to point at someone in a unit: hidden as the others are.
+      ...(incidents.duplicates !== undefined && {
+        duplicates: small(incidents.duplicates) ? null : incidents.duplicates,
+        ...(small(incidents.duplicates) ? { duplicatesFewerThanFive: true } : {}),
+      }),
       seriousCount: smallOr(count, 'serious') ? null : count,
       ...(smallOr(count, 'serious') ? { seriousFewerThanFive: true } : {}),
       byType: hideSmall(incidents.byType, (c) => below.has(`byType:${c.type}`), unitId !== null),

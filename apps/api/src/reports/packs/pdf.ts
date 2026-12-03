@@ -127,7 +127,7 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
     const cat = (id: string) => pick(i.categories?.[id]) || id;
     const unit = (id: string) => pick(i.units?.[id]) || id;
     body.push(
-      `<section><h2>${e(w.sections.incidents)}</h2><p>${e(fill(w.incidents.reported, { count: count(i.reported, i.reportedFewerThanFive) }, ['count']))}</p>`,
+      `<section><h2>${e(w.sections.incidents)}</h2><p>${e(fill(w.incidents.reported, { count: count(i.reported, i.reportedFewerThanFive) }, ['count']))}</p>${i.duplicates === undefined ? '' : `<p>${e(fill(w.incidents.duplicates, { count: count(i.duplicates, i.duplicatesFewerThanFive) }, ['count']))}</p>`}`,
       `<h3>${e(w.incidents.byType)}</h3>${table([w.incidents.byType, w.incidents.count], (i.byType as Any[]).map((x) => [r.types[x.type as keyof typeof r.types] ?? x.type, count(x.count, x.fewerThanFive)]))}`,
       `<h3>${e(w.incidents.byHarm)}</h3>${table([w.incidents.harm, w.incidents.count], (i.byHarm as Any[]).map((x) => [r.harm[x.level as keyof typeof r.harm] ?? x.level, count(x.count, x.fewerThanFive)]))}`,
       i.serious === undefined

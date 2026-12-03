@@ -272,7 +272,10 @@ export const treeOf = (scope: { units: string[]; structure?: string[][] }) =>
 const keyOf = (unit: string | null) => unit ?? ORGANIZATION;
 
 export type IncidentFigures = {
+  /** Events reported: a report marked as a duplicate of another is not counted (incident-duplicates.md, 6). */
   reported: number;
+  /** The reports of the period marked as duplicates, beside `reported`, so reporting culture still shows. */
+  duplicates: number;
   byType: Record<string, number>;
   byHarm: Record<string, number>;
   byCategory: Record<string, number>;
@@ -289,6 +292,7 @@ export type IncidentFigures = {
 
 const emptyIncidents = (): IncidentFigures => ({
   reported: 0,
+  duplicates: 0,
   byType: {},
   byHarm: {},
   byCategory: {},
@@ -320,8 +324,15 @@ export async function incidentFigures(
   const scope = input.units === null ? sql`` : treeOf(input);
   const from = input.units === null ? sql`from ${incidents}` : sql`from ${incidents} join tree t on t.unit = ${incidents.orgUnitId}`;
   const unit = input.units === null ? sql`null::uuid` : sql`t.ancestor`;
-  const where = sql`${incidents.reportedAt} >= ${input.from} and ${incidents.reportedAt} < ${input.until}${input.where ? sql` and ${input.where}` : sql``}`;
-  const seconds = sql`greatest(extract(epoch from ${incidents.reportedAt} - ${incidents.reportStartedAt}), 0)`;
+  const inPeriod = sql`${incidents.reportedAt} >= ${input.from} and ${incidents.reportedAt} < ${input.until}${input.where ? sql` and ${input.where}` : sql``}`;
+  // Each event once: a duplicate is left out, and counted on its own below.
+  const where = sql`${inPeriod} and ${incidents.status}::text <> 'duplicate'`;
+  // How long reporting took, from the event's earliest report: the incident
+  // kept, or one of the reports marked as its duplicates if that came first.
+  const earliest = (column: string) =>
+    sql.raw(`(select e.${column} from incidents e where e.tenant_id = incidents.tenant_id and (e.id = incidents.id or e.duplicate_of = incidents.id) order by e.reported_at, e.id limit 1)`);
+  const startedAt = earliest('report_started_at');
+  const seconds = sql`greatest(extract(epoch from ${earliest('reported_at')} - ${startedAt}), 0)`;
   const due = sql`coalesce(${incidents.firstTriageDueAt}, ${incidents.triageDueAt})`;
   const decided = sql`(${incidents.firstTriagedAt} is not null and ${incidents.firstTriagedAt} <= ${input.at})`;
   const undecided = sql`(${incidents.firstTriagedAt} > ${input.at} or (${incidents.firstTriagedAt} is null and ${incidents.status} = 'new'))`;
@@ -341,9 +352,9 @@ export async function incidentFigures(
   }>(sql`${scope}
     select ${unit} as unit,
       count(*)::int as reported,
-      round(percentile_cont(0.5) within group (order by ${seconds}) filter (where ${incidents.reportStartedAt} is not null))::int as median,
-      (count(*) filter (where ${incidents.reportStartedAt} is not null))::int as with_start,
-      (count(*) filter (where ${incidents.reportStartedAt} is not null and ${seconds} < ${QUICK_REPORT_SECONDS}))::int as quick,
+      round(percentile_cont(0.5) within group (order by ${seconds}) filter (where ${startedAt} is not null))::int as median,
+      (count(*) filter (where ${startedAt} is not null))::int as with_start,
+      (count(*) filter (where ${startedAt} is not null and ${seconds} < ${QUICK_REPORT_SECONDS}))::int as quick,
       (count(*) filter (where ${measured}))::int as measured,
       (count(*) filter (where ${measured} and ${decided} and ${incidents.firstTriagedAt} <= ${due}))::int as on_time,
       (count(*) filter (where ${incidents.triageDueAt} is not null and ${undecided} and ${due} >= ${input.at}))::int as pending,
@@ -366,6 +377,12 @@ export async function incidentFigures(
       channel: { public: r.public, anonymous: r.anonymous, named: r.named },
     });
   }
+  const { rows: duplicates } = await tx.execute<{ unit: string | null; n: number }>(sql`${scope}
+    select ${unit} as unit, count(*)::int as n
+    ${from}
+    where ${inPeriod} and ${incidents.status}::text = 'duplicate'
+    group by 1`);
+  for (const r of duplicates) out.get(keyOf(r.unit))!.duplicates = r.n;
   for (const [dimension, column] of [
     ['byType', incidents.type],
     ['byHarm', incidents.harmLevel],
@@ -520,7 +537,7 @@ export function incidentMeasures(f: IncidentFigures): Record<'incidents.time_to_
       value: f.medianSeconds,
       numerator: f.quick,
       denominator: f.withStartTime,
-      details: { quickShare: wholePercent(f.quick, f.withStartTime), withStartTime: f.withStartTime, reported: f.reported },
+      details: { quickShare: wholePercent(f.quick, f.withStartTime), withStartTime: f.withStartTime, reported: f.reported, duplicates: f.duplicates },
       provisional: false,
     },
     'incidents.reported': {
@@ -528,6 +545,7 @@ export function incidentMeasures(f: IncidentFigures): Record<'incidents.time_to_
       numerator: f.reported,
       denominator: null,
       details: {
+        duplicates: f.duplicates,
         byType: f.byType,
         byHarm: f.byHarm,
         byCategory: f.byCategory,

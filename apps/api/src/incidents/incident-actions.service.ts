@@ -137,7 +137,7 @@ export class IncidentActionsService implements OnModuleInit {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const i = await this.incident(tx, auth, id);
       const caller = this.callerFor(auth, i);
-      const open = i.status !== 'closed' && i.status !== 'rejected';
+      const open = i.status !== 'closed' && i.status !== 'rejected' && i.status !== 'duplicate';
       return {
         ...(await this.access.ofRecord(tx, auth, 'incident', i.id)),
         mayAdd: open && (caller.manages || caller.ownsSource) && !caller.suspended,
@@ -153,7 +153,7 @@ export class IncidentActionsService implements OnModuleInit {
       const caller = this.callerFor(auth, i);
       if (!caller.manages && !caller.ownsSource) throw new ForbiddenException({ code: 'missing_permission', permission: 'incidents.triage' });
       if (locked.revision !== input.revision) throw new ConflictException({ code: 'stale_incident' });
-      if (i.status === 'closed' || i.status === 'rejected') throw new ConflictException({ code: 'incident_closed' });
+      if (i.status === 'closed' || i.status === 'rejected' || i.status === 'duplicate') throw new ConflictException({ code: 'incident_closed' });
       const { revision: _revision, ...fields } = input;
       const made = await this.access.createIn(tx, auth, { type: 'incident', record: this.recordOf(i) }, caller, fields);
       return { ...made, incidentRevision: locked.revision };

@@ -110,6 +110,10 @@ const triageSchema = z.strictObject({
   revision,
 });
 
+// Duplicates (docs/specs/incident-duplicates.md): the incident kept, and why.
+const markDuplicateSchema = z.strictObject({ keptId: z.uuid(), reason: text(1, 2000), revision });
+const undoDuplicateSchema = z.strictObject({ reason: text(1, 2000), revision });
+
 const statusSchema = z.strictObject({
   to: z.enum(incidentStatus.enumValues),
   // Which move is meant, as `moves` on the incident names it. Needed only
@@ -314,6 +318,36 @@ export class IncidentsController {
       revision,
       kind,
     );
+  }
+
+  /**
+   * Marks this incident as a duplicate of the one kept
+   * (docs/specs/incident-duplicates.md): for whoever may triage the kept
+   * one and sees this one. See `IncidentsService.markDuplicate`.
+   */
+  @Post(':id/duplicate')
+  @HttpCode(200)
+  markDuplicate(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const incidentId = this.parseId(id);
+    const parsed = markDuplicateSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.incidents.markDuplicate(req.auth, incidentId, parsed.data);
+  }
+
+  /** Undoes the marking, with a reason, until the kept incident is closed. */
+  @Post(':id/duplicate/undo')
+  @HttpCode(200)
+  undoDuplicate(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const incidentId = this.parseId(id);
+    const parsed = undoDuplicateSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.incidents.undoDuplicate(req.auth, incidentId, parsed.data);
+  }
+
+  /** Reports that may be of the same event: for whoever may triage this one. */
+  @Get(':id/possible-duplicates')
+  possibleDuplicates(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.incidents.possibleDuplicates(req.auth, this.parseId(id));
   }
 
   /**
