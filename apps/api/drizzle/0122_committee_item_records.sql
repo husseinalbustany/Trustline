@@ -1,8 +1,8 @@
 -- The records a committee minute item discussed (quality review 8,
 -- should-fix 2): incidents, investigations and risks, by tenant-safe
 -- composite keys, frozen with the minutes once signed or cancelled (the
--- same trigger as the minutes' other tables). Written by hand, unnumbered;
--- to be numbered and registered. Safe to repeat.
+-- same trigger as the minutes' other tables). Written by hand; numbered
+-- 0122 and registered in meta/_journal.json. Safe to repeat.
 CREATE TABLE IF NOT EXISTS "committee_item_records" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"tenant_id" uuid NOT NULL,

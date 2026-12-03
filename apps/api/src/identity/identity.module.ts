@@ -9,7 +9,7 @@ import { ProvisioningService } from './provisioning.service.js';
 import { SecurityNotices } from './security-notices.service.js';
 import { ResetLinks } from './reset-links.service.js';
 import { SignInCodes } from './sign-in-codes.service.js';
-import { PeopleController } from './people.controller.js';
+import { PeopleController, PeopleSearchLimit } from './people.controller.js';
 import { RolesController } from './roles.controller.js';
 import { SessionGuard } from './session.guard.js';
 import { TenantSettingsService } from './tenant-settings.service.js';
@@ -34,6 +34,7 @@ import { StaffImportService } from './staff-import.service.js';
     SessionGuard,
     SignInCodes,
     ResetLinks,
+    PeopleSearchLimit,
     StaffImportService,
     TenantSettingsService,
   ],

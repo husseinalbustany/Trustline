@@ -399,6 +399,7 @@ export const en: AuditWording = {
       paperReference: "Paper sheet",
       states: "Marked",
       records: "Records made",
+      takenOffUnavailable: "Taken off: records of a module no longer used",
       certificateNumber: "Certificate number",
       expiresOn: "Expires on",
       completedOn: "Completed on",

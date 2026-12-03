@@ -399,6 +399,7 @@ export const fr: AuditWording = {
       paperReference: "Feuille papier",
       states: "Statuts",
       records: "Attestations créées",
+      takenOffUnavailable: "Retirés : enregistrements d’un module qui n’est plus utilisé",
       certificateNumber: "Numéro d’attestation",
       expiresOn: "Expire le",
       completedOn: "Suivie le",
