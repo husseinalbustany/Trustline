@@ -255,6 +255,7 @@ export const fr: AuditWording = {
     committee_item_removed: "Retrait d’un point du procès-verbal",
     committee_items_reordered: "Réorganisation des points du procès-verbal",
     committee_item_actions_set: "Modification des actions proposées au procès-verbal",
+    committee_item_records_set: "Modification des dossiers examinés au procès-verbal",
     committee_minutes_sent: "Envoi du procès-verbal au président pour signature",
     committee_minutes_returned: "Renvoi du procès-verbal en brouillon",
     committee_minutes_signed: "Signature du procès-verbal par le président",

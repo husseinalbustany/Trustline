@@ -317,6 +317,10 @@ export function packPdfHtml(input: { locale: Locale; defaultLocale: string; orga
         .map(([x, v]) => `<tr><th scope="row">${e(x)}</th><td>${e(v)}</td></tr>`)
         .join('')}</table>`,
       list.length === 0 ? `<p>${e(wc.none)}</p>` : table([wc.reference, wc.action, wc.owner, wc.due, wc.meeting], list),
+      // Packs sent before (quality review 8, should-fix 2) have no such list.
+      ...((k.recordsDiscussed as Any[] | undefined)?.length
+        ? [`<h3>${e(wc.recordsDiscussed)}</h3>`, table([wc.record, wc.meeting, wc.heldOn], (k.recordsDiscussed as Any[]).map((x) => [ref(x.reference), ref(x.meeting), day(x.meetingOn)]))]
+        : []),
       '</section>',
     );
   }

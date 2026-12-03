@@ -8,11 +8,13 @@ import {
   addActionSchema,
   attendeesSchema,
   cancelSchema,
+  discussedQuery,
   byReferenceQuery,
   committeeCreateSchema,
   committeeUpdateSchema,
   itemActionsSchema,
   itemCreateSchema,
+  itemRecordsSchema,
   itemUpdateSchema,
   meetingUpdateSchema,
   pdfQuery,
@@ -67,6 +69,17 @@ export class CommitteesController {
     return this.meetings.byReference(req.auth, parse(byReferenceQuery, query).reference);
   }
 
+  /**
+   * Where a record was discussed (quality review 8, should-fix 2): the
+   * signed minutes that name it, of the committees the caller reads.
+   * `?type=incident|investigation|risk&id=`; 404 to one who does not read
+   * the record.
+   */
+  @Get('discussed')
+  discussed(@Query() query: unknown, @Req() req: AuthedRequest) {
+    return this.meetings.discussed(req.auth, parse(discussedQuery, query));
+  }
+
   // Meetings, declared before ':id' as a habit.
 
   @Get('meetings/:id')
@@ -117,6 +130,14 @@ export class CommitteesController {
     const meetingId = parseId(id);
     const item = parseId(itemId);
     return this.meetings.setItemActions(req.auth, meetingId, item, parse(itemActionsSchema, body));
+  }
+
+  /** The records an item discussed, replaced: its preparer, while the minutes are open. */
+  @Put('meetings/:id/items/:itemId/records')
+  itemRecords(@Param('id') id: string, @Param('itemId') itemId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const meetingId = parseId(id);
+    const item = parseId(itemId);
+    return this.meetings.setItemRecords(req.auth, meetingId, item, parse(itemRecordsSchema, body));
   }
 
   /** An action added to an item of signed minutes, through the actions engine. */

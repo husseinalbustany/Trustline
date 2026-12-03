@@ -55,6 +55,10 @@ on paper or in someone's mailbox.
    It is `planned`, then `draft` (minutes being written, from the day of the meeting), then `awaiting_signature`, then `signed`. It can be `cancelled` before it is signed, with a reason.
 4. **Minutes items** are structured: a title, the discussion and the decision, each written per language and checked against the client's languages. The decision is optional: an item may be noted only.
    - An item may list **proposed actions**: a title, an owner (any active staff), a due day, and optionally a unit.
+   - An item may name the **records it discussed** (quality review 8, should-fix 2): up to ten incidents, investigations and risks, by reference, chosen among the records its preparer reads.
+     - They are part of what the chair signs and are frozen with the minutes.
+     - A reader of the minutes who cannot open a record sees its reference only, in the minutes, their PDF and the pack.
+     - Each record shows "Discussed at <committee> on <date>" for the signed minutes that name it, to those who read both the record and the committee.
 5. **The chair signs the minutes**, using the approvals area's signature service. The chair re-enters their password and the signature meaning is `committee_minutes_signed`.
    - **Sending:** the minutes are sent to one chair (a holder of the chair role). This fixes their content and its hash, as packs do. Sending them back to draft clears the hash.
    - **What the chair signs:**
@@ -113,6 +117,8 @@ on paper or in someone's mailbox.
 | `PUT /committees/meetings/:id/attendees` | preparer | `{ attendees: [{ userId, status }], revision }` |
 | `POST /committees/meetings/:id/items`, `PATCH …/items/:itemId`, `DELETE …/items/:itemId`, `PUT …/items/order` | preparer | per-language text, `revision` |
 | `PUT /committees/meetings/:id/items/:itemId/actions` | preparer | the proposed actions |
+| `PUT /committees/meetings/:id/items/:itemId/records` | preparer | `{ records: [{ type, id }], revision }` |
+| `GET /committees/discussed?type=&id=` | reader of the record | the signed minutes that name it, of committees the caller reads |
 | `POST /committees/meetings/:id/send` | preparer | `{ chairId, revision }` |
 | `POST /committees/meetings/:id/return` | preparer, chair | back to draft |
 | `POST /committees/meetings/:id/sign` | the chair it was sent to | `{ password, contentHash }` |
@@ -129,6 +135,7 @@ on paper or in someone's mailbox.
   - `cancelled_reason`, `revision`, `created_by`, the times.
 - **`committee_meeting_attendees`:** `meeting_id`, `user_id`, `status` (`present`, `apologies`).
 - **`committee_minute_items`:** `meeting_id`, `position`, `title`, `discussion`, `decision`.
+- **`committee_item_records`:** `meeting_id`, `item_id`, `position`, `record_type`, one of `incident_id`, `investigation_id`, `risk_id`, and the `reference` when named.
 - **`committee_proposed_actions`:** `item_id`, `position`, `title`, `description`, `owner_id`, `due_on`, `org_unit_id`, and `action_id` (set at signing).
 - **On `actions`:** `committee_meeting_id` and `committee_item_id`, as an assessment's action names its row (the engine's change).
 
@@ -162,11 +169,12 @@ Every table has `tenant_id` and the tenant isolation policy. Once a meeting is s
   - 0104: the tables, the freeze triggers, the notification kinds and the grants for the built-in roles;
   - 0107: a signature's subject may be `committee_meeting`;
   - 0109: security review 27's database guards;
-  - 0113: quality review 6.
+  - 0113: quality review 6;
+  - `drizzle/pending/committee_item_records.sql`: the records an item discussed (quality review 8, should-fix 2), to be numbered.
 - **The actions engine:**
   - source `committee`, module `core`, so a source rule's `module` may now be `core`;
   - the meeting is the source record, with the item as `rowId`.
 - **Tests:**
   - `apps/api/test/committees.e2e-spec.ts`;
-  - `committees-keeping`, `committees-security-27`, `committees-screens`, `committees-quality-6`;
+  - `committees-keeping`, `committees-security-27`, `committees-screens`, `committees-quality-6`, `committees-records`;
   - `src/committees/minutes-pdf.spec.ts`.

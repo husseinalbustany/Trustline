@@ -47,4 +47,13 @@ describe('the minutes PDF’s wording (language review 16)', () => {
     expect(render('ar')).toContain('التوقيع: سامي، رئاسة اللجنة');
     expect(render('fr')).toContain('présidence du comité');
   });
+
+  it('names the records an item discussed by their references, in each language', () => {
+    const m = minutes({ items: [{ position: 1, title: { en: 'Falls', ar: 'السقوط', fr: 'Chutes' }, discussion: null, decision: null, records: [{ reference: 'INC-2026-00007' }, { reference: 'RSK-2026-00003' }], actions: [] }] });
+    expect(render('en', m)).toContain('Records discussed');
+    expect(render('en', m)).toMatch(/INC-2026-00007.*RSK-2026-00003/);
+    expect(render('fr', m)).toContain('Dossiers examinés');
+    expect(render('ar', m)).toContain('السجلات التي نوقشت');
+    expect(render('en')).not.toContain('Records discussed');
+  });
 });

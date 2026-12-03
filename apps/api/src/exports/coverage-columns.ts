@@ -117,6 +117,7 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   committee_meeting_attendees: ['id', 'tenant_id', 'meeting_id', 'user_id', 'status'],
   committee_minute_items: ['id', 'tenant_id', 'meeting_id', 'position', 'title', 'discussion', 'decision', 'created_at', 'updated_at'],
   committee_proposed_actions: ['id', 'tenant_id', 'meeting_id', 'item_id', 'position', 'title', 'description', 'owner_id', 'due_on', 'org_unit_id', 'strength', 'action_id'],
+  committee_item_records: ['id', 'tenant_id', 'meeting_id', 'item_id', 'position', 'record_type', 'incident_id', 'investigation_id', 'risk_id', 'reference', 'added_by', 'added_at'],
   committee_reminders: ['id', 'tenant_id', 'committee_id', 'kind', 'day', 'sent_at'],
   committee_meeting_guests: ['id', 'tenant_id', 'meeting_id', 'position', 'user_id', 'name'],
   committee_meeting_reminders: ['id', 'tenant_id', 'meeting_id', 'kind', 'day', 'sent_at'],

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { localeSchema, localizedText, optionalLocalizedText } from '../i18n/locales.js';
 import { line, text } from '../i18n/text.js';
+import { RECORD_TYPES } from './item-records.js';
 
 /**
  * What the committees' routes take (docs/specs/committees.md). Strict
@@ -92,3 +93,9 @@ export const committeeUpdateSchema = z.strictObject({
 });
 
 export const byReferenceQuery = z.strictObject({ reference: z.string().trim().min(1).max(40) });
+
+/** The records a minute item discussed (quality review 8, should-fix 2); at most ten, checked by the service. */
+const recordRef = z.strictObject({ type: z.enum(RECORD_TYPES), id: z.uuid() });
+export const itemRecordsSchema = z.strictObject({ records: z.array(recordRef).max(50), revision });
+/** A record, to list the signed minutes that discussed it. */
+export const discussedQuery = recordRef;

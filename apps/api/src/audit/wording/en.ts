@@ -255,6 +255,7 @@ export const en: AuditWording = {
     committee_item_removed: "Minutes item removed",
     committee_items_reordered: "Minutes items reordered",
     committee_item_actions_set: "Actions proposed in the minutes changed",
+    committee_item_records_set: "Records discussed in the minutes changed",
     committee_minutes_sent: "Minutes sent to the chair for signature",
     committee_minutes_returned: "Minutes sent back to draft",
     committee_minutes_signed: "Minutes signed by the chair",

@@ -220,6 +220,7 @@ export const COVERAGE: Record<string, Coverage> = {
   committee_meeting_attendees: exported('committees/meeting_attendees'),
   committee_minute_items: exported('committees/minute_items'),
   committee_proposed_actions: exported('committees/proposed_actions'),
+  committee_item_records: exported('committees/item_records'),
   committee_meeting_reminders: exported('committees/meeting_reminders'),
   committee_reminders: exported('committees/committee_reminders'),
   committee_meeting_guests: exported('committees/meeting_guests'),

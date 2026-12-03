@@ -25,6 +25,8 @@ export type MinutesWording = {
   noMatters: string;
   items: string;
   discussion: string;
+  /** The records the item discussed (quality review 8, should-fix 2): their references only. */
+  recordsDiscussed: string;
   decision: string;
   noted: string;
   actions: string;
@@ -67,6 +69,7 @@ export const MINUTES_WORDING: Record<Locale, MinutesWording> = {
     noMatters: 'No open action from earlier meetings.',
     items: 'Items',
     discussion: 'Discussion',
+    recordsDiscussed: 'Records discussed',
     decision: 'Decision',
     noted: 'Noted; no decision.',
     actions: 'Actions arising',
@@ -104,6 +107,7 @@ export const MINUTES_WORDING: Record<Locale, MinutesWording> = {
     noMatters: 'لا توجد إجراءات مفتوحة من الاجتماعات السابقة.',
     items: 'البنود',
     discussion: 'المناقشة',
+    recordsDiscussed: 'السجلات التي نوقشت',
     decision: 'القرار',
     noted: 'أُحيط به علمًا؛ دون قرار.',
     actions: 'الإجراءات المترتبة على القرار',
@@ -141,6 +145,7 @@ export const MINUTES_WORDING: Record<Locale, MinutesWording> = {
     noMatters: 'Aucune action ouverte des réunions précédentes.',
     items: 'Points',
     discussion: 'Discussion',
+    recordsDiscussed: 'Dossiers examinés',
     decision: 'Décision',
     noted: 'Pris acte ; pas de décision.',
     actions: 'Actions décidées',
@@ -178,7 +183,7 @@ export type SignedMinutes = {
   preparedBy: { name: Localized | null } | null;
   addedAfterSigning: number;
   mattersArising: ActionLine[];
-  items: { position: number; title: Localized; discussion: Localized | null; decision: Localized | null; actions: ActionLine[] }[];
+  items: { position: number; title: Localized; discussion: Localized | null; decision: Localized | null; records?: { reference: string }[]; actions: ActionLine[] }[];
   signedBy: { name: Localized | null } | null;
   signedAt: string | null;
   contentHash: string | null;
@@ -256,6 +261,8 @@ thead th { border-block-end: 0.4mm solid #000; } tr { break-inside: avoid; } .he
     ...m.items.map(
       (i) =>
         `<div class="item"><h3>${e(`${i.position}. ${pick(i.title)}`)}</h3>${
+          i.records && i.records.length > 0 ? `<h4>${e(w.recordsDiscussed)}</h4><p>${e(list(i.records.map((r) => ref(r.reference))))}</p>` : ''
+        }${
           i.discussion ? `<h4>${e(w.discussion)}</h4>${paragraphs(i.discussion)}` : ''
         }<h4>${e(w.decision)}</h4>${i.decision ? paragraphs(i.decision) : `<p>${e(w.noted)}</p>`}${
           i.actions.length > 0 ? `<h4>${e(w.actions)}</h4>${actionTable(i.actions)}` : ''
