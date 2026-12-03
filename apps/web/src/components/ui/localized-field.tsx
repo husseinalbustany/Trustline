@@ -141,6 +141,8 @@ export function LocalizedField({
         </label>
       </div>
       {help && <span className="text-meta text-muted">{help}</span>}
+      {/* Said before sending, not only when the browser refuses it. */}
+      {required === "any" && <span className="text-meta text-muted">{w.anyLanguageRequired}</span>}
       {!all && (
         <div role="tablist" aria-label={label} className="flex flex-wrap gap-1">
           {locales.map((locale) => (

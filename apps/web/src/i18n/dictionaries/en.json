@@ -876,7 +876,7 @@
       "report_pack_to_sign": "Committee pack {reference} is waiting for your signature.",
       "report_pack_drafted": "Committee pack {reference} for {month} has been drafted: check it and send it to the chair.",
       "report_pack_unsent": "Committee pack {reference} is still a draft. Days since it was drafted: {days}.",
-      "risk_proposal_waiting": "The proposal of {reference} is still waiting for a decision. Days it has waited, at least: {days}."
+      "risk_proposal_waiting": "Risk {reference}, proposed for the register, is still waiting for a decision. Days it has waited, at least: {days}."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -2246,7 +2246,8 @@
         "name": "Name",
         "code": "Code",
         "used": "Incidents filed under it",
-        "state": "State"
+        "state": "State",
+        "changes": "Changes"
       },
       "inUse": "In use",
       "off": "Switched off",
@@ -2272,7 +2273,7 @@
         "missing_permission": "Incident categories are kept by those who manage settings for the whole organization.",
         "invalid": "Check the code: lowercase letters, digits and _, starting with a letter, 2 to 40 characters.",
         "other": "This could not be saved. Try again.",
-        "too_many_categories": "There can be at most 200 categories, switched-off ones included. Rename or switch on one you no longer use instead."
+        "too_many_categories": "There can be at most {limit} categories, switched-off ones included. Instead of adding one, rename a switched-off category and switch it on again."
       }
     }
   },

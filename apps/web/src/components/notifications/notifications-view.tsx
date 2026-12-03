@@ -389,7 +389,7 @@ export function NotificationsView({
       until: day(n.data?.until) ?? "",
       // A pack's month, "2026-11", as the reader says it.
       month: n.data?.month && /^\d{4}-\d{2}$/.test(n.data.month)
-        ? new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${n.data.month}-01T00:00:00Z`))
+        ? dateTimeFormat(lang, "UTC", { month: "long", year: "numeric" }).format(new Date(`${n.data.month}-01T00:00:00Z`))
         : "",
     })
       .split("{reference}")

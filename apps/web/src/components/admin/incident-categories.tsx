@@ -14,7 +14,7 @@ import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { ErrorState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
-import { api, codeOf, statusOf } from "@/lib/api";
+import { api, codeOf, detailsOf, statusOf } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { SettingsTabs } from "./settings-tabs";
@@ -82,6 +82,11 @@ export function IncidentCategories({ lang, t }: AdminProps) {
   const explain = (err: unknown) => {
     const code = codeOf(err);
     const e = w.errors;
+    // The ceiling is the API's to set: it sends it with the refusal.
+    if (code === "too_many_categories") {
+      const { limit } = detailsOf(err);
+      return typeof limit === "number" ? fill(e.too_many_categories, { limit: numbers.format(limit) }) : e.other;
+    }
     if (code && Object.hasOwn(e, code)) return e[code as keyof typeof e];
     if (statusOf(err) === 400 && !code) return e.invalid;
     return e.other;
@@ -213,7 +218,7 @@ export function IncidentCategories({ lang, t }: AdminProps) {
               { key: "code", header: w.col.code, cell: (c) => <code dir="ltr" className="text-meta">{c.code}</code> },
               { key: "used", header: w.col.used, align: "end", cell: (c) => numbers.format(c.incidents) },
               { key: "state", header: w.col.state, cell: stateOf },
-              { key: "moves", header: "", cell: moves },
+              { key: "moves", header: w.col.changes, cell: moves },
             ]}
             card={(c) => (
               <div className="flex items-start gap-3 px-4 py-3 text-sm">
@@ -253,7 +258,21 @@ export function IncidentCategories({ lang, t }: AdminProps) {
         }}
       >
         <Field label={w.code} help={w.codeHelp}>
-          <input name="code" required minLength={2} maxLength={40} pattern="[a-z][a-z0-9_]{1,39}" dir="ltr" autoComplete="off" className={inputClass} />
+          <input
+            name="code"
+            required
+            minLength={2}
+            maxLength={40}
+            pattern="[a-z][a-z0-9_]{1,39}"
+            title={w.errors.invalid}
+            // The browser's own words for a pattern mismatch are in the
+            // browser's language, and say nothing of the format.
+            onInvalid={(e) => e.currentTarget.setCustomValidity(e.currentTarget.validity.patternMismatch ? w.errors.invalid : "")}
+            onInput={(e) => e.currentTarget.setCustomValidity("")}
+            dir="ltr"
+            autoComplete="off"
+            className={inputClass}
+          />
         </Field>
         <LocalizedField label={w.name} name="name" locales={locales} required={session.tenant.defaultLocale} maxLength={100} help={w.nameHelp} />
         <p className="text-meta text-muted">{w.clinicalNote}</p>
