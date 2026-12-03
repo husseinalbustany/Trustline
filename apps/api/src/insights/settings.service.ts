@@ -35,6 +35,8 @@ export type InsightState = {
   dailyRunOn: string | null;
   revision: number;
   medical: MedicalState | null;
+  /** Whether the client's industry profile has the medical option (industry profiles, decision 7). */
+  medicalOptionExists: boolean;
 };
 
 /**
@@ -121,6 +123,7 @@ export class InsightSettingsService {
       dailyRunOn: row?.dailyRunOn ?? null,
       revision: row?.revision ?? 0,
       medical,
+      medicalOptionExists: client.medicalOptionExists,
     };
   }
 
@@ -192,7 +195,8 @@ export class InsightSettingsService {
       runs: state.runs,
       revision: state.revision,
       categories,
-      medicalOption: medical,
+      // Not shown for a profile without it (industry profiles, decision 7).
+      ...(state.medicalOptionExists && { medicalOption: medical }),
       outcomes: { month, byKind },
     };
   }

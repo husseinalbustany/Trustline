@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
+import type { IndustryProfile } from './industry-profiles.js';
 import {
   BadRequestException,
   ConflictException,
@@ -135,7 +136,10 @@ export type AuthContext = {
     name: Localized;
     locales: string[];
     defaultLocale: string;
-    accreditationStandard: string;
+    /** Informational; null when the client names none (industry profiles, decision 5). */
+    accreditationStandard: string | null;
+    /** `healthcare` or `infosec` (docs/specs/industry-profiles.md): screens word incidents by it. */
+    industryProfile: IndustryProfile;
     /** Whether the hospital takes reports without sign-in. */
     publicReporting: boolean;
     /**
@@ -589,6 +593,7 @@ export class AuthService {
         locales: tenant.locales,
         defaultLocale: tenant.defaultLocale,
         accreditationStandard: tenant.accreditationStandard,
+        industryProfile: tenant.industryProfile,
         publicReporting: tenant.publicReporting,
         timeZone: tenant.timeZone,
         // No subscription (there should be none without): core only. In

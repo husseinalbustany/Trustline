@@ -27,7 +27,7 @@ import {
 } from '../database/schema.js';
 import type { AuditAction, AuditEntityType } from '../audit/actions.js';
 import type { Localized } from '../i18n/locales.js';
-import { DEFAULT_INCIDENT_CATEGORIES } from '../incidents/categories.js';
+import { profileOfTenant, profileValues, type IndustryProfile } from './industry-profiles.js';
 import {
   DEFAULT_RESPONSE_RULES,
   HARM_LEVELS,
@@ -173,10 +173,13 @@ export class ProvisioningService {
    * later (`approving_authority`) stays the client's own, as migration 0045
    * leaves it: it is not taken over.
    */
-  async ensureSystemRoles(tx: Transaction, tenantId: string) {
+  async ensureSystemRoles(tx: Transaction, tenantId: string, profile?: IndustryProfile) {
+    // Named by the client's industry profile (docs/specs/industry-profiles.md,
+    // decision 6): the same code and permissions.
+    const names = profileValues(profile ?? (await profileOfTenant(tx, tenantId))).roleNames;
     await tx
       .insert(roles)
-      .values(SYSTEM_ROLES.map((r) => ({ ...r, tenantId, isSystem: true })))
+      .values(SYSTEM_ROLES.map((r) => ({ ...r, name: names[r.code] ?? r.name, tenantId, isSystem: true })))
       .onConflictDoUpdate({
         target: [roles.tenantId, roles.code],
         set: {
@@ -193,10 +196,12 @@ export class ProvisioningService {
    * already has are left alone, so its own renaming, order and switched-off
    * categories survive. Safe to repeat.
    */
-  async ensureIncidentCategories(tx: Transaction, tenantId: string) {
+  async ensureIncidentCategories(tx: Transaction, tenantId: string, profile?: IndustryProfile) {
+    // The client's industry profile's own set (industry profiles, decision 8).
+    const { incidentCategories: starting } = profileValues(profile ?? (await profileOfTenant(tx, tenantId))).defaults;
     await tx
       .insert(incidentCategories)
-      .values(DEFAULT_INCIDENT_CATEGORIES.map((c) => ({ ...c, tenantId })))
+      .values(starting.map((c) => ({ ...c, tenantId })))
       .onConflictDoNothing({
         target: [incidentCategories.tenantId, incidentCategories.code],
       });

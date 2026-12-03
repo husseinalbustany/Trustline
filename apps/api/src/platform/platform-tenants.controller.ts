@@ -34,6 +34,8 @@ import { pgErrorCode } from '../database/errors.js';
 import { roleAssignments, roles, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
+import { INDUSTRY_PROFILES, STANDARDS } from '../identity/industry-profiles.js';
+import { incidents } from '../database/schema.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 import { plans, subscriptions } from '../database/schema.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
@@ -45,7 +47,10 @@ const settings = {
     .array(localeSchema)
     .min(1)
     .transform((list) => [...new Set(list)]),
-  accreditationStandard: z.enum(['JCI', 'CBAHI']),
+  // Optional and informational (industry profiles, decision 5).
+  accreditationStandard: z.enum(STANDARDS).nullable().optional(),
+  // `healthcare` or `infosec` (docs/specs/industry-profiles.md, decision 1).
+  industryProfile: z.enum(INDUSTRY_PROFILES).optional(),
   defaultLocale: localeSchema,
   signInMethod: z.enum(['password', 'sso', 'both']),
   // One line, free of control characters, or nothing.
@@ -90,6 +95,7 @@ const client = {
   name: tenants.name,
   locales: tenants.locales,
   accreditationStandard: tenants.accreditationStandard,
+  industryProfile: tenants.industryProfile,
   defaultLocale: tenants.defaultLocale,
   dataRegion: tenants.dataRegion,
   status: tenants.status,
@@ -268,6 +274,13 @@ export class PlatformTenantsController {
         // review 20, L5).
         if (before.status === 'deleted') throw new ConflictException({ code: 'client_deleted' });
         this.assertLanguages({ ...before, ...values });
+        // The profile changes what the figures mean: only while the client
+        // has no incident (industry profiles, decision 1).
+        const reprofiled = values.industryProfile !== undefined && values.industryProfile !== before.industryProfile;
+        if (reprofiled) {
+          const [held] = await appTx.select({ id: incidents.id }).from(incidents).limit(1);
+          if (held) throw new ConflictException({ code: 'profile_locked' });
+        }
         // Going to or from suspended voids every session and link issued
         // until now: by the database's clock, as a session's own time is,
         // and taken under the row's lock, after any change before this one
@@ -309,6 +322,12 @@ export class PlatformTenantsController {
         }
         if (after.status === 'suspended' && before.status !== 'suspended') {
           await this.provisioning.endAllAccess(appTx);
+        }
+        // The new profile's role names and starting categories (those it
+        // lacks; nothing the client has is removed).
+        if (reprofiled) {
+          await this.provisioning.ensureSystemRoles(appTx, tenantId, after.industryProfile);
+          await this.provisioning.ensureIncidentCategories(appTx, tenantId, after.industryProfile);
         }
         return after;
       }),

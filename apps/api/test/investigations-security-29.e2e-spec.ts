@@ -221,7 +221,9 @@ describe('investigations: security review 29 and quality review 7', () => {
     await as(lead).patch('/investigations/settings').send({ sentinelDays: 30, revision }).expect(403);
     await http().patch('/investigations/settings').send({ sentinelDays: 30, revision }).expect(401);
     await setDays(45);
-    await expect(bench.owner.db.execute(sql`update investigation_settings set sentinel_days = 46 where tenant_id = ${h.id}::uuid`)).rejects.toThrow();
+    // The database holds every profile's range (up to 90 for information
+    // security); a hospital's 45 is the API's cap, refused above (setDays(46) above).
+    await expect(bench.owner.db.execute(sql`update investigation_settings set sentinel_days = 91 where tenant_id = ${h.id}::uuid`)).rejects.toThrow();
     const content = {
       reference: 'INV-2026-00001',
       title: { en: 'PDF' },

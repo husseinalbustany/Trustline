@@ -10,8 +10,12 @@ export const STARTING_CATEGORIES = ['people', 'tasks', 'equipment', 'environment
 export type StartingCategory = (typeof STARTING_CATEGORIES)[number];
 
 /** Gives a new investigation the starting categories, written by who opened it. */
+/** The fishbone's starting categories, those of the client's industry profile (industry profiles, decision 8). */
 export async function addStartingCategories(tx: Transaction, tenantId: string, investigationId: string, userId: string) {
+  // Imported here, not at the top: the profiles module names these categories.
+  const { profileOfTenant, profileValues } = await import('../identity/industry-profiles.js');
+  const starting = profileValues(await profileOfTenant(tx, tenantId)).defaults.fishbone;
   await tx
     .insert(investigationCategories)
-    .values(STARTING_CATEGORIES.map((code, i) => ({ tenantId, investigationId, writtenBy: userId, code, position: i + 1 })));
+    .values(starting.map((code, i) => ({ tenantId, investigationId, writtenBy: userId, code, position: i + 1 })));
 }

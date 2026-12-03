@@ -79,10 +79,18 @@ const tenantIsolation = () =>
     withCheck: sql`tenant_id = ${currentTenant}`,
   });
 
+// Informational (docs/specs/industry-profiles.md, decision 5): optional,
+// with the information-security standards beside the hospital ones.
 export const accreditationStandard = pgEnum('accreditation_standard', [
   'JCI',
   'CBAHI',
+  'PCI_DSS_4',
+  'ISO_27001',
 ]);
+
+// A client's industry profile (docs/specs/industry-profiles.md, decision 1):
+// what its incidents are called, what counts as serious, its defaults.
+export const industryProfile = pgEnum('industry_profile', ['healthcare', 'infosec']);
 
 export const orgUnitType = pgEnum('org_unit_type', [
   'facility',
@@ -114,7 +122,9 @@ export const tenants = pgTable(
       .array()
       .notNull()
       .default(sql`'{en}'::text[]`),
-    accreditationStandard: accreditationStandard().notNull(),
+    accreditationStandard: accreditationStandard(),
+    // Set when the client is made; changed only while it has no incidents.
+    industryProfile: industryProfile().notNull().default('healthcare'),
     defaultLocale: text().notNull().default('en'),
     // Where this tenant's data must be hosted. Null until the launch regions
     // are decided.
@@ -7599,7 +7609,9 @@ export const investigationSettings = pgTable(
       columns: [t.tenantId, t.updatedBy],
       foreignColumns: [users.tenantId, users.id],
     }),
-    check('investigation_settings_days', sql`${t.sentinelDays} between 1 and 45 and ${t.otherDays} between 1 and 365`),
+    // The profile's own cap is checked by the API: 45 for a hospital, 90 for
+    // information security (industry profiles, decision 3).
+    check('investigation_settings_days', sql`${t.sentinelDays} between 1 and 90 and ${t.otherDays} between 1 and 365`),
     check('investigation_settings_untracked_days', sql`${t.untrackedAlertDays} between 1 and 90`),
     tenantIsolation(),
   ],
