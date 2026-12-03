@@ -67,4 +67,15 @@ describe('card numbers (industry profiles, decision 10)', () => {
       expect(holdsCardNumber({ orgUnitId: id, categoryId: id })).toBe(false);
     }
   });
+
+  it('security review 34, L7: the AI redaction masks fullwidth digits and numbers run into letters', () => {
+    const fullwidth = '４１１１ １１１１ １１１１ １１１１';
+    for (const text of [`Card ${fullwidth} seen.`, 'Ref visa4111111111111111 in the log.']) {
+      const r = new Redaction(new NameIndex([]));
+      const sent = r.redact(text);
+      expect(sent, text).toContain('[CARD_1]');
+      expect(sent).not.toMatch(/4111|４１１１/);
+      expect(r.restore(sent)).toBe(text);
+    }
+  });
 });
