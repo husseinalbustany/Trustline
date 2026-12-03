@@ -159,6 +159,8 @@ export const en: ExportWording = {
     sign_off_requested: 'Sign-off requested',
     signed_off: 'Signed off',
     sent_back: 'Sent back',
+    marked_duplicate: 'Marked as a duplicate',
+    duplicate_undone: 'Duplicate marking undone',
     facility: 'Facility',
     department: 'Department',
     unit: 'Unit',

@@ -184,6 +184,10 @@ export const AUDIT_ACTIONS = {
   incident_triaged: code('incidents', 'incident', ['from', 'to', 'harmLevel', 'isSentinel', 'categoryId', 'ownerUnitId', 'assignedTo']),
   // Never the reporter's as reporter: no status move is (security review 14, H2).
   incident_status_changed: code('incidents', 'incident', ['from', 'to', 'kind', 'triageDueAt', 'closeDueAt']),
+  // A report marked as a duplicate of the incident kept, and that undone,
+  // each with its reason (docs/specs/incident-duplicates.md, 3).
+  incident_marked_duplicate: code('incidents', 'incident', ['from', 'keptId', 'keptReference', 'reason']),
+  incident_duplicate_undone: code('incidents', 'incident', ['to', 'keptId', 'keptReference', 'reason']),
   incident_commented: code('incidents', 'incident', ['commentId', 'visibility', 'byReporter', 'draftedWithAssistant'], { maskActor: true }),
   incident_deadlines_filled: code('incidents', 'incident', ['triageDueAt', 'closeDueAt']),
   public_reporting_limit_reached: code('incidents', 'tenant', ['limit', 'perMinutes']),

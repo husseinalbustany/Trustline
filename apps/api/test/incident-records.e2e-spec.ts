@@ -207,7 +207,7 @@ describe('incidents: printed and exported', () => {
     const at = await report(nurse, `@SUM(A1) ${run}`, false);
     const parsed = readCsv((await as(quality).get('/incidents/export.csv').expect(200)).text as string)!;
     const excerpts = new Map(parsed.rows.map((r) => [r.cells[0], r.cells[13]]));
-    expect(parsed.headings).toHaveLength(14);
+    expect(parsed.headings).toHaveLength(15);
     expect(excerpts.get(formula.reference)).toBe(`'=HYPERLINK("https://example.invalid") ${run}`);
     expect(excerpts.get(at.reference)).toBe(`'@SUM(A1) ${run}`);
 

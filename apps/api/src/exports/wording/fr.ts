@@ -159,6 +159,8 @@ export const fr: ExportWording = {
     sign_off_requested: 'Demande de validation',
     signed_off: 'Validation',
     sent_back: 'Renvoi',
+    marked_duplicate: 'Marquage comme doublon',
+    duplicate_undone: 'Annulation du marquage comme doublon',
     facility: 'Site',
     department: 'Service',
     unit: 'Unité',

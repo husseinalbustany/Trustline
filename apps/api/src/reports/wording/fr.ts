@@ -38,6 +38,7 @@ export const fr: ReportsWording = {
     share: 'Part des signalements (%)',
     runningShare: 'Part cumulée (%)',
     partial: 'Mois en cours',
+    duplicates: 'Déclarations en doublon (non comptées)',
     here: '{unit} hors unités rattachées',
   },
   organization: 'Tout l’établissement',

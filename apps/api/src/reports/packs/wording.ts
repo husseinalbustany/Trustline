@@ -32,6 +32,7 @@ export type PackWording = {
   measures: { measure: string; latest: string; target: string; met: string; trend: string; noFigure: string };
   incidents: {
     reported: string;
+    duplicates: string;
     byType: string;
     byHarm: string;
     count: string;
@@ -108,6 +109,7 @@ const en: PackWording = {
   measures: { measure: 'Measure', latest: 'This month', target: 'Target', met: 'Target met', trend: 'Last 12 months', noFigure: 'No figure' },
   incidents: {
     reported: 'Reports submitted in the month: {count}',
+    duplicates: 'Reports joined to an earlier report of the same event (not counted above): {count}',
     byType: 'By type',
     byHarm: 'By harm level',
     count: 'Reports',
@@ -194,6 +196,7 @@ const ar: PackWording = {
   measures: { measure: 'المؤشر', latest: 'هذا الشهر', target: 'المستهدف', met: 'تحقّق المستهدف', trend: 'آخر 12 شهرًا', noFigure: 'لا رقم' },
   incidents: {
     reported: 'البلاغات المرسلة في الشهر: {count}',
+    duplicates: 'بلاغات ضُمّت إلى بلاغ سابق عن الحدث نفسه (غير محسوبة أعلاه): {count}',
     byType: 'حسب النوع',
     byHarm: 'حسب مستوى الضرر',
     count: 'البلاغات',
@@ -280,6 +283,7 @@ const fr: PackWording = {
   measures: { measure: 'Indicateur', latest: 'Ce mois-ci', target: 'Objectif', met: 'Objectif atteint', trend: '12 derniers mois', noFigure: 'Aucun chiffre' },
   incidents: {
     reported: 'Déclarations envoyées dans le mois : {count}',
+    duplicates: 'Déclarations rattachées à une déclaration antérieure du même événement (non comptées ci-dessus) : {count}',
     byType: 'Par type',
     byHarm: 'Par niveau de préjudice',
     count: 'Déclarations',

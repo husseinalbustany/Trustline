@@ -1130,6 +1130,7 @@ describe('incident safeguards', () => {
           'channel',
           'closeDueAt',
           'descriptionExcerpt',
+          'duplicateOf',
           'harmLevel',
           'id',
           'isSentinel',

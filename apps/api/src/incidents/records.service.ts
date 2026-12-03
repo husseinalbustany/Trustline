@@ -117,9 +117,10 @@ export class IncidentRecords {
       moment(i.closeDueAt),
       i.overdue ? w.yes : '',
       i.descriptionExcerpt,
+      i.duplicateOf ?? '',
     ]);
     const body = csv(
-      [w.reference, w.type, w.category, w.place, w.handledBy, w.occurred, w.reported, w.harm, w.sentinel, w.status, w.triageDue, w.closeDue, w.overdue, w.excerpt],
+      [w.reference, w.type, w.category, w.place, w.handledBy, w.occurred, w.reported, w.harm, w.sentinel, w.status, w.triageDue, w.closeDue, w.overdue, w.excerpt, w.duplicateOf],
       rows,
     );
     await this.tenantDb.withTenant(auth.tenant.id, (tx) =>

@@ -38,6 +38,7 @@ export const ar: ReportsWording = {
     share: 'النسبة من البلاغات (%)',
     runningShare: 'النسبة التراكمية (%)',
     partial: 'الشهر حتى الآن',
+    duplicates: 'البلاغات المكررة (غير محسوبة)',
     here: '{unit} دون الوحدات التابعة لها',
   },
   organization: 'المنشأة كلها',
