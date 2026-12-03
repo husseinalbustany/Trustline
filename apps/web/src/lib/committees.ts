@@ -111,7 +111,7 @@ export type ItemRecord = {
   id: string | null;
   reference: string;
   canOpen: boolean;
-  /** Its module is off, and this preparer (whole organization) may take it off: any save does. */
+  /** Its module is off, and this preparer (whole organization) may take it off. Sent back by id to keep it. */
   removable?: boolean;
 };
 

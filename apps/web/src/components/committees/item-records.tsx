@@ -96,8 +96,9 @@ export function ItemRecordsDialog({
 
   // A record already named that the reader cannot open has no id: the API keeps it in its place,
   // whatever is sent, so only those with an id are sent. It still counts towards the ten.
-  // Kept whatever is sent, except one whose module is off (security review 32): that one is
-  // taken off by any save, since it has no id to send back, and this preparer may do so.
+  // Kept whatever is sent, except one whose module is off (security review 32), which this
+  // preparer may take off. With its id it is sent like any other and kept; without one (an API
+  // from before that change) any save takes it off, and the warning below says so.
   const kept = picked.filter((p) => !p.id && !p.removable);
   const goes = picked.filter((p) => !p.id && p.removable);
   const sendable = picked.filter((p): p is ItemRecord & { id: string } => !!p.id);
