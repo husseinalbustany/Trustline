@@ -71,16 +71,20 @@ describe('committees: a record of a module no longer used', () => {
     await bench.withoutModules(h, ['risks']);
     m = (await as(quality).get(`/committees/meetings/${m.id}`).expect(200)).body;
     // Marked removable for the Quality officer only.
-    expect(m.items[0].records).toEqual([{ type: 'risk', id: null, reference: risk.reference, canOpen: false, removable: true }]);
+    // With its id, so the screen can send it back to keep it.
+    expect(m.items[0].records).toEqual([{ type: 'risk', id: risk.id, reference: risk.reference, canOpen: false, removable: true }]);
     const asChair = (await as(chair).get(`/committees/meetings/${m.id}`).expect(200)).body as Meeting;
     expect(asChair.items[0].records).toEqual([{ type: 'risk', id: null, reference: risk.reference, canOpen: false }]);
 
     // The chair prepares the minutes but not for the whole organization: it stays.
     m = (await as(chair).put(recordsOf(m)).send({ records: [], revision: m.revision }).expect(200)).body;
     expect(m.items[0].records.map((r) => r.reference)).toEqual([risk.reference]);
-    // The Quality officer may keep it by sending it...
-    m = (await as(quality).put(recordsOf(m)).send({ records: [{ type: 'risk', id: risk.id }], revision: m.revision }).expect(200)).body;
-    expect(m.items[0].records.map((r) => r.reference)).toEqual([risk.reference]);
+    expect(JSON.stringify(asChair)).not.toContain(risk.id);
+    // The Quality officer keeps it by sending back what the view gave, as a save of the screen does...
+    m = (await as(quality).get(`/committees/meetings/${m.id}`).expect(200)).body;
+    const sendBack = m.items[0].records.map((r) => ({ type: r.type, id: r.id }));
+    m = (await as(quality).put(recordsOf(m)).send({ records: sendBack, revision: m.revision }).expect(200)).body;
+    expect(m.items[0].records).toEqual([{ type: 'risk', id: risk.id, reference: risk.reference, canOpen: false, removable: true }]);
     // ...or take it off by not sending it, audited.
     m = (await as(quality).put(recordsOf(m)).send({ records: [], revision: m.revision }).expect(200)).body;
     expect(m.items[0].records).toEqual([]);

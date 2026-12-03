@@ -168,12 +168,15 @@ decides:
 
 Any other preparer keeps it, as before.
 
-**Screen:** in the meeting view, such a record comes as `{ type, id:
-null, reference, canOpen: false, removable: true }`. `removable` is set
-only for a whole-organization preparer while the minutes are planned or
-draft. Show a remove button on those chips only: leaving the chip out of
-the PUT takes it off. The chip is just the type and reference: there is
-no id to send to keep it, so leaving it out is the only choice it
-offers. Every other unopenable record stays fixed.
+**Screen:** in the meeting view, such a record comes, for a
+whole-organization preparer while the minutes are planned or draft, as
+`{ type, id, reference, canOpen: false, removable: true }`, **with its id**
+(3 Dec). So the screen treats it like any other chip:
+- sending it back keeps it;
+- leaving it out (its remove button) takes it off.
+
+It still cannot be opened: no link. Everyone else gets such a record as
+`{ type, id: null, reference, canOpen: false }`, a fixed chip, kept
+whatever they send.
 
 Test: `apps/api/test/committees-records-module-off.e2e-spec.ts`.

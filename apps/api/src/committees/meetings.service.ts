@@ -421,7 +421,10 @@ export class CommitteeMeetings {
         records: i.records.map((r) =>
           seen.get(keyOf(r))?.canOpen
             ? { type: r.type, id: r.id, reference: r.reference, canOpen: true }
-            : { type: r.type, id: null, reference: r.reference, canOpen: false, ...(keeper && seen.get(keyOf(r))?.moduleOff && { removable: true }) },
+            : keeper && seen.get(keyOf(r))?.moduleOff
+              ? // Its id too, so that sending it keeps it and leaving it out takes it off.
+                { type: r.type, id: r.id, reference: r.reference, canOpen: false, removable: true }
+              : { type: r.type, id: null, reference: r.reference, canOpen: false },
         ),
         proposedActions: i.proposedActions.map((p) => ({
           id: p.id,
