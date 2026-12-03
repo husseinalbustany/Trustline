@@ -159,6 +159,8 @@ export const ar: ExportWording = {
     sign_off_requested: 'طلب المصادقة',
     signed_off: 'المصادقة',
     sent_back: 'الإعادة',
+    marked_duplicate: 'الوسم كبلاغ مكرر',
+    duplicate_undone: 'التراجع عن وسم التكرار',
     facility: 'مرفق',
     department: 'قسم',
     unit: 'وحدة',

@@ -842,6 +842,7 @@ describe('incident reporting', () => {
         'channel',
         'closeDueAt',
         'descriptionExcerpt',
+        'duplicateOf',
         'harmLevel',
         'id',
         'isSentinel',

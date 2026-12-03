@@ -73,7 +73,14 @@ export async function incidentBreakdown(
   if (input.unit) where.push(sql`i.org_unit_id in (select id from tree)`);
   if (input.type) where.push(sql`i.type = ${input.type}`);
   if (input.harmLevel) where.push(sql`i.harm_level = ${input.harmLevel}`);
+  // Each event once (incident-duplicates.md, 6): the reports marked as
+  // duplicates are counted apart, as `duplicates`.
+  const duplicatesFilter = sql.join([...where, sql`i.status::text = 'duplicate'`], sql` and `);
+  where.push(sql`i.status::text <> 'duplicate'`);
   const filter = sql.join(where, sql` and `);
+  const [{ duplicates }] = (
+    await tx.execute<{ duplicates: number }>(sql`${tree} select count(*)::int as duplicates from incidents i where ${duplicatesFilter}`)
+  ).rows;
 
   const [{ total }] = (
     await tx.execute<{ total: number }>(sql`${tree} select count(*)::int as total from incidents i where ${filter}`)
@@ -168,7 +175,7 @@ export async function incidentBreakdown(
       break;
     }
   }
-  return { total, rows, median };
+  return { total, duplicates, rows, median };
 }
 
 /** The first moment of the period, and the moment after its end, never after now. */

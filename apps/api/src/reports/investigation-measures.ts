@@ -113,7 +113,7 @@ export async function investigationFigures(
         where l.incident_id = n.id and l.unlinked_at is null
           and v.approved_at < ${until} and (v.approved_at at time zone ${input.zone})::date <= ${deadline})))::int as on_time
     ${incFrom}
-    where n.sentinel_flagged and ${deadline} >= ${fromDay} and ${deadline} < ${untilDay}
+    where n.sentinel_flagged and n.status::text <> 'duplicate' and ${deadline} >= ${fromDay} and ${deadline} < ${untilDay}
     group by 1`);
   for (const r of sentinel) Object.assign(out.get(r.unit ?? '')!, { sentinelDue: r.due, sentinelOnTime: r.on_time });
   return out;
