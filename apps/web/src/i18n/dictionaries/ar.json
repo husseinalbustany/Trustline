@@ -6574,8 +6574,7 @@
     "personMore": "تُعرض أول 50 فقط. اكتب جزءًا أكبر من الاسم.",
     "personNone": "لم يُعثر على أحد.",
     "auditTrail": "سجل التدقيق",
-<<<<<<< HEAD
-    "anyLanguageRequired": "اكتب هذا بإحدى لغات المؤسسة على الأقل.",
+    "anyLanguageRequired": "اكتب هذا بإحدى لغات المنشأة على الأقل.",
     "picker": {
       "chooseOne": "اختر شخصًا",
       "chooseMany": "اختر أشخاصًا",
@@ -6604,9 +6603,6 @@
       "requiredMany": "اختر شخصًا واحدًا على الأقل.",
       "addAll": "إضافة كل من وُجد ({count})"
     }
-=======
-    "anyLanguageRequired": "اكتب هذا بإحدى لغات المنشأة على الأقل."
->>>>>>> claude/wonderful-mendel-bb1urc
   },
   "actions": {
     "title": "الإجراءات",
