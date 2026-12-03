@@ -485,7 +485,12 @@
         "commentedWithAssistant": "{said} (drafted with the AI assistant)",
         "marked_duplicate": "Marked as a duplicate of {reference}",
         "marked_duplicate_plain": "Marked as a duplicate",
-        "duplicate_undone": "Handled on its own again"
+        "duplicate_undone": "Handled on its own again",
+        "duplicate_joined": "Report {reference} joined as a duplicate",
+        "duplicate_joined_plain": "A report of the same event joined as a duplicate",
+        "duplicate_separated": "Report {reference} separated again",
+        "duplicate_separated_plain": "A joined report separated again",
+        "sign_off_carried": "Closing this incident now needs a second signature, as that report did"
       }
     },
     "comments": {
@@ -619,7 +624,6 @@
         "duplicate_is_severe": "This report cannot be joined to it: this one is the more severe. Join that one to this instead.",
         "has_open_actions": "This report has open actions: close or move them first.",
         "has_investigation": "This report has an investigation: move it to the other incident first.",
-        "kept_closed": "That incident is closed: a report cannot be joined to it.",
         "other": "This report cannot be joined to it.",
         "outside_scope": "You do not triage that incident, so you cannot join this report to it."
       },
@@ -666,7 +670,6 @@
         "stale_incident": "This report changed while you were deciding. It has been read again: check your choice, then send it once more.",
         "not_markable": "This report can no longer be marked: it is awaiting sign-off, closed, not taken forward, or already a duplicate.",
         "kept_not_usable": "That incident cannot be the one kept: it is itself a duplicate, or was not taken forward.",
-        "kept_closed": "That incident is closed: a report cannot be joined to it.",
         "undo_kept_closed": "The incident kept is closed, so the two can no longer be separated.",
         "has_duplicates": "Other reports are joined to this one, so it cannot itself be marked a duplicate. Keep this one, or separate them first.",
         "duplicate_is_severe": "The more serious report is the one to keep: this one is graded higher, is or was a sentinel event, or needs a second signature, and the other is not. Join the other to this one instead, or raise the other at triage first.",

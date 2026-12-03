@@ -215,6 +215,16 @@ export type IncidentEvent = {
         details: { note?: string | null } | null;
       }
     | {
+        /** On the incident kept: a report joined to it, and whether it brought the need for a second signature. */
+        kind: "duplicate_joined";
+        details: { note?: string | null; duplicateId?: string; duplicateReference?: string; signOffCarriedOver?: boolean } | null;
+      }
+    | {
+        /** On the incident kept: a joined report separated again. */
+        kind: "duplicate_separated";
+        details: { note?: string | null; duplicateId?: string; duplicateReference?: string } | null;
+      }
+    | {
         /** The note is the closure summary being proposed. */
         kind: "sign_off_requested";
         details: Note;
