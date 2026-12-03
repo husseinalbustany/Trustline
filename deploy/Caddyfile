@@ -1,0 +1,34 @@
+# Trustline's only public entry point. TLS certificates are obtained and
+# renewed automatically for TRUSTLINE_DOMAIN (its DNS must point here, and
+# ports 80 and 443 must reach this host). `localhost` gets a certificate
+# from Caddy's own local CA (for a trial only). For a certificate of your
+# own, mount it at /certs and add `tls /certs/fullchain.pem /certs/privkey.pem`
+# in the site block below.
+{
+	email {$ACME_EMAIL}
+	servers {
+		# Plain HTTP only to redirect to HTTPS.
+		protocols h1 h2 h3
+	}
+}
+
+{$TRUSTLINE_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# The outermost proxy: X-Forwarded-For is set to the address that
+	# connected here, replacing whatever the sender put in it (README, "In
+	# front of the web app"); TRUST_PROXY_HOPS=1. Behind a cloud load
+	# balancer, list it in trusted_proxies and set TRUST_PROXY_HOPS=2.
+	reverse_proxy web:3000 {
+		header_up X-Forwarded-For {remote_host}
+	}
+	log {
+		output stdout
+		format json
+	}
+}
