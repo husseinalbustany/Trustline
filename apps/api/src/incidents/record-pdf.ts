@@ -294,6 +294,11 @@ const PDI = '⁩';
 const FSI = '⁨';
 
 type Named = { id: string; name: Localized } | null;
+/** The joined report's number in a join or separation step, if it is one. */
+const referenceIn = (details: unknown) => {
+  const value = (details as { duplicateReference?: unknown } | null)?.duplicateReference;
+  return typeof value === 'string' ? value : '';
+};
 /** The incident as its detail gives it to this reader: redactions already made. */
 export type PrintedIncident = {
   /** A duplicate's incident kept (incident-duplicates.md), as this reader is told it. */
@@ -399,7 +404,7 @@ export function incidentRecordHtml(
     ev.kind === 'status_changed' && ev.fromStatus && ev.toStatus
       ? fill(w.statusChanged, { from: status(ev.fromStatus), to: status(ev.toStatus) })
       : (ev.kind === 'duplicate_joined' || ev.kind === 'duplicate_separated')
-        ? fill(w.events[ev.kind], { reference: ref(String((ev.details as { duplicateReference?: unknown } | null)?.duplicateReference ?? '')) })
+        ? fill(w.events[ev.kind], { reference: ref(referenceIn(ev.details)) })
         : (w.events[ev.kind as keyof typeof w.events] ?? ev.kind);
   const timeline = table(
     [w.when, w.by, w.event],
