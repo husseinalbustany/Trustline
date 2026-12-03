@@ -1,4 +1,6 @@
+import { INFOSEC_TERMS } from '../../i18n/infosec-terms.js';
 import type { Locale } from '../../i18n/locales.js';
+import { profiled, type ProfileOverrides } from '../../i18n/profiles.js';
 
 /**
  * What a committee pack's PDF says, in one language. Every language has
@@ -351,4 +353,43 @@ const fr: PackWording = {
   notSet: 'Non défini',
 };
 
+/** The base wording: the healthcare profile's. */
 export const PACK_WORDING: Record<Locale, PackWording> = { en, ar, fr };
+
+/** The information security profile's overrides: only what changes (docs/specs/industry-profiles.md, decision 9). */
+const infosec: ProfileOverrides<PackWording> = {
+  en: {
+    investigations: { sentinel: 'Major incidents without an approved investigation', sentinelEvent: INFOSEC_TERMS.en.major },
+    incidents: {
+      byHarm: 'By severity',
+      serious: 'High, critical and major incidents of the month',
+      seriousCount: 'High, critical and major incidents of the month: {count}',
+      harm: INFOSEC_TERMS.en.severity,
+      sentinel: INFOSEC_TERMS.en.major,
+    },
+  },
+  ar: {
+    investigations: { sentinel: 'حوادث كبرى دون تحقيق معتمد', sentinelEvent: INFOSEC_TERMS.ar.major },
+    incidents: {
+      byHarm: 'حسب درجة الخطورة',
+      serious: 'الحوادث المرتفعة والحرجة الخطورة والحوادث الكبرى في الشهر',
+      seriousCount: 'الحوادث المرتفعة والحرجة الخطورة والحوادث الكبرى في الشهر: {count}',
+      harm: INFOSEC_TERMS.ar.severity,
+      sentinel: INFOSEC_TERMS.ar.major,
+    },
+  },
+  fr: {
+    investigations: { sentinel: 'Incidents majeurs sans enquête approuvée', sentinelEvent: INFOSEC_TERMS.fr.major },
+    incidents: {
+      byHarm: 'Par gravité',
+      serious: 'Incidents de gravité élevée ou critique et incidents majeurs du mois',
+      seriousCount: 'Incidents de gravité élevée ou critique et incidents majeurs du mois\u00a0: {count}',
+      harm: INFOSEC_TERMS.fr.severity,
+      sentinel: INFOSEC_TERMS.fr.major,
+    },
+  },
+};
+export const PACK_OVERRIDES = { infosec };
+
+/** The pack's wording for a language and a client's profile. */
+export const packWording = profiled(PACK_WORDING, PACK_OVERRIDES);

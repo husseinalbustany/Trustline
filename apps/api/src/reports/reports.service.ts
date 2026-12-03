@@ -10,6 +10,7 @@ import type { Transaction } from '../database/client.js';
 import { measureSnapshots, orgUnits, reportSettings, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { fitsLanguages, pickText, type Locale, type Localized } from '../i18n/locales.js';
+import { profileOf } from '../i18n/profiles.js';
 import { dayOf, momentIn, startOfDay } from '../i18n/time-zones.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -35,7 +36,7 @@ import { investigationFigures, investigationMeasures } from './investigation-mea
 import { investigationSettingsOf } from '../investigations/investigations.service.js';
 import { MeasureSnapshots, MODULE_MEASURES, monthLock, monthOf, rowKey, SNAPSHOT_MODULES } from './snapshots.service.js';
 import type { ReportsWording } from './wording/types.js';
-import { REPORTS_WORDING } from './wording/index.js';
+import { reportsWording } from './wording/index.js';
 
 /** The most months a series is asked for at once. */
 export const MAX_MONTHS = 120;
@@ -339,7 +340,7 @@ export class ReportsService {
       const { unit, visible } = await this.scope(tx, auth, query.unitId);
       const asked = query.measures ? visible.filter((m) => query.measures!.includes(m)) : visible;
       const rows = (await this.series(tx, unit, asked, query.from, query.to)).slice(0, EXPORT_CAP);
-      const w = REPORTS_WORDING[locale];
+      const w = reportsWording(locale, profileOf(auth.tenant));
       const { unitName, unitPath } = await this.unitLabel(tx, auth, unit, locale, w);
       const body = csv(
         [w.csv.month, w.csv.unit, w.csv.unitPath, w.csv.measure, w.csv.value, w.csv.numerator, w.csv.denominator, w.csv.target, w.csv.met, w.csv.status, w.csv.method, w.csv.revision, w.csv.asAt.replace('{zone}', zone), w.csv.definitionVersion],
@@ -451,7 +452,7 @@ export class ReportsService {
     const zone = auth.tenant.timeZone;
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { unit, rows, duplicates } = await this.breakdownIn(tx, auth, query, now);
-      const w = REPORTS_WORDING[locale];
+      const w = reportsWording(locale, profileOf(auth.tenant));
       const { unitName, unitPath } = await this.unitLabel(tx, auth, unit, locale, w);
       const pick = (n: Localized) => pickText(n, locale, auth.tenant.defaultLocale);
       const label = (r: (typeof rows)[number]) => {

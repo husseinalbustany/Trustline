@@ -1,6 +1,8 @@
 import { escapeHtml } from '../exports/html.js';
 import { wordDay } from '../i18n/dates.js';
 import { directionOf, pickText, type Locale, type Localized } from '../i18n/locales.js';
+import { INFOSEC_TERMS } from '../i18n/infosec-terms.js';
+import { profiled, type IndustryProfile, type ProfileOverrides } from '../i18n/profiles.js';
 import { momentIn } from '../i18n/time-zones.js';
 import type { ReportContent } from './report-content.js';
 
@@ -329,7 +331,35 @@ const fr: ReportWording = {
   pageOf: 'Page {page} sur {pages}',
 };
 
+/** The base wording: the healthcare profile's. */
 export const REPORT_WORDING: Record<Locale, ReportWording> = { en, ar, fr };
+
+/** The information security profile's overrides: only what changes (docs/specs/industry-profiles.md, decision 9). */
+export const REPORT_OVERRIDES = {
+  infosec: {
+    en: {
+      sentinel: INFOSEC_TERMS.en.major,
+      sentinelSince: 'Major incident reported on',
+      sentinelDueOn: 'Major incident deadline',
+      sentinelDays: 'Days allowed for a major incident (the setting applied)',
+    },
+    ar: {
+      sentinel: INFOSEC_TERMS.ar.major,
+      sentinelSince: 'تاريخ الإبلاغ عن الحادث الكبير',
+      sentinelDueOn: 'الموعد النهائي للحادث الكبير',
+      sentinelDays: 'مهلة الحادث الكبير المطبّقة (بالأيام)',
+    },
+    fr: {
+      sentinel: INFOSEC_TERMS.fr.major,
+      sentinelSince: 'Incident majeur déclaré le',
+      sentinelDueOn: 'Date limite (incident majeur)',
+      sentinelDays: 'Délai accordé pour un incident majeur (paramètre appliqué, en jours)',
+    },
+  } satisfies ProfileOverrides<ReportWording>,
+};
+
+/** The report's wording for a language and a client's profile. */
+export const reportWording = profiled(REPORT_WORDING, REPORT_OVERRIDES);
 
 const FONT = `"Trustline Document", "DejaVu Sans", "Noto Sans", "Noto Naskh Arabic", sans-serif`;
 const LRI = '⁦';
@@ -352,6 +382,8 @@ export type ReportDecision = {
 export type ReportPage = {
   /** The page's language, then a second side by side, if asked. */
   locales: Locale[];
+  /** The client's industry profile: healthcare's terms when left out. */
+  profile?: IndustryProfile;
   defaultLocale: string;
   organization: Localized;
   zone: string;
@@ -381,7 +413,9 @@ export type ReportPage = {
  */
 export function reportPdfHtml(page: ReportPage): string {
   const [main] = page.locales;
-  const w = REPORT_WORDING[main];
+  // In the client's profile's terms (docs/specs/industry-profiles.md, decision 9).
+  const W = (l: Locale) => reportWording(l, page.profile);
+  const w = W(main);
   const dir = directionOf(main);
   const start = dir === 'rtl' ? 'right' : 'left';
   const end = dir === 'rtl' ? 'left' : 'right';
@@ -393,11 +427,11 @@ export function reportPdfHtml(page: ReportPage): string {
       .split(/\n{2,}/)
       .filter((p) => p.trim() !== '')
       .map((p) => `<p dir="auto">${e(p).replace(/\n/g, '<br>')}</p>`)
-      .join('') || `<p>${e(REPORT_WORDING[l].none)}</p>`;
+      .join('') || `<p>${e(W(l).none)}</p>`;
   const categoryOf = (cat: ReportContent['rootCauses'][number]['category'], l: Locale) =>
-    cat ? (cat.code ? REPORT_WORDING[l].categories[cat.code] : pick(cat.name, l)) : '';
+    cat ? (cat.code ? W(l).categories[cat.code] : pick(cat.name, l)) : '';
   const causes = (list: ReportContent['rootCauses'], l: Locale) => {
-    const lw = REPORT_WORDING[l];
+    const lw = W(l);
     if (list.length === 0) return `<p>${e(lw.none)}</p>`;
     return `<table><thead><tr><th scope="col">${e(lw.category)}</th><th scope="col">${e(lw.cause)}</th></tr></thead><tbody>${list
       .map((x) => `<tr><td>${e(categoryOf(x.category, l) || lw.noCategory)}</td><td>${e(words(pick(x.text, l)))}</td></tr>`)
@@ -407,11 +441,11 @@ export function reportPdfHtml(page: ReportPage): string {
   /** One section, in each language, side by side. */
   const section = (heading: (lw: ReportWording) => string, body: (l: Locale) => string) =>
     `<table class="pair"><tr>${page.locales
-      .map((l) => `<td lang="${l}" dir="${directionOf(l)}"><h2>${e(heading(REPORT_WORDING[l]))}</h2>${body(l)}</td>`)
+      .map((l) => `<td lang="${l}" dir="${directionOf(l)}"><h2>${e(heading(W(l)))}</h2>${body(l)}</td>`)
       .join('')}</tr></table>`;
 
   const head = (l: Locale) => {
-    const lw = REPORT_WORDING[l];
+    const lw = W(l);
     const rows: [string, string][] = [
       [lw.reference, code(c.reference)],
       [lw.investigation, words(pick(c.title, l))],
@@ -435,7 +469,7 @@ export function reportPdfHtml(page: ReportPage): string {
   };
 
   const timeline = (l: Locale) => {
-    const lw = REPORT_WORDING[l];
+    const lw = W(l);
     if (c.timeline.length === 0) return `<p>${e(lw.none)}</p>`;
     return `<table><thead><tr><th scope="col">${e(lw.when)}</th><th scope="col">${e(lw.what)}</th><th scope="col">${e(lw.source)}</th></tr></thead><tbody>${c.timeline
       .map(
@@ -446,7 +480,7 @@ export function reportPdfHtml(page: ReportPage): string {
   };
 
   const chains = (l: Locale) => {
-    const lw = REPORT_WORDING[l];
+    const lw = W(l);
     const list = c.chains ?? [];
     if (list.length === 0) return `<p>${e(lw.none)}</p>`;
     return list
@@ -460,7 +494,7 @@ export function reportPdfHtml(page: ReportPage): string {
   };
 
   const fishbone = (l: Locale) => {
-    const lw = REPORT_WORDING[l];
+    const lw = W(l);
     const list = c.fishbone ?? [];
     if (list.length === 0) return `<p>${e(lw.none)}</p>`;
     return list
@@ -474,7 +508,7 @@ export function reportPdfHtml(page: ReportPage): string {
   };
 
   const recommendations = (l: Locale) => {
-    const lw = REPORT_WORDING[l];
+    const lw = W(l);
     if (c.recommendations.length === 0) return `<p>${e(lw.none)}</p>`;
     // Each with the causes it answers, its owner and due day: the action's
     // once made, else those proposed (quality review 6, I3).
@@ -502,7 +536,7 @@ export function reportPdfHtml(page: ReportPage): string {
   };
 
   const decisions = (l: Locale) => {
-    const lw = REPORT_WORDING[l];
+    const lw = W(l);
     return `<p>${e(fill(lw.submitted, { time: code(momentIn(page.submittedAt, page.zone)), number: String(page.number) }))}</p><table><thead><tr>${[lw.step, lw.decision, lw.decidedBy, lw.when]
       .map((h) => `<th scope="col">${e(h)}</th>`)
       .join('')}</tr></thead><tbody>${page.decisions

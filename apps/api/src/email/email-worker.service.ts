@@ -25,6 +25,7 @@ import {
 } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { pickText, type Localized, type Locale } from '../i18n/locales.js';
+import { profileOf } from '../i18n/profiles.js';
 import { momentIn } from '../i18n/time-zones.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import {
@@ -803,6 +804,7 @@ export class EmailWorker implements OnModuleDestroy {
     const unsubscribe = `${this.config.webBaseUrl}/api/v1/email/unsubscribe/${token}`;
     const rendered = renderMail(content, {
       locale,
+      profile: profileOf(client),
       organization: pickText(client.name, locale, client.defaultLocale),
       unsubscribe: { href: unsubscribe, switch: which },
       // The web app's email preferences screen (language review 7, M6).

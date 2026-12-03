@@ -4,14 +4,15 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { pickText, type Locale, type Localized } from '../i18n/locales.js';
+import { profileOf } from '../i18n/profiles.js';
 import { dayOf, momentIn } from '../i18n/time-zones.js';
 import { csv, csvFileName } from '../policies/csv.js';
 import { PdfRenderer } from '../policies/pdf/renderer.js';
-import { REPORTS_WORDING } from '../reports/wording/index.js';
+import { reportsWording } from '../reports/wording/index.js';
 import { IncidentActionsService } from './incident-actions.service.js';
 import { IncidentsService, type ListInput } from './incidents.service.js';
 import { LinkedIncidents } from './linked-incidents.js';
-import { INCIDENT_RECORD_WORDING, incidentRecordHtml, type PrintedIncident, type PrintedIncidentAction } from './record-pdf.js';
+import { incidentRecordHtml, incidentRecordWording, type PrintedIncident, type PrintedIncidentAction } from './record-pdf.js';
 
 /** The most rows one CSV of the incident list holds: past it, 422 `too_many_rows`; narrow the filters. */
 export const INCIDENTS_CSV_LIMIT = 10_000;
@@ -62,6 +63,7 @@ export class IncidentRecords {
         },
         {
           locale,
+          profile: profileOf(auth.tenant),
           defaultLocale: auth.tenant.defaultLocale,
           organization: auth.tenant.name as Localized,
           zone: auth.tenant.timeZone,
@@ -92,8 +94,8 @@ export class IncidentRecords {
   async csv(auth: AuthContext, input: Omit<ListInput, 'page' | 'pageSize'> & { locale?: string }, filterNames: string[], ip: string | null) {
     const { locale: asked, ...filters } = input;
     const locale = this.localeOf(auth, asked);
-    const w = INCIDENT_RECORD_WORDING[locale];
-    const r = REPORTS_WORDING[locale];
+    const w = incidentRecordWording(locale, profileOf(auth.tenant));
+    const r = reportsWording(locale, profileOf(auth.tenant));
     const pick = (v: Localized | null | undefined) => (v ? pickText(v, locale, auth.tenant.defaultLocale) : '');
     const moment = (v: Date | string | null | undefined) => (v ? momentIn(new Date(v), auth.tenant.timeZone) : '');
     // One read, in one transaction, so a report filed meanwhile cannot

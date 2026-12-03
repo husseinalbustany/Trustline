@@ -1,7 +1,8 @@
 import { pickText, type Locale, type Localized } from '../i18n/locales.js';
 import { wordDay, wordMonth } from '../i18n/dates.js';
+import type { IndustryProfile } from '../i18n/profiles.js';
 import { MEASURE_DEFINITIONS, type MeasureCode } from '../reports/measures.js';
-import { REPORTS_WORDING } from '../reports/wording/index.js';
+import { reportsWording } from '../reports/wording/index.js';
 import { AUDIT_ACTIONS, type AuditAction } from './actions.js';
 import type { AuditWording } from './wording/types.js';
 
@@ -15,6 +16,8 @@ import type { AuditWording } from './wording/types.js';
 export type DetailContext = {
   words: AuditWording;
   locale: Locale;
+  /** The client's industry profile: healthcare's terms when left out. */
+  profile?: IndustryProfile;
   defaultLocale: string;
   /** What an id stands for: a name to pick, or a reference or number. */
   names: Map<string, string | Localized>;
@@ -39,9 +42,9 @@ const CODED = new Set([
 ]);
 
 /** A measure's name in this language, or its code if it is none. */
-const measureName = (code: unknown, locale: Locale) =>
+const measureName = (code: unknown, locale: Locale, profile?: IndustryProfile) =>
   typeof code === 'string' && Object.hasOwn(MEASURE_DEFINITIONS, code)
-    ? REPORTS_WORDING[locale].measures[code as MeasureCode]
+    ? reportsWording(locale, profile).measures[code as MeasureCode]
     : String(code);
 
 /** The screen a route is, for what an external reviewer viewed. */
@@ -94,7 +97,7 @@ export function detailLines(action: AuditAction, details: Record<string, unknown
       // its name.
       if (key === 'locale' && Object.hasOwn(d.languages, v)) return d.languages[v as Locale];
       if (key === 'month') return wordMonth(v, ctx.locale);
-      if (key === 'measures' || key === 'measure') return measureName(v, ctx.locale);
+      if (key === 'measures' || key === 'measure') return measureName(v, ctx.locale, ctx.profile);
       if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return wordDay(v, ctx.locale);
       return v;
     }
@@ -129,7 +132,7 @@ export function detailLines(action: AuditAction, details: Record<string, unknown
     const lines: string[] = [];
     const targets = details.targets && typeof details.targets === 'object' ? (details.targets as Record<string, { from?: unknown; to?: unknown }>) : {};
     for (const [code, c] of Object.entries(targets)) {
-      lines.push(`${measureName(code, ctx.locale)}${d.colon}${change(target(code, c?.from), target(code, c?.to))}`);
+      lines.push(`${measureName(code, ctx.locale, ctx.profile)}${d.colon}${change(target(code, c?.from), target(code, c?.to))}`);
     }
     if (details.baseline !== undefined) lines.push(`${label('baseline')}${d.colon}${fmt('baseline', details.baseline)}`);
     return lines;
@@ -140,7 +143,7 @@ export function detailLines(action: AuditAction, details: Record<string, unknown
       .map((k) => `${label(k)}${d.colon}${fmt(k, details[k])}`);
     const figures = (details.values as { measure?: string; unitId?: string | null; from?: { value?: unknown }; to?: { value?: unknown } }[]).map(
       (r) =>
-        `${measureName(r.measure, ctx.locale)}${r.unitId ? ` (${fmt('unitId', r.unitId)})` : ''}${d.colon}${change(
+        `${measureName(r.measure, ctx.locale, ctx.profile)}${r.unitId ? ` (${fmt('unitId', r.unitId)})` : ''}${d.colon}${change(
           r.from?.value == null ? d.none : target(r.measure ?? '', r.from.value),
           r.to?.value == null ? d.none : target(r.measure ?? '', r.to.value),
         )}`,
