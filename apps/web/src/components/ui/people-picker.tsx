@@ -31,6 +31,8 @@ export type PersonOption = {
 type Filters = {
   units: { id: string; parentId: string | null; type: "facility" | "department" | "unit"; name: Localized; active?: boolean }[];
   roles: { code: string; name: Localized }[];
+  /** Job roles (staff nurse, pharmacist): what a manager means by "role" (quality review 9). */
+  jobRoles?: { id: string; code: string; name: Localized }[];
 };
 type Page = { items: PersonOption[]; total: number };
 
@@ -114,6 +116,9 @@ function PickerBody({
   const [draft, setDraft] = useState<Map<string, PersonOption>>(() => new Map(chosen.map((p) => [p.id, p])));
   const [unitId, setUnitId] = useState("");
   const [role, setRole] = useState("");
+  const [jobRoleId, setJobRoleId] = useState("");
+  // Names sorted as the page reads them, where the hospital uses its language.
+  const locale = session.tenant.locales.includes(lang) ? lang : "";
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Filters | null>(null);
@@ -143,12 +148,14 @@ function PickerBody({
   }, [purpose, filtersTry]);
 
   const term = q.trim();
-  const key = JSON.stringify([purpose, unitId, role, term, page, retry]);
+  const key = JSON.stringify([purpose, unitId, role, jobRoleId, locale, term, page, retry]);
   useEffect(() => {
     let current = true;
     const params = new URLSearchParams({ for: purpose, page: String(page), pageSize: String(PAGE_SIZE) });
     if (unitId) params.set("unitId", unitId);
     if (role) params.set("role", role);
+    if (jobRoleId) params.set("jobRoleId", jobRoleId);
+    if (locale) params.set("locale", locale);
     if (term) params.set("q", term);
     const timer = setTimeout(
       () => {
@@ -165,7 +172,7 @@ function PickerBody({
       current = false;
       clearTimeout(timer);
     };
-  }, [purpose, unitId, role, term, page, key]);
+  }, [purpose, unitId, role, jobRoleId, locale, term, page, key]);
 
   // Asked too often: the same search again once the API's wait is over.
   const waitFor = failed?.key === key ? failed.wait : undefined;
@@ -201,6 +208,8 @@ function PickerBody({
       const params = new URLSearchParams({ for: purpose, page: String(at), pageSize: "50" });
       if (unitId) params.set("unitId", unitId);
       if (role) params.set("role", role);
+      if (jobRoleId) params.set("jobRoleId", jobRoleId);
+      if (locale) params.set("locale", locale);
       if (term) params.set("q", term);
       let r: Page | null = null;
       // Asked too often: wait as the API says, then the same page again (three times at most).
@@ -278,8 +287,8 @@ function PickerBody({
       }
     >
       <div className="flex flex-col gap-4">
-        <div role="search" className="grid gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-3">
+        <div role="search" className="grid gap-3 sm:grid-cols-4">
+          <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-4">
             {p.search}
             <span className="relative">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -316,6 +325,17 @@ function PickerBody({
                   {(filters?.roles ?? []).map((r) => (
                     <option key={r.code} value={r.code}>
                       {inLang(r.name)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm font-medium">
+                {p.job}
+                <select value={jobRoleId} onChange={(e) => narrow(() => setJobRoleId(e.target.value))} disabled={!filters} className={inputClass}>
+                  <option value="">{p.allJobs}</option>
+                  {(filters?.jobRoles ?? []).map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {inLang(j.name)}
                     </option>
                   ))}
                 </select>

@@ -343,7 +343,7 @@ export function FollowUp({
             isSentinel={open.view.isSentinel}
           />
           <p className="text-base text-muted">{u.viewHelp}</p>
-          {/* Joined to an earlier report of the same event: how that one stands is what there is to follow. Nobody is named, no number given. */}
+          {/* Joined to another report of the same event: how that one stands is what there is to follow. Nobody is named, no number given. */}
           {open.view.duplicateOf && <DuplicateOfNotice lang={lang} t={words} kept={{ status: open.view.duplicateOf.status, closureSummary: open.view.duplicateOf.closureSummary }} reporter />}
           {timeNote && <p className="text-sm text-muted">{timeNote}</p>}
         </div>
@@ -354,6 +354,8 @@ export function FollowUp({
             // Nothing to type into: the report can be read, not added to.
             <div className="p-4 text-base">
               <p>{joined ? t.duplicates.publicEnded : formOpen === false ? u.endedNoForm : u.ended}</p>
+              {/* Joined: new facts still have a way in (quality review 9). */}
+              {joined && <p className="mt-2">{formOpen === false ? t.duplicates.publicNewFactsNoForm : t.duplicates.publicNewFacts}</p>}
               {newReport}
             </div>
           ) : (

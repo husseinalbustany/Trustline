@@ -358,6 +358,8 @@ export function IncidentInvestigations({
     sentinelReleasable?: boolean;
     /** The investigation under way that covers it, when there is one. */
     investigation?: { id: string; canOpen: boolean } | null;
+    /** A report joined to another of the same event: the work is done there (quality review 9). */
+    duplicateOf?: { id?: string; reference?: string } | null;
   };
   /** The incident changed (a release, a link): read it again. */
   onChanged: () => void;
@@ -376,7 +378,9 @@ export function IncidentInvestigations({
   const w = t.incident;
   // Linking and unlinking are for whoever manages investigations; the API lists what they may link to and checks the rest.
   const manages = can(session, "investigations.manage") && !isReviewer(session);
-  const mayLink = manages && !incident.investigation;
+  // A duplicate is investigated through the incident kept, never on its own.
+  const duplicate = !!incident.duplicateOf;
+  const mayLink = manages && !incident.investigation && !duplicate;
   const mayUnlink = (i: InvestigationSummary) => manages && incident.investigation?.id === i.id && incident.investigation.canOpen;
   // After a link or an unlink the button that was pressed is gone (the panel now offers the other one), so
   // focus is put on what the panel shows instead: the investigation's row, or the panel's heading.
@@ -419,7 +423,7 @@ export function IncidentInvestigations({
     };
   }, [incident.id, round]);
 
-  const mayOpen = !!incident.canOpenInvestigation && !isReviewer(session);
+  const mayOpen = !!incident.canOpenInvestigation && !isReviewer(session) && !duplicate;
   return (
     <div ref={box}>
     <Panel
@@ -443,6 +447,18 @@ export function IncidentInvestigations({
         )
       }
     >
+      {duplicate && (
+        <p className="border-b border-line px-4 py-3 text-sm text-muted lg:px-5">
+          {w.duplicateHere}{" "}
+          {incident.duplicateOf?.id && incident.duplicateOf.reference ? (
+            <Link href={`/${lang}/incidents/${incident.duplicateOf.id}`} className="font-medium text-accent-text hover:underline">
+              <bdi dir="ltr">{incident.duplicateOf.reference}</bdi>
+            </Link>
+          ) : (
+            w.duplicateHereNoRef
+          )}
+        </p>
+      )}
       {incident.investigationRequired && (
         <Banner tone="warn" title={w.required} className="m-4">
           <p>{w.requiredHelp}</p>
