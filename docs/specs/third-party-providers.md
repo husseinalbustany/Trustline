@@ -89,8 +89,10 @@ them to.
 
    Ended providers get none. The two "lapsed" emails go out while a
    subscription is suspended too: security work, like sentinel alerts.
-   The module is in the Complete plan, not in `everything` (existing
-   clients get it when their plan does).
+   The module is in the Complete plan and in `everything`, the plan every
+   client that existed before plans is on and which holds every module by
+   definition: those clients have it as soon as it is merged (its screens
+   show only once built).
 7. **Audit:** every change is audited in the same transaction. This covers
    creation, each change (names of the fields changed, never their text),
    ending, the matrix, and each review.

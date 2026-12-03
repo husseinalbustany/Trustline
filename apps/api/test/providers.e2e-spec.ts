@@ -69,12 +69,12 @@ describe('third-party service providers', () => {
     reviewer = await bench.createStaff(h, 'reviewer', { role: 'external_reviewer', orgUnitId: null });
     unitViewer = await bench.createStaff(h, 'unitviewer', { role: `pview_${run}`, orgUnitId: d1 });
     otherOfficer = await bench.createStaff(other, 'iso', { role: 'quality_officer', orgUnitId: null });
-    // Without the module, the register is not there (decision 1): a client on
-    // the plan every earlier client is on.
+    // Without the module, the register is not there (decision 1).
+    await bench.withoutModules(h, ['providers']);
     await as(isOfficer).get('/providers').expect(404);
+    await as(isOfficer).post('/providers').send({ name: { en: 'x' } }).expect(404);
     // With it: a plan of every module.
     await bench.withoutModules(h, []);
-    await bench.withoutModules(other, []);
   }, 180_000);
 
   afterAll(() => bench?.close());

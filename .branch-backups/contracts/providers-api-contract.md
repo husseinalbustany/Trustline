@@ -5,8 +5,9 @@ Spec: `docs/specs/third-party-providers.md` (PCI DSS 12.8). Branch `karim/tpsp`.
 ## Module and permissions
 
 - **Module:** a new module, `providers` ("Third-party providers"). It is in
-  `MODULES` and in the Complete plan. It is not added to the `everything`
-  plan, so existing clients don't get it until their plan has it.
+  `MODULES`, in the Complete plan, and in `everything`, the plan of every
+  client that existed before plans, which by definition holds every
+  module.
 - **Web config:** add `providers` to `apps/web/src/config/modules.ts`
   (`moduleCodes`, `moduleRules: { built: true, requiresAnyOf: [] }`). Add a
   menu item with `module: "providers"`.

@@ -157,6 +157,10 @@ DROP POLICY IF EXISTS "tenant_isolation" ON "providers";
 --> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "providers" AS PERMISSIVE FOR ALL TO "trustline_app" USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
 --> statement-breakpoint
+-- The plan every client that existed before plans is on, `everything`,
+-- holds every module (modules-and-subscriptions.e2e-spec.ts): this one too.
+UPDATE "plans" SET "modules" = array_append("modules", 'providers')
+WHERE "code" = 'everything' AND NOT ('providers' = ANY ("modules"));--> statement-breakpoint
 -- What the application may do: providers are changed, never deleted
 -- (they end); a matrix is replaced; reviews and reminders are only added.
 GRANT SELECT, INSERT, UPDATE ON providers TO trustline_app;--> statement-breakpoint
