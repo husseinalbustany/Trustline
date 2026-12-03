@@ -37,7 +37,20 @@ the event was reported, unless your hospital set fewer days.
    incidents of the same pattern.
 3. Give the **Title of the investigation**, the **Lead** and the **Team
    members**. The team is told.
+   - **Choose a person** (the lead) and **Choose people** (the team) open a
+     pop-up: filter by **Department** and **Role**, search by **Name or
+     employee number**, and tick several team members at once.
+   - The team can include people from any department.
 4. Choose **Open the investigation**.
+
+**Adding an incident to an investigation under way:** on the incident's
+page, choose **Link to an investigation**, then pick one from
+**Investigations under way** (sentinel events first) and choose **Link to
+this investigation**.
+- One already in an investigation cannot join another.
+- A sentinel event can bring the deadline forward, never back.
+- **Remove from this investigation** takes an incident off. Not the last
+  one, and not a sentinel event that no other investigation covers.
 
 The page shows the **Due** date and, for a sentinel event, the **Sentinel
 deadline**. The sentinel deadline cannot be moved. If you move the due
@@ -150,6 +163,13 @@ presented to it, and the risks before it.
 3. **Minutes**: **Add an item** for each subject, with its **Title**,
    **Discussion** and **Decision**. Use **Propose an action** for what was
    decided: it becomes an action once the minutes are signed.
+   - **Records discussed**: **Add a record**, choose the **Type of record**
+     (incident, investigation or risk), type its **Reference**, **Find**,
+     then **Add**. Up to 10 per item.
+   - This is how the minutes say which case was discussed, without names.
+   - A record you cannot open shows its reference only, marked **You cannot
+     open this record**. It stays when you save.
+   - Once signed, each record's page shows **Discussed at committees**.
 4. **Send to the chair**. This fixes the minutes and their fingerprint. If
    fewer members than the quorum were present, you are warned first. The
    minutes can still be sent, and they will say "Quorum not met".
@@ -176,6 +196,8 @@ officer can (sections A1 to A3 above).
 - **When to open one:** for a sentinel event in your department, if the
   Quality officer has not. Also for a pattern of similar incidents (open
   one investigation for all of them).
+- **A similar incident later:** on its page, **Link to an investigation**
+  adds it to the one under way (section A1).
 - **When you are on the team:** the investigation appears in
   **Investigations** under **On my team**. Add to the **Timeline**,
   **Notes**, **5 Whys** and **Fishbone** as the lead asks.
@@ -218,6 +240,10 @@ your signature"):
 **Signing.** You type your password, or your signing PIN if your hospital
 uses them. It is checked once and not kept. After too many wrong tries,
 signing pauses for 15 minutes.
+
+**Records discussed:** an item may name the incidents, investigations
+and risks it was about. Read them before signing. Once signed, each
+record's own page shows **Discussed at committees**, with your meeting.
 
 **Between meetings:** the committee's page shows **Matters arising**, the
 open actions decided by your committee. **Open in the actions tracker**

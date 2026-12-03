@@ -759,7 +759,10 @@ pilot client:
 - [ ] **Risks**: one risk entered, assessed and placed in the right band.
   A **High** one reaches the Risk committee (3).
 - [ ] **Committees**: a meeting planned, minutes sent and signed by the
-  chair (4).
+  chair (4). An item names a record under **Records discussed**, and that
+  record shows **Discussed at committees** once signed (12).
+- [ ] **Link to an investigation**: a second incident linked from its own
+  page to an investigation under way (12).
 - [ ] **Committee pack**: a monthly pack prepared, sent to the chair, and
   signed and issued. Members can open it (4).
 - [ ] **Closures**: a death or sentinel closure signed off by the second
@@ -805,6 +808,45 @@ visit.
 - They do not count as named users.
 - Give access a few days before the visit, so that they can sign in once
   to try it.
+
+**Choosing people.** Wherever a screen asks for a person (an action's
+owner, an investigation's lead and team, meeting attendees, a training
+session's list), **Choose a person** or **Choose people** opens a pop-up:
+
+- filter by **Department** (it includes the units beneath it) and **Role**;
+- search by **Name or employee number**;
+- page through **People found**, and tick several at once where a screen
+  takes several;
+- the chosen people show as chips, each with a button to remove them;
+- people a screen already has are marked **Already included**;
+- in training, **Add everyone found** adds every person the filters found,
+  for example a whole department to a session.
+
+It offers only the people the screen may take. A step of the RCA approval
+route, for example, offers only people who can read every unit (5).
+
+**Linking an incident to an investigation under way.** On the incident's
+page, **Link to an investigation** lists the investigations under way that
+you manage, sentinel events first. Search by **Reference or title**, or
+filter by unit.
+- An incident joins one investigation at most: one already in an
+  investigation under way cannot be linked to another.
+- Linking a sentinel event can bring the investigation's deadline forward,
+  never push it back.
+- **Remove from this investigation** takes it off again. It is refused for
+  the last incident of an investigation, and for a sentinel event no other
+  investigation covers.
+
+**Records discussed at committees.** On a minute item, **Records
+discussed** names the incidents, investigations and risks it was about,
+up to 10, found by their reference.
+- Once the minutes are signed, each of those records shows **Discussed at
+  committees** on its own page, with the meeting and the item.
+- A record you cannot open shows by its reference only, marked **You
+  cannot open this record**. It stays on the item when you save: only
+  someone who can open it can take it off.
+- Name records instead of typing patients' or staff names in the minutes
+  (4).
 
 **Incident records and lists.** For a regulator, a legal hold, a surveyor
 or a committee:
