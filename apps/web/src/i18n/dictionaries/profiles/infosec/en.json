@@ -188,9 +188,6 @@
       "suggestionKinds": {
         "triage": "Category and severity"
       }
-    },
-    "form": {
-      "accreditationStandard": "Standard"
     }
   },
   "assistant": {

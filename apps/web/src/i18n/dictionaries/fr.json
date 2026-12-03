@@ -1212,7 +1212,7 @@
       "newDescription": "Créez la fiche d’un nouvel établissement.",
       "slug": "Identifiant",
       "slugHelp": "Lettres minuscules, chiffres et tirets, de 3 à 40 caractères. Ne peut plus être modifié ensuite.",
-      "accreditationStandard": "Référentiel d’accréditation",
+      "accreditationStandard": "Référentiel",
       "defaultLocale": "Langue par défaut",
       "plan": "Offre",
       "signInMethod": "Mode de connexion",
@@ -1246,7 +1246,22 @@
         "plan_retired": "Cette offre a été retirée : elle ne peut plus être attribuée à un nouveau client. Choisissez-en une autre.",
         "plan_required": "Choisissez une offre pour ce client."
       },
-      "clientDeleted": "Ce client est supprimé : plus rien ne peut être modifié."
+      "clientDeleted": "Ce client est supprimé : plus rien ne peut être modifié.",
+      "industryProfile": "Profil sectoriel",
+      "industryProfileHelp": "Il fixe l’échelle de gravité, le vocabulaire et le contenu de départ (catégories, domaines de risque, rôles). Il ne peut être changé que tant que le client n’a aucun incident.",
+      "industryProfileLocked": "Il ne peut être changé que tant que le client n’a aucun incident : il change le sens des chiffres.",
+      "profiles": {
+        "healthcare": "Santé",
+        "infosec": "Sécurité de l’information (PCI DSS)"
+      },
+      "accreditationStandardHelp": "Pour information : il figure dans les exports et ne change aucune règle.",
+      "standardNone": "Aucun",
+      "standards": {
+        "JCI": "JCI",
+        "CBAHI": "CBAHI",
+        "PCI_DSS_4": "PCI DSS v4.0",
+        "ISO_27001": "ISO/IEC 27001"
+      }
     },
     "status": {
       "title": "Statut",

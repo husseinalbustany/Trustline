@@ -188,9 +188,6 @@
       "suggestionKinds": {
         "triage": "Catégorie et gravité"
       }
-    },
-    "form": {
-      "accreditationStandard": "Référentiel"
     }
   },
   "assistant": {

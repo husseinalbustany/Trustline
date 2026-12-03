@@ -1212,7 +1212,7 @@
       "newDescription": "Create the record for a new organization.",
       "slug": "Identifier",
       "slugHelp": "Lowercase letters, digits and hyphens, 3 to 40 characters. Cannot be changed later.",
-      "accreditationStandard": "Accreditation standard",
+      "accreditationStandard": "Standard",
       "defaultLocale": "Default language",
       "plan": "Plan",
       "signInMethod": "Sign-in method",
@@ -1246,7 +1246,22 @@
         "plan_retired": "This plan has been retired, so no new client can be given it. Choose another.",
         "plan_required": "Choose a plan for this client."
       },
-      "clientDeleted": "This client is deleted: nothing of it can change."
+      "clientDeleted": "This client is deleted: nothing of it can change.",
+      "industryProfile": "Industry profile",
+      "industryProfileHelp": "Chooses the severity scale, the wording and the starting content (categories, risk domains, roles). It can be changed only until the client has its first incident.",
+      "industryProfileLocked": "It can be changed only until the client has its first incident: it changes what the figures mean.",
+      "profiles": {
+        "healthcare": "Healthcare",
+        "infosec": "Information security (PCI DSS)"
+      },
+      "accreditationStandardHelp": "For information: shown in exports. It changes no rule.",
+      "standardNone": "None",
+      "standards": {
+        "JCI": "JCI",
+        "CBAHI": "CBAHI",
+        "PCI_DSS_4": "PCI DSS v4.0",
+        "ISO_27001": "ISO/IEC 27001"
+      }
     },
     "status": {
       "title": "Status",

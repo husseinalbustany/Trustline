@@ -70,6 +70,7 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
   }
 
   const m = s.medicalOption;
+  const infosec = session.tenant.industryProfile === "infosec";
   return (
     <Panel title={k.title}>
       {!s.offered ? (
@@ -97,6 +98,8 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
               ))}
             </select>
           </Field>
+          {/* Medical decisions are a healthcare matter: hidden, and off, in other profiles (industry profiles, decision 7). */}
+          {!infosec && (
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 font-medium">{k.clinical}</legend>
             <p className="text-meta text-muted">{k.clinicalHelp}</p>
@@ -107,8 +110,9 @@ export function InsightSettingsPanel({ lang, t }: { lang: string; t: FeatureSett
               </label>
             ))}
           </fieldset>
+          )}
           {/* Shown only when Trustline offers the option to the client. */}
-          {m && (
+          {m && !infosec && (
             <fieldset className="flex flex-col gap-1 rounded-control border border-line p-3">
               <legend className="px-1 font-medium">{k.medical}</legend>
               <label className="flex min-h-9 items-start gap-2">

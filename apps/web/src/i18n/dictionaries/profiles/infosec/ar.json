@@ -188,9 +188,6 @@
       "suggestionKinds": {
         "triage": "الفئة ودرجة الخطورة"
       }
-    },
-    "form": {
-      "accreditationStandard": "المعيار"
     }
   },
   "assistant": {
