@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { incidentResponseRules, riskCategories, tenants } from '../src/database/schema.js';
+import { and, eq } from 'drizzle-orm';
+import { incidentCategories, incidentResponseRules, riskCategories, tenants } from '../src/database/schema.js';
 import { INFOSEC_INCIDENT_CATEGORIES, INFOSEC_RISK_CATEGORIES } from '../src/identity/infosec-content.js';
 import { DEFAULT_RESPONSE_RULES } from '../src/incidents/response-rules.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -197,5 +197,39 @@ describe('industry profiles', () => {
     });
     // A hospital writes the same as before.
     await as(hq).post('/risks').send(await riskBody(hq, hUnit, `Card ${CARD} in a log`)).expect(201);
+  });
+
+  it('security review 34, L4: a profile change replaces the defaults, clamps the RCA days, and can be run again', async () => {
+    const client = await bench.createHospital('switcher');
+    const categoryCodes = async () =>
+      (await bench.owner.db.select({ code: incidentCategories.code }).from(incidentCategories).where(and(eq(incidentCategories.tenantId, client.id), eq(incidentCategories.active, true))))
+        .map((c) => c.code)
+        .sort();
+    const riskCodes = async () =>
+      (await bench.owner.db.select({ code: riskCategories.code }).from(riskCategories).where(and(eq(riskCategories.tenantId, client.id), eq(riskCategories.active, true))))
+        .map((r) => r.code)
+        .sort();
+    const severeRule = async () =>
+      (await bench.owner.db.select().from(incidentResponseRules).where(eq(incidentResponseRules.tenantId, client.id))).find((r) => r.harmLevel === 'severe')!;
+    const toProfile = (industryProfile: string) => http().patch(`/platform/tenants/${client.id}`).set('Cookie', bench.platform).send({ industryProfile });
+    expect(await categoryCodes()).toContain('medication');
+
+    await toProfile('infosec').expect(200);
+    expect(await categoryCodes()).toEqual(INFOSEC_INCIDENT_CATEGORIES.map((c) => c.code).sort());
+    expect(await riskCodes()).toEqual(INFOSEC_RISK_CATEGORIES.map((c) => c.code).sort());
+    expect(await severeRule()).toMatchObject({ triageWithinHours: 4, closeWithinDays: 30 });
+    // Ninety days, as information security allows; then back to a hospital: brought to 45.
+    const qo = await bench.createStaff(client, 'switchqo', { role: 'quality_officer', orgUnitId: null });
+    const settings = (await as(qo).get('/investigations/settings').expect(200)).body;
+    await as(qo).patch('/investigations/settings').send({ sentinelDays: 90, revision: settings.revision }).expect(200);
+    await toProfile('healthcare').expect(200);
+    expect((await as(qo).get('/investigations/settings').expect(200)).body.sentinelDays).toBe(45);
+    expect(await categoryCodes()).toContain('medication');
+    expect(await categoryCodes()).not.toContain(INFOSEC_INCIDENT_CATEGORIES.find((c) => !['other'].includes(c.code))!.code);
+    expect(await severeRule()).toMatchObject(DEFAULT_RESPONSE_RULES.severe);
+    // Sent again unchanged: nothing more changes, and nothing fails.
+    const before = await categoryCodes();
+    await toProfile('healthcare').expect(200);
+    expect(await categoryCodes()).toEqual(before);
   });
 });
