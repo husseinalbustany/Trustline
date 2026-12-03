@@ -482,7 +482,7 @@ export const AUDIT_ACTIONS = {
   committee_item_removed: code('reports', 'committee_meeting', ['itemId']),
   committee_items_reordered: code('reports', 'committee_meeting', ['itemIds']),
   committee_item_actions_set: code('reports', 'committee_meeting', ['itemId', 'actions']),
-  committee_item_records_set: code('reports', 'committee_meeting', ['itemId', 'records']),
+  committee_item_records_set: code('reports', 'committee_meeting', ['itemId', 'records', 'takenOffUnavailable']),
   committee_minutes_sent: code('reports', 'committee_meeting', ['reference', 'contentHash', 'chairId']),
   committee_minutes_returned: code('reports', 'committee_meeting', ['reference', 'reasonGiven']),
   committee_minutes_signed: code('reports', 'committee_meeting', ['reference', 'contentHash', 'signatureId', 'actionIds']),

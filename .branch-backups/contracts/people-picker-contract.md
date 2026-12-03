@@ -12,7 +12,7 @@ pickers (`ui/person-select.tsx`) keep working unchanged: `search`,
 | Key | Meaning |
 |---|---|
 | `for` | Required: `action`, `committee`, `investigation`, `investigation_signer` or `training` (see "Who may pick whom"). |
-| `q` | Searches names (any language) and employee numbers, contains, any case. 1–100 characters. |
+| `q` | Searches names (any language, any part, any case). It also finds an employee number typed **whole** (any case), and only for a caller who already sees numbers: `users.manage`, or `training.view`/`.manage` over the person's unit (security review 32, M1). A part of a number finds no one. 1–100 characters. |
 | `unitId` | That unit and every unit beneath it. |
 | `role` | A role code (`reporter`, `department_manager`, or a hospital's own). Only people holding that role, wherever it applies. |
 | `page` | From 1. Default 1. |
@@ -108,3 +108,20 @@ type PeopleFilters = {
 - one hospital only.
 
 `test/committees-screens.e2e-spec.ts` now expects the new item keys.
+
+## Security review 32 (3 Dec)
+
+- **Employee numbers:** `q` matches a number only whole, any case, and
+  only where the caller already sees numbers:
+  - `users.manage`: everyone's, as in the user list;
+  - `training.view` or `.manage`: the people of the units within it, as in
+    the training file.
+
+  Anyone else finds people by name only. Label the search box "Name or
+  employee number" only for those callers, or keep it and accept that a
+  number finds no one for others.
+- **Rate limit:** 120 requests a minute per person, `GET /people` and
+  `GET /people/filters` together. Above it: **429** with `{ code:
+  'too_many_requests' }` and `Retry-After` (seconds). Debounce typing (250
+  ms), and on 429 show "Too many searches: wait a moment" and retry after
+  `Retry-After`. The count is kept in each API process's memory.

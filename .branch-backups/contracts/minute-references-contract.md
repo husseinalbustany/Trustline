@@ -131,8 +131,8 @@ Suggested wording (web dictionaries, en/ar/fr): an item sub-heading "Records dis
   DELETE to `trustline_app`.
 - **Freeze:** the `committee_item_records_fixed` trigger (`committee_minutes_open()`) freezes it
   with the minutes.
-- **Migration:** `apps/api/drizzle/pending/committee_item_records.sql` (written by hand, safe to
-  re-run, not yet numbered).
+- **Migration:** `apps/api/drizzle/0122_committee_item_records.sql` (written by hand, safe to
+  re-run; numbered and registered in `meta/_journal.json`).
 - **Export:** `committees/item_records`.
 - **Removing an item** removes its records.
 
@@ -154,3 +154,26 @@ prepares the minutes. Such a record comes back with `id: null`.
     read a record already named keeps it";
   - `test/committees-records.e2e-spec.ts`: the chair's rewrite now keeps
     all three.
+
+## A record whose module the client no longer has (security review 32, L1)
+
+Nobody can open such a record: its module is off. Normally a record the
+caller cannot open is kept whatever they send. For this one, a preparer
+with `committees.manage` for the whole organization (the Quality officer)
+decides:
+- **sent:** it is kept;
+- **not sent:** it is taken off. The audit entry
+  (`committee_item_records_set`) lists it under `takenOffUnavailable` (type
+  and reference).
+
+Any other preparer keeps it, as before.
+
+**Screen:** in the meeting view, such a record comes as `{ type, id:
+null, reference, canOpen: false, removable: true }`. `removable` is set
+only for a whole-organization preparer while the minutes are planned or
+draft. Show a remove button on those chips only: leaving the chip out of
+the PUT takes it off. The chip is just the type and reference: there is
+no id to send to keep it, so leaving it out is the only choice it
+offers. Every other unopenable record stays fixed.
+
+Test: `apps/api/test/committees-records-module-off.e2e-spec.ts`.

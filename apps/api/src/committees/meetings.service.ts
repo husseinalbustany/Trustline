@@ -22,6 +22,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { MailQueue } from '../email/mail-queue.service.js';
 import { AuthService, type AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
+import { covers } from '../identity/scope.js';
 import { fitsLanguages, SUPPORTED_LOCALES, type Locale, type Localized } from '../i18n/locales.js';
 import { PdfRenderer } from '../policies/pdf/renderer.js';
 import { minutesPdfHtml } from './minutes-pdf.js';
@@ -395,6 +396,9 @@ export class CommitteeMeetings {
     const refs = new Map(actions.map((a) => [a.id, a.reference]));
     // A reader who cannot open a record discussed sees its reference only.
     const seen = await recordsSeen(tx, auth, minutes.items.flatMap((i) => i.records));
+    // One of a module the client no longer has: a preparer for the whole
+    // organization may take it off while the minutes are open (security review 32, L1).
+    const keeper = covers(auth, 'committees.manage', null) && (meeting.status === 'planned' || meeting.status === 'draft');
     return {
       id: meeting.id,
       reference: meeting.reference,
@@ -414,7 +418,11 @@ export class CommitteeMeetings {
         title: i.title,
         discussion: i.discussion,
         decision: i.decision,
-        records: i.records.map((r) => (seen.get(keyOf(r))?.canOpen ? { type: r.type, id: r.id, reference: r.reference, canOpen: true } : { type: r.type, id: null, reference: r.reference, canOpen: false })),
+        records: i.records.map((r) =>
+          seen.get(keyOf(r))?.canOpen
+            ? { type: r.type, id: r.id, reference: r.reference, canOpen: true }
+            : { type: r.type, id: null, reference: r.reference, canOpen: false, ...(keeper && seen.get(keyOf(r))?.moduleOff && { removable: true }) },
+        ),
         proposedActions: i.proposedActions.map((p) => ({
           id: p.id,
           title: p.title,
@@ -735,6 +743,12 @@ export class CommitteeMeetings {
    * with `id: null`) is kept as it is, in its place, whatever the request
    * says: it can be neither sent back nor taken off by them. The ten count
    * them too. Each is kept with its reference as it is now.
+   *
+   * A record whose module the client no longer has, which nobody can open,
+   * is the exception (security review 32, L1): a preparer with
+   * `committees.manage` for the whole organization may keep it (by sending
+   * it) or take it off (by not sending it); the audit says which were taken
+   * off so.
    */
   setItemRecords(auth: AuthContext, id: string, itemId: string, input: { records: RecordRef[]; revision: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
@@ -745,9 +759,17 @@ export class CommitteeMeetings {
       const current = (await this.minutesOf(tx, id)).items.find((i) => i.id === itemId)?.records ?? [];
       const seen = await recordsSeen(tx, auth, [...current, ...wanted]);
       const opens = (r: RecordRef) => seen.get(keyOf(r))?.canOpen === true;
+      // Of a module the client no longer has: for a preparer for the whole
+      // organization, kept if sent, taken off if not (security review 32, L1).
+      const keeper = covers(auth, 'committees.manage', null);
+      const orphan = (r: RecordRef) => keeper && seen.get(keyOf(r))?.moduleOff === true;
+      const asked = new Set(wanted.map(keyOf));
+      const takenOff = current.filter((r) => orphan(r) && !asked.has(keyOf(r)));
       // Those the caller cannot read stay in their places (sent again or
       // not); the ones sent fill the other places, in the order sent.
-      const hidden: (RecordRef | null)[] = current.map((r) => (opens(r) ? null : { type: r.type, id: r.id }));
+      const hidden: (RecordRef | null)[] = current.map((r) =>
+        opens(r) || (orphan(r) && !asked.has(keyOf(r))) ? null : { type: r.type, id: r.id },
+      );
       const kept = new Set(hidden.filter((r): r is RecordRef => r !== null).map(keyOf));
       const sent = wanted.filter((r) => !kept.has(keyOf(r)));
       for (const r of sent) {
@@ -778,6 +800,7 @@ export class CommitteeMeetings {
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_item_records_set', 'committee_meeting', id, {
         itemId,
         records: records.map((r) => ({ type: r.type, reference: referenceOf(r) })),
+        ...(takenOff.length > 0 && { takenOffUnavailable: takenOff.map((r) => ({ type: r.type, reference: r.reference })) }),
       });
       return this.reread(tx, auth, id);
     });

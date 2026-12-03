@@ -397,6 +397,7 @@ export const ar: AuditWording = {
       paperReference: "الكشف الورقي",
       states: "الحالات",
       records: "السجلات المنشأة",
+      takenOffUnavailable: "سجلات أُزيلت لأن وحدتها لم تعد مستخدمة",
       certificateNumber: "رقم الشهادة",
       expiresOn: "تاريخ انتهاء الصلاحية",
       completedOn: "تاريخ الإتمام",

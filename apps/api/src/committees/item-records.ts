@@ -28,12 +28,16 @@ function readsInvestigation(auth: AuthContext): SQL {
 }
 
 /**
- * These records of the client, those that exist, each with its reference
- * and whether the caller opens it: its module on, and the caller among its
- * readers. Keyed by `keyOf`.
+ * These records of the client, those that exist, each with its reference,
+ * whether the caller opens it (its module on, and the caller among its
+ * readers), and whether its module is off for the client. Keyed by `keyOf`.
  */
-export async function recordsSeen(tx: Transaction, auth: AuthContext, refs: RecordRef[]): Promise<Map<string, { reference: string; canOpen: boolean }>> {
-  const found = new Map<string, { reference: string; canOpen: boolean }>();
+export async function recordsSeen(
+  tx: Transaction,
+  auth: AuthContext,
+  refs: RecordRef[],
+): Promise<Map<string, { reference: string; canOpen: boolean; moduleOff: boolean }>> {
+  const found = new Map<string, { reference: string; canOpen: boolean; moduleOff: boolean }>();
   const idsOf = (type: RecordType) => [...new Set(refs.filter((r) => r.type === type).map((r) => r.id))];
   const on = (module: 'incidents' | 'investigations' | 'risks') => auth.tenant.modules.includes(module);
 
@@ -41,7 +45,7 @@ export async function recordsSeen(tx: Transaction, auth: AuthContext, refs: Reco
   if (incidentIds.length > 0) {
     const opens = on('incidents') ? sql<boolean>`coalesce(${visibleTo(auth)}, false)` : sql<boolean>`false`;
     const rows = await tx.select({ id: incidents.id, reference: incidents.reference, canOpen: opens }).from(incidents).where(inArray(incidents.id, incidentIds));
-    for (const r of rows) found.set(keyOf({ type: 'incident', id: r.id }), { reference: r.reference, canOpen: r.canOpen });
+    for (const r of rows) found.set(keyOf({ type: 'incident', id: r.id }), { reference: r.reference, canOpen: r.canOpen, moduleOff: !on('incidents') });
   }
   const investigationIds = idsOf('investigation');
   if (investigationIds.length > 0) {
@@ -50,13 +54,13 @@ export async function recordsSeen(tx: Transaction, auth: AuthContext, refs: Reco
       .select({ id: investigations.id, reference: investigations.reference, canOpen: opens })
       .from(investigations)
       .where(inArray(investigations.id, investigationIds));
-    for (const r of rows) found.set(keyOf({ type: 'investigation', id: r.id }), { reference: r.reference, canOpen: r.canOpen });
+    for (const r of rows) found.set(keyOf({ type: 'investigation', id: r.id }), { reference: r.reference, canOpen: r.canOpen, moduleOff: !on('investigations') });
   }
   const riskIds = idsOf('risk');
   if (riskIds.length > 0) {
     const opens = on('risks') ? sql<boolean>`${riskVisible(await riskViewerOf(tx, auth))}` : sql<boolean>`false`;
     const rows = await tx.select({ id: risks.id, reference: risks.reference, canOpen: opens }).from(risks).where(inArray(risks.id, riskIds));
-    for (const r of rows) found.set(keyOf({ type: 'risk', id: r.id }), { reference: r.reference, canOpen: r.canOpen });
+    for (const r of rows) found.set(keyOf({ type: 'risk', id: r.id }), { reference: r.reference, canOpen: r.canOpen, moduleOff: !on('risks') });
   }
   return found;
 }

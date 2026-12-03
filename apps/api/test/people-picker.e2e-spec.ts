@@ -90,7 +90,8 @@ describe('people picker and investigation candidates', () => {
         jobRole: { code: JOB, name: { en: 'Nurse' } },
         jobRoles: [{ code: JOB, name: { en: 'Nurse' } }],
       });
-      expect(ids((await get(quality, `/people?for=action&q=EMP-${run}`).expect(200)).body)).toEqual([bob.id]);
+      // An employee number only whole (security review 32, M1).
+      expect(ids((await get(quality, `/people?for=action&q=EMP-${run}-b`).expect(200)).body)).toEqual([bob.id]);
       // Paged: one a page, the second page, and the total.
       const all = (await get(quality, `/people?for=action&unitId=${d1}`).expect(200)).body;
       expect(all.total).toBe(3);
@@ -156,6 +157,36 @@ describe('people picker and investigation candidates', () => {
       const refused = await http().put('/investigations/settings/route').set('Cookie', quality.cookie).send(named(manager1.id, route.revision)).expect(400);
       expect(refused.body).toMatchObject({ code: 'signer_not_organization_wide', userId: manager1.id });
       await http().put('/investigations/settings/route').set('Cookie', quality.cookie).send(named(mixed.id, route.revision)).expect(200);
+    });
+
+    it('security review 32, M1: a part of an employee number finds no one; the whole number, only for those who see numbers', async () => {
+      const number = `EMP-${run}-B`;
+      await bench.owner.db.update(users).set({ employeeNumber: `EMP-${run}-C` }).where(eq(users.id, carl.id));
+      // The reviewer's probe: growing a fragment, character by character, never finds Bob. (From
+      // three characters: one or two letters can match a name, "Person bob", which is not a number.)
+      for (let n = 3; n < number.length; n++) {
+        const fragment = encodeURIComponent(number.slice(0, n));
+        expect(ids((await get(manager1, `/people?for=investigation&unitId=${d2}&q=${fragment}`).expect(200)).body), number.slice(0, n)).toEqual([]);
+      }
+      // The whole number: not for a department's manager, who sees numbers in their department only.
+      expect(ids((await get(manager1, `/people?for=investigation&q=${encodeURIComponent(number)}`).expect(200)).body)).toEqual([]);
+      expect(ids((await get(manager1, `/people?for=investigation&q=EMP-${run}-c`).expect(200)).body)).toEqual([carl.id]);
+      // For the hospital's administrator (users.manage) and a training reader of the whole organization.
+      expect(ids((await get(h, `/people?for=investigation&q=${encodeURIComponent(number.toLowerCase())}`).expect(200)).body)).toEqual([bob.id]);
+      expect(ids((await get(quality, `/people?for=committee&q=${encodeURIComponent(number)}`).expect(200)).body)).toEqual([bob.id]);
+    });
+
+    it('security review 32, decision 3: at most 120 searches a minute per person, then 429 with a code', async () => {
+      const busy = await bench.createStaff(h, 'busysearcher', { role: 'department_manager', orgUnitId: d1 });
+      for (let batch = 0; batch < 6; batch++) {
+        await Promise.all(Array.from({ length: 20 }, (_, i) => get(busy, i % 2 ? '/people?for=action' : '/people/filters?for=action').expect(200)));
+      }
+      const refused = await get(busy, '/people?for=action').expect(429);
+      expect(refused.body).toMatchObject({ code: 'too_many_requests' });
+      expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+      await get(busy, '/people/filters?for=action').expect(429);
+      // Counted per person: someone else is not held up.
+      await get(manager1, '/people?for=action').expect(200);
     });
 
     it('stays within one hospital', async () => {

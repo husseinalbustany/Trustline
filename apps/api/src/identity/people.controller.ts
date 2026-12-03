@@ -1,4 +1,5 @@
-import { Controller, ForbiddenException, Get, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Injectable, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { and, asc, count, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { chairsACommittee } from '../committees/access.js';
@@ -9,6 +10,8 @@ import { line } from '../i18n/text.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse } from '../training/input.js';
 import { unitAndBeneath } from '../training/visibility.js';
+import { tooManyRequests } from '../incidents/public-limits.js';
+import { RateLimiter } from '../security/rate-limiter.js';
 import type { AuthContext } from './auth.service.js';
 import { permissionInUse, type Permission } from './permissions.js';
 import { covers, reachOf } from './scope.js';
@@ -60,6 +63,45 @@ const signsInvestigations = sql`exists (select from ${roleAssignments} ra join $
     where ra.user_id = ${users.id} and ra.org_unit_id is null
       and ('investigations.view' = any(r.permissions) or 'investigations.manage' = any(r.permissions)))`;
 
+/**
+ * Searches by one person, a minute (security review 32, decision 3): far
+ * above what a pop-up picker sends (a search a quarter of a second after
+ * typing stops, a page, a filter), far below what a script would need.
+ * Both routes of the picker count against it.
+ */
+export const PEOPLE_SEARCHES_PER_MINUTE = 120;
+
+/** The picker's searches per person, in this process's memory (see RateLimiter). */
+@Injectable()
+export class PeopleSearchLimit {
+  private readonly limiter = new RateLimiter(PEOPLE_SEARCHES_PER_MINUTE, 60_000);
+
+  /** Counts this search, or refuses it with 429 `too_many_requests` and `Retry-After`. */
+  count(auth: AuthContext, res: Response) {
+    // A user's id is unique across clients, and within the limiter's key length.
+    const wait = this.limiter.hit(auth.user.id);
+    if (wait > 0) throw tooManyRequests(res, wait);
+  }
+
+  /** Forgets every count, as a restart would. For tests. */
+  forget() {
+    this.limiter.clear();
+  }
+}
+
+/**
+ * Where the caller already sees employee numbers (security review 32,
+ * M1): everyone's, for `users.manage` (the user list); the people of the
+ * units within `training.view` or `training.manage` (the training file).
+ */
+function seesNumbersOf(auth: AuthContext): SQL {
+  if (auth.permissions.includes('users.manage')) return sql`true`;
+  const reach = reachOf(auth, TRAINING_READERS.filter((p) => permissionInUse(p, auth.tenant.modules)));
+  if (reach === 'all') return sql`true`;
+  if (reach.length === 0) return sql`false`;
+  return inArray(users.orgUnitId, reach);
+}
+
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
@@ -96,12 +138,17 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
 @UseGuards(SessionGuard)
 @ForModule('core')
 export class PeopleController {
-  constructor(private readonly tenantDb: TenantDb) {}
+
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly searches: PeopleSearchLimit,
+  ) {}
 
   @Get()
-  list(@Query() q: unknown, @Req() req: AuthedRequest) {
+  list(@Query() q: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     const input = parse(query, q);
     const auth = req.auth;
+    this.searches.count(auth, res);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const reach = await this.reachFor(tx, auth, input.for);
       const where: (SQL | undefined)[] = [eq(users.status, 'active'), eq(users.kind, 'staff')];
@@ -111,8 +158,14 @@ export class PeopleController {
       if (input.unitId) where.push(sql`${users.orgUnitId} in ${unitAndBeneath(input.unitId)}`);
       if (input.search) where.push(sql`exists (select from jsonb_each_text(${users.name}) n where n.value ilike ${escapeLike(input.search)})`);
       if (input.q) {
+        // A name by any part of it; an employee number only whole (any
+        // case), and only where the caller already sees numbers (security
+        // review 32, M1): a part of one finds no one.
         const like = escapeLike(input.q);
-        where.push(sql`(exists (select from jsonb_each_text(${users.name}) n where n.value ilike ${like}) or ${users.employeeNumber} ilike ${like})`);
+        where.push(
+          sql`(exists (select from jsonb_each_text(${users.name}) n where n.value ilike ${like})
+            or (lower(${users.employeeNumber}) = lower(${input.q}) and ${seesNumbersOf(auth)}))`,
+        );
       }
       if (input.role) {
         where.push(
@@ -173,9 +226,10 @@ export class PeopleController {
    * organization), and the roles. The same 403 as the list.
    */
   @Get('filters')
-  filters(@Query() q: unknown, @Req() req: AuthedRequest) {
+  filters(@Query() q: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     const input = parse(filtersQuery, q);
     const auth = req.auth;
+    this.searches.count(auth, res);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const reach = await this.reachFor(tx, auth, input.for);
       const units =
