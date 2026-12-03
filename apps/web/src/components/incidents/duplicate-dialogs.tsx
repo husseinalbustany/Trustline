@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormDialog, areaClass } from "@/components/actions/parts";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
@@ -87,6 +87,8 @@ export function MarkDuplicateDialog({
   const w = t.duplicates;
   const refusal = useDuplicateRefusal(t, lang);
   const [picked, setChosen] = useState<Choice | null>(null);
+  // Read again after a stale answer: the list of reports nearby is asked for afresh.
+  const [round, setRound] = useState(0);
   // The one chosen in the drawer starts chosen here, until another is picked.
   const chosen = picked ?? (preset && !preset.blocked ? fromCandidate(preset) : null);
   return (
@@ -107,14 +109,18 @@ export function MarkDuplicateDialog({
         try {
           await api(`/incidents/${incident.id}/duplicate`, { method: "POST", body: { keptId: String(data.keptId), reason: String(data.reason).trim(), revision: incident.revision } });
         } catch (err) {
-          if (codeOf(err) === "stale_incident") onStale();
+          // Changed meanwhile: the page reads the report again (the next try carries its new revision) and the list is reloaded here.
+          if (codeOf(err) === "stale_incident") {
+            onStale();
+            setRound((r) => r + 1);
+          }
           throw err;
         }
         setChosen(null);
         onDone();
       }}
     >
-      <KeptChooser lang={lang} t={t} incidentId={incident.id} preset={preset} chosen={chosen} onChoose={setChosen} />
+      <KeptChooser lang={lang} t={t} incidentId={incident.id} preset={preset} chosen={chosen} onChoose={setChosen} round={round} />
       <Field label={w.markReason} help={w.reasonHelp}>
         <textarea name="reason" required rows={3} maxLength={2000} dir="auto" className={areaClass} />
       </Field>
@@ -130,6 +136,7 @@ function KeptChooser({
   preset,
   chosen,
   onChoose,
+  round,
 }: {
   lang: string;
   t: IncidentsText;
@@ -137,6 +144,8 @@ function KeptChooser({
   preset: DuplicateCandidate | null;
   chosen: Choice | null;
   onChoose: (c: Choice | null) => void;
+  /** Goes up when the list must be asked for again. */
+  round: number;
 }) {
   const session = useSession();
   const w = t.duplicates;
@@ -146,18 +155,30 @@ function KeptChooser({
   const [typed, setTyped] = useState("");
   const [looking, setLooking] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // What is chosen now, for the reload to look at without starting over each time the choice changes.
+  const chosenId = useRef<string | null>(null);
+  useEffect(() => {
+    chosenId.current = chosen?.id ?? null;
+  }, [chosen]);
 
   useEffect(() => {
     let current = true;
     api<{ items: DuplicateCandidate[] }>(`/incidents/${incidentId}/duplicates/candidates`).then(
-      (r) => current && setNearby(r.items.map(fromCandidate)),
+      (r) => {
+        if (!current) return;
+        const items = r.items.map(fromCandidate);
+        setNearby(items);
+        // A choice that the fresh list now refuses is dropped; one it still offers is kept.
+        const again = items.find((x) => x.id === chosenId.current);
+        if (again?.blocked) onChoose(null);
+      },
       // Not offered a list: the incident can still be found by its reference.
       () => current && setNearby((now) => now ?? []),
     );
     return () => {
       current = false;
     };
-  }, [incidentId]);
+  }, [incidentId, round, onChoose]);
 
   async function find() {
     const reference = typed.trim().toUpperCase();

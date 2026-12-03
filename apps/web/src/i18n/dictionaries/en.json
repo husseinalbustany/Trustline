@@ -596,7 +596,7 @@
     "duplicates": {
       "possible": "Possible duplicates",
       "possibleCount": "Possible duplicates: {count}",
-      "possibleHelp": "Other reports from the same unit and category within 48 hours, and any the AI suggests. Check whether they describe the same event before triaging.",
+      "possibleHelp": "Other reports from the same unit and category within 48 hours. Check whether they describe the same event before triaging.",
       "loading": "Looking for possible duplicates…",
       "none": "No other report looks like the same event.",
       "loadError": "Possible duplicates could not be loaded.",
@@ -658,7 +658,7 @@
       "of": "Duplicate of {reference}",
       "errors": {
         "same_incident": "Choose another incident: a report cannot be a duplicate of itself.",
-        "stale_incident": "This report changed while you were deciding. Close this, check the page, and try again.",
+        "stale_incident": "This report changed while you were deciding. It has been read again: check your choice, then send it once more.",
         "not_markable": "This report can no longer be marked: it is awaiting sign-off, closed, not taken forward, or already a duplicate.",
         "kept_not_usable": "That incident cannot be the one kept: it is itself a duplicate, or was not taken forward.",
         "kept_closed": "That incident is closed: a report cannot be joined to it.",
@@ -672,7 +672,8 @@
         "not_found": "One of the two reports cannot be read by you, or no longer exists.",
         "other": "This could not be done. Try again."
       },
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "closingHint": "Reporters of reports joined to this one will also read these closing words."
     }
   },
   "publicReport": {
