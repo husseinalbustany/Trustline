@@ -15,10 +15,16 @@
       "death": "Cardholder data compromised or widely exposed, a prolonged outage of critical services, or a breach that must be reported."
     },
     "form": {
-      "harmLevel": "Severity"
+      "harmLevel": "Severity",
+      "intro": "Reports are used to make systems and data safer, not to blame anyone.",
+      "seriousNote": "This report alerts nobody straight away: it is read when the security team next looks at new reports. If data may be exposed or an attack may be under way, follow your incident response plan now, as you would without this form.",
+      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorised to see who reported, normally the security team, can see it: everyone else who works on the report sees “The reporter” in its place.",
+      "anonymousWarning": "Your name is not saved with the report: nobody, not even the security team, can see who sent it. It will not appear under “Reported by me”. After sending, you get a follow-up code, shown once: with it you can come back to read the replies and add a comment. You will not be notified of replies, so come back with the code to check. The organization knows about you only what you write here.",
+      "doneHelp": "Thank you. The security team will review it. Its reference is:"
     },
     "detail": {
-      "harmLevel": "Severity"
+      "harmLevel": "Severity",
+      "reporterHidden": "Only staff your organization has authorised, normally the security team, can see this"
     },
     "triage": {
       "harmLevel": "Severity",
@@ -40,7 +46,9 @@
       "seriousHelp": "High or critical severity, or a major incident"
     },
     "typeHelp": {
-      "hazard": "A condition that could lead to an incident if nothing is done."
+      "hazard": "A condition that could lead to an incident if nothing is done.",
+      "incident": "Something went wrong and had an effect: on systems, data, customers or staff.",
+      "near_miss": "Something went wrong but was caught before it had any effect."
     },
     "sentinel": "Major incident",
     "errors": {
@@ -121,7 +129,10 @@
       "none": "No impact",
       "moderate": "Some impact",
       "severe": "Serious impact or data exposed"
-    }
+    },
+    "unavailable": "This link is not in use. To report an incident, speak to a member of staff or to the security team.",
+    "notSent": "Your report was not sent: this link has just stopped taking reports. Speak to a member of staff or to the security team.",
+    "sentHelp": "Thank you. The security team will review it."
   },
   "reports": {
     "incidents": {

@@ -15,10 +15,16 @@
       "death": "Des données de titulaires de carte compromises ou largement exposées, une interruption prolongée de services critiques, ou une violation à déclarer."
     },
     "form": {
-      "harmLevel": "Gravité"
+      "harmLevel": "Gravité",
+      "intro": "Les déclarations servent à mieux protéger les systèmes et les données, pas à blâmer qui que ce soit.",
+      "seriousNote": "Cette déclaration n’alerte personne immédiatement : elle est lue quand l’équipe sécurité examine les nouvelles déclarations. Si des données peuvent être exposées ou une attaque en cours, suivez dès maintenant votre plan de réponse aux incidents, comme sans ce formulaire.",
+      "whoSeesName": "Si vous ne cochez pas cette case, votre nom est enregistré avec la déclaration. Seul le personnel que l’établissement a autorisé à voir qui a déclaré, en général l’équipe sécurité, peut le voir : les autres personnes qui traitent la déclaration voient « Le déclarant » à la place.",
+      "anonymousWarning": "Votre nom n’est pas enregistré avec la déclaration : personne, pas même l’équipe sécurité, ne peut savoir qui l’a envoyée. Elle n’apparaîtra pas dans « Déclarés par moi ». Après l’envoi, un code de suivi s’affiche une seule fois : il vous permet de revenir lire les réponses et d’ajouter un commentaire, car vous ne serez pas averti des réponses. L’établissement ne sait de vous que ce que vous écrivez ici.",
+      "doneHelp": "Merci. L’équipe sécurité va l’examiner. Sa référence est :"
     },
     "detail": {
-      "harmLevel": "Gravité"
+      "harmLevel": "Gravité",
+      "reporterHidden": "Seul le personnel autorisé par l’établissement, en général l’équipe sécurité, voit cette information"
     },
     "triage": {
       "harmLevel": "Gravité",
@@ -40,7 +46,9 @@
       "seriousHelp": "Gravité élevée ou critique, ou incident majeur"
     },
     "typeHelp": {
-      "hazard": "Une situation qui pourrait conduire à un incident si rien n’est fait."
+      "hazard": "Une situation qui pourrait conduire à un incident si rien n’est fait.",
+      "incident": "Quelque chose s’est mal passé et a eu un effet : sur les systèmes, les données, les clients ou le personnel.",
+      "near_miss": "Quelque chose s’est mal passé mais a été repéré avant d’avoir le moindre effet."
     },
     "sentinel": "Incident majeur",
     "errors": {
@@ -76,7 +84,7 @@
     },
     "preferences": {
       "immediateItems": {
-        "sentinel": "un incident qualifié d’incident majeur, lorsque vous pouvez en valider la clôture ou trier pour toute l’organisation"
+        "sentinel": "un incident qualifié d’incident majeur, lorsque vous pouvez en valider la clôture ou trier pour tout l’établissement"
       },
       "alwaysOn": {
         "serious_incident_alerts": "Alertes d’incidents graves et d’incidents majeurs"
@@ -86,7 +94,7 @@
   "admin": {
     "settings": {
       "deadlines": {
-        "what": "Ces durées fixent le temps que votre organisation se donne pour trier une nouvelle déclaration et clore un incident, selon la gravité. Les deux se comptent à partir de la déclaration. Ce qui dépasse son délai apparaît en retard dans la liste des incidents et sur le tableau de bord, et les responsables en sont avertis.",
+        "what": "Ces durées fixent le temps que votre établissement se donne pour trier une nouvelle déclaration et clore un incident, selon la gravité. Les deux se comptent à partir de la déclaration. Ce qui dépasse son délai apparaît en retard dans la liste des incidents et sur le tableau de bord, et les responsables en sont avertis.",
         "applies": "Un changement s’applique aux nouvelles déclarations, et à un incident dont la gravité ou la qualification d’incident majeur change ensuite : son échéance de clôture est alors recalculée d’après ce tableau. Les autres échéances déjà fixées ne bougent pas. Heures et jours sont comptés en temps calendaire : nuits, week-ends et jours fériés comptent.",
         "sentinel": "Un incident majeur suit la ligne de la gravité critique, quelle que soit sa gravité.",
         "level": "Gravité"
@@ -121,7 +129,10 @@
       "none": "Aucun impact",
       "moderate": "Un certain impact",
       "severe": "Impact grave ou données exposées"
-    }
+    },
+    "unavailable": "Ce lien est désactivé. Pour déclarer un incident, adressez-vous à un membre du personnel ou à l’équipe sécurité.",
+    "notSent": "Votre déclaration n’a pas été envoyée : ce lien vient d’être désactivé. Adressez-vous à un membre du personnel ou à l’équipe sécurité.",
+    "sentHelp": "Merci. L’équipe sécurité va l’examiner."
   },
   "reports": {
     "incidents": {
@@ -203,7 +214,7 @@
       "releasable": "La qualification d’incident majeur a été retirée au tri, mais l’obligation demeure jusqu’à ce qu’une seconde personne la lève.",
       "release": "Lever l’obligation liée à l’incident majeur",
       "released": "Obligation liée à l’incident majeur levée.",
-      "notTracked": "Aucune analyse des causes n’est suivie pour cet incident majeur : votre organisation n’a pas le module enquêtes.",
+      "notTracked": "Aucune analyse des causes n’est suivie pour cet incident majeur : votre établissement n’a pas le module enquêtes.",
       "linkIntro": "Choisissez une enquête en cours que vous gérez. L’incident y est ajouté. Un incident majeur peut avancer l’échéance de l’enquête, jamais la repousser.",
       "releaseJoinedSentinel": "Une déclaration d’incident majeur est rattachée à cet incident. Annulez ce rattachement avant de lever l’obligation liée à l’incident majeur."
     },
@@ -247,7 +258,7 @@
   },
   "policies": {
     "importing": {
-      "noAccess": "L’import de documents est réservé à ceux qui détiennent la permission d’import pour toute l’organisation, comme le responsable de la sécurité de l’information."
+      "noAccess": "L’import de documents est réservé à ceux qui détiennent la permission d’import pour tout l’établissement, comme le responsable de la sécurité de l’information."
     }
   },
   "risks": {
