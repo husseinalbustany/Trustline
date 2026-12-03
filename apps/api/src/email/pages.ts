@@ -1,7 +1,8 @@
 import type { Locale } from '../i18n/locales.js';
+import type { IndustryProfile } from '../i18n/profiles.js';
 import { escapeHtml } from './render.js';
 import type { EmailSwitch } from './unsubscribe-token.js';
-import { isLocale, WORDING } from './wording/index.js';
+import { emailWording, isLocale } from './wording/index.js';
 
 /**
  * The headers of an unsubscribe page: nothing is loaded from anywhere, it
@@ -28,7 +29,7 @@ export function pageLocale(acceptLanguage: string | undefined): Locale {
 }
 
 function page(locale: Locale, paragraphs: string[], form = '') {
-  const w = WORDING[locale];
+  const w = emailWording(locale);
   return [
     '<!DOCTYPE html>',
     `<html lang="${locale}" dir="${w.dir}">`,
@@ -49,8 +50,9 @@ function page(locale: Locale, paragraphs: string[], form = '') {
  * the link scanners of mail systems visit links. The button posts the
  * form a mail client's own unsubscribe button posts (RFC 8058).
  */
-export function confirmPage(locale: Locale, which: EmailSwitch) {
-  const w = WORDING[locale];
+export function confirmPage(locale: Locale, which: EmailSwitch, profile?: IndustryProfile) {
+  // The always-sent alerts in the client's profile's terms (docs/specs/industry-profiles.md).
+  const w = emailWording(locale, profile);
   return page(
     locale,
     // The emails that stay on, whoever asks (business decision 4): said
@@ -63,8 +65,8 @@ export function confirmPage(locale: Locale, which: EmailSwitch) {
 }
 
 /** Done. Says nothing of the person, their address or their organization. */
-export function donePage(locale: Locale, which: EmailSwitch) {
-  const w = WORDING[locale];
+export function donePage(locale: Locale, which: EmailSwitch, profile?: IndustryProfile) {
+  const w = emailWording(locale, profile);
   return page(locale, [
     which === 'immediate' ? w.page.doneImmediate : w.page.doneDigest,
     ...(which === 'immediate' ? [w.page.alwaysOn] : []),
@@ -74,5 +76,5 @@ export function donePage(locale: Locale, which: EmailSwitch) {
 
 /** For a link that is not valid, altered or expired: nothing more. */
 export function invalidPage(locale: Locale) {
-  return page(locale, [WORDING[locale].page.invalid]);
+  return page(locale, [emailWording(locale).page.invalid]);
 }

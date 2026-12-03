@@ -10,6 +10,7 @@ import { PERMISSIONS } from '../../identity/permissions.js';
 import { TenantDb } from '../../database/tenant-db.service.js';
 import { nextReference } from '../../incidents/reference.js';
 import { fitsLanguages, SUPPORTED_LOCALES, type Locale, type Localized } from '../../i18n/locales.js';
+import { profileOf } from '../../i18n/profiles.js';
 import { dayOf, isoWeekOf } from '../../i18n/time-zones.js';
 import { AuthService, type AuthContext } from '../../identity/auth.service.js';
 import { ProvisioningService } from '../../identity/provisioning.service.js';
@@ -527,6 +528,7 @@ export class PacksService {
       const view = await this.view(tx, auth, pack);
       const html = packPdfHtml({
         locale,
+        profile: profileOf(auth.tenant),
         defaultLocale: auth.tenant.defaultLocale,
         organization: auth.tenant.name as Localized,
         zone: auth.tenant.timeZone,

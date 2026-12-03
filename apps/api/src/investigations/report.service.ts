@@ -11,6 +11,7 @@ import { AuthService, type AuthContext } from '../identity/auth.service.js';
 import { reachOf } from '../identity/scope.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, sameText, SUPPORTED_LOCALES, type Locale, type Localized } from '../i18n/locales.js';
+import { profileOf } from '../i18n/profiles.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { PdfRenderer } from '../policies/pdf/renderer.js';
 import { AnalysisService } from './analysis.service.js';
@@ -639,6 +640,7 @@ export class ReportService {
       const [unit] = content.orgUnitId ? await tx.select({ name: orgUnits.name }).from(orgUnits).where(eq(orgUnits.id, content.orgUnitId)) : [];
       const html = reportPdfHtml({
         locales,
+        profile: profileOf(auth.tenant),
         defaultLocale: auth.tenant.defaultLocale,
         organization: auth.tenant.name as Localized,
         zone: auth.tenant.timeZone,
