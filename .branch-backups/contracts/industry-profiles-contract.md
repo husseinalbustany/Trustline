@@ -33,26 +33,55 @@ safe to repeat, to be numbered and registered).
   - The database trigger of migration 0030 holds the same rule on the same
     internal values.
 
-### For Omar: the default content
+### For Omar: the default content (wired, 3 Dec)
 
-Put the infosec content in `PROFILES.infosec.defaults` in
-`apps/api/src/identity/industry-profiles.ts`.
+`PROFILES[profile].defaults` in `apps/api/src/identity/industry-profiles.ts`
+holds, for infosec, the content in `identity/infosec-content.ts`:
 
-- **What is read today:**
-  - `incidentCategories`: the shape of `DEFAULT_INCIDENT_CATEGORIES`
-    (`{ code, name: {en, ar, fr}, position, clinical }`). Used by
-    `ProvisioningService.ensureIncidentCategories`.
-  - `fishbone`: codes of `STARTING_CATEGORIES`. Used by
-    `addStartingCategories`. A new code also needs its PDF and screen
-    labels.
-- **What to add next:** risk domains and categories, assessment forms,
-  measures' help texts. Add keys to `ProfileValues.defaults`. Provisioning
-  (`ensureRiskDefaults` and the others) still uses the shared defaults; each
-  needs the same small change as `ensureIncidentCategories`:
+| Slot | Infosec source | Read by |
+|---|---|---|
+| `incidentCategories` | `INFOSEC_INCIDENT_CATEGORIES` | `ensureIncidentCategories` |
+| `fishbone` | today's seven without `person_served` (no research list yet) | `addStartingCategories`, when an investigation is opened |
+| `risk.likelihood` | `INFOSEC_LIKELIHOOD` | `ensureRiskDefaults` |
+| `risk.impact` | `INFOSEC_IMPACT` | `ensureRiskDefaults` |
+| `risk.domains` | `INFOSEC_IMPACT_DOMAINS` | `ensureRiskDefaults` |
+| `risk.categories` | `INFOSEC_RISK_CATEGORIES` | `ensureRiskDefaults` |
+| `responseRules` | `INFOSEC_RESPONSE_RULES` | `ensureResponseRules` |
 
-  ```ts
-  profileValues(profile ?? (await profileOfTenant(tx, tenantId))).defaults.<key>
-  ```
+- **Critical's closing days:** `closeWithinDays: null` is provisioned as
+  **30 days**, which the client can change in Settings. The `closeNote` has
+  no column, so it stays in `infosec-content.ts` for the web to show as
+  help beside Critical's row.
+- **Starter content:** starter risks, documents and courses are not
+  created at provisioning: offered later.
+- **Unchanged:** committees, routes and assessment forms still use the
+  shared defaults.
+
+### Creating an infosec client (once on main)
+
+```
+POST /api/v1/platform/tenants   (portal session cookie)
+{
+  "slug": "acme-pay",
+  "name": { "en": "Acme Pay" },
+  "locales": ["en", "ar"],
+  "defaultLocale": "en",
+  "signInMethod": "password",
+  "dataRegion": null,
+  "industryProfile": "infosec",
+  "accreditationStandard": "PCI_DSS_4",
+  "timeZone": "Asia/Beirut"
+}
+```
+
+Then:
+- `POST /api/v1/platform/tenants/:id/administrators` with
+  `{ "name": { "en": "…" }, "email": "…" }`;
+- open the link it returns.
+
+The client starts with the infosec roles, categories, risk matrix content
+and response times. In tests:
+`bench.createHospital('x', { industryProfile: 'infosec', accreditationStandard: 'PCI_DSS_4' })`.
 
 ## Platform (admin portal)
 
@@ -63,10 +92,10 @@ Put the infosec content in `PROFILES.infosec.defaults` in
   - Anything else: 400.
 - **`PATCH /platform/tenants/:id`:** `industryProfile` may change only while
   the client has **no incident**; otherwise 409 `profile_locked`. On a
-  change:
+  change, once it is committed:
   - the built-in roles are renamed for the new profile;
-  - the new profile's starting incident categories are added. Nothing is
-    removed.
+  - the new profile's starting incident categories and response times are
+    added where missing. Nothing is removed.
 
   Audited as before (`client_updated`, `client_settings_changed`, with from
   and to).

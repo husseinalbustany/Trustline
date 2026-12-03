@@ -66,8 +66,6 @@ const profileOfRow = (tenant: Tenant) => profileOf({ industryProfile: tenant.ind
 
 type Tenant = {
   id: string;
-  /** `industry_profile`, once selected with the rest. */
-  industry_profile?: string | null;
   slug: string;
   name: Localized;
   locales: string[];
