@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { DatabaseErrorFilter } from './database/database-error.filter.js';
 import { AuthService } from './identity/auth.service.js';
 import { importBodyParser } from './security/import-body.js';
+import { uploadBodyParser } from './attachments/upload-body.js';
 
 /**
  * How many proxies in front of the web app write the X-Forwarded-For header:
@@ -99,6 +100,7 @@ export const API_PREFIX = 'api/v1';
 
 /** The unsubscribe link of an email, with or without the `/api/v1` prefix. */
 const UNSUBSCRIBE_PATH = /\/email\/unsubscribe\/[^/]+$/;
+const ATTACHMENT_UPLOAD = /\/attachments$/;
 
 /**
  * Settings every instance of the API needs, applied the same way when it is
@@ -149,7 +151,10 @@ export function setupApp(
       req.method === 'POST' &&
       UNSUBSCRIBE_PATH.test(req.path) &&
       req.is('application/x-www-form-urlencoded') !== false;
-    if (hasBody && !req.is('application/json') && !unsubscribing) {
+    // And an attachment's upload: its raw bytes as application/octet-stream,
+    // which a form on another site cannot send either (attachments.md).
+    const uploading = req.method === 'POST' && ATTACHMENT_UPLOAD.test(req.path) && req.is('application/octet-stream') !== false;
+    if (hasBody && !req.is('application/json') && !unsubscribing && !uploading) {
       res
         .status(415)
         .json({ statusCode: 415, message: 'Unsupported Media Type' });
@@ -164,6 +169,12 @@ export function setupApp(
   // the body is read (security/import-body.ts). Registered here, so before
   // Nest's own parser, which then leaves a body already read.
   const auth = app.get(AuthService, { strict: false });
+  app.use(
+    uploadBodyParser({
+      prefix: options.prefix ?? '',
+      resolve: (token) => auth.resolve(token),
+    }),
+  );
   app.use(
     importBodyParser({
       prefix: options.prefix ?? '',

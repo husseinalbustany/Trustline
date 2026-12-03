@@ -188,6 +188,13 @@ export const AUDIT_ACTIONS = {
   // each with its reason (docs/specs/incident-duplicates.md, 3).
   incident_marked_duplicate: code('incidents', 'incident', ['from', 'keptId', 'keptReference', 'reason']),
   incident_duplicate_undone: code('incidents', 'incident', ['to', 'keptId', 'keptReference', 'reason']),
+  // Evidence file attachments (docs/specs/attachments.md), filed under the
+  // record they are attached to (a risk review's: its risk): each carries
+  // the file's SHA-256, never its content.
+  attachment_added: code('organization', null, ['recordType', 'recordId', 'purpose', 'fileName', 'contentType', 'sizeBytes', 'sha256'], { module: 'core' }),
+  attachment_downloaded: code('organization', null, ['recordType', 'recordId', 'sha256'], { module: 'core' }),
+  attachment_removed: code('organization', null, ['recordType', 'recordId', 'sha256', 'reason'], { module: 'core' }),
+  attachment_scanned: code('organization', null, ['recordType', 'recordId', 'sha256', 'result'], { module: 'core' }),
   // On the incident kept (quality review 9, B1): a report joined to it and
   // separated again, each with its reason; and the need for a second
   // signature carried over to it from a joined report, naming that report.
