@@ -1002,8 +1002,32 @@ export class IncidentsService {
         .where(eq(incidents.id, found.duplicateOf.id));
       canUndoDuplicate = !!kept && kept.status !== 'closed' && (found.canTriage || this.holds(auth, 'incidents.triage', kept));
     }
+    // The joins and separations on this record (quality review 9, B1): the
+    // why only to one told the joined report's reporter, as `duplicates`.
+    const joinedIds = [
+      ...new Set(
+        found.events
+          .filter((e) => e.kind === 'duplicate_joined' || e.kind === 'duplicate_separated')
+          .map((e) => (e.details as { duplicateId?: string } | null)?.duplicateId)
+          .filter((v): v is string => typeof v === 'string'),
+      ),
+    ];
+    const told = new Set<string>();
+    if (joinedIds.length > 0) {
+      const rows = await tx
+        .select({ id: incidents.id, orgUnitId: incidents.orgUnitId, ownerUnitId: incidents.ownerUnitId, reportedBy: incidents.reportedBy })
+        .from(incidents)
+        .where(inArray(incidents.id, joinedIds));
+      for (const d of rows) if (d.reportedBy === auth.user.id || this.holds(auth, 'incidents.see_reporter', d)) told.add(d.id);
+    }
+    const events = found.events.map((e) => {
+      if (e.kind !== 'duplicate_joined' && e.kind !== 'duplicate_separated') return e;
+      const d = e.details as { duplicateId?: string } | null;
+      return d && !told.has(d.duplicateId ?? '') ? { ...e, details: { ...d, note: null } } : e;
+    });
     return {
       ...found,
+      events,
       duplicates,
       // Its own triage reach: the kept one is chosen afterwards, and checked then.
       canMarkDuplicate: found.canTriage && (['new', 'triaged', 'in_progress'] as IncidentStatus[]).includes(found.status) && duplicates.length === 0,
@@ -1557,7 +1581,6 @@ export class IncidentsService {
    * Why `duplicate` may not be marked as a duplicate of `kept`, or null.
    * The same reasons the marking is refused with (409) and the candidates
    * list shows (`blocked`):
-   * - `kept_closed`: the kept one is closed;
    * - `duplicate_is_severe`: the kept one is less severe than it
    *   (security review 33, H2 and M1). The kept one must be at least as
    *   severe on harm level, sentinel flag and the need for a second
@@ -1573,7 +1596,6 @@ export class IncidentsService {
     duplicate: Severity & { id: string },
     kept: Severity & { status: IncidentStatus },
   ): Promise<{ code: string; count?: number } | null> {
-    if (kept.status === 'closed') return { code: 'kept_closed' };
     if (!atLeastAsSevere(kept, duplicate)) return { code: 'duplicate_is_severe' };
     const { rows } = await tx.execute<{ actions: number; investigations: number }>(sql`
       select
@@ -1621,7 +1643,6 @@ export class IncidentsService {
    * - it is not open, or awaits sign-off (`not_markable`);
    * - the kept one is a duplicate or was not taken forward (`kept_not_usable`);
    * - others are marked as duplicates of it (`has_duplicates`);
-   * - the kept one is closed (`kept_closed`);
    * - it is more severe than the kept one (`duplicate_is_severe`): see
    *   `duplicateBlock`; the severe one always wins;
    * - it has open actions (`has_open_actions`, with `count`) or an
@@ -1642,8 +1663,8 @@ export class IncidentsService {
         throw new ConflictException({ code: 'not_markable' });
       }
       if (kept.status === 'duplicate' || kept.status === 'rejected') throw new ConflictException({ code: 'kept_not_usable' });
-      // The link is made, and undone, only while the kept one is open.
-      if (kept.status === 'closed') throw new ConflictException({ code: 'kept_closed' });
+      // A late report of an event already closed may be joined to it
+      // (quality review 9, decision 3); only the undo stops at closure.
       const [{ n: keptFor }] = await tx.select({ n: count() }).from(incidents).where(eq(incidents.duplicateOf, id));
       if (keptFor > 0) throw new ConflictException({ code: 'has_duplicates' });
       const blocked = await this.duplicateBlock(tx, duplicate, kept);
@@ -1652,14 +1673,47 @@ export class IncidentsService {
       const now = new Date();
       // A report that takes two people to close leaves that need on the
       // incident kept, for good (security review 33, H2): the event cannot
-      // then be closed by one person through the report kept.
-      if (weightOf(duplicate).signOff && !kept.signOffNeeded) {
-        await tx.update(incidents).set({ signOffNeeded: true }).where(eq(incidents.id, kept.id));
-      }
+      // then be closed by one person through the report kept. A change to
+      // the kept record: audited there, naming its cause (quality review 9, B1).
+      const carried = weightOf(duplicate).signOff && !kept.signOffNeeded;
       await tx
         .update(incidents)
-        .set({ status: 'duplicate', duplicateOf: kept.id, duplicateMarkedBy: user.id, duplicateMarkedAt: now, revision: duplicate.revision + 1, updatedAt: now })
+        .set({ ...(carried && { signOffNeeded: true }), revision: kept.revision + 1, updatedAt: now })
+        .where(eq(incidents.id, kept.id));
+      if (carried) {
+        await this.provisioning.audit(tx, tenant.id, user.id, 'incident_sign_off_carried_over', 'incident', kept.id, {
+          duplicateId: duplicate.id,
+          duplicateReference: duplicate.reference,
+        });
+      }
+      // Marking is the report's triage decision (quality review 9, B2): its
+      // first decision, if it had none, for "triaged within deadline".
+      await tx
+        .update(incidents)
+        .set({
+          status: 'duplicate',
+          duplicateOf: kept.id,
+          duplicateMarkedBy: user.id,
+          duplicateMarkedAt: now,
+          ...(duplicate.firstTriagedAt === null && { firstTriagedAt: now }),
+          revision: duplicate.revision + 1,
+          updatedAt: now,
+        })
         .where(eq(incidents.id, id));
+      // On the kept record too: which report was joined, by whom, when and
+      // why (quality review 9, B1). Handlers only; the why only to those
+      // told the joined report's reporter (see `detail`).
+      await this.addEvent(tx, tenant.id, kept.id, {
+        kind: 'duplicate_joined',
+        actorId: user.id,
+        details: { note: input.reason, duplicateId: duplicate.id, duplicateReference: duplicate.reference, ...(carried && { signOffCarriedOver: true }) },
+        visibleToReporter: false,
+      });
+      await this.provisioning.audit(tx, tenant.id, user.id, 'incident_duplicate_joined', 'incident', kept.id, {
+        duplicateId: duplicate.id,
+        duplicateReference: duplicate.reference,
+        reason: input.reason,
+      });
       await this.addEvent(tx, tenant.id, id, {
         kind: 'marked_duplicate',
         actorId: user.id,
@@ -1718,7 +1772,7 @@ export class IncidentsService {
       if (!seen.keptId) throw new ConflictException({ code: 'not_duplicate' });
       const lockKept = () =>
         tx
-          .select({ id: incidents.id, reference: incidents.reference, status: incidents.status, orgUnitId: incidents.orgUnitId, ownerUnitId: incidents.ownerUnitId })
+          .select({ id: incidents.id, reference: incidents.reference, status: incidents.status, revision: incidents.revision, orgUnitId: incidents.orgUnitId, ownerUnitId: incidents.ownerUnitId })
           .from(incidents)
           .where(eq(incidents.id, seen.keptId!))
           .for('update');
@@ -1756,6 +1810,19 @@ export class IncidentsService {
         toStatus: back,
         details: { note: input.reason, keptId: kept.id, keptReference: kept.reference },
         visibleToReporter: true,
+      });
+      // And on the kept record: separated again (quality review 9, B1).
+      await tx.update(incidents).set({ revision: kept.revision + 1, updatedAt: now }).where(eq(incidents.id, kept.id));
+      await this.addEvent(tx, tenant.id, kept.id, {
+        kind: 'duplicate_separated',
+        actorId: user.id,
+        details: { note: input.reason, duplicateId: duplicate.id, duplicateReference: duplicate.reference },
+        visibleToReporter: false,
+      });
+      await this.provisioning.audit(tx, tenant.id, user.id, 'incident_duplicate_separated', 'incident', kept.id, {
+        duplicateId: duplicate.id,
+        duplicateReference: duplicate.reference,
+        reason: input.reason,
       });
       await this.provisioning.audit(tx, tenant.id, user.id, 'incident_duplicate_undone', 'incident', id, {
         to: back,

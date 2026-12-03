@@ -53,9 +53,12 @@ export type IncidentRecordWording = {
   excerpt: string;
   statusChanged: string;
   statuses: Record<'new' | 'triaged' | 'in_progress' | 'awaiting_sign_off' | 'closed' | 'rejected' | 'duplicate', string>;
-  events: Record<'reported' | 'triaged' | 'assigned' | 'status_changed' | 'commented' | 'reopened' | 'closed' | 'rejected' | 'sign_off_requested' | 'signed_off' | 'sent_back' | 'marked_duplicate' | 'duplicate_undone', string>;
+  events: Record<'reported' | 'triaged' | 'assigned' | 'status_changed' | 'commented' | 'reopened' | 'closed' | 'rejected' | 'sign_off_requested' | 'signed_off' | 'sent_back' | 'marked_duplicate' | 'duplicate_undone' | 'duplicate_joined' | 'duplicate_separated', string>;
   duplicateOf: string;
   alsoReportedAs: string;
+  joinedBy: string;
+  joinedAt: string;
+  reason: string;
   investigationStatuses: Record<'open' | 'in_review' | 'approved' | 'cancelled', string>;
   printedBy: string;
   pageOf: string;
@@ -123,9 +126,14 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       sent_back: 'Sent back for more work',
       marked_duplicate: 'Marked as a duplicate',
       duplicate_undone: 'Duplicate marking undone',
+      duplicate_joined: 'Report {reference} joined as a duplicate',
+      duplicate_separated: 'Report {reference} separated again',
     },
     duplicateOf: 'Duplicate of',
     alsoReportedAs: 'Also reported as',
+    joinedBy: 'Joined by',
+    joinedAt: 'Joined on',
+    reason: 'Reason',
     investigationStatuses: { open: 'Open', in_review: 'In review', approved: 'Approved', cancelled: 'Cancelled' },
     printedBy: 'Printed by {name} on {date}',
     pageOf: 'Page {page} of {pages}',
@@ -191,9 +199,14 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       sent_back: 'إعادة الحادث لاستكمال المعالجة',
       marked_duplicate: 'الوسم كبلاغ مكرر',
       duplicate_undone: 'التراجع عن وسم التكرار',
+      duplicate_joined: 'ضمّ البلاغ {reference} بوصفه مكررًا',
+      duplicate_separated: 'فصل البلاغ {reference} مجددًا',
     },
     duplicateOf: 'بلاغ مكرر عن',
     alsoReportedAs: 'أُبلغ عنه أيضًا في',
+    joinedBy: 'جهة الضم',
+    joinedAt: 'تاريخ الضم',
+    reason: 'السبب',
     investigationStatuses: { open: 'مفتوح', in_review: 'قيد المراجعة', approved: 'معتمد', cancelled: 'ملغى' },
     printedBy: 'طباعة: {name}، {date}',
     pageOf: 'الصفحة {page} من {pages}',
@@ -259,9 +272,14 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       sent_back: 'Renvoi pour complément',
       marked_duplicate: 'Marquage comme doublon',
       duplicate_undone: 'Annulation du marquage comme doublon',
+      duplicate_joined: 'Déclaration {reference} rattachée comme doublon',
+      duplicate_separated: 'Déclaration {reference} détachée',
     },
     duplicateOf: 'Doublon de',
     alsoReportedAs: 'Également signalé sous',
+    joinedBy: 'Rattachée par',
+    joinedAt: 'Rattachée le',
+    reason: 'Motif',
     investigationStatuses: { open: 'Ouverte', in_review: 'En relecture', approved: 'Approuvée', cancelled: 'Annulée' },
     printedBy: 'Imprimé par {name} le {date}',
     pageOf: 'Page {page} sur {pages}',
@@ -276,12 +294,26 @@ const PDI = '⁩';
 const FSI = '⁨';
 
 type Named = { id: string; name: Localized } | null;
+/** The joined report's number in a join or separation step, if it is one. */
+const referenceIn = (details: unknown) => {
+  const value = (details as { duplicateReference?: unknown } | null)?.duplicateReference;
+  return typeof value === 'string' ? value : '';
+};
 /** The incident as its detail gives it to this reader: redactions already made. */
 export type PrintedIncident = {
   /** A duplicate's incident kept (incident-duplicates.md), as this reader is told it. */
   duplicateOf?: { reference?: string; status: string } | null;
   /** The reports joined to it, for a reader who sees it in full. */
-  duplicates?: { reference: string }[];
+  duplicates?: {
+    reference: string;
+    reportedAt?: Date | string;
+    reporter?: Named;
+    reporterShown?: boolean;
+    markedAt?: Date | string | null;
+    markedBy?: Named;
+    /** Null where this reader is not told that report's reporter. */
+    reason?: string | null;
+  }[];
   reference?: string;
   type: string;
   category: { name: Localized };
@@ -304,7 +336,7 @@ export type PrintedIncident = {
   closeDueAt: Date | string | null;
   access: 'full' | 'reporter';
   investigation: { reference: string; status: string; canOpen: boolean; dueOn: string | null } | null;
-  events: { kind: string; occurredAt: Date | string; actor: Named; byReporter: boolean; fromStatus?: string | null; toStatus?: string | null }[];
+  events: { kind: string; occurredAt: Date | string; actor: Named; byReporter: boolean; fromStatus?: string | null; toStatus?: string | null; details?: unknown }[];
   comments: { author: Named; byReporter: boolean; body: string; visibility: string; createdAt: Date | string }[];
 };
 export type PrintedIncidentAction = { reference: string; title: Localized; ownerId: string; dueOn: string; status: string; overdue: boolean };
@@ -371,7 +403,9 @@ export function incidentRecordHtml(
   const step = (ev: PrintedIncident['events'][number]) =>
     ev.kind === 'status_changed' && ev.fromStatus && ev.toStatus
       ? fill(w.statusChanged, { from: status(ev.fromStatus), to: status(ev.toStatus) })
-      : (w.events[ev.kind as keyof typeof w.events] ?? ev.kind);
+      : (ev.kind === 'duplicate_joined' || ev.kind === 'duplicate_separated')
+        ? fill(w.events[ev.kind], { reference: ref(referenceIn(ev.details)) })
+        : (w.events[ev.kind as keyof typeof w.events] ?? ev.kind);
   const timeline = table(
     [w.when, w.by, w.event],
     i.events.map((ev) => [moment(ev.occurredAt), who(ev.actor, ev.byReporter), step(ev)]),
@@ -405,6 +439,21 @@ export function incidentRecordHtml(
         [w.dueOn, i.investigation.dueOn ? wordDay(i.investigation.dueOn, o.locale) : ''],
       ])
     : `<p>${e(w.noInvestigation)}</p>`;
+  // "Also reported as" (quality review 9, finding 8): each joined report,
+  // its time, its reporter and the reason as far as this reader is told.
+  const joined = (i.duplicates ?? []).length === 0
+    ? ''
+    : `<h2>${e(w.alsoReportedAs)}</h2>${table(
+        [w.reference, w.reported, w.reporter, w.joinedBy, w.joinedAt, w.reason],
+        (i.duplicates ?? []).map((d) => [
+          ref(d.reference),
+          moment(d.reportedAt),
+          d.reporterShown ? (d.reporter ? `${FSI}${pick(d.reporter.name)}${PDI}` : w.anonymous) : w.notShown,
+          d.markedBy ? `${FSI}${pick(d.markedBy.name)}${PDI}` : '',
+          moment(d.markedAt),
+          d.reporterShown ? (d.reason ?? '') : '',
+        ]),
+      )}`;
   const risks =
     extra.risks === null
       ? ''
@@ -442,6 +491,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: start; ve
     `<h2>${e(w.timeline)}</h2>${timeline}`,
     `<h2>${e(w.comments)}</h2>${comments}`,
     `<h2>${e(w.actions)}</h2>${actions}`,
+    joined,
     full ? `<h2>${e(w.investigation)}</h2>${investigation}` : '',
     risks,
     '</body></html>',

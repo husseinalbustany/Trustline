@@ -162,6 +162,18 @@ describe('incidents: duplicate reports', () => {
       .from(auditLog)
       .where(and(eq(auditLog.entityId, b.id), eq(auditLog.action, 'incident_marked_duplicate')));
     expect(entry).toEqual({ actorId: d1Triager.id, changes: { from: 'new', keptId: a.id, keptReference: a.reference, reason: `Same fall as the earlier report ${run}` } });
+    // B1 (quality review 9): on the kept record too, its timeline and its audit trail.
+    const joinedStep = kept.events.find((e: { kind: string }) => e.kind === 'duplicate_joined');
+    expect(joinedStep).toMatchObject({ actor: { id: d1Triager.id }, details: { note: `Same fall as the earlier report ${run}`, duplicateId: b.id, duplicateReference: b.reference } });
+    const forTriager = keptForTriager.events.find((e: { kind: string }) => e.kind === 'duplicate_joined');
+    expect(forTriager.details).toMatchObject({ note: null, duplicateReference: b.reference });
+    expect(keptForReporter.events.map((e: { kind: string }) => e.kind)).not.toContain('duplicate_joined');
+    const [joinedEntry] = await bench.owner.db
+      .select({ actorId: auditLog.actorId, changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, a.id), eq(auditLog.action, 'incident_duplicate_joined')));
+    expect(joinedEntry).toEqual({ actorId: d1Triager.id, changes: { duplicateId: b.id, duplicateReference: b.reference, reason: `Same fall as the earlier report ${run}` } });
+    expect(kept.revision).toBeGreaterThan(1);
 
     // In the list and its CSV, by the kept one's number.
     const csv = (await as(quality).get(`/incidents/export.csv?reference=${b.reference}`).expect(200)).text as string;
@@ -224,18 +236,30 @@ describe('incidents: duplicate reports', () => {
       .from(auditLog)
       .where(and(eq(auditLog.entityId, b.id), eq(auditLog.action, 'incident_duplicate_undone')));
     expect(entry.changes).toEqual({ to: 'new', keptId: a.id, keptReference: a.reference, reason: `Different patients after all ${run}` });
+    // And separated again, on the kept record.
+    const separated = await bench.owner.db
+      .select({ changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, a.id), eq(auditLog.action, 'incident_duplicate_separated')));
+    expect(separated.map((x) => x.changes)).toContainEqual({ duplicateId: b.id, duplicateReference: b.reference, reason: `Different patients after all ${run}` });
+    const keptAfter = (await as(quality).get(`/incidents/${a.id}`).expect(200)).body;
+    expect(keptAfter.events.find((e: { kind: string }) => e.kind === 'duplicate_separated').details).toMatchObject({ duplicateReference: b.reference, note: `Different patients after all ${run}` });
 
     // Marked again, then the kept one closed: no undo after that.
     await mark(quality, b.id, { keptId: a.id, reason: 'x' }).expect(200);
     await as(quality).post(`/incidents/${a.id}/triage`).send({ harmLevel: 'none', isSentinel: false, ownerUnitId: d1 }).expect(200);
     await as(quality).post(`/incidents/${a.id}/status`).send({ to: 'closed', note: `Rail fixed; thank you for reporting ${run}` }).expect(200);
     expect((await as(quality).post(`/incidents/${b.id}/duplicate/undo`).send({ reason: 'x' }).expect(409)).body.code).toBe('kept_closed');
-    // Nor is anything newly joined to it; the candidates say so beforehand.
+    // A late report of the closed event may still be joined to it (quality
+    // review 9, decision 3); its reporter reads the closing words at once,
+    // and it cannot be separated again.
     const late = await report(nurse2, h, d1, c1);
     const offered = (await as(quality).get(`/incidents/${late.id}/duplicates/candidates`).expect(200)).body.items as { id: string; blocked: string | null }[];
-    expect(offered.find((i) => i.id === a.id)!.blocked).toBe('kept_closed');
-    expect((await mark(quality, late.id, { keptId: a.id, reason: 'x' }).expect(409)).body.code).toBe('kept_closed');
-    expect((await as(quality).get(`/incidents/${a.id}`).expect(200)).body.duplicates[0].canUndo).toBe(false);
+    expect(offered.find((i) => i.id === a.id)!.blocked).toBeNull();
+    await mark(quality, late.id, { keptId: a.id, reason: 'Found later on a chart audit' }).expect(200);
+    expect((await as(nurse2).get(`/incidents/${late.id}`).expect(200)).body.duplicateOf).toMatchObject({ status: 'closed', closureSummary: `Rail fixed; thank you for reporting ${run}` });
+    expect((await as(quality).post(`/incidents/${late.id}/duplicate/undo`).send({ reason: 'x' }).expect(409)).body.code).toBe('kept_closed');
+    expect((await as(quality).get(`/incidents/${a.id}`).expect(200)).body.duplicates.every((d: { canUndo: boolean }) => !d.canUndo)).toBe(true);
     // Its reporter now reads the kept one's closing words.
     const own = (await as(nurse2).get(`/incidents/${b.id}`).expect(200)).body;
     expect(own.duplicateOf).toMatchObject({ status: 'closed', closureSummary: `Rail fixed; thank you for reporting ${run}` });
@@ -266,7 +290,21 @@ describe('incidents: duplicate reports', () => {
       incidentFigures(tx, { units: null, from: new Date(now - 3_600_000), until: new Date(now + 60_000), at: new Date(), where: inArray(incidents.id, [first.id, kept.id]) }),
     );
     const f = figures.get(ORGANIZATION_KEY)!;
-    expect(f).toMatchObject({ reported: 1, duplicates: 1, medianSeconds: 30, withStartTime: 1 });
+    // Each report's own form time counts (quality review 9, decision 2): 30 seconds and 15 minutes.
+    expect(f).toMatchObject({ reported: 1, duplicates: 1, medianSeconds: 465, withStartTime: 2, quick: 1 });
+    // The marking is the duplicate's triage decision (decision 4): on time here;
+    // the kept one, untriaged and within its deadline, is pending.
+    expect(f).toMatchObject({ triageMeasured: 1, triageOnTime: 1, triagePending: 1 });
+    // A report left untriaged past its deadline stays late when marked.
+    const overdue = await report(nurse2, h, d2, c2);
+    await bench.owner.db.update(incidents).set({ triageDueAt: new Date(now - 60_000) }).where(eq(incidents.id, overdue.id));
+    await mark(quality, overdue.id, { keptId: kept.id, reason: 'x' }).expect(200);
+    const late = (
+      await bench.app.get(TenantDb).withTenant(h.id, (tx) =>
+        incidentFigures(tx, { units: null, from: new Date(now - 3_600_000), until: new Date(Date.now() + 60_000), at: new Date(), where: inArray(incidents.id, [overdue.id]) }),
+      )
+    ).get(ORGANIZATION_KEY)!;
+    expect(late).toMatchObject({ reported: 0, duplicates: 1, triageMeasured: 1, triageOnTime: 0 });
   });
 
   it('keeps each hospital apart in the database too', async () => {
@@ -423,6 +461,27 @@ describe('incidents: duplicate reports', () => {
       const unapproved = JSON.stringify(pack.content.investigations ?? {});
       expect(unapproved).toContain(alike.reference);
       expect(unapproved).not.toContain(duplicate.reference);
+    });
+
+    it('B1 (quality review 9): a second signature carried over to the kept record is audited there, naming its cause', async () => {
+      const kept = await report(quality, h, d1, c1, { harmLevel: 'death' });
+      // As if stored before the need was remembered: the carry-over is then the one change.
+      await bench.owner.db.transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`);
+        await tx.update(incidents).set({ signOffNeeded: false }).where(eq(incidents.id, kept.id));
+      });
+      const death = await report(quality, h, d1, c1, { harmLevel: 'death' });
+      const before = (await as(quality).get(`/incidents/${kept.id}`).expect(200)).body.revision as number;
+      await mark(quality, death.id, { keptId: kept.id, reason: 'Same death' }).expect(200);
+      const [row] = await bench.owner.db.select({ signOffNeeded: incidents.signOffNeeded, revision: incidents.revision }).from(incidents).where(eq(incidents.id, kept.id));
+      expect(row).toEqual({ signOffNeeded: true, revision: before + 1 });
+      const [carried] = await bench.owner.db
+        .select({ actorId: auditLog.actorId, changes: auditLog.changes })
+        .from(auditLog)
+        .where(and(eq(auditLog.entityId, kept.id), eq(auditLog.action, 'incident_sign_off_carried_over')));
+      expect(carried).toEqual({ actorId: quality.id, changes: { duplicateId: death.id, duplicateReference: death.reference } });
+      const step = (await as(quality).get(`/incidents/${kept.id}`).expect(200)).body.events.find((e: { kind: string }) => e.kind === 'duplicate_joined');
+      expect(step.details).toMatchObject({ duplicateReference: death.reference, signOffCarriedOver: true });
     });
   });
 });

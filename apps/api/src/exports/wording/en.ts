@@ -161,6 +161,8 @@ export const en: ExportWording = {
     sent_back: 'Sent back',
     marked_duplicate: 'Marked as a duplicate',
     duplicate_undone: 'Duplicate marking undone',
+    duplicate_joined: 'A report joined as a duplicate',
+    duplicate_separated: 'A duplicate separated again',
     facility: 'Facility',
     department: 'Department',
     unit: 'Unit',

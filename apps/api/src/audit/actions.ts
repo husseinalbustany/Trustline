@@ -188,6 +188,12 @@ export const AUDIT_ACTIONS = {
   // each with its reason (docs/specs/incident-duplicates.md, 3).
   incident_marked_duplicate: code('incidents', 'incident', ['from', 'keptId', 'keptReference', 'reason']),
   incident_duplicate_undone: code('incidents', 'incident', ['to', 'keptId', 'keptReference', 'reason']),
+  // On the incident kept (quality review 9, B1): a report joined to it and
+  // separated again, each with its reason; and the need for a second
+  // signature carried over to it from a joined report, naming that report.
+  incident_duplicate_joined: code('incidents', 'incident', ['duplicateId', 'duplicateReference', 'reason']),
+  incident_duplicate_separated: code('incidents', 'incident', ['duplicateId', 'duplicateReference', 'reason']),
+  incident_sign_off_carried_over: code('incidents', 'incident', ['duplicateId', 'duplicateReference']),
   incident_commented: code('incidents', 'incident', ['commentId', 'visibility', 'byReporter', 'draftedWithAssistant'], { maskActor: true }),
   incident_deadlines_filled: code('incidents', 'incident', ['triageDueAt', 'closeDueAt']),
   public_reporting_limit_reached: code('incidents', 'tenant', ['limit', 'perMinutes']),
