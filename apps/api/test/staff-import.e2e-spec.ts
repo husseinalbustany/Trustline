@@ -227,7 +227,9 @@ describe('staff import', () => {
     expect(await bench.owner.db.select({ id: users.id }).from(users).where(eq(users.email, email('many0')))).toHaveLength(0);
     const done = (await as(h).post('/staff-imports').send({ csv: many, listHash: checked.listHash, sendInvites: false }).expect(201)).body;
     expect(done.created).toHaveLength(101);
-  });
+    // 101 people made, each with their roles and audit entries, twice
+    // checked: more than the default 5 seconds in a full run beside other files.
+  }, 60_000);
 
   it('security 30, decision 6: the unit code ALL is reserved', async () => {
     const refused = await http().post('/org-units').set('Cookie', h.cookie).send({ type: 'department', code: 'ALL', name: { en: 'All' } }).expect(400);
