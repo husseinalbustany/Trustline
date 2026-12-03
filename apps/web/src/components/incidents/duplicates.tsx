@@ -271,7 +271,8 @@ export function DuplicateOfNotice({
       )}
       {onUndo && (
         <div>
-          <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={onUndo}>
+          {/* Long in some languages: it wraps on a phone, and never pushes the page wider. */}
+          <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={onUndo} className="h-auto! min-h-8 py-1 text-start whitespace-normal!">
             {w.undoHere}
           </Button>
         </div>

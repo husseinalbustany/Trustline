@@ -449,6 +449,8 @@ function StatusForm({
   // A closure summary or a reason for not taking it forward may be read by
   // whoever holds the follow-up code of an anonymous report.
   const reader = whoReads(t, incident);
+  // Its closing words go to the reporters of the reports joined to it too: said where they are written.
+  const joinedReaders = (move.kind === "close" || move.kind === "request_sign_off") && (incident.duplicates?.length ?? 0) > 0 ? t.duplicates.closingHint : null;
   // Before asking for sign-off: who else could give it. Asking when nobody
   // can leaves the incident waiting, so that is said first.
   const others =
@@ -514,9 +516,7 @@ function StatusForm({
       <Field
         label={noteLabel(move)}
         help={
-          reader && !internalNote(move)
-            ? `${noteHelp(move)} ${reader}`
-            : noteHelp(move)
+          [noteHelp(move), reader && !internalNote(move) ? reader : null, joinedReaders].filter(Boolean).join(" ")
         }
       >
         <textarea

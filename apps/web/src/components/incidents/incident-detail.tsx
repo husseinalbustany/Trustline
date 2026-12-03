@@ -100,7 +100,7 @@ export function IncidentDetail({
   // Marking this report as a duplicate (with the report chosen in the drawer, if it came from there), and undoing one.
   const toast = useToast();
   const [marking, setMarking] = useState<{ preset: DuplicateCandidate | null } | null>(null);
-  const [undoing, setUndoing] = useState<{ id: string; reference: string; revision?: number } | null>(null);
+  const [undoing, setUndoing] = useState<{ id: string; reference: string; own?: boolean } | null>(null);
   // A later fetch failed: what is shown may be behind what is stored.
   const [behind, setBehind] = useState(false);
   // The list of staff is for people who triage, wherever they do.
@@ -311,7 +311,7 @@ export function IncidentDetail({
           t={words}
           kept={incident.duplicateOf}
           reporter={incident.access === "reporter"}
-          onUndo={incident.canUndoDuplicate && !reviewer ? () => setUndoing({ id: incident.id, reference: incident.reference, revision: incident.revision }) : undefined}
+          onUndo={incident.canUndoDuplicate && !reviewer ? () => setUndoing({ id: incident.id, reference: incident.reference, own: true }) : undefined}
         />
       )}
       {!reviewer && (
@@ -329,7 +329,8 @@ export function IncidentDetail({
           <UndoDuplicateDialog
             lang={lang}
             t={t}
-            target={undoing}
+            // Its own page: with the revision held now, so a try after a stale answer passes.
+            target={undoing && { id: undoing.id, reference: undoing.reference, revision: undoing.own ? incident.revision : undefined }}
             onClose={() => setUndoing(null)}
             onDone={(reference) => {
               toast(fill(t.duplicates.undone, { reference }));

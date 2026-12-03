@@ -596,7 +596,7 @@
     "duplicates": {
       "possible": "Doublons possibles",
       "possibleCount": "Doublons possibles : {count}",
-      "possibleHelp": "Autres déclarations du même service et de la même catégorie dans les 48 heures, et celles que l’IA suggère. Vérifiez si elles décrivent le même événement avant le tri.",
+      "possibleHelp": "Autres déclarations du même service et de la même catégorie dans les 48 heures. Vérifiez si elles décrivent le même événement avant le tri.",
       "loading": "Recherche de doublons possibles…",
       "none": "Aucune autre déclaration ne semble porter sur le même événement.",
       "loadError": "Les doublons possibles n’ont pas pu être chargés.",
@@ -649,7 +649,7 @@
       "undoReason": "Pourquoi il ne s’agit pas du même événement",
       "undoConfirm": "Séparer",
       "undone": "{reference} est de nouveau traité séparément.",
-      "undoHere": "Annuler : traiter de nouveau cette déclaration séparément",
+      "undoHere": "Annuler : traiter de nouveau cette déclaration à part",
       "keptStatus": "Statut actuel de cet incident : {status}.",
       "keptClosure": "Conclusion à sa clôture",
       "reporterJoined": "Votre déclaration a été rattachée à une déclaration antérieure du même événement. Rien n’est perdu : ce que vous avez écrit est conservé, et l’événement y est traité.",
@@ -658,7 +658,7 @@
       "of": "Doublon de {reference}",
       "errors": {
         "same_incident": "Choisissez un autre incident : une déclaration ne peut pas être son propre doublon.",
-        "stale_incident": "Cette déclaration a changé pendant votre décision. Fermez cette fenêtre, vérifiez la page, puis réessayez.",
+        "stale_incident": "Cette déclaration a changé pendant votre décision. Elle vient d’être relue : vérifiez votre choix, puis envoyez de nouveau.",
         "not_markable": "Cette déclaration ne peut plus être marquée : elle attend sa validation, est clôturée, classée sans suite, ou est déjà un doublon.",
         "kept_not_usable": "Cet incident ne peut pas être celui que l’on conserve : il est lui-même un doublon, ou a été classé sans suite.",
         "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
@@ -672,7 +672,8 @@
         "not_found": "Vous ne pouvez pas lire l’une des deux déclarations, ou elle n’existe plus.",
         "other": "Cela n’a pas pu être fait. Réessayez."
       },
-      "saving": "Enregistrement…"
+      "saving": "Enregistrement…",
+      "closingHint": "Les auteurs des déclarations rattachées à celle-ci liront aussi cette conclusion."
     }
   },
   "publicReport": {
