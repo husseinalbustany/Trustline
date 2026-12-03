@@ -8,7 +8,7 @@ import { moduleOn } from "@/config/modules";
 import { api } from "@/lib/api";
 import { findMeeting } from "@/lib/committees";
 import { findInvestigation } from "@/lib/investigations";
-import { fill } from "@/lib/format";
+import { fill, typedText } from "@/lib/format";
 
 export type PaletteLabels = {
   open: string;
@@ -161,16 +161,16 @@ export function CommandPalette({
   }
 
   const entries = useMemo<Entry[]>(() => {
-    const q = fold(query.trim());
+    const q = fold(typedText(query));
     const out: Entry[] = [];
-    const typed = query.trim();
+    const typed = typedText(query);
     const known = KNOWN.has(REFERENCE.exec(typed.toUpperCase())?.[1] ?? "");
     // A document number only in the client's own numbering: one of its
     // document types' prefixes, then the rest of the number.
     const documentNumber =
       DOCUMENT.test(typed) && /\d/.test(typed) && documentPrefixes.some((p) => typed.toUpperCase().startsWith(`${p.toUpperCase()}-`));
     if (known || documentNumber) {
-      const ref = query.trim();
+      const ref = typedText(query);
       out.push({ id: "ref", group: "records", text: fill(labels.openRecord, { reference: ref.toUpperCase() }), run: () => openReference(ref) });
     }
     const actions: Entry[] = [];

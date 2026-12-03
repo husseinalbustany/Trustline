@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { api, codeOf, detailsOf } from "@/lib/api";
 import { MAX_ITEM_RECORDS, recordTypes, type CommitteesText, type ItemRecord, type MinuteItem, type RecordType } from "@/lib/committees";
-import { fill, numberFormat } from "@/lib/format";
+import { fill, numberFormat, typedText } from "@/lib/format";
 import type { Session } from "@/lib/identity";
 import type { Localized } from "@/lib/localized";
 import { useInLang } from "./parts";
@@ -103,7 +103,7 @@ export function ItemRecordsDialog({
   const full = picked.length >= MAX_ITEM_RECORDS;
 
   async function find() {
-    const reference = typed.trim().toUpperCase();
+    const reference = typedText(typed).toUpperCase();
     if (!reference) return;
     setLookup({ state: "finding" });
     const q = encodeURIComponent(reference);
