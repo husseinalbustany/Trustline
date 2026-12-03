@@ -1,19 +1,25 @@
 // Trustline on Azure: one company, one installation (deploy/azure/README.md).
 //
 //   - App Service (Linux containers), one plan: the web app (public, HTTPS
-//     only) and the API (reachable from the web app's VNet subnet only;
-//     exactly one instance, since the email, deadline, digest, audit-chain and
-//     export workers run inside it and its rate limits are in memory).
-//   - Azure Database for PostgreSQL Flexible Server 16, private access only.
-//   - Key Vault (RBAC, created first by bootstrap.sh) for every secret; the
-//     apps read them as Key Vault references through a user-assigned
-//     identity. The only secret parameter is the database administrator's
-//     password, passed from the vault at deployment (README).
-//   - Azure Container Registry for the two images; pulled by the same identity.
-//   - Azure Files share for the API's export archives.
-//   - Log Analytics for the apps' and the database's logs.
+//     only) and the API (reachable from the web app's subnet only; exactly
+//     one instance, since the email, deadline, digest, audit-chain and export
+//     workers run inside it and its rate limits are in memory). PDFs are
+//     printed by a sidecar container of the API that is given no secret.
+//   - Azure Database for PostgreSQL Flexible Server 16, private access only,
+//     reachable on 5432 from the API's and the jobs' subnets alone (NSG).
+//   - Two Key Vaults, created first by bootstrap.sh:
+//       app vault   the API's secrets; the API's identity may read each of
+//                   them, one by one, and nothing else;
+//       admin vault the owner's database URL and the administrator's
+//                   password; read only by deployers and the jobs' identity.
+//   - Three identities (security review 34, H1): web (pulls its image, no
+//     vault), api (pulls its images, reads its own secrets), jobs (pulls the
+//     API image, reads the admin vault and the two role URLs).
+//   - Azure Container Registry; Azure Files share for the API's exports;
+//     Log Analytics: 90 days interactive, 365 in total.
 //
-// Untested against a live subscription: validate with
+// Untested against a live subscription and not compiled here: validate with
+//   az bicep build -f main.bicep
 //   az deployment group what-if -g <rg> -f main.bicep -p main.bicepparam
 
 @description('Short name used in every resource name, lowercase letters and digits, 3-10 characters.')
@@ -26,12 +32,15 @@ param prefix string = 'trustline'
 @maxLength(8)
 param nameSuffix string
 
-@description('The Key Vault holding the secrets, created beforehand by deploy/azure/bootstrap.sh in this resource group.')
+@description('The app vault (the API\'s secrets), created by bootstrap.sh in this resource group.')
 param vaultName string
+
+@description('The admin vault (owner URL, administrator password), created by bootstrap.sh in this resource group.')
+param adminVaultName string
 
 param location string = resourceGroup().location
 
-@description('App Service plan SKU. P0v3 (1 vCPU, 4 GB) is enough for under 100 staff; P1v3 (2 vCPU, 8 GB) for headroom. Basic (B2) works but has no deployment slots and fewer outbound IPs.')
+@description('App Service plan SKU. P0v3 (1 vCPU, 4 GB) is enough for under 100 staff; P1v3 (2 vCPU, 8 GB) for headroom.')
 param appServiceSku string = 'P0v3'
 
 @description('PostgreSQL compute. Burstable B2s (2 vCores, 4 GB) for under 100 staff.')
@@ -50,11 +59,11 @@ param postgresGeoRedundantBackup bool = true
 @description('Owner (administrator) login of the database: runs migrations only.')
 param postgresAdminLogin string = 'trustline'
 
-@description('The administrator password: pass it from the vault (README), never type it into a parameters file.')
+@description('The administrator password: read from the admin vault by the deployment (main.bicepparam), never typed in.')
 @secure()
 param postgresAdminPassword string
 
-@description('Image tag of trustline-api and trustline-web in the registry.')
+@description('Image tag of trustline-api, trustline-pdf and trustline-web in the registry.')
 param imageTag string
 
 @description('The address users open, e.g. trustline.example.com (custom domain added after DNS is set; see README).')
@@ -63,15 +72,18 @@ param publicHostName string
 @description('Number of proxies in front of the web app that write X-Forwarded-For. App Service: 2 (its front end for the web app, then for the API); verify with the README check.')
 param trustProxyHops int = 2
 
-@description('SMTP host of the mail service (Microsoft 365, Azure Communication Services Email, or another). Empty: emails stay in the outbox.')
+@description('SMTP host of the mail service. Empty: emails stay in the outbox.')
 param smtpHost string = ''
 param smtpPort int = 587
 param smtpUser string = ''
 param mailFromAddress string = ''
 param mailFromName string = 'Trustline'
 
+@description('Days logs stay immediately searchable (interactive), and in total (PCI DSS 10.5.1: 90 and 365).')
+param logInteractiveDays int = 90
+param logTotalDays int = 365
+
 var names = {
-  identity: '${prefix}-id'
   vnet: '${prefix}-vnet'
   logs: '${prefix}-logs'
   registry: '${prefix}acr${nameSuffix}'
@@ -82,18 +94,109 @@ var names = {
   web: '${prefix}-web-${nameSuffix}'
 }
 
+var subnets = {
+  web: '10.20.1.0/24'
+  postgres: '10.20.2.0/24'
+  jobs: '10.20.3.0/24'
+  api: '10.20.4.0/24'
+}
+
+// ---- Logs --------------------------------------------------------------------
+
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: names.logs
   location: location
   properties: {
     sku: { name: 'PerGB2018' }
-    retentionInDays: 90
+    retentionInDays: logInteractiveDays
   }
 }
 
-resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
-  name: names.identity
+// The tables the apps and the database write to: searchable for
+// logInteractiveDays, kept (archived) to logTotalDays.
+var logTables = [
+  'AppServiceConsoleLogs'
+  'AppServiceHTTPLogs'
+  'AppServicePlatformLogs'
+  'AppServiceAuditLogs'
+  'AzureDiagnostics'
+]
+resource logRetention 'Microsoft.OperationalInsights/workspaces/tables@2022-10-01' = [
+  for table in logTables: {
+    parent: logs
+    name: table
+    properties: {
+      retentionInDays: logInteractiveDays
+      totalRetentionInDays: logTotalDays
+    }
+  }
+]
+
+// ---- Identities: one per role, each with only what it needs ------------------
+
+resource webIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${prefix}-web-id'
   location: location
+}
+resource apiIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${prefix}-api-id'
+  location: location
+}
+resource jobIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${prefix}-job-id'
+  location: location
+}
+
+// ---- Network -------------------------------------------------------------------
+
+// The database accepts 5432 from the API's and the jobs' subnets, and
+// nothing from anywhere else in the network (the web app's subnet included).
+resource pgNsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
+  name: '${prefix}-pg-nsg'
+  location: location
+  properties: {
+    securityRules: [
+      {
+        name: 'postgres-from-api'
+        properties: {
+          priority: 100
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: subnets.api
+          sourcePortRange: '*'
+          destinationAddressPrefix: subnets.postgres
+          destinationPortRange: '5432'
+        }
+      }
+      {
+        name: 'postgres-from-jobs'
+        properties: {
+          priority: 110
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: subnets.jobs
+          sourcePortRange: '*'
+          destinationAddressPrefix: subnets.postgres
+          destinationPortRange: '5432'
+        }
+      }
+      {
+        name: 'deny-other-vnet'
+        properties: {
+          priority: 4000
+          direction: 'Inbound'
+          access: 'Deny'
+          protocol: '*'
+          sourceAddressPrefix: 'VirtualNetwork'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
+        }
+      }
+    ]
+  }
 }
 
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
@@ -103,32 +206,44 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
     addressSpace: { addressPrefixes: ['10.20.0.0/16'] }
     subnets: [
       {
-        // Outbound of both apps; the API accepts connections from here only.
-        name: 'apps'
+        // The web app's outbound; the API accepts connections from here only.
+        name: 'web'
         properties: {
-          addressPrefix: '10.20.1.0/24'
+          addressPrefix: subnets.web
           delegations: [{ name: 'web', properties: { serviceName: 'Microsoft.Web/serverFarms' } }]
-          serviceEndpoints: [{ service: 'Microsoft.Web' }, { service: 'Microsoft.Storage' }]
+          serviceEndpoints: [{ service: 'Microsoft.Web' }]
+        }
+      }
+      {
+        // The API's outbound: the database, the exports share, Key Vault.
+        name: 'api'
+        properties: {
+          addressPrefix: subnets.api
+          delegations: [{ name: 'web', properties: { serviceName: 'Microsoft.Web/serverFarms' } }]
+          serviceEndpoints: [{ service: 'Microsoft.Storage' }]
         }
       }
       {
         name: 'postgres'
         properties: {
-          addressPrefix: '10.20.2.0/24'
+          addressPrefix: subnets.postgres
           delegations: [{ name: 'pg', properties: { serviceName: 'Microsoft.DBforPostgreSQL/flexibleServers' } }]
+          networkSecurityGroup: { id: pgNsg.id }
         }
       }
       {
         // One-off jobs (migrations, admin tasks) as Azure Container Instances.
         name: 'jobs'
         properties: {
-          addressPrefix: '10.20.3.0/24'
+          addressPrefix: subnets.jobs
           delegations: [{ name: 'aci', properties: { serviceName: 'Microsoft.ContainerInstance/containerGroups' } }]
         }
       }
     ]
   }
 }
+
+// ---- Database ------------------------------------------------------------------
 
 resource pgDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
   name: '${names.postgres}.private.postgres.database.azure.com'
@@ -175,19 +290,28 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-0
   properties: { charset: 'UTF8', collation: 'en_US.utf8' }
 }
 
-// TLS 1.2+ only, and every connection encrypted (on by default; kept so).
-resource pgTls 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = {
-  parent: postgres
-  name: 'require_secure_transport'
-  properties: { value: 'on', source: 'user-override' }
-}
-
-resource pgTlsVersion 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = {
-  parent: postgres
-  name: 'ssl_min_protocol_version'
-  properties: { value: 'TLSv1.2', source: 'user-override' }
-  dependsOn: [pgTls]
-}
+// Server parameters, one at a time (Azure applies them in order): TLS 1.2+
+// for every connection; every connection logged; pgaudit loaded, so that
+// the owner's statements are audited (run-job.sh db-audit sets it for the
+// owner role, security review 34, M5). shared_preload_libraries needs a
+// restart of the server, which Azure does when it changes.
+var pgParameters = [
+  { name: 'require_secure_transport', value: 'on' }
+  { name: 'ssl_min_protocol_version', value: 'TLSv1.2' }
+  { name: 'log_connections', value: 'on' }
+  { name: 'log_disconnections', value: 'on' }
+  { name: 'azure.extensions', value: 'PGAUDIT' }
+  { name: 'shared_preload_libraries', value: 'pgaudit' }
+  { name: 'pgaudit.log', value: 'none' }
+]
+@batchSize(1)
+resource pgConfig 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = [
+  for p in pgParameters: {
+    parent: postgres
+    name: p.name
+    properties: { value: p.value, source: 'user-override' }
+  }
+]
 
 resource pgDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   scope: postgres
@@ -197,6 +321,8 @@ resource pgDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview
     logs: [{ categoryGroup: 'allLogs', enabled: true }]
   }
 }
+
+// ---- Registry, vaults, storage -------------------------------------------------
 
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
   name: names.registry
@@ -209,6 +335,10 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: vaultName
 }
 
+resource adminVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
+  name: adminVaultName
+}
+
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: names.storage
   location: location
@@ -217,10 +347,11 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   properties: {
     minimumTlsVersion: 'TLS1_2'
     allowBlobPublicAccess: false
+    allowSharedKeyAccess: true // Azure Files mounts on App Service still need the key.
     supportsHttpsTrafficOnly: true
     networkAcls: {
       defaultAction: 'Deny'
-      virtualNetworkRules: [{ id: '${vnet.id}/subnets/apps', action: 'Allow' }]
+      virtualNetworkRules: [{ id: '${vnet.id}/subnets/api', action: 'Allow' }]
     }
   }
 }
@@ -230,31 +361,97 @@ resource exportsShare 'Microsoft.Storage/storageAccounts/fileServices/shares@202
   properties: { shareQuota: 100 }
 }
 
-// The apps' identity may read secrets and pull images; nothing else.
+// The share's key goes into the app vault, not into the site's
+// configuration (security review 34, L6); the mount reads it from there.
+resource storageKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: vault
+  name: 'storage-account-key'
+  properties: { value: storage.listKeys().keys[0].value }
+}
+
+// ---- Who may read what -----------------------------------------------------------
+
 var roles = {
   keyVaultSecretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
   acrPull: '7f951dff-4ed6-4f2c-87bd-4c4ff5c1c1cc'
 }
 
-resource vaultRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: vault
-  name: guid(vault.id, identity.id, roles.keyVaultSecretsUser)
+// Every identity pulls from the registry; nothing else is given to the web app.
+var pullers = [webIdentity, apiIdentity, jobIdentity]
+resource registryPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for (id, i) in [webIdentity.properties.principalId, apiIdentity.properties.principalId, jobIdentity.properties.principalId]: {
+    scope: registry
+    name: guid(registry.id, pullers[i].id, roles.acrPull)
+    properties: {
+      roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
+      principalId: id
+      principalType: 'ServicePrincipal'
+    }
+  }
+]
+
+// The API reads its own secrets, each by name; never the admin vault.
+var apiSecrets = [
+  'database-url-app'
+  'database-url-platform'
+  'audit-signing-key'
+  'export-signing-key'
+  'export-storage-key'
+  'signing-pin-pepper'
+  'email-link-secret'
+  'smtp-password'
+  'storage-account-key'
+]
+resource apiSecretRefs 'Microsoft.KeyVault/vaults/secrets@2023-07-01' existing = [
+  for name in apiSecrets: {
+    parent: vault
+    name: name
+  }
+]
+resource apiSecretRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for (name, i) in apiSecrets: {
+    scope: apiSecretRefs[i]
+    name: guid(vault.id, name, apiIdentity.id, roles.keyVaultSecretsUser)
+    properties: {
+      roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
+      principalId: apiIdentity.properties.principalId
+      principalType: 'ServicePrincipal'
+    }
+    dependsOn: [storageKeySecret]
+  }
+]
+
+// The jobs read the admin vault, and the two role URLs (migrations set those
+// roles' passwords).
+resource jobAdminRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: adminVault
+  name: guid(adminVault.id, jobIdentity.id, roles.keyVaultSecretsUser)
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
-    principalId: identity.properties.principalId
+    principalId: jobIdentity.properties.principalId
     principalType: 'ServicePrincipal'
   }
 }
+var jobAppSecrets = ['database-url-app', 'database-url-platform']
+resource jobSecretRefs 'Microsoft.KeyVault/vaults/secrets@2023-07-01' existing = [
+  for name in jobAppSecrets: {
+    parent: vault
+    name: name
+  }
+]
+resource jobSecretRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for (name, i) in jobAppSecrets: {
+    scope: jobSecretRefs[i]
+    name: guid(vault.id, name, jobIdentity.id, roles.keyVaultSecretsUser)
+    properties: {
+      roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
+      principalId: jobIdentity.properties.principalId
+      principalType: 'ServicePrincipal'
+    }
+  }
+]
 
-resource registryPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: registry
-  name: guid(registry.id, identity.id, roles.acrPull)
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
-    principalId: identity.properties.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
+// ---- Apps ------------------------------------------------------------------------
 
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   name: names.plan
@@ -267,51 +464,53 @@ resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
 // A Key Vault reference for an app setting.
 func secret(vaultName string, name string) string => '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=${name})'
 
-var pgHost = '${names.postgres}.postgres.database.azure.com'
-
-var commonSite = {
+var hardenedSite = {
   httpsOnly: true
-  keyVaultReferenceIdentity: identity.id
-  virtualNetworkSubnetId: '${vnet.id}/subnets/apps'
-  vnetRouteAllEnabled: true
   clientAffinityEnabled: false
+  vnetRouteAllEnabled: true
+}
+
+var hardenedConfig = {
+  alwaysOn: true
+  numberOfWorkers: 1
+  healthCheckPath: '/api/v1/health'
+  minTlsVersion: '1.2'
+  scmMinTlsVersion: '1.2'
+  ftpsState: 'Disabled'
+  http20Enabled: true
+  scmIpSecurityRestrictionsDefaultAction: 'Deny'
+  scmIpSecurityRestrictionsUseMain: false
 }
 
 resource api 'Microsoft.Web/sites@2024-04-01' = {
   name: names.api
   location: location
   kind: 'app,linux,container'
-  identity: { type: 'UserAssigned', userAssignedIdentities: { '${identity.id}': {} } }
-  properties: union(commonSite, {
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${apiIdentity.id}': {} } }
+  properties: union(hardenedSite, {
     serverFarmId: plan.id
-    siteConfig: {
-      linuxFxVersion: 'DOCKER|${registry.properties.loginServer}/trustline-api:${imageTag}'
-      acrUseManagedIdentityCreds: true
-      acrUserManagedIdentityID: identity.properties.clientId
-      alwaysOn: true
-      numberOfWorkers: 1
-      healthCheckPath: '/api/v1/health'
-      minTlsVersion: '1.2'
-      ftpsState: 'Disabled'
-      http20Enabled: true
-      // Only the web app (through the apps subnet) may connect.
+    keyVaultReferenceIdentity: apiIdentity.id
+    virtualNetworkSubnetId: '${vnet.id}/subnets/api'
+    siteConfig: union(hardenedConfig, {
+      // Containers defined below (main + PDF sidecar).
+      linuxFxVersion: 'sitecontainers'
+      // Only the web app (from its subnet) may connect.
       ipSecurityRestrictionsDefaultAction: 'Deny'
       ipSecurityRestrictions: [
-        { name: 'web-app', priority: 100, action: 'Allow', vnetSubnetResourceId: '${vnet.id}/subnets/apps' }
+        { name: 'web-app', priority: 100, action: 'Allow', vnetSubnetResourceId: '${vnet.id}/subnets/web' }
       ]
-      scmIpSecurityRestrictionsDefaultAction: 'Deny'
-      scmIpSecurityRestrictionsUseMain: false
       azureStorageAccounts: {
         exports: {
           type: 'AzureFiles'
           accountName: storage.name
           shareName: 'exports'
           mountPath: '/var/lib/trustline/exports'
-          accessKey: storage.listKeys().keys[0].value
+          // Read from the vault (security review 34, L6). Verify on the
+          // first deployment that the mount resolves it; see README.
+          accessKey: secret(vault.name, 'storage-account-key')
         }
       }
       appSettings: [
-        { name: 'WEBSITES_PORT', value: '3001' }
         { name: 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', value: 'false' }
         { name: 'NODE_ENV', value: 'production' }
         { name: 'API_HOST', value: '0.0.0.0' }
@@ -330,74 +529,122 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'SMTP_PORT', value: string(smtpPort) }
         { name: 'SMTP_TLS', value: 'starttls' }
         { name: 'SMTP_USER', value: smtpUser }
-        { name: 'SMTP_PASSWORD', value: empty(smtpUser) ? '' : secret(vault.name, 'smtp-password') }
+        { name: 'SMTP_PASSWORD', value: secret(vault.name, 'smtp-password') }
         { name: 'MAIL_FROM_ADDRESS', value: mailFromAddress }
         { name: 'MAIL_FROM_NAME', value: mailFromName }
         { name: 'AI_PROVIDERS', value: 'fake' }
+        // The PDF sidecar, on this site's own loopback.
+        { name: 'PDF_RENDERER_URL', value: 'http://127.0.0.1:3002' }
+        { name: 'PDF_RENDER_PORT', value: '3002' }
       ]
-    }
+    })
   })
-  dependsOn: [vaultRead, registryPull, exportsShare]
+  dependsOn: [apiSecretRead, registryPull, exportsShare]
+}
+
+// The API's containers (App Service sidecars): the API, and the PDF
+// renderer (security review 34, M4), which is given no app setting, so no
+// secret. It shares the site's network namespace (sidecars cannot be cut off
+// from it), listens on 127.0.0.1:3002 only, and Chromium itself is started
+// with every network path closed (renderer.ts).
+resource apiMain 'Microsoft.Web/sites/sitecontainers@2024-04-01' = {
+  parent: api
+  name: 'api'
+  properties: {
+    image: '${registry.properties.loginServer}/trustline-api:${imageTag}'
+    isMain: true
+    targetPort: '3001'
+    authType: 'UserAssigned'
+    userManagedIdentityClientId: apiIdentity.properties.clientId
+    // Every app setting, the secrets' Key Vault references included.
+    inheritAppSettingsAndConnectionStrings: true
+  }
+}
+
+resource apiPdf 'Microsoft.Web/sites/sitecontainers@2024-04-01' = {
+  parent: api
+  name: 'pdf'
+  properties: {
+    image: '${registry.properties.loginServer}/trustline-pdf:${imageTag}'
+    isMain: false
+    authType: 'UserAssigned'
+    userManagedIdentityClientId: apiIdentity.properties.clientId
+    inheritAppSettingsAndConnectionStrings: false
+    // Only this, from the app setting of the same name (a value here names
+    // an app setting): listen on 127.0.0.1:3002 instead of a socket.
+    environmentVariables: [
+      { name: 'PDF_RENDER_PORT', value: 'PDF_RENDER_PORT' }
+    ]
+  }
 }
 
 resource web 'Microsoft.Web/sites@2024-04-01' = {
   name: names.web
   location: location
   kind: 'app,linux,container'
-  identity: { type: 'UserAssigned', userAssignedIdentities: { '${identity.id}': {} } }
-  properties: union(commonSite, {
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${webIdentity.id}': {} } }
+  properties: union(hardenedSite, {
     serverFarmId: plan.id
-    siteConfig: {
+    virtualNetworkSubnetId: '${vnet.id}/subnets/web'
+    siteConfig: union(hardenedConfig, {
       // Built with --build-arg API_URL=https://<api>.azurewebsites.net (README).
       linuxFxVersion: 'DOCKER|${registry.properties.loginServer}/trustline-web:${imageTag}'
       acrUseManagedIdentityCreds: true
-      acrUserManagedIdentityID: identity.properties.clientId
-      alwaysOn: true
-      numberOfWorkers: 1
-      healthCheckPath: '/api/v1/health'
-      minTlsVersion: '1.2'
-      ftpsState: 'Disabled'
-      http20Enabled: true
-      scmIpSecurityRestrictionsDefaultAction: 'Deny'
+      acrUserManagedIdentityID: webIdentity.properties.clientId
       appSettings: [
         { name: 'WEBSITES_PORT', value: '3000' }
         { name: 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', value: 'false' }
       ]
-    }
+    })
   })
   dependsOn: [registryPull]
 }
 
+// No basic (user name and password) publishing to either app (security
+// review 34, L6): deployments use Entra ID.
+resource apiScmBasic 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
+  parent: api
+  name: 'scm'
+  properties: { allow: false }
+}
+resource apiFtpBasic 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
+  parent: api
+  name: 'ftp'
+  properties: { allow: false }
+}
+resource webScmBasic 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
+  parent: web
+  name: 'scm'
+  properties: { allow: false }
+}
+resource webFtpBasic 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
+  parent: web
+  name: 'ftp'
+  properties: { allow: false }
+}
+
+var appLogs = [
+  { category: 'AppServiceConsoleLogs', enabled: true }
+  { category: 'AppServiceHTTPLogs', enabled: true }
+  { category: 'AppServicePlatformLogs', enabled: true }
+  { category: 'AppServiceAuditLogs', enabled: true }
+]
+
 resource apiLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   scope: api
   name: 'logs'
-  properties: {
-    workspaceId: logs.id
-    logs: [
-      { category: 'AppServiceConsoleLogs', enabled: true }
-      { category: 'AppServiceHTTPLogs', enabled: true }
-      { category: 'AppServicePlatformLogs', enabled: true }
-    ]
-  }
+  properties: { workspaceId: logs.id, logs: appLogs }
 }
 
 resource webLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   scope: web
   name: 'logs'
-  properties: {
-    workspaceId: logs.id
-    logs: [
-      { category: 'AppServiceConsoleLogs', enabled: true }
-      { category: 'AppServiceHTTPLogs', enabled: true }
-      { category: 'AppServicePlatformLogs', enabled: true }
-    ]
-  }
+  properties: { workspaceId: logs.id, logs: appLogs }
 }
 
 output registryLoginServer string = registry.properties.loginServer
-output vaultName string = vault.name
-output postgresHost string = pgHost
+output postgresHost string = '${names.postgres}.postgres.database.azure.com'
 output apiHostName string = api.properties.defaultHostName
 output webHostName string = web.properties.defaultHostName
 output jobsSubnetId string = '${vnet.id}/subnets/jobs'
-output identityId string = identity.id
+output jobIdentityId string = jobIdentity.id

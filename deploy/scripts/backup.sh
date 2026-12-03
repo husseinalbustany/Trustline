@@ -10,7 +10,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ENV_FILE=${ENV_FILE:-.env.production}
-set -a; . "$(realpath "$ENV_FILE")"; set +a
+# Reads only the settings this script needs from the env file, without
+# running it as a script or exporting every value (security review 34, L5).
+setting() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
+BACKUP_AGE_RECIPIENTS_FILE=${BACKUP_AGE_RECIPIENTS_FILE:-$(setting BACKUP_AGE_RECIPIENTS_FILE)}
+BACKUP_DIR=${BACKUP_DIR:-$(setting BACKUP_DIR)}
+BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-$(setting BACKUP_RETENTION_DAYS)}
+BACKUP_OFFSITE_REMOTE=${BACKUP_OFFSITE_REMOTE:-$(setting BACKUP_OFFSITE_REMOTE)}
 : "${BACKUP_AGE_RECIPIENTS_FILE:?}" "${BACKUP_DIR:?}"
 RETENTION=${BACKUP_RETENTION_DAYS:-14}
 COMPOSE=(docker compose -f docker-compose.production.yml)

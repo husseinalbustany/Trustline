@@ -8,16 +8,17 @@ what-if` (step 4).
 ## Layout
 
 ```
-internet ──HTTPS──▶ App Service "web" (container trustline-web, public, custom domain + managed certificate)
-                         │  outbound through VNet subnet "apps"
+internet ──HTTPS──▶ App Service "web" (trustline-web; public; custom domain + managed certificate)
+                         │  outbound through subnet "web"
                          ▼
-                    App Service "api" (container trustline-api; access restricted to subnet "apps"; 1 instance, Always On)
-                         │  VNet
+                    App Service "api" (trustline-api + sidecar trustline-pdf; reachable from subnet "web" only;
+                         │             1 instance, Always On; outbound through subnet "api")
                          ▼
-                    PostgreSQL Flexible Server 16 (private access only, TLS 1.2+ required)
+                    PostgreSQL Flexible Server 16 (private; NSG: 5432 from subnets "api" and "jobs" only)
 
-Key Vault (secrets, RBAC) · Container Registry · Azure Files share "exports" (API) · Log Analytics
-One-off jobs (migrations, first admin): Azure Container Instances in subnet "jobs"
+App vault (the API's secrets) · Admin vault (owner URL, admin password) · Container Registry
+Azure Files share "exports" (API) · Log Analytics (90 days searchable, 365 kept)
+One-off jobs (migrations, owner audit, first admin): Azure Container Instances in subnet "jobs"
 ```
 
 - **One App Service plan, Linux, Always On.** `P0v3` is enough for under 100
@@ -27,86 +28,111 @@ One-off jobs (migrations, first admin): Azure Container Instances in subnet "job
   - Do not scale it out.
   - Do not use deployment slots for it: a warm slot would be a second API
     running the same background work.
+- **PDFs** are printed by a sidecar container of the API (`trustline-pdf`),
+  which is given no app setting, so no secret. It listens on
+  `127.0.0.1:3002`. A sidecar shares the site's network namespace and
+  cannot be cut off from it (in compose the renderer has no network at
+  all); Chromium itself starts with every network path closed. Whether
+  App Service hands the identity endpoint to sidecars is not documented:
+  check on the first deployment (step 5).
 - **Web app on App Service, not Static Web Apps.** It is a Next.js server
   application: server rendering, and `/api` proxied to the API with the
   session cookie on one origin.
-- **The database** is reachable from the VNet only. Every connection uses
-  TLS with the certificate checked (`sslmode=verify-full`).
+
+## Identities and vaults (security review 34, H1)
+
+| Identity | May | May not |
+|---|---|---|
+| `<prefix>-web-id` (web app) | pull `trustline-web` | read any vault |
+| `<prefix>-api-id` (API + PDF sidecar image pulls) | pull images; read **its own secrets, each by name**, in the app vault | read the admin vault, list or read other secrets |
+| `<prefix>-job-id` (one-off jobs) | pull `trustline-api`; read the admin vault, and the two role URLs in the app vault | anything else |
+
+- **The app vault** (`<prefix>-kv-<suffix>`) holds the API's secrets.
+- **The admin vault** (`<prefix>-kva-<suffix>`) holds the owner's database
+  URL and the administrator's password. People: only those who deploy.
+- **No secret passes through an operator's command line.** `bootstrap.sh`
+  writes them from private temporary files. The jobs read theirs inside the
+  container, with their own identity (`dist/ops/with-key-vault.js`). The
+  deployment reads the administrator's password from the vault itself
+  (`az.getSecret` in `main.bicepparam`).
 
 ## Steps
 
-You need the az CLI (with Bicep), Docker, openssl and `age`, and rights to
-create resources and assign roles in the subscription.
+You need the az CLI (with Bicep), Docker and openssl, and rights to create
+resources and assign roles in the subscription.
 
-### 1. Resource group, vault and secrets
+### 1. Resource group, vaults and secrets
 
 ```bash
 cd deploy/azure
 ./bootstrap.sh rg-trustline westeurope trustline <suffix>
 ```
 
-- **What it creates:** the Key Vault `trustline-kv-<suffix>` (RBAC, purge
-  protection), and every secret, generated and written straight into the
-  vault:
-  - the three database URLs, with the passwords of the owner, the
-    application role and the platform role;
-  - the two Ed25519 signing keys and the export storage key;
-  - the signing-PIN pepper and the email link secret.
-- **Nothing** is printed or saved locally.
-- **Mail:** add the mail service's password later as the secret
-  `smtp-password`.
+- **Creates** both vaults (RBAC, purge protection) and every secret,
+  generated and written straight into them. The admin vault is enabled for
+  template deployment, so that step 4 can read the administrator's
+  password.
+- **Mail:** later, replace the empty `smtp-password` from a file:
+  `az keyvault secret set --vault-name trustline-kv-<suffix> -n smtp-password --file <file>`
+  (then delete the file).
 
 ### 2. Registry and images
 
 The template creates the registry. To push before the first deployment,
-create it first with `az acr create -n trustline<acr><suffix> --sku Basic`
+create it first with `az acr create -n trustlineacr<suffix> --sku Basic`
 (the name must match `main.bicep`), or run step 4 once with a placeholder
 tag.
 
 ```bash
 az acr login -n trustlineacr<suffix>
-tag=$(git rev-parse --short HEAD)
-docker build -f apps/api/Dockerfile -t trustlineacr<suffix>.azurecr.io/trustline-api:$tag .
+tag=$(git rev-parse --short HEAD); r=trustlineacr<suffix>.azurecr.io
+docker build -f apps/api/Dockerfile --target api -t $r/trustline-api:$tag .
+docker build -f apps/api/Dockerfile --target pdf-renderer -t $r/trustline-pdf:$tag .
 # The web app reaches the API at its App Service address; it is written into the build.
-docker build -f apps/web/Dockerfile --build-arg API_URL=https://trustline-api-<suffix>.azurewebsites.net \
-  -t trustlineacr<suffix>.azurecr.io/trustline-web:$tag .
-docker push trustlineacr<suffix>.azurecr.io/trustline-api:$tag
-docker push trustlineacr<suffix>.azurecr.io/trustline-web:$tag
+docker build -f apps/web/Dockerfile --build-arg API_URL=https://trustline-api-<suffix>.azurewebsites.net -t $r/trustline-web:$tag .
+docker push $r/trustline-api:$tag; docker push $r/trustline-pdf:$tag; docker push $r/trustline-web:$tag
 ```
 
-### 3. The database administrator's password, for the deployment only
+Rebuild and redeploy **monthly** (new base digest) for Chromium, Node and
+Debian security fixes.
 
-```bash
-export TRUSTLINE_PG_ADMIN_PASSWORD=$(az keyvault secret show --vault-name trustline-kv-<suffix> -n postgres-admin-password --query value -o tsv)
-```
+### 3. Parameters
+
+Edit `main.bicepparam`: `nameSuffix`, `vaultName`, `adminVaultName`,
+`imageTag`, `publicHostName`, the mail settings if known, and the
+subscription and resource group in the `az.getSecret` line.
 
 ### 4. Deploy
 
-Edit `main.bicepparam`: `nameSuffix`, `vaultName`, `imageTag`,
-`publicHostName`, and the mail settings if known.
-
 ```bash
+az bicep build -f main.bicep
 az deployment group what-if -g rg-trustline -f main.bicep -p main.bicepparam
 az deployment group create  -g rg-trustline -f main.bicep -p main.bicepparam
-unset TRUSTLINE_PG_ADMIN_PASSWORD
 ```
 
-### 5. Migrations, then start the API
+### 5. Migrations, the owner audit, then start the API
 
 ```bash
 ./run-job.sh rg-trustline trustline <suffix> $tag migrate
+./run-job.sh rg-trustline trustline <suffix> $tag db-audit     # once
 az webapp restart -g rg-trustline -n trustline-api-<suffix>
 ```
 
-- The migration job runs as the administrator (owner) role. It creates the
-  roles `trustline_app` and `trustline_platform` and gives them the
-  passwords from their URLs.
-- **Why the owner role can do this:** on Flexible Server the administrator
-  is a member of `azure_pg_admin` with `CREATEROLE`. That is enough: the
-  code needs no superuser, no extension, and only `ALTER ROLE … SET` on the
-  roles it created.
-- Until the job has run, the API's health check fails, and that is
-  expected.
+- **migrate** runs as the administrator (owner) role. It creates the roles
+  `trustline_app` and `trustline_platform` and gives them the passwords
+  from their URLs. On Flexible Server the administrator is a member of
+  `azure_pg_admin` with `CREATEROLE`, which is enough: the code needs no
+  superuser.
+- **db-audit** makes pgaudit log every statement of the owner role
+  (`pgaudit.log = 'all'` for that role; the server parameters in
+  `main.bicep` load pgaudit, and log every connection).
+- Until migrate has run, the API's health check fails, which is expected.
+- **Check on the first deployment:**
+  - the exports share is mounted (its key is a Key Vault reference: if the
+    mount does not resolve it, the API refuses to start because
+    `EXPORT_STORAGE_DIR` does not exist);
+  - a PDF prints (the sidecar);
+  - in the sidecar's console, `env` lists no `IDENTITY_*` variable.
 
 ### 6. Domain and certificate
 
@@ -123,7 +149,7 @@ az webapp restart -g rg-trustline -n trustline-api-<suffix>
 
 - **Then:** sign in at `https://<domain>/en/platform`, add the client with
   English as its only language, and add its first administrator. The steps
-  are the same as in `../README.md`, step 6.
+  are the same as in `../README.md`, step 7.
 
 ### 8. Check the address chain
 
@@ -136,6 +162,10 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 - **If it fails:** a result of 61 × `404` means the value is too high, and
   `429` from the first requests means it is too low. Adjust
   `TRUST_PROXY_HOPS` and re-check.
+- **Also check** (security review 34, M6): sign in once and compare the
+  address in the audit trail's sign-in entry with your own. App Service may
+  add a port to the address; a sign-in recorded without your address means
+  every caller shares one limit.
 
 ## Settings: where each one lives
 
@@ -144,17 +174,20 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 | `NODE_ENV`, `API_HOST`, `API_PORT`, `WEBSITES_PORT` | plain | template |
 | `TRUST_PROXY_HOPS`, `WEB_BASE_URL` | plain | parameters |
 | `APP_DATABASE_URL`, `PLATFORM_DATABASE_URL` | Key Vault reference | `database-url-app`, `database-url-platform` |
-| `DATABASE_URL` (owner) | **not on the API**; given to the one-off jobs only | `database-url-owner` |
+| `DATABASE_URL` (owner) | **not on the API**; read by the one-off jobs only, from the **admin vault** | `database-url-owner` |
 | `AUDIT_SIGNING_KEY`, `EXPORT_SIGNING_KEY`, `EXPORT_STORAGE_KEY` | Key Vault reference | `audit-signing-key`, `export-signing-key`, `export-storage-key` |
 | `SIGNING_PIN_PEPPER`, `EMAIL_LINK_SECRET` | Key Vault reference | `signing-pin-pepper`, `email-link-secret` |
-| `SMTP_PASSWORD` | Key Vault reference | `smtp-password` (once `smtpUser` is set) |
+| `SMTP_PASSWORD` | Key Vault reference | `smtp-password` (empty until the mail service is known) |
+| `PDF_RENDERER_URL`, `PDF_RENDER_PORT` | plain | template (the sidecar on `127.0.0.1:3002`) |
+| exports mount key | Key Vault reference | `storage-account-key` (written by the template) |
 | `SMTP_HOST/PORT/TLS/USER`, `MAIL_FROM_*` | plain | parameters |
 | `EXPORT_STORAGE_DIR` | plain | Azure Files mount `/var/lib/trustline/exports` |
 | `AI_PROVIDERS` | plain, `fake` | change only after the AI decision |
 | `API_URL` (web) | **build argument**, not a setting | step 2 |
 
 - **The owner URL** (`DATABASE_URL`) is never given to the running API.
-  Only the migration and admin jobs (`run-job.sh`) read it from the vault.
+  Only the jobs (`run-job.sh`) read it, with their own identity, from the
+  admin vault.
 - **Mail on Azure:**
   - Azure blocks outbound port 25; use 587 with STARTTLS.
   - Microsoft 365 needs SMTP AUTH enabled for the sending mailbox. Azure
@@ -164,18 +197,17 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 ## Upgrade
 
 ```bash
-# build and push both images with a new $tag (step 2)
+# build and push the three images with a new $tag (step 2)
 ./run-job.sh rg-trustline trustline <suffix> $tag migrate
-az webapp config container set -g rg-trustline -n trustline-api-<suffix> --container-image-name trustlineacr<suffix>.azurecr.io/trustline-api:$tag
-az webapp config container set -g rg-trustline -n trustline-web-<suffix> --container-image-name trustlineacr<suffix>.azurecr.io/trustline-web:$tag
+az deployment group create -g rg-trustline -f main.bicep -p main.bicepparam -p imageTag=$tag
 ```
 
 - **Order:** migrations first, then the API, then the web app.
 - **Downtime:** expect a short interruption while the API restarts.
 - **No slots:** slot swaps are not used, for the reason given under
   "Layout".
-- **Configuration drift:** re-run step 4 with the new `imageTag` to keep the
-  template and the apps in step.
+- **The template sets the images**, both the API's containers and the web
+  app's, so upgrading is redeploying it with the new tag.
 
 ## Backups
 
@@ -194,24 +226,35 @@ az webapp config container set -g rg-trustline -n trustline-web-<suffix> --conta
 
 ## Logs
 
-- **Where they go:** both apps' console, HTTP and platform logs, and the
-  database's logs, go to Log Analytics (`trustline-logs`, 90 days in the
-  workspace).
-- **Retention:** for a year or longer, set the workspace's total retention,
-  or export to a storage account with immutability.
+- **Where they go:** both apps' console, HTTP, platform and audit logs, and
+  the database's logs (every connection, and pgaudit's record of the owner
+  role), go to Log Analytics (`trustline-logs`).
+- **Retention (PCI DSS 10.5.1):** 90 days searchable and 365 in total
+  (`logInteractiveDays`, `logTotalDays`), set per table in `main.bicep`. To
+  keep longer or immutably, also export to a storage account with an
+  immutability policy, or forward to the company SIEM.
 - **Live view:** `az webapp log tail -g rg-trustline -n trustline-api-<suffix>`.
 
 ## Security checklist (Azure)
 
 - [ ] **HTTPS only** on both apps, TLS 1.2+, FTP off, SCM site
-  restricted.
-- [ ] **API access** restricted to the `apps` subnet (default deny). Test:
+  restricted, basic (user name and password) publishing off.
+- [ ] **Headers:** the web app itself sends HSTS, `nosniff`,
+  `X-Frame-Options: DENY` and `frame-ancestors 'none'` (`next.config.ts`),
+  so they hold on App Service, where there is no Caddy.
+- [ ] **API access** restricted to the `web` subnet (default deny). Test:
   `curl https://trustline-api-<suffix>.azurewebsites.net/api/v1/health`
   from outside returns 403.
 - [ ] **PostgreSQL** has no public access, `require_secure_transport=on`,
-  minimum TLS 1.2, and URLs with `sslmode=verify-full`.
-- [ ] **Secrets** live only in Key Vault: RBAC, purge protection, and the
-  apps' identity limited to **Key Vault Secrets User**.
+  minimum TLS 1.2, URLs with `sslmode=verify-full`, and an NSG allowing
+  5432 from the `api` and `jobs` subnets only.
+- [ ] **Secrets** live only in Key Vault, in two vaults (RBAC, purge
+  protection). The web app reads none; the API reads its own, each by
+  name; the owner URL is in the admin vault, read by the jobs and the
+  people who deploy.
+- [ ] **pgaudit** on for the owner role (`run-job.sh … db-audit`), and logs
+  kept 365 days.
+- [ ] **Monthly image rebuilds** (Chromium, Node, Debian fixes).
 - [ ] **Image pulls** from the registry use the managed identity (admin
   user disabled).
 - [ ] **API scale** is one instance (`numberOfWorkers: 1`, no autoscale
