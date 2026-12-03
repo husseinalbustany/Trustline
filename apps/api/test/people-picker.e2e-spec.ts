@@ -1,6 +1,6 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { users } from '../src/database/schema.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -187,6 +187,42 @@ describe('people picker and investigation candidates', () => {
       await get(busy, '/people/filters?for=action').expect(429);
       // Counted per person: someone else is not held up.
       await get(manager1, '/people?for=action').expect(200);
+    });
+
+    it('decision 7: risk owners, document owners and approvers, incident assignees, each for those the older lists served', async () => {
+      // An external reviewer: never offered, whatever the purpose.
+      const reviewer = await bench.createStaff(h, 'reviewer', { role: 'external_reviewer', orgUnitId: null });
+      await bench.owner.db.execute(
+        sql`update users set kind = 'external_reviewer', access_from = current_date - 1, access_until = current_date + 3 where id = ${reviewer.id}`,
+      );
+      for (const purpose of ['risk', 'policy', 'policy_approver', 'incident_assignee']) {
+        await http().get(`/people?for=${purpose}`).expect(401);
+        await get(alice, `/people?for=${purpose}`).expect(403);
+        await get(alice, `/people/filters?for=${purpose}`).expect(403);
+      }
+      // A department's manager manages risks (in D1), and owners may be anyone, as /risks/people.
+      const owners = ids((await get(manager1, '/people?for=risk').expect(200)).body);
+      expect(owners).toEqual(expect.arrayContaining([alice.id, bob.id, carl.id, quality.id]));
+      expect(owners).not.toContain(reviewer.id);
+      // They do not manage documents, nor triage.
+      expect((await get(manager1, '/people?for=policy').expect(403)).body).toMatchObject({ code: 'missing_permission', permission: 'policies.manage' });
+      await get(manager1, '/people?for=policy_approver').expect(403);
+      expect((await get(manager1, '/people?for=incident_assignee').expect(403)).body).toMatchObject({ permission: 'incidents.triage' });
+      // The Quality officer: everyone as a document's owner; only holders of policies.approve as an approver.
+      const docOwners = ids((await get(quality, '/people?for=policy').expect(200)).body);
+      expect(docOwners).toEqual(expect.arrayContaining([alice.id, bob.id, manager1.id]));
+      const approvers = ids((await get(quality, '/people?for=policy_approver').expect(200)).body);
+      expect(approvers).toContain(manager1.id);
+      expect(approvers).not.toContain(alice.id);
+      expect(approvers).not.toContain(bob.id);
+      // Incident assignees: everyone, for a triager.
+      const assignees = ids((await get(quality, '/people?for=incident_assignee').expect(200)).body);
+      expect(assignees).toEqual(expect.arrayContaining([alice.id, bob.id, carl.id, manager1.id]));
+      for (const list of [docOwners, approvers, assignees]) expect(list).not.toContain(reviewer.id);
+      // Filters for them: every unit.
+      expect((await get(quality, '/people/filters?for=incident_assignee').expect(200)).body.units.map((u: { id: string }) => u.id)).toEqual(
+        expect.arrayContaining([d1, u1, d2]),
+      );
     });
 
     it('stays within one hospital', async () => {

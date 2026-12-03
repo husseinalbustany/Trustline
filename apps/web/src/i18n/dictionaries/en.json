@@ -799,7 +799,10 @@
         "reopened": "{reference} has been reopened.",
         "other": "The status of {reference} has changed.",
         "duplicate": "Report {reference} was joined to the report of the same event, {keptReference}.",
-        "duplicate_undone": "Report {reference} is being handled on its own again."
+        "duplicate_undone": "Report {reference} is being handled on its own again.",
+        "kept_closed": "The event you reported as {reference} has been closed, under {keptReference}.",
+        "kept_reopened": "The event you reported as {reference} has been reopened, under {keptReference}.",
+        "report_joined": "Another report of the same event was joined to {reference}."
       },
       "sign_off_requested": "{reference} is waiting for a second person to sign off its closure.",
       "sign_off_decided": {

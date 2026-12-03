@@ -11,7 +11,7 @@ pickers (`ui/person-select.tsx`) keep working unchanged: `search`,
 
 | Key | Meaning |
 |---|---|
-| `for` | Required: `action`, `committee`, `investigation`, `investigation_signer` or `training` (see "Who may pick whom"). |
+| `for` | Required: `action`, `committee`, `investigation`, `investigation_signer`, `training`, `risk`, `policy`, `policy_approver` or `incident_assignee` (see "Who may pick whom"). |
 | `q` | Searches names (any language, any part, any case). It also finds an employee number typed **whole** (any case), and only for a caller who already sees numbers: `users.manage`, or `training.view`/`.manage` over the person's unit (security review 32, M1). A part of a number finds no one. 1–100 characters. |
 | `unitId` | That unit and every unit beneath it. |
 | `role` | A role code (`reporter`, `department_manager`, or a hospital's own). Only people holding that role, wherever it applies. |
@@ -63,6 +63,15 @@ filter narrows it and never widens it.
 | `investigation` (**new**) | an investigation's lead and team members, a recommendation's proposed owner | holders of `investigations.manage` anywhere, with the module | any active member of staff, as those routes take (`unknown_person` otherwise). |
 | `investigation_signer` (**new**, 3 Dec) | a **One person** step of the investigation approval route (**Investigation settings**) | holders of `investigations.manage` for the whole organization, those who may save the route | only the people the route takes: holding `investigations.manage` (any grant) and reading every unit (`investigations.view` or `.manage` for the whole organization). Anyone else gets 400 `signer_not_organization_wide` or `user_cannot_approve` when the route is saved (security review 30, decision 5). |
 | `training` (**new**) | a session's list and trainers, an assignment, a record | holders of `training.view` or `training.manage`, with the module | people of the units within that reach, everyone with it for the whole organization. This is the rule of `GET /training/people`, which stays. |
+| `risk` (**new**, 3 Dec) | a risk's owner | holders of `risks.manage` anywhere, with the module | everyone (as `GET /risks/people`) |
+| `policy` (**new**, 3 Dec) | a document's owner | holders of `policies.manage` anywhere, with the module | everyone (as `GET /policies/people`) |
+| `policy_approver` (**new**, 3 Dec) | a person named in a document approval step | holders of `policies.manage` anywhere, with the module | those holding `policies.approve` somewhere (as `GET /policies/people?approvers=true`) |
+| `incident_assignee` (**new**, 3 Dec) | **Assigned to** in the triage drawer | holders of `incidents.triage` anywhere, with the module | everyone (as `GET /incidents/assignable-users`) |
+
+**One difference from the older lists:** like every purpose, these list
+active **staff** only. The older `GET /risks/people`, `/policies/people`
+and `/incidents/assignable-users` also listed external reviewers, and the
+triage route accepts one as assignee. The older routes are unchanged.
 
 Committee **members and chairs** are holders of a role, not picked people,
 so they need no picker.

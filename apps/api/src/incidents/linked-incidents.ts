@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { incidentCategories, incidents } from '../database/schema.js';
 import type { AuthContext } from '../identity/auth.service.js';
@@ -57,6 +57,19 @@ export class LinkedIncidents {
   /** The risks linked to an incident that this reader reads; null without the risks module. */
   risksOf(auth: AuthContext, incidentId: string) {
     return this.risksLookup && auth.tenant.modules.includes('risks') ? this.risksLookup(auth, incidentId) : Promise.resolve(null);
+  }
+
+  /**
+   * Whether any of these incidents is marked as a duplicate (quality review
+   * 9, finding 3): no investigation is opened from one, or linked to one.
+   * `lock`: the rows held (`for share`) until the caller's change is made,
+   * so a marking made at the same moment waits, and then finds it.
+   */
+  async anyDuplicate(tx: Transaction, ids: string[], lock = false) {
+    if (ids.length === 0) return false;
+    const query = tx.select({ status: incidents.status }).from(incidents).where(inArray(incidents.id, ids)).orderBy(asc(incidents.id));
+    const rows = lock ? await query.for('share') : await query;
+    return rows.some((r) => r.status === 'duplicate');
   }
 
   /**
