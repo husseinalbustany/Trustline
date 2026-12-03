@@ -201,3 +201,66 @@ A duplicate's view has `status: "duplicate"` and `duplicateOf: { status, closure
 - There is one extra 409 the mock didn't list (`kept_not_usable`). Two
   mock codes are not new: `has_duplicates` and `not_markable` are the
   marking's own refusals, not candidate `blocked` reasons.
+
+## Changes after security review 33 (Ziad, 3 December; branch `ziad/security-33`)
+
+**For Omar:** these are the code and shape changes. Nothing was renamed or
+removed; one error code is new, one `blocked` value is new, and some fields
+are now null in more cases.
+
+### Who may mark and undo (H1)
+- **Mark** now needs `incidents.triage` over **both** incidents. Without it:
+  403 `outside_scope` (or `missing_permission`).
+  - A triager who is only assigned an incident of another unit, or reported
+    one, can no longer mark it.
+- **Undo** needs triage over **either** incident. The duplicate's own
+  triagers can always undo, until the kept incident is closed.
+  - `canUndoDuplicate` on a duplicate, and `duplicates[].canUndo` on the
+    kept incident, follow this rule.
+- **Candidates:** `blocked` can now also be `outside_scope`, for a candidate
+  the caller may not triage.
+
+### Severity (H2, M1)
+- **Rule:** marking is refused with `duplicate_is_severe` unless the kept
+  incident is at least as severe as the duplicate on **all** of harm level,
+  sentinel and the need for a second signature.
+- **How the kept incident is weighed:** by what staff graded. A public
+  report's harm counts as nothing until a triager has graded it. Having
+  once been a sentinel event, or once needed sign-off, counts as being so.
+- **How the duplicate is weighed:** by everything it says or has been.
+- **Effect:** a severe report can no longer be joined to a mild one. Join
+  the lesser to the severe instead.
+- **Sign-off carried over:** when the duplicate needs a second signature,
+  the kept incident is marked as needing one too, permanently.
+- **New 409 `duplicates_more_severe` on `POST /incidents/:id/triage`:**
+  triaging a kept incident below the most severe report joined to it is
+  refused. **Web wording needed**, for example "Reports joined to this
+  incident are more severe. Keep at least that harm level and the sentinel
+  flag, or undo those joins first."
+
+### What readers are told
+- **Follow-up code (L1):** a reader with a follow-up code no longer gets the
+  kept incident's number anywhere. The `marked_duplicate` timeline step has
+  `details: null` for them.
+  - A signed-in reporter still gets `{ keptReference }`.
+- **Reason (L3):** `duplicates[].reason` is null unless `reporterShown` is
+  true, because the reason may name the reporter.
+  - Likewise, the `note` in a duplicate's `marked_duplicate` and
+    `duplicate_undone` timeline details is null for a full reader who isn't
+    told who reported.
+- **Deadlines:** a duplicate has no deadlines. `triageDueAt`, `closeDueAt`
+  and `overdue` are null on its detail and in the list (and so in the CSV).
+  They come back if the marking is undone.
+
+### Figures (L2)
+Duplicates no longer appear in:
+- the "sentinel event without an investigation" alerts and weekly email;
+- the investigations list of sentinel events without an approved
+  investigation;
+- the packs' investigations section;
+- the packs' overdue list.
+
+### Database (decision 4)
+`apps/api/drizzle/pending/incident_duplicates_insert_guard.sql`: the guard
+against chains of duplicates now also runs on INSERT. It is safe to repeat
+and needs numbering and registering.
