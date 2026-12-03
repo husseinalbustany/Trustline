@@ -39,6 +39,12 @@ describe('incidents: printed and exported', () => {
     get: (url: string) => http().get(url).set('Cookie', who.cookie),
     post: (url: string) => http().post(url).set('Cookie', who.cookie),
   });
+  // Each PDF is printed by a browser started for it alone, with a profile of
+  // its own (src/policies/pdf/renderer.ts): one to two seconds each, more in
+  // a full run beside other files. A test printing several needs more than
+  // the default 5 seconds, as the other PDF tests have (document-pdf,
+  // actions-pdf).
+  const PDF_TEST_MS = 60_000;
   const binary = (who: { cookie: string }, url: string) =>
     as(who)
       .get(url)
@@ -121,7 +127,7 @@ describe('incidents: printed and exported', () => {
     const entries = await bench.owner.db.select({ entityId: auditLog.entityId, changes: auditLog.changes }).from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.action, 'incident_printed')));
     expect(entries.map((e) => e.entityId)).toEqual(expect.arrayContaining([named.id, anonymous.id]));
     expect(entries[0].changes).toMatchObject({ locale: 'en', pages: expect.any(Number), sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
-  });
+  }, PDF_TEST_MS);
 
   it('exports the list as filtered, as the list gives it to the reader, audited without the filters’ values', async () => {
     await http().get('/incidents/export.csv').expect(401);
@@ -162,7 +168,7 @@ describe('incidents: printed and exported', () => {
     expect(own).not.toContain(assignee.name);
     expect(own).not.toContain(closeDue);
     expect(own).not.toContain(momentIn(row.triageDueAt!, zone));
-  });
+  }, PDF_TEST_MS);
 
   it('H1 (security review 31): a reporter printing their own incident is not named, in the trail or its files, to one not told who reported', async () => {
     const own = await report(nurse, `Printed by its reporter ${run}.`, false);
@@ -191,7 +197,7 @@ describe('incidents: printed and exported', () => {
     // One told who reported sees who printed it.
     const told = (await as(quality).get(`/audit/entries?reference=${own.reference}`).expect(200)).body.items as Entry[];
     expect(told.find((e) => e.id === printed.id)!.actor).toMatchObject({ kind: 'person', id: nurse.id });
-  });
+  }, PDF_TEST_MS);
 
   it('L1, L2 and csvCell (security review 31): sentinel=false audited; past the limit refused, never cut; formulas neutralised; a reporter’s deadlines blank', async () => {
     await as(quality).get('/incidents/export.csv?sentinel=false&mine=false&open=false').expect(200);

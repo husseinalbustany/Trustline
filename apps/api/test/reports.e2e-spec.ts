@@ -184,7 +184,13 @@ describe('reports and measures', () => {
       expect(provisional).toMatchObject({ status: 'provisional', numerator: 1, denominator: 2, details: { pending: 1 } });
       expect(await check.run(new Date(), [a.id])).toMatchObject({ finals: 0 });
       // Decided after the month ended, still within its deadline: on time.
-      await bench.owner.db.execute(sql`update incidents set first_triaged_at = now(), status = 'triaged' where id = ${pending.id}`);
+      // Decided a moment before the run, by the test's clock: the database's
+      // now() is kept to the microsecond and a JavaScript Date to the
+      // millisecond, so a Date made just after the update could be earlier
+      // than the decision (by under a millisecond), and the report still
+      // undecided as at the run.
+      const decidedAt = new Date(Date.now() - 1_000);
+      await bench.owner.db.execute(sql`update incidents set first_triaged_at = ${decidedAt}, status = 'triaged' where id = ${pending.id}`);
       expect((await check.run(new Date(), [a.id])).finals).toBeGreaterThan(0);
       const revisions = await rowsOf(a, 'incidents.triaged_on_time', lastMonth, null);
       expect(revisions.map((r) => [r.revision, r.status])).toEqual([[1, 'provisional'], [2, 'final']]);
