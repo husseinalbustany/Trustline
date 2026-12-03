@@ -173,7 +173,7 @@ GRANT SELECT, INSERT ON provider_reminders TO trustline_app;--> statement-breakp
 INSERT INTO "audit_log" ("tenant_id", "actor_id", "action", "entity_type", "entity_id", "changes")
 SELECT g."tenant_id", NULL, 'built_in_roles_changed_by_system', 'tenant', g."tenant_id",
   jsonb_build_object(
-    'migration', '0126_third_party_providers',
+    'migration', '0127_third_party_providers',
     'roles', jsonb_agg(g."code" ORDER BY g."code"),
     'permissionsAdded', jsonb_object_agg(g."code", g."added")
   )
@@ -191,7 +191,7 @@ FROM (
 WHERE NOT EXISTS (
   SELECT FROM "audit_log" a
   WHERE a."tenant_id" = g."tenant_id" AND a."action" = 'built_in_roles_changed_by_system'
-    AND a."changes" ->> 'migration' = '0126_third_party_providers'
+    AND a."changes" ->> 'migration' = '0127_third_party_providers'
 )
 GROUP BY g."tenant_id";--> statement-breakpoint
 UPDATE "roles" r SET "permissions" = r."permissions" || ARRAY(
