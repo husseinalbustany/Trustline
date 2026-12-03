@@ -18,7 +18,7 @@ import { useUiWords } from "./words";
 
 /** Who is looked up, and under which reach: see `GET /people?for=`. */
 // `risk`, `policy` and `policy_approver` keep the rules of `/risks/people` and `/policies/people` (quality review 9, decision 7).
-export type PeoplePurpose = "action" | "committee" | "investigation" | "investigation_signer" | "training" | "risk" | "policy" | "policy_approver" | "incident_assignee";
+export type PeoplePurpose = "action" | "committee" | "investigation" | "investigation_signer" | "training" | "risk" | "policy" | "policy_approver" | "incident_assignee" | "provider";
 
 /** A person as the picker shows them. Only `id` and `name` are certain. */
 export type PersonOption = {

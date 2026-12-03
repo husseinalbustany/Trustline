@@ -1,4 +1,5 @@
 import {
+  Handshake,
   Gauge,
   FileUp,
   Presentation,
@@ -38,6 +39,7 @@ export type ModuleKey =
   | "policies"
   | "risks"
   | "training"
+  | "providers"
   | "reports"
   | "organization"
   | "users"
@@ -69,7 +71,7 @@ export type NavItemKey = "dashboard" | "assistant" | "committees" | ModuleKey | 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "organization" | "users" | "audit" | "dataExport" | "settings"
+  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "organization" | "users" | "audit" | "dataExport" | "settings"
 >;
 
 /**
@@ -208,6 +210,14 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
         // Owners may hold no permission: the register answers with what
         // each reader may read, an empty list included.
         module: "risks",
+      },
+      {
+        key: "providers",
+        href: "/providers",
+        icon: Handshake,
+        module: "providers",
+        // Whole-organization rights only: the register says so to anyone else.
+        permissions: ["providers.view", "providers.manage"],
       },
       {
         key: "risksHeatMap",

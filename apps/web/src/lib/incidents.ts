@@ -505,6 +505,8 @@ export type FollowUpView = IncidentView & {
      * Absent from an API older than the page.
      */
     timeZone?: string;
+    /** Chooses the page's words and the card notice; absent from an API before profiles. */
+    industryProfile?: "healthcare" | "infosec";
   };
 };
 

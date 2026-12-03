@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { FollowUp } from "@/components/public/follow-up";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getDictionary, getProfileDictionary } from "@/i18n/dictionaries";
 import { resolveLocale } from "@/i18n/locale";
 
 type Params = Promise<{ lang: string; slug: string }>;
@@ -8,6 +8,8 @@ type Params = Promise<{ lang: string; slug: string }>;
 async function Content({ params }: { params: Params }) {
   const lang = await resolveLocale(params);
   const dict = await getDictionary(lang);
+  // The organization's profile is known once the report is opened: its words come along.
+  const infosec = await getProfileDictionary(lang, "infosec");
   const { slug } = await params;
   return (
     <FollowUp
@@ -16,6 +18,7 @@ async function Content({ params }: { params: Params }) {
       languageLabel={dict.shell.language}
       t={dict.incidents}
       u={dict.followUp}
+      infosec={{ t: infosec.incidents, cardNotice: infosec.ui.cardNotice }}
       slug={slug}
     />
   );
