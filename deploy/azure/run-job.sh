@@ -1,41 +1,84 @@
 #!/usr/bin/env bash
-# Runs a one-off Trustline task in the VNet as an Azure Container Instance,
-# with the API image and the owner's database URL from the vault, waits for
-# it, prints its log, and removes it.
+# Runs a one-off Trustline task in the VNet as an Azure Container Instance
+# with the jobs' identity, which reads the owner's URL and the two role URLs
+# from the vaults itself (dist/ops/with-key-vault.js): no secret passes
+# through this machine or any command line. Waits, prints its log, removes it.
 #
-#   ./run-job.sh <resource-group> <prefix> <nameSuffix> <imageTag> migrate
-#   ./run-job.sh <resource-group> <prefix> <nameSuffix> <imageTag> create-admin <email> "<name>"
+#   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> migrate
+#   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> db-audit
+#   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> create-admin <email> "<name>"
 #
 # migrate: applies the migrations and creates or updates the two login
-# roles (trustline_app, trustline_platform) with the passwords in their
-# URLs. Run before every API update (README, "Upgrade").
+# roles with the passwords in their URLs. Run before every API update.
+# db-audit: once, after the first migration: the owner role's statements
+# audited by pgaudit (security review 34, M5).
+# create-admin: the first admin of the admin portal; its password is asked
+# here and given to the container in a private file (an ACI secure value),
+# never on a command line.
 # Needs: az. Untested against a live subscription.
 set -euo pipefail
 rg=${1:?}; prefix=${2:?}; suffix=${3:?}; tag=${4:?}; task=${5:?}
-vault="${prefix}-kv-${suffix}"
+vault="https://${prefix}-kv-${suffix}.vault.azure.net/secrets"
+admin_vault="https://${prefix}-kva-${suffix}.vault.azure.net/secrets"
 registry="${prefix}acr${suffix}.azurecr.io"
-identity=$(az identity show -g "$rg" -n "${prefix}-id" --query id -o tsv)
+identity=$(az identity show -g "$rg" -n "${prefix}-job-id" --query id -o tsv)
+client_id=$(az identity show -g "$rg" -n "${prefix}-job-id" --query clientId -o tsv)
 subnet=$(az network vnet subnet show -g "$rg" --vnet-name "${prefix}-vnet" -n jobs --query id -o tsv)
-secret() { az keyvault secret show --vault-name "$vault" -n "$1" --query value -o tsv; }
+location=$(az group show -n "$rg" --query location -o tsv)
 name="${prefix}-job-$(date +%s)"
-env=(DATABASE_URL="$(secret database-url-owner)" APP_DATABASE_URL="$(secret database-url-app)" PLATFORM_DATABASE_URL="$(secret database-url-platform)")
+secrets="DATABASE_URL=${admin_vault}/database-url-owner;APP_DATABASE_URL=${vault}/database-url-app;PLATFORM_DATABASE_URL=${vault}/database-url-platform"
+secure=""
 case "$task" in
-  migrate) command=(node dist/database/migrate.js) ;;
+  migrate) script=dist/database/migrate.js ;;
+  db-audit) script=dist/database/owner-audit.js ;;
   create-admin)
     email=${6:?email}; admin_name=${7:?name}
     read -r -s -p "Password for $email (12+ characters): " pw; echo
-    env+=(PLATFORM_ADMIN_EMAIL="$email" PLATFORM_ADMIN_NAME="$admin_name" PLATFORM_ADMIN_PASSWORD="$pw")
-    command=(node dist/platform/create-admin.js) ;;
+    # Written into a YAML file below: no double quote, backslash or line break.
+    case "$pw$admin_name$email" in *'"'*|*'\\'*) echo "Quotes and backslashes are not accepted here." >&2; exit 2 ;; esac
+    script=dist/platform/create-admin.js
+    secure=$(printf '      - name: PLATFORM_ADMIN_EMAIL\n        value: %s\n      - name: PLATFORM_ADMIN_NAME\n        value: "%s"\n      - name: PLATFORM_ADMIN_PASSWORD\n        secureValue: "%s"\n' "$email" "$admin_name" "$pw")
+    unset pw ;;
   *) echo "unknown task: $task" >&2; exit 2 ;;
 esac
-az container create -g "$rg" -n "$name" --image "$registry/trustline-api:$tag" \
-  --assign-identity "$identity" --acr-identity "$identity" \
-  --subnet "$subnet" --os-type Linux --cpu 1 --memory 1.5 --restart-policy Never \
-  --secure-environment-variables "${env[@]}" \
-  --command-line "${command[*]}" -o none
-az container wait -g "$rg" -n "$name" --custom "instanceView.state=='Succeeded' || instanceView.state=='Failed'" 2>/dev/null \
-  || until [[ "$(az container show -g "$rg" -n "$name" --query instanceView.state -o tsv)" =~ ^(Succeeded|Failed|Stopped)$ ]]; do sleep 5; done
+
+work=$(mktemp -d); chmod 0700 "$work"
+trap 'find "$work" -type f -exec shred -u {} + 2>/dev/null; rmdir "$work" 2>/dev/null || true' EXIT
+cat > "$work/job.yaml" <<YAML
+apiVersion: '2023-05-01'
+location: ${location}
+name: ${name}
+identity:
+  type: UserAssigned
+  userAssignedIdentities:
+    '${identity}': {}
+properties:
+  osType: Linux
+  restartPolicy: Never
+  subnetIds:
+    - id: ${subnet}
+  imageRegistryCredentials:
+    - server: ${registry}
+      identity: ${identity}
+  containers:
+    - name: job
+      properties:
+        image: ${registry}/trustline-api:${tag}
+        command: ["node", "dist/ops/with-key-vault.js", "${script}"]
+        resources:
+          requests: { cpu: 1, memoryInGB: 1.5 }
+        environmentVariables:
+          - name: NODE_ENV
+            value: production
+          - name: AZURE_CLIENT_ID
+            value: ${client_id}
+          - name: KEY_VAULT_SECRETS
+            value: "${secrets}"
+${secure}
+YAML
+az container create -g "$rg" --file "$work/job.yaml" -o none
+until [[ "$(az container show -g "$rg" -n "$name" --query 'containers[0].instanceView.currentState.state' -o tsv)" == "Terminated" ]]; do sleep 5; done
 az container logs -g "$rg" -n "$name"
-state=$(az container show -g "$rg" -n "$name" --query 'containers[0].instanceView.currentState.exitCode' -o tsv)
+code=$(az container show -g "$rg" -n "$name" --query 'containers[0].instanceView.currentState.exitCode' -o tsv)
 az container delete -g "$rg" -n "$name" --yes -o none
-[ "$state" = "0" ] || { echo "The job failed (exit $state)." >&2; exit 1; }
+[ "$code" = "0" ] || { echo "The job failed (exit $code)." >&2; exit 1; }

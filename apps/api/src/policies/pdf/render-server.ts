@@ -11,7 +11,8 @@ import { BROWSER_VARIABLE, printWithBrowser, RENDER_MAX_BYTES } from './renderer
  *
  *   PDF_RENDER_SOCKET=/run/pdf/render.sock  (compose: a socket on a volume
  *                                            shared with the API alone)
- *   PDF_RENDER_PORT=3002                     (App Service sidecar: 127.0.0.1 only)
+ *   PDF_RENDER_PORT=3002                     (App Service sidecar: 127.0.0.1 only;
+ *                                            wins over the socket)
  *
  * POST /render with the page (text/html, at most RENDER_MAX_BYTES) answers
  * the PDF; GET /health answers 200. At most AT_ONCE pages at a time; the
@@ -67,7 +68,9 @@ if (import.meta.main) {
   const browser = process.env[BROWSER_VARIABLE]?.trim() || '/usr/bin/chromium';
   if (!existsSync(browser)) throw new Error(`${BROWSER_VARIABLE}: no browser at ${browser}`);
   const server = renderServer(browser);
-  const socket = process.env.PDF_RENDER_SOCKET?.trim();
+  // A port (App Service sidecar) wins over the image's socket (compose).
+  const port = Number(process.env.PDF_RENDER_PORT?.trim() || 0);
+  const socket = port ? '' : process.env.PDF_RENDER_SOCKET?.trim();
   if (socket) {
     await rm(socket, { force: true });
     server.listen(socket, () => {
@@ -76,8 +79,7 @@ if (import.meta.main) {
       console.log(`PDF renderer listening on ${socket}`);
     });
   } else {
-    const port = Number(process.env.PDF_RENDER_PORT ?? 3002);
-    server.listen(port, '127.0.0.1', () => console.log(`PDF renderer listening on 127.0.0.1:${port}`));
+    server.listen(port || 3002, '127.0.0.1', () => console.log(`PDF renderer listening on 127.0.0.1:${port || 3002}`));
   }
   const stop = () => server.close(() => process.exit(0));
   process.on('SIGTERM', stop);

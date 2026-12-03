@@ -1,0 +1,22 @@
+# Logs shipped to your syslog collector or SIEM (security review 34, M5;
+# PCI DSS 10.5.1: 12 months kept, the last 3 searchable). Use on top of the
+# main file:
+#   docker compose -f docker-compose.production.yml -f docker-compose.syslog.yml --env-file .env.production up -d
+# SYSLOG_ADDRESS in .env.production, e.g. tcp+tls://siem.example.com:6514
+# (TLS: the collector's certificate must be trusted by this host). Each
+# line carries the container's name as its tag. `docker compose logs` no
+# longer shows them: read them in the collector.
+x-syslog: &syslog
+  driver: syslog
+  options:
+    syslog-address: ${SYSLOG_ADDRESS:?}
+    syslog-format: rfc5424
+    tag: "trustline/{{.Name}}"
+
+services:
+  postgres: { logging: *syslog }
+  migrate: { logging: *syslog }
+  pdf: { logging: *syslog }
+  api: { logging: *syslog }
+  web: { logging: *syslog }
+  caddy: { logging: *syslog }
