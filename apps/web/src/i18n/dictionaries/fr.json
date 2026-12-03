@@ -485,7 +485,12 @@
         "commentedWithAssistant": "{said} (rédigé avec l’assistant IA)",
         "marked_duplicate": "Marqué comme doublon de {reference}",
         "marked_duplicate_plain": "Marqué comme doublon",
-        "duplicate_undone": "De nouveau traité séparément"
+        "duplicate_undone": "De nouveau traité séparément",
+        "duplicate_joined": "Déclaration {reference} rattachée comme doublon",
+        "duplicate_joined_plain": "Une déclaration du même événement rattachée comme doublon",
+        "duplicate_separated": "Déclaration {reference} séparée de nouveau",
+        "duplicate_separated_plain": "Une déclaration rattachée séparée de nouveau",
+        "sign_off_carried": "La clôture de cet incident demande désormais une seconde signature, comme pour cette déclaration"
       }
     },
     "comments": {
@@ -619,7 +624,6 @@
         "duplicate_is_severe": "Cette déclaration ne peut pas y être rattachée : c’est elle la plus grave. Rattachez plutôt l’autre à celle-ci.",
         "has_open_actions": "Cette déclaration a des actions ouvertes : clôturez-les ou déplacez-les d’abord.",
         "has_investigation": "Cette déclaration fait l’objet d’une enquête : rattachez-la d’abord à l’autre incident.",
-        "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
         "other": "Cette déclaration ne peut pas y être rattachée.",
         "outside_scope": "Vous ne triez pas cet incident : vous ne pouvez pas y rattacher cette déclaration."
       },
@@ -666,7 +670,6 @@
         "stale_incident": "Cette déclaration a changé pendant votre décision. Elle vient d’être relue : vérifiez votre choix, puis envoyez de nouveau.",
         "not_markable": "Cette déclaration ne peut plus être marquée : elle attend sa validation, est clôturée, classée sans suite, ou est déjà un doublon.",
         "kept_not_usable": "Cet incident ne peut pas être celui que l’on conserve : il est lui-même un doublon, ou a été classé sans suite.",
-        "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
         "undo_kept_closed": "L’incident conservé est clôturé : les deux ne peuvent plus être séparés.",
         "has_duplicates": "D’autres déclarations sont rattachées à celle-ci : elle ne peut donc pas être marquée comme doublon. Conservez-la, ou séparez-les d’abord.",
         "duplicate_is_severe": "On conserve la déclaration la plus grave : celle-ci a un niveau de préjudice plus élevé, est ou a été un événement sentinelle, ou exige une seconde signature, et pas l’autre. Rattachez plutôt l’autre à celle-ci, ou relevez d’abord le niveau de l’autre au tri.",

@@ -250,6 +250,13 @@ export function IncidentTimeline(props: ViewProps) {
         return [event.details?.keptReference ? fill(e.marked_duplicate, { reference: event.details.keptReference }) : e.marked_duplicate_plain, []];
       case "duplicate_undone":
         return [e.duplicate_undone, []];
+      case "duplicate_joined": {
+        const said = event.details?.duplicateReference ? fill(e.duplicate_joined, { reference: event.details.duplicateReference }) : e.duplicate_joined_plain;
+        // The joined report needed a second signature: so does closing this one now.
+        return [event.details?.signOffCarriedOver ? `${said}. ${e.sign_off_carried}` : said, []];
+      }
+      case "duplicate_separated":
+        return [event.details?.duplicateReference ? fill(e.duplicate_separated, { reference: event.details.duplicateReference }) : e.duplicate_separated_plain, []];
       case "reported":
       case "closed":
       case "rejected":
