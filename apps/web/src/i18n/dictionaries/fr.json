@@ -584,6 +584,43 @@
     "risks": {
       "title": "Risques",
       "raise": "Signaler un risque"
+    },
+    "duplicates": {
+      "possible": "Doublons possibles",
+      "possibleCount": "Doublons possibles : {count}",
+      "possibleHelp": "Autres déclarations du même service et de la même catégorie dans les 48 heures, et celles que l’IA suggère. Vérifiez si elles décrivent le même événement avant le tri.",
+      "loading": "Recherche de doublons possibles…",
+      "none": "Aucune autre déclaration ne semble porter sur le même événement.",
+      "loadError": "Les doublons possibles n’ont pas pu être chargés.",
+      "retry": "Réessayer",
+      "openNewTab": "{reference} (s’ouvre dans un nouvel onglet)",
+      "occurred": "Survenu le {date}",
+      "whyLabel": "Pourquoi il est suggéré",
+      "why": {
+        "same_unit": "Même service",
+        "same_category": "Même catégorie",
+        "within_48h": "Dans les 48 heures",
+        "ai": "Suggéré par l’IA"
+      },
+      "mark": "Marquer cette déclaration comme doublon de {reference}",
+      "blocked": {
+        "duplicate_is_severe": "Cette déclaration ne peut pas y être rattachée : c’est un événement sentinelle ou un décès, l’autre non.",
+        "has_open_actions": "Cette déclaration a des actions ouvertes : clôturez-les ou déplacez-les d’abord.",
+        "has_investigation": "Cette déclaration a une investigation : rattachez-la d’abord à l’autre incident.",
+        "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
+        "other": "Cette déclaration ne peut pas y être rattachée."
+      },
+      "alsoTitle": "Également déclaré ({count})",
+      "alsoHelp": "Autres déclarations du même événement, rattachées à cet incident. Chacune reste telle qu’elle a été écrite ; l’événement est compté une fois.",
+      "reported": "Déclaré le {date}",
+      "occurredLabel": "Survenu",
+      "reporterLabel": "Déclaré par",
+      "anonymous": "Anonyme",
+      "joinedLabel": "Rattaché",
+      "joinedBy": "Par {name}, le {date}",
+      "reasonLabel": "Motif",
+      "undo": "Annuler : séparer de nouveau {reference}",
+      "joinedTo": "Cette déclaration a été rattachée à celle du même événement :"
     }
   },
   "publicReport": {

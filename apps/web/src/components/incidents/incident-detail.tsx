@@ -36,6 +36,7 @@ import {
   IncidentTimeline,
 } from "./incident-view";
 import { IncidentPills } from "./pills";
+import { AlsoReportedAs, DuplicateOfNotice } from "./duplicates";
 import { MoveDrawer, moveKey, moveLabel, type Doing } from "./triage-panel";
 import {
   explain,
@@ -289,6 +290,7 @@ export function IncidentDetail({
           <p>{d.reporterView}</p>
         </Banner>
       )}
+      {incident.duplicateOf && <DuplicateOfNotice lang={lang} t={t} kept={incident.duplicateOf} />}
 
       {requested && (
         <Banner tone="info" className="mt-4">
@@ -352,6 +354,13 @@ export function IncidentDetail({
           <div className="order-1 min-w-0 lg:order-none">
             <IncidentReport {...view} />
           </div>
+
+          {/* The other reports of the same event, joined to this one. */}
+          {incident.duplicates && incident.duplicates.length > 0 && (
+            <div className="order-1 min-w-0 lg:order-none">
+              <AlsoReportedAs lang={lang} t={t} reports={incident.duplicates} />
+            </div>
+          )}
 
           {/* The actions it called for, for whoever reads it in full. */}
           {a && incident.access === "full" && (

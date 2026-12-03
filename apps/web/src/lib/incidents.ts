@@ -245,6 +245,43 @@ export type StatusMove = {
   kind: MoveKind;
 };
 
+/** Why a report is offered as a possible duplicate (spec 7). */
+export type DuplicateReason = "same_unit" | "same_category" | "within_48h" | "ai";
+
+/** A report that may be of the same event: `GET /incidents/:id/duplicates/candidates`. */
+export type DuplicateCandidate = {
+  id: string;
+  reference: string;
+  type: IncidentType;
+  status: IncidentStatus;
+  harmLevel: HarmLevel;
+  isSentinel: boolean;
+  category: Named;
+  orgUnit: Named;
+  occurredAt: string;
+  reportedAt: string;
+  descriptionExcerpt: string;
+  why: DuplicateReason[];
+  /** Null when this report may be marked a duplicate of it; else the API's code for why not. */
+  blocked: string | null;
+};
+
+/** A report joined to the one kept (spec 1): on the kept incident, as this reader may see it. */
+export type DuplicateReport = {
+  id: string;
+  reference: string;
+  occurredAt: string;
+  reportedAt: string;
+  description: string;
+  /** Whether this reader may know who reported it; `reporter` null then means anonymous. */
+  reporterShown: boolean;
+  reporter: Named | null;
+  markedAt: string;
+  markedBy: Named | null;
+  reason: string | null;
+  canUndo: boolean;
+};
+
 export type Incident = Omit<
   IncidentListItem,
   "descriptionExcerpt" | "assignedToMe" | "orgUnit" | "ownerUnit"
@@ -278,6 +315,10 @@ export type Incident = Omit<
   /** While it awaits sign-off: the summary being proposed. */
   closureSummary: string | null;
   rejectionReason: string | null;
+  /** A report marked as a duplicate: the incident it was joined to. */
+  duplicateOf?: { id: string; reference: string } | null;
+  /** On the incident kept: the reports joined to it, as this reader may see them. */
+  duplicates?: DuplicateReport[];
   /**
    * Raised by every triage and status change (not by a comment); sent back
    * so a decision made on a stale page is refused.
