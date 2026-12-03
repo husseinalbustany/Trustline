@@ -98,7 +98,9 @@ describe('training: sessions and signed attendance', () => {
     await as(d1Manager).post('/training/sessions').send({ ...body(), extra: 1 }).expect(400);
     await as(d1Manager).post('/training/sessions').send({ ...body(), orgUnitId: null }).expect(403);
     expect((await as(d1Manager).post('/training/sessions').send({ ...body(), courseId: online.id }).expect(400)).body.code).toBe('not_a_session_course');
-    expect((await as(d1Manager).post('/training/sessions').send({ ...body(), endsAt: body().startsAt }).expect(400)).body.code).toBe('ends_before_start');
+    // One body, so its end is exactly its start (two calls could straddle a millisecond).
+    const same = body();
+    expect((await as(d1Manager).post('/training/sessions').send({ ...same, endsAt: same.startsAt }).expect(400)).body.code).toBe('ends_before_start');
     expect((await as(d1Manager).post('/training/sessions').send({ ...body(), trainerIds: [otherQuality.id] }).expect(400)).body.code).toBe('unknown_trainer');
     expect((await as(otherQuality).post('/training/sessions').send({ ...body(), orgUnitId: null }).expect(400)).body.code).toBe('unknown_course');
     session = (await as(d1Manager).post('/training/sessions').send(body()).expect(201)).body;
