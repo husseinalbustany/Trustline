@@ -1686,6 +1686,14 @@ export class IncidentsService {
           },
         ],
       });
+      // Its handler learns another report of the event was joined to it,
+      // which may hold new facts (quality review 9, finding 6): in-app, for
+      // those who see all of it; not which report, nor who reported it.
+      await this.notifier.send(tx, tenant.id, {
+        incident: kept,
+        actorId: user.id,
+        drafts: () => [{ kind: 'status_changed', data: { change: 'report_joined' }, to: [kept.assignedTo], internal: true }],
+      });
       return this.detail(tx, auth, id);
     });
   }
@@ -2447,6 +2455,22 @@ export class IncidentsService {
         actorId: user.id,
         drafts,
       });
+      // The named reporters of the reports joined to it learn it too, as
+      // its own reporter does (quality review 9, finding 4), each through
+      // their own report: the event they reported is closed, or open again.
+      const told = move.kind === 'close' || move.kind === 'sign_off' ? 'kept_closed' : move.kind === 'reopen' ? 'kept_reopened' : null;
+      if (told) {
+        const joined = await tx.select().from(incidents).where(eq(incidents.duplicateOf, id));
+        await this.notifier.sendAll(
+          tx,
+          tenant.id,
+          joined.map((d) => ({
+            incident: d,
+            actorId: user.id,
+            drafts: () => [{ kind: 'status_changed' as const, data: { change: told, keptReference: incident.reference }, to: [d.reportedBy] }],
+          })),
+        );
+      }
       return this.detail(tx, auth, id);
     });
   }

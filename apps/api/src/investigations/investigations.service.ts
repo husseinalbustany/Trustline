@@ -137,6 +137,7 @@ export class InvestigationsService {
       const seen = await this.seeInFull(tx, auth, incidentIds);
       const unitId = seen[0].orgUnitId;
       if (!managesUnit(auth, unitId)) throw new ForbiddenException({ code: 'missing_permission', permission: 'investigations.manage' });
+      await this.assertNotDuplicate(tx, incidentIds);
       await this.assertFree(tx, incidentIds, null);
       const memberIds = [...new Set(input.memberIds)].filter((m) => m !== input.leadId);
       await this.assertStaff(tx, [input.leadId, ...memberIds]);
@@ -300,6 +301,7 @@ export class InvestigationsService {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const row = await this.managed(tx, auth, id, input.revision);
       await this.seeInFull(tx, auth, [input.incidentId]);
+      await this.assertNotDuplicate(tx, [input.incidentId]);
       await this.assertFree(tx, [input.incidentId], id);
       await tx
         .insert(investigationIncidents)
@@ -351,6 +353,8 @@ export class InvestigationsService {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const incident = await this.linked.forLinking(tx, auth, incidentId);
       if (!incident) throw new NotFoundException();
+      // Not a duplicate: its event's work goes to the incident kept (quality review 9, finding 3).
+      if (await this.linked.anyDuplicate(tx, [incidentId])) throw new ConflictException({ code: 'incident_is_duplicate' });
       const [taken] = await tx
         .select({ id: investigationIncidents.id })
         .from(investigationIncidents)
@@ -850,6 +854,22 @@ export class InvestigationsService {
       out.push({ id: found.id, orgUnitId: found.orgUnitId });
     }
     return out;
+  }
+
+  /**
+   * No investigation is opened from, or linked to, a report marked as a
+   * duplicate: the event's investigation goes to the incident kept
+   * (quality review 9, finding 3, decision 6). 409 `incident_is_duplicate`.
+   * The rows are held (`for share`) until the change is made, so a marking
+   * made at the same moment waits, and then finds the investigation.
+   */
+  private async assertNotDuplicate(tx: Transaction, incidentIds: string[]) {
+    if (await this.linked.anyDuplicate(tx, incidentIds, true)) throw new ConflictException({ code: 'incident_is_duplicate' });
+  }
+
+  /** Whether this incident is marked as a duplicate: no investigation is opened from it (finding 3). */
+  incidentIsDuplicate(tx: Transaction, incidentId: string) {
+    return this.linked.anyDuplicate(tx, [incidentId]);
   }
 
   /**
