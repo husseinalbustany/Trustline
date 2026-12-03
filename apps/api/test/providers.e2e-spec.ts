@@ -79,6 +79,18 @@ describe('third-party service providers', () => {
 
   afterAll(() => bench?.close());
 
+  it('offers any active member of staff as a provider’s owner, to those who manage providers only', async () => {
+    await http().get('/people?for=provider').expect(401);
+    expect((await as(owner).get('/people?for=provider').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'providers.manage' });
+    expect((await as(reviewer).get('/people?for=provider').expect(403)).body.permission).toBe('providers.manage');
+    const found = (await as(isOfficer).get(`/people?for=provider&q=${encodeURIComponent('Person owner')}`).expect(200)).body as { items: { id: string }[] };
+    expect(found.items.map((p) => p.id)).toContain(owner.id);
+    // Never another client's people.
+    const all = (await as(isOfficer).get('/people?for=provider').expect(200)).body as { items: { id: string }[] };
+    expect(all.items.map((p) => p.id)).not.toContain(otherOfficer.id);
+    await as(isOfficer).get('/people?for=supplier').expect(400);
+  });
+
   it('gives the built-in roles their permissions', async () => {
     const held = await bench.owner.db
       .select({ code: roles.code, permissions: roles.permissions })
