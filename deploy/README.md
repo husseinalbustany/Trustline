@@ -21,18 +21,21 @@ example AWS `t3.large`/`m6i.large`, Azure `B2ms`/`D2s_v5`, or GCP
 
 | Piece | What it is |
 |---|---|
-| `../apps/api/Dockerfile` | The API image. Node 22 and Chromium (for PDFs) run as an unprivileged user. One image serves the API and the one-off tasks (migrations, first admin). |
+| `../apps/api/Dockerfile` | Two images. `api` (default target): Node 22, unprivileged, no browser; it also runs the one-off tasks (migrations, first admin, owner audit). `pdf-renderer`: Chromium, which prints the PDFs in a container with no secret, no identity and no network. |
 | `../apps/web/Dockerfile` | The web app image, using Next.js standalone output and an unprivileged user. |
 | `docker-compose.production.yml` | PostgreSQL 16, the migration step, the API, the web app, and Caddy (TLS). |
 | `Caddyfile` | The only public entry point: HTTPS, an HTTP-to-HTTPS redirect, security headers and `X-Forwarded-For`. |
-| `.env.production.example` | Every setting. Secrets are marked `[SECRET]`. |
+| `.env.production.example` | Every setting that is not a secret. |
+| `secrets/` (not in git) | The secrets, one file each, written by `scripts/generate-secrets.sh` and mounted as Docker secrets. |
+| `docker-compose.syslog.yml` | Optional: ships every container's logs to your syslog collector or SIEM. |
+| `docker-compose.managed-postgres.yml` | Optional: a managed PostgreSQL instead of the container. |
 | `scripts/` | Secret generation, first admin, and encrypted backup and restore. |
 
 ## What runs
 
 ```
 internet ──443──▶ caddy ──▶ web (Next.js) ──▶ api (NestJS) ──▶ postgres
-                                                  │
+                                                  │   └─ socket ─▶ pdf (Chromium, no network)
                                                   └──▶ mail service (SMTP), AI providers if switched on
 ```
 
@@ -41,7 +44,20 @@ internet ──443──▶ caddy ──▶ web (Next.js) ──▶ api (NestJS)
   The API accepts connections from the web app only. PostgreSQL accepts
   connections from the API and the migration step only. Each of these is on
   a Docker network with no published port.
-- **Outbound:** only the API can connect out.
+- **Outbound:** only the API can connect out. **Outbound allow-list:**
+  restrict it at the host's firewall to the mail service's SMTP host and
+  port and, only if AI is switched on, the AI provider's API host (for
+  example with `DOCKER-USER` iptables rules, or the cloud's egress firewall).
+- **PDFs:** printed by the `pdf` container, which has no network at all
+  (`network_mode: none`), no secret and no identity. The API sends it the
+  page over a socket on a volume only these two share. Chromium runs there
+  without its own sandbox, which container runtimes do not allow, so that
+  container is its boundary.
+- **Secrets:** Docker secrets, files mounted read-only at `/run/secrets/`.
+  The API reads them as `NAME_FILE`, so they appear in neither
+  `docker inspect` nor the process environment. Each container gets only
+  its own: `migrate` gets the three database URLs and nothing else, and
+  `web`, `pdf` and `caddy` get none.
 - **Background work:** the email sender, deadline checks, daily and weekly
   digests, audit-chain checks and data exports all run inside the API
   process. There is no separate worker. **Run exactly one API**, because its
@@ -65,11 +81,14 @@ internet ──443──▶ caddy ──▶ web (Next.js) ──▶ api (NestJS)
 3. **Settings.**
    ```bash
    cp .env.production.example .env.production && chmod 600 .env.production
-   ./scripts/generate-secrets.sh      # prints values; paste them into .env.production
+   ./scripts/generate-secrets.sh      # writes deploy/secrets/*, never overwrites one
    ```
    - Fill in `TRUSTLINE_DOMAIN` and `ACME_EMAIL`, and the mail service
-     settings (`SMTP_*`, `MAIL_FROM_ADDRESS`).
-   - Keep a copy of every `[SECRET]` value in your secret store. Several
+     settings (`SMTP_*`, `MAIL_FROM_ADDRESS`). Put the mail password in
+     `secrets/smtp_password`.
+   - `secrets/` is readable by root only. Its files are mode 0444 so the
+     containers' unprivileged users can read their mounts.
+   - Keep a copy of every file in `secrets/` in your secret store. Several
      cannot be changed later without consequences: changing
      `SIGNING_PIN_PEPPER` voids every signing PIN, `EMAIL_LINK_SECRET` ends
      every unsubscribe link already sent, and the signing keys need a
@@ -85,12 +104,16 @@ internet ──443──▶ caddy ──▶ web (Next.js) ──▶ api (NestJS)
      `{"status":"ok","database":"up"}`.
    - Behind a proxy that inspects TLS, the build needs that proxy's CA. See
      the header of either Dockerfile.
-5. **Create the first admin** for the admin portal (Trustline staff side).
+5. **Audit the owner role:** every statement it makes is logged. On a new
+   database this is set when it is created; on one created before this
+   release, run once:
+   `docker compose -f docker-compose.production.yml --env-file .env.production run --rm --no-deps migrate node dist/database/owner-audit.js`.
+6. **Create the first admin** for the admin portal (Trustline staff side).
    The script asks for the password without showing it.
    ```bash
    ./scripts/create-platform-admin.sh it-admin@yourcompany.example "Your Name"
    ```
-6. **Create the single client**, your company, English only.
+7. **Create the single client**, your company, English only.
    - Sign in at `https://<domain>/en/platform` and choose **Add**.
    - Enter a slug (for example `yourcompany`, fixed once created), the name
      in English, and **English as the only language and the default**.
@@ -108,8 +131,8 @@ internet ──443──▶ caddy ──▶ web (Next.js) ──▶ api (NestJS)
      `{"slug":"yourcompany","name":{"en":"Your Company"},"locales":["en"],"defaultLocale":"en","accreditationStandard":"JCI","signInMethod":"password","dataRegion":"…","timeZone":"Europe/London"}`,
      then `POST /api/v1/platform/tenants/<id>/administrators` with
      `{"name":{"en":"…"},"email":"…"}`.
-7. **Backups.** Set them up before real use (see below).
-8. **Check the address chain** from a machine outside, using the 61-request
+8. **Backups.** Set them up before real use (see below).
+9. **Check the address chain** from a machine outside, using the 61-request
    test in the main README ("In front of the web app"). Expect 60 times
    `404` and once `429`.
 
@@ -161,10 +184,15 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 - **Reading them:**
   `docker compose -f docker-compose.production.yml logs -f api` (or `web`,
   `caddy`, `postgres`, `migrate`). Caddy writes JSON access logs.
-- **Ship them centrally:** to keep more, or to feed a SIEM (for PCI DSS
-  requirement 10), switch the `logging` driver to your collector, or run
-  the cloud provider's agent on the host. Keep at least a year, three
-  months of it immediately available.
+- **Ship them centrally (required under PCI DSS 10.5.1):** keep 12 months,
+  the last 3 immediately searchable. Add `docker-compose.syslog.yml` with
+  `SYSLOG_ADDRESS` (for example `tcp+tls://siem.example.com:6514`) to send
+  every container's logs to your syslog collector or SIEM. The local
+  json-file copies (about 100 MB per container) are then not kept.
+- **Database activity:** PostgreSQL logs every connection and
+  disconnection, and every statement of the owner role (migrations and
+  one-off tasks; see "First install", step 5). The application's roles are
+  not statement-logged; their actions are in the audit trail.
 - **In the application:** the audit trail itself is inside the
   application (signed daily checkpoints), separate from these logs.
 
@@ -176,8 +204,12 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 - [ ] **The database is not exposed.** There is no `ports:` on `postgres`,
   and the host firewall allows 80, 443 and administrators' SSH only.
 - [ ] **Secrets.**
-  - Secrets live in `.env.production` (mode 600, root only) and in your
-    secret store. None are in git, images, tickets or chat.
+  - Secrets live in `secrets/` (folder 0700, root only; git-ignored) and in
+    your secret store. None are in `.env.production`, git, images, tickets
+    or chat.
+  - Containers get them as Docker secrets, each only its own. Check:
+    `docker inspect trustline-api-1` shows `*_FILE` names, no values.
+  - The scripts read only the settings they need from `.env.production`.
   - Images bake in no secrets. `docker history` shows none.
 - [ ] **`NODE_ENV=production`.** It is set in the API image and in compose.
   In production the API refuses to start without valid
@@ -197,12 +229,21 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 - [ ] **Unprivileged containers.**
   - The containers run as non-root users, with no Linux capabilities,
     `no-new-privileges`, and read-only root filesystems (API and web).
-  - The PDF browser runs without its own sandbox
+  - The PDF browser runs in its own container, without its own sandbox
     (`PDF_BROWSER_NO_SANDBOX=1`), because container runtimes do not allow
-    the user namespaces it needs. The container is its boundary, and it
-    prints only pages Trustline wrote, with no network.
-- [ ] **Updates.** Patch the host OS. Rebuild the images monthly, with a
-  new base digest, for Node, Chromium and Debian fixes.
+    the user namespaces it needs. That container has no network, no secret
+    and no identity, and refuses any page holding a script, frame or
+    embedded object. (Chromium's `--blink-settings=scriptEnabled=false`
+    stops `--print-to-pdf` from printing at all in Chromium 156, so it
+    cannot be used; the pages' own policy allows no script.)
+  - Caddy keeps only `NET_BIND_SERVICE`. PostgreSQL keeps only what its
+    entrypoint needs to own its data and switch to the `postgres` user.
+- [ ] **Updates.** Patch the host OS. Rebuild the images **monthly**, with a
+  new base digest, for Node, Chromium and Debian security fixes (PCI DSS
+  6.3.3); sooner for a Chromium security release.
+- [ ] **Outbound allow-list** at the host firewall: the SMTP host and port,
+  and the AI provider only if AI is on.
+- [ ] **Log shipping** to the SIEM, kept 12 months (`docker-compose.syslog.yml`).
 - [ ] **Backups** are encrypted, copied off-site and restore-tested.
 - [ ] **Admin portal accounts** belong to named people only. The portal has
   no second factor yet: restrict `/en/platform` by IP in the `Caddyfile`
@@ -215,5 +256,5 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
   organization, but the wording and some fields assume healthcare.
 - **Single instance:** there is no high availability for the API. A restart
   takes seconds and the database volume survives it.
-- **Image size:** the API image is about 1.5 GB, most of it Chromium
-  (needed for PDFs). The web image is about 500 MB.
+- **Image size:** the API image is about 530 MB, the PDF renderer about
+  1.5 GB (most of it Chromium), the web image about 460 MB.
