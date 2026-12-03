@@ -6587,7 +6587,9 @@
       "remove": "Remove {name}",
       "requiredOne": "Choose a person.",
       "requiredMany": "Choose at least one person.",
-      "addAll": "Add everyone found ({count})"
+      "addAll": "Add everyone found ({count})",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer"
     }
   },
   "actions": {

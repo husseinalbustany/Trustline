@@ -6587,7 +6587,9 @@
       "remove": "إزالة {name}",
       "requiredOne": "اختر شخصًا.",
       "requiredMany": "اختر شخصًا واحدًا على الأقل.",
-      "addAll": "إضافة كل من وُجد ({count})"
+      "addAll": "إضافة كل من وُجد ({count})",
+      "showAll": "عرض الكل ({count})",
+      "showFewer": "عرض أقل"
     }
   },
   "actions": {

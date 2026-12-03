@@ -34,6 +34,8 @@ type Filters = {
 type Page = { items: PersonOption[]; total: number };
 
 const PAGE_SIZE = 20;
+/** Chips shown before "Show all". */
+const FEW = 12;
 
 /**
  * The pop-up people picker (owner's request, 2 Dec): for a hospital with
@@ -186,10 +188,11 @@ function PickerBody({
     setPage(1);
   };
 
-  const control = (x: PersonOption) => (
+  // The table and the cards are two groups: one radio checked in each.
+  const control = (x: PersonOption, where: "table" | "cards") => (
     <input
       type={multiple ? "checkbox" : "radio"}
-      name={multiple ? undefined : group}
+      name={multiple ? undefined : `${group}-${where}`}
       checked={draft.has(x.id)}
       onChange={(e) => toggle(x, e.target.checked)}
       className="size-4 shrink-0 accent-accent"
@@ -321,7 +324,7 @@ function PickerBody({
                   <tr key={x.id} className={`border-b border-line last:border-b-0 ${draft.has(x.id) ? "bg-accent-soft" : ""}`}>
                     <td className="px-2 py-1.5">
                       <label className="flex min-h-9 cursor-pointer items-center gap-3">
-                        {control(x)}
+                        {control(x, "table")}
                         <bdi className="font-medium">{inLang(x.name)}</bdi>
                       </label>
                     </td>
@@ -345,7 +348,7 @@ function PickerBody({
                   <label
                     className={`flex cursor-pointer items-start gap-3 rounded-control border px-3 py-2.5 text-sm ${draft.has(x.id) ? "border-accent bg-accent-soft" : "border-line"}`}
                   >
-                    <span className="mt-0.5 flex">{control(x)}</span>
+                    <span className="mt-0.5 flex">{control(x, "cards")}</span>
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <bdi className="font-medium">{inLang(x.name)}</bdi>
                       {jobOf(x) && (
@@ -462,6 +465,8 @@ export function PeopleField({
   const chosen = selected ?? own;
   const [open, setOpen] = useState(false);
   const [missing, setMissing] = useState(false);
+  // A long list (a whole department) shows its first dozen until asked.
+  const [allShown, setAllShown] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const guard = useRef<HTMLInputElement>(null);
   const errorId = useId();
@@ -532,7 +537,14 @@ export function PeopleField({
           {multiple ? p.requiredMany : p.requiredOne}
         </span>
       )}
-      {multiple && chosen.length > 0 && <Chips people={chosen} inLang={inLang} removeLabel={p.remove} onRemove={(x) => set(chosen.filter((c) => c.id !== x.id))} />}
+      {multiple && chosen.length > 0 && (
+        <Chips people={allShown ? chosen : chosen.slice(0, FEW)} inLang={inLang} removeLabel={p.remove} onRemove={(x) => set(chosen.filter((c) => c.id !== x.id))} />
+      )}
+      {multiple && chosen.length > FEW && (
+        <button type="button" onClick={() => setAllShown(!allShown)} aria-expanded={allShown} className="self-start text-meta font-medium text-accent-text hover:underline">
+          {allShown ? p.showFewer : fill(p.showAll, { count: numberFormat(lang).format(chosen.length) })}
+        </button>
+      )}
       <PeoplePickerDialog
         open={open}
         onClose={() => setOpen(false)}
