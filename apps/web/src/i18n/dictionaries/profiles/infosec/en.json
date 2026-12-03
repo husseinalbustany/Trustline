@@ -8,11 +8,11 @@
       "death": "Critical"
     },
     "harmHelp": {
-      "none": "It happened, but confidentiality, integrity and availability were not affected, and no customer or cardholder data was involved.",
-      "mild": "A small, contained effect: a short disruption or a weakness found, with no data exposed and no customer affected.",
-      "moderate": "A service degraded or unavailable for a time, or internal data exposed, with limited effect on customers and no cardholder data involved.",
-      "severe": "A major disruption, customer data exposed, or cardholder data possibly at risk; regulators or card brands may need to be told.",
-      "death": "Cardholder data compromised or widely exposed, a prolonged outage of critical services, or a breach that must be reported."
+      "none": "An attempt that failed, or a report that turned out to be harmless. No data, system or customer was affected.",
+      "mild": "A minor event: no data exposed, no effect on customers, and services kept running. For example a lost laptop that was encrypted, or a misconfiguration found and fixed.",
+      "moderate": "A contained event with a limited effect on the confidentiality, integrity or availability of information, or a policy violation with no data exposed. No cardholder data is involved.",
+      "severe": "A confirmed intrusion or account compromise outside the cardholder data environment; a card number found where other people could read it; a critical security control down for more than a few hours; or a personal data breach that will probably have to be notified.",
+      "death": "A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a card brand or a customer."
     },
     "form": {
       "harmLevel": "Severity",
