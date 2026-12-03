@@ -126,8 +126,15 @@ export function LocalizedField({
       // A required box left empty in a hidden tab: open that tab before the
       // browser points at it.
       onInvalidCapture={(e) => {
-        const l = (e.target as HTMLElement).getAttribute("lang");
+        const box = e.target as HTMLElement;
+        // Only for this field's first refused box: the browser points at the first one, so its tab must be the one open.
+        if (box !== e.currentTarget.querySelector(":invalid")) return;
+        const l = box.getAttribute("lang");
         if (l && !all && l !== active) flushSync(() => setActive(l));
+        // The browser checked it while it was hidden and may not have focused it: focus it now it shows.
+        requestAnimationFrame(() => {
+          if (document.activeElement !== box && box.closest("form")?.querySelector(":invalid") === box) box.focus();
+        });
       }}
     >
       <div className="flex flex-wrap items-end justify-between gap-2">

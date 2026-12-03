@@ -6,6 +6,7 @@ import { canIn, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { Drawer } from "@/components/ui/drawer";
+import { PersonSelect } from "@/components/ui/person-select";
 import { PossibleDuplicates } from "./duplicates";
 import { useToast } from "@/components/ui/toast";
 import { api, codeOf } from "@/lib/api";
@@ -222,8 +223,7 @@ function TriageForm({
     (o) => o.inactive && o.id === ownerUnitId,
   );
 
-  const unitNames = new Map(units.map((u) => [u.id, inLang(u.name)]));
-  // Whoever has it now stays in the list, so saving does not drop them.
+  // Offered by the picker when it may not look people up; whoever has it now stays among them.
   const people = [...staff];
   if (
     incident.assignedTo &&
@@ -391,23 +391,14 @@ function TriageForm({
           label={g.assignee}
           help={staffProblem ? g.usersError : undefined}
         >
-          <select
+          {/* The pop-up picker, under the same rule as before (for=incident_assignee). */}
+          <PersonSelect
             name="assignedTo"
-            defaultValue={incident.assignedTo?.id ?? ""}
-            className={inputClass}
-          >
-            <option value="">{g.assigneeNone}</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {/* An option holds no elements, so each name is isolated
-                    with U+2068 … U+2069 to keep its own direction. */}
-                {[inLang(p.name), p.orgUnitId && unitNames.get(p.orgUnitId)]
-                  .filter(Boolean)
-                  .map((part) => `\u2068${part}\u2069`)
-                  .join(" · ")}
-              </option>
-            ))}
-          </select>
+            purpose="incident_assignee"
+            known={people}
+            value={incident.assignedTo ?? null}
+            title={g.assignee}
+          />
         </Field>
         <Note message={message} />
         <div>

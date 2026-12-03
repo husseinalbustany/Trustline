@@ -589,7 +589,8 @@
       "read_only_access": "Vous avez un accès en lecture seule en tant qu’évaluateur externe : rien n’a été modifié.",
       "investigation_required": "Un événement sentinelle ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
       "duplicates_more_severe": "Des déclarations rattachées à cet incident sont plus graves. Conservez au moins ce niveau de préjudice et la qualification d’événement sentinelle, ou annulez d’abord ces rattachements.",
-      "has_duplicates": "D’autres déclarations sont rattachées à cet incident : il ne peut pas être classé sans suite. Annulez d’abord ces rattachements."
+      "has_duplicates": "D’autres déclarations sont rattachées à cet incident : il ne peut pas être classé sans suite. Annulez d’abord ces rattachements.",
+      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé."
     },
     "inactiveUnit": "un service désormais inactif",
     "risks": {
@@ -656,7 +657,7 @@
       "undoHere": "Annuler : traiter de nouveau cette déclaration à part",
       "keptStatus": "Statut actuel de cet incident : {status}.",
       "keptClosure": "Conclusion à sa clôture",
-      "reporterJoined": "Votre déclaration a été rattachée à une déclaration antérieure du même événement. Rien n’est perdu : ce que vous avez écrit est conservé, et l’événement y est traité.",
+      "reporterJoined": "Votre déclaration a été rattachée à une autre déclaration du même événement. Rien n’est perdu : ce que vous avez écrit est conservé, et l’événement y est traité.",
       "reporterKeptStatus": "Où en est cette déclaration : {status}.",
       "publicEnded": "Rien ne peut plus être ajouté ici : votre déclaration a été rattachée à une autre déclaration du même événement.",
       "of": "Doublon de {reference}",
@@ -678,7 +679,9 @@
         "undo_no_triage": "Vous ne triez aucune des deux déclarations : vous ne pouvez pas les séparer."
       },
       "saving": "Enregistrement…",
-      "closingHint": "Les auteurs des déclarations rattachées à celle-ci liront aussi cette conclusion."
+      "closingHint": "Les auteurs des déclarations rattachées à celle-ci liront aussi cette conclusion.",
+      "publicNewFacts": "Si vous apprenez quelque chose de nouveau sur cet événement, envoyez-le dans une nouvelle déclaration.",
+      "publicNewFactsNoForm": "Si vous apprenez quelque chose de nouveau sur cet événement, parlez-en à un membre du personnel."
     }
   },
   "publicReport": {
@@ -6697,7 +6700,9 @@
       "already": "Déjà incluse",
       "file": "Dossier de formation",
       "fileOf": "Dossier de formation de {name} (s’ouvre dans un nouvel onglet)",
-      "tooMany": "Trop de recherches en une minute : nouvel essai dans {seconds} s."
+      "tooMany": "Trop de recherches en une minute : nouvel essai dans {seconds} s.",
+      "job": "Fonction",
+      "allJobs": "Toutes les fonctions"
     }
   },
   "actions": {
@@ -7381,7 +7386,9 @@
       "linkLoadError": "Les enquêtes n’ont pas pu être chargées.",
       "linkConfirm": "Rattacher à cette enquête",
       "linked": "Incident rattaché à {reference}.",
-      "releaseJoinedSentinel": "Une déclaration d’événement sentinelle est rattachée à cet incident. Annulez ce rattachement avant de lever l’obligation liée à l’événement sentinelle."
+      "releaseJoinedSentinel": "Une déclaration d’événement sentinelle est rattachée à cet incident. Annulez ce rattachement avant de lever l’obligation liée à l’événement sentinelle.",
+      "duplicateHere": "Cette déclaration a été rattachée à une autre déclaration du même événement : toute enquête s’ouvre ou se rattache depuis",
+      "duplicateHereNoRef": "l’incident conservé."
     },
     "facts": {
       "unit": "Unité",
@@ -7716,7 +7723,8 @@
       "signing_pin_required": "Vous signez avec un code de signature. Définissez-en un d’abord.",
       "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau.",
       "weak_only_unacknowledged": "Cochez la case relative aux recommandations faibles avant de soumettre.",
-      "signer_not_organization_wide": "Une personne nommée dans le circuit doit pouvoir consulter les enquêtes de toutes les unités : donnez-lui les enquêtes (consultation ou gestion) pour tout l’établissement, ou nommez plutôt un rôle."
+      "signer_not_organization_wide": "Une personne nommée dans le circuit doit pouvoir consulter les enquêtes de toutes les unités : donnez-lui les enquêtes (consultation ou gestion) pour tout l’établissement, ou nommez plutôt un rôle.",
+      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé."
     },
     "untracked": {
       "title": "Événements sentinelles sans enquête approuvée",

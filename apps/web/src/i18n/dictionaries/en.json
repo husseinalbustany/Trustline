@@ -589,7 +589,8 @@
       "read_only_access": "You have read-only access as an external reviewer, so nothing was changed.",
       "investigation_required": "A sentinel event cannot be closed until an investigation that covers it is approved.",
       "duplicates_more_severe": "Reports joined to this incident are more severe. Keep at least that harm level and the sentinel flag, or undo those joins first.",
-      "has_duplicates": "Other reports are joined to this incident, so it cannot be set aside. Undo those joins first."
+      "has_duplicates": "Other reports are joined to this incident, so it cannot be set aside. Undo those joins first.",
+      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept."
     },
     "inactiveUnit": "a department that is now inactive",
     "risks": {
@@ -656,7 +657,7 @@
       "undoHere": "Undo: handle this report on its own again",
       "keptStatus": "That incident is now: {status}.",
       "keptClosure": "How it was closed",
-      "reporterJoined": "Your report was joined to an earlier report of the same event. Nothing was lost: what you wrote is kept, and the event is handled there.",
+      "reporterJoined": "Your report was joined to another report of the same event. Nothing was lost: what you wrote is kept, and the event is handled there.",
       "reporterKeptStatus": "Where that report stands: {status}.",
       "publicEnded": "Nothing more can be added here: your report was joined to another report of the same event.",
       "of": "Duplicate of {reference}",
@@ -678,7 +679,9 @@
         "undo_no_triage": "You triage neither of the two reports, so you cannot separate them."
       },
       "saving": "Saving…",
-      "closingHint": "Reporters of reports joined to this one will also read these closing words."
+      "closingHint": "Reporters of reports joined to this one will also read these closing words.",
+      "publicNewFacts": "If you learn something new about this event, send it as a new report.",
+      "publicNewFactsNoForm": "If you learn something new about this event, speak to a member of staff."
     }
   },
   "publicReport": {
@@ -6697,7 +6700,9 @@
       "already": "Already included",
       "file": "Training file",
       "fileOf": "Training file of {name} (opens in a new tab)",
-      "tooMany": "Too many searches in a minute: trying again in {seconds} s."
+      "tooMany": "Too many searches in a minute: trying again in {seconds} s.",
+      "job": "Job",
+      "allJobs": "Every job"
     }
   },
   "actions": {
@@ -7381,7 +7386,9 @@
       "linkLoadError": "The investigations could not be loaded.",
       "linkConfirm": "Link to this investigation",
       "linked": "Incident linked to {reference}.",
-      "releaseJoinedSentinel": "A sentinel report is joined to this incident. Undo that join before releasing the sentinel requirement."
+      "releaseJoinedSentinel": "A sentinel report is joined to this incident. Undo that join before releasing the sentinel requirement.",
+      "duplicateHere": "This report was joined to another report of the same event: any investigation is opened or linked on",
+      "duplicateHereNoRef": "the incident kept."
     },
     "facts": {
       "unit": "Unit",
@@ -7716,7 +7723,8 @@
       "signing_pin_required": "You sign with a signing PIN. Set one first.",
       "signing_pin_locked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one.",
       "weak_only_unacknowledged": "Tick the box about weaker recommendations before submitting.",
-      "signer_not_organization_wide": "A person named on the route must be able to read investigations of every unit: give them Investigations (view or manage) for the whole organization, or name a role instead."
+      "signer_not_organization_wide": "A person named on the route must be able to read investigations of every unit: give them Investigations (view or manage) for the whole organization, or name a role instead.",
+      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept."
     },
     "untracked": {
       "title": "Sentinel events with no approved investigation",
