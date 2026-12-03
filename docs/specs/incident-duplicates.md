@@ -1,4 +1,4 @@
-# Duplicate incident reports (proposal, not built)
+# Duplicate incident reports (approved and built)
 
 Status: approved 2 December 2026 and built 3 December 2026; see .branch-backups/contracts/incident-duplicates-contract.md and reviews security-33, quality-9 for later decisions.
 
