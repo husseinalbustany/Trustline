@@ -264,3 +264,61 @@ Duplicates no longer appear in:
 `apps/api/drizzle/pending/incident_duplicates_insert_guard.sql`: the guard
 against chains of duplicates now also runs on INSERT. It is safe to repeat
 and needs numbering and registering.
+
+## Changes after quality review 9 (Ziad, 3 December; branch `ziad/quality-9`)
+
+**For Omar:** these are the shape and code changes.
+
+### Joining to a closed incident (decision 3)
+- Marking a report as a duplicate of a **closed** incident is now allowed.
+- The duplicate's reporter sees the closing words at once, in
+  `duplicateOf.closureSummary`.
+- Undo is still refused once the kept incident is closed (409 `kept_closed`).
+- `kept_closed` is **no longer** a candidate `blocked` value, and marking
+  never returns it.
+
+### The kept incident's own record (B1)
+- **Timeline events.** These are new event kinds on the **kept** incident.
+  Handlers only (never shown to the kept incident's reporter or to a
+  follow-up code).
+  - `duplicate_joined` with details
+    `{ note, duplicateId, duplicateReference, signOffCarriedOver? }`;
+  - `duplicate_separated` with details
+    `{ note, duplicateId, duplicateReference }`.
+  - `note` (the reason) is null unless the reader is told the joined
+    report's reporter, as with `duplicates[].reason`.
+  - **Web wording needed** for both kinds. For example "Report {reference}
+    joined as a duplicate" and "Report {reference} separated again". The
+    PDF uses these.
+- **Audit on the kept incident:**
+  - `incident_duplicate_joined` with `{ duplicateId, duplicateReference, reason }`;
+  - `incident_duplicate_separated` with `{ duplicateId, duplicateReference, reason }`;
+  - `incident_sign_off_carried_over` with `{ duplicateId, duplicateReference }`,
+    when a join makes the kept incident need a second signature.
+- **Revision:** the kept incident's `revision` goes up on each join and each
+  separation. A page that is open on the kept incident gets
+  `stale_incident` on its next change, as for any other change to the record.
+
+### Figures (B2, decision 2)
+- **Triage timeliness:** a duplicate now counts in "triaged within
+  deadline". Marking is its triage decision: if it had no triage decision
+  yet, the marking time becomes its first triage time.
+  - A report already late when marked stays late.
+  - An undo does not take that decision back, just as when a report that
+    was not taken forward is reopened.
+- **Time to report:** this measure uses each report's own form time,
+  duplicates included.
+- **Event counts are unchanged:** reported, by type, harm, category and
+  channel all leave duplicates out, with the `duplicates` count beside them.
+
+### Incident PDF (finding 8)
+- A kept incident's PDF has a section "Also reported as", with a table of:
+  reference, reported, reported by, joined by, joined on, and reason.
+- The reason is printed only where the reader is told that report's
+  reporter, and the reporter is shown as on screen.
+- The timeline prints the join and separation steps with the joined
+  report's number.
+
+### Database
+`apps/api/drizzle/pending/incident_duplicates_kept_trail.sql` adds the two
+event kinds. It is safe to repeat and needs numbering and registering.
