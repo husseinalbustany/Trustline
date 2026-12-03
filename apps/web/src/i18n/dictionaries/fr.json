@@ -7204,7 +7204,19 @@
       "released": "Obligation liée à l’événement sentinelle levée.",
       "releaseSamePerson": "Vous avez retiré le signalement : une autre personne lève l’obligation.",
       "releaseNotNow": "Il n’y a rien à lever pour l’instant. Rechargez la page.",
-      "notTracked": "Aucune analyse des causes profondes n’est suivie pour cet événement sentinelle : votre établissement ne dispose pas du module Enquêtes."
+      "notTracked": "Aucune analyse des causes profondes n’est suivie pour cet événement sentinelle : votre établissement ne dispose pas du module Enquêtes.",
+      "linkButton": "Rattacher à une enquête",
+      "linkTitle": "Rattacher à une enquête",
+      "linkIntro": "Choisissez une enquête en cours que vous gérez : l’incident y est ajouté. Un événement sentinelle peut avancer la date limite de l’enquête, jamais la reculer.",
+      "linkSearch": "Référence ou titre",
+      "linkAnyUnit": "Toutes les unités",
+      "linkChoose": "Enquêtes en cours",
+      "linkNone": "Aucune enquête en cours que vous gérez.",
+      "linkNoMatch": "Aucune enquête ne correspond.",
+      "linkAlready": "Cet incident fait déjà l’objet d’une enquête en cours : il ne peut pas en rejoindre une autre.",
+      "linkLoadError": "Les enquêtes n’ont pas pu être chargées.",
+      "linkConfirm": "Rattacher à cette enquête",
+      "linked": "Incident rattaché à {reference}."
     },
     "facts": {
       "unit": "Unité",

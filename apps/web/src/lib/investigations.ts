@@ -211,6 +211,33 @@ export type Route = { id: string; name: Localized | null; active: boolean; revis
 
 export const investigationPath = (lang: string, id: string) => `/${lang}/investigations/${id}`;
 
+/** An open investigation the caller manages, which an incident could join (the link-investigation contract). */
+export type LinkCandidate = {
+  id: string;
+  reference: string;
+  title: Localized;
+  unit: { id: string; name: Localized } | null;
+  lead: Named;
+  sentinel: boolean;
+  dueOn: string;
+  sentinelDueOn: string | null;
+  overdue: boolean;
+  incidentCount: number;
+  /** Sent with the link, so a change made meanwhile is refused. */
+  revision: number;
+};
+export type LinkCandidates = {
+  incident: { id: string; reference: string };
+  /** Already in an investigation under way: it joins no other, and nothing is listed. */
+  alreadyInvestigated: boolean;
+  items: LinkCandidate[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+export const linkCandidatesPath = (incidentId: string, { q, unitId, page }: { q: string; unitId: string; page: number }) =>
+  `/incidents/${incidentId}/investigation-candidates?${new URLSearchParams({ ...(q ? { q } : {}), ...(unitId ? { unitId } : {}), page: String(page) })}`;
+
 /**
  * The investigation behind a reference such as `INV-2026-00012`, among
  * those the person reads; null when there is none they may open (the API

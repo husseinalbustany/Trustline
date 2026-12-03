@@ -7204,7 +7204,19 @@
       "released": "Sentinel requirement released.",
       "releaseSamePerson": "You took the flag off, so someone else releases the requirement.",
       "releaseNotNow": "There is nothing to release now. Reload the page.",
-      "notTracked": "No root cause analysis is tracked for this sentinel event: your organization does not have the investigations module."
+      "notTracked": "No root cause analysis is tracked for this sentinel event: your organization does not have the investigations module.",
+      "linkButton": "Link to an investigation",
+      "linkTitle": "Link to an investigation",
+      "linkIntro": "Choose an investigation under way that you manage. The incident is added to it. A sentinel event can bring the investigation's deadline forward, never push it back.",
+      "linkSearch": "Reference or title",
+      "linkAnyUnit": "All units",
+      "linkChoose": "Investigations under way",
+      "linkNone": "No investigation under way that you manage.",
+      "linkNoMatch": "No investigation matches.",
+      "linkAlready": "This incident is already in an investigation under way, so it joins no other.",
+      "linkLoadError": "The investigations could not be loaded.",
+      "linkConfirm": "Link to this investigation",
+      "linked": "Incident linked to {reference}."
     },
     "facts": {
       "unit": "Unit",

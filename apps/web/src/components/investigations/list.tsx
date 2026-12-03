@@ -1,9 +1,9 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Link2, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useExplain, usePeopleOptions, useUnits } from "@/components/actions/parts";
 import { can, useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
@@ -32,6 +32,7 @@ import {
 } from "@/lib/investigations";
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
+import { LinkToInvestigation } from "./link-dialog";
 import { OpenInvestigation } from "./open-dialog";
 
 /** The state of an investigation: its status, or overdue while it is under way. */
@@ -348,8 +349,17 @@ export function IncidentInvestigations({
 }: {
   lang: string;
   t: InvestigationsText;
-  incident: { id: string; reference: string; revision: number; investigationRequired?: boolean; canOpenInvestigation?: boolean; sentinelReleasable?: boolean };
-  /** The incident changed (a release): read it again. */
+  incident: {
+    id: string;
+    reference: string;
+    revision: number;
+    investigationRequired?: boolean;
+    canOpenInvestigation?: boolean;
+    sentinelReleasable?: boolean;
+    /** The investigation under way that covers it, when there is one. */
+    investigation?: { id: string; canOpen: boolean } | null;
+  };
+  /** The incident changed (a release, a link): read it again. */
   onChanged: () => void;
 }) {
   const session = useSession();
@@ -360,7 +370,23 @@ export function IncidentInvestigations({
   const [failed, setFailed] = useState(false);
   const [opening, setOpening] = useState(false);
   const [releasing, setReleasing] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [unlinking, setUnlinking] = useState<InvestigationSummary | null>(null);
+  const [round, setRound] = useState(0);
   const w = t.incident;
+  // Linking and unlinking are for whoever manages investigations; the API lists what they may link to and checks the rest.
+  const manages = can(session, "investigations.manage") && !isReviewer(session);
+  const mayLink = manages && !incident.investigation;
+  const mayUnlink = (i: InvestigationSummary) => manages && incident.investigation?.id === i.id && incident.investigation.canOpen;
+  // After a link or an unlink the button that was pressed is gone (the panel now offers the other one), so
+  // focus is put on what the panel shows instead: the investigation's row, or the panel's heading.
+  const box = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  const changed = () => {
+    refocus.current = true;
+    setRound((r) => r + 1);
+    onChanged();
+  };
   // The release is the right of whoever signs off incidents; the API says by whom it may not be.
   const mayRelease = !!incident.sentinelReleasable && can(session, "incidents.sign_off") && !isReviewer(session);
   const explain = (err: unknown) => {
@@ -376,23 +402,43 @@ export function IncidentInvestigations({
         if (!current) return;
         setItems(list.items);
         setFailed(false);
+        if (!refocus.current) return;
+        refocus.current = false;
+        // Once the rows are drawn, and after the closing dialog has given focus back to a button on its way out.
+        window.setTimeout(() => {
+          const target = box.current?.querySelector<HTMLElement>('li a[href*="/investigations/"]') ?? box.current?.querySelector<HTMLElement>("h2");
+          if (!target || document.querySelector("dialog[open]")) return;
+          if (target.tagName === "H2") target.tabIndex = -1;
+          target.focus();
+        }, 150);
       })
       .catch(() => current && setFailed(true));
     return () => {
       current = false;
     };
-  }, [incident.id]);
+  }, [incident.id, round]);
 
   const mayOpen = !!incident.canOpenInvestigation && !isReviewer(session);
   return (
+    <div ref={box}>
     <Panel
       title={t.incident.title}
       actions={
-        mayOpen && (
-          <Button variant="secondary" size="sm" onClick={() => setOpening(true)}>
-            <Plus className="size-4" aria-hidden />
-            {t.open.button}
-          </Button>
+        (mayOpen || mayLink) && (
+          <span className="flex flex-wrap gap-2">
+            {mayLink && (
+              <Button variant="secondary" size="sm" onClick={() => setLinking(true)}>
+                <Link2 className="size-4" aria-hidden />
+                {w.linkButton}
+              </Button>
+            )}
+            {mayOpen && (
+              <Button variant="secondary" size="sm" onClick={() => setOpening(true)}>
+                <Plus className="size-4" aria-hidden />
+                {t.open.button}
+              </Button>
+            )}
+          </span>
         )
       }
     >
@@ -457,11 +503,48 @@ export function IncidentInvestigations({
                 {/* The sentinel deadline beside it, as on the investigation's page: it holds whatever the due day was moved to. */}
                 {i.sentinelDueOn && <span>{fill(t.labelled, { label: t.facts.sentinelDueOn, value: day(i.sentinelDueOn) ?? "" })}</span>}
               </p>
+              {mayUnlink(i) && (
+                <div>
+                  <Button variant="quiet" size="sm" onClick={() => setUnlinking(i)} aria-label={fill(t.labelled, { label: t.moves.unlink, value: i.reference })}>
+                    {t.moves.unlink}
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
       {mayOpen && <OpenInvestigation lang={lang} t={t} open={opening} onClose={() => setOpening(false)} preset={incident} />}
+      {mayLink && <LinkToInvestigation lang={lang} t={t} incident={incident} open={linking} onClose={() => setLinking(false)} onLinked={changed} />}
+      <ConfirmDialog
+        open={!!unlinking}
+        onClose={() => setUnlinking(null)}
+        title={t.moves.unlink}
+        confirm={t.moves.unlink}
+        busyLabel={t.removing}
+        danger
+        explain={refusal}
+        onConfirm={async () => {
+          if (!unlinking) return;
+          try {
+            await api(`/investigations/${unlinking.id}/incidents/${incident.id}?revision=${unlinking.revision}`, { method: "DELETE" });
+          } catch (err) {
+            // The investigation changed meanwhile: read it again, so the next try carries its revision.
+            if (statusOf(err) === 409) setRound((r) => r + 1);
+            throw err;
+          }
+          toast(t.moves.done.unlinked);
+          changed();
+        }}
+      >
+        <p>
+          <bdi dir="ltr" className="font-medium">
+            {unlinking?.reference}
+          </bdi>
+        </p>
+        <p className="mt-1">{t.moves.unlinkBody}</p>
+      </ConfirmDialog>
     </Panel>
+    </div>
   );
 }
