@@ -7374,7 +7374,8 @@
       "linkAlready": "This incident is already in an investigation under way, so it joins no other.",
       "linkLoadError": "The investigations could not be loaded.",
       "linkConfirm": "Link to this investigation",
-      "linked": "Incident linked to {reference}."
+      "linked": "Incident linked to {reference}.",
+      "releaseJoinedSentinel": "A sentinel report is joined to this incident. Undo that join before releasing the sentinel requirement."
     },
     "facts": {
       "unit": "Unit",

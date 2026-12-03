@@ -7374,7 +7374,8 @@
       "linkAlready": "Cet incident fait déjà l’objet d’une enquête en cours : il ne peut pas en rejoindre une autre.",
       "linkLoadError": "Les enquêtes n’ont pas pu être chargées.",
       "linkConfirm": "Rattacher à cette enquête",
-      "linked": "Incident rattaché à {reference}."
+      "linked": "Incident rattaché à {reference}.",
+      "releaseJoinedSentinel": "Une déclaration d’événement sentinelle est rattachée à cet incident. Annulez ce rattachement avant de lever l’obligation liée à l’événement sentinelle."
     },
     "facts": {
       "unit": "Unité",
