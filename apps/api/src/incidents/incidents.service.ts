@@ -1584,6 +1584,29 @@ export class IncidentsService {
     return null;
   }
 
+  /**
+   * An incident kept for other reports is never made less severe than the
+   * most severe of them (security review 33, H2): not triaged lower, and
+   * its sentinel memory not released while a sentinel report is joined to
+   * it. 409 `duplicates_more_severe`. `after` is the incident as it would be.
+   */
+  private async assertKeepsDuplicates(tx: Transaction, id: string, after: Severity) {
+    const joined = await tx
+      .select({
+        harmLevel: incidents.harmLevel,
+        isSentinel: incidents.isSentinel,
+        sentinelFlagged: incidents.sentinelFlagged,
+        signOffNeeded: incidents.signOffNeeded,
+        channel: incidents.channel,
+        firstTriagedAt: incidents.firstTriagedAt,
+      })
+      .from(incidents)
+      .where(eq(incidents.duplicateOf, id));
+    if (joined.some((d) => !atLeastAsSevere(after, { ...d, graded: gradedByStaff(d) }))) {
+      throw new ConflictException({ code: 'duplicates_more_severe' });
+    }
+  }
+
   /** Both incidents, locked in a fixed order so that two markings cannot deadlock. */
   private async lockPair(tx: Transaction, auth: AuthContext, a: string, b: string) {
     const [first, second] = a < b ? [a, b] : [b, a];
@@ -1896,6 +1919,8 @@ export class IncidentsService {
       if (incident.isSentinel) throw new ConflictException({ code: 'still_flagged' });
       if (!incident.sentinelFlagged) throw new ConflictException({ code: 'not_flagged' });
       if (incident.sentinelClearedBy === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
+      // Not while a sentinel report is joined to it as a duplicate.
+      await this.assertKeepsDuplicates(tx, id, { ...incident, sentinelFlagged: false });
       await tx
         .update(incidents)
         .set({
@@ -1929,24 +1954,7 @@ export class IncidentsService {
         throw new ConflictException({ code: 'invalid_transition' });
       }
       this.assertHarmFits(incident.type, input.harmLevel, input.isSentinel);
-      // Kept for other reports: never triaged below the most severe of them
-      // (security review 33, H2), or the event would count, and close, as
-      // less than was reported. 409 `duplicates_more_severe`.
-      const joined = await tx
-        .select({
-          harmLevel: incidents.harmLevel,
-          isSentinel: incidents.isSentinel,
-          sentinelFlagged: incidents.sentinelFlagged,
-          signOffNeeded: incidents.signOffNeeded,
-          channel: incidents.channel,
-          firstTriagedAt: incidents.firstTriagedAt,
-        })
-        .from(incidents)
-        .where(eq(incidents.duplicateOf, id));
-      const after = { ...incident, harmLevel: input.harmLevel, isSentinel: input.isSentinel, graded: true };
-      if (joined.some((d) => !atLeastAsSevere(after, { ...d, graded: gradedByStaff(d) }))) {
-        throw new ConflictException({ code: 'duplicates_more_severe' });
-      }
+      await this.assertKeepsDuplicates(tx, id, { ...incident, harmLevel: input.harmLevel, isSentinel: input.isSentinel, graded: true });
 
       // What it has may stay, even if switched off since. What is newly
       // chosen must be in use.
