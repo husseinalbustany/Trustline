@@ -85,7 +85,8 @@ describe('committees and actions: what the screens need', () => {
     await as(quality).get('/people').expect(400);
     const everyone = (await as(quality).get('/people?for=committee').expect(200)).body as { items: Person[]; more: boolean };
     expect(everyone.items.map((p) => p.id)).toEqual(expect.arrayContaining([d1Person.id, d2Person.id, member.id]));
-    for (const p of everyone.items) expect(Object.keys(p).sort()).toEqual(['id', 'name', 'unit']);
+    // Roles and job roles added for the pop-up picker (3 Dec); still never an email or an employee number.
+    for (const p of everyone.items) expect(Object.keys(p).sort()).toEqual(['id', 'jobRole', 'jobRoles', 'name', 'roles', 'unit']);
     // A committee's chair picks for it too.
     await as(chair).get('/people?for=committee').expect(200);
     // An action's manager within their reach: D1 only.
