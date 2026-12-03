@@ -13,7 +13,14 @@ import {
   type DefaultDomain,
   type DefaultLevel,
 } from '../risks/defaults.js';
-import { INFOSEC_IMPACT, INFOSEC_IMPACT_DOMAINS, INFOSEC_INCIDENT_CATEGORIES, INFOSEC_LIKELIHOOD, INFOSEC_RISK_CATEGORIES } from './infosec-content.js';
+import {
+  INFOSEC_IMPACT,
+  INFOSEC_IMPACT_DOMAINS,
+  INFOSEC_INCIDENT_CATEGORIES,
+  INFOSEC_LIKELIHOOD,
+  INFOSEC_RESPONSE_RULES,
+  INFOSEC_RISK_CATEGORIES,
+} from './infosec-content.js';
 
 /**
  * A client's industry profile (docs/specs/industry-profiles.md): what a
@@ -109,7 +116,11 @@ export const PROFILES: Record<IndustryProfile, ProfileValues> = {
       // Until the research gives its own: without "person served".
       fishbone: STARTING_CATEGORIES.filter((c) => c !== 'person_served'),
       risk: { likelihood: INFOSEC_LIKELIHOOD, impact: INFOSEC_IMPACT, domains: INFOSEC_IMPACT_DOMAINS, categories: INFOSEC_RISK_CATEGORIES },
-      // responseRules: to come with the research's response times.
+      // The research's response times. Critical gives no closing days (closed
+      // once the forensic report is in, `closeNote`): 30, for the client to change.
+      responseRules: Object.fromEntries(
+        Object.entries(INFOSEC_RESPONSE_RULES).map(([level, r]) => [level, { triageWithinHours: r.triageWithinHours, closeWithinDays: r.closeWithinDays ?? 30 }]),
+      ),
     },
   },
 };

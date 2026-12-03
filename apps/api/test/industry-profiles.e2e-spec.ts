@@ -1,7 +1,9 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { tenants } from '../src/database/schema.js';
+import { incidentResponseRules, riskCategories, tenants } from '../src/database/schema.js';
+import { INFOSEC_INCIDENT_CATEGORIES, INFOSEC_RISK_CATEGORIES } from '../src/identity/infosec-content.js';
+import { DEFAULT_RESPONSE_RULES } from '../src/incidents/response-rules.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 /**
@@ -66,7 +68,22 @@ describe('industry profiles', () => {
     expect(await roleName(hospital)).toBe('Quality officer');
     expect(await roleName(secure)).toBe('Information security officer');
     expect(Object.keys(hospital.categories)).toContain('medication');
-    expect(Object.keys(secure.categories).sort()).toEqual(['facility', 'other', 'security']);
+    expect(Object.keys(secure.categories).sort()).toEqual(INFOSEC_INCIDENT_CATEGORIES.map((c) => c.code).sort());
+    // Risk categories and response times by profile; Critical's closing days, unset in the research, are 30.
+    const riskCodes = async (h: Hospital) =>
+      (await bench.owner.db.select({ code: riskCategories.code }).from(riskCategories).where(eq(riskCategories.tenantId, h.id))).map((r) => r.code).sort();
+    expect(await riskCodes(secure)).toEqual(INFOSEC_RISK_CATEGORIES.map((c) => c.code).sort());
+    expect(await riskCodes(hospital)).toContain('people_safety');
+    const rules = async (h: Hospital) =>
+      Object.fromEntries(
+        (await bench.owner.db.select().from(incidentResponseRules).where(eq(incidentResponseRules.tenantId, h.id))).map((r) => [
+          r.harmLevel,
+          { triageWithinHours: r.triageWithinHours, closeWithinDays: r.closeWithinDays },
+        ]),
+      );
+    expect(await rules(hospital)).toEqual(DEFAULT_RESPONSE_RULES);
+    expect((await rules(secure)).death).toEqual({ triageWithinHours: 1, closeWithinDays: 30 });
+    expect((await rules(secure)).severe).toEqual({ triageWithinHours: 4, closeWithinDays: 30 });
   });
 
   it('changes the profile only while the client has no incident, renaming its roles', async () => {

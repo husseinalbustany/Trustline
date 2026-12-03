@@ -262,7 +262,8 @@ export class PlatformTenantsController {
     // link issued before the client last went to or from suspended is
     // refused whenever it is used (AuthService), so a client made active
     // again brings none of them back.
-    return this.tenantDb.withTenant(tenantId, (appTx) =>
+    let newProfile: (typeof INDUSTRY_PROFILES)[number] | null = null;
+    const updated = await this.tenantDb.withTenant(tenantId, (appTx) =>
       this.db.transaction(async (tx) => {
         const [before] = await tx
           .select()
@@ -323,15 +324,23 @@ export class PlatformTenantsController {
         if (after.status === 'suspended' && before.status !== 'suspended') {
           await this.provisioning.endAllAccess(appTx);
         }
-        // The new profile's role names and starting categories (those it
-        // lacks; nothing the client has is removed).
-        if (reprofiled) {
-          await this.provisioning.ensureSystemRoles(appTx, tenantId, after.industryProfile);
-          await this.provisioning.ensureIncidentCategories(appTx, tenantId, after.industryProfile);
-        }
+        if (reprofiled) newProfile = after.industryProfile;
         return after;
       }),
     );
+    // The new profile's role names, starting categories and response times
+    // (those it lacks; nothing the client has is removed). Once the change is
+    // committed: inserting under the client while the platform holds its row
+    // would wait on each other.
+    if (newProfile) {
+      const profile = newProfile;
+      await this.tenantDb.withTenant(tenantId, async (tx) => {
+        await this.provisioning.ensureSystemRoles(tx, tenantId, profile);
+        await this.provisioning.ensureIncidentCategories(tx, tenantId, profile);
+        await this.provisioning.ensureResponseRules(tx, tenantId, profile);
+      });
+    }
+    return updated;
   }
 
   /**
