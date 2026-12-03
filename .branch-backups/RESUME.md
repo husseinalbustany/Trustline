@@ -33,7 +33,7 @@ First jobs next session:
    deploy/azure README (storage key reference, PDF sidecar identity, pgaudit
    role setting, client-address port).
 6. Unverified: demo seed with Asia/Beirut time zone from empty; Settings
-   panel without "Coming later".
+   panel without "Coming later"; the provider owner picker (for=provider) in a browser.
 
 ---
 
