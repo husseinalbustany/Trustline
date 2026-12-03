@@ -144,8 +144,9 @@ export type Notification = {
     deadline?: string;
     /** With `sign_off_decided`. */
     decision?: string;
-    /** With `status_changed`. */
+    /** With `status_changed`; with the change `duplicate`, the reference of the incident kept. */
     change?: string;
+    keptReference?: string;
     /** With `email_turned_off`: which emails a link in one switched off. */
     switch?: string;
     /** With the committee ones: the meeting, its committee and its day. */

@@ -252,7 +252,8 @@
       "in_progress": "En cours",
       "awaiting_sign_off": "En attente de validation",
       "closed": "Clôturé",
-      "rejected": "Classé sans suite"
+      "rejected": "Classé sans suite",
+      "duplicate": "Doublon"
     },
     "plain": {
       "status": {
@@ -261,7 +262,8 @@
         "in_progress": "En cours de traitement",
         "awaiting_sign_off": "En attente de validation finale",
         "closed": "Clôturée",
-        "rejected": "Classée sans suite"
+        "rejected": "Classée sans suite",
+        "duplicate": "Rattachée à une autre déclaration"
       },
       "ownerUnit": "Service qui s’en occupe",
       "ownerUnitChanged": "Service qui s’en occupe :",
@@ -269,7 +271,10 @@
         "triaged": "Examen",
         "sign_off_requested": "Transmission pour validation finale",
         "signed_off": "Validation finale et clôture",
-        "withdrawn": "Annulation de la demande de validation finale"
+        "withdrawn": "Annulation de la demande de validation finale",
+        "marked_duplicate": "Rattachée à la déclaration du même événement, {reference}",
+        "marked_duplicate_plain": "Rattachée à une autre déclaration du même événement",
+        "duplicate_undone": "De nouveau traitée séparément"
       }
     },
     "statusOther": "Autre statut",
@@ -477,7 +482,10 @@
         "commented": "Commentaire ajouté",
         "commentedInternal": "Commentaire interne ajouté",
         "other": "Mise à jour de l’incident",
-        "commentedWithAssistant": "{said} (rédigé avec l’assistant IA)"
+        "commentedWithAssistant": "{said} (rédigé avec l’assistant IA)",
+        "marked_duplicate": "Marqué comme doublon de {reference}",
+        "marked_duplicate_plain": "Marqué comme doublon",
+        "duplicate_undone": "De nouveau traité séparément"
       }
     },
     "comments": {
@@ -606,7 +614,7 @@
       "blocked": {
         "duplicate_is_severe": "Cette déclaration ne peut pas y être rattachée : c’est un événement sentinelle ou un décès, l’autre non.",
         "has_open_actions": "Cette déclaration a des actions ouvertes : clôturez-les ou déplacez-les d’abord.",
-        "has_investigation": "Cette déclaration a une investigation : rattachez-la d’abord à l’autre incident.",
+        "has_investigation": "Cette déclaration fait l’objet d’une enquête : rattachez-la d’abord à l’autre incident.",
         "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
         "other": "Cette déclaration ne peut pas y être rattachée."
       },
@@ -620,7 +628,51 @@
       "joinedBy": "Par {name}, le {date}",
       "reasonLabel": "Motif",
       "undo": "Annuler : séparer de nouveau {reference}",
-      "joinedTo": "Cette déclaration a été rattachée à celle du même événement :"
+      "joinedTo": "Cette déclaration a été rattachée à celle du même événement :",
+      "markAction": "Marquer comme doublon…",
+      "markTitle": "Marquer {reference} comme doublon",
+      "markIntro": "Choisissez l’incident à conserver. Cette déclaration est alors clôturée comme doublon et renvoie vers lui. Rien n’est supprimé : les deux restent entiers et lisibles. Son déclarant est prévenu et suit l’incident conservé.",
+      "keptLegend": "Incident à conserver",
+      "candidatesNone": "Aucune déclaration proche ne semble porter sur le même événement. Cherchez l’incident par sa référence ci-dessous.",
+      "findLabel": "Un autre incident, par sa référence",
+      "findHelp": "Par exemple INC-2026-00042.",
+      "find": "Rechercher",
+      "finding": "Recherche…",
+      "findNone": "Aucun incident que vous pouvez lire ne porte la référence {reference}.",
+      "findFailed": "La recherche n’a pas abouti. Réessayez.",
+      "markReason": "Pourquoi il s’agit du même événement",
+      "reasonHelp": "Conservé avec les deux déclarations et dans le journal d’audit. Le déclarant ne le voit pas. Ne nommez ni patients ni membres du personnel.",
+      "markConfirm": "Marquer comme doublon",
+      "marked": "{reference} marqué comme doublon de {kept}.",
+      "undoTitle": "Séparer de nouveau {reference}",
+      "undoBody": "La déclaration retrouve son statut précédent, avec ses échéances telles qu’elles étaient : celles dépassées entre-temps apparaissent en retard. Son déclarant est prévenu.",
+      "undoReason": "Pourquoi il ne s’agit pas du même événement",
+      "undoConfirm": "Séparer",
+      "undone": "{reference} est de nouveau traité séparément.",
+      "undoHere": "Annuler : traiter de nouveau cette déclaration séparément",
+      "keptStatus": "Statut actuel de cet incident : {status}.",
+      "keptClosure": "Conclusion à sa clôture",
+      "reporterJoined": "Votre déclaration a été rattachée à une déclaration antérieure du même événement. Rien n’est perdu : ce que vous avez écrit est conservé, et l’événement y est traité.",
+      "reporterKeptStatus": "Où en est cette déclaration : {status}.",
+      "publicEnded": "Rien ne peut plus être ajouté ici : votre déclaration a été rattachée à une autre déclaration du même événement.",
+      "of": "Doublon de {reference}",
+      "errors": {
+        "same_incident": "Choisissez un autre incident : une déclaration ne peut pas être son propre doublon.",
+        "stale_incident": "Cette déclaration a changé pendant votre décision. Fermez cette fenêtre, vérifiez la page, puis réessayez.",
+        "not_markable": "Cette déclaration ne peut plus être marquée : elle attend sa validation, est clôturée, classée sans suite, ou est déjà un doublon.",
+        "kept_not_usable": "Cet incident ne peut pas être celui que l’on conserve : il est lui-même un doublon, ou a été classé sans suite.",
+        "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
+        "undo_kept_closed": "L’incident conservé est clôturé : les deux ne peuvent plus être séparés.",
+        "has_duplicates": "D’autres déclarations sont rattachées à celle-ci : elle ne peut donc pas être marquée comme doublon. Conservez-la, ou séparez-les d’abord.",
+        "duplicate_is_severe": "On conserve la déclaration la plus grave : celle-ci est un événement sentinelle ou un décès, l’autre non. Relevez d’abord le niveau de l’autre au tri, ou conservez celle-ci.",
+        "has_open_actions": "Cette déclaration a des actions ouvertes ({count}). Terminez-les ou annulez-les d’abord.",
+        "has_investigation": "Cette déclaration fait l’objet d’une enquête. Conservez-la, ou rattachez d’abord l’autre incident à cette enquête et retirez-en celle-ci.",
+        "not_duplicate": "Cette déclaration n’est plus marquée comme doublon. Rechargez la page.",
+        "no_triage": "Vous ne triez pas l’incident conservé : vous ne pouvez ni y rattacher une déclaration ni l’en séparer.",
+        "not_found": "Vous ne pouvez pas lire l’une des deux déclarations, ou elle n’existe plus.",
+        "other": "Cela n’a pas pu être fait. Réessayez."
+      },
+      "saving": "Enregistrement…"
     }
   },
   "publicReport": {
@@ -740,7 +792,9 @@
         "closed": "L’incident {reference} a été clôturé.",
         "rejected": "La déclaration {reference} a été classée sans suite.",
         "reopened": "L’incident {reference} a été rouvert.",
-        "other": "Le statut de l’incident {reference} a changé."
+        "other": "Le statut de l’incident {reference} a changé.",
+        "duplicate": "La déclaration {reference} a été rattachée à celle du même événement, {keptReference}.",
+        "duplicate_undone": "La déclaration {reference} est de nouveau traitée séparément."
       },
       "sign_off_requested": "La clôture de l’incident {reference} attend la validation d’une deuxième personne.",
       "sign_off_decided": {
@@ -4065,7 +4119,8 @@
       "channel": "Mode d’arrivée des déclarations",
       "public": "Sans authentification : {count}",
       "anonymous": "Anonymes : {count}",
-      "named": "Nominatives : {count}"
+      "named": "Nominatives : {count}",
+      "duplicates": "Déclarations marquées comme doublons : {count}. Les autres chiffres comptent chaque événement une seule fois."
     },
     "history": {
       "title": "Historique des chiffres : {month}",
@@ -4171,7 +4226,8 @@
         "moderate": "Préjudice modéré",
         "severe": "Préjudice grave",
         "death": "Décès"
-      }
+      },
+      "duplicates": "Doublons non comptés : {count}"
     },
     "packsLink": "Dossiers de comité"
   },
@@ -4634,7 +4690,7 @@
       "proposal_rejected": "Non retenu",
       "rebanded": "Reclassé selon la version {version} de la matrice",
       "reviewed": "Revu",
-      "escalated": "Remonté à {committee}",
+      "escalated": "Remonté à : {committee}",
       "de_escalated": "Retiré de la liste de {committee}",
       "text_corrected": "Formulation corrigée",
       "acceptance_requested": "Acceptation demandée",
@@ -4845,7 +4901,7 @@
       "deEscalateReason": "Motif du retrait de la liste",
       "automatic": "Remonté automatiquement du fait de son évaluation",
       "byHand": "Remonté manuellement, avec un motif",
-      "before": "Soumis à {committee}"
+      "before": "Soumis à : {committee}"
     },
     "proposal": {
       "acceptIntro": "Désignez son propriétaire et donnez un niveau actuel. Il est alors inscrit au registre.",

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { api, statusOf } from "@/lib/api";
 import { dateTimeFormat, fill, numberFormat } from "@/lib/format";
-import type { DuplicateCandidate, DuplicateReason, DuplicateReport } from "@/lib/incidents";
+import { wordFor, type DuplicateCandidate, type DuplicateOf, type DuplicateReason, type DuplicateReport } from "@/lib/incidents";
 import { pick, type Localized } from "@/lib/localized";
 import { IncidentPills } from "./pills";
 import type { IncidentsText } from "./types";
@@ -215,16 +215,62 @@ export function AlsoReportedAs({
   );
 }
 
-/** On a report marked as a duplicate: which incident it was joined to, at the top. */
-export function DuplicateOfNotice({ lang, t, kept }: { lang: string; t: IncidentsText; kept: { id: string; reference: string } }) {
+/**
+ * On a report marked as a duplicate, at the top: the incident it was joined
+ * to and how that one stands, which is what its reporter now follows; the
+ * kept incident's closing words once it is closed. Staff get a link to it
+ * and, where the API allows, the undo. A reporter is told in plain words
+ * and given no link: the other report is not theirs to open.
+ */
+export function DuplicateOfNotice({
+  lang,
+  t,
+  kept,
+  reporter = false,
+  onUndo,
+}: {
+  lang: string;
+  /** The wording for this reader: the reporter's plain words for a status, or the office's. */
+  t: IncidentsText;
+  kept: DuplicateOf;
+  /** Read as its reporter (signed in, or with a follow-up code). */
+  reporter?: boolean;
+  onUndo?: () => void;
+}) {
+  const w = t.duplicates;
+  const status = wordFor(t.status, kept.status, t.statusOther);
   return (
     <Banner tone="info" className="mt-4">
-      <p>
-        {t.duplicates.joinedTo}{" "}
-        <Link href={`/${lang}/incidents/${kept.id}`} className="font-medium text-accent-text hover:underline">
-          <bdi dir="ltr">{kept.reference}</bdi>
-        </Link>
-      </p>
+      {reporter ? (
+        <p>{w.reporterJoined}</p>
+      ) : (
+        <p>
+          {w.joinedTo}{" "}
+          {kept.id && kept.reference ? (
+            <Link href={`/${lang}/incidents/${kept.id}`} className="font-medium text-accent-text hover:underline">
+              <bdi dir="ltr">{kept.reference}</bdi>
+            </Link>
+          ) : (
+            kept.reference && <bdi dir="ltr">{kept.reference}</bdi>
+          )}
+        </p>
+      )}
+      <p>{fill(reporter ? w.reporterKeptStatus : w.keptStatus, { status })}</p>
+      {kept.closureSummary && (
+        <div>
+          <p className="font-medium">{w.keptClosure}</p>
+          <p dir="auto" className="break-words whitespace-pre-line">
+            {kept.closureSummary}
+          </p>
+        </div>
+      )}
+      {onUndo && (
+        <div>
+          <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={onUndo}>
+            {w.undoHere}
+          </Button>
+        </div>
+      )}
     </Banner>
   );
 }

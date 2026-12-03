@@ -246,6 +246,10 @@ export function IncidentTimeline(props: ViewProps) {
           ],
         ];
       }
+      case "marked_duplicate":
+        return [event.details?.keptReference ? fill(e.marked_duplicate, { reference: event.details.keptReference }) : e.marked_duplicate_plain, []];
+      case "duplicate_undone":
+        return [e.duplicate_undone, []];
       case "reported":
       case "closed":
       case "rejected":

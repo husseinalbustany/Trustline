@@ -20,6 +20,7 @@ import {
   type Incident,
   type IncidentCategory,
   type StatusMove,
+  type DuplicateCandidate,
 } from "@/lib/incidents";
 import { pick, readForm, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
@@ -110,8 +111,9 @@ export function MoveDrawer({
   categories,
   staff,
   staffProblem,
+  onMarkDuplicate,
   ...shared
-}: Shared & Lists & { doing: Doing; onClose: () => void }) {
+}: Shared & Lists & { doing: Doing; onClose: () => void; onMarkDuplicate?: (candidate: DuplicateCandidate) => void }) {
   const { incident, t } = shared;
   const [said, say] = useState<Message | null>(null);
   const toast = useToast();
@@ -140,7 +142,7 @@ export function MoveDrawer({
       {/* Before deciding: other reports that may be of the same event. */}
       {doing === "triage" && incident.canRetriage && !incident.duplicateOf && (
         <div className="mb-5">
-          <PossibleDuplicates lang={shared.lang} t={t} incidentId={incident.id} />
+          <PossibleDuplicates lang={shared.lang} t={t} incidentId={incident.id} onMark={incident.canMarkDuplicate ? onMarkDuplicate : undefined} />
         </div>
       )}
       {doing === "triage" &&

@@ -20,6 +20,8 @@ export const incidentStatuses = [
   "awaiting_sign_off",
   "closed",
   "rejected",
+  // A report of an event already reported: joined to the incident kept (incident-duplicates contract).
+  "duplicate",
 ] as const;
 export type KnownStatus = (typeof incidentStatuses)[number];
 /**
@@ -109,6 +111,8 @@ export type IncidentListItem = {
   access: "full" | "reporter";
   /** How it arrived. Null unless the caller is told who reported it. */
   channel: "app" | "public" | null;
+  /** In the list: the reference of the incident kept, for a duplicate. */
+  duplicateOf?: string | null;
 } & Deadlines;
 
 export type IncidentList = { items: IncidentListItem[]; total: number };
@@ -201,6 +205,16 @@ export type IncidentEvent = {
         details: { note?: string | null; withdrawn?: boolean } | null;
       }
     | {
+        /** Joined to the incident kept. A reporter is given its reference only, never the reason. */
+        kind: "marked_duplicate";
+        details: { note?: string | null; keptId?: string; keptReference?: string } | null;
+      }
+    | {
+        /** Handled on its own again. A reporter sees the event, no details. */
+        kind: "duplicate_undone";
+        details: { note?: string | null } | null;
+      }
+    | {
         /** The note is the closure summary being proposed. */
         kind: "sign_off_requested";
         details: Note;
@@ -266,6 +280,13 @@ export type DuplicateCandidate = {
   blocked: string | null;
 };
 
+/**
+ * The incident a duplicate was joined to. Its status is what the duplicate's
+ * reporter follows, and `closureSummary` its closing words to reporters, once
+ * closed. Someone who came with a follow-up code is given no id or number.
+ */
+export type DuplicateOf = { id?: string; reference?: string; status: IncidentStatus; closureSummary: string | null };
+
 /** A report joined to the one kept (spec 1): on the kept incident, as this reader may see it. */
 export type DuplicateReport = {
   id: string;
@@ -284,7 +305,7 @@ export type DuplicateReport = {
 
 export type Incident = Omit<
   IncidentListItem,
-  "descriptionExcerpt" | "assignedToMe" | "orgUnit" | "ownerUnit"
+  "descriptionExcerpt" | "assignedToMe" | "orgUnit" | "ownerUnit" | "duplicateOf"
 > & {
   orgUnit: Unit;
   ownerUnit: Unit | null;
@@ -316,7 +337,11 @@ export type Incident = Omit<
   closureSummary: string | null;
   rejectionReason: string | null;
   /** A report marked as a duplicate: the incident it was joined to. */
-  duplicateOf?: { id: string; reference: string } | null;
+  duplicateOf?: DuplicateOf | null;
+  /** Whether the reader may mark this report as a duplicate now (the kept incident is checked when chosen). */
+  canMarkDuplicate?: boolean;
+  /** On a duplicate: whether the reader may undo the marking now. */
+  canUndoDuplicate?: boolean;
   /** On the incident kept: the reports joined to it, as this reader may see them. */
   duplicates?: DuplicateReport[];
   /**
@@ -378,6 +403,7 @@ const statusTone: Record<KnownStatus, "info" | "neutral"> = {
   awaiting_sign_off: "info",
   closed: "neutral",
   rejected: "neutral",
+  duplicate: "neutral",
 };
 
 export const statusToneOf = (status: IncidentStatus) =>

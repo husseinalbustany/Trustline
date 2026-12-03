@@ -308,6 +308,9 @@ function DetailLines({
     lines.push(fill(d.pending, { count: f.numbers.format(details.pending) }));
   if (typeof details.nearMissShare === "number")
     lines.push(fill(d.nearMissShare, { share: f.share(details.nearMissShare) }));
+  // Reports marked as duplicates: left out of the figures, and said so (each event is counted once).
+  if (typeof details.duplicates === "number" && details.duplicates > 0)
+    lines.push(fill(d.duplicates, { count: f.numbers.format(details.duplicates) }));
   const channel = details.channel;
   if (lines.length === 0 && !channel) return null;
   return (

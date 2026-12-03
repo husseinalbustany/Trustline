@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
 import { FilterSheet } from "@/components/ui/filter-sheet";
 import { Pagination } from "@/components/ui/pagination";
+import { Filled } from "@/components/ui/filled";
 import { Pill } from "@/components/ui/pill";
 import { api, codeOf, detailsOf, download } from "@/lib/api";
 import { tellHandOff, useHandOff } from "@/lib/hand-off";
@@ -677,6 +678,11 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                           harmLevel={item.harmLevel}
                           isSentinel={item.isSentinel}
                         />
+                        {item.duplicateOf && (
+                          <span className="text-meta text-muted">
+                            <Filled pattern={t.duplicates.of} values={{ reference: <span dir="ltr">{item.duplicateOf}</span> }} />
+                          </span>
+                        )}
                         {deadline?.late && (
                           <Pill
                             tone="danger"

@@ -386,6 +386,7 @@ export function NotificationsView({
       reviewsOverdue: numbers.format(n.data?.reviewsOverdue ?? 0),
       actionsOverdue: numbers.format(n.data?.actionsOverdue ?? 0),
       source: n.data?.sourceReference ?? "",
+      keptReference: n.data?.keptReference ?? "",
       until: day(n.data?.until) ?? "",
       // A pack's month, "2026-11", as the reader says it.
       month: n.data?.month && /^\d{4}-\d{2}$/.test(n.data.month)

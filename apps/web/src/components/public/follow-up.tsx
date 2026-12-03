@@ -13,6 +13,7 @@ import {
   IncidentReport,
   IncidentTimeline,
 } from "@/components/incidents/incident-view";
+import { DuplicateOfNotice } from "@/components/incidents/duplicates";
 import { IncidentPills } from "@/components/incidents/pills";
 import {
   forReporter,
@@ -115,8 +116,9 @@ export function FollowUp({
   const dayAndTime = clockTimeIn(lang, zone, { withDay: true });
 
   // Closed or not taken forward: such a report can be read, not added to.
+  const joined = open?.view.status === "duplicate";
   const ended =
-    open?.view.status === "closed" || open?.view.status === "rejected";
+    open?.view.status === "closed" || open?.view.status === "rejected" || joined;
   const over = !!open && (ended || endedSince);
   useEffect(() => {
     if (!over) return;
@@ -335,6 +337,8 @@ export function FollowUp({
             isSentinel={open.view.isSentinel}
           />
           <p className="text-base text-muted">{u.viewHelp}</p>
+          {/* Joined to an earlier report of the same event: how that one stands is what there is to follow. Nobody is named, no number given. */}
+          {open.view.duplicateOf && <DuplicateOfNotice lang={lang} t={words} kept={{ status: open.view.duplicateOf.status, closureSummary: open.view.duplicateOf.closureSummary }} reporter />}
           {timeNote && <p className="text-sm text-muted">{timeNote}</p>}
         </div>
         <IncidentReport {...view} />
@@ -343,7 +347,7 @@ export function FollowUp({
           {ended ? (
             // Nothing to type into: the report can be read, not added to.
             <div className="p-4 text-base">
-              <p>{formOpen === false ? u.endedNoForm : u.ended}</p>
+              <p>{joined ? t.duplicates.publicEnded : formOpen === false ? u.endedNoForm : u.ended}</p>
               {newReport}
             </div>
           ) : (

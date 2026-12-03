@@ -37,6 +37,8 @@ type Breakdown = {
   type: string | null;
   harmLevel: string | null;
   total: number;
+  /** Reports marked as duplicates in the period: not in `total` or the rows. */
+  duplicates?: number;
   median: number | null;
   currentMonth: string;
   asOf: string;
@@ -242,6 +244,7 @@ export function IncidentBreakdowns({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <p className="text-meta text-muted">
                 {fill(b.total, { total: f.numbers.format(d.total) })} ·{" "}
+                {typeof d.duplicates === "number" && d.duplicates > 0 && <>{fill(b.duplicates, { count: f.numbers.format(d.duplicates) })} · </>}
                 {fill(t.current.asOf, { time: f.moment(d.asOf) })}
               </p>
               {csv(by)}
