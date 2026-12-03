@@ -14,8 +14,10 @@ import {
   investigationMembers,
   investigations,
   investigationSettings,
+  orgUnits,
   users,
 } from '../database/schema.js';
+import { unitAndBeneath } from '../training/visibility.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -330,6 +332,84 @@ export class InvestigationsService {
         ...(set.sentinelDueOn && { sentinelDueOn: { from: row.sentinelDueOn, to: set.sentinelDueOn } }),
       });
       return this.view(tx, auth, id);
+    });
+  }
+
+  /**
+   * The open investigations this incident could join from its page ("Link
+   * to an investigation"), with the rules of `link`: the caller sees the
+   * incident in full (404 otherwise, another client's alike), and manages
+   * each investigation listed (`investigations.manage` over its unit, the
+   * whole organization's for one with none); only open ones. An incident
+   * already in an open or in-review investigation joins no other:
+   * `alreadyInvestigated` and no items. Sentinel events' first, then the
+   * earliest deadline, then the reference. Searched by reference or title
+   * (`q`), filtered by unit and the units beneath it (`unitId`), 20 a page.
+   */
+  linkCandidates(auth: AuthContext, incidentId: string, query: { q?: string; unitId?: string; page: number }) {
+    const PAGE = 20;
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const incident = await this.linked.forLinking(tx, auth, incidentId);
+      if (!incident) throw new NotFoundException();
+      const [taken] = await tx
+        .select({ id: investigationIncidents.id })
+        .from(investigationIncidents)
+        .innerJoin(investigations, eq(investigations.id, investigationIncidents.investigationId))
+        .where(and(eq(investigationIncidents.incidentId, incidentId), isNull(investigationIncidents.unlinkedAt), inArray(investigations.status, [...ACTIVE])))
+        .limit(1);
+      const head = { incident: { id: incident.id, reference: incident.reference }, page: query.page, pageSize: PAGE };
+      if (taken) return { ...head, alreadyInvestigated: true, items: [], total: 0 };
+      const like = query.q ? `%${query.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+      const where = and(
+        eq(investigations.status, 'open'),
+        unitWithin(auth, ['investigations.manage'], investigations.orgUnitId),
+        like ? sql`(${investigations.reference} ilike ${like} or exists (select from jsonb_each_text(${investigations.title}) t where t.value ilike ${like}))` : undefined,
+        query.unitId ? sql`${investigations.orgUnitId} in ${unitAndBeneath(query.unitId)}` : undefined,
+      );
+      const [{ total }] = await tx.select({ total: count() }).from(investigations).where(where);
+      const deadline = sql`least(${investigations.dueOn}, coalesce(${investigations.sentinelDueOn}, ${investigations.dueOn}))`;
+      const rows = await tx
+        .select({
+          id: investigations.id,
+          reference: investigations.reference,
+          title: investigations.title,
+          sentinel: investigations.sentinel,
+          dueOn: investigations.dueOn,
+          sentinelDueOn: investigations.sentinelDueOn,
+          revision: investigations.revision,
+          unitId: investigations.orgUnitId,
+          unitName: orgUnits.name,
+          leadId: users.id,
+          leadName: users.name,
+          incidentCount: sql<number>`(select count(*)::int from investigation_incidents l where l.investigation_id = "investigations"."id" and l.unlinked_at is null)`,
+        })
+        .from(investigations)
+        .leftJoin(orgUnits, eq(orgUnits.id, investigations.orgUnitId))
+        .innerJoin(users, eq(users.id, investigations.leadId))
+        .where(where)
+        .orderBy(desc(investigations.sentinel), asc(deadline), asc(investigations.reference))
+        .limit(PAGE)
+        .offset((query.page - 1) * PAGE);
+      const today = dayOf(new Date(), auth.tenant.timeZone);
+      return {
+        ...head,
+        alreadyInvestigated: false,
+        items: rows.map((r) => ({
+          id: r.id,
+          reference: r.reference,
+          title: r.title,
+          unit: r.unitId ? { id: r.unitId, name: r.unitName } : null,
+          lead: { id: r.leadId, name: r.leadName },
+          sentinel: r.sentinel,
+          dueOn: r.dueOn,
+          sentinelDueOn: r.sentinelDueOn,
+          overdue: deadlineOf(r) < today,
+          incidentCount: r.incidentCount,
+          // To send with `POST /investigations/:id/incidents`.
+          revision: r.revision,
+        })),
+        total,
+      };
     });
   }
 

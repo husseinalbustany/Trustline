@@ -1,0 +1,109 @@
+# People picker: API contract, for the pop-up picker
+
+The owner asked for a pop-up picker for large hospitals ("Saved for later"
+in `RESUME.md`). The API is on branch `people-picker`. The type-ahead
+pickers (`ui/person-select.tsx`) keep working unchanged: `search`,
+`orgUnitId`, `items` and `more` are as before.
+
+## `GET /api/v1/people`
+
+### Query
+
+| Key | Meaning |
+|---|---|
+| `for` | Required: `action`, `committee`, `investigation` or `training` (see "Who may pick whom"). |
+| `q` | Searches names (any language) and employee numbers, contains, any case. 1–100 characters. |
+| `unitId` | That unit and every unit beneath it. |
+| `role` | A role code (`reporter`, `department_manager`, or a hospital's own). Only people holding that role, wherever it applies. |
+| `page` | From 1. Default 1. |
+| `pageSize` | 1 to 50. Default 50. |
+| `search` | (as before) Names only. |
+| `orgUnitId` | (as before) That unit only, without the units beneath it. |
+
+Empty values count as not given. Any other key, or a bad value, gives 400.
+
+### Answer 200
+
+```ts
+type PeoplePage = {
+  items: {
+    id: string;
+    name: Localized;
+    unit: { id: string; name: Localized } | null;
+    roles: { code: string; name: Localized }[];    // the roles held, each once, by code
+    jobRole: { code: string; name: Localized } | null; // the first current job role, by code
+    jobRoles: { code: string; name: Localized }[];  // all current job roles
+  }[];
+  total: number;       // all matching, across pages
+  page: number;
+  pageSize: number;
+  more: boolean;       // as before: there are more after this page
+};
+```
+
+- Only active staff are listed. Never external reviewers, disabled or
+  invited accounts.
+- Sorted by name, then id.
+- Never an email, an employee number (it can be searched, but is not
+  shown) or anything else about the person.
+
+### Who may pick whom (`for=`)
+
+Each purpose has the same reach as the route that takes the person. A
+filter narrows it and never widens it.
+
+| `for` | Used by | Who may ask (otherwise 403 `missing_permission`) | Who is listed |
+|---|---|---|---|
+| `action` | an action's owner, a reassignment, the owner of an incident or risk action | holders of `actions.manage`, `risks.manage`, `incidents.triage` or `investigations.manage` (those of the client's modules) | people of the units where they hold one of these, everyone with one for the whole organization (unchanged) |
+| `committee` | meeting attendees and staff in attendance, owners of a committee's actions | holders of `committees.manage` for the whole organization, and chairs of an active committee | everyone (unchanged) |
+| `investigation` (**new**) | an investigation's lead and team members, a recommendation's proposed owner, a person named in the approval route | holders of `investigations.manage` anywhere, with the module | any active member of staff, as those routes take (`unknown_person` otherwise). A route step's person must also hold `investigations.manage`, which the route checks when saved. |
+| `training` (**new**) | a session's list and trainers, an assignment, a record | holders of `training.view` or `training.manage`, with the module | people of the units within that reach, everyone with it for the whole organization. This is the rule of `GET /training/people`, which stays. |
+
+Committee **members and chairs** are holders of a role, not picked people,
+so they need no picker.
+
+The user list in **Users and roles** keeps `GET /users`, for
+`users.manage`.
+
+## `GET /api/v1/people/filters?for=…`
+
+This returns what the picker can offer as filters for that purpose. It
+gives the same 403 as the list.
+
+```ts
+type PeopleFilters = {
+  units: { id: string; code: string; type: 'facility' | 'department' | 'unit'; name: Localized; parentId: string | null }[];
+  roles: { code: string; name: Localized }[];
+};
+```
+
+- `units`: the active units within the caller's reach for that purpose.
+  This is every active unit for a reach of the whole organization (always
+  for `committee` and `investigation`). Sorted by code. Build the tree from
+  `parentId`. A parent outside the reach is not listed, so show its
+  children at the top.
+- `roles`: every role of the hospital, the external reviewer's excepted,
+  sorted by code.
+
+## Suggested use
+
+- Open the pop-up, then call `/people/filters?for=…` once.
+- Call `/people?for=…&q=&unitId=&role=&page=&pageSize=20` as the
+  filters change, debounced. Show "{total} people", and page with
+  `page`.
+- Multi-select keeps the chosen people as chips: id and name, from the
+  items.
+- A 403 means this person chooses nobody for that purpose. Hide the
+  button.
+
+## Tests
+
+`apps/api/test/people-picker.e2e-spec.ts`:
+- 401, 403 and 400;
+- paging, the item shape, search by name and by employee number;
+- the unit-and-beneath filter, the unit-alone filter, the role filter;
+- each purpose's reach, which filters cannot widen;
+- the filter lists;
+- one hospital only.
+
+`test/committees-screens.e2e-spec.ts` now expects the new item keys.
