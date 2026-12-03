@@ -69,4 +69,30 @@ describe('the incident record PDF', () => {
     expect(html).toContain('<p dir="auto">A comment.</p>');
     expect(html).toContain('⁨Sam Example⁩');
   });
+
+  it.each(['en', 'ar', 'fr'] as const)('prints a duplicate’s incident kept, the reports joined to one, and the marking steps (%s)', (locale) => {
+    const w = INCIDENT_RECORD_WORDING[locale];
+    const html = (extra: Partial<PrintedIncident>) =>
+      incidentRecordHtml(
+        { ...incident, ...extra },
+        { actions: [], people: {}, risks: null },
+        { locale, defaultLocale: 'en', organization: { en: 'Demo Hospital' }, zone: 'UTC', today: '2026-12-03', printedBy: { en: 'Pat Example' }, fontFaces: '' },
+      );
+    const duplicate = html({
+      status: 'duplicate',
+      duplicateOf: { reference: 'INC-2026-00007', status: 'in_progress' },
+      events: [{ kind: 'marked_duplicate', occurredAt: '2026-11-04T09:00:00Z', actor: null, byReporter: false }],
+    });
+    expect(duplicate).toContain(w.statuses.duplicate);
+    expect(duplicate).toContain(w.duplicateOf);
+    expect(duplicate).toContain('INC-2026-00007');
+    expect(duplicate).toContain(w.statuses.in_progress);
+    expect(duplicate).toContain(w.events.marked_duplicate);
+    const kept = html({ duplicates: [{ reference: 'INC-2026-00008' }, { reference: 'INC-2026-00009' }] });
+    expect(kept).toContain(w.alsoReportedAs);
+    expect(kept).toMatch(/INC-2026-00008.*(, |، ).*INC-2026-00009/);
+    // Nothing of either when there is none.
+    expect(print(locale)).not.toContain(`<th scope="row">${w.duplicateOf}</th>`);
+    expect(print(locale)).not.toContain(`<th scope="row">${w.alsoReportedAs}</th>`);
+  });
 });

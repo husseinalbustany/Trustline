@@ -30,6 +30,9 @@ export type IncidentRecordWording = {
   closureSummary: string;
   rejectionReason: string;
   timeline: string;
+  when: string;
+  by: string;
+  event: string;
   theReporter: string;
   staff: string;
   internal: string;
@@ -48,6 +51,7 @@ export type IncidentRecordWording = {
   no: string;
   overdue: string;
   excerpt: string;
+  statusChanged: string;
   statuses: Record<'new' | 'triaged' | 'in_progress' | 'awaiting_sign_off' | 'closed' | 'rejected' | 'duplicate', string>;
   events: Record<'reported' | 'triaged' | 'assigned' | 'status_changed' | 'commented' | 'reopened' | 'closed' | 'rejected' | 'sign_off_requested' | 'signed_off' | 'sent_back' | 'marked_duplicate' | 'duplicate_undone', string>;
   duplicateOf: string;
@@ -82,8 +86,11 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     closureSummary: 'Closure summary',
     rejectionReason: 'Why it was not taken forward',
     timeline: 'Timeline',
+    when: 'When',
+    by: 'By',
+    event: 'Step',
     theReporter: 'The reporter',
-    staff: 'Staff',
+    staff: 'A member of staff',
     internal: 'Internal',
     comments: 'Comments',
     noComments: 'No comments.',
@@ -99,7 +106,8 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     yes: 'Yes',
     no: 'No',
     overdue: 'Overdue',
-    excerpt: 'Description (start)',
+    excerpt: 'Description (first words)',
+    statusChanged: 'Status changed from “{from}” to “{to}”',
     statuses: { new: 'New', triaged: 'Triaged', in_progress: 'In progress', awaiting_sign_off: 'Awaiting sign-off', closed: 'Closed', rejected: 'Not taken forward', duplicate: 'Duplicate' },
     events: {
       reported: 'Reported',
@@ -110,9 +118,9 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       reopened: 'Reopened',
       closed: 'Closed',
       rejected: 'Not taken forward',
-      sign_off_requested: 'Sign-off asked for',
-      signed_off: 'Signed off',
-      sent_back: 'Sent back',
+      sign_off_requested: 'Sign-off requested for closure',
+      signed_off: 'Signed off and closed',
+      sent_back: 'Sent back for more work',
       marked_duplicate: 'Marked as a duplicate',
       duplicate_undone: 'Duplicate marking undone',
     },
@@ -146,8 +154,11 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     closureSummary: 'ملخص الإغلاق',
     rejectionReason: 'سبب الاستبعاد',
     timeline: 'التسلسل الزمني',
+    when: 'الوقت',
+    by: 'بواسطة',
+    event: 'الخطوة',
     theReporter: 'المبلِّغ',
-    staff: 'الموظفون',
+    staff: 'أحد الموظفين',
     internal: 'داخلي',
     comments: 'التعليقات',
     noComments: 'لا تعليقات.',
@@ -163,8 +174,9 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     yes: 'نعم',
     no: 'لا',
     overdue: 'متأخر',
-    excerpt: 'الوصف (البداية)',
-    statuses: { new: 'جديد', triaged: 'مفروز', in_progress: 'قيد المتابعة', awaiting_sign_off: 'بانتظار الاعتماد', closed: 'مغلق', rejected: 'مُستبعَد', duplicate: 'بلاغ مكرر' },
+    excerpt: 'الوصف (مقتطف)',
+    statusChanged: 'تغيير الحالة من «{from}» إلى «{to}»',
+    statuses: { new: 'جديد', triaged: 'تم الفرز', in_progress: 'قيد المعالجة', awaiting_sign_off: 'بانتظار اعتماد الإغلاق', closed: 'مغلق', rejected: 'مُستبعَد', duplicate: 'بلاغ مكرر' },
     events: {
       reported: 'الإبلاغ',
       triaged: 'الفرز',
@@ -174,9 +186,9 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
       reopened: 'إعادة الفتح',
       closed: 'الإغلاق',
       rejected: 'الاستبعاد',
-      sign_off_requested: 'طلب الاعتماد',
-      signed_off: 'الاعتماد',
-      sent_back: 'الإعادة',
+      sign_off_requested: 'طلب اعتماد الإغلاق',
+      signed_off: 'اعتماد الإغلاق',
+      sent_back: 'إعادة الحادث لاستكمال المعالجة',
       marked_duplicate: 'الوسم كبلاغ مكرر',
       duplicate_undone: 'التراجع عن وسم التكرار',
     },
@@ -191,11 +203,11 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     reference: 'Référence',
     type: 'Type',
     category: 'Catégorie',
-    place: 'Lieu',
+    place: 'Lieu de l’événement',
     handledBy: 'Suivi par',
     occurred: 'Survenu le',
-    reported: 'Signalé le',
-    harm: 'Niveau de dommage',
+    reported: 'Déclaré le',
+    harm: 'Niveau de préjudice',
     sentinel: 'Événement sentinelle',
     status: 'Statut',
     reporter: 'Déclarant',
@@ -210,8 +222,11 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     closureSummary: 'Synthèse de clôture',
     rejectionReason: 'Motif du classement sans suite',
     timeline: 'Chronologie',
+    when: 'Date',
+    by: 'Par',
+    event: 'Étape',
     theReporter: 'Le déclarant',
-    staff: 'Personnel',
+    staff: 'Un membre du personnel',
     internal: 'Interne',
     comments: 'Commentaires',
     noComments: 'Aucun commentaire.',
@@ -227,20 +242,21 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     yes: 'Oui',
     no: 'Non',
     overdue: 'En retard',
-    excerpt: 'Description (début)',
+    excerpt: 'Description (extrait)',
+    statusChanged: 'Statut passé de « {from} » à « {to} »',
     statuses: { new: 'Nouveau', triaged: 'Trié', in_progress: 'En cours', awaiting_sign_off: 'En attente de validation', closed: 'Clôturé', rejected: 'Classé sans suite', duplicate: 'Doublon' },
     events: {
-      reported: 'Signalement',
+      reported: 'Déclaration',
       triaged: 'Tri',
       assigned: 'Attribution',
       status_changed: 'Changement de statut',
-      commented: 'Ajout d’un commentaire',
+      commented: 'Commentaire ajouté',
       reopened: 'Réouverture',
       closed: 'Clôture',
       rejected: 'Classement sans suite',
-      sign_off_requested: 'Demande de validation',
-      signed_off: 'Validation',
-      sent_back: 'Renvoi',
+      sign_off_requested: 'Demande de validation de la clôture',
+      signed_off: 'Validation de la clôture',
+      sent_back: 'Renvoi pour complément',
       marked_duplicate: 'Marquage comme doublon',
       duplicate_undone: 'Annulation du marquage comme doublon',
     },
@@ -257,6 +273,7 @@ const FONT = `"Trustline Document", "DejaVu Sans", "Noto Sans", "Noto Naskh Arab
 const cssString = (text: string) => `"${text.replace(/[\\"]/g, (c) => `\\${c}`).replace(/[\n\r\f]/g, ' ')}"`;
 const LRI = '⁦';
 const PDI = '⁩';
+const FSI = '⁨';
 
 type Named = { id: string; name: Localized } | null;
 /** The incident as its detail gives it to this reader: redactions already made. */
@@ -287,7 +304,7 @@ export type PrintedIncident = {
   closeDueAt: Date | string | null;
   access: 'full' | 'reporter';
   investigation: { reference: string; status: string; canOpen: boolean; dueOn: string | null } | null;
-  events: { kind: string; occurredAt: Date | string; actor: Named; byReporter: boolean }[];
+  events: { kind: string; occurredAt: Date | string; actor: Named; byReporter: boolean; fromStatus?: string | null; toStatus?: string | null }[];
   comments: { author: Named; byReporter: boolean; body: string; visibility: string; createdAt: Date | string }[];
 };
 export type PrintedIncidentAction = { reference: string; title: Localized; ownerId: string; dueOn: string; status: string; overdue: boolean };
@@ -320,7 +337,7 @@ export function incidentRecordHtml(
     (text ?? '')
       .split(/\n{2,}/)
       .filter((p) => p.trim() !== '')
-      .map((p) => `<p>${e(p).replace(/\n/g, '<br>')}</p>`)
+      .map((p) => `<p dir="auto">${e(p).replace(/\n/g, '<br>')}</p>`)
       .join('');
   const rows = (pairs: [string, string][]) =>
     `<table class="head">${pairs.filter(([, v]) => v !== '').map(([k, v]) => `<tr><th scope="row">${e(k)}</th><td>${e(v)}</td></tr>`).join('')}</table>`;
@@ -328,6 +345,7 @@ export function incidentRecordHtml(
     `<table><thead><tr>${heads.map((h) => `<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${body.map((row) => `<tr>${row.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const full = i.access === 'full';
   const who = (named: Named, byReporter: boolean) => (named ? pick(named.name) : byReporter ? w.theReporter : w.staff);
+  const status = (v: string) => w.statuses[v as keyof typeof w.statuses] ?? v;
   const reporter = i.reporterShown ? (i.reporter ? pick(i.reporter.name) : w.anonymous) : w.notShown;
 
   const head = rows([
@@ -340,8 +358,8 @@ export function incidentRecordHtml(
     [w.reported, moment(i.reportedAt)],
     [w.harm, r.harm[i.harmLevel as keyof typeof r.harm] ?? i.harmLevel],
     [w.sentinel, i.isSentinel ? w.yes : w.no],
-    [w.status, w.statuses[i.status as keyof typeof w.statuses] ?? i.status],
-    [w.duplicateOf, i.duplicateOf ? `${i.duplicateOf.reference ? `${ref(i.duplicateOf.reference)} · ` : ''}${w.statuses[i.duplicateOf.status as keyof typeof w.statuses] ?? i.duplicateOf.status}` : ''],
+    [w.status, status(i.status)],
+    [w.duplicateOf, i.duplicateOf ? `${i.duplicateOf.reference ? `${ref(i.duplicateOf.reference)} · ` : ''}${status(i.duplicateOf.status)}` : ''],
     [w.alsoReportedAs, (i.duplicates ?? []).map((d) => ref(d.reference)).join(o.locale === 'ar' ? '، ' : ', ')],
     [w.reporter, reporter],
     [w.assignedTo, full && i.assignedTo ? pick(i.assignedTo.name) : ''],
@@ -349,9 +367,14 @@ export function incidentRecordHtml(
     [w.closeDue, full ? moment(i.closeDueAt) : ''],
     [w.closed, moment(i.closedAt)],
   ]);
+  // A status change says from what to what, as the timeline on screen does.
+  const step = (ev: PrintedIncident['events'][number]) =>
+    ev.kind === 'status_changed' && ev.fromStatus && ev.toStatus
+      ? fill(w.statusChanged, { from: status(ev.fromStatus), to: status(ev.toStatus) })
+      : (w.events[ev.kind as keyof typeof w.events] ?? ev.kind);
   const timeline = table(
-    [w.reported, w.staff, w.timeline],
-    i.events.map((ev) => [moment(ev.occurredAt), who(ev.actor, ev.byReporter), w.events[ev.kind as keyof typeof w.events] ?? ev.kind]),
+    [w.when, w.by, w.event],
+    i.events.map((ev) => [moment(ev.occurredAt), who(ev.actor, ev.byReporter), step(ev)]),
   );
   const comments =
     i.comments.length === 0
@@ -359,7 +382,7 @@ export function incidentRecordHtml(
       : i.comments
           .map(
             (c) =>
-              `<div class="comment"><p class="meta">${e(`${moment(c.createdAt)} · ${who(c.author, c.byReporter)}${c.visibility === 'internal' ? ` · ${w.internal}` : ''}`)}</p>${paragraphs(c.body)}</div>`,
+              `<div class="comment"><p class="meta">${e(`${moment(c.createdAt)} · ${FSI}${who(c.author, c.byReporter)}${PDI}${c.visibility === 'internal' ? ` · ${w.internal}` : ''}`)}</p>${paragraphs(c.body)}</div>`,
           )
           .join('');
   const actions =
