@@ -221,8 +221,8 @@
     },
     "triageWaiting": "Déclarations en attente de tri",
     "viewTriage": "Les trier, du plus ancien au plus récent",
-    "sentinelUntrackedHelp": "Événements sentinelles de votre périmètre sans enquête, ou dont l’enquête n’est pas encore approuvée. Échéance passée : {past}.",
-    "overdueInvestigationsHelp": "Enquêtes en cours dont l’échéance ou la date limite sentinelle est passée.",
+    "sentinelUntrackedHelp": "Événements sentinelles de votre périmètre sans enquête, ou dont l’enquête n’est pas encore approuvée. Date limite passée : {past}.",
+    "overdueInvestigationsHelp": "Enquêtes en cours dont l’échéance ou la date limite de l’événement sentinelle est passée.",
     "investigationsLoadError": "Impossible de charger les chiffres des enquêtes. Rechargez la page."
   },
   "reportIncident": {
@@ -344,7 +344,7 @@
       "exportCsv": "Exporter en CSV",
       "exporting": "Préparation du fichier…",
       "exportError": "Le fichier n’a pas pu être créé. Affinez les filtres, ou réessayez.",
-      "categoryOff": "{name} (hors service)",
+      "categoryOff": "{name} (désactivée)",
       "exportTooMany": "La liste compte plus de {limit} incidents, trop pour un seul fichier. Affinez les filtres, par exemple par dates, et exportez chaque partie."
     },
     "form": {
@@ -876,7 +876,7 @@
       "report_pack_to_sign": "Le dossier de comité {reference} attend votre signature.",
       "report_pack_drafted": "Le dossier de comité {reference} de {month} a été préparé : vérifiez-le et envoyez-le à la présidence du comité.",
       "report_pack_unsent": "Le dossier de comité {reference} est toujours un brouillon. Jours depuis sa préparation : {days}.",
-      "risk_proposal_waiting": "La proposition de {reference} attend toujours une décision. Jours d’attente, au moins : {days}."
+      "risk_proposal_waiting": "Le risque {reference}, proposé au registre, attend toujours une décision. Jours d’attente, au moins : {days}."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -2226,19 +2226,19 @@
     },
     "incidentCategories": {
       "title": "Catégories d’incidents",
-      "description": "Les catégories sous lesquelles un signalement est classé, dans l’ordre où elles sont proposées. Une catégorie n’est jamais supprimée : mettez-la hors service pour ne plus la proposer.",
+      "description": "Les catégories sous lesquelles une déclaration est classée, dans l’ordre où elles sont proposées. Une catégorie n’est jamais supprimée : désactivez-la pour ne plus la proposer.",
       "add": "Ajouter une catégorie",
       "code": "Code (non modifiable ensuite)",
       "codeHelp": "Lettres minuscules, chiffres et _, en commençant par une lettre : de 2 à 40 caractères. Les imports et exports l’utilisent.",
       "name": "Nom",
       "nameHelp": "Un nom par langue utilisée par votre établissement, différent de celui de toute autre catégorie.",
-      "clinicalNote": "Une nouvelle catégorie est considérée comme nécessitant une décision médicale. Modifiez-le dans les paramètres de l’IA.",
+      "clinicalNote": "Une nouvelle catégorie est considérée comme nécessitant une décision médicale. Vous pouvez changer ce réglage dans les paramètres de l’IA.",
       "rename": "Renommer",
       "renameTitle": "Renommer : {name}",
-      "switchOff": "Mettre hors service",
-      "switchOn": "Remettre en service",
-      "switchOffTitle": "Mettre hors service : {name}",
-      "switchOffBody": "Elle n’est plus proposée pour les nouveaux signalements. Les incidents déjà classés sous elle la gardent, et elle reste dans les rapports et les filtres. Vous pouvez la remettre en service.",
+      "switchOff": "Désactiver",
+      "switchOn": "Réactiver",
+      "switchOffTitle": "Désactiver : {name}",
+      "switchOffBody": "Elle n’est plus proposée pour les nouvelles déclarations. Les incidents déjà classés sous elle la gardent, et elle reste dans les rapports et les filtres. Vous pouvez la réactiver.",
       "moveUp": "Monter : {name}",
       "moveDown": "Descendre : {name}",
       "col": {
@@ -2246,33 +2246,34 @@
         "name": "Nom",
         "code": "Code",
         "used": "Incidents classés",
-        "state": "État"
+        "state": "État",
+        "changes": "Modifications"
       },
-      "inUse": "En service",
-      "off": "Hors service",
+      "inUse": "Active",
+      "off": "Désactivée",
       "usedBy": "Incidents classés : {count}",
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "cancel": "Annuler",
       "added": "Catégorie ajoutée.",
       "renamed": "Catégorie renommée.",
-      "switchedOff": "Catégorie mise hors service.",
-      "switchedOn": "Catégorie remise en service.",
+      "switchedOff": "Catégorie désactivée.",
+      "switchedOn": "Catégorie réactivée.",
       "moved": "Ordre enregistré.",
       "loading": "Chargement…",
       "loadError": "Impossible de charger les catégories. Rechargez la page.",
       "noAccess": "Les catégories d’incidents sont gérées par les personnes qui gèrent les paramètres de tout l’établissement.",
       "errors": {
-        "code_taken": "Une autre catégorie a déjà ce code, peut-être hors service. Choisissez un autre code.",
-        "name_taken": "Une autre catégorie, en service ou non, porte déjà ce nom dans l’une de ses langues.",
+        "code_taken": "Une autre catégorie a déjà ce code, peut-être désactivée. Choisissez un autre code.",
+        "name_taken": "Une autre catégorie, active ou non, porte déjà ce nom dans l’une de ses langues.",
         "stale_category": "Quelqu’un a modifié cette catégorie depuis l’ouverture de la page. La page l’affiche maintenant telle qu’elle est : réessayez.",
-        "last_category": "C’est la dernière catégorie en service, et un signalement en a besoin. Remettez-en une autre en service d’abord.",
+        "last_category": "C’est la dernière catégorie active, et une déclaration en a besoin. Réactivez-en une autre d’abord.",
         "list_changed": "La liste a changé entre-temps. La page l’affiche maintenant telle qu’elle est : refaites le déplacement.",
         "unsupported_language": "Un nom est dans une langue que votre établissement n’utilise pas.",
         "missing_permission": "Les catégories d’incidents sont gérées par les personnes qui gèrent les paramètres de tout l’établissement.",
         "invalid": "Vérifiez le code : lettres minuscules, chiffres et _, en commençant par une lettre, de 2 à 40 caractères.",
         "other": "L’enregistrement a échoué. Réessayez.",
-        "too_many_categories": "Il peut y avoir au plus 200 catégories, hors service comprises. Renommez ou remettez plutôt en service une catégorie que vous n’utilisez plus."
+        "too_many_categories": "Il peut y avoir au plus {limit} catégories, désactivées comprises. Plutôt que d’en ajouter une, renommez une catégorie désactivée et réactivez-la."
       }
     }
   },
@@ -6573,7 +6574,7 @@
     "personMore": "Seuls les 50 premiers sont affichés. Précisez le nom.",
     "personNone": "Aucune personne trouvée.",
     "auditTrail": "Journal d’audit",
-    "anyLanguageRequired": "Écrivez ce texte dans au moins une des langues de l’organisation."
+    "anyLanguageRequired": "Écrivez ce texte dans au moins une des langues de l’établissement."
   },
   "actions": {
     "title": "Actions",
