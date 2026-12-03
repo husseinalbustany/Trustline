@@ -525,6 +525,14 @@ pnpm test
 pnpm build
 ```
 
+The API's `pnpm test` runs in two parts: `test:main`, every file in
+parallel, then `test:timing`, one file at a time, for the files that time
+the API's answers with the wall clock (the public form's refusals, the AI redaction's speed). Those
+time limits only hold when nothing else is running. The list is
+`apps/api/test/timing-files.ts`. To run one of those files alone, use
+`pnpm --filter api test:timing <file>`, because the main configuration
+leaves them out.
+
 `pnpm test` needs the database running. It migrates and seeds it first. The
 API's tests create hospitals (and plans) of their own under a prefix of the
 run and remove them afterwards; they may share the database with other hospitals,

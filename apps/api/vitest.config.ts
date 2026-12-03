@@ -2,8 +2,9 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import { DATABASE_VARIABLES, pointAtTestDatabase } from './test/test-database.js';
+import { TIMING_FILES } from './test/timing-files.js';
 
 // The tests' own database (test/test-database.ts): the .env's, with `_test`
 // after its name. Set here, before the global setup and the workers start,
@@ -38,6 +39,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['src/**/*.spec.ts', 'test/**/*.e2e-spec.ts'],
+    // Timed with the wall clock: run on their own, after (test/timing-files.ts).
+    exclude: [...configDefaults.exclude, ...TIMING_FILES],
     globalSetup: ['./test/global-setup.ts'],
     // No test ever sends mail, whatever a developer's .env configures:
     // email goes to the outbox table (docs/specs/email.md). A test of the
