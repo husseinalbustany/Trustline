@@ -764,7 +764,8 @@ pilot client:
 - [ ] **Duplicate reports**: two reports of the same practice event; the
   second shows under **Possible duplicates**, is marked with **Mark as a
   duplicate…**, and its reporter sees it joined. Reports count the event
-  once. Undo it once to see it come back (12).
+  once. Undo it once to see it come back. Then join it again and close the
+  incident kept: its reporter is told and reads the closing words (12).
 - [ ] **Link to an investigation**: a second incident linked from its own
   page to an investigation under way (12).
 - [ ] **Committee pack**: a monthly pack prepared, sent to the chair, and
@@ -813,11 +814,18 @@ visit.
 - Give access a few days before the visit, so that they can sign in once
   to try it.
 
-**Choosing people.** Wherever a screen asks for a person (an action's
-owner, an investigation's lead and team, meeting attendees, a training
-session's list), **Choose a person** or **Choose people** opens a pop-up:
+**Choosing people.** Wherever a screen asks for a person, **Choose a
+person** or **Choose people** opens a pop-up. This covers:
+- an action's owner;
+- an investigation's lead and team;
+- meeting attendees, and a training session's list;
+- a risk's or a document's owner, a person in a risk or document approval
+  step, and a person in the RCA route;
+- the triage drawer's **Assigned to**.
 
-- filter by **Department** (it includes the units beneath it) and **Role**;
+In the pop-up:
+- filter by **Department** (it includes the units beneath it), **Role**
+  (the Trustline role) and **Job** (the job role, for example nurse);
 - search by **Name or employee number**;
 - page through **People found**, and tick several at once where a screen
   takes several;
@@ -828,6 +836,10 @@ session's list), **Choose a person** or **Choose people** opens a pop-up:
 
 It offers only the people the screen may take. A step of the RCA approval
 route, for example, offers only people who can read every unit (5).
+
+**Outside surveyors are never assignees or owners.** An external reviewer
+only reads. No picker offers them, and Trustline refuses one as an
+incident's assignee or as the owner of a risk, a document or an action.
 
 **Duplicate reports.** When several staff report the same event, keep
 one incident and join the other reports to it. Nothing is deleted or
@@ -848,7 +860,7 @@ merged: each report stays as it was written.
 - **Who:** marking needs **Triage and assign incidents** over both reports.
   Undoing (**Undo: separate … again**, or **Undo: handle this report on its
   own again** on the duplicate) needs it over either. Undoing is possible
-  until the incident kept is closed.
+  until the incident kept is closed, not after.
 - **The more serious report is kept.** A report cannot be joined to one
   that is less severe on any of harm level, sentinel event, or the need for
   a second signature. Join the lesser to the severe one, or raise the other
@@ -857,8 +869,18 @@ merged: each report stays as it was written.
     need one too.
   - The incident kept cannot then be triaged below the reports joined to
     it.
-- **Also refused:** a report with open actions or an investigation, one
-  that others are already joined to, and joining to a closed incident.
+- **A late report** can be joined to an incident already closed. Its
+  reporter reads the closing words at once. It cannot be separated again
+  afterwards.
+- **Also refused:** a report with open actions or an investigation, and
+  one that others are already joined to.
+- **Investigations:** a duplicate opens no investigation and joins none.
+  The event's investigation belongs to the incident kept: open or link it
+  there.
+- **The incident kept's own timeline** records each join ("Report …
+  joined as a duplicate") and each separation ("Report … separated
+  again"), for those handling it. Its PDF lists them under **Also reported
+  as**.
 - **Reporters:**
   - A named reporter is told in Trustline. They see their report "Joined to
     the report of the same event" with its reference, and follow where that
@@ -871,10 +893,18 @@ merged: each report stays as it was written.
   joined reports also read its closing words. The closure screen reminds
   the handler ("Reporters of reports joined to this one will also read
   these closing words"), so write them for every reporter.
+- **Reporters are told when the event closes or reopens:** each named
+  reporter of a joined report gets a notice in Trustline ("The event you
+  reported as … has been closed", or "… reopened"), as the kept incident's
+  own reporter does.
 - **The incident kept** lists them under **Also reported as**.
 - **Figures** count each event once. **Reports** shows the duplicates apart
   ("Reports marked as duplicates: …"; "Duplicate reports, not counted:
   …"), and so do the committee packs.
+  - For "Triaged on time", marking a report as a duplicate counts as its
+    triage. Mark duplicates within the triage deadline, as you would triage
+    them.
+  - A report already late when marked stays late.
 
 **Linking an incident to an investigation under way.** On the incident's
 page, **Link to an investigation** lists the investigations under way that
