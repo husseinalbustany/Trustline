@@ -1,0 +1,29 @@
+# With a managed PostgreSQL 16 (Azure Flexible Server, Amazon RDS, Cloud SQL)
+# instead of the container. Use it on top of the main file:
+#   docker compose -f docker-compose.production.yml -f docker-compose.managed-postgres.yml --env-file .env.production up -d
+# and give the three full URLs in .env.production (TLS required and checked):
+#   DATABASE_URL=postgres://<owner>:<pw>@<host>:5432/trustline?sslmode=verify-full
+#   APP_DATABASE_URL=postgres://trustline_app:<pw>@<host>:5432/trustline?sslmode=verify-full
+#   PLATFORM_DATABASE_URL=postgres://trustline_platform:<pw>@<host>:5432/trustline?sslmode=verify-full
+# The owner is the server's administrator login; the database `trustline`
+# must exist. The migration step creates the two other roles. Backups are
+# the managed service's (point-in-time) instead of scripts/backup.sh.
+# POSTGRES_OWNER_PASSWORD, APP_DB_PASSWORD and PLATFORM_DB_PASSWORD are then
+# unused but must still be set (any value): the main file requires them.
+services:
+  postgres:
+    # Not started.
+    profiles: [container-postgres]
+  migrate:
+    depends_on: !reset {}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      APP_DATABASE_URL: ${APP_DATABASE_URL:?}
+      PLATFORM_DATABASE_URL: ${PLATFORM_DATABASE_URL:?}
+    networks: [outbound]
+  api:
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+    environment:
+      APP_DATABASE_URL: ${APP_DATABASE_URL:?}
+      PLATFORM_DATABASE_URL: ${PLATFORM_DATABASE_URL:?}

@@ -27,7 +27,7 @@ import {
 } from '../database/schema.js';
 import type { AuditAction, AuditEntityType } from '../audit/actions.js';
 import type { Localized } from '../i18n/locales.js';
-import { DEFAULT_INCIDENT_CATEGORIES } from '../incidents/categories.js';
+import { profileOfTenant, profileValues, type IndustryProfile } from './industry-profiles.js';
 import {
   DEFAULT_RESPONSE_RULES,
   HARM_LEVELS,
@@ -44,12 +44,8 @@ import {
   DEFAULT_AREA_HAZARDS,
   DEFAULT_ASSESSMENT_FORMS,
   DEFAULT_BANDS,
-  DEFAULT_CATEGORIES,
   DEFAULT_COMMITTEES,
-  DEFAULT_DOMAINS,
-  DEFAULT_IMPACT,
   DEFAULT_IMPACT_LEVELS,
-  DEFAULT_LIKELIHOOD,
   DEFAULT_LIKELIHOOD_LEVELS,
   DEFAULT_RISK_ROUTES,
   DEFAULT_TOLERANCE,
@@ -173,10 +169,13 @@ export class ProvisioningService {
    * later (`approving_authority`) stays the client's own, as migration 0045
    * leaves it: it is not taken over.
    */
-  async ensureSystemRoles(tx: Transaction, tenantId: string) {
+  async ensureSystemRoles(tx: Transaction, tenantId: string, profile?: IndustryProfile) {
+    // Named by the client's industry profile (docs/specs/industry-profiles.md,
+    // decision 6): the same code and permissions.
+    const names = profileValues(profile ?? (await profileOfTenant(tx, tenantId))).roleNames;
     await tx
       .insert(roles)
-      .values(SYSTEM_ROLES.map((r) => ({ ...r, tenantId, isSystem: true })))
+      .values(SYSTEM_ROLES.map((r) => ({ ...r, name: names[r.code] ?? r.name, tenantId, isSystem: true })))
       .onConflictDoUpdate({
         target: [roles.tenantId, roles.code],
         set: {
@@ -193,10 +192,12 @@ export class ProvisioningService {
    * already has are left alone, so its own renaming, order and switched-off
    * categories survive. Safe to repeat.
    */
-  async ensureIncidentCategories(tx: Transaction, tenantId: string) {
+  async ensureIncidentCategories(tx: Transaction, tenantId: string, profile?: IndustryProfile) {
+    // The client's industry profile's own set (industry profiles, decision 8).
+    const { incidentCategories: starting } = profileValues(profile ?? (await profileOfTenant(tx, tenantId))).defaults;
     await tx
       .insert(incidentCategories)
-      .values(DEFAULT_INCIDENT_CATEGORIES.map((c) => ({ ...c, tenantId })))
+      .values(starting.map((c) => ({ ...c, tenantId })))
       .onConflictDoNothing({
         target: [incidentCategories.tenantId, incidentCategories.code],
       });
@@ -207,12 +208,14 @@ export class ProvisioningService {
    * harm level) a client does not have yet. Ones it already has are left
    * alone: they are the hospital's own decision. Safe to repeat.
    */
-  async ensureResponseRules(tx: Transaction, tenantId: string) {
+  async ensureResponseRules(tx: Transaction, tenantId: string, profile?: IndustryProfile) {
+    // The profile's own response times, where it has them (industry profiles, decision 8).
+    const own = profileValues(profile ?? (await profileOfTenant(tx, tenantId))).defaults.responseRules ?? {};
     await tx
       .insert(incidentResponseRules)
       .values(
         HARM_LEVELS.map((harmLevel) => ({
-          ...DEFAULT_RESPONSE_RULES[harmLevel],
+          ...(own[harmLevel] ?? DEFAULT_RESPONSE_RULES[harmLevel]),
           harmLevel,
           tenantId,
         })),
@@ -452,6 +455,8 @@ export class ProvisioningService {
 
   /** The committees, categories and the starting matrix: see ensureRiskDefaults. */
   private async ensureRiskMatrix(tx: Transaction, tenantId: string) {
+    // The profile's levels, impact domains and categories (industry profiles, decision 8).
+    const risk = profileValues(await profileOfTenant(tx, tenantId)).defaults.risk;
     await tx
       .insert(riskCommittees)
       .values(DEFAULT_COMMITTEES.map((c) => ({ ...c, tenantId })))
@@ -461,7 +466,7 @@ export class ProvisioningService {
     await tx
       .insert(riskCategories)
       .values(
-        DEFAULT_CATEGORIES.map((c) => ({
+        risk.categories.map((c) => ({
           ...c,
           tenantId,
           appetite: DEFAULT_APPETITE,
@@ -492,7 +497,7 @@ export class ProvisioningService {
     // Another transaction made it first.
     if (!matrix) return;
     await tx.insert(riskMatrixLevels).values([
-      ...DEFAULT_LIKELIHOOD.map((l) => ({
+      ...risk.likelihood.map((l) => ({
         tenantId,
         matrixId: matrix.id,
         axis: 'likelihood' as const,
@@ -501,7 +506,7 @@ export class ProvisioningService {
         descriptor: l.descriptor,
         frequency: l.frequency ?? null,
       })),
-      ...DEFAULT_IMPACT.map((l) => ({
+      ...risk.impact.map((l) => ({
         tenantId,
         matrixId: matrix.id,
         axis: 'impact' as const,
@@ -511,7 +516,7 @@ export class ProvisioningService {
       })),
     ]);
     await tx.insert(riskImpactDomains).values(
-      DEFAULT_DOMAINS.map((d) => ({
+      risk.domains.map((d) => ({
         tenantId,
         matrixId: matrix.id,
         name: d.name,

@@ -128,6 +128,8 @@ export class PlatformTenantAiController {
         await tx.insert(aiClientSettings).values({ tenantId: tenant.id }).onConflictDoNothing();
         await tx.select({ tenantId: aiClientSettings.tenantId }).from(aiClientSettings).where(eq(aiClientSettings.tenantId, tenant.id)).for('update');
         const before = await readClientAi(tx, tenant.id);
+        // Not for a client whose profile has no medical option (industry profiles, decision 7).
+        if (input.medicalOptionAllowed && !before.medicalOptionExists) throw new BadRequestException({ code: 'not_for_profile' });
 
         for (const feature of AI_FEATURES) {
           const choice = input.features?.[feature];
@@ -323,7 +325,8 @@ export class PlatformTenantAiController {
       planAllowances: ai.planAllowances,
       allowanceOverrides: ai.settings?.allowanceOverrides ?? {},
       allowances: ai.allowances,
-      medicalOptionAllowed: ai.settings?.medicalOptionAllowed ?? false,
+      // Not shown for a profile without it (industry profiles, decision 7).
+      ...(ai.medicalOptionExists && { medicalOptionAllowed: ai.settings?.medicalOptionAllowed ?? false }),
       monthlySpendingLimitUsd: usd(ai.settings?.monthlySpendingLimitMicroUsd ?? null),
       clientEnabled: ai.settings?.clientEnabled ?? false,
       clientSwitchedAt: ai.settings?.clientSwitchedAt ?? null,

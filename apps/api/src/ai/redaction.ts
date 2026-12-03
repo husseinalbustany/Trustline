@@ -1,3 +1,5 @@
+import { isCardNumber } from '../security/card-numbers.js';
+
 /**
  * Names and identifiers removed before a request leaves Trustline, and put
  * back in the answer (docs/specs/ai-providers-and-allowances.md, decision 4
@@ -39,6 +41,8 @@ export const PLACEHOLDER_KINDS = [
   'PHONE',
   'ID',
   'MRN',
+  // A card number (industry profiles, decision 10): never sent to a model.
+  'CARD',
 ] as const;
 export type PlaceholderKind = (typeof PLACEHOLDER_KINDS)[number];
 
@@ -48,7 +52,7 @@ export type PlaceholderKind = (typeof PLACEHOLDER_KINDS)[number];
  * against placeholders this request made only, when putting back.
  */
 const PLACEHOLDER_LOOSE =
-  /\[\s{0,3}(PERSON|EMAIL|PHONE|ID|MRN)_(\d{1,6})\s{0,3}\]|(?<![\p{L}\p{N}_])(PERSON|EMAIL|PHONE|ID|MRN)_(\d{1,6})(?![\p{L}\p{N}_])/gu;
+  /\[\s{0,3}(PERSON|EMAIL|PHONE|ID|MRN|CARD)_(\d{1,6})\s{0,3}\]|(?<![\p{L}\p{N}_])(PERSON|EMAIL|PHONE|ID|MRN|CARD)_(\d{1,6})(?![\p{L}\p{N}_])/gu;
 
 // ---------------------------------------------------------------------------
 // Folding: one form for comparing, with where each character came from.
@@ -623,6 +627,8 @@ function kindOfNumber(found: string): PlaceholderKind | null {
   if (found.startsWith('+') || found.startsWith('00') || found.startsWith('(')) return 'PHONE';
   // Emirates ID: 784-YYYY-NNNNNNN-N.
   if (digits.length === 15 && digits.startsWith('784')) return 'ID';
+  // What looks like a full card number: 13 to 19 digits, Luhn-valid.
+  if (isCardNumber(digits)) return 'CARD';
   // Saudi national ID and iqama: ten digits from 1 or 2.
   if (digits.length === 10 && /^[12]/.test(digits) && !separated) return 'ID';
   if (digits.startsWith('0') && digits.length >= 8 && digits.length <= 12) return 'PHONE';
@@ -652,7 +658,7 @@ export class Redaction {
   private readonly placeholders = new Map<string, string>();
   /** Placeholder to the text it stands for, as first written. */
   private readonly originals = new Map<string, string>();
-  private readonly next: Record<PlaceholderKind, number> = { PERSON: 1, EMAIL: 1, PHONE: 1, ID: 1, MRN: 1 };
+  private readonly next: Record<PlaceholderKind, number> = { PERSON: 1, EMAIL: 1, PHONE: 1, ID: 1, MRN: 1, CARD: 1 };
   /** Placeholders already in a text the request was given: never made again. */
   private readonly taken = new Set<string>();
 

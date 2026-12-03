@@ -1,0 +1,159 @@
+# Trustline in production on one Linux host (docs: deploy/README.md).
+#
+#   cd deploy
+#   cp .env.production.example .env.production   # then fill it in
+#   docker compose -f docker-compose.production.yml --env-file .env.production up -d --build
+#
+# Only Caddy publishes ports (80, 443). The web app is reachable from Caddy
+# alone, the API from the web app alone, and PostgreSQL from the API and the
+# migration step alone: internal networks, no other published port. The API
+# alone may connect out (mail service, AI providers).
+#
+# Images are pinned by digest. A registry mirror of the same images can be
+# used by changing the name in front of the digest (the digest stays).
+
+name: trustline
+
+x-api-env: &api-env
+  NODE_ENV: production
+  # The running API never connects as the owner: only the migration step
+  # and the one-off tasks have DATABASE_URL (below).
+  APP_DATABASE_URL: postgres://trustline_app:${APP_DB_PASSWORD:?}@postgres:5432/trustline
+  PLATFORM_DATABASE_URL: postgres://trustline_platform:${PLATFORM_DB_PASSWORD:?}@postgres:5432/trustline
+  API_HOST: 0.0.0.0
+  API_PORT: "3001"
+  TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+  WEB_BASE_URL: https://${TRUSTLINE_DOMAIN:?}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_TLS: ${SMTP_TLS:-starttls}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Trustline}
+  EMAIL_LINK_SECRET: ${EMAIL_LINK_SECRET:?}
+  SIGNING_PIN_PEPPER: ${SIGNING_PIN_PEPPER:?}
+  AUDIT_SIGNING_KEY: ${AUDIT_SIGNING_KEY:?}
+  AUDIT_PREVIOUS_PUBLIC_KEYS: ${AUDIT_PREVIOUS_PUBLIC_KEYS:-}
+  AUDIT_RETIRED_KEY_IDS: ${AUDIT_RETIRED_KEY_IDS:-}
+  AUDIT_SIGNED_SINCE: ${AUDIT_SIGNED_SINCE:-}
+  EXPORT_SIGNING_KEY: ${EXPORT_SIGNING_KEY:?}
+  EXPORT_PREVIOUS_PUBLIC_KEYS: ${EXPORT_PREVIOUS_PUBLIC_KEYS:-}
+  EXPORT_STORAGE_KEY: ${EXPORT_STORAGE_KEY:?}
+  EXPORT_STORAGE_DIR: /var/lib/trustline/exports
+  AI_PROVIDERS: ${AI_PROVIDERS:-fake}
+
+services:
+  postgres:
+    # PostgreSQL 16.16, Debian bookworm.
+    image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trustline
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?}
+      POSTGRES_DB: trustline
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [data]
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trustline -d trustline"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: &logging
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+
+  # One-off: applies the migrations as the owner role and creates/updates the
+  # two login roles (trustline_app, trustline_platform) with the passwords in
+  # their URLs. Runs to completion before the API starts, on every `up`.
+  migrate:
+    image: trustline-api:${TRUSTLINE_VERSION:-local}
+    build: &api-build
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    command: ["node", "dist/database/migrate.js"]
+    environment:
+      <<: *api-env
+      DATABASE_URL: postgres://trustline:${POSTGRES_OWNER_PASSWORD:?}@postgres:5432/trustline
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [data]
+    restart: "no"
+    logging: *logging
+
+  api:
+    image: trustline-api:${TRUSTLINE_VERSION:-local}
+    build: *api-build
+    restart: unless-stopped
+    environment: *api-env
+    volumes:
+      - exports:/var/lib/trustline/exports
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    # `outbound`: the mail service (SMTP) and, if switched on, the AI
+    # providers. Nothing can connect in through it.
+    networks: [data, app, outbound]
+    # The email worker, deadline checks, digests, audit-chain checks and
+    # exports run inside this process: run exactly one API.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+
+  web:
+    image: trustline-web:${TRUSTLINE_VERSION:-local}
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_URL: http://api:3001
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [app, edge]
+    read_only: true
+    tmpfs: [/tmp, /app/apps/web/.next/cache]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+
+  caddy:
+    # Caddy 2.11.9: TLS certificates from Let's Encrypt (or your own), HTTP
+    # redirected to HTTPS, and X-Forwarded-For set to the real client address.
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      TRUSTLINE_DOMAIN: ${TRUSTLINE_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web: { condition: service_healthy }
+    networks: [edge]
+    logging: *logging
+
+networks:
+  # PostgreSQL, the migration step and the API.
+  data: { internal: true }
+  # The API and the web app.
+  app: { internal: true }
+  # The web app and Caddy; Caddy alone publishes ports.
+  edge: {}
+  # The API's way out: SMTP, AI providers.
+  outbound: {}
+
+volumes:
+  postgres-data:
+  exports:
+  caddy-data:
+  caddy-config:

@@ -22,6 +22,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers, reachOf } from '../identity/scope.js';
+import { profileOfTenant, profileValues } from '../identity/industry-profiles.js';
 import { LinkedIncidents } from '../incidents/linked-incidents.js';
 import { nextReference } from '../incidents/reference.js';
 import { fitsLanguages, sameText, type Localized } from '../i18n/locales.js';
@@ -44,7 +45,11 @@ export async function investigationSettingsOf(tx: Transaction, lock = false) {
     })
     .from(investigationSettings);
   const [row] = lock ? await query.for('update') : await query;
-  return row ?? { ...DEFAULT_INVESTIGATION_SETTINGS };
+  if (row) return row;
+  // Without settings of its own, the client's profile's sentinel days
+  // (industry profiles, decision 3): 45 for a hospital, 30 for information security.
+  const { investigationDays } = profileValues(await profileOfTenant(tx));
+  return { ...DEFAULT_INVESTIGATION_SETTINGS, sentinelDays: investigationDays.default };
 }
 
 const fields = {
@@ -109,6 +114,9 @@ export class InvestigationsService {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const before = await investigationSettingsOf(tx, true);
       if (before.revision !== input.revision) throw new ConflictException({ code: 'stale_settings' });
+      // At most the profile's cap: 45 for a hospital (Joint Commission), 90 for information security.
+      const { cap } = profileValues(auth.tenant.industryProfile).investigationDays;
+      if (input.sentinelDays !== undefined && input.sentinelDays > cap) throw new BadRequestException({ code: 'sentinel_days_above_cap', cap });
       const next = {
         sentinelDays: input.sentinelDays ?? before.sentinelDays,
         otherDays: input.otherDays ?? before.otherDays,

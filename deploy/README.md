@@ -1,0 +1,219 @@
+# Deploying Trustline
+
+This folder deploys Trustline for **one company on one Linux host**, sized for
+under 100 staff: 2 vCPU, 4 to 8 GB of memory and 40 GB of disk. It works
+the same on any cloud's VM or on a server of your own.
+
+For Azure App Service with a managed database, see [`azure/README.md`](azure/README.md).
+
+**On a cloud VM.** One VM with Docker is enough: 2 vCPU and 4 to 8 GB, for
+example AWS `t3.large`/`m6i.large`, Azure `B2ms`/`D2s_v5`, or GCP
+`e2-standard-2`.
+- **Firewall:** the cloud firewall or security group allows 80 and 443 from
+  anywhere, and SSH from your administrators only.
+- **Disk:** a managed disk with encryption at rest (on by default on all
+  three clouds) and snapshots.
+- **Managed PostgreSQL** instead of the container (RDS, Azure Flexible
+  Server, Cloud SQL, version 16, private networking): add
+  `docker-compose.managed-postgres.yml` (instructions in its header). The
+  provider's point-in-time backups then replace the database part of
+  `backup.sh`.
+
+| Piece | What it is |
+|---|---|
+| `../apps/api/Dockerfile` | The API image. Node 22 and Chromium (for PDFs) run as an unprivileged user. One image serves the API and the one-off tasks (migrations, first admin). |
+| `../apps/web/Dockerfile` | The web app image, using Next.js standalone output and an unprivileged user. |
+| `docker-compose.production.yml` | PostgreSQL 16, the migration step, the API, the web app, and Caddy (TLS). |
+| `Caddyfile` | The only public entry point: HTTPS, an HTTP-to-HTTPS redirect, security headers and `X-Forwarded-For`. |
+| `.env.production.example` | Every setting. Secrets are marked `[SECRET]`. |
+| `scripts/` | Secret generation, first admin, and encrypted backup and restore. |
+
+## What runs
+
+```
+internet ──443──▶ caddy ──▶ web (Next.js) ──▶ api (NestJS) ──▶ postgres
+                                                  │
+                                                  └──▶ mail service (SMTP), AI providers if switched on
+```
+
+- **Ports:** only Caddy publishes ports (80 and 443).
+- **Who can reach what:** the web app accepts connections from Caddy only.
+  The API accepts connections from the web app only. PostgreSQL accepts
+  connections from the API and the migration step only. Each of these is on
+  a Docker network with no published port.
+- **Outbound:** only the API can connect out.
+- **Background work:** the email sender, deadline checks, daily and weekly
+  digests, audit-chain checks and data exports all run inside the API
+  process. There is no separate worker. **Run exactly one API**, because its
+  public-route rate limits are kept in memory.
+- **Migrations:** `migrate` runs to completion before the API starts, on
+  every `up`. It applies the migrations as the owner role. It also creates
+  the two login roles the code expects, `trustline_app` (under row-level
+  security) and `trustline_platform` (admin portal, no client data), or
+  updates their passwords.
+
+## First install
+
+1. **Prepare the host.**
+   - Install Docker Engine with the compose plugin, `age` (backup
+     encryption) and, for off-site copies, `rclone`.
+   - Point the domain's DNS at the host.
+   - Open ports 80 and 443 to the internet. Keep SSH open to your
+     administrators only.
+2. **Get the code** at the release you deploy, for example into
+   `/opt/trustline`. Then `cd /opt/trustline/deploy`.
+3. **Settings.**
+   ```bash
+   cp .env.production.example .env.production && chmod 600 .env.production
+   ./scripts/generate-secrets.sh      # prints values; paste them into .env.production
+   ```
+   - Fill in `TRUSTLINE_DOMAIN` and `ACME_EMAIL`, and the mail service
+     settings (`SMTP_*`, `MAIL_FROM_ADDRESS`).
+   - Keep a copy of every `[SECRET]` value in your secret store. Several
+     cannot be changed later without consequences: changing
+     `SIGNING_PIN_PEPPER` voids every signing PIN, `EMAIL_LINK_SECRET` ends
+     every unsubscribe link already sent, and the signing keys need a
+     planned rotation.
+4. **Build and start.**
+   ```bash
+   docker compose -f docker-compose.production.yml --env-file .env.production up -d --build
+   docker compose -f docker-compose.production.yml --env-file .env.production ps
+   ```
+   - `migrate` should show `Exited (0)`, and `api` and `web` should show
+     `healthy`.
+   - Check: `curl https://<domain>/api/v1/health` returns
+     `{"status":"ok","database":"up"}`.
+   - Behind a proxy that inspects TLS, the build needs that proxy's CA. See
+     the header of either Dockerfile.
+5. **Create the first admin** for the admin portal (Trustline staff side).
+   The script asks for the password without showing it.
+   ```bash
+   ./scripts/create-platform-admin.sh it-admin@yourcompany.example "Your Name"
+   ```
+6. **Create the single client**, your company, English only.
+   - Sign in at `https://<domain>/en/platform` and choose **Add**.
+   - Enter a slug (for example `yourcompany`, fixed once created), the name
+     in English, and **English as the only language and the default**.
+   - Set the time zone, sign-in method **Password**, and the data region
+     as a note.
+   - The accreditation field offers only JCI or CBAHI. Pick either; it
+     changes no behaviour you rely on, but see the note in "Known
+     limitations".
+   - With no plan chosen, the client gets every module.
+   - On the client's page, **add its first administrator** (name and email).
+     With mail configured they receive an invitation email. Without mail,
+     the portal shows the invitation link to pass on by hand.
+   - The same steps through the API (used in the local trial):
+     `POST /api/v1/platform/tenants` with
+     `{"slug":"yourcompany","name":{"en":"Your Company"},"locales":["en"],"defaultLocale":"en","accreditationStandard":"JCI","signInMethod":"password","dataRegion":"…","timeZone":"Europe/London"}`,
+     then `POST /api/v1/platform/tenants/<id>/administrators` with
+     `{"name":{"en":"…"},"email":"…"}`.
+7. **Backups.** Set them up before real use (see below).
+8. **Check the address chain** from a machine outside, using the 61-request
+   test in the main README ("In front of the web app"). Expect 60 times
+   `404` and once `429`.
+
+## Upgrade
+
+```bash
+cd /opt/trustline && git fetch && git checkout <release>
+cd deploy
+./scripts/backup.sh                                   # always, first
+docker compose -f docker-compose.production.yml --env-file .env.production build
+docker compose -f docker-compose.production.yml --env-file .env.production up -d
+```
+
+- `up` runs `migrate` again before the new API starts, then replaces the
+  API and the web app.
+- Expect a short interruption, under a minute.
+- Images are built on the host. To build elsewhere, push to a registry,
+  set `TRUSTLINE_VERSION` to the tag, and `pull` instead of `build`.
+
+## Backup and restore
+
+- **Daily.** `scripts/backup.sh` streams `pg_dump` (custom format) and a tar
+  of the export archives, each encrypted with
+  [age](https://age-encryption.org), into `BACKUP_DIR`.
+  - Files are encrypted to **public keys only**: the host cannot read its
+    own backups.
+  - Local copies older than `BACKUP_RETENTION_DAYS` are deleted.
+  - If `BACKUP_OFFSITE_REMOTE` is set, each new file is copied off-site
+    with rclone (Azure Blob, S3, GCS…).
+  ```bash
+  age-keygen -o trustline-backup.key        # on an offline/admin machine; keep it in the secret store
+  age-keygen -y trustline-backup.key        # the public key → BACKUP_AGE_RECIPIENTS_FILE on the host
+  crontab -e   # 30 2 * * * cd /opt/trustline/deploy && ./scripts/backup.sh >> /var/log/trustline-backup.log 2>&1
+  ```
+- **Off-site storage:** give it versioning or immutability and its own,
+  longer retention. For example, Azure Blob immutable storage with 35 days.
+- **Check a backup** without changing anything:
+  `./scripts/restore.sh --verify <db.dump.age> <identity-file>`.
+- **Restore.** This replaces the database and stops the apps meanwhile.
+  It asks you to type the domain first.
+  `./scripts/restore.sh --restore <db.dump.age> <identity-file> [<exports.tar.age>]`.
+  - Then sign in to the admin portal and check the audit trail chain.
+  - **Test a restore every quarter**, on a separate host if you can.
+
+## Logs
+
+- **Where they go:** every container logs to Docker's `json-file` driver,
+  20 MB × 5 files per container.
+- **Reading them:**
+  `docker compose -f docker-compose.production.yml logs -f api` (or `web`,
+  `caddy`, `postgres`, `migrate`). Caddy writes JSON access logs.
+- **Ship them centrally:** to keep more, or to feed a SIEM (for PCI DSS
+  requirement 10), switch the `logging` driver to your collector, or run
+  the cloud provider's agent on the host. Keep at least a year, three
+  months of it immediately available.
+- **In the application:** the audit trail itself is inside the
+  application (signed daily checkpoints), separate from these logs.
+
+## Security checklist
+
+- [ ] **TLS only.** Caddy redirects HTTP to HTTPS, sends HSTS and accepts
+  TLS 1.2+. Nothing else is published (`docker compose ps` shows ports on
+  `caddy` only).
+- [ ] **The database is not exposed.** There is no `ports:` on `postgres`,
+  and the host firewall allows 80, 443 and administrators' SSH only.
+- [ ] **Secrets.**
+  - Secrets live in `.env.production` (mode 600, root only) and in your
+    secret store. None are in git, images, tickets or chat.
+  - Images bake in no secrets. `docker history` shows none.
+- [ ] **`NODE_ENV=production`.** It is set in the API image and in compose.
+  In production the API refuses to start without valid
+  `AUDIT_SIGNING_KEY`, `EXPORT_SIGNING_KEY`, `EXPORT_STORAGE_KEY` and
+  `EXPORT_STORAGE_DIR`.
+- [ ] **`TRUST_PROXY_HOPS`** is `1` with Caddy alone, or `2` with a load
+  balancer in front that adds its entry. Confirm with the 61-request
+  check.
+- [ ] **Mail.**
+  - `SMTP_*` points to your mail service on port 587 with STARTTLS.
+    Certificates are always verified.
+  - Set SPF, DKIM and DMARC for `MAIL_FROM_ADDRESS`.
+  - Until mail is set, emails wait in the outbox and the API log says so.
+- [ ] **AI off.** `AI_PROVIDERS=fake` (the default) never contacts a
+  provider. Switch it on only after the AI decision: provider, region and
+  data processing agreement.
+- [ ] **Unprivileged containers.**
+  - The containers run as non-root users, with no Linux capabilities,
+    `no-new-privileges`, and read-only root filesystems (API and web).
+  - The PDF browser runs without its own sandbox
+    (`PDF_BROWSER_NO_SANDBOX=1`), because container runtimes do not allow
+    the user namespaces it needs. The container is its boundary, and it
+    prints only pages Trustline wrote, with no network.
+- [ ] **Updates.** Patch the host OS. Rebuild the images monthly, with a
+  new base digest, for Node, Chromium and Debian fixes.
+- [ ] **Backups** are encrypted, copied off-site and restore-tested.
+- [ ] **Admin portal accounts** belong to named people only. The portal has
+  no second factor yet: restrict `/en/platform` by IP in the `Caddyfile`
+  if you can.
+
+## Known limitations
+
+- **Domain:** the product is built for hospitals (incidents with harm
+  levels and sentinel events, accreditation JCI/CBAHI). It runs for any
+  organization, but the wording and some fields assume healthcare.
+- **Single instance:** there is no high availability for the API. A restart
+  takes seconds and the database volume survives it.
+- **Image size:** the API image is about 1.5 GB, most of it Chromium
+  (needed for PDFs). The web image is about 500 MB.

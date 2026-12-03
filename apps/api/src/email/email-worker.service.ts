@@ -300,6 +300,7 @@ export class EmailWorker implements OnModuleDestroy {
             name: tenants.name,
             locales: tenants.locales,
             defaultLocale: tenants.defaultLocale,
+            industryProfile: tenants.industryProfile,
           })
           .from(tenants)
           .where(only ? inArray(tenants.id, only) : undefined)

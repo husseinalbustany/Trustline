@@ -152,7 +152,8 @@ export class AiSettingsController {
       ...answer,
       month,
       resetsOn: nextMonthStarts(month),
-      medicalOptionAllowed: client.settings?.medicalOptionAllowed ?? false,
+      // Not shown for a profile without it (industry profiles, decision 7).
+      ...(client.medicalOptionExists && { medicalOptionAllowed: client.settings?.medicalOptionAllowed ?? false }),
       switchedBy,
       switchedAt: client.settings?.clientSwitchedAt ?? null,
     };

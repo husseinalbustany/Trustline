@@ -14,6 +14,7 @@ const connection = {
   active: true,
 };
 const client = (insightsCleared: boolean): ClientAi => ({
+  medicalOptionExists: true,
   settings: {
     offered: true,
     allowanceOverrides: {},

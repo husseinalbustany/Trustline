@@ -66,14 +66,13 @@ const profileOfRow = (tenant: Tenant) => profileOf({ industryProfile: tenant.ind
 
 type Tenant = {
   id: string;
-  /** `industry_profile`, once selected with the rest. */
-  industry_profile?: string | null;
   slug: string;
   name: Localized;
   locales: string[];
   default_locale: string;
   time_zone: string;
-  accreditation_standard: string;
+  accreditation_standard: string | null;
+  industry_profile: 'healthcare' | 'infosec';
   public_reporting: boolean;
   status: string;
   data_region: string | null;
@@ -296,7 +295,7 @@ export class ArchiveBuilder {
     const { rows: moment } = await tx.execute<{ at: Date }>(sql`select now() as at`);
     const at = new Date(moment[0].at);
     const { rows: tenants } = await tx.execute<Tenant>(sql`
-      select id, slug, name, locales, default_locale, time_zone, accreditation_standard, public_reporting, status::text,
+      select id, slug, name, locales, default_locale, time_zone, accreditation_standard, industry_profile::text, public_reporting, status::text,
              data_region, sign_in_method::text, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at
       from tenants where id = ${job.tenantId}`);
     const tenant = tenants[0];
@@ -315,10 +314,10 @@ export class ArchiveBuilder {
     await organization.write(JSON.stringify(tenant));
     await organization.close();
     await this.writeSchema(files, 'organization/organization', [
-      ...['id', 'slug', 'default_locale', 'time_zone', 'accreditation_standard', 'status', 'sign_in_method'].map((name) => ({
+      ...['id', 'slug', 'default_locale', 'time_zone', 'accreditation_standard', 'industry_profile', 'status', 'sign_in_method'].map((name) => ({
         name,
         type: name === 'id' ? 'uuid' : 'text',
-        notNull: true,
+        notNull: name !== 'accreditation_standard',
         labels: null,
       })),
       { name: 'name', type: 'jsonb', notNull: true, labels: null },
@@ -519,6 +518,7 @@ export class ArchiveBuilder {
         locales: tenant.locales,
         defaultLocale: tenant.default_locale,
         accreditationStandard: tenant.accreditation_standard,
+        industryProfile: tenant.industry_profile,
         publicReporting: tenant.public_reporting,
         timeZone: tenant.time_zone,
         // Every module: a module switched off is still exported (spec).

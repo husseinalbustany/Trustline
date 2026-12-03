@@ -1,4 +1,5 @@
 import type { incidentEvents, incidents } from '../database/schema.js';
+import { PROFILES, profileValues, type IndustryProfile } from '../identity/industry-profiles.js';
 
 export type IncidentStatus = (typeof incidents.status.enumValues)[number];
 export type HarmLevel = (typeof incidents.harmLevel.enumValues)[number];
@@ -36,21 +37,29 @@ export const takesCommentsByCode = (status: IncidentStatus) =>
  */
 export const TRIAGE_FROM: IncidentStatus[] = ['new', 'triaged', 'in_progress'];
 
-export const SERIOUS_HARM: HarmLevel[] = ['severe', 'death'];
+/**
+ * The serious levels of a profile (docs/specs/industry-profiles.md,
+ * decisions 2 and 4): internal values, the same for every profile today
+ * (healthcare's severe and death are information security's High and
+ * Critical). Kept here as the healthcare profile's, for the queries.
+ */
+export const SERIOUS_HARM: HarmLevel[] = [...PROFILES.healthcare.seriousLevels];
 
 type Gravity = { harmLevel: HarmLevel; isSentinel: boolean };
 
-/** Severe harm, a death, or a sentinel event: never set aside unexamined. */
-export const isSerious = (incident: Gravity) =>
-  incident.isSentinel || SERIOUS_HARM.includes(incident.harmLevel);
+/** Severe harm, a death, or a sentinel event (High, Critical, a major incident): never set aside unexamined. */
+export const isSerious = (incident: Gravity, profile?: IndustryProfile) =>
+  incident.isSentinel || profileValues(profile).seriousLevels.includes(incident.harmLevel);
 
 /**
- * A sentinel event or a death: one person asks for it to be closed and
- * another signs that off. Decided from what the incident is now; see
- * `needsSignOff` for what it has been.
+ * A sentinel event or a death (a major incident or Critical): one person
+ * asks for it to be closed and another signs that off. Decided from what
+ * the incident is now; see `needsSignOff` for what it has been. The
+ * levels are the profile's (decision 4); the database trigger of
+ * migration 0030 holds the same rule on the same internal values.
  */
-export const callsForSignOff = (incident: Gravity) =>
-  incident.isSentinel || incident.harmLevel === 'death';
+export const callsForSignOff = (incident: Gravity, profile?: IndustryProfile) =>
+  incident.isSentinel || profileValues(profile).signOffLevels.includes(incident.harmLevel);
 
 /**
  * Whether the harm level an incident carries was given by a member of

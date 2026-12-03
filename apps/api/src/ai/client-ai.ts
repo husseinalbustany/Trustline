@@ -8,8 +8,10 @@ import {
   aiRequests,
   plans,
   subscriptions,
+  tenants,
   type AiModel,
 } from '../database/schema.js';
+import { profileValues } from '../identity/industry-profiles.js';
 import { addMonths, dayOf } from '../i18n/time-zones.js';
 import type { ModuleCode } from '../subscriptions/modules.js';
 import {
@@ -48,6 +50,12 @@ export type ClientAi = {
    * risk of name removal in writing.
    */
   insightsCleared: boolean;
+  /**
+   * Whether the client's industry profile has the medical-decision option
+   * at all (industry profiles, decision 7). Without it, the option is off
+   * whatever was stored, and the API does not show it.
+   */
+  medicalOptionExists: boolean;
   planAllowances: AiAllowances;
   allowances: AiAllowances;
 };
@@ -115,8 +123,12 @@ export async function readClientAi(db: Database | Transaction, tenantId: string)
   }
   const planAllowances = effectiveAllowances(plan?.aiAllowances, null);
   const [platform] = await db.select({ insightsCleared: aiPlatformSettings.insightsCleared }).from(aiPlatformSettings);
+  const [tenant] = await db.select({ profile: tenants.industryProfile }).from(tenants).where(eq(tenants.id, tenantId));
+  const medicalOptionExists = profileValues(tenant?.profile).medicalOption;
   return {
-    settings: settings ?? null,
+    // Off for a profile without it (industry profiles, decision 7), whatever was stored.
+    settings: settings ? { ...settings, medicalOptionAllowed: medicalOptionExists && settings.medicalOptionAllowed } : null,
+    medicalOptionExists,
     features,
     insightsCleared: platform?.insightsCleared ?? false,
     planAllowances,

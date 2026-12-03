@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { CardNumberGuard } from '../security/card-number-guard.interceptor.js';
 import { ActionsModule } from '../actions/actions.module.js';
 import { PoliciesModule } from '../policies/policies.module.js';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
@@ -43,6 +45,8 @@ import { IncidentCategoriesService } from './categories.service.js';
     PublicReportingController,
   ],
   providers: [
+    // No cardholder data (industry profiles, decision 10): incidents and actions, signed in or not.
+    { provide: APP_INTERCEPTOR, useClass: CardNumberGuard },
     IncidentCategoriesService,
     ClosureGuards,
     IncidentInvestigations,
