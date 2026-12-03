@@ -16,6 +16,7 @@ import {
 } from "@/components/shell/subscription";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { DraftingOffer } from "@/components/ai/drafting";
 import { PageHeader } from "@/components/ui/page-header";
@@ -403,7 +404,7 @@ export function DocumentFields({
     // A period set longer before the maximum stays until it changes.
     doc?.reviewMonths ?? 0,
   );
-  const [people, setPeople] = useState<Person[]>(lists.people);
+  const people = lists.people;
   const type = lists.types.find((x) => x.id === typeId);
   // Units this person manages documents for: a document is owned there.
   const owningUnits = unitOptions(
@@ -426,18 +427,6 @@ export function DocumentFields({
   }
   if (!doc && !owners.some((p) => p.id === session.user.id)) {
     owners.unshift({ id: session.user.id, name: session.user.name, orgUnitId: session.user.orgUnitId });
-  }
-
-  async function findPeople(q: string) {
-    try {
-      setPeople(
-        await api<Person[]>(
-          `/policies/people${q.trim() ? `?${new URLSearchParams({ q: q.trim() })}` : ""}`,
-        ),
-      );
-    } catch {
-      // The list shown stays as it was.
-    }
   }
 
   const radioRow = "flex items-start gap-3 rounded-md border border-line p-3 text-sm";
@@ -545,24 +534,16 @@ export function DocumentFields({
         <Panel title={f.who}>
           <div className="flex flex-col gap-5 p-4">
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label={f.ownerSearch} help={f.ownerSearchHelp}>
-                <input
-                  type="search"
-                  dir="auto"
-                  maxLength={100}
-                  autoComplete="off"
-                  onChange={(e) => void findPeople(e.target.value)}
-                  className={inputClass}
-                />
-              </Field>
               <Field label={f.owner} help={f.ownerHelp} error={ownerError}>
-                <select name="ownerId" required defaultValue={doc?.owner.id ?? session.user.id} className={inputClass}>
-                  {owners.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {inLang(p.name)}
-                    </option>
-                  ))}
-                </select>
+                {/* Searched and paged, by department and role, among those who may own a document. */}
+                <PersonSelect
+                  name="ownerId"
+                  required
+                  purpose="policy"
+                  title={f.owner}
+                  known={owners}
+                  value={owners.find((x) => x.id === (doc?.owner.id ?? session.user.id)) ?? null}
+                />
               </Field>
             </div>
             <Field label={f.ownerUnit} help={f.ownerUnitHelp}>
