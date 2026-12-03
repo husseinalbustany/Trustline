@@ -15,6 +15,8 @@ pickers (`ui/person-select.tsx`) keep working unchanged: `search`,
 | `q` | Searches names (any language, any part, any case). It also finds an employee number typed **whole** (any case), and only for a caller who already sees numbers: `users.manage`, or `training.view`/`.manage` over the person's unit (security review 32, M1). A part of a number finds no one. 1–100 characters. |
 | `unitId` | That unit and every unit beneath it. |
 | `role` | A role code (`reporter`, `department_manager`, or a hospital's own). Only people holding that role, wherever it applies. |
+| `jobRoleId` | Only people currently holding that job role (quality review 9). |
+| `locale` | The language to sort names by: one of the hospital's languages (400 `language_mismatch` otherwise). Default: the reader's own language, else the hospital's. Send the page's language. |
 | `page` | From 1. Default 1. |
 | `pageSize` | 1 to 50. Default 50. |
 | `search` | (as before) Names only. |
@@ -43,7 +45,9 @@ type PeoplePage = {
 
 - Only active staff are listed. Never external reviewers, disabled or
   invited accounts.
-- Sorted by name, then id.
+- Sorted by the name in the reader's language (`locale`). A name missing in
+  it is sorted by the hospital's default language, then by any language it
+  has. Ties are broken by id.
 - Never an email, an employee number (it can be searched, but is not
   shown) or anything else about the person.
 
@@ -75,6 +79,7 @@ gives the same 403 as the list.
 type PeopleFilters = {
   units: { id: string; code: string; type: 'facility' | 'department' | 'unit'; name: Localized; parentId: string | null }[];
   roles: { code: string; name: Localized }[];
+  jobRoles: { id: string; code: string; name: Localized }[]; // active job roles, by code (quality review 9)
 };
 ```
 
@@ -125,3 +130,22 @@ type PeopleFilters = {
   'too_many_requests' }` and `Retry-After` (seconds). Debounce typing (250
   ms), and on 429 show "Too many searches: wait a moment" and retry after
   `Retry-After`. The count is kept in each API process's memory.
+
+## Quality review 9 (3 Dec)
+
+- **Job role filter:** `jobRoleId` on the list. `/people/filters` returns
+  `jobRoles` (the active ones) beside `roles`. Offer both filters: "Role"
+  (system role) and "Job" (job role).
+- **Sort:** by the name in the reader's language. Send `locale` with the
+  page's language. Without it, the reader's own language, else the
+  hospital's default.
+- **Arabic search:** names are matched with the Arabic letter variants
+  made one, on both sides:
+  - أ, إ and آ as ا;
+  - ة as ه;
+  - ى as ي.
+
+  So "احمد" finds "أحمد". Wildcards are still escaped, and employee numbers
+  still match only whole, for those who see them (security review 32).
+- **Tests:** in `apps/api/test/people-picker.e2e-spec.ts`, "quality review
+  9".

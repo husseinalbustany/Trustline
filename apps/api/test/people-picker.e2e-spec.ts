@@ -199,6 +199,67 @@ describe('people picker and investigation candidates', () => {
     });
   });
 
+  describe('quality review 9: job role filter, the reader’s order, Arabic search', () => {
+    let lang: Hospital;
+    let lq: Staff;
+    let p1: Staff;
+    let p2: Staff;
+    let p3: Staff;
+    let job: string;
+
+    beforeAll(async () => {
+      lang = await bench.createHospital('langs', { locales: ['en', 'ar'], defaultLocale: 'en' });
+      lq = await bench.createStaff(lang, 'lq', { role: 'quality_officer', orgUnitId: null });
+      p1 = await bench.createStaff(lang, 'p1', { role: 'reporter', orgUnitId: null });
+      p2 = await bench.createStaff(lang, 'p2', { role: 'reporter', orgUnitId: null });
+      p3 = await bench.createStaff(lang, 'p3', { role: 'reporter', orgUnitId: null });
+      for (const [who, name] of [
+        [p1, { en: 'Zara Example', ar: 'أحمد المثال' }],
+        [p2, { en: 'Adam Example', ar: 'مصطفى المثال' }],
+        [p3, { ar: 'فاطمة المثال' }],
+      ] as const) {
+        await bench.owner.db.update(users).set({ name }).where(eq(users.id, who.id));
+      }
+      job = (await http().post('/job-roles').set('Cookie', lang.cookie).send({ code: `pharm_${run}`, name: { en: 'Pharmacist', ar: 'صيدلي' } }).expect(201)).body.id;
+      for (const who of [p1, p2, p3]) await http().put(`/users/${who.id}/job-roles`).set('Cookie', lang.cookie).send({ jobRoleIds: [job] }).expect(200);
+    }, 60_000);
+
+    it('filters by a job role, and lists the job roles to filter by', async () => {
+      expect(ids((await get(lq, `/people?for=committee&jobRoleId=${job}`).expect(200)).body).sort()).toEqual([p1.id, p2.id, p3.id].sort());
+      const filters = (await get(lq, '/people/filters?for=committee').expect(200)).body;
+      expect(filters.jobRoles).toContainEqual({ id: job, code: `pharm_${run}`, name: { en: 'Pharmacist', ar: 'صيدلي' } });
+      // Another hospital's job role: nobody.
+      expect((await get(quality, `/people?for=committee&jobRoleId=${job}`).expect(200)).body).toMatchObject({ items: [], total: 0 });
+      await get(lq, '/people?for=committee&jobRoleId=nope').expect(400);
+    });
+
+    it('sorts by the name in the reader’s language, a name missing in it by the hospital’s default, then any', async () => {
+      const order = async (locale: string) => ids((await get(lq, `/people?for=committee&jobRoleId=${job}&locale=${locale}`).expect(200)).body);
+      // English: Adam, Zara, then the Arabic-only name.
+      expect(await order('en')).toEqual([p2.id, p1.id, p3.id]);
+      // Arabic: أحمد, فاطمة, مصطفى.
+      expect(await order('ar')).toEqual([p1.id, p3.id, p2.id]);
+      // Without a locale: the reader's own language, else the hospital's default (English here).
+      expect(ids((await get(lq, `/people?for=committee&jobRoleId=${job}`).expect(200)).body)).toEqual([p2.id, p1.id, p3.id]);
+      // A language the hospital does not use.
+      expect((await get(lq, `/people?for=committee&locale=fr`).expect(400)).body.code).toBe('language_mismatch');
+    });
+
+    it('finds Arabic names however alif, tā’ marbūṭa and alif maqṣūra are written, and still escapes the search', async () => {
+      const found = async (q: string) => ids((await get(lq, `/people?for=committee&q=${encodeURIComponent(q)}`).expect(200)).body);
+      expect(await found('احمد')).toEqual([p1.id]);
+      expect(await found('إحمد')).toEqual([p1.id]);
+      expect(await found('فاطمه')).toEqual([p3.id]);
+      expect(await found('مصطفي')).toEqual([p2.id]);
+      expect(await found('مصطفى')).toEqual([p2.id]);
+      // `search` too, the type-ahead pickers' parameter.
+      expect(ids((await get(lq, `/people?for=committee&search=${encodeURIComponent('احمد')}`).expect(200)).body)).toEqual([p1.id]);
+      // A wildcard is a character, never a pattern.
+      expect(await found('_')).toEqual([]);
+      expect(await found('%')).toEqual([]);
+    });
+  });
+
   describe('GET /incidents/:id/investigation-candidates', () => {
     const report = async (unit: string) =>
       (

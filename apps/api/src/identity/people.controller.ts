@@ -1,4 +1,4 @@
-import { Controller, ForbiddenException, Get, Injectable, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, Injectable, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { and, asc, count, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import type { Transaction } from '../database/client.js';
 import { jobRoles, orgUnits, roleAssignments, roles, userJobRoles, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { line } from '../i18n/text.js';
+import { localeSchema } from '../i18n/locales.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse } from '../training/input.js';
 import { unitAndBeneath } from '../training/visibility.js';
@@ -45,6 +46,10 @@ const query = z.preprocess(
       .string()
       .regex(/^[a-z][a-z0-9_]{1,49}$/)
       .optional(),
+    // People currently holding this job role (quality review 9, decision 5).
+    jobRoleId: z.uuid().optional(),
+    // The language the reader sorts by: theirs, else the hospital's default (quality review 9, finding 7).
+    locale: localeSchema.optional(),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(MAX_PAGE).default(MAX_PAGE),
   }),
@@ -102,6 +107,18 @@ function seesNumbersOf(auth: AuthContext): SQL {
   return inArray(users.orgUnitId, reach);
 }
 
+/**
+ * Arabic letters written several ways, made one for searching (quality
+ * review 9): the alifs with hamza or madda as a bare alif, tā' marbūṭa as
+ * hā', alif maqṣūra as yā'. Applied to both sides of a comparison.
+ */
+const ARABIC_VARIANTS = 'أإآةى';
+const ARABIC_PLAIN = 'اااهي';
+const plainArabic = (value: SQL) => sql`translate(${value}, ${ARABIC_VARIANTS}, ${ARABIC_PLAIN})`;
+/** Whether any language of a name holds the pattern, Arabic letters made one on both sides. */
+const nameMatches = (like: string) =>
+  sql`exists (select from jsonb_each_text(${users.name}) n where ${plainArabic(sql`n.value`)} ilike ${plainArabic(sql`${like}`)})`;
+
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
@@ -149,22 +166,34 @@ export class PeopleController {
     const input = parse(query, q);
     const auth = req.auth;
     this.searches.count(auth, res);
+    if (input.locale && !auth.tenant.locales.includes(input.locale)) throw new BadRequestException({ code: 'language_mismatch', field: 'locale' });
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const reach = await this.reachFor(tx, auth, input.for);
+      // Sorted by the name in the reader's language: the one asked for,
+      // else their own, else the hospital's default; a name missing in
+      // it, by the default's, then by any (quality review 9, finding 7).
+      const [me] = input.locale ? [] : await tx.select({ locale: users.preferredLocale }).from(users).where(eq(users.id, auth.user.id));
+      const reading = input.locale ?? (me?.locale && auth.tenant.locales.includes(me.locale) ? me.locale : auth.tenant.defaultLocale);
+      const sortName = sql`coalesce(nullif(${users.name}->>${reading}, ''), nullif(${users.name}->>${auth.tenant.defaultLocale}, ''), (select min(v) from jsonb_each_text(${users.name}) x(k, v)))`;
       const where: (SQL | undefined)[] = [eq(users.status, 'active'), eq(users.kind, 'staff')];
       if (input.for === 'investigation_signer') where.push(signsInvestigations);
       if (reach !== 'all') where.push(reach.length ? inArray(users.orgUnitId, reach) : sql`false`);
       if (input.orgUnitId) where.push(eq(users.orgUnitId, input.orgUnitId));
       if (input.unitId) where.push(sql`${users.orgUnitId} in ${unitAndBeneath(input.unitId)}`);
-      if (input.search) where.push(sql`exists (select from jsonb_each_text(${users.name}) n where n.value ilike ${escapeLike(input.search)})`);
+      if (input.search) where.push(nameMatches(escapeLike(input.search)));
       if (input.q) {
         // A name by any part of it; an employee number only whole (any
         // case), and only where the caller already sees numbers (security
         // review 32, M1): a part of one finds no one.
         const like = escapeLike(input.q);
         where.push(
-          sql`(exists (select from jsonb_each_text(${users.name}) n where n.value ilike ${like})
+          sql`(${nameMatches(like)}
             or (lower(${users.employeeNumber}) = lower(${input.q}) and ${seesNumbersOf(auth)}))`,
+        );
+      }
+      if (input.jobRoleId) {
+        where.push(
+          sql`exists (select from ${userJobRoles} uj where uj.user_id = ${users.id} and uj.job_role_id = ${input.jobRoleId}::uuid and uj.until_at is null)`,
         );
       }
       if (input.role) {
@@ -179,7 +208,7 @@ export class PeopleController {
         .from(users)
         .leftJoin(orgUnits, eq(orgUnits.id, users.orgUnitId))
         .where(condition)
-        .orderBy(asc(sql`${users.name}::text`), asc(users.id))
+        .orderBy(asc(sql`lower(${sortName})`), asc(sql`${users.name}::text`), asc(users.id))
         .limit(input.pageSize)
         .offset((input.page - 1) * input.pageSize);
       const ids = rows.map((r) => r.id);
@@ -245,7 +274,13 @@ export class PeopleController {
         .from(roles)
         .where(and(...NOT_STAFF_ROLES.map((c) => ne(roles.code, c))))
         .orderBy(asc(roles.code));
-      return { units, roles: roleList };
+      // Job roles in use, to filter by (quality review 9, decision 5).
+      const jobs = await tx
+        .select({ id: jobRoles.id, code: jobRoles.code, name: jobRoles.name })
+        .from(jobRoles)
+        .where(eq(jobRoles.active, true))
+        .orderBy(asc(jobRoles.code));
+      return { units, roles: roleList, jobRoles: jobs };
     });
   }
 
