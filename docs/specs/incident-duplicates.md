@@ -1,7 +1,6 @@
 # Duplicate incident reports (proposal, not built)
 
-Status: approved by the owner on 2 December 2026, to build in a later session. Nothing
-is built yet.
+Status: approved 2 December 2026 and built 3 December 2026; see .branch-backups/contracts/incident-duplicates-contract.md and reviews security-33, quality-9 for later decisions.
 
 ## The problem
 
