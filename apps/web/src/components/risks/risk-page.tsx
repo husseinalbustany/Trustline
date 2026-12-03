@@ -1,5 +1,6 @@
 "use client";
 
+import { DiscussedAt, type DiscussedWords } from "@/components/committees/discussed-at";
 import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import { Printer } from "lucide-react";
 import Link from "next/link";
@@ -88,7 +89,7 @@ const moveOrder: Move[] = [
 const inSection = new Set<FormMove>(["add_control", "edit_control", "add_action", "link_incident"]);
 
 /** One risk: what it is, how it is rated and treated, and what can be done. */
-export function RiskPage({ lang, t }: RisksProps) {
+export function RiskPage({ lang, t, discussed }: RisksProps & { discussed: DiscussedWords }) {
   const session = useSession();
   const { id } = useParams<{ id: string }>();
   const [answer, setAnswer] = useState<RiskAnswer | null>(null);
@@ -367,6 +368,8 @@ export function RiskPage({ lang, t }: RisksProps) {
             c={c}
             linking={open === "link_incident" ? <LinkIncidentForm c={c} onClose={close} /> : null}
           />
+          {/* The signed minutes that named it (quality review 8): hidden when none. */}
+          <DiscussedAt lang={lang} t={discussed} type="risk" id={risk.id} />
           <NotesSection c={c} />
           <TimelineSection c={c} />
         </div>

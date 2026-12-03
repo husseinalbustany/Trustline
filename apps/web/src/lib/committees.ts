@@ -98,6 +98,24 @@ export type MinuteItem = {
   decision: Localized | null;
   proposedActions: ProposedAction[];
   actions: ActionArising[];
+  /** The incidents, investigations and risks it discussed, in the order named; `id` null when the reader cannot open one. */
+  records?: ItemRecord[];
+};
+
+export const recordTypes = ["incident", "investigation", "risk"] as const;
+export type RecordType = (typeof recordTypes)[number];
+
+/** A record an item named, by the reference it had when named. */
+export type ItemRecord = { type: RecordType; id: string | null; reference: string; canOpen: boolean };
+
+/** The most records one item may name (the API's `too_many_records`). */
+export const MAX_ITEM_RECORDS = 10;
+
+/** Where a record was discussed: signed minutes of committees the reader reads, newest first. */
+export type DiscussedAt = {
+  committee: { id: string; code: string; name: Localized };
+  meeting: { id: string; reference: string; meetingOn: string };
+  item: { id: string; position: number; title: Localized };
 };
 
 export type Meeting = {

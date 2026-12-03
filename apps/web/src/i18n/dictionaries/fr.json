@@ -7116,7 +7116,9 @@
       "action_due_passed": "L’échéance d’une action proposée est passée. Renvoyez le procès-verbal et choisissez une date ultérieure.",
       "member_in_attendance": "Un membre est inscrit comme présent, excusé ou absent, pas parmi les personnes qui assistent également.",
       "committee_in_use": "Ce comité ne peut pas être désactivé : une réunion est prévue, un procès-verbal est en brouillon ou attend sa signature, ou des risques lui sont soumis. Réglez cela d’abord.",
-      "unknown_person": "Choisissez des membres du personnel dans la liste."
+      "unknown_person": "Choisissez des membres du personnel dans la liste.",
+      "unknown_record": "Un des dossiers n’existe pas, ou vous ne pouvez pas le lire. Retirez-le et réessayez.",
+      "too_many_records": "Un point peut indiquer dix dossiers au plus. Retirez-en et réessayez."
     },
     "frequencies": {
       "none": "Selon les besoins",
@@ -7125,6 +7127,44 @@
       "quarterly": "Trimestrielle",
       "half_yearly": "Semestrielle",
       "yearly": "Annuelle"
+    },
+    "records": {
+      "title": "Dossiers examinés",
+      "add": "Ajouter un dossier",
+      "edit": "Modifier les dossiers",
+      "intro": "Indiquez les incidents, investigations et risques examinés dans ce point, jusqu’à {max}. Tous les membres du comité voient ces références, même ceux qui ne peuvent pas ouvrir les dossiers.",
+      "type": "Type de dossier",
+      "types": {
+        "incident": "Incident",
+        "investigation": "Investigation",
+        "risk": "Risque"
+      },
+      "reference": "Référence",
+      "referenceHelp": "Saisissez la référence, par exemple INC-2026-00007. Une investigation se trouve par sa référence complète.",
+      "find": "Rechercher",
+      "finding": "Recherche…",
+      "results": "Trouvés",
+      "noMatch": "Aucun dossier que vous pouvez lire ne correspond à {reference}.",
+      "lookupFailed": "La recherche n’a pas abouti. Réessayez.",
+      "pick": "Ajouter",
+      "pickLabel": "Ajouter {reference}",
+      "already": "Ajouté",
+      "chosen": "Indiqués pour ce point",
+      "none": "Aucun dossier indiqué pour l’instant.",
+      "remove": "Retirer {reference}",
+      "count": "{n} sur {max}",
+      "full": "Un point peut indiquer {max} dossiers au plus. Retirez-en un pour en ajouter un autre.",
+      "saved": "Dossiers enregistrés.",
+      "cannotOpen": "Vous ne pouvez pas ouvrir ce dossier.",
+      "unknownNamed": "{reference} n’existe pas, ou vous ne pouvez pas le lire. Retirez-le et réessayez.",
+      "tooMany": "Un point peut indiquer {max} dossiers au plus. Retirez-en et réessayez.",
+      "dropped": "L’enregistrement retire {references} : vous ne pouvez pas les ouvrir, ils ne peuvent donc pas être indiqués à nouveau d’ici."
+    },
+    "discussed": {
+      "title": "Examiné en comité",
+      "line": "Examiné en {committee} le {date}",
+      "item": "{meeting}, point {n}",
+      "loadError": "Impossible de charger les comités où ce dossier a été examiné."
     }
   },
   "investigations": {
