@@ -18,6 +18,7 @@ import {
 } from "@/components/shell/subscription";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -1269,21 +1270,17 @@ function RouteForm({
                   </Field>
                 ) : (
                   <Field label={s.person} help={s.personHelp}>
-                    <select
-                      value={step.userId}
-                      onChange={(e) => change(i, { userId: e.target.value })}
+                    {/* Searched and paged among those who may decide a step; the one already named stays offered. */}
+                    <PersonSelect
+                      key={`step-${i}`}
+                      name={`stepUser${i}`}
                       required
-                      className={inputClass}
-                    >
-                      <option value="" disabled>
-                        {t.form.choose}
-                      </option>
-                      {people.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {inLang(p.name) || t.document.unknownPerson}
-                        </option>
-                      ))}
-                    </select>
+                      purpose="policy_approver"
+                      title={s.person}
+                      known={people}
+                      value={people.find((p) => p.id === step.userId) ?? null}
+                      onChange={(person) => change(i, { userId: person?.id ?? "" })}
+                    />
                   </Field>
                 )}
               </li>

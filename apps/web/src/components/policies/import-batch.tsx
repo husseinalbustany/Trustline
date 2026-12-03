@@ -17,6 +17,7 @@ import { useReadOnly } from "@/components/shell/subscription";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Field, inputClass } from "@/components/ui/field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -832,32 +833,11 @@ function RowEditor({
   const m = t.importing;
   const f = row.fields;
   const [typeCode, setTypeCode] = useState(findType(lists, f.type)?.code ?? f.type);
-  const [people, setPeople] = useState<Person[]>(row.candidates);
+  // Those of that name in the file, and the reader; anyone else is found in the picker.
+  const people: Person[] = row.candidates;
   const type = findType(lists, typeCode);
   const ownerNow =
     row.ownerId ?? (row.candidates.length === 1 ? row.candidates[0].id : "");
-  // Nobody of that name: everyone is offered, to be narrowed by a search.
-  useEffect(() => {
-    if (row.candidates.length > 0) return;
-    let current = true;
-    api<Person[]>("/policies/people")
-      .then((found) => current && setPeople(found))
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [row.candidates.length]);
-
-  async function findPeople(q: string) {
-    try {
-      const found = await api<Person[]>(
-        `/policies/people${q.trim() ? `?${new URLSearchParams({ q: q.trim().slice(0, 100) })}` : ""}`,
-      );
-      setPeople(found);
-    } catch {
-      // The list shown stays as it was.
-    }
-  }
   const owners = [...people];
   if (!owners.some((p) => p.id === session.user.id)) {
     owners.push({ id: session.user.id, name: session.user.name, orgUnitId: session.user.orgUnitId });
@@ -980,27 +960,9 @@ function RowEditor({
           </select>
         </Field>
         <div className="flex flex-col gap-2">
-          <Field label={t.form.ownerSearch} help={f.owner ? fill(m.ownerInFile, { name: f.owner }) : undefined}>
-            <input
-              type="search"
-              dir="auto"
-              maxLength={100}
-              autoComplete="off"
-              onChange={(e) => void findPeople(e.target.value)}
-              className={inputClass}
-            />
-          </Field>
-          <Field label={m.columns.owner}>
-            <select name="ownerId" required defaultValue={ownerNow} className={inputClass}>
-              <option value="" disabled>
-                {t.form.choose}
-              </option>
-              {owners.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {inLang(p.name)}
-                </option>
-              ))}
-            </select>
+          <Field label={m.columns.owner} help={f.owner ? fill(m.ownerInFile, { name: f.owner }) : undefined}>
+            {/* Searched and paged among those who may own a document; it starts on the one person of that name, if there is one. */}
+            <PersonSelect name="ownerId" required purpose="policy" title={m.columns.owner} known={owners} value={owners.find((x) => x.id === ownerNow) ?? null} />
           </Field>
         </div>
       </div>
