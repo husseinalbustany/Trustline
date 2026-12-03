@@ -699,6 +699,9 @@ data: none is needed to set up.
 - [ ] **Training**: the course list with codes, which job roles in which
   units must take which course, and past training records as a CSV with
   `employee_number, course_code, completed_on` (7).
+- [ ] **Regulator reporting**: which sentinel events the hospital must
+  report, to whom (the ministry, a patient-safety centre), within what
+  time, and who reports them (section 14).
 - [ ] **Decisions**: the triage and closure deadlines (2.5); whether staff
   may report without signing in (2.1, 2.5); whether AI is used (1.3, 2.6).
 - [ ] **Targets and baseline**: the targets for each measure, and the
@@ -838,7 +841,7 @@ not part of the pilot:
 
 - **Regulator reporting**: nothing tracks notifying the ministry or a
   patient-safety centre of a sentinel event. The hospital does this as it
-  does today.
+  does today, with Trustline's records as evidence (section 14).
 - **Patient identifiers and people involved**: incidents hold no patient
   record number and do not say who was affected (patient, staff or
   visitor). Staff injuries cannot be counted apart from patient harm.
@@ -858,3 +861,64 @@ not part of the pilot:
   **Reports**, with CSV and the signed committee packs.
 - **Safety alerts and "good catch" recognition**: planned for Phase 1,
   after the pilot starts.
+
+---
+
+## 14. Reporting a sentinel event to the regulator
+
+During the pilot, the hospital reports to its regulator (the ministry of
+health or a patient-safety centre) outside Trustline, on the regulator's
+own form or portal, as it does today. Trustline supplies the evidence and
+keeps a note that it was done.
+
+**Before go-live,** agree with the hospital (11.1):
+- which events it must report, and within what time;
+- who reports them (usually the Quality officer);
+- who stands in when that person is away.
+
+**When a sentinel event is flagged:**
+
+1. **Report it to the regulator** within the regulator's time, on its form.
+   - Take the facts from the incident's page.
+   - Patient details come from the hospital's own patient records:
+     Trustline holds none (13).
+2. **Attach the evidence** the regulator asks for:
+   - **Print** on the incident's page: the incident as a PDF, with its
+     timeline, actions and, once it exists, the investigation. Print it
+     in the language the regulator reads.
+   - Later, the signed RCA report: **Download the report (PDF)** on the
+     investigation, once approved. Its first page shows the sentinel
+     deadline and the days applied.
+   - If the regulator asks who did what and when: in **Audit trail**,
+     search by the incident's or the investigation's reference, then
+     **Download CSV**. Printing and exporting are themselves recorded
+     there.
+3. **Record it in Trustline**: on the incident's page, under **Comments**,
+   add a comment with **Who can read it** set to **Internal** (staff
+   handling the incident only, not the reporter). For example:
+
+   > Reported to the Ministry of Health on 3 December 2026 by the Quality
+   > officer. Regulator's reference: MOH-2026-1234. Incident PDF and
+   > timeline sent.
+
+   - Add another internal comment for each later exchange: the
+     regulator's questions, the RCA sent, the case closed by the
+     regulator.
+   - Comments cannot be changed or removed. Write no patient names or
+     record numbers in them, only the regulator's reference.
+4. **Before closing the incident**, check that the internal comments show
+   it was reported and that the RCA was sent, if the regulator asked for
+   it. The closure summary can say so in one line ("Reported to the
+   regulator; RCA sent on …").
+
+**What Trustline records meanwhile:**
+- the incident, its sentinel flag and its deadlines;
+- the investigation and its signed report;
+- the internal comments noting the regulator's reference and each
+  exchange;
+- each print of the incident, each export, and every change, in the audit
+  trail.
+
+It does not track the regulator's own deadlines or remind anyone of them.
+Put the regulator's due date in the internal comment, and in the
+hospital's own diary.
