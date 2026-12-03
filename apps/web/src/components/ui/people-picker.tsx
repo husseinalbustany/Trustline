@@ -1,0 +1,550 @@
+"use client";
+
+import { Search, UserRound, X } from "lucide-react";
+import { useParams } from "next/navigation";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useSession } from "@/components/shell/session";
+import { api, statusOf } from "@/lib/api";
+import { fill, numberFormat } from "@/lib/format";
+import { pick, type Localized } from "@/lib/localized";
+import { unitOptions } from "@/lib/org-units";
+import { Button } from "./button";
+import { Dialog } from "./dialog";
+import { inputClass } from "./field";
+import { Pagination } from "./pagination";
+import { useUiWords } from "./words";
+
+/** Who is looked up, and under which reach: see `GET /people?for=`. */
+export type PeoplePurpose = "action" | "committee" | "investigation" | "training";
+
+/** A person as the picker shows them. Only `id` and `name` are certain. */
+export type PersonOption = {
+  id: string;
+  name: Localized | null;
+  employeeNumber?: string | null;
+  unit?: { id: string; name: Localized } | null;
+  roles?: { id: string; name: Localized }[];
+};
+
+type Filters = {
+  units: { id: string; parentId: string | null; type: "facility" | "department" | "unit"; name: Localized; active?: boolean }[];
+  roles: { id: string; name: Localized }[];
+};
+type Page = { items: PersonOption[]; total: number };
+
+const PAGE_SIZE = 25;
+
+/**
+ * The pop-up people picker (owner's request, 2 Dec): for a hospital with
+ * hundreds of staff, a department and a role narrow the list, a name or an
+ * employee number finds someone, and the answer comes a page at a time from
+ * `GET /people`, within what the reader may choose. One person (radios) or
+ * several (ticks). What is ticked is a draft until "Choose"; "Cancel" leaves
+ * the field as it was. Drawn over the page, outside any form around it, so
+ * its own boxes are never sent.
+ */
+export function PeoplePickerDialog({
+  open,
+  onClose,
+  title,
+  purpose,
+  multiple,
+  chosen,
+  known = [],
+  exclude = [],
+  everyone = false,
+  onChoose,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  purpose: PeoplePurpose;
+  multiple: boolean;
+  chosen: PersonOption[];
+  /** Offered when the reader may not look people up: those the page already names. */
+  known?: PersonOption[];
+  exclude?: string[];
+  /** Several: a button that adds everyone the filters find, every page of them. */
+  everyone?: boolean;
+  onChoose: (people: PersonOption[]) => void;
+}) {
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
+    <PickerBody title={title} purpose={purpose} multiple={multiple} chosen={chosen} known={known} exclude={exclude} everyone={everyone} onClose={onClose} onChoose={onChoose} />,
+    document.body,
+  );
+}
+
+function PickerBody({
+  title,
+  purpose,
+  multiple,
+  chosen,
+  known,
+  exclude,
+  everyone,
+  onClose,
+  onChoose,
+}: {
+  title: string;
+  purpose: PeoplePurpose;
+  multiple: boolean;
+  chosen: PersonOption[];
+  known: PersonOption[];
+  exclude: string[];
+  everyone: boolean;
+  onClose: () => void;
+  onChoose: (people: PersonOption[]) => void;
+}) {
+  const w = useUiWords();
+  const session = useSession();
+  const { lang } = useParams<{ lang: string }>();
+  const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
+  const numbers = numberFormat(lang);
+  const group = useId();
+  const [draft, setDraft] = useState<Map<string, PersonOption>>(() => new Map(chosen.map((p) => [p.id, p])));
+  const [unitId, setUnitId] = useState("");
+  const [role, setRole] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<Filters | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; page: Page } | null>(null);
+  const [failed, setFailed] = useState<{ key: string; refused: boolean } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    api<Filters>(`/people/filters?${new URLSearchParams({ for: purpose })}`).then(
+      (f) => current && setFilters(f),
+      // Without filters the search still works.
+      () => current && setFilters({ units: [], roles: [] }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [purpose]);
+
+  const term = q.trim();
+  const key = JSON.stringify([purpose, unitId, role, term, page, retry]);
+  useEffect(() => {
+    let current = true;
+    const params = new URLSearchParams({ for: purpose, page: String(page), pageSize: String(PAGE_SIZE) });
+    if (unitId) params.set("unitId", unitId);
+    if (role) params.set("role", role);
+    if (term) params.set("q", term);
+    const timer = setTimeout(
+      () => {
+        api<Page>(`/people?${params}`).then(
+          (next) => current && setAnswer({ key, page: next }),
+          (err) => current && setFailed({ key, refused: statusOf(err) === 403 }),
+        );
+      },
+      term ? 250 : 0,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [purpose, unitId, role, term, page, key]);
+
+  if (!w) return null;
+  const p = w.picker;
+  const refused = failed?.key === key && failed.refused;
+  const error = failed?.key === key && !failed.refused;
+  const loading = !refused && !error && answer?.key !== key;
+  // Refused a search: the people the page already names are all there is.
+  const rows = (refused ? known : (answer?.page.items ?? [])).filter((x) => !exclude.includes(x.id));
+  const total = refused ? rows.length : (answer?.page.total ?? 0);
+
+  const toggle = (x: PersonOption, on: boolean) => {
+    const next = multiple ? new Map(draft) : new Map<string, PersonOption>();
+    if (on) next.set(x.id, x);
+    else next.delete(x.id);
+    setDraft(next);
+  };
+  /** Everyone the filters find, a hundred at a time, up to two thousand. */
+  async function addEveryone() {
+    setAdding(true);
+    const next = new Map(draft);
+    for (let at = 1; at <= 20; at++) {
+      const params = new URLSearchParams({ for: purpose, page: String(at), pageSize: "100" });
+      if (unitId) params.set("unitId", unitId);
+      if (role) params.set("role", role);
+      if (term) params.set("q", term);
+      const r = await api<Page>(`/people?${params}`).catch(() => null);
+      if (!r) break;
+      for (const x of r.items) if (!exclude.includes(x.id)) next.set(x.id, x);
+      if (at * 100 >= r.total) break;
+    }
+    setDraft(next);
+    setAdding(false);
+  }
+  const narrow = (set: () => void) => {
+    set();
+    setPage(1);
+  };
+
+  const control = (x: PersonOption) => (
+    <input
+      type={multiple ? "checkbox" : "radio"}
+      name={multiple ? undefined : group}
+      checked={draft.has(x.id)}
+      onChange={(e) => toggle(x, e.target.checked)}
+      className="size-4 shrink-0 accent-accent"
+    />
+  );
+  const unitOf = (x: PersonOption) => (x.unit ? inLang(x.unit.name) : "");
+  const rolesOf = (x: PersonOption) => new Intl.ListFormat(lang, { type: "unit", style: "short" }).format((x.roles ?? []).map((r) => inLang(r.name)));
+  const number = (x: PersonOption) => (x.employeeNumber ? <bdi dir="ltr">{x.employeeNumber}</bdi> : null);
+
+  let status: ReactNode;
+  if (loading) status = p.loading;
+  else if (error) status = p.error;
+  else if (rows.length === 0) status = refused ? p.refused : p.none;
+  else status = refused ? p.refused : fill(p.found, { count: numbers.format(total) });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={title}
+      width="xl"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {w.cancel}
+          </Button>
+          <Button disabled={!multiple && draft.size === 0} onClick={() => onChoose([...draft.values()])}>
+            {p.confirm}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div role="search" className="grid gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-3">
+            {p.search}
+            <span className="relative">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => narrow(() => setQ(e.target.value))}
+                // Enter looks, it never sends a form.
+                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                dir="auto"
+                autoComplete="off"
+                maxLength={100}
+                className={`${inputClass} ps-9`}
+              />
+            </span>
+          </label>
+          {!refused && (
+            <>
+              <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-2">
+                {p.unit}
+                <select value={unitId} onChange={(e) => narrow(() => setUnitId(e.target.value))} disabled={!filters} className={inputClass}>
+                  <option value="">{p.allUnits}</option>
+                  {unitOptions(filters?.units ?? [], (u) => inLang(u.name)).map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm font-medium">
+                {p.role}
+                <select value={role} onChange={(e) => narrow(() => setRole(e.target.value))} disabled={!filters} className={inputClass}>
+                  <option value="">{p.allRoles}</option>
+                  {(filters?.roles ?? []).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {inLang(r.name)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+        </div>
+
+        {multiple && (
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-medium" aria-live="polite">
+              {fill(p.chosen, { count: numbers.format(draft.size) })}
+            </p>
+            {draft.size > 0 && <Chips people={[...draft.values()]} inLang={inLang} removeLabel={p.remove} onRemove={(x) => toggle(x, false)} />}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p role="status" className={`text-sm ${error ? "text-danger" : "text-muted"}`}>
+            {status}
+          </p>
+          {error && (
+            <Button variant="secondary" size="sm" onClick={() => setRetry((n) => n + 1)}>
+              {p.retry}
+            </Button>
+          )}
+          {multiple && everyone && !refused && !loading && total > 0 && (
+            <Button variant="secondary" size="sm" busy={adding} onClick={() => void addEveryone()}>
+              {fill(p.addAll, { count: numbers.format(total) })}
+            </Button>
+          )}
+        </div>
+
+        {rows.length > 0 && (
+          <div aria-busy={loading || undefined} className={loading ? "opacity-60" : ""}>
+            {/* A desktop: a table, one person a row. */}
+            <table className="hidden w-full text-sm sm:table">
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr className="border-b border-line text-start text-meta text-muted">
+                  <th scope="col" className="px-2 py-2 text-start font-medium">
+                    {p.col.name}
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-start font-medium">
+                    {p.col.number}
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-start font-medium">
+                    {p.col.unit}
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-start font-medium">
+                    {p.col.roles}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((x) => (
+                  <tr key={x.id} className={`border-b border-line last:border-b-0 ${draft.has(x.id) ? "bg-accent-soft" : ""}`}>
+                    <td className="px-2 py-1.5">
+                      <label className="flex min-h-9 cursor-pointer items-center gap-3">
+                        {control(x)}
+                        <bdi className="font-medium">{inLang(x.name)}</bdi>
+                      </label>
+                    </td>
+                    <td className="px-2 py-1.5 text-muted tabular-nums">{number(x)}</td>
+                    <td className="px-2 py-1.5 text-muted">
+                      <bdi>{unitOf(x)}</bdi>
+                    </td>
+                    <td className="px-2 py-1.5 text-muted">
+                      <bdi>{rolesOf(x)}</bdi>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {/* A phone: a card each, the whole card chooses. */}
+            <ul className="flex flex-col gap-2 sm:hidden">
+              {rows.map((x) => (
+                <li key={x.id}>
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-control border px-3 py-2.5 text-sm ${draft.has(x.id) ? "border-accent bg-accent-soft" : "border-line"}`}
+                  >
+                    <span className="mt-0.5 flex">{control(x)}</span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <bdi className="font-medium">{inLang(x.name)}</bdi>
+                      {x.employeeNumber && (
+                        <span className="text-meta text-muted">
+                          {p.col.number}: {number(x)}
+                        </span>
+                      )}
+                      {x.unit && (
+                        <span className="text-meta text-muted">
+                          <bdi>{unitOf(x)}</bdi>
+                        </span>
+                      )}
+                      {rolesOf(x) && (
+                        <span className="text-meta text-muted">
+                          <bdi>{rolesOf(x)}</bdi>
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {!refused && total > PAGE_SIZE && (
+          <div className="-mx-5 -mb-4">
+            <Pagination lang={lang} page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+          </div>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+/** The chosen people, each with a button that takes them off. */
+function Chips({
+  people,
+  inLang,
+  removeLabel,
+  onRemove,
+}: {
+  people: PersonOption[];
+  inLang: (x: Localized | null | undefined) => string;
+  removeLabel: string;
+  onRemove: (p: PersonOption) => void;
+}) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {people.map((x) => (
+        <li key={x.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-sunken ps-3 pe-1 text-sm font-normal">
+          <bdi className="truncate">{inLang(x.name)}</bdi>
+          <button
+            type="button"
+            onClick={() => onRemove(x)}
+            aria-label={fill(removeLabel, { name: inLang(x.name) })}
+            className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-foreground [@media(pointer:coarse)]:size-9"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * A field that chooses people through the pop-up picker: a button that
+ * opens it, then who is chosen as chips that can be taken off. Inside a
+ * `<Field>`, which labels the button. Each chosen id goes with the form
+ * under `name`. `required`: the form is stopped, with the field's own
+ * message, while nobody is chosen.
+ *
+ * Its own state, from `value`; or held by the screen through `selected`
+ * and `onChange` (a screen that empties it after sending).
+ */
+export function PeopleField({
+  name,
+  purpose = "action",
+  multiple = false,
+  required = false,
+  value,
+  selected,
+  known = [],
+  exclude = [],
+  title,
+  describedBy,
+  everyone = false,
+  onChange,
+}: {
+  name?: string;
+  purpose?: PeoplePurpose;
+  multiple?: boolean;
+  required?: boolean;
+  /** Who is chosen to begin with. */
+  value?: PersonOption[];
+  /** Who is chosen, held by the screen. */
+  selected?: PersonOption[];
+  known?: PersonOption[];
+  exclude?: string[];
+  /** The picker's title: by default "Choose a person" or "Choose people". */
+  title?: string;
+  /** The id of help shown beside it: read as the button's description. */
+  describedBy?: string;
+  /** Several: the picker can add everyone its filters find. */
+  everyone?: boolean;
+  onChange?: (people: PersonOption[]) => void;
+}) {
+  const w = useUiWords();
+  const session = useSession();
+  const { lang } = useParams<{ lang: string }>();
+  const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
+  const [own, setOwn] = useState<PersonOption[]>(value ?? []);
+  const chosen = selected ?? own;
+  const [open, setOpen] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const guard = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+
+  const set = (next: PersonOption[]) => {
+    setOwn(next);
+    // Chosen with no typing: the guard is no longer "required and empty" (a page may have set that message).
+    guard.current?.setCustomValidity("");
+    if (next.length) setMissing(false);
+    onChange?.(next);
+  };
+
+  if (!w) return null;
+  const p = w.picker;
+  const one = !multiple ? chosen[0] : undefined;
+  const label = one ? inLang(one.name) : multiple ? (chosen.length ? fill(p.chosen, { count: numberFormat(lang).format(chosen.length) }) : p.chooseMany) : p.chooseOne;
+
+  return (
+    <div className="relative flex flex-col gap-2 font-normal">
+      <div className="flex items-center gap-2">
+        <button
+          ref={trigger}
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-describedby={[describedBy, missing ? errorId : undefined].filter(Boolean).join(" ") || undefined}
+          className={`${inputClass} flex items-center gap-2 text-start`}
+        >
+          <UserRound className="size-4 shrink-0 text-muted" aria-hidden />
+          <bdi className={`min-w-0 flex-1 truncate ${one || chosen.length ? "" : "text-muted"}`}>{label}</bdi>
+          <span className="shrink-0 text-meta text-accent-text">{one || chosen.length ? p.change : ""}</span>
+        </button>
+        {one && !required && (
+          <button
+            type="button"
+            onClick={() => set([])}
+            aria-label={fill(p.remove, { name: inLang(one.name) })}
+            className="flex size-10 shrink-0 items-center justify-center rounded-control border border-line-strong text-muted hover:bg-hover [@media(pointer:coarse)]:size-11"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        )}
+      </div>
+      {/* What goes with the form, and what stops it while nobody is chosen. */}
+      {name && chosen.map((x) => <input key={x.id} type="hidden" name={name} value={x.id} />)}
+      {required && (
+        <input
+          ref={guard}
+          tabIndex={-1}
+          aria-hidden
+          required
+          value={chosen.length ? chosen[0].id : ""}
+          onChange={() => {}}
+          onInvalid={(e) => {
+            // Said under the field, not in a bubble on a box nobody sees.
+            e.preventDefault();
+            setMissing(true);
+            setTimeout(() => {
+              const at = document.activeElement;
+              if (!at || at === document.body || (at instanceof HTMLButtonElement && at.type === "submit")) trigger.current?.focus();
+            });
+          }}
+          className="pointer-events-none absolute bottom-0 start-0 h-px w-px opacity-0"
+        />
+      )}
+      {missing && (
+        <span id={errorId} className="text-meta text-danger">
+          {multiple ? p.requiredMany : p.requiredOne}
+        </span>
+      )}
+      {multiple && chosen.length > 0 && <Chips people={chosen} inLang={inLang} removeLabel={p.remove} onRemove={(x) => set(chosen.filter((c) => c.id !== x.id))} />}
+      <PeoplePickerDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title ?? (multiple ? p.chooseMany : p.chooseOne)}
+        purpose={purpose}
+        multiple={multiple}
+        chosen={chosen}
+        known={known}
+        exclude={exclude}
+        everyone={everyone}
+        onChoose={(people) => {
+          set(people);
+          setOpen(false);
+        }}
+      />
+    </div>
+  );
+}

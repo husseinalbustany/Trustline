@@ -6573,7 +6573,35 @@
     "personMore": "Only the first 50 are shown. Type more of the name.",
     "personNone": "Nobody found.",
     "auditTrail": "Audit trail",
-    "anyLanguageRequired": "Write this in at least one of the organization's languages."
+    "anyLanguageRequired": "Write this in at least one of the organization's languages.",
+    "picker": {
+      "chooseOne": "Choose a person",
+      "chooseMany": "Choose people",
+      "change": "Change",
+      "confirm": "Choose",
+      "search": "Name or employee number",
+      "unit": "Department",
+      "allUnits": "Every department",
+      "role": "Role",
+      "allRoles": "Every role",
+      "col": {
+        "name": "Name",
+        "number": "Employee number",
+        "unit": "Department",
+        "roles": "Roles"
+      },
+      "found": "People found: {count}",
+      "chosen": "Chosen: {count}",
+      "loading": "Looking…",
+      "none": "Nobody matches. Try another department, role or name.",
+      "error": "The list of people could not be loaded.",
+      "retry": "Try again",
+      "refused": "You cannot look people up here: only the people this page already names are offered.",
+      "remove": "Remove {name}",
+      "requiredOne": "Choose a person.",
+      "requiredMany": "Choose at least one person.",
+      "addAll": "Add everyone found ({count})"
+    }
   },
   "actions": {
     "title": "Actions",

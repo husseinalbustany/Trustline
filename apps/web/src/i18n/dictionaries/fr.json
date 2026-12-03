@@ -6573,7 +6573,35 @@
     "personMore": "Seuls les 50 premiers sont affichés. Précisez le nom.",
     "personNone": "Aucune personne trouvée.",
     "auditTrail": "Journal d’audit",
-    "anyLanguageRequired": "Écrivez ce texte dans au moins une des langues de l’organisation."
+    "anyLanguageRequired": "Écrivez ce texte dans au moins une des langues de l’organisation.",
+    "picker": {
+      "chooseOne": "Choisir une personne",
+      "chooseMany": "Choisir des personnes",
+      "change": "Modifier",
+      "confirm": "Choisir",
+      "search": "Nom ou matricule",
+      "unit": "Service",
+      "allUnits": "Tous les services",
+      "role": "Rôle",
+      "allRoles": "Tous les rôles",
+      "col": {
+        "name": "Nom",
+        "number": "Matricule",
+        "unit": "Service",
+        "roles": "Rôles"
+      },
+      "found": "Personnes trouvées : {count}",
+      "chosen": "Choisis : {count}",
+      "loading": "Recherche…",
+      "none": "Personne ne correspond. Essayez un autre service, rôle ou nom.",
+      "error": "La liste des personnes n’a pas pu être chargée.",
+      "retry": "Réessayer",
+      "refused": "Vous ne pouvez pas chercher de personnes ici : seules celles que cette page nomme déjà sont proposées.",
+      "remove": "Retirer {name}",
+      "requiredOne": "Choisissez une personne.",
+      "requiredMany": "Choisissez au moins une personne.",
+      "addAll": "Ajouter toutes les personnes trouvées ({count})"
+    }
   },
   "actions": {
     "title": "Actions",
