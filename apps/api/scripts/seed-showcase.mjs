@@ -17,10 +17,14 @@ try {
   const { seedShowcase } = await runner.import('/src/database/seed-showcase.ts');
   // `pnpm db:seed -- --reset-showcase`: the showcase hospital removed and built again.
   await seedShowcase({ reset: process.argv.includes('--reset-showcase') });
+  // Then the fintech demonstration client (src/database/seed-fintech.ts), the
+  // same way. `pnpm db:seed -- --reset-fintech`: it removed and built again.
+  const { seedFintech } = await runner.import('/src/database/seed-fintech.ts');
+  await seedFintech({ reset: process.argv.includes('--reset-fintech') });
   await runner.close();
 } catch (error) {
   process.exitCode = 1;
-  if (!(error instanceof Error && error.message.includes('--reset-showcase'))) console.error(error);
+  if (!(error instanceof Error && /--reset-(showcase|fintech)/.test(error.message))) console.error(error);
   else console.error(error.message);
 } finally {
   await server.close();
