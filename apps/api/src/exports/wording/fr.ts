@@ -161,6 +161,8 @@ export const fr: ExportWording = {
     sent_back: 'Renvoi',
     marked_duplicate: 'Marquage comme doublon',
     duplicate_undone: 'Annulation du marquage comme doublon',
+    duplicate_joined: 'Rattachement d’un doublon',
+    duplicate_separated: 'Détachement d’un doublon',
     facility: 'Site',
     department: 'Service',
     unit: 'Unité',

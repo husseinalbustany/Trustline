@@ -95,4 +95,27 @@ describe('the incident record PDF', () => {
     expect(print(locale)).not.toContain(`<th scope="row">${w.duplicateOf}</th>`);
     expect(print(locale)).not.toContain(`<th scope="row">${w.alsoReportedAs}</th>`);
   });
+
+  it.each(['en', 'ar', 'fr'] as const)('prints "Also reported as" as a table: time, reporter, who joined it and when, the reason only where the reporter is told (%s)', (locale) => {
+    const w = INCIDENT_RECORD_WORDING[locale];
+    const html = incidentRecordHtml(
+      {
+        ...incident,
+        duplicates: [
+          { reference: 'INC-2026-00011', reportedAt: '2026-11-02T08:00:00Z', reporterShown: true, reporter: { id: 'u2', name: { en: 'Lee Example' } }, markedAt: '2026-11-02T12:00:00Z', markedBy: { id: 'u1', name: { en: 'Sam Example' } }, reason: 'Same fall, second witness' },
+          { reference: 'INC-2026-00012', reportedAt: '2026-11-02T09:00:00Z', reporterShown: false, reporter: null, markedAt: '2026-11-02T12:30:00Z', markedBy: { id: 'u1', name: { en: 'Sam Example' } }, reason: 'Named someone' },
+        ],
+        events: [{ kind: 'duplicate_joined', occurredAt: '2026-11-02T12:00:00Z', actor: null, byReporter: false, details: { duplicateReference: 'INC-2026-00011' } }],
+      },
+      { actions: [], people: {}, risks: null },
+      { locale, defaultLocale: 'en', organization: { en: 'Demo Hospital' }, zone: 'UTC', today: '2026-12-03', printedBy: { en: 'Pat Example' }, fontFaces: '' },
+    );
+    expect(html).toContain(`<h2>${w.alsoReportedAs}</h2>`);
+    for (const head of [w.joinedBy, w.joinedAt, w.reason]) expect(html).toContain(`<th scope="col">${head}</th>`);
+    expect(html).toContain('Same fall, second witness');
+    expect(html).toContain('Lee Example');
+    expect(html).toContain(w.notShown);
+    expect(html).not.toContain('Named someone');
+    expect(html).toContain(w.events.duplicate_joined.replace('{reference}', '').trim().split(' ')[0]);
+  });
 });

@@ -161,6 +161,8 @@ export const ar: ExportWording = {
     sent_back: 'الإعادة',
     marked_duplicate: 'الوسم كبلاغ مكرر',
     duplicate_undone: 'التراجع عن وسم التكرار',
+    duplicate_joined: 'ضمّ بلاغ مكرر',
+    duplicate_separated: 'فصل بلاغ مكرر',
     facility: 'مرفق',
     department: 'قسم',
     unit: 'وحدة',

@@ -704,6 +704,10 @@ export const incidentEventKind = pgEnum('incident_event_kind', [
   // Marked as a duplicate of another incident, and that undone.
   'marked_duplicate',
   'duplicate_undone',
+  // On the incident kept: a report joined to it, or separated again
+  // (quality review 9, B1).
+  'duplicate_joined',
+  'duplicate_separated',
 ]);
 
 // How a report arrived: from a signed-in member of staff, or through the

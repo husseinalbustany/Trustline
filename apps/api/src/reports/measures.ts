@@ -325,17 +325,20 @@ export async function incidentFigures(
   const from = input.units === null ? sql`from ${incidents}` : sql`from ${incidents} join tree t on t.unit = ${incidents.orgUnitId}`;
   const unit = input.units === null ? sql`null::uuid` : sql`t.ancestor`;
   const inPeriod = sql`${incidents.reportedAt} >= ${input.from} and ${incidents.reportedAt} < ${input.until}${input.where ? sql` and ${input.where}` : sql``}`;
-  // Each event once: a duplicate is left out, and counted on its own below.
-  const where = sql`${inPeriod} and ${incidents.status}::text <> 'duplicate'`;
-  // How long reporting took, from the event's earliest report: the incident
-  // kept, or one of the reports marked as its duplicates if that came first.
-  const earliest = (column: string) =>
-    sql.raw(`(select e.${column} from incidents e where e.tenant_id = incidents.tenant_id and (e.id = incidents.id or e.duplicate_of = incidents.id) order by e.reported_at, e.id limit 1)`);
-  const startedAt = earliest('report_started_at');
-  const seconds = sql`greatest(extract(epoch from ${earliest('reported_at')} - ${startedAt}), 0)`;
+  // Events are counted once: a report marked as a duplicate is left out of
+  // the counts, and counted on its own below. It stays in the two measures
+  // about reports themselves (quality review 9, decisions 2 and 4): how
+  // long its form took, and whether it was triaged in time, with its
+  // marking as its triage decision.
+  const event = sql`${incidents.status}::text <> 'duplicate'`;
+  const where = sql`${inPeriod} and ${event}`;
+  const startedAt = sql`${incidents.reportStartedAt}`;
+  const seconds = sql`greatest(extract(epoch from ${incidents.reportedAt} - ${incidents.reportStartedAt}), 0)`;
   const due = sql`coalesce(${incidents.firstTriageDueAt}, ${incidents.triageDueAt})`;
-  const decided = sql`(${incidents.firstTriagedAt} is not null and ${incidents.firstTriagedAt} <= ${input.at})`;
-  const undecided = sql`(${incidents.firstTriagedAt} > ${input.at} or (${incidents.firstTriagedAt} is null and ${incidents.status} = 'new'))`;
+  // A duplicate marked before its marking set its first decision: the marking.
+  const triagedAt = sql`coalesce(${incidents.firstTriagedAt}, ${incidents.duplicateMarkedAt})`;
+  const decided = sql`(${triagedAt} is not null and ${triagedAt} <= ${input.at})`;
+  const undecided = sql`(${triagedAt} > ${input.at} or (${triagedAt} is null and ${incidents.status} = 'new'))`;
   const measured = sql`(${incidents.triageDueAt} is not null and (${decided} or (${undecided} and ${due} < ${input.at})))`;
   const { rows } = await tx.execute<{
     unit: string | null;
@@ -351,18 +354,18 @@ export async function incidentFigures(
     named: number;
   }>(sql`${scope}
     select ${unit} as unit,
-      count(*)::int as reported,
+      (count(*) filter (where ${event}))::int as reported,
       round(percentile_cont(0.5) within group (order by ${seconds}) filter (where ${startedAt} is not null))::int as median,
       (count(*) filter (where ${startedAt} is not null))::int as with_start,
       (count(*) filter (where ${startedAt} is not null and ${seconds} < ${QUICK_REPORT_SECONDS}))::int as quick,
       (count(*) filter (where ${measured}))::int as measured,
-      (count(*) filter (where ${measured} and ${decided} and ${incidents.firstTriagedAt} <= ${due}))::int as on_time,
+      (count(*) filter (where ${measured} and ${decided} and ${triagedAt} <= ${due}))::int as on_time,
       (count(*) filter (where ${incidents.triageDueAt} is not null and ${undecided} and ${due} >= ${input.at}))::int as pending,
-      (count(*) filter (where ${incidents.channel} = 'public'))::int as public,
-      (count(*) filter (where ${incidents.reportedBy} is null))::int as anonymous,
-      (count(*) filter (where ${incidents.reportedBy} is not null))::int as named
+      (count(*) filter (where ${event} and ${incidents.channel} = 'public'))::int as public,
+      (count(*) filter (where ${event} and ${incidents.reportedBy} is null))::int as anonymous,
+      (count(*) filter (where ${event} and ${incidents.reportedBy} is not null))::int as named
     ${from}
-    where ${where}
+    where ${inPeriod}
     group by 1`);
   for (const r of rows) {
     const f = out.get(keyOf(r.unit))!;
