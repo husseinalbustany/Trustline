@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "re
 import { can, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/panel";
@@ -238,21 +239,15 @@ export function RiskForm({ lang, t, mode }: RisksProps & { mode: "new" | "edit" 
             </select>
           </Field>
           <Field label={t.fields.owner}>
-            <select
+            {/* Searched and paged for whoever manages risks; anyone else chooses among those the page names. */}
+            <PersonSelect
               name="ownerId"
               required
-              defaultValue={risk?.ownerId ?? (manages ? "" : session.user.id)}
-              className={inputClass}
-            >
-              <option value="" disabled>
-                {t.choose}
-              </option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {inLang(p.name) || t.someone}
-                </option>
-              ))}
-            </select>
+              purpose="risk"
+              title={t.fields.owner}
+              known={people}
+              value={people.find((p) => p.id === (risk?.ownerId ?? (manages ? "" : session.user.id))) ?? null}
+            />
           </Field>
           <Field label={t.fields.treatment}>
             <select name="treatment" defaultValue={risk?.treatment ?? ""} className={inputClass}>

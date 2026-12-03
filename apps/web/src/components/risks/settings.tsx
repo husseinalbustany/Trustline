@@ -7,6 +7,7 @@ import { useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -1328,7 +1329,8 @@ function RouteForm({
               </select>
             </Field>
             <Field label={s.who}>
-              <select value={x.who} required onChange={(e) => set(i, { who: e.target.value })} className={inputClass}>
+              {/* A role, or a person: the person is then chosen in the picker beside it, searched and paged. */}
+              <select value={x.who.startsWith("user:") ? "user:" : x.who} required onChange={(e) => set(i, { who: e.target.value })} className={inputClass}>
                 <option value="" disabled>
                   {t.choose}
                 </option>
@@ -1339,15 +1341,23 @@ function RouteForm({
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label={s.people}>
-                  {people.map((p) => (
-                    <option key={p.id} value={`user:${p.id}`}>
-                      {inLang(p.name)}
-                    </option>
-                  ))}
-                </optgroup>
+                <option value="user:">{s.people}</option>
               </select>
             </Field>
+            {x.who.startsWith("user:") && (
+              <Field label={s.people}>
+                <PersonSelect
+                  key={`step-${i}`}
+                  name={`stepUser${i}`}
+                  required
+                  purpose="risk"
+                  title={s.people}
+                  known={people}
+                  value={people.find((p) => `user:${p.id}` === x.who) ?? null}
+                  onChange={(person) => set(i, { who: `user:${person?.id ?? ""}` })}
+                />
+              </Field>
+            )}
             <Field label={s.days}>
               <input
                 type="number"

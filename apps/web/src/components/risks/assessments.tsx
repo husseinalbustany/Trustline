@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -303,16 +304,8 @@ function NewAssessment({
           </select>
         </Field>
         <Field label={a.assessor} help={a.assessorHelp}>
-          <select name="assessorId" defaultValue="" className={inputClass}>
-            <option value="">{a.me}</option>
-            {people
-              .filter((p) => p.id !== session.user.id)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {inLang(p.name) || t.someone}
-                </option>
-              ))}
-          </select>
+          {/* Left empty, it is the reader (the help says so). */}
+          <PersonSelect name="assessorId" purpose="risk" title={a.assessor} known={people} exclude={[session.user.id]} />
         </Field>
         {replaceable.length > 0 && (
           <Field label={a.supersedes}>
@@ -911,7 +904,6 @@ function RowForm({
 }) {
   const session = useSession();
   const locales = session.tenant.locales;
-  const inLang = usePick(lang);
   const k = t.assessments;
   const [answer, setAnswer] = useState(row?.answer ?? null);
   const [further, setFurther] = useState<{ hierarchy: Hierarchy; description: Localized }[]>(row?.furtherControls ?? []);
@@ -1010,14 +1002,9 @@ function RowForm({
             <LevelPicker t={t} lang={lang} matrix={matrix} word={word} name="x" label={k.expected} initial={{ likelihood: row?.expectedLikelihood ?? null, impact: row?.expectedImpact ?? null }} />
           )}
           <Field label={k.owner}>
-            <select name="ownerId" defaultValue={row?.ownerId ?? ""} className={`${inputClass} sm:max-w-md`}>
-              <option value="">{t.none}</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {inLang(p.name) || t.someone}
-                </option>
-              ))}
-            </select>
+            <div className="sm:max-w-md">
+              <PersonSelect name="ownerId" purpose="risk" title={k.owner} known={people} value={people.find((p) => p.id === row?.ownerId) ?? null} />
+            </div>
           </Field>
         </>
       )}
@@ -1084,16 +1071,7 @@ function RaiseForm({
           </select>
         </Field>
         <Field label={t.fields.owner}>
-          <select name="ownerId" required defaultValue={row.ownerId ?? ""} className={inputClass}>
-            <option value="" disabled>
-              {t.choose}
-            </option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {inLang(p.name) || t.someone}
-              </option>
-            ))}
-          </select>
+          <PersonSelect name="ownerId" required purpose="risk" title={t.fields.owner} known={people} value={people.find((p) => p.id === row.ownerId) ?? null} />
         </Field>
       </div>
     </Small>

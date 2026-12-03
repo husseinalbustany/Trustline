@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { can, useSession } from "@/components/shell/session";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Field, inputClass } from "@/components/ui/field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
@@ -327,14 +328,8 @@ export function Register({ lang, t }: RisksProps) {
             </Field>
             {ownerChoices.length > 0 && (
               <Field label={l.ownerLabel}>
-                <select name="ownerId" defaultValue={filters.ownerId} className={inputClass}>
-                  <option value="">{l.all}</option>
-                  {ownerChoices.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {inLang(p.name) || t.someone}
-                    </option>
-                  ))}
-                </select>
+                {/* Left empty: every owner. */}
+                <PersonSelect name="ownerId" purpose="risk" title={l.ownerLabel} known={ownerChoices} value={ownerChoices.find((p) => p.id === filters.ownerId) ?? null} />
               </Field>
             )}
             <Field label={l.committee}>
