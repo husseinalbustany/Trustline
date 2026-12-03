@@ -586,7 +586,9 @@
       "generic": "Could not save. Check your connection and try again.",
       "subscription_suspended": "This was not saved: changes like this are paused for your organization's account. Contact your administrator.",
       "read_only_access": "You have read-only access as an external reviewer, so nothing was changed.",
-      "investigation_required": "A sentinel event cannot be closed until an investigation that covers it is approved."
+      "investigation_required": "A sentinel event cannot be closed until an investigation that covers it is approved.",
+      "duplicates_more_severe": "Reports joined to this incident are more severe. Keep at least that harm level and the sentinel flag, or undo those joins first.",
+      "has_duplicates": "Other reports are joined to this incident, so it cannot be set aside. Undo those joins first."
     },
     "inactiveUnit": "a department that is now inactive",
     "risks": {
@@ -612,11 +614,12 @@
       },
       "mark": "Mark this report as a duplicate of {reference}",
       "blocked": {
-        "duplicate_is_severe": "This report cannot be joined to it: it is a sentinel event or a death and that one is not.",
+        "duplicate_is_severe": "This report cannot be joined to it: this one is the more severe. Join that one to this instead.",
         "has_open_actions": "This report has open actions: close or move them first.",
         "has_investigation": "This report has an investigation: move it to the other incident first.",
         "kept_closed": "That incident is closed: a report cannot be joined to it.",
-        "other": "This report cannot be joined to it."
+        "other": "This report cannot be joined to it.",
+        "outside_scope": "You do not triage that incident, so you cannot join this report to it."
       },
       "alsoTitle": "Also reported as ({count})",
       "alsoHelp": "Other reports of the same event, joined to this incident. Each stays as it was written; the event is counted once.",
@@ -664,13 +667,14 @@
         "kept_closed": "That incident is closed: a report cannot be joined to it.",
         "undo_kept_closed": "The incident kept is closed, so the two can no longer be separated.",
         "has_duplicates": "Other reports are joined to this one, so it cannot itself be marked a duplicate. Keep this one, or separate them first.",
-        "duplicate_is_severe": "The more serious report is the one to keep: this one is a sentinel event or a death, and the other is not. Raise the other at triage first, or keep this one.",
+        "duplicate_is_severe": "The more serious report is the one to keep: this one is graded higher, is or was a sentinel event, or needs a second signature, and the other is not. Join the other to this one instead, or raise the other at triage first.",
         "has_open_actions": "This report has open actions ({count}). Complete or cancel them first.",
         "has_investigation": "This report has an investigation. Keep this one, or link the other incident to that investigation and take this one off it first.",
         "not_duplicate": "This report is no longer marked as a duplicate. Reload the page.",
-        "no_triage": "You do not triage the incident kept, so you cannot join a report to it or separate one from it.",
+        "no_triage": "Joining two reports takes triage over both, and you triage only one of them.",
         "not_found": "One of the two reports cannot be read by you, or no longer exists.",
-        "other": "This could not be done. Try again."
+        "other": "This could not be done. Try again.",
+        "undo_no_triage": "You triage neither of the two reports, so you cannot separate them."
       },
       "saving": "Saving…",
       "closingHint": "Reporters of reports joined to this one will also read these closing words."

@@ -49,7 +49,8 @@ export function useDuplicateRefusal(t: IncidentsText, lang: string, undo = false
     const status = statusOf(err);
     if (code === "has_open_actions") return fill(e.has_open_actions, { count: numberFormat(lang).format(Number(detailsOf(err).count ?? 0)) });
     if (code === "kept_closed") return undo ? e.undo_kept_closed : e.kept_closed;
-    if (code === "missing_permission" || code === "outside_scope") return e.no_triage;
+    // Marking takes triage over both reports; undoing, over either of them.
+    if (code === "missing_permission" || code === "outside_scope") return undo ? e.undo_no_triage : e.no_triage;
     if (code && code !== "other" && Object.hasOwn(e, code)) return (e as Record<string, string>)[code];
     if (status === 404) return e.not_found;
     return e.other;
