@@ -590,7 +590,7 @@ export class InvestigationsService {
           from investigation_incidents l join investigations on investigations.id = l.investigation_id
           where l.incident_id = n.id and l.unlinked_at is null and investigations.status <> 'cancelled'
           order by investigations.opened_at desc limit 1) v on true
-        where n.sentinel_flagged and n.status <> 'rejected' and ${inReach}
+        where n.sentinel_flagged and n.status::text not in ('rejected', 'duplicate') and ${inReach}
           and (v.status is null or v.status <> 'approved')
         order by 3, n.reported_at
         limit 500`);

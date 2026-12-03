@@ -141,7 +141,7 @@ export async function packContent(
       from incidents i
       where i.reported_at < ${until} ${inUnit}
         and ((i.status = 'new' and i.triage_due_at < ${until})
-          or (i.status not in ('new', 'closed', 'rejected') and i.close_due_at < ${until}))
+          or (i.status::text not in ('new', 'closed', 'rejected', 'duplicate') and i.close_due_at < ${until}))
       order by due_at, i.reference`);
     const categoryIds = [...new Set([...serious.map((s) => s.category_id), ...top.rows.map((r) => r.key)])];
     const unitIds = [...new Set(serious.map((s) => s.org_unit_id))];

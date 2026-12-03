@@ -71,7 +71,7 @@ export async function investigationsPackSection(
         where l.incident_id = n.id and l.unlinked_at is null and v.opened_at < ${until}
           and (v.cancelled_at is null or v.cancelled_at >= ${until}) order by v.opened_at desc limit 1) as investigation
     from incidents n
-    where n.sentinel_flagged and ${flagged} < ${until} and n.status <> 'rejected' and ${inc}
+    where n.sentinel_flagged and ${flagged} < ${until} and n.status::text not in ('rejected', 'duplicate') and ${inc}
       and not exists (
         select from investigation_incidents l join investigations v on v.id = l.investigation_id
         where l.incident_id = n.id and l.unlinked_at is null and v.approved_at < ${until})
