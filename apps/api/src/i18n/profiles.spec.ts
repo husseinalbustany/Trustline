@@ -1,6 +1,8 @@
 import { detailLines } from '../audit/details.js';
 import { AUDIT_OVERRIDES, AUDIT_WORDING, auditWording } from '../audit/wording/index.js';
+import { confirmPage, donePage, invalidPage } from '../email/pages.js';
 import { renderMail, type MailEnvelope } from '../email/render.js';
+import { EXPORT_OVERRIDES, EXPORT_WORDING, exportWording } from '../exports/wording/index.js';
 import { emailWording, WORDING, WORDING_OVERRIDES } from '../email/wording/index.js';
 import { INCIDENT_RECORD_OVERRIDES, INCIDENT_RECORD_WORDING, incidentRecordHtml, incidentRecordWording, type PrintedIncident } from '../incidents/record-pdf.js';
 import type { ReportContent } from '../investigations/report-content.js';
@@ -29,6 +31,7 @@ describe('API wording by industry profile', () => {
     expect(overrideProblems(AUDIT_WORDING, AUDIT_OVERRIDES)).toEqual([]);
     expect(overrideProblems(INCIDENT_RECORD_WORDING, INCIDENT_RECORD_OVERRIDES)).toEqual([]);
     expect(overrideProblems(REPORT_WORDING, REPORT_OVERRIDES)).toEqual([]);
+    expect(overrideProblems(EXPORT_WORDING, EXPORT_OVERRIDES)).toEqual([]);
   });
 
   it('keeps the placeholders of what it overrides', () => {
@@ -36,7 +39,7 @@ describe('API wording by industry profile', () => {
     for (const locale of SUPPORTED_LOCALES) {
       const base = WORDING[locale];
       const mine = emailWording(locale, 'infosec');
-      for (const kind of ['sentinel_flagged', 'sentinel_without_investigation', 'sentinel_untracked_past_deadline'] as const) {
+      for (const kind of ['incident_reported', 'incident_handed_over', 'sentinel_flagged', 'sentinel_without_investigation', 'sentinel_untracked_past_deadline'] as const) {
         expect(holes(mine.immediate[kind].subject)).toBe(holes(base.immediate[kind].subject));
         expect(holes(mine.immediate[kind].body)).toBe(holes(base.immediate[kind].body));
       }
@@ -50,6 +53,7 @@ describe('API wording by industry profile', () => {
       expect(auditWording(locale, 'healthcare')).toEqual(AUDIT_WORDING[locale]);
       expect(incidentRecordWording(locale, 'healthcare')).toEqual(INCIDENT_RECORD_WORDING[locale]);
       expect(reportWording(locale, 'healthcare')).toEqual(REPORT_WORDING[locale]);
+      expect(exportWording(locale, 'healthcare')).toEqual(EXPORT_WORDING[locale]);
     }
   });
 
@@ -80,6 +84,47 @@ describe('API wording by industry profile', () => {
       expect(renderMail(flagged, envelope('fr', 'infosec')).subject).toBe('L’incident INC-2026-00042 est désormais un incident majeur');
       expect(renderMail(flagged, envelope('ar', 'infosec')).text).toContain('حادث كبير');
       expect(renderMail(flagged, envelope('ar', 'infosec')).text).not.toContain('جسيم');
+    });
+  });
+
+  describe('serious incidents, and the alerts always sent', () => {
+    const envelope = (locale: Locale, profile?: IndustryProfile): MailEnvelope => ({ locale, ...(profile && { profile }), organization: 'Example', unsubscribe: null, preferencesHref: null });
+    const serious = { category: 'immediate' as const, kind: 'incident_reported' as const, reference: 'INC-2026-00007', href: 'https://trustline.example/en/incidents/x' };
+
+    it('alerts a serious incident to healthcare, a high or critical one to infosec', () => {
+      expect(renderMail(serious, envelope('en')).subject).toBe('Serious incident reported: INC-2026-00007');
+      expect(renderMail(serious, envelope('en', 'healthcare')).subject).toBe('Serious incident reported: INC-2026-00007');
+      const mail = renderMail(serious, envelope('en', 'infosec'));
+      expect(mail.subject).toBe('High or critical incident reported: INC-2026-00007');
+      expect(mail.text).toContain('An incident of high or critical severity, INC-2026-00007, has been reported');
+      expect(mail.text).not.toMatch(/serious/i);
+      expect(renderMail({ ...serious, kind: 'incident_handed_over' }, envelope('fr', 'infosec')).subject).toBe('Incident de gravité élevée ou critique confié à votre service\u00a0: INC-2026-00007');
+      expect(renderMail(serious, envelope('ar', 'infosec')).subject).toContain('مرتفع أو حرج الخطورة');
+    });
+
+    it('says on the unsubscribe pages which alerts stay on, in the profile’s terms', () => {
+      for (const profile of [undefined, 'healthcare'] as const) {
+        expect(confirmPage('en', 'immediate', profile)).toContain('Alerts of serious incidents and sentinel events');
+        expect(donePage('en', 'immediate', profile)).toContain('Alerts of serious incidents and sentinel events');
+      }
+      for (const page of [confirmPage('en', 'immediate', 'infosec'), donePage('en', 'immediate', 'infosec')]) {
+        expect(page).toContain('Alerts of high and critical incidents and of major incidents');
+        expect(page).not.toMatch(/sentinel|serious/i);
+      }
+      expect(confirmPage('fr', 'immediate', 'infosec')).toContain('incidents majeurs');
+      // Nothing of the organization on a page for a link that is not valid.
+      expect(invalidPage('en')).not.toMatch(/sentinel|major/i);
+    });
+  });
+
+  describe('a full data export', () => {
+    it('heads the incident and investigation columns by profile; their values are the audit trail’s', () => {
+      expect(exportWording('en').csv.incidents.harm_level).toBe('Harm level');
+      expect(exportWording('en', 'infosec').csv.incidents.harm_level).toBe('Severity');
+      expect(exportWording('en', 'infosec').csv.incidents.is_sentinel).toBe('Major incident');
+      expect(exportWording('fr', 'infosec').csv.investigations.sentinel).toBe('Incident majeur');
+      expect(exportWording('en', 'infosec').readme.title).toBe(EXPORT_WORDING.en.readme.title);
+      expect(auditWording('en', 'infosec').details.values.death).toBe('Critical');
     });
   });
 

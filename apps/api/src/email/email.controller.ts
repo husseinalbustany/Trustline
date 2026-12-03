@@ -148,7 +148,7 @@ export class UnsubscribeController {
     if (!claim || !(await this.preferences.exists(claim))) {
       return this.answer(res, 404, invalidPage(pageLocale(req.headers['accept-language'])));
     }
-    return this.answer(res, 200, confirmPage(claim.locale, claim.switch));
+    return this.answer(res, 200, confirmPage(claim.locale, claim.switch, await this.preferences.profileOfLink(claim)));
   }
 
   @Post(':token')
@@ -165,6 +165,6 @@ export class UnsubscribeController {
     if (!claim || !(await this.preferences.unsubscribe(claim, req.ip ?? null))) {
       return this.answer(res, 404, invalidPage(pageLocale(req.headers['accept-language'])));
     }
-    return this.answer(res, 200, donePage(claim.locale, claim.switch));
+    return this.answer(res, 200, donePage(claim.locale, claim.switch, await this.preferences.profileOfLink(claim)));
   }
 }
