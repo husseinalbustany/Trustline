@@ -9,8 +9,8 @@ import { testBench, type Hospital, type Staff, type TestBench } from './support/
 /**
  * The morning digest's training sections (docs/specs/training.md, "Email"):
  * training expiring, sessions in the next 7 days, and for those who manage
- * the course or teach the session, sessions to sign off and courses with
- * people out of quiz attempts; by code or reference, never a name; only
+ * the course or teach the session, sessions to sign off and courses where
+ * someone has used every quiz attempt; by code or reference, never a name; only
  * what the reader may see.
  */
 describe('the morning digest: training', () => {
@@ -125,7 +125,7 @@ describe('the morning digest: training', () => {
     expect(learners).toContain(`/en/training/sessions/${coming.id}`);
     // Nothing a learner does not manage.
     expect(learners).not.toContain('to sign off');
-    expect(learners).not.toContain('out of quiz attempts');
+    expect(learners).not.toContain('used every quiz attempt');
     // The trainer: teaching the coming session, and the ended one to sign off.
     const trainers = await digestOf(trainer);
     expect(trainers).toContain('Training sessions in the next 7 days: 1');
@@ -134,14 +134,14 @@ describe('the morning digest: training', () => {
     // D1's manager manages the courses (training.manage over D1): sign-off and attempts, never the person's name.
     const managers = await digestOf(d1Manager);
     expect(managers).toContain('Training sessions to sign off: 1');
-    expect(managers).toContain('Courses with people out of quiz attempts: 1');
+    expect(managers).toContain('Courses where someone has used every quiz attempt: 1');
     expect(managers).toContain(quizzed.code);
     expect(managers).toContain(`/en/training/courses/${quizzed.id}`);
     expect(managers).not.toContain('learner');
     // Another unit's manager: none of it.
     const others = await digestOf(d2Manager);
     expect(others).not.toContain('to sign off');
-    expect(others).not.toContain('out of quiz attempts');
+    expect(others).not.toContain('used every quiz attempt');
   }, 120_000);
 
   it('lists a course whose linked procedure published a new version after the course’s own, to whom manages the course', async () => {
@@ -213,12 +213,12 @@ describe('the morning digest: training', () => {
       worker.digestHour = hour;
     }
     const owners = await digestOf(owner);
-    expect(owners).toContain('Courses whose procedure was revised since their current version: 1');
+    expect(owners).toContain('Courses with a linked document revised since their current version: 1');
     expect(owners).toContain(taught.code);
     expect(owners).toContain(`/en/training/courses/${taught.id}`);
     expect(owners).not.toContain(current.code);
     // Not to whoever does not manage the course: the writer, another unit's manager.
-    expect(await digestOf(writer)).not.toContain('procedure was revised');
-    expect(await digestOf(d2Manager)).not.toContain('procedure was revised');
+    expect(await digestOf(writer)).not.toContain('linked document revised');
+    expect(await digestOf(d2Manager)).not.toContain('linked document revised');
   }, 120_000);
 });

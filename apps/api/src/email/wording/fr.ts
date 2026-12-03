@@ -120,7 +120,7 @@ export const fr: Wording = {
     },
     committee_minutes_signed: {
       subject: "Procès-verbal {reference} signé",
-      body: "Le procès-verbal de la réunion de comité {reference} du {day} a été signé. Vous recevez ce message parce que vous étiez présent(e). Ouvrez-le dans Trustline pour le lire et voir les actions qui en découlent.",
+      body: "Le procès-verbal de la réunion de comité {reference} du {day} a été signé. Vous recevez ce message parce que vous avez assisté à la réunion. Ouvrez-le dans Trustline pour le lire et voir les actions qui en découlent.",
     },
     committee_minutes_to_sign: {
       subject: 'En attente de votre signature : procès-verbal {reference}',
@@ -233,8 +233,8 @@ export const fr: Wording = {
     trainingExpiring: 'Formations arrivant à expiration dans les 60 jours : {count}',
     trainingSessions: 'Sessions de formation dans les 7 prochains jours : {count}',
     trainingToSignOff: 'Sessions de formation à clôturer : {count}',
-    trainingOutOfAttempts: 'Formations dont des personnes ont épuisé leurs tentatives : {count}',
-    trainingRevised: 'Formations dont la procédure a été révisée depuis leur version en vigueur : {count}',
+    trainingOutOfAttempts: 'Formations dont des personnes ont épuisé leurs tentatives de quiz : {count}',
+    trainingRevised: 'Formations dont un document lié a été révisé depuis leur version en vigueur : {count}',
     checksDue: 'Vérifications d’efficacité à faire : {count}',
     riskProposals: 'Risques proposés au registre : {count}',
     riskSteps: 'Étapes de risques à décider : {count}',

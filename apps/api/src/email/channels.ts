@@ -111,7 +111,7 @@ export const CHANNELS: Record<NotificationKind, { channel: Channel; to: string; 
   training_overdue: { channel: 'daily_digest', to: 'the person', why: 'listed as courses due, overdue marked' },
   training_session_invited: { channel: 'daily_digest', to: 'the person', why: 'listed as training sessions in the next 7 days' },
   training_session_changed: { channel: 'immediate', to: 'attendees and trainers' },
-  training_attempts_used: { channel: 'daily_digest', to: 'the course’s managers', why: 'listed as courses with people out of quiz attempts' },
+  training_attempts_used: { channel: 'daily_digest', to: 'the course’s managers', why: 'listed as courses where someone has used every quiz attempt' },
   training_session_tomorrow: { channel: 'daily_digest', to: 'attendees and trainers', why: 'listed as training sessions in the next 7 days' },
   training_session_not_signed_off: { channel: 'daily_digest', to: 'the trainers and the course’s managers', why: 'listed as training sessions to sign off' },
   training_expiring: { channel: 'daily_digest', to: 'the person', why: 'listed as training expiring within 60 days, then as a course due' },
