@@ -47,8 +47,6 @@ describe('clientKey', () => {
       'example.invalid',
       '203.0.113',
       '203.0.113.256',
-      '203.0.113.9:8080',
-      '[2001:db8::1]',
       '2001:db8:::1',
       '::ffff:999.0.113.9',
       '1.2.3.4, 5.6.7.8',
@@ -60,6 +58,18 @@ describe('clientKey', () => {
     ]) {
       expect([invented, clientKey(invented)]).toEqual([invented, 'unknown']);
     }
+  });
+
+  it('reads an address written with its port as that address (security review 34, M6)', () => {
+    // Azure App Service writes `ip:port` and `[v6]:port` in X-Forwarded-For.
+    expect(clientKey('203.0.113.9:8080')).toBe('203.0.113.9');
+    expect(clientKey('[2001:db8::1]:443')).toBe(clientKey('2001:db8::1'));
+    expect(clientKey('[2001:db8::1]')).toBe(clientKey('2001:db8::1'));
+    // Two callers stay two.
+    expect(clientKey('203.0.113.9:8080')).not.toBe(clientKey('198.51.100.7:8080'));
+    // Not an address once the port is gone: still unknown.
+    expect(clientKey('example.invalid:8080')).toBe('unknown');
+    expect(clientKey('[not-an-address]:443')).toBe('unknown');
   });
 
   it('never returns a key longer than an address, whatever it is given', () => {

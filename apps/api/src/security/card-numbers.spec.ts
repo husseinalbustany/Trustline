@@ -32,4 +32,39 @@ describe('card numbers (industry profiles, decision 10)', () => {
     expect(sent).toContain('[CARD_1]');
     expect(r.restore(sent)).toContain('4111 1111 1111 1111');
   });
+
+  it('security review 34, M1: finds them however typed or pasted', () => {
+    const nbsp = ' ';
+    const zwsp = '​';
+    const arabic = (d: string) => d.replace(/\d/g, (x) => String.fromCharCode(0x0660 + Number(x)));
+    const fullwidth = (d: string) => d.replace(/\d/g, (x) => String.fromCharCode(0xff10 + Number(x)));
+    for (const text of [
+      '4111  1111 1111 1111',
+      '4111.1111.1111.1111',
+      '4111/1111/1111/1111',
+      '4111_1111_1111_1111',
+      '4111–1111–1111–1111',
+      `4111${nbsp}1111${nbsp}1111${nbsp}1111`,
+      `4111${zwsp}111111111111`,
+      arabic('4111111111111111'),
+      fullwidth('4111 1111 1111 1111'),
+      '4111111111111111 123',
+      '4111 1111 1111 1111 12/28',
+      'ref 7 4111 1111 1111 1111',
+    ]) {
+      expect(containsCardNumber(text), JSON.stringify(text)).toBe(true);
+    }
+    // Short numbers, references and dates are not taken for one.
+    for (const text of ['Call 00 961 1 234 567', 'Order 1234 5678', 'INC-2026-00042']) {
+      expect(containsCardNumber(text), text).toBe(false);
+    }
+  });
+
+  it('security review 34, M3: never takes an identifier for one', () => {
+    for (let i = 0; i < 20_000; i++) {
+      const id = crypto.randomUUID();
+      expect(containsCardNumber(id)).toBe(false);
+      expect(holdsCardNumber({ orgUnitId: id, categoryId: id })).toBe(false);
+    }
+  });
 });
