@@ -10,6 +10,7 @@ import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RIS
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { createDatabase } from './client.js';
 import { auditLog, plans, roles, subscriptions, tenants, users } from './schema.js';
+import { TrainingCheck } from '../training/training-check.service.js';
 import { TenantDb } from './tenant-db.service.js';
 
 /**
@@ -210,7 +211,8 @@ async function build(db: Db, password: string) {
     await risks(call, people, units, today);
     await incidents(call, people, units, today);
     await documents(call, people, units, password);
-    await training(call, people, today, password);
+    // The daily training check, run now for this client alone: it assigns what the matrix requires.
+    await training(call, people, units, password, () => app.get(TrainingCheck).run(new Date(), [tenant.id]));
     // Written last: the mark that every record is there.
     await tenantDb.withTenant(tenant.id, (tx) => provisioning.audit(tx, tenant.id, null, 'showcase_seeded', 'tenant', tenant.id, {}));
   } finally {
@@ -499,8 +501,8 @@ async function documents(call: Call, p: People, units: Record<string, string>, p
   for (const who of ['priya', 'jonas', 'elena']) await call('POST', `${use.path}/acknowledge`, { password }, p[who].cookie);
 }
 
-/** Two of the starter courses, assigned, with a few completions. */
-async function training(call: Call, p: People, today: string, password: string) {
+/** Two of the starter courses, required in the training matrix, with a few completions. */
+async function training(call: Call, p: People, units: Record<string, string>, password: string, assignRequired: () => Promise<unknown>) {
   const starter = (code: string) => INFOSEC_STARTER_COURSES.find((c) => c.code === code)!;
   const course = async (code: string, short: string, minutes: number) => {
     const source = starter(code);
@@ -520,9 +522,11 @@ async function training(call: Call, p: People, today: string, password: string) 
   };
   const awareness = await course('security_awareness', 'SEC-AWARE', 30);
   const coding = await course('secure_coding', 'SEC-CODE', 60);
-  const everyone = ['samir', 'tomas', 'jonas', 'priya', 'marco', 'farah', 'nour', 'elena'].map((k) => p[k].id);
-  await call('POST', '/training/assignments', { courseId: awareness, userIds: everyone, dueOn: shiftDay(today, 21), reason: 'At hire, then every year' }, p.leila.cookie);
-  await call('POST', '/training/assignments', { courseId: coding, userIds: [p.priya.id, p.marco.id], dueOn: shiftDay(today, 30), reason: 'Developers, every year' }, p.leila.cookie);
+  // Required in the training matrix, so that compliance has something to count:
+  // awareness of everyone, secure coding of Engineering.
+  await call('POST', '/training/requirements', { courseId: awareness, orgUnitId: null, kind: 'mandatory', dueDays: 21 }, p.leila.cookie);
+  await call('POST', '/training/requirements', { courseId: coding, orgUnitId: units['JPT-ENG'], kind: 'mandatory', dueDays: 30 }, p.leila.cookie);
+  await assignRequired();
   for (const who of ['tomas', 'jonas', 'priya', 'nour']) await call('POST', `/training/courses/${awareness}/complete`, { password }, p[who].cookie);
   await call('POST', `/training/courses/${coding}/complete`, { password }, p.priya.cookie);
 }
