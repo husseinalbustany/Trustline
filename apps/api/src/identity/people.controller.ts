@@ -23,7 +23,7 @@ const TRAINING_READERS: Permission[] = ['training.view', 'training.manage'];
 /** Never offered as a filter, nor given to staff: its access has its own screen. */
 const NOT_STAFF_ROLES = ['external_reviewer'];
 
-const PURPOSES = ['committee', 'action', 'investigation', 'training'] as const;
+const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 const blankless = (q: unknown) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q);
@@ -49,6 +49,17 @@ const query = z.preprocess(
 
 const filtersQuery = z.preprocess(blankless, z.strictObject({ for: z.enum(PURPOSES) }));
 
+/**
+ * Who a step of the investigation route may name (`ReportService`'s
+ * `assertSteps`): `investigations.manage` by any grant, and reading every
+ * unit by a grant for the whole organization.
+ */
+const signsInvestigations = sql`exists (select from ${roleAssignments} ra join ${roles} r on r.id = ra.role_id
+    where ra.user_id = ${users.id} and 'investigations.manage' = any(r.permissions))
+  and exists (select from ${roleAssignments} ra join ${roles} r on r.id = ra.role_id
+    where ra.user_id = ${users.id} and ra.org_unit_id is null
+      and ('investigations.view' = any(r.permissions) or 'investigations.manage' = any(r.permissions)))`;
+
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
@@ -68,6 +79,13 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
  *   recommendation's proposed owner, a person named in the approval route):
  *   any active member of staff, as those routes take, for holders of
  *   `investigations.manage` anywhere;
+ * - `for=investigation_signer` (a person named in a step of the
+ *   investigation approval route): for those who set the route
+ *   (`investigations.manage` for the whole organization), only the people
+ *   the route takes: holding `investigations.manage` and reading every unit
+ *   (`investigations.view` or `.manage` for the whole organization;
+ *   security review 30, decision 5), as `PUT
+ *   /investigations/settings/route` checks;
  * - `for=training` (a session's list and trainers, an assignment, a
  *   record): the people of the units within the caller's `training.view` or
  *   `training.manage`, as `GET /training/people`.
@@ -87,6 +105,7 @@ export class PeopleController {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const reach = await this.reachFor(tx, auth, input.for);
       const where: (SQL | undefined)[] = [eq(users.status, 'active'), eq(users.kind, 'staff')];
+      if (input.for === 'investigation_signer') where.push(signsInvestigations);
       if (reach !== 'all') where.push(reach.length ? inArray(users.orgUnitId, reach) : sql`false`);
       if (input.orgUnitId) where.push(eq(users.orgUnitId, input.orgUnitId));
       if (input.unitId) where.push(sql`${users.orgUnitId} in ${unitAndBeneath(input.unitId)}`);
@@ -178,6 +197,12 @@ export class PeopleController {
 
   /** Where the caller may choose people for this purpose, or 403. */
   private async reachFor(tx: Transaction, auth: AuthContext, purpose: Purpose): Promise<'all' | string[]> {
+    if (purpose === 'investigation_signer') {
+      if (!permissionInUse('investigations.manage', auth.tenant.modules) || !covers(auth, 'investigations.manage', null)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: 'investigations.manage' });
+      }
+      return 'all';
+    }
     if (purpose === 'committee') {
       if (!covers(auth, 'committees.manage', null) && !(await chairsACommittee(tx, auth.user.id))) {
         throw new ForbiddenException({ code: 'missing_permission', permission: 'committees.manage' });

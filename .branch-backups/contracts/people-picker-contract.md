@@ -11,7 +11,7 @@ pickers (`ui/person-select.tsx`) keep working unchanged: `search`,
 
 | Key | Meaning |
 |---|---|
-| `for` | Required: `action`, `committee`, `investigation` or `training` (see "Who may pick whom"). |
+| `for` | Required: `action`, `committee`, `investigation`, `investigation_signer` or `training` (see "Who may pick whom"). |
 | `q` | Searches names (any language) and employee numbers, contains, any case. 1–100 characters. |
 | `unitId` | That unit and every unit beneath it. |
 | `role` | A role code (`reporter`, `department_manager`, or a hospital's own). Only people holding that role, wherever it applies. |
@@ -56,7 +56,8 @@ filter narrows it and never widens it.
 |---|---|---|---|
 | `action` | an action's owner, a reassignment, the owner of an incident or risk action | holders of `actions.manage`, `risks.manage`, `incidents.triage` or `investigations.manage` (those of the client's modules) | people of the units where they hold one of these, everyone with one for the whole organization (unchanged) |
 | `committee` | meeting attendees and staff in attendance, owners of a committee's actions | holders of `committees.manage` for the whole organization, and chairs of an active committee | everyone (unchanged) |
-| `investigation` (**new**) | an investigation's lead and team members, a recommendation's proposed owner, a person named in the approval route | holders of `investigations.manage` anywhere, with the module | any active member of staff, as those routes take (`unknown_person` otherwise). A route step's person must also hold `investigations.manage`, which the route checks when saved. |
+| `investigation` (**new**) | an investigation's lead and team members, a recommendation's proposed owner | holders of `investigations.manage` anywhere, with the module | any active member of staff, as those routes take (`unknown_person` otherwise). |
+| `investigation_signer` (**new**, 3 Dec) | a **One person** step of the investigation approval route (**Investigation settings**) | holders of `investigations.manage` for the whole organization, those who may save the route | only the people the route takes: holding `investigations.manage` (any grant) and reading every unit (`investigations.view` or `.manage` for the whole organization). Anyone else gets 400 `signer_not_organization_wide` or `user_cannot_approve` when the route is saved (security review 30, decision 5). |
 | `training` (**new**) | a session's list and trainers, an assignment, a record | holders of `training.view` or `training.manage`, with the module | people of the units within that reach, everyone with it for the whole organization. This is the rule of `GET /training/people`, which stays. |
 
 Committee **members and chairs** are holders of a role, not picked people,

@@ -133,6 +133,31 @@ describe('people picker and investigation candidates', () => {
       await get(manager1, '/people/filters?for=committee').expect(403);
     });
 
+    it('offers for a step of the investigation route only the people the route takes (security review 30, decision 5)', async () => {
+      // Manages investigations in D1 only, but reads every unit: the route takes them.
+      await bench.createRole(h, `invreader_${run}`, ['investigations.view']);
+      const mixed = await bench.createStaff(h, 'mixedsigner', [
+        { role: 'department_manager', orgUnitId: d1 },
+        { role: `invreader_${run}`, orgUnitId: null },
+      ]);
+      await http().get('/people?for=investigation_signer').expect(401);
+      // Only those who set the route may ask.
+      await get(manager1, '/people?for=investigation_signer').expect(403);
+      await get(alice, '/people?for=investigation_signer').expect(403);
+      await get(manager1, '/people/filters?for=investigation_signer').expect(403);
+      const offered = ids((await get(quality, '/people?for=investigation_signer').expect(200)).body);
+      expect(offered).toEqual(expect.arrayContaining([quality.id, mixed.id]));
+      // A department's manager reads only their department; a reporter signs nothing.
+      expect(offered).not.toContain(manager1.id);
+      expect(offered).not.toContain(alice.id);
+      // What the picker offers, the route takes; what it leaves out, the route refuses.
+      const route = (await get(quality, '/investigations/settings/route').expect(200)).body;
+      const named = (userId: string, revision: number) => ({ steps: [{ kind: 'approve', userId, dueInDays: 7 }], revision });
+      const refused = await http().put('/investigations/settings/route').set('Cookie', quality.cookie).send(named(manager1.id, route.revision)).expect(400);
+      expect(refused.body).toMatchObject({ code: 'signer_not_organization_wide', userId: manager1.id });
+      await http().put('/investigations/settings/route').set('Cookie', quality.cookie).send(named(mixed.id, route.revision)).expect(200);
+    });
+
     it('stays within one hospital', async () => {
       const found = ids((await get(quality, '/people?for=investigation&pageSize=50').expect(200)).body);
       expect(found).not.toContain(zed.id);
