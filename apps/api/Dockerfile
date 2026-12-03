@@ -36,15 +36,14 @@ RUN pnpm install --offline --frozen-lockfile --filter api... \
  && rm -f /out/dist/tsconfig.build.tsbuildinfo \
  && cp apps/api/scripts/verify-audit-chain.mjs /out/
 
-# ---- runtime ------------------------------------------------------------------
-FROM ${BASE} AS runtime
-# Chromium prints the PDFs (src/policies/pdf/renderer.ts) and DejaVu is the
-# face they embed; tini reaps Chromium's processes. Nothing else.
-# Container runtimes (Docker's default seccomp profile, Azure App Service)
-# do not allow the user namespaces Chromium's sandbox needs, so the image
-# sets PDF_BROWSER_NO_SANDBOX=1 and the container is the boundary. On a
-# host that runs this container with a seccomp profile allowing them, set
-# PDF_BROWSER_NO_SANDBOX=0.
+# ---- pdf-renderer: the separate PDF renderer (security review 34, M4) --------
+# Build with --target pdf-renderer. Chromium prints the pages the API sends
+# over a socket (compose) or 127.0.0.1 (App Service sidecar); this container
+# is given no secret, no identity and no network. Container runtimes do not
+# allow the user namespaces Chromium's own sandbox needs, so it runs without
+# it (PDF_BROWSER_NO_SANDBOX=1) and this container is its boundary.
+# Rebuild monthly (with a fresh base digest) for Chromium's security fixes.
+FROM ${BASE} AS pdf-renderer
 RUN --mount=type=secret,id=build_ca,required=false \
     set -e; opts=""; \
     if [ -s /run/secrets/build_ca ]; then \
@@ -53,16 +52,46 @@ RUN --mount=type=secret,id=build_ca,required=false \
       opts="-o Acquire::https::CAInfo=/tmp/build-ca.pem"; \
     fi; \
     apt-get $opts update; \
-    apt-get $opts install -y --no-install-recommends chromium fonts-dejavu-core tini ca-certificates; \
+    apt-get $opts install -y --no-install-recommends chromium fonts-dejavu-core tini; \
+    sed -i 's#https://deb.debian.org#http://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources; \
+    rm -f /tmp/build-ca.pem; \
+    rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production \
+    PDF_BROWSER=/usr/bin/chromium \
+    PDF_BROWSER_NO_SANDBOX=1 \
+    PDF_RENDER_SOCKET=/run/pdf/render.sock
+WORKDIR /app
+COPY --from=build --chown=root:root /out ./
+RUN groupadd --system --gid 10003 pdf \
+ && useradd --system --uid 10003 --gid pdf --home-dir /nonexistent --shell /usr/sbin/nologin pdf \
+ && mkdir -p /run/pdf && chown pdf:pdf /run/pdf
+USER pdf
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "require('node:http').get({socketPath:process.env.PDF_RENDER_SOCKET,path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["node", "dist/policies/pdf/render-server.js"]
+
+# ---- api (the default target) -------------------------------------------------
+FROM ${BASE} AS api
+# No browser here: PDFs are printed by the pdf-renderer container
+# (PDF_RENDERER_URL). DejaVu is the face the API embeds in the pages; tini
+# is PID 1.
+RUN --mount=type=secret,id=build_ca,required=false \
+    set -e; opts=""; \
+    if [ -s /run/secrets/build_ca ]; then \
+      sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources; \
+      install -m 0644 /run/secrets/build_ca /tmp/build-ca.pem; \
+      opts="-o Acquire::https::CAInfo=/tmp/build-ca.pem"; \
+    fi; \
+    apt-get $opts update; \
+    apt-get $opts install -y --no-install-recommends fonts-dejavu-core tini ca-certificates; \
     sed -i 's#https://deb.debian.org#http://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources; \
     rm -f /tmp/build-ca.pem; \
     rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production \
     API_HOST=0.0.0.0 \
     API_PORT=3001 \
-    PDF_BROWSER=/usr/bin/chromium \
     PDF_FONT_DIR=/usr/share/fonts/truetype/dejavu \
-    PDF_BROWSER_NO_SANDBOX=1 \
     EXPORT_STORAGE_DIR=/var/lib/trustline/exports
 WORKDIR /app
 COPY --from=build --chown=root:root /out ./
