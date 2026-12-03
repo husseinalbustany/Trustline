@@ -761,6 +761,10 @@ pilot client:
 - [ ] **Committees**: a meeting planned, minutes sent and signed by the
   chair (4). An item names a record under **Records discussed**, and that
   record shows **Discussed at committees** once signed (12).
+- [ ] **Duplicate reports**: two reports of the same practice event; the
+  second shows under **Possible duplicates**, is marked with **Mark as a
+  duplicate…**, and its reporter sees it joined. Reports count the event
+  once. Undo it once to see it come back (12).
 - [ ] **Link to an investigation**: a second incident linked from its own
   page to an investigation under way (12).
 - [ ] **Committee pack**: a monthly pack prepared, sent to the chair, and
@@ -824,6 +828,53 @@ session's list), **Choose a person** or **Choose people** opens a pop-up:
 
 It offers only the people the screen may take. A step of the RCA approval
 route, for example, offers only people who can read every unit (5).
+
+**Duplicate reports.** When several staff report the same event, keep
+one incident and join the other reports to it. Nothing is deleted or
+merged: each report stays as it was written.
+
+- **Finding them:** when triaging, **Possible duplicates** lists other
+  reports from the same unit and category within 48 hours. Check whether
+  they describe the same event.
+- **Marking:** on the report to join, **Mark as a duplicate…**:
+  - choose **The incident to keep** from the list, or find it by its
+    reference;
+  - say **Why it is the same event** (kept with both reports and in the
+    audit trail; the reporter does not see it; no names);
+  - confirm with **Mark as a duplicate**.
+
+  The report is then closed with the status **Duplicate**. It has no
+  deadlines, and takes no new actions or comments by follow-up code.
+- **Who:** marking needs **Triage and assign incidents** over both reports.
+  Undoing (**Undo: separate … again**, or **Undo: handle this report on its
+  own again** on the duplicate) needs it over either. Undoing is possible
+  until the incident kept is closed.
+- **The more serious report is kept.** A report cannot be joined to one
+  that is less severe on any of harm level, sentinel event, or the need for
+  a second signature. Join the lesser to the severe one, or raise the other
+  at triage first.
+  - Joining a report that needed a second signature makes the incident kept
+    need one too.
+  - The incident kept cannot then be triaged below the reports joined to
+    it.
+- **Also refused:** a report with open actions or an investigation, one
+  that others are already joined to, and joining to a closed incident.
+- **Reporters:**
+  - A named reporter is told in Trustline. They see their report "Joined to
+    the report of the same event" with its reference, and follow where that
+    report stands.
+  - Someone following an anonymous report with its code sees that it was
+    joined to another report of the same event, and where it stands, but no
+    reference.
+  - Nobody sees who else reported it.
+- **Closing words:** when the incident kept is closed, the reporters of the
+  joined reports also read its closing words. The closure screen reminds
+  the handler ("Reporters of reports joined to this one will also read
+  these closing words"), so write them for every reporter.
+- **The incident kept** lists them under **Also reported as**.
+- **Figures** count each event once. **Reports** shows the duplicates apart
+  ("Reports marked as duplicates: …"; "Duplicate reports, not counted:
+  …"), and so do the committee packs.
 
 **Linking an incident to an investigation under way.** On the incident's
 page, **Link to an investigation** lists the investigations under way that

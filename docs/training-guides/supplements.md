@@ -25,6 +25,40 @@ be changed later, and they go into PDFs and to surveyors.
 
 ## A. Quality officer
 
+### A0. Duplicate reports (at triage)
+
+The same event is often reported by several staff. Keep one incident, and
+join the others to it.
+
+1. When triaging, look at **Possible duplicates**: reports from the same
+   unit and category within 48 hours. Open each (in a new tab) to compare.
+2. On the report to join, choose **Mark as a duplicate…**:
+   - choose **The incident to keep**, from the list or by its reference;
+   - write **Why it is the same event**, with no names. The reporter does
+     not see it.
+3. Confirm with **Mark as a duplicate**. The report shows **Duplicate** and
+   points to the incident kept, which lists it under **Also reported as**.
+
+**Rules:**
+- **Keep the more serious one.** You cannot join a report to one that is
+  less severe on harm level, sentinel event or the need for a second
+  signature. Raise the other at triage first, or keep this one.
+- You need to triage both reports.
+- A report with open actions or an investigation cannot be joined: finish
+  or move those first.
+- **To undo:** **Undo: separate … again** on the incident kept, or **Undo:
+  handle this report on its own again** on the duplicate, with a reason. It
+  goes back to the status it had. Anyone who triages either report can
+  undo, until the incident kept is closed.
+
+**Reporters and figures:**
+- The reporter is told. Their report reads "Joined to another report of
+  the same event", and they follow the incident kept. An anonymous reporter
+  sees the same through their code, without the reference.
+- When you close the incident kept, its closing words go to every reporter
+  of the joined reports too. Write them for all of them.
+- Reports count the event once, and show the duplicates apart.
+
 ### A1. Opening an investigation (RCA)
 
 Every sentinel event needs an RCA. The incident cannot be closed until an
@@ -208,6 +242,12 @@ officer can (sections A1 to A3 above).
 - **Actions from the RCA:** the actions made from its recommendations are
   in **Incidents › Actions**, with the investigation as their source. Owners
   in your department are your people to follow up (section A5).
+- **Duplicate reports in your department:** the Department manager role
+  does not triage, so joining duplicates is for those who do, usually the
+  Quality officer. If your hospital gives you triage too, join reports of
+  the same event with **Mark as a duplicate…** (section A0). You need to
+  triage both reports, and you keep the more serious one. You see a joined
+  report marked **Duplicate**, pointing to the incident kept.
 
 ---
 
