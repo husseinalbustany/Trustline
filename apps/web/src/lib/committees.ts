@@ -106,7 +106,14 @@ export const recordTypes = ["incident", "investigation", "risk"] as const;
 export type RecordType = (typeof recordTypes)[number];
 
 /** A record an item named, by the reference it had when named. */
-export type ItemRecord = { type: RecordType; id: string | null; reference: string; canOpen: boolean };
+export type ItemRecord = {
+  type: RecordType;
+  id: string | null;
+  reference: string;
+  canOpen: boolean;
+  /** Its module is off, and this preparer (whole organization) may take it off: any save does. */
+  removable?: boolean;
+};
 
 /** The most records one item may name (the API's `too_many_records`). */
 export const MAX_ITEM_RECORDS = 10;

@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useSession } from "@/components/shell/session";
-import { api, statusOf } from "@/lib/api";
+import { api, retryAfterOf, statusOf } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
@@ -118,21 +118,29 @@ function PickerBody({
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Filters | null>(null);
   const [answer, setAnswer] = useState<{ key: string; page: Page } | null>(null);
-  const [failed, setFailed] = useState<{ key: string; refused: boolean } | null>(null);
+  // `wait`: asked too often (429, security review 32); tried again by itself after that many seconds.
+  const [failed, setFailed] = useState<{ key: string; refused: boolean; wait?: number } | null>(null);
+  const [filtersTry, setFiltersTry] = useState(0);
   const [retry, setRetry] = useState(0);
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     let current = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
     api<Filters>(`/people/filters?${new URLSearchParams({ for: purpose })}`).then(
       (f) => current && setFilters(f),
-      // Without filters the search still works.
-      () => current && setFilters({ units: [], roles: [] }),
+      (err) => {
+        if (!current) return;
+        // Asked too often: the filters come once the wait is over; the search works meanwhile.
+        if (statusOf(err) === 429) again = setTimeout(() => setFiltersTry((n) => n + 1), (retryAfterOf(err) ?? 10) * 1000);
+        else setFilters({ units: [], roles: [] });
+      },
     );
     return () => {
       current = false;
+      clearTimeout(again);
     };
-  }, [purpose]);
+  }, [purpose, filtersTry]);
 
   const term = q.trim();
   const key = JSON.stringify([purpose, unitId, role, term, page, retry]);
@@ -146,7 +154,9 @@ function PickerBody({
       () => {
         api<Page>(`/people?${params}`).then(
           (next) => current && setAnswer({ key, page: next }),
-          (err) => current && setFailed({ key, refused: statusOf(err) === 403 }),
+          (err) =>
+            current &&
+            setFailed({ key, refused: statusOf(err) === 403, wait: statusOf(err) === 429 ? (retryAfterOf(err) ?? 10) : undefined }),
         );
       },
       term ? 250 : 0,
@@ -157,11 +167,20 @@ function PickerBody({
     };
   }, [purpose, unitId, role, term, page, key]);
 
+  // Asked too often: the same search again once the API's wait is over.
+  const waitFor = failed?.key === key ? failed.wait : undefined;
+  useEffect(() => {
+    if (!waitFor) return;
+    const timer = setTimeout(() => setRetry((n) => n + 1), waitFor * 1000);
+    return () => clearTimeout(timer);
+  }, [waitFor, key]);
+
   if (!w) return null;
   const p = w.picker;
   const refused = failed?.key === key && failed.refused;
-  const error = failed?.key === key && !failed.refused;
-  const loading = !refused && !error && answer?.key !== key;
+  const error = failed?.key === key && !failed.refused && !failed.wait;
+  const throttled = failed?.key === key && !!failed.wait;
+  const loading = !refused && !error && !throttled && answer?.key !== key;
   // Refused a search: the people the page already names are all there is.
   // Those the screen already has (the lead, the members) stay listed, so the count is true, but cannot be ticked.
   const rows = refused ? known.filter((x) => !exclude.includes(x.id)) : (answer?.page.items ?? []);
@@ -183,7 +202,16 @@ function PickerBody({
       if (unitId) params.set("unitId", unitId);
       if (role) params.set("role", role);
       if (term) params.set("q", term);
-      const r = await api<Page>(`/people?${params}`).catch(() => null);
+      let r: Page | null = null;
+      // Asked too often: wait as the API says, then the same page again (three times at most).
+      for (let tries = 0; tries < 3 && !r; tries++) {
+        try {
+          r = await api<Page>(`/people?${params}`);
+        } catch (err) {
+          if (statusOf(err) !== 429) break;
+          await new Promise((done) => setTimeout(done, (retryAfterOf(err) ?? 10) * 1000));
+        }
+      }
       if (!r) break;
       for (const x of r.items) if (!exclude.includes(x.id)) next.set(x.id, x);
       if (at * 50 >= r.total) break;
@@ -226,7 +254,8 @@ function PickerBody({
   const jobOf = (x: PersonOption) => list(x.jobRoles);
 
   let status: ReactNode;
-  if (loading) status = p.loading;
+  if (throttled) status = fill(p.tooMany, { seconds: numbers.format(failed?.wait ?? 0) });
+  else if (loading) status = p.loading;
   else if (error) status = p.error;
   else if (rows.length === 0) status = refused ? p.refused : p.none;
   else status = refused ? p.refused : fill(p.found, { count: numbers.format(total) });
