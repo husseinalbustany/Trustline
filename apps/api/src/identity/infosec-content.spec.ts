@@ -6,6 +6,7 @@ import {
   INFOSEC_IMPACT_DOMAINS,
   INFOSEC_INCIDENT_CATEGORIES,
   INFOSEC_LIKELIHOOD,
+  INFOSEC_RESPONSE_RULES,
   INFOSEC_RISK_CATEGORIES,
   INFOSEC_SEVERITY_HELP,
   INFOSEC_STARTER_COURSES,
@@ -21,6 +22,10 @@ const HARM_LEVELS: HarmLevel[] = ['none', 'mild', 'moderate', 'severe', 'death']
 const texts: [string, Text, number][] = [
   ...INFOSEC_INCIDENT_CATEGORIES.map((c): [string, Text, number] => [`incident category ${c.code}`, c.name, 100]),
   ...HARM_LEVELS.map((level): [string, Text, number] => [`severity help ${level}`, INFOSEC_SEVERITY_HELP[level], 400]),
+  ...HARM_LEVELS.flatMap((level): [string, Text, number][] => {
+    const note = INFOSEC_RESPONSE_RULES[level].closeNote;
+    return note ? [[`closing note ${level}`, note, 300]] : [];
+  }),
   ...[...INFOSEC_LIKELIHOOD, ...INFOSEC_IMPACT].flatMap((l): [string, Text, number][] => [
     [`level ${l.level} label`, l.label, 200],
     [`level ${l.level} descriptor`, l.descriptor, 1000],
@@ -50,7 +55,9 @@ const distinct = (values: string[]) => new Set(values).size === values.length;
 
 describe('the information-security starting content', () => {
   it('has what the research lists (docs/specs/pci-dss-profile-research.md, section 2)', () => {
-    expect(INFOSEC_INCIDENT_CATEGORIES).toHaveLength(15);
+    expect(INFOSEC_INCIDENT_CATEGORIES).toHaveLength(16);
+    expect(INFOSEC_INCIDENT_CATEGORIES.at(-1)?.code).toBe('other');
+    expect(INFOSEC_IMPACT_DOMAINS.map((d) => d.position)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(Object.keys(INFOSEC_SEVERITY_HELP).sort()).toEqual([...HARM_LEVELS].sort());
     expect(INFOSEC_LIKELIHOOD.map((l) => l.level)).toEqual([1, 2, 3, 4, 5]);
     expect(INFOSEC_IMPACT.map((l) => l.level)).toEqual([1, 2, 3, 4, 5]);
@@ -109,6 +116,21 @@ describe('the information-security starting content', () => {
       expect(c.renewalMonths).toBeGreaterThanOrEqual(1);
       expect(c.renewalMonths).toBeLessThanOrEqual(120);
     }
+  });
+
+  it('has a response rule per severity, as the research recommends (2.2)', () => {
+    const rule = (level: HarmLevel) => {
+      const { triageWithinHours, closeWithinDays } = INFOSEC_RESPONSE_RULES[level];
+      return [triageWithinHours, closeWithinDays];
+    };
+    expect(HARM_LEVELS.map(rule)).toEqual([
+      [72, 30],
+      [72, 60],
+      [24, 30],
+      [4, 30],
+      [1, null],
+    ]);
+    expect(HARM_LEVELS.filter((level) => INFOSEC_RESPONSE_RULES[level].aroundTheClock)).toEqual(['death']);
   });
 
   it('holds nothing that reads as a card number', () => {

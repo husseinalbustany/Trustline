@@ -17,8 +17,9 @@ import type { DefaultCategory, DefaultDomain, DefaultLevel } from '../risks/defa
  * - `INFOSEC_INCIDENT_CATEGORIES` has the shape of
  *   `DEFAULT_INCIDENT_CATEGORIES` and goes in
  *   `PROFILES.infosec.defaults.incidentCategories`.
- * - `INFOSEC_SEVERITY_HELP` is keyed by the internal harm level; the labels
- *   are the profile's own (No impact, Low, Medium, High, Critical).
+ * - `INFOSEC_SEVERITY_HELP` and `INFOSEC_RESPONSE_RULES` are keyed by the
+ *   internal harm level; the labels are the profile's own (No impact, Low,
+ *   Medium, High, Critical).
  * - `INFOSEC_LIKELIHOOD`, `INFOSEC_IMPACT`, `INFOSEC_IMPACT_DOMAINS` and
  *   `INFOSEC_RISK_CATEGORIES` have the shapes of the risk defaults.
  * - `INFOSEC_STARTER_RISKS`, `INFOSEC_STARTER_DOCUMENTS` and
@@ -35,7 +36,10 @@ const t = (en: string, ar: string, fr: string): Name => ({ en, ar, fr });
 // Incidents
 // ---------------------------------------------------------------------------
 
-/** Research 2.2, in its order. None needs a medical decision. */
+/**
+ * Research 2.2, in its order, then "Other" with the code every profile has
+ * for what fits nowhere else. None needs a medical decision.
+ */
 export const INFOSEC_INCIDENT_CATEGORIES: {
   code: string;
   name: Name;
@@ -65,6 +69,7 @@ export const INFOSEC_INCIDENT_CATEGORIES: {
   t('Vulnerability report', 'بلاغ عن ثغرة أمنية', 'Signalement d’une vulnérabilité'),
   t('Availability or denial of service', 'توقف الخدمة أو هجوم حجب الخدمة', 'Indisponibilité ou déni de service'),
   t('Physical security', 'الأمن المادي', 'Sécurité physique'),
+  t('Other', 'أخرى', 'Autre'),
 ].map((name, i) => ({
   code: [
     'account_data_compromise',
@@ -82,6 +87,7 @@ export const INFOSEC_INCIDENT_CATEGORIES: {
     'vulnerability_report',
     'availability',
     'physical_security',
+    'other',
   ][i]!,
   name,
   position: i + 1,
@@ -120,6 +126,40 @@ export const INFOSEC_SEVERITY_HELP: Record<HarmLevel, Name> = {
     'اختراق مشتبه به أو مؤكد لبيانات حاملي البطاقات أو لبيانات المصادقة الحساسة، أو لنظام داخل بيئة بيانات حاملي البطاقات أو متصل بها، أو أي حدث تبدأ معه مهلة إخطار إحدى شبكات البطاقات أو أحد العملاء.',
     'Une compromission suspectée ou avérée de données de titulaires de cartes ou de données d’authentification sensibles, ou d’un système situé dans l’environnement de données de titulaires de cartes ou relié à lui, ou tout événement qui fait courir un délai de notification à un réseau de cartes ou à un client.',
   ),
+};
+
+export type ResponseRule = {
+  /** Hours from the report to its triage, in calendar time. */
+  triageWithinHours: number;
+  /** Whether the triage time holds day and night, every day (PCI DSS 12.10.3). */
+  aroundTheClock: boolean;
+  /** Days from the report to closing the record; none where no number of days is given. */
+  closeWithinDays: number | null;
+  /** What is expected instead of, or besides, the days. */
+  closeNote?: Name;
+};
+
+/**
+ * How quickly an incident of each severity is triaged and closed, as the
+ * research recommends (2.2): the profile's default response rules, keyed
+ * by the internal level, for the client to adjust. A business day reads as
+ * 24 hours, since Trustline counts calendar time.
+ */
+export const INFOSEC_RESPONSE_RULES: Record<HarmLevel, ResponseRule> = {
+  none: { triageWithinHours: 72, aroundTheClock: false, closeWithinDays: 30 },
+  mild: { triageWithinHours: 72, aroundTheClock: false, closeWithinDays: 60 },
+  moderate: { triageWithinHours: 24, aroundTheClock: false, closeWithinDays: 30 },
+  severe: { triageWithinHours: 4, aroundTheClock: false, closeWithinDays: 30 },
+  death: {
+    triageWithinHours: 1,
+    aroundTheClock: true,
+    closeWithinDays: null,
+    closeNote: t(
+      'Contained the same day. The record is closed once the forensic report is in.',
+      'يُحتوى في اليوم نفسه. ويُغلق السجل بعد استلام تقرير التحقيق الجنائي الرقمي.',
+      'Maîtrisé le jour même. Le dossier est clos une fois le rapport forensique reçu.',
+    ),
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -231,6 +271,9 @@ export const INFOSEC_IMPACT: DefaultLevel[] = [
  * The research's one impact scale, read by what is affected: each
  * descriptor is the part of its level that speaks of that domain. Service
  * and customers at levels 1 and 5 are worded from the neighbouring levels.
+ * Financial loss and reputation are not in the research: they follow the
+ * general defaults (risks/defaults.ts), worded for a company whose
+ * customers are banks.
  */
 export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
   {
@@ -299,6 +342,60 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
       t('A commitment to a customer missed.', 'إخلال بالتزام تجاه أحد العملاء.', 'Un engagement envers un client non tenu.'),
       t('A bank customer escalates.', 'تصعيد من عميل مصرفي.', 'Une banque cliente fait remonter le problème.'),
       t('A bank customer ends its contract.', 'إنهاء عميل مصرفي لعقده.', 'Une banque cliente résilie son contrat.'),
+    ],
+  },
+  {
+    position: 5,
+    name: t('Financial loss', 'الخسارة المالية', 'Perte financière'),
+    descriptors: [
+      t('A loss absorbed within a team’s budget.', 'خسارة تُستوعب ضمن ميزانية الفريق.', 'Une perte absorbée par le budget d’une équipe.'),
+      t(
+        'A loss absorbed within a department’s budget.',
+        'خسارة تُستوعب ضمن ميزانية الإدارة.',
+        'Une perte absorbée par le budget d’un département.',
+      ),
+      t(
+        'A loss that needs the company’s budget to be revised, such as service credits or the cost of an investigation.',
+        'خسارة تتطلب مراجعة ميزانية الشركة، مثل تعويضات عن مستوى الخدمة أو تكلفة تحقيق.',
+        'Une perte qui oblige à réviser le budget de l’entreprise, comme des pénalités de service ou le coût d’une enquête.',
+      ),
+      t(
+        'A loss that affects the yearly results, such as contractual penalties or the loss of a customer.',
+        'خسارة تؤثر في النتائج السنوية، مثل غرامات تعاقدية أو فقدان عميل.',
+        'Une perte qui pèse sur les résultats annuels, comme des pénalités contractuelles ou la perte d’un client.',
+      ),
+      t(
+        'A loss that threatens the company’s survival.',
+        'خسارة تهدد بقاء الشركة.',
+        'Une perte qui menace la pérennité de l’entreprise.',
+      ),
+    ],
+  },
+  {
+    position: 6,
+    name: t('Reputation', 'السمعة', 'Réputation'),
+    descriptors: [
+      t('Not known outside the team.', 'لا يُعرف خارج الفريق.', 'Inconnu hors de l’équipe.'),
+      t(
+        'Known inside the company, or to one customer’s contact.',
+        'يُعرف داخل الشركة، أو لدى جهة الاتصال عند عميل واحد.',
+        'Connu dans l’entreprise, ou de l’interlocuteur d’un seul client.',
+      ),
+      t(
+        'Raised by a customer’s management, or talked about in the industry.',
+        'تثيره إدارة أحد العملاء، أو يُتداول في أوساط القطاع.',
+        'Soulevé par la direction d’un client, ou commenté dans le secteur.',
+      ),
+      t(
+        'Press coverage, or bank customers losing confidence.',
+        'تغطية صحفية، أو تراجع ثقة العملاء المصرفيين.',
+        'Couverture par la presse, ou perte de confiance de banques clientes.',
+      ),
+      t(
+        'Lasting loss of the trust of banks, card brands and the public.',
+        'فقدان دائم لثقة المصارف وشبكات البطاقات والجمهور.',
+        'Perte durable de la confiance des banques, des réseaux de cartes et du public.',
+      ),
     ],
   },
 ];
