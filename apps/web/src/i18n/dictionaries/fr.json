@@ -6589,7 +6589,10 @@
       "requiredMany": "Choisissez au moins une personne.",
       "addAll": "Ajouter toutes les personnes trouvées ({count})",
       "showAll": "Tout afficher ({count})",
-      "showFewer": "Afficher moins"
+      "showFewer": "Afficher moins",
+      "already": "Déjà inclus",
+      "file": "Dossier de formation",
+      "fileOf": "Dossier de formation de {name} (s’ouvre dans un nouvel onglet)"
     }
   },
   "actions": {

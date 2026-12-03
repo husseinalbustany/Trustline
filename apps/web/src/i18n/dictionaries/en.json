@@ -6589,7 +6589,10 @@
       "requiredMany": "Choose at least one person.",
       "addAll": "Add everyone found ({count})",
       "showAll": "Show all {count}",
-      "showFewer": "Show fewer"
+      "showFewer": "Show fewer",
+      "already": "Already included",
+      "file": "Training file",
+      "fileOf": "Training file of {name} (opens in a new tab)"
     }
   },
   "actions": {

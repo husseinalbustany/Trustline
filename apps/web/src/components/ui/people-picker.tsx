@@ -1,6 +1,7 @@
 "use client";
 
 import { Search, UserRound, X } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -56,6 +57,7 @@ export function PeoplePickerDialog({
   known = [],
   exclude = [],
   everyone = false,
+  fileHref,
   onChoose,
 }: {
   open: boolean;
@@ -69,11 +71,13 @@ export function PeoplePickerDialog({
   exclude?: string[];
   /** Several: a button that adds everyone the filters find, every page of them. */
   everyone?: boolean;
+  /** A page about the person, opened in a new tab so the draft is kept (a training file). */
+  fileHref?: (id: string) => string;
   onChoose: (people: PersonOption[]) => void;
 }) {
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <PickerBody title={title} purpose={purpose} multiple={multiple} chosen={chosen} known={known} exclude={exclude} everyone={everyone} onClose={onClose} onChoose={onChoose} />,
+    <PickerBody title={title} purpose={purpose} multiple={multiple} chosen={chosen} known={known} exclude={exclude} everyone={everyone} fileHref={fileHref} onClose={onClose} onChoose={onChoose} />,
     document.body,
   );
 }
@@ -86,6 +90,7 @@ function PickerBody({
   known,
   exclude,
   everyone,
+  fileHref,
   onClose,
   onChoose,
 }: {
@@ -96,6 +101,7 @@ function PickerBody({
   known: PersonOption[];
   exclude: string[];
   everyone: boolean;
+  fileHref?: (id: string) => string;
   onClose: () => void;
   onChoose: (people: PersonOption[]) => void;
 }) {
@@ -157,7 +163,9 @@ function PickerBody({
   const error = failed?.key === key && !failed.refused;
   const loading = !refused && !error && answer?.key !== key;
   // Refused a search: the people the page already names are all there is.
-  const rows = (refused ? known : (answer?.page.items ?? [])).filter((x) => !exclude.includes(x.id));
+  // Those the screen already has (the lead, the members) stay listed, so the count is true, but cannot be ticked.
+  const rows = refused ? known.filter((x) => !exclude.includes(x.id)) : (answer?.page.items ?? []);
+  const taken = (x: PersonOption) => exclude.includes(x.id);
   const total = refused ? rows.length : (answer?.page.total ?? 0);
 
   const toggle = (x: PersonOption, on: boolean) => {
@@ -194,10 +202,24 @@ function PickerBody({
       type={multiple ? "checkbox" : "radio"}
       name={multiple ? undefined : `${group}-${where}`}
       checked={draft.has(x.id)}
+      disabled={taken(x)}
       onChange={(e) => toggle(x, e.target.checked)}
       className="size-4 shrink-0 accent-accent"
     />
   );
+  const already = (x: PersonOption) => taken(x) && <span className="text-meta text-muted">{p.already}</span>;
+  const file = (x: PersonOption) =>
+    fileHref && (
+      <Link
+        href={fileHref(x.id)}
+        target="_blank"
+        rel="noopener"
+        aria-label={fill(p.fileOf, { name: inLang(x.name) })}
+        className="shrink-0 text-meta font-medium text-accent-text hover:underline"
+      >
+        {p.file}
+      </Link>
+    );
   const unitOf = (x: PersonOption) => (x.unit ? inLang(x.unit.name) : "");
   const list = (xs: { name: Localized }[] | undefined) => new Intl.ListFormat(lang, { type: "unit", style: "short" }).format((xs ?? []).map((r) => inLang(r.name)));
   const rolesOf = (x: PersonOption) => list(x.roles);
@@ -323,10 +345,16 @@ function PickerBody({
                 {rows.map((x) => (
                   <tr key={x.id} className={`border-b border-line last:border-b-0 ${draft.has(x.id) ? "bg-accent-soft" : ""}`}>
                     <td className="px-2 py-1.5">
-                      <label className="flex min-h-9 cursor-pointer items-center gap-3">
-                        {control(x, "table")}
-                        <bdi className="font-medium">{inLang(x.name)}</bdi>
-                      </label>
+                      <div className="flex items-center gap-3">
+                        <label className={`flex min-h-9 flex-1 items-center gap-3 ${taken(x) ? "" : "cursor-pointer"}`}>
+                          {control(x, "table")}
+                          <span className="flex flex-col">
+                            <bdi className="font-medium">{inLang(x.name)}</bdi>
+                            {already(x)}
+                          </span>
+                        </label>
+                        {file(x)}
+                      </div>
                     </td>
                     <td className="px-2 py-1.5 text-muted">
                       <bdi>{jobOf(x)}</bdi>
@@ -344,13 +372,12 @@ function PickerBody({
             {/* A phone: a card each, the whole card chooses. */}
             <ul className="flex flex-col gap-2 sm:hidden">
               {rows.map((x) => (
-                <li key={x.id}>
-                  <label
-                    className={`flex cursor-pointer items-start gap-3 rounded-control border px-3 py-2.5 text-sm ${draft.has(x.id) ? "border-accent bg-accent-soft" : "border-line"}`}
-                  >
+                <li key={x.id} className={`flex items-start gap-2 rounded-control border pe-3 text-sm ${draft.has(x.id) ? "border-accent bg-accent-soft" : "border-line"}`}>
+                  <label className={`flex flex-1 items-start gap-3 py-2.5 ps-3 ${taken(x) ? "" : "cursor-pointer"}`}>
                     <span className="mt-0.5 flex">{control(x, "cards")}</span>
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <bdi className="font-medium">{inLang(x.name)}</bdi>
+                      {already(x)}
                       {jobOf(x) && (
                         <span className="text-meta text-muted">
                           <bdi>{jobOf(x)}</bdi>
@@ -368,6 +395,7 @@ function PickerBody({
                       )}
                     </span>
                   </label>
+                  {fileHref && <span className="py-2.5">{file(x)}</span>}
                 </li>
               ))}
             </ul>
@@ -437,6 +465,7 @@ export function PeopleField({
   title,
   describedBy,
   everyone = false,
+  fileHref,
   onChange,
 }: {
   name?: string;
@@ -455,6 +484,8 @@ export function PeopleField({
   describedBy?: string;
   /** Several: the picker can add everyone its filters find. */
   everyone?: boolean;
+  /** A link to a page about each person found, in a new tab. */
+  fileHref?: (id: string) => string;
   onChange?: (people: PersonOption[]) => void;
 }) {
   const w = useUiWords();
@@ -555,6 +586,7 @@ export function PeopleField({
         known={known}
         exclude={exclude}
         everyone={everyone}
+        fileHref={fileHref}
         onChoose={(people) => {
           set(people);
           setOpen(false);
