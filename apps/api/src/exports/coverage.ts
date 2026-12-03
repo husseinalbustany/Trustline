@@ -221,6 +221,12 @@ export const COVERAGE: Record<string, Coverage> = {
   committee_minute_items: exported('committees/minute_items'),
   committee_proposed_actions: exported('committees/proposed_actions'),
   committee_item_records: exported('committees/item_records'),
+
+  // Third-party service providers (docs/specs/third-party-providers.md, decision 8).
+  providers: exported('providers/providers'),
+  provider_responsibilities: exported('providers/responsibilities'),
+  provider_reviews: exported('providers/reviews'),
+  provider_reminders: excluded('When each provider reminder was sent, to send it once: the notifications themselves are exported.'),
   committee_meeting_reminders: exported('committees/meeting_reminders'),
   committee_reminders: exported('committees/committee_reminders'),
   committee_meeting_guests: exported('committees/meeting_guests'),

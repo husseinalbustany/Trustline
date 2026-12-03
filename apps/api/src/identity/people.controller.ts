@@ -27,7 +27,7 @@ const TRAINING_READERS: Permission[] = ['training.view', 'training.manage'];
 /** Never offered as a filter, nor given to staff: its access has its own screen. */
 const NOT_STAFF_ROLES = ['external_reviewer'];
 
-const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee'] as const;
+const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 const blankless = (q: unknown) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q);
@@ -129,6 +129,8 @@ const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
   policy: 'policies.manage',
   policy_approver: 'policies.manage',
   incident_assignee: 'incidents.triage',
+  // A third-party provider's owner (docs/specs/third-party-providers.md): any active member of staff.
+  provider: 'providers.manage',
 };
 
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;

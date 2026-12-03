@@ -985,7 +985,11 @@
       "report_pack_to_sign": "Committee pack {reference} is waiting for your signature.",
       "report_pack_drafted": "Committee pack {reference} for {month} has been drafted: check it and send it to the chair.",
       "report_pack_unsent": "Committee pack {reference} is still a draft. Days since it was drafted: {days}.",
-      "risk_proposal_waiting": "Risk {reference}, proposed for the register, is still waiting for a decision. Days it has waited, at least: {days}."
+      "risk_proposal_waiting": "Risk {reference}, proposed for the register, is still waiting for a decision. Days it has waited, at least: {days}.",
+      "provider_aoc_expiring": "The Attestation of Compliance of provider {reference} expires within 30 days.",
+      "provider_aoc_expired": "The Attestation of Compliance of provider {reference} has expired.",
+      "provider_review_due": "The yearly review of provider {reference} is due within 30 days.",
+      "provider_review_overdue": "The yearly review of provider {reference} is overdue."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1157,7 +1161,8 @@
     "policies": "Policies and procedures",
     "risks": "Risk management",
     "training": "Training and awareness",
-    "ai_assistant": "AI assistant"
+    "ai_assistant": "AI assistant",
+    "providers": "Third-party providers"
   },
   "subscription": {
     "pastDue": "Your organization's subscription payment is overdue. Everything keeps working. To settle it, contact Trustline.",
@@ -2266,7 +2271,9 @@
       "investigations.view": "View the investigations of their units",
       "investigations.manage": "Open and run investigations, and for the whole organization their settings",
       "committees.view": "Read every committee, its meetings, minutes and actions",
-      "committees.manage": "Prepare the meetings and minutes of every committee"
+      "committees.manage": "Prepare the meetings and minutes of every committee",
+      "providers.view": "See the register of third-party service providers",
+      "providers.manage": "Keep the register of third-party service providers"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -3872,7 +3879,12 @@
       "investigation_approved": "Investigation report approved",
       "investigation_returned": "Investigation report returned for changes",
       "investigation_report_printed": "Investigation report printed to PDF",
-      "user_theme_changed": "Theme changed"
+      "user_theme_changed": "Theme changed",
+      "provider_created": "Third-party provider added",
+      "provider_updated": "Third-party provider changed",
+      "provider_ended": "Third-party provider ended",
+      "provider_responsibilities_set": "Responsibility matrix changed",
+      "provider_reviewed": "Third-party provider reviewed"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3887,7 +3899,8 @@
       "risks": "Risks",
       "actions": "Actions",
       "training": "Training",
-      "investigations": "Investigations"
+      "investigations": "Investigations",
+      "providers": "Third-party providers"
     },
     "entities": {
       "user": "Person",
@@ -3915,7 +3928,8 @@
       "training_assignment": "Training assignment",
       "training_record": "Training record",
       "training_session": "Training session",
-      "investigation": "Investigation"
+      "investigation": "Investigation",
+      "provider": "Third-party provider"
     },
     "actors": {
       "system": "System",

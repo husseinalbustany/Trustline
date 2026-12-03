@@ -150,6 +150,14 @@ export const fr: Wording = {
       subject: "L’action {reference} n’a pas été efficace",
       body: "La vérification de l’efficacité de l’action {reference} a montré qu’elle n’a pas fonctionné, et aucune autre action n’a été choisie. Vous recevez ce message parce que vous gérez son origine. Ouvrez-la dans Trustline pour décider s’il faut faire davantage.",
     },
+    provider_aoc_expired: {
+      subject: 'Prestataire {reference} : attestation de conformité expirée',
+      body: 'L’attestation de conformité PCI DSS du prestataire {reference} a expiré le {day}. Sa conformité doit être vérifiée à nouveau (PCI DSS 12.8.4). Vous recevez ce message parce que vous suivez les prestataires.',
+    },
+    provider_review_overdue: {
+      subject: 'Prestataire {reference} : revue annuelle en retard',
+      body: 'La revue annuelle du prestataire {reference} était due le {day} et n’a pas été enregistrée. Vous recevez ce message parce que vous suivez les prestataires.',
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   invitation: {
@@ -236,6 +244,7 @@ export const fr: Wording = {
     trainingOutOfAttempts: 'Formations dont des personnes ont épuisé leurs tentatives de quiz : {count}',
     trainingRevised: 'Formations dont un document lié a été révisé depuis leur version en vigueur : {count}',
     checksDue: 'Vérifications d’efficacité à faire : {count}',
+    providers: 'Prestataires dont l’attestation ou la revue annuelle arrive à échéance dans les 30 jours ou est dépassée : {count}',
     riskProposals: 'Risques proposés au registre : {count}',
     riskSteps: 'Étapes de risques à décider : {count}',
     more: 'Et {count} de plus dans Trustline.',

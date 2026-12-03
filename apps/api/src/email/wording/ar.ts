@@ -148,6 +148,14 @@ export const ar: Wording = {
       subject: "الإجراء {reference}: لم يكن فعّالًا",
       body: "تبيّن من التحقق من فعالية الإجراء {reference} أنه لم يكن فعّالًا، ولم يُختر إجراء آخر. تصلك هذه الرسالة لأنك تدير مصدره. افتحه في Trustline لتقرر ما إذا كان يلزم المزيد.",
     },
+    provider_aoc_expired: {
+      subject: 'المزوّد {reference}: انتهت صلاحية شهادة الامتثال',
+      body: 'المزوّد {reference}: انتهت صلاحية شهادة امتثاله لمعيار PCI DSS في {day}، ويلزم التحقق من امتثاله مجددًا (PCI DSS 12.8.4). تصلك هذه الرسالة لأنك تتابع المزوّدين.',
+    },
+    provider_review_overdue: {
+      subject: 'المزوّد {reference}: تأخرت المراجعة السنوية',
+      body: 'المزوّد {reference}: كانت مراجعته السنوية مستحقة في {day} ولم تُسجَّل بعد. تصلك هذه الرسالة لأنك تتابع المزوّدين.',
+    },
   },
   bands: { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', extreme: 'بالغ الخطورة' },
   invitation: {
@@ -234,6 +242,7 @@ export const ar: Wording = {
     trainingOutOfAttempts: 'دورات استنفد فيها متدرب أو أكثر محاولات الاختبار: {count}',
     trainingRevised: 'دورات عُدّلت وثيقة مرتبطة بها بعد إصدارها الحالي: {count}',
     checksDue: 'إجراءات بانتظار التحقق من فعاليتها: {count}',
+    providers: 'مزوّدون تستحق شهادة امتثالهم أو مراجعتهم السنوية خلال 30 يومًا أو فات موعدها: {count}',
     riskProposals: 'مخاطر مقترحة للإدراج في السجل: {count}',
     riskSteps: 'خطوات مخاطر بانتظار قرارك: {count}',
     more: 'و{count} أخرى في Trustline.',
