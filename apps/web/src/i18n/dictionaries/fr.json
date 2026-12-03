@@ -6592,7 +6592,8 @@
       "showFewer": "Afficher moins",
       "already": "Déjà incluse",
       "file": "Dossier de formation",
-      "fileOf": "Dossier de formation de {name} (s’ouvre dans un nouvel onglet)"
+      "fileOf": "Dossier de formation de {name} (s’ouvre dans un nouvel onglet)",
+      "tooMany": "Trop de recherches en une minute : nouvel essai dans {seconds} s."
     }
   },
   "actions": {
@@ -7177,7 +7178,8 @@
       "cannotOpen": "Vous ne pouvez pas ouvrir ce dossier.",
       "unknownNamed": "{reference} n’existe pas, ou vous ne pouvez pas le lire. Retirez-le et réessayez.",
       "tooMany": "Un point peut indiquer {max} dossiers au plus. Retirez-en et réessayez.",
-      "kept": "Les dossiers marqués d’un cadenas restent sur le point : vous ne pouvez pas les ouvrir, seule une personne qui le peut les retirera."
+      "kept": "Les dossiers marqués d’un cadenas restent sur le point : vous ne pouvez pas les ouvrir, seule une personne qui le peut les retirera.",
+      "moduleOff": "L’enregistrement retire {references} : l’établissement n’a plus le module de ces dossiers, personne ne peut donc les ouvrir."
     },
     "discussed": {
       "title": "Examiné en comité",
