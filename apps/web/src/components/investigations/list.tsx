@@ -360,6 +360,7 @@ export function IncidentInvestigations({
     investigation?: { id: string; canOpen: boolean } | null;
     /** A report joined to another of the same event: the work is done there (quality review 9). */
     duplicateOf?: { id?: string; reference?: string } | null;
+    status?: string;
   };
   /** The incident changed (a release, a link): read it again. */
   onChanged: () => void;
@@ -379,7 +380,7 @@ export function IncidentInvestigations({
   // Linking and unlinking are for whoever manages investigations; the API lists what they may link to and checks the rest.
   const manages = can(session, "investigations.manage") && !isReviewer(session);
   // A duplicate is investigated through the incident kept, never on its own.
-  const duplicate = !!incident.duplicateOf;
+  const duplicate = !!incident.duplicateOf || incident.status === "duplicate";
   const mayLink = manages && !incident.investigation && !duplicate;
   const mayUnlink = (i: InvestigationSummary) => manages && incident.investigation?.id === i.id && incident.investigation.canOpen;
   // After a link or an unlink the button that was pressed is gone (the panel now offers the other one), so
