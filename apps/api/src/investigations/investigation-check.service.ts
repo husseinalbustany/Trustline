@@ -113,6 +113,8 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
       .orderBy(sql`${investigations.openedAt} desc`)
       .limit(1);
     const underWay = covering && (covering.status === 'open' || covering.status === 'in_review');
+    // None from a duplicate: its event's work goes to the incident kept (quality review 9, finding 3).
+    const duplicate = await this.reads.incidentIsDuplicate(tx, incident.id);
     const canOpen = covering ? await this.reads.readsInvestigation(tx, auth, covering.id) : false;
     return {
       // Its due day and sentinel deadline beside it (quality review 7,
@@ -129,7 +131,7 @@ export class InvestigationCheck implements OnModuleInit, OnModuleDestroy {
           }
         : null,
       required: (await this.sentinelRefusal(tx, auth.tenant.id, incident)) !== null,
-      canStart: !underWay && managesUnit(auth, incident.orgUnitId),
+      canStart: !underWay && !duplicate && managesUnit(auth, incident.orgUnitId),
     };
   }
 

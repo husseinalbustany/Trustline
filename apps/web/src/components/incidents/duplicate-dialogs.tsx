@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { api, codeOf, detailsOf, statusOf } from "@/lib/api";
-import { dateTimeFormat, fill, numberFormat } from "@/lib/format";
+import { dateTimeFormat, fill, numberFormat, typedText } from "@/lib/format";
 import type { DuplicateCandidate, HarmLevel, IncidentStatus } from "@/lib/incidents";
 import { IncidentPills } from "./pills";
 import type { IncidentsText } from "./types";
@@ -182,7 +182,7 @@ function KeptChooser({
   }, [incidentId, round, onChoose]);
 
   async function find() {
-    const reference = typed.trim().toUpperCase();
+    const reference = typedText(typed).toUpperCase();
     if (!reference) return;
     setLooking(true);
     setNote(null);

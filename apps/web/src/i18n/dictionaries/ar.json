@@ -802,7 +802,10 @@
         "reopened": "الحادث {reference}: أُعيد فتحه.",
         "other": "الحادث {reference}: تغيّرت حالته.",
         "duplicate": "البلاغ {reference}: ضُمّ إلى بلاغ الحدث نفسه {keptReference}.",
-        "duplicate_undone": "البلاغ {reference}: عاد يُعالَج على حدة."
+        "duplicate_undone": "البلاغ {reference}: عاد يُعالَج على حدة.",
+        "kept_closed": "البلاغ {reference}: أُغلق الحادث الذي أبلغت عنه، تحت الرقم {keptReference}.",
+        "kept_reopened": "البلاغ {reference}: أُعيد فتح الحادث الذي أبلغت عنه، تحت الرقم {keptReference}.",
+        "report_joined": "الحادث {reference}: ضُمّ إليه بلاغ آخر عن الحدث نفسه."
       },
       "sign_off_requested": "الحادث {reference}: بانتظار اعتماد الإغلاق من شخص ثانٍ.",
       "sign_off_decided": {

@@ -232,8 +232,29 @@ export function clockOf(totalSeconds: number): {
  */
 export const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (whole, key: string) =>
-    key in values ? `\u2068${values[key]}\u2069` : whole,
+    key in values ? `\u2068${unbroken(values[key])}\u2069` : whole,
   );
+
+/** A record's reference: INC-2026-00005, CMT-2026-00012. */
+const REFERENCE = /^[A-Z]{2,4}-\d{4}-\d{3,6}$/;
+
+/**
+ * A reference is one piece: a line never breaks at its hyphens ("INC-2026-"
+ * at the end of one line and "00005" on the next). In running text that is
+ * done with a word joiner (U+2060) after each hyphen: nothing is seen, the
+ * hyphens stay the ones typed, and the browser has no place to break.
+ * Anything else is returned as it is. `typedText` takes the joiners out of
+ * what someone pastes back into a box.
+ */
+export const unbroken = (value: string | number): string | number =>
+  typeof value === "string" && REFERENCE.test(value) ? value.replace(/-/g, "-\u2060") : value;
+
+/**
+ * What someone typed or pasted, without the marks this app puts around
+ * values in its sentences (isolates, word joiners, direction marks): a
+ * reference copied from a sentence then finds its record.
+ */
+export const typedText = (text: string) => text.replace(/[\u2060\u2066-\u2069\u200e\u200f\u202a-\u202e]/g, "").trim();
 
 /**
  * A calendar day the API sent as "2026-11-27", in the reader's words. A

@@ -7,7 +7,7 @@ import { useSession } from "@/components/shell/session";
 import { inputClass } from "@/components/ui/field";
 import { Pagination } from "@/components/ui/pagination";
 import { api } from "@/lib/api";
-import { dayFormat, fill, numberFormat } from "@/lib/format";
+import { dayFormat, fill, numberFormat, typedText } from "@/lib/format";
 import { linkCandidatesPath, type InvestigationsText, type LinkCandidate, type LinkCandidates } from "@/lib/investigations";
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
@@ -82,7 +82,7 @@ function Candidates({ lang, t, incidentId, chosen, onChoose }: { lang: string; t
 
   // What is typed is searched for once the typing pauses.
   useEffect(() => {
-    const next = typed.trim();
+    const next = typedText(typed);
     // Nothing new typed (the dialog has just opened): the page being read is left alone.
     if (next === search) return;
     const timer = window.setTimeout(() => {

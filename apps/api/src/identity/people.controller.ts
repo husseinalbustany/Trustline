@@ -27,7 +27,7 @@ const TRAINING_READERS: Permission[] = ['training.view', 'training.manage'];
 /** Never offered as a filter, nor given to staff: its access has its own screen. */
 const NOT_STAFF_ROLES = ['external_reviewer'];
 
-const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training'] as const;
+const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 const blankless = (q: unknown) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q);
@@ -119,6 +119,18 @@ const plainArabic = (value: SQL) => sql`translate(${value}, ${ARABIC_VARIANTS}, 
 const nameMatches = (like: string) =>
   sql`exists (select from jsonb_each_text(${users.name}) n where ${plainArabic(sql`n.value`)} ilike ${plainArabic(sql`${like}`)})`;
 
+/** Who an approval step of a document may name: `policies.approve` by any grant (`LibraryService.people`). */
+const approvesPolicies = sql`exists (select from ${roleAssignments} ra join ${roles} r on r.id = ra.role_id
+    where ra.user_id = ${users.id} and 'policies.approve' = any(r.permissions))`;
+
+/** The purposes open to any holder of one permission, anywhere, and listing everyone. */
+const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
+  risk: 'risks.manage',
+  policy: 'policies.manage',
+  policy_approver: 'policies.manage',
+  incident_assignee: 'incidents.triage',
+};
+
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
@@ -147,7 +159,19 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
  *   /investigations/settings/route` checks;
  * - `for=training` (a session's list and trainers, an assignment, a
  *   record): the people of the units within the caller's `training.view` or
- *   `training.manage`, as `GET /training/people`.
+ *   `training.manage`, as `GET /training/people`;
+ * - `for=risk` (a risk's owner): everyone, for holders of `risks.manage`
+ *   anywhere, as `GET /risks/people`;
+ * - `for=policy` (a document's owner) and `for=policy_approver` (a person
+ *   named in an approval step: those holding `policies.approve`
+ *   somewhere): everyone, for holders of `policies.manage` anywhere, as
+ *   `GET /policies/people` and its `approvers=true`;
+ * - `for=incident_assignee` (who an incident is assigned to at triage):
+ *   everyone, for holders of `incidents.triage` anywhere, as `GET
+ *   /incidents/assignable-users`.
+ *
+ * Every purpose lists active staff only, never an external reviewer (the
+ * older lists of the last four did not leave them out).
  *
  * Anyone else: 403. Sorted by name; paged, at most 50 a page.
  */
@@ -177,6 +201,7 @@ export class PeopleController {
       const sortName = sql`coalesce(nullif(${users.name}->>${reading}, ''), nullif(${users.name}->>${auth.tenant.defaultLocale}, ''), (select min(v) from jsonb_each_text(${users.name}) x(k, v)))`;
       const where: (SQL | undefined)[] = [eq(users.status, 'active'), eq(users.kind, 'staff')];
       if (input.for === 'investigation_signer') where.push(signsInvestigations);
+      if (input.for === 'policy_approver') where.push(approvesPolicies);
       if (reach !== 'all') where.push(reach.length ? inArray(users.orgUnitId, reach) : sql`false`);
       if (input.orgUnitId) where.push(eq(users.orgUnitId, input.orgUnitId));
       if (input.unitId) where.push(sql`${users.orgUnitId} in ${unitAndBeneath(input.unitId)}`);
@@ -286,6 +311,13 @@ export class PeopleController {
 
   /** Where the caller may choose people for this purpose, or 403. */
   private async reachFor(tx: Transaction, auth: AuthContext, purpose: Purpose): Promise<'all' | string[]> {
+    const needs = EVERYONE_FOR[purpose];
+    if (needs) {
+      if (!permissionInUse(needs, auth.tenant.modules) || !auth.permissions.includes(needs)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: needs });
+      }
+      return 'all';
+    }
     if (purpose === 'investigation_signer') {
       if (!permissionInUse('investigations.manage', auth.tenant.modules) || !covers(auth, 'investigations.manage', null)) {
         throw new ForbiddenException({ code: 'missing_permission', permission: 'investigations.manage' });

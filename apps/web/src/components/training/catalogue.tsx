@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { PageHeader } from "@/components/ui/page-header";
+import { PersonSelect } from "@/components/ui/person-select";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { localeNames, hasLocale } from "@/i18n/config";
@@ -44,7 +45,6 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [units, setUnits] = useState<OrgUnit[]>([]);
-  const [people, setPeople] = useState<{ id: string; name: Localized }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const explain = useExplain(t);
@@ -73,14 +73,10 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
     if (!creating) return;
     let current = true;
     api<OrgUnit[]>("/org-units").then((u) => current && setUnits(u), () => {});
-    api<{ items: { id: string; name: Localized }[] }>("/training/people?pageSize=100").then(
-      (next) => current && setPeople(next.items),
-      () => current && setPeople([{ id: session.user.id, name: session.user.name }]),
-    );
     return () => {
       current = false;
     };
-  }, [creating, session.user.id, session.user.name]);
+  }, [creating]);
 
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -157,13 +153,8 @@ export function Catalogue({ lang, t }: { lang: string; t: TrainingText }) {
               </select>
             </Field>
             <Field label={c.owner}>
-              <select name="ownerId" required defaultValue={session.user.id} className={inputClass}>
-                {people.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {inLang(p.name)}
-                  </option>
-                ))}
-              </select>
+              {/* Anyone within the reader's training reach, searched and paged: it starts on the reader. */}
+              <PersonSelect name="ownerId" required purpose="training" title={c.owner} value={{ id: session.user.id, name: session.user.name }} known={[{ id: session.user.id, name: session.user.name }]} />
             </Field>
             <Field label={c.duration}>
               <input name="durationMinutes" type="number" min={1} max={10000} required dir="ltr" defaultValue={60} className={inputClass} />

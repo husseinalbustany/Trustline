@@ -802,7 +802,10 @@
         "reopened": "L’incident {reference} a été rouvert.",
         "other": "Le statut de l’incident {reference} a changé.",
         "duplicate": "La déclaration {reference} a été rattachée à celle du même événement, {keptReference}.",
-        "duplicate_undone": "La déclaration {reference} est de nouveau traitée séparément."
+        "duplicate_undone": "La déclaration {reference} est de nouveau traitée séparément.",
+        "kept_closed": "L’événement que vous avez déclaré sous {reference} a été clôturé, sous {keptReference}.",
+        "kept_reopened": "L’événement que vous avez déclaré sous {reference} a été rouvert, sous {keptReference}.",
+        "report_joined": "Une autre déclaration du même événement a été rattachée à {reference}."
       },
       "sign_off_requested": "La clôture de l’incident {reference} attend la validation d’une deuxième personne.",
       "sign_off_decided": {
