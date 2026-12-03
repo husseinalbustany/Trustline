@@ -255,6 +255,7 @@ export const ar: AuditWording = {
     committee_item_removed: "حذف بند من المحضر",
     committee_items_reordered: "إعادة ترتيب بنود المحضر",
     committee_item_actions_set: "تعديل الإجراءات المقترحة في المحضر",
+    committee_item_records_set: "تعديل السجلات التي نوقشت في المحضر",
     committee_minutes_sent: "إرسال المحضر إلى الرئيس للتوقيع",
     committee_minutes_returned: "إعادة المحضر إلى المسودة",
     committee_minutes_signed: "توقيع الرئيس على المحضر",

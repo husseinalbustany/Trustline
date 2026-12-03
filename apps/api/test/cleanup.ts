@@ -31,6 +31,7 @@ import {
   committeeMeetings,
   committeeReminders,
   committeeMinuteItems,
+  committeeItemRecords,
   committeeProposedActions,
   approvalRoutes,
   approvalRouteSteps,
@@ -333,6 +334,8 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // committees and matrix cells, cells before bands, bands before
         // committees; all before documents, users, roles and units.
         // A committee's proposed action names the action made of it.
+        // The records minute items discussed name items, incidents, investigations and risks.
+        committeeItemRecords,
         committeeProposedActions,
         actionReminders,
         actionEvents,

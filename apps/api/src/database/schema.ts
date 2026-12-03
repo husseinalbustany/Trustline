@@ -8169,3 +8169,52 @@ export const investigationSentinelAlerts = pgTable(
     tenantIsolation(),
   ],
 );
+
+/**
+ * The records a committee minute item discussed (quality review 8,
+ * should-fix 2): an incident, an investigation or a risk, chosen by the
+ * minutes' preparer among the records they may read, with its reference as
+ * it was then. Part of the signed minutes once signed, and frozen with them
+ * (`committee_minutes_open`). Shown back on each record as "discussed at"
+ * to whoever reads both.
+ */
+export const committeeItemRecords = pgTable(
+  'committee_item_records',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    meetingId: uuid().notNull(),
+    itemId: uuid().notNull(),
+    position: integer().notNull(),
+    recordType: text().notNull(),
+    incidentId: uuid(),
+    investigationId: uuid(),
+    riskId: uuid(),
+    // The record's reference when it was named: what a reader who cannot
+    // open the record is shown.
+    reference: text().notNull(),
+    addedBy: uuid().notNull(),
+    addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('committee_item_records_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('committee_item_records_once_key').on(t.tenantId, t.itemId, t.reference),
+    foreignKey({ name: 'committee_item_records_item_fk', columns: [t.tenantId, t.meetingId, t.itemId], foreignColumns: [committeeMinuteItems.tenantId, committeeMinuteItems.meetingId, committeeMinuteItems.id] }),
+    foreignKey({ name: 'committee_item_records_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
+    foreignKey({ name: 'committee_item_records_investigation_fk', columns: [t.tenantId, t.investigationId], foreignColumns: [investigations.tenantId, investigations.id] }),
+    foreignKey({ name: 'committee_item_records_risk_fk', columns: [t.tenantId, t.riskId], foreignColumns: [risks.tenantId, risks.id] }),
+    foreignKey({ name: 'committee_item_records_added_by_fk', columns: [t.tenantId, t.addedBy], foreignColumns: [users.tenantId, users.id] }),
+    check(
+      'committee_item_records_one_record',
+      sql`(${t.recordType} = 'incident' and ${t.incidentId} is not null and ${t.investigationId} is null and ${t.riskId} is null)
+        or (${t.recordType} = 'investigation' and ${t.investigationId} is not null and ${t.incidentId} is null and ${t.riskId} is null)
+        or (${t.recordType} = 'risk' and ${t.riskId} is not null and ${t.incidentId} is null and ${t.investigationId} is null)`,
+    ),
+    index('committee_item_records_incident_idx').on(t.tenantId, t.incidentId),
+    index('committee_item_records_investigation_idx').on(t.tenantId, t.investigationId),
+    index('committee_item_records_risk_idx').on(t.tenantId, t.riskId),
+    tenantIsolation(),
+  ],
+);

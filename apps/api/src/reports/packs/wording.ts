@@ -28,7 +28,7 @@ export type PackWording = {
   /** Quality review 4, S1. */
   training: { byUnit: string; unit: string; noUnit: string; due: string; completed: string; share: string; overdue: string; total: string; expiring: string; course: string; people: string; none: string };
   committees: { title: string; reference: string; committee: string; since: string; lastReviewed: string; never: string };
-  committeeActions: { title: string; asAt: string; open: string; overdue: string; completed: string; reference: string; action: string; owner: string; due: string; meeting: string; none: string };
+  committeeActions: { title: string; asAt: string; open: string; overdue: string; completed: string; reference: string; action: string; owner: string; due: string; meeting: string; none: string; recordsDiscussed: string; record: string; heldOn: string };
   measures: { measure: string; latest: string; target: string; met: string; trend: string; noFigure: string };
   incidents: {
     reported: string;
@@ -104,7 +104,7 @@ const en: PackWording = {
   investigations: { opened: "Opened in the month", approved: "Approved in the month", overdue: "Overdue at the end of the month", sentinel: "Sentinel events without an approved investigation", reference: "Reference", onTime: "By the due date", dueOn: "Due date", deadline: "Deadline", investigation: "Investigation under way", sentinelEvent: "Sentinel event", yes: "Yes", no: "No", count: "Count: {count}", none: "None.", listHidden: "The references are shown to those who read investigations over this scope." },
   training: { byUnit: 'Training due by the end of the month, by unit', unit: 'Unit', noUnit: 'No unit', due: 'Due', completed: 'Completed', share: 'Trained (%)', overdue: 'Still open', total: 'All units', expiring: 'Training records expiring next month', course: 'Course', people: 'People', none: 'None.' },
   committees: { title: 'Risks before a committee', reference: 'Reference', committee: 'Committee', since: 'Before it since', lastReviewed: 'Last reviewed by the committee', never: 'Not yet' },
-  committeeActions: { title: 'Actions from the committee', asAt: 'As at {time}', open: 'Open', overdue: 'Overdue', completed: 'Completed in the month', reference: 'Reference', action: 'Action', owner: 'Owner', due: 'Due', meeting: 'Meeting', none: 'No overdue action.' },
+  committeeActions: { title: 'Actions from the committee', asAt: 'As at {time}', open: 'Open', overdue: 'Overdue', completed: 'Completed in the month', reference: 'Reference', action: 'Action', owner: 'Owner', due: 'Due', meeting: 'Meeting', none: 'No overdue action.', recordsDiscussed: 'Records discussed in the month', record: 'Record', heldOn: 'Held on' },
   measures: { measure: 'Measure', latest: 'This month', target: 'Target', met: 'Target met', trend: 'Last 12 months', noFigure: 'No figure' },
   incidents: {
     reported: 'Reports submitted in the month: {count}',
@@ -190,7 +190,7 @@ const ar: PackWording = {
   investigations: { opened: "المفتوحة خلال الشهر", approved: "المعتمدة خلال الشهر", overdue: "المتأخرة في نهاية الشهر", sentinel: "أحداث جسيمة دون تحقيق معتمد", reference: "المرجع", onTime: "في موعد الاستحقاق", dueOn: "موعد الاستحقاق", deadline: "الموعد النهائي", investigation: "تحقيق جارٍ", sentinelEvent: "حدث جسيم", yes: "نعم", no: "لا", count: "العدد: {count}", none: "لا يوجد.", listHidden: "تظهر المراجع لمن يطّلع على التحقيقات ضمن هذا النطاق." },
   training: { byUnit: 'التدريب المستحق حتى نهاية الشهر، حسب الوحدة', unit: 'الوحدة', noUnit: 'دون وحدة', due: 'المستحق', completed: 'المُتمّ', share: 'نسبة المتدرّبين (%)', overdue: 'ما زال مفتوحًا', total: 'كل الوحدات', expiring: 'سجلات تدريب تنتهي صلاحيتها في الشهر القادم', course: 'الدورة', people: 'الأشخاص', none: 'لا يوجد.' },
   committees: { title: 'المخاطر المعروضة على لجنة', reference: 'المرجع', committee: 'اللجنة', since: 'معروضة عليها منذ', lastReviewed: 'آخر مراجعة من اللجنة', never: 'لم تُراجع بعد' },
-  committeeActions: { title: 'الإجراءات الصادرة عن اللجنة', asAt: 'حتى {time}', open: 'مفتوحة', overdue: 'متأخرة', completed: 'منجزة خلال الشهر', reference: 'المرجع', action: 'الإجراء', owner: 'المسؤول', due: 'موعد الاستحقاق', meeting: 'الاجتماع', none: 'لا توجد إجراءات متأخرة.' },
+  committeeActions: { title: 'الإجراءات الصادرة عن اللجنة', asAt: 'حتى {time}', open: 'مفتوحة', overdue: 'متأخرة', completed: 'منجزة خلال الشهر', reference: 'المرجع', action: 'الإجراء', owner: 'المسؤول', due: 'موعد الاستحقاق', meeting: 'الاجتماع', none: 'لا توجد إجراءات متأخرة.', recordsDiscussed: 'السجلات التي نوقشت خلال الشهر', record: 'السجل', heldOn: 'تاريخ الانعقاد' },
   measures: { measure: 'المؤشر', latest: 'هذا الشهر', target: 'المستهدف', met: 'تحقّق المستهدف', trend: 'آخر 12 شهرًا', noFigure: 'لا رقم' },
   incidents: {
     reported: 'البلاغات المرسلة في الشهر: {count}',
@@ -276,7 +276,7 @@ const fr: PackWording = {
   investigations: { opened: "Ouvertes dans le mois", approved: "Approuvées dans le mois", overdue: "En retard à la fin du mois", sentinel: "Événements sentinelles sans enquête approuvée", reference: "Référence", onTime: "Dans les délais", dueOn: "Échéance de l’enquête", deadline: "Date limite", investigation: "Enquête en cours", sentinelEvent: "Événement sentinelle", yes: "Oui", no: "Non", count: "Nombre : {count}", none: "Aucune.", listHidden: "Les références sont montrées à qui consulte les enquêtes de ce périmètre." },
   training: { byUnit: 'Formations dues avant la fin du mois, par unité', unit: 'Unité', noUnit: 'Sans unité', due: 'Dues', completed: 'Suivies', share: 'Formés (%)', overdue: 'Encore ouvertes', total: 'Toutes les unités', expiring: 'Attestations de formation expirant le mois prochain', course: 'Formation', people: 'Personnes', none: 'Aucune.' },
   committees: { title: 'Risques soumis à un comité', reference: 'Référence', committee: 'Comité', since: 'Soumis depuis le', lastReviewed: 'Dernier examen par le comité', never: 'Pas encore' },
-  committeeActions: { title: 'Actions issues du comité', asAt: 'Au {time}', open: 'Ouvertes', overdue: 'En retard', completed: 'Terminées dans le mois', reference: 'Référence', action: 'Action', owner: 'Responsable', due: 'Échéance', meeting: 'Réunion', none: 'Aucune action en retard.' },
+  committeeActions: { title: 'Actions issues du comité', asAt: 'Au {time}', open: 'Ouvertes', overdue: 'En retard', completed: 'Terminées dans le mois', reference: 'Référence', action: 'Action', owner: 'Responsable', due: 'Échéance', meeting: 'Réunion', none: 'Aucune action en retard.', recordsDiscussed: 'Dossiers examinés dans le mois', record: 'Dossier', heldOn: 'Tenue le' },
   measures: { measure: 'Indicateur', latest: 'Ce mois-ci', target: 'Objectif', met: 'Objectif atteint', trend: '12 derniers mois', noFigure: 'Aucun chiffre' },
   incidents: {
     reported: 'Déclarations envoyées dans le mois : {count}',

@@ -7,6 +7,7 @@ import type { SourceRecord } from '../actions/sources.js';
 import { contentHash, SignatureService } from '../approvals/signatures.js';
 import type { Transaction } from '../database/client.js';
 import {
+  committeeItemRecords,
   committeeMeetingAttendees,
   committeeMeetingGuests,
   committeeMeetings,
@@ -24,6 +25,7 @@ import { ProvisioningService } from '../identity/provisioning.service.js';
 import { fitsLanguages, SUPPORTED_LOCALES, type Locale, type Localized } from '../i18n/locales.js';
 import { PdfRenderer } from '../policies/pdf/renderer.js';
 import { minutesPdfHtml } from './minutes-pdf.js';
+import { keyOf, MAX_ITEM_RECORDS, recordsSeen, type RecordRef, type RecordType } from './item-records.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import { issuedPackOf } from '../reports/packs/committee-packs.js';
@@ -185,11 +187,27 @@ export class CommitteeMeetings {
       .from(committeeMeetingGuests)
       .where(eq(committeeMeetingGuests.meetingId, meetingId))
       .orderBy(asc(committeeMeetingGuests.position));
+    // The records each item discussed (quality review 8, should-fix 2).
+    const records = await tx
+      .select({
+        itemId: committeeItemRecords.itemId,
+        type: committeeItemRecords.recordType,
+        incidentId: committeeItemRecords.incidentId,
+        investigationId: committeeItemRecords.investigationId,
+        riskId: committeeItemRecords.riskId,
+        reference: committeeItemRecords.reference,
+      })
+      .from(committeeItemRecords)
+      .where(eq(committeeItemRecords.meetingId, meetingId))
+      .orderBy(asc(committeeItemRecords.position), asc(committeeItemRecords.id));
     return {
       attendees,
       guests,
       items: items.map((i) => ({
         ...i,
+        records: records
+          .filter((r) => r.itemId === i.id)
+          .map((r) => ({ type: r.type as RecordType, id: (r.incidentId ?? r.investigationId ?? r.riskId)!, reference: r.reference })),
         proposedActions: proposed
           .filter((p) => p.itemId === i.id)
           .map((p) => ({ id: p.id, title: p.title, description: p.description, ownerId: p.ownerId, dueOn: p.dueOn, orgUnitId: p.orgUnitId, strength: p.strength, actionId: p.actionId })),
@@ -248,6 +266,8 @@ export class CommitteeMeetings {
         discussion: i.discussion,
         decision: i.decision,
         actions: i.proposedActions.map((p) => ({ id: p.id, title: p.title, description: p.description, ownerId: p.ownerId, dueOn: p.dueOn, orgUnitId: p.orgUnitId, strength: p.strength })),
+        // Only when named, so that minutes signed before keep their hash.
+        ...(i.records.length > 0 && { records: i.records }),
       })),
     };
   }
@@ -373,6 +393,8 @@ export class CommitteeMeetings {
     const frozen = meeting.mattersArising !== null && meeting.status !== 'draft' && meeting.status !== 'planned';
     const matters = frozen ? (meeting.mattersArising as unknown as ActionArising[]) : await this.mattersArising(tx, auth.tenant.timeZone, committee.id, meeting.meetingOn, meeting.id);
     const refs = new Map(actions.map((a) => [a.id, a.reference]));
+    // A reader who cannot open a record discussed sees its reference only.
+    const seen = await recordsSeen(tx, auth, minutes.items.flatMap((i) => i.records));
     return {
       id: meeting.id,
       reference: meeting.reference,
@@ -392,6 +414,7 @@ export class CommitteeMeetings {
         title: i.title,
         discussion: i.discussion,
         decision: i.decision,
+        records: i.records.map((r) => (seen.get(keyOf(r))?.canOpen ? { type: r.type, id: r.id, reference: r.reference, canOpen: true } : { type: r.type, id: null, reference: r.reference, canOpen: false })),
         proposedActions: i.proposedActions.map((p) => ({
           id: p.id,
           title: p.title,
@@ -612,6 +635,7 @@ export class CommitteeMeetings {
       const { meeting } = await this.writable(tx, auth, id, revision);
       await this.itemOf(tx, id, itemId);
       await tx.delete(committeeProposedActions).where(eq(committeeProposedActions.itemId, itemId));
+      await tx.delete(committeeItemRecords).where(eq(committeeItemRecords.itemId, itemId));
       await tx.delete(committeeMinuteItems).where(eq(committeeMinuteItems.id, itemId));
       await this.renumber(tx, id);
       await this.touch(tx, meeting);
@@ -699,6 +723,100 @@ export class CommitteeMeetings {
         actions: input.actions.map((a) => ({ ownerId: a.ownerId, dueOn: a.dueOn })),
       });
       return this.reread(tx, auth, id);
+    });
+  }
+
+  /**
+   * The records an item discussed, replaced (quality review 8, should-fix
+   * 2): incidents, investigations and risks, at most ten. A record newly
+   * named must be one the preparer reads (400 `unknown_record` otherwise,
+   * as for one that does not exist); one already named stays, whoever now
+   * reads it. Each is kept with its reference as it is now.
+   */
+  setItemRecords(auth: AuthContext, id: string, itemId: string, input: { records: RecordRef[]; revision: number }) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const { meeting } = await this.writable(tx, auth, id, input.revision);
+      await this.itemOf(tx, id, itemId);
+      const wanted = [...new Map(input.records.map((r) => [keyOf(r), r])).values()];
+      if (wanted.length > MAX_ITEM_RECORDS) throw new BadRequestException({ code: 'too_many_records', max: MAX_ITEM_RECORDS });
+      const current = (await this.minutesOf(tx, id)).items.find((i) => i.id === itemId)?.records ?? [];
+      const had = new Set(current.map(keyOf));
+      const seen = await recordsSeen(tx, auth, wanted);
+      for (const r of wanted) {
+        const record = seen.get(keyOf(r));
+        if (!record || (!record.canOpen && !had.has(keyOf(r)))) throw new BadRequestException({ code: 'unknown_record', type: r.type, id: r.id });
+      }
+      await tx.delete(committeeItemRecords).where(eq(committeeItemRecords.itemId, itemId));
+      if (wanted.length > 0) {
+        await tx.insert(committeeItemRecords).values(
+          wanted.map((r, index) => ({
+            tenantId: auth.tenant.id,
+            meetingId: id,
+            itemId,
+            position: index + 1,
+            recordType: r.type,
+            incidentId: r.type === 'incident' ? r.id : null,
+            investigationId: r.type === 'investigation' ? r.id : null,
+            riskId: r.type === 'risk' ? r.id : null,
+            reference: seen.get(keyOf(r))!.reference,
+            addedBy: auth.user.id,
+          })),
+        );
+      }
+      await this.touch(tx, meeting);
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_item_records_set', 'committee_meeting', id, {
+        itemId,
+        records: wanted.map((r) => ({ type: r.type, reference: seen.get(keyOf(r))!.reference })),
+      });
+      return this.reread(tx, auth, id);
+    });
+  }
+
+  /**
+   * Where a record was discussed (quality review 8, should-fix 2): the
+   * signed minutes that name it, of the committees the caller reads, each
+   * with the item that named it; for a reader of the record only (404
+   * otherwise, as for one that does not exist). Newest first.
+   */
+  discussed(auth: AuthContext, ref: RecordRef) {
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      if (!(await recordsSeen(tx, auth, [ref])).get(keyOf(ref))?.canOpen) throw new NotFoundException();
+      const column = ref.type === 'incident' ? committeeItemRecords.incidentId : ref.type === 'investigation' ? committeeItemRecords.investigationId : committeeItemRecords.riskId;
+      const rows = await tx
+        .select({
+          meetingId: committeeMeetings.id,
+          reference: committeeMeetings.reference,
+          meetingOn: committeeMeetings.meetingOn,
+          signedContent: committeeMeetings.signedContent,
+          committeeId: committeeMeetings.committeeId,
+          itemId: committeeMinuteItems.id,
+          position: committeeMinuteItems.position,
+          title: committeeMinuteItems.title,
+        })
+        .from(committeeItemRecords)
+        .innerJoin(committeeMeetings, eq(committeeMeetings.id, committeeItemRecords.meetingId))
+        .innerJoin(committeeMinuteItems, eq(committeeMinuteItems.id, committeeItemRecords.itemId))
+        .where(and(eq(column, ref.id), eq(committeeMeetings.status, 'signed')))
+        .orderBy(desc(committeeMeetings.meetingOn), asc(committeeMeetings.reference), asc(committeeMinuteItems.position));
+      const held = await rolesHeld(tx, auth.user.id);
+      const committeesRead = new Map<string, Committee | null>();
+      const out = [];
+      for (const r of rows) {
+        if (!committeesRead.has(r.committeeId)) {
+          const committee = await committeeById(tx, r.committeeId);
+          committeesRead.set(r.committeeId, committee && standingOf(auth, committee, held).reads ? committee : null);
+        }
+        const committee = committeesRead.get(r.committeeId);
+        if (!committee) continue;
+        // The committee's name as signed, as the minutes print it.
+        const signedName = (r.signedContent as { names?: { committee?: Localized } } | null)?.names?.committee;
+        out.push({
+          committee: { id: committee.id, code: committee.code, name: signedName ?? committee.name },
+          meeting: { id: r.meetingId, reference: r.reference, meetingOn: r.meetingOn },
+          item: { id: r.itemId, position: r.position, title: r.title },
+        });
+      }
+      return { items: out };
     });
   }
 

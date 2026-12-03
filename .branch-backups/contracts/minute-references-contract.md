@@ -1,0 +1,131 @@
+# Minute items: the records discussed — API contract for the screens
+
+Quality review 8, should-fix 2. Branch `karim/minute-references`. Core (no module needed for the
+committee side; each record type is read under its own module's rules).
+
+## What changes for the screens
+
+1. On the minutes editor, each item can name the incidents, investigations and risks it
+   discussed (up to ten).
+2. The meeting view, the minutes PDF and the committee pack show them.
+3. Each incident, investigation and risk page can show "Discussed at <committee> on <date>".
+
+## 1. Naming the records (minutes editor)
+
+`PUT /api/v1/committees/meetings/:id/items/:itemId/records`
+
+```json
+{ "records": [{ "type": "incident", "id": "<uuid>" }, { "type": "risk", "id": "<uuid>" }], "revision": 7 }
+```
+
+- **Who:** the meeting's preparer, while the minutes are `planned` or `draft`, as for the other item routes.
+- **What it does:**
+  - replaces the item's whole list, so send the full list each time; `[]` clears it;
+  - keeps the order sent;
+  - drops duplicates;
+  - returns the meeting view (as `GET /committees/meetings/:id`).
+- **`type`:** `incident`, `investigation` or `risk`.
+- **Errors:**
+
+  | Status | Body | When |
+  | --- | --- | --- |
+  | 400 | `unknown_record` (with `type`, `id`) | The record does not exist, is of another type, or is one the caller cannot read. A record already on the item is kept even if the caller can no longer read it. |
+  | 400 | `too_many_records` (with `max: 10`) | More than ten records. |
+  | 400 | (no code) | Bad shape: unknown field, bad uuid, other `type`. |
+  | 403 | `missing_permission` | A reader who does not prepare the minutes. |
+  | 404 | | Meeting or item not found, or another client's. |
+  | 409 | `stale_meeting` | Old `revision`. |
+  | 409 | `minutes_frozen` | Sent, signed or cancelled. |
+
+- **Picking records:** use the existing lookups, which already list only what the caller reads:
+  - `GET /incidents?reference=…&page=1&pageSize=5`;
+  - `GET /investigations?reference=…`;
+  - `GET /risks?q=…&pageSize=5` (as the command palette does).
+
+  A risk or investigation picker should only be offered when that module is on (`modules` in the session).
+- **Privacy warning (web):** show the same privacy warning used on investigation notes next to
+  the picker. The minutes are read by every committee member, and the reference (and the item's
+  own text) is visible to them even when they cannot open the record. So: no patient
+  identifiers in the item's text.
+- **Audit:** `committee_item_records_set` on entity `committee_meeting`, details
+  `{ itemId, records: [{ type, reference }] }`. The API's audit wording is in en/ar/fr; no web key
+  was needed, since committee audit labels come from the API's wording, as before.
+
+## 2. In the meeting view
+
+`GET /api/v1/committees/meetings/:id` → each `items[]` now has:
+
+```json
+"records": [
+  { "type": "incident", "id": "<uuid>", "reference": "INC-2026-00007", "canOpen": true },
+  { "type": "risk", "id": null, "reference": "RSK-2026-00003", "canOpen": false }
+]
+```
+
+- **`canOpen: false`:** the caller cannot open the record (or its module is off). `id` is then
+  `null`, so show the reference as plain text, not a link.
+- **Saved references:** each reference is saved as it was when the record was named.
+- **Signed minutes:** the records are part of the content the chair signs (in the hash), and are
+  frozen with the minutes. The database refuses changes once the minutes are signed or cancelled.
+- **Header-only view:** the minutes view that shows only the header (a `committees.view` reader
+  of unsigned minutes) still has `items: []`.
+
+Suggested wording (web dictionaries, en/ar/fr): an item sub-heading "Records discussed" /
+"السجلات التي نوقشت" / "Dossiers examinés", and a button "Add a record".
+
+## 3. In the minutes PDF and the pack (API only, nothing for the screens)
+
+- **Minutes PDF:** each item has a "Records discussed" heading (ar "السجلات التي نوقشت", fr
+  "Dossiers examinés") with the references only.
+- **Committee pack:** an organization-wide pack sent for signature now has
+  `content.committeeActions.recordsDiscussed`:
+
+  ```json
+  [{ "type": "incident", "reference": "INC-…", "meeting": "CMT-…", "meetingOn": "2026-11-12" }]
+  ```
+
+  - It lists the records named in the committee's **signed** minutes of meetings held in the
+    pack's month, by reference only, because pack readers may not read the records.
+  - The pack PDF shows them in the "Actions from the committee" section as "Records discussed
+    in the month" (Record · Meeting · Held on).
+  - Packs sent earlier don't have the field, so treat it as missing or `[]`.
+  - If the pack screen shows `committeeActions`, add this list under it.
+
+## 4. "Discussed at" on each record
+
+`GET /api/v1/committees/discussed?type=incident|investigation|risk&id=<uuid>`
+
+```json
+{ "items": [
+  { "committee": { "id": "…", "code": "quality", "name": { "en": "Quality committee" } },
+    "meeting": { "id": "…", "reference": "CMT-2026-00004", "meetingOn": "2026-12-01" },
+    "item": { "id": "…", "position": 2, "title": { "en": "Falls" } } }
+] }
+```
+
+- **What it lists:** only **signed** minutes, and only those of committees the caller reads
+  (`committees.view`, `committees.manage` or membership). Newest meeting first.
+- **Committee name:** as signed. Show it with `pick()`.
+- **404:** the caller cannot read the record (or it does not exist, is another client's, or its
+  module is off).
+- **Empty `items`:** the caller reads the record but no committee that discussed it. Hide the
+  block then.
+- **400:** bad `type`, bad `id`, or an extra query field.
+- **Display:** "Discussed at {committee} on {date}", linking the meeting to
+  `/committees/meetings/:id`. One line per item, so the same meeting can appear twice if two of
+  its items named the record. Suggested wording (en/ar/fr):
+  - en: "Discussed at {committee} on {date}";
+  - ar: "نوقش في {committee} بتاريخ {date}";
+  - fr: "Examiné en {committee} le {date}".
+
+## Data
+
+- **Table:** `committee_item_records`. It has tenant-safe composite foreign keys to the item,
+  incident, investigation, risk and user, RLS `tenant_isolation`, and grants SELECT, INSERT,
+  DELETE to `trustline_app`.
+- **Freeze:** the `committee_item_records_fixed` trigger (`committee_minutes_open()`) freezes it
+  with the minutes.
+- **Migration:** `apps/api/drizzle/pending/committee_item_records.sql` (written by hand, safe to
+  re-run, not yet numbered).
+- **Export:** `committees/item_records`.
+- **Removing an item** removes its records.
