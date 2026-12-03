@@ -1,3 +1,4 @@
+import { noCardNumber } from '../security/card-guard.js';
 import { z } from 'zod';
 import { hasControlCharacter, hasControlOrLineBreak } from './text.js';
 
@@ -37,7 +38,9 @@ export const localizedText = (max: number) =>
         .string()
         .trim()
         .max(max)
-        .refine((v) => !hasControlOrLineBreak(v)),
+        .refine((v) => !hasControlOrLineBreak(v))
+        // No card number, for a client whose profile refuses them (security review 34).
+        .refine(noCardNumber),
     )
     .transform((text) => {
       const kept: Localized = {};
@@ -61,7 +64,8 @@ export const optionalLocalizedText = (max: number) =>
         .string()
         .trim()
         .max(max)
-        .refine((v) => !hasControlCharacter(v)),
+        .refine((v) => !hasControlCharacter(v))
+        .refine(noCardNumber),
     )
     .nullish()
     .transform((text) => {

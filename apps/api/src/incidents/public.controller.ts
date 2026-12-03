@@ -1,3 +1,6 @@
+import { cardNumberRefusal, withCardGuard } from '../security/card-guard.js';
+import { containsCardNumber } from '../security/card-numbers.js';
+import { profileValues } from '../identity/industry-profiles.js';
 import {
   BadRequestException,
   Body,
@@ -174,10 +177,10 @@ export class PublicReportingController {
       if (!found) throw new NotFoundException();
       return found;
     });
-    const result = await this.incidents.reportPublicly(
-      tenant,
-      parseReport(publicReportSchema, body),
-    );
+    // Its text read with the client's card-number guard, once the client is
+    // known and the request counted (security review 34, L3).
+    const input = withCardGuard(profileValues(tenant.industryProfile).cardNumberGuard, () => parseReport(publicReportSchema, body));
+    const result = await this.incidents.reportPublicly(tenant, input);
     // The hospital has had as many public reports this hour as it takes,
     // wherever they came from; or another one was being stored at that very
     // moment, and this one is to be sent again.
@@ -281,6 +284,9 @@ export class PublicReportingController {
     if (!parsed.success) throw new BadRequestException();
     return this.refusedAlike(async () => {
       const tenant = await this.active(slug);
+      // No card number, for a client whose profile refuses them: after the
+      // count and the lookup, before anything is stored (security review 34, L3).
+      if (tenant && profileValues(tenant.industryProfile).cardNumberGuard && containsCardNumber(parsed.data.body)) throw cardNumberRefusal();
       const result = await this.incidents.followUpComment(
         tenant?.id ?? null,
         parsed.data.code,

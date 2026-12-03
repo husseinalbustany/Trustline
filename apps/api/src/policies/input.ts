@@ -1,3 +1,4 @@
+import { noCardNumber } from '../security/card-guard.js';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import {
@@ -167,7 +168,7 @@ export const reviewSchema = z.strictObject({
  */
 const contentPatch = z.record(
   z.string().max(10),
-  z.record(z.string().max(40), z.string().max(40_000).nullable()),
+  z.record(z.string().max(40), z.string().max(40_000).refine(noCardNumber).nullable()),
 );
 
 export const editVersionSchema = z
@@ -381,7 +382,7 @@ const legacyNumber = z
 /** One section's text, per language, per section key, for an import. */
 const importContent = z.record(
   z.string().max(10),
-  z.record(z.string().max(40), z.string().max(40_000)),
+  z.record(z.string().max(40), z.string().max(40_000).refine(noCardNumber)),
 );
 
 /**

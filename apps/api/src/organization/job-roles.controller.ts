@@ -1,3 +1,4 @@
+import { noCardNumber } from '../security/card-guard.js';
 import {
   BadRequestException,
   Body,
@@ -22,7 +23,8 @@ import { localizedText } from '../i18n/locales.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { JobRolesService } from './job-roles.service.js';
 
-const csvText = z.string().min(1).max(100_000);
+// No card number in an imported file (security review 34).
+const csvText = z.string().min(1).max(100_000).refine(noCardNumber);
 const importCheckSchema = z.strictObject({ csv: csvText });
 const importSchema = z.strictObject({ csv: csvText, listHash: z.string().regex(/^[0-9a-f]{64}$/) });
 const listSchema = z.strictObject({
