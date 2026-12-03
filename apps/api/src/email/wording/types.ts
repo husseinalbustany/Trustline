@@ -68,6 +68,8 @@ export type Wording = {
     sentinel_untracked_past_deadline: { subject: string; body: string };
     /** An action found not effective, nothing more to be done: {reference} the action's. */
     action_not_effective: { subject: string; body: string };
+    provider_aoc_expired: { subject: string; body: string };
+    provider_review_overdue: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };
@@ -130,6 +132,8 @@ export type Wording = {
     trainingRevised: string;
     /** Effectiveness checks of completed actions waiting on the person. */
     checksDue: string;
+    /** Providers whose AOC or yearly review is due within 30 days, or past. */
+    providers: string;
     more: string;
     open: string;
   };

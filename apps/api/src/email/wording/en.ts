@@ -148,6 +148,14 @@ export const en: Wording = {
       subject: "Action {reference} was not effective",
       body: "The effectiveness check of action {reference} found it not effective, and no further action was chosen. You receive this because you manage its source. Open it in Trustline to decide whether more is needed.",
     },
+    provider_aoc_expired: {
+      subject: 'Provider {reference}: its Attestation of Compliance has expired',
+      body: 'The PCI DSS Attestation of Compliance of provider {reference} expired on {day}. Its compliance needs checking again (PCI DSS 12.8.4). You receive this because you look after providers.',
+    },
+    provider_review_overdue: {
+      subject: 'Provider {reference}: yearly review overdue',
+      body: 'The yearly review of provider {reference} was due on {day} and has not been recorded. You receive this because you look after providers.',
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   invitation: {
@@ -234,6 +242,7 @@ export const en: Wording = {
     trainingOutOfAttempts: 'Courses where someone has used every quiz attempt: {count}',
     trainingRevised: 'Courses with a linked document revised since their current version: {count}',
     checksDue: 'Effectiveness checks to make: {count}',
+    providers: 'Providers with an attestation or yearly review due within 30 days or past: {count}',
     riskProposals: 'Risks proposed for the register: {count}',
     riskSteps: 'Risk steps to decide: {count}',
     more: 'And {count} more in Trustline.',

@@ -987,10 +987,10 @@
       "report_pack_drafted": "تقرير اللجنة {reference} لشهر {month}: أُعدّت مسودته. راجعه وأرسله إلى رئاسة اللجنة.",
       "report_pack_unsent": "تقرير اللجنة {reference}: لا يزال مسودة. الأيام منذ إعداده: {days}.",
       "risk_proposal_waiting": "الخطر {reference} مقترح للإدراج في السجل ولا يزال بانتظار القرار. أيام الانتظار، على الأقل: {days}.",
-      "provider_aoc_expiring": "تنتهي شهادة الامتثال للمزوّد {reference} في {date}.",
-      "provider_aoc_expired": "انتهت شهادة الامتثال للمزوّد {reference}: اطلب من المزوّد شهادته الجديدة.",
-      "provider_review_due": "المراجعة السنوية للمزوّد {reference} مستحقة في {date}.",
-      "provider_review_overdue": "تأخرت المراجعة السنوية للمزوّد {reference}."
+      "provider_aoc_expiring": "المزوّد {reference}: تنتهي صلاحية شهادة امتثاله خلال 30 يومًا.",
+      "provider_aoc_expired": "المزوّد {reference}: انتهت صلاحية شهادة امتثاله.",
+      "provider_review_due": "المزوّد {reference}: تستحق مراجعته السنوية خلال 30 يومًا.",
+      "provider_review_overdue": "المزوّد {reference}: تأخرت مراجعته السنوية."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -2272,7 +2272,9 @@
       "investigations.view": "الاطلاع على التحقيقات في وحداتهم",
       "investigations.manage": "فتح التحقيقات وإدارتها، وإعداداتها على مستوى المنشأة كلها",
       "committees.view": "الاطلاع على جميع اللجان واجتماعاتها ومحاضرها وإجراءاتها",
-      "committees.manage": "إعداد اجتماعات جميع اللجان ومحاضرها"
+      "committees.manage": "إعداد اجتماعات جميع اللجان ومحاضرها",
+      "providers.view": "الاطلاع على سجل مزوّدي الخدمات الخارجيين",
+      "providers.manage": "إدارة سجل مزوّدي الخدمات الخارجيين"
     },
     "permissionHints": {
       "policies.import": "يحملها مسؤول الجودة. ويمكن لمسؤول النظام منحها لأحد دون أن يحملها.",
@@ -3878,7 +3880,12 @@
       "investigation_approved": "اعتماد تقرير تحقيق",
       "investigation_returned": "إعادة تقرير تحقيق للتعديل",
       "investigation_report_printed": "طباعة تقرير تحقيق بصيغة PDF",
-      "user_theme_changed": "تغيير السمة"
+      "user_theme_changed": "تغيير السمة",
+      "provider_created": "إضافة مزوّد خدمة خارجي",
+      "provider_updated": "تعديل بيانات مزوّد خدمة خارجي",
+      "provider_ended": "إنهاء التعامل مع مزوّد خدمة خارجي",
+      "provider_responsibilities_set": "تعديل مصفوفة المسؤوليات",
+      "provider_reviewed": "مراجعة مزوّد خدمة خارجي"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -3893,7 +3900,8 @@
       "risks": "المخاطر",
       "actions": "الإجراءات",
       "training": "التدريب",
-      "investigations": "التحقيقات"
+      "investigations": "التحقيقات",
+      "providers": "مزوّدو الخدمات الخارجيون"
     },
     "entities": {
       "user": "شخص",
@@ -3921,7 +3929,8 @@
       "training_assignment": "التكليف بالتدريب",
       "training_record": "سجل تدريب",
       "training_session": "الجلسة التدريبية",
-      "investigation": "التحقيق"
+      "investigation": "التحقيق",
+      "provider": "مزوّد خدمة خارجي"
     },
     "actors": {
       "system": "النظام",
