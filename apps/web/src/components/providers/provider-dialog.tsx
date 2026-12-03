@@ -25,12 +25,14 @@ const yearAfter = (day: string) => {
  * such; everything the API refuses is said in the dialog.
  */
 export function ProviderDialog({
+  lang,
   t,
   open,
   provider,
   onClose,
   onSaved,
 }: {
+  lang: string;
   t: ProvidersText;
   open: boolean;
   provider?: Provider | null;
@@ -42,10 +44,16 @@ export function ProviderDialog({
   const cardNotice = useCardNotice();
   const f = t.fields;
   const [compliance, setCompliance] = useState<ComplianceKind>(provider?.compliance ?? "aoc");
-  const [agreement, setAgreement] = useState(provider?.agreementAcknowledged ?? false);
+  const [agreement, setAgreement] = useState(provider?.writtenAcknowledgement ?? false);
   const [aocDate, setAocDate] = useState(provider?.aocDate ?? "");
   const [aocExpires, setAocExpires] = useState(provider?.aocExpiresOn ?? "");
   const locales = session.tenant.locales;
+  // A note in one box is kept in the reader's language when the client uses it, else in its own.
+  const noteLang = locales.includes(lang) ? lang : session.tenant.defaultLocale;
+  const inNote = (text: unknown, before?: Record<string, string | undefined> | null) => {
+    const v = String(text ?? "").trim();
+    return v ? { ...(before ?? {}), [noteLang]: v } : null;
+  };
 
   return (
     <FormDialog
@@ -60,18 +68,18 @@ export function ProviderDialog({
       onSubmit={async (data) => {
         const body = {
           name: localizedIn(data.name) ?? {},
-          services: localizedIn(data.services),
-          relation: data.relation,
-          ownerId: data.ownerId || null,
+          services: localizedIn(data.services) ?? {},
+          accountData: data.relation,
+          ownerId: data.ownerId,
           ...(provider ? {} : { status: data.status }),
           dueDiligenceOn: data.dueDiligenceOn || null,
-          dueDiligenceNote: String(data.dueDiligenceNote ?? "").trim() || null,
-          agreementAcknowledged: agreement,
+          dueDiligenceNote: inNote(data.dueDiligenceNote, provider?.dueDiligenceNote),
+          writtenAcknowledgement: agreement,
           agreementSignedOn: agreement ? data.agreementSignedOn || null : null,
           agreementReference: agreement ? String(data.agreementReference ?? "").trim() || null : null,
           compliance,
-          aocDate: compliance === "aoc" ? aocDate || null : null,
-          aocExpiresOn: compliance === "aoc" ? aocExpires || null : null,
+          // AOC dates only with an AOC: the API refuses them otherwise.
+          ...(compliance === "aoc" ? { aocDate: aocDate || null, aocExpiresOn: aocExpires || null } : {}),
         };
         const saved = provider
           ? await api<Provider>(`/providers/${provider.id}`, { method: "PATCH", body: { ...body, revision: provider.revision } })
@@ -81,12 +89,12 @@ export function ProviderDialog({
     >
       <CardNotice text={cardNotice} />
       <LocalizedField label={f.name} name="name" locales={locales} required={session.tenant.defaultLocale} maxLength={200} value={provider?.name} />
-      <LocalizedField label={f.services} name="services" locales={locales} multiline maxLength={2000} value={provider?.services} help={f.servicesHelp} />
+      <LocalizedField label={f.services} name="services" locales={locales} required={session.tenant.defaultLocale} multiline maxLength={2000} value={provider?.services} help={f.servicesHelp} />
       <fieldset className="flex flex-col gap-1.5 text-sm">
         <legend className="mb-1 font-medium">{f.relation}</legend>
         {providerRelations.map((r) => (
           <label key={r} className="flex min-h-9 items-start gap-2">
-            <input type="radio" name="relation" value={r} required defaultChecked={provider?.relation === r} className="mt-1 size-4 accent-accent" />
+            <input type="radio" name="relation" value={r} required defaultChecked={provider?.accountData === r} className="mt-1 size-4 accent-accent" />
             <span>
               {t.relation[r]}
               <span className="block text-meta text-muted">{t.relationHelp[r]}</span>
@@ -116,7 +124,7 @@ export function ProviderDialog({
           </Field>
         </div>
         <Field label={f.dueDiligenceNote} optional>
-          <textarea name="dueDiligenceNote" rows={2} maxLength={2000} dir="auto" defaultValue={provider?.dueDiligenceNote ?? ""} className={areaClass} />
+          <textarea name="dueDiligenceNote" rows={2} maxLength={2000} dir="auto" defaultValue={provider?.dueDiligenceNote?.[noteLang] ?? ""} className={areaClass} />
         </Field>
         <label className="flex min-h-9 items-start gap-2 text-sm">
           <input type="checkbox" checked={agreement} onChange={(e) => setAgreement(e.target.checked)} className="mt-0.5 size-4 accent-accent" />

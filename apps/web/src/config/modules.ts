@@ -50,10 +50,7 @@ export const moduleRules: Record<ModuleCode, ModuleRule> = {
   policies: { built: true, requiresAnyOf: [] },
   risks: { built: false, requiresAnyOf: [] },
   training: { built: true, requiresAnyOf: [] },
-<<<<<<< HEAD
   providers: { built: true, requiresAnyOf: [] },
-=======
->>>>>>> karim/tpsp
   ai_assistant: {
     built: false,
     requiresAnyOf: moduleCodes.filter((m) => m !== "ai_assistant"),

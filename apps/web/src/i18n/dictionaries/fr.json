@@ -7951,7 +7951,15 @@
       "stale_provider": "Ce prestataire a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
       "provider_ended": "Ce prestataire est terminé : il ne peut plus être modifié ni revu.",
       "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
-      "module_not_enabled": "Votre établissement n’a pas le module prestataires tiers."
+      "module_not_enabled": "Votre établissement n’a pas le module prestataires tiers.",
+      "language_mismatch": "Écrivez le nom et les services uniquement dans les langues de l’établissement.",
+      "unknown_owner": "Le responsable doit être un membre actif du personnel. Choisissez quelqu’un d’autre.",
+      "aoc_without_attestation": "Les dates d’AOC vont avec une attestation de conformité : choisissez-la sous conformité, ou effacez les dates.",
+      "aoc_expires_before": "L’AOC doit expirer après sa date.",
+      "duplicate_requirement": "Une exigence figure deux fois dans la matrice. Rechargez la page et réessayez.",
+      "review_in_future": "Une revue s’enregistre une fois faite : choisissez aujourd’hui ou un jour antérieur.",
+      "aoc_date_required": "Indiquez la date de la nouvelle AOC en plus de son expiration.",
+      "already_active": "Un prestataire actif ne peut pas revenir en intégration."
     }
   }
 }

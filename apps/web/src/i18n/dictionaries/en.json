@@ -7951,7 +7951,15 @@
       "stale_provider": "This provider was changed by someone else meanwhile. It has been read again: check, then save once more.",
       "provider_ended": "This provider has ended: it can no longer be changed or reviewed.",
       "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
-      "module_not_enabled": "Your organization does not have the third-party providers module."
+      "module_not_enabled": "Your organization does not have the third-party providers module.",
+      "language_mismatch": "Write the name and services in the organization's languages only.",
+      "unknown_owner": "The owner must be an active member of staff. Choose someone else.",
+      "aoc_without_attestation": "AOC dates go with an Attestation of Compliance: choose it under compliance, or clear the dates.",
+      "aoc_expires_before": "The AOC must expire after its date.",
+      "duplicate_requirement": "A requirement appears twice in the matrix. Reload the page and try again.",
+      "review_in_future": "A review is recorded once it has happened: choose today or an earlier day.",
+      "aoc_date_required": "Give the new AOC's date as well as its expiry.",
+      "already_active": "An active provider cannot go back to onboarding."
     }
   }
 }

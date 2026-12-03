@@ -268,6 +268,9 @@ export function NotificationsView({
     const opens = n.kind.startsWith("report_pack_") && n.data?.packId
       ? // A committee pack: its page.
         `/${lang}/reports/packs/${n.data.packId}`
+      : n.kind.startsWith("provider_") && n.data?.providerId
+      ? // A third-party provider's AOC or review: its page (its owner may read it).
+        `/${lang}/providers/${n.data.providerId}`
       : n.incident?.canOpen
       ? `/${lang}/incidents/${n.incident.id}`
       : n.action?.canOpen

@@ -25,22 +25,24 @@ export type ReviewOutcome = (typeof reviewOutcomes)[number];
 
 type Named = { id: string; name: Localized };
 
+/** An AOC or a review: `due` within 30 days, `past` lapsed or overdue; null without a date, or once ended. */
+export type Standing = "ok" | "due" | "past" | null;
+
 export type ProviderListItem = {
   id: string;
   reference: string;
   name: Localized;
-  relation: ProviderRelation;
+  accountData: ProviderRelation;
   status: ProviderStatus;
   owner: Named | null;
   compliance: ComplianceKind;
   aocExpiresOn: string | null;
-  /** Days until the AOC expires: negative once it has. Null without an AOC. */
-  aocExpiresIn: number | null;
   nextReviewOn: string | null;
-  reviewOverdue: boolean;
+  standing: { aoc: Standing; review: Standing };
 };
 
-export type ResponsibilityLine = { requirement: PciRequirement; responsibility: Responsibility; note?: Localized | null };
+/** Always the twelve requirements; a null responsibility is "not stated". */
+export type ResponsibilityLine = { requirement: PciRequirement; responsibility: Responsibility | null; note: Localized | null };
 
 export type ProviderReview = {
   id: string;
@@ -48,21 +50,20 @@ export type ProviderReview = {
   outcome: ReviewOutcome;
   aocDate: string | null;
   aocExpiresOn: string | null;
-  note: string | null;
-  recordedBy: Named | null;
+  note: Localized | null;
+  reviewedBy: Named | null;
   recordedAt: string;
 };
 
 export type Provider = ProviderListItem & {
   services: Localized | null;
   dueDiligenceOn: string | null;
-  dueDiligenceNote: string | null;
-  agreementAcknowledged: boolean;
+  dueDiligenceNote: Localized | null;
+  writtenAcknowledgement: boolean;
   agreementSignedOn: string | null;
   agreementReference: string | null;
   aocDate: string | null;
-  endedOn: string | null;
-  endReason: string | null;
+  ended: { on: string; reason: Localized } | null;
   responsibilities: ResponsibilityLine[];
   reviews: ProviderReview[];
   revision: number;
@@ -71,5 +72,3 @@ export type Provider = ProviderListItem & {
 export const providersPath = (lang: string) => `/${lang}/providers`;
 export const providerPath = (lang: string, id: string) => `/${lang}/providers/${id}`;
 
-/** Days before an AOC lapses, or a review falls due, when it is called out. */
-export const SOON_DAYS = 30;

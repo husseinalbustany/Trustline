@@ -11,7 +11,7 @@ import { Field, inputClass } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { RecordHeader } from "@/components/ui/record-header";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { api, statusOf } from "@/lib/api";
 import { dateTimeFormat, dayFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
@@ -48,6 +48,7 @@ const responsibilityTone: Record<Responsibility, "info" | "good" | "warn" | "neu
  */
 export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
   const { id } = useParams<{ id: string }>();
+  // Its owner may read it without the right to view the register (contract: owner access).
   const session = useSession();
   const rights = providerRights(session);
   const explain = useExplain(t.errors);
@@ -63,7 +64,6 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
   const [aocDate, setAocDate] = useState("");
 
   useEffect(() => {
-    if (!rights.view) return;
     let current = true;
     api<Provider>(`/providers/${id}`).then(
       (p) => {
@@ -71,12 +71,12 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
         setLoaded(p);
         setProblem(null);
       },
-      (err) => current && setProblem(statusOf(err) === 404 ? t.notFound : t.loadErrorOne),
+      (err) => current && setProblem(statusOf(err) === 404 ? t.notFound : statusOf(err) === 403 ? t.noAccess : t.loadErrorOne),
     );
     return () => {
       current = false;
     };
-  }, [id, round, rights.view, t]);
+  }, [id, round, t]);
 
   const back = (
     <p className="mt-6 text-sm">
@@ -85,7 +85,6 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
       </Link>
     </p>
   );
-  if (!rights.view) return <EmptyState>{t.noAccess}</EmptyState>;
   const p = loaded?.id === id ? loaded : null;
   if (problem) {
     return (
@@ -112,6 +111,8 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
     }
   };
   const live = p.status !== "ended";
+  // A note in one box is kept in the reader's language when the client uses it, else in its own.
+  const noteLang = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
   const may = rights.manage && live;
   const lines = new Map(p.responsibilities.map((l) => [l.requirement, l]));
   const when = dateTimeFormat(lang, session.tenant.timeZone, { dateStyle: "medium" });
@@ -145,16 +146,16 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
         }
         more={may ? [{ key: "end", label: t.end.button, onSelect: () => setOpen("end") }] : []}
         facts={[
-          { label: f.relation, value: t.relation[p.relation] },
+          { label: f.relation, value: t.relation[p.accountData] },
           { label: f.owner, value: p.owner ? <bdi>{inLang(p.owner.name)}</bdi> : t.none },
           { label: f.compliance, value: t.compliance[p.compliance] },
           { label: f.nextReviewOn, value: day(p.nextReviewOn) ?? t.none },
         ]}
       />
 
-      {p.status === "ended" && (
+      {p.ended && (
         <p className="mt-4 rounded-control border border-line bg-sunken px-3 py-2 text-sm">
-          {fill(t.end.endedFact, { date: day(p.endedOn) ?? "", reason: p.endReason ?? "" })}
+          {fill(t.end.endedFact, { date: day(p.ended?.on) ?? "", reason: inLang(p.ended?.reason) })}
         </p>
       )}
 
@@ -173,9 +174,9 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
               <div>
                 <dt className="text-meta text-muted">{f.agreement}</dt>
                 <dd>
-                  {p.agreementAcknowledged ? f.yes : f.no}
-                  {p.agreementAcknowledged && p.agreementSignedOn && <> · {day(p.agreementSignedOn)}</>}
-                  {p.agreementAcknowledged && p.agreementReference && (
+                  {p.writtenAcknowledgement ? f.yes : f.no}
+                  {p.writtenAcknowledgement && p.agreementSignedOn && <> · {day(p.agreementSignedOn)}</>}
+                  {p.writtenAcknowledgement && p.agreementReference && (
                     <>
                       {" · "}
                       <bdi dir="ltr">{p.agreementReference}</bdi>
@@ -183,10 +184,10 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
                   )}
                 </dd>
               </div>
-              {p.dueDiligenceNote && (
+              {inLang(p.dueDiligenceNote) && (
                 <div className="sm:col-span-2">
                   <dt className="text-meta text-muted">{f.dueDiligenceNote}</dt>
-                  <dd dir="auto" className="break-words whitespace-pre-line">{p.dueDiligenceNote}</dd>
+                  <dd dir="auto" className="break-words whitespace-pre-line">{inLang(p.dueDiligenceNote)}</dd>
                 </div>
               )}
               {p.compliance === "aoc" && (
@@ -236,7 +237,7 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
                         {t.matrix.requirements[r]}
                       </th>
                       <td className="px-4 py-2">
-                        {line ? <Pill tone={responsibilityTone[line.responsibility]}>{t.matrix.values[line.responsibility]}</Pill> : <span className="text-muted">{t.matrix.notStated}</span>}
+                        {line?.responsibility ? <Pill tone={responsibilityTone[line.responsibility]}>{t.matrix.values[line.responsibility]}</Pill> : <span className="text-muted">{t.matrix.notStated}</span>}
                         {line?.note && inLang(line.note) && (
                           <span dir="auto" className="mt-1 block text-meta text-muted">
                             {inLang(line.note)}
@@ -276,14 +277,14 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
                       {f.aocDate}: {day(r.aocDate)} · {f.aocExpiresOn}: {day(r.aocExpiresOn) ?? t.none}
                     </span>
                   )}
-                  {r.note && (
+                  {inLang(r.note) && (
                     <p dir="auto" className="break-words whitespace-pre-line">
-                      {r.note}
+                      {inLang(r.note)}
                     </p>
                   )}
-                  {r.recordedBy && (
+                  {r.reviewedBy && (
                     <span className="text-meta text-muted">
-                      {fill(t.reviews.by, { name: inLang(r.recordedBy.name), date: when.format(new Date(r.recordedAt)) })}
+                      {fill(t.reviews.by, { name: inLang(r.reviewedBy.name), date: when.format(new Date(r.recordedAt)) })}
                     </span>
                   )}
                 </li>
@@ -294,7 +295,7 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
       </div>
       {back}
 
-      {open === "edit" && <ProviderDialog t={t} open provider={p} onClose={() => setOpen(null)} onSaved={changed} />}
+      {open === "edit" && <ProviderDialog lang={lang} t={t} open provider={p} onClose={() => setOpen(null)} onSaved={changed} />}
 
       <FormDialog
         open={open === "review"}
@@ -310,7 +311,7 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
             reviewedOn: data.reviewedOn,
             outcome: data.outcome,
             ...(newAoc ? { aocDate: data.aocDate || null, aocExpiresOn: data.aocExpiresOn || null } : {}),
-            note: String(data.note ?? "").trim() || null,
+            note: String(data.note ?? "").trim() ? { [noteLang]: String(data.note).trim() } : null,
           });
           setNewAoc(false);
           changed();
@@ -359,8 +360,6 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
         explain={explain}
         done={t.matrix.saved}
         onSubmit={async (data) => {
-          // A note is written in the reader's language when the client uses it, else in its own.
-          const noteLang = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
           const out = pciRequirements.flatMap((r) => {
             const responsibility = String(data[`r${r}`] ?? "");
             if (!responsibility) return [];
@@ -408,7 +407,7 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
         explain={explain}
         done={t.end.ended}
         onSubmit={async (data) => {
-          await write("/end", "POST", { endedOn: data.endedOn, reason: String(data.reason ?? "").trim() });
+          await write("/end", "POST", { endedOn: data.endedOn, reason: { [noteLang]: String(data.reason ?? "").trim() } });
           changed();
         }}
       >

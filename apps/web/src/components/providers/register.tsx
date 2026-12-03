@@ -24,7 +24,7 @@ import {
 import { ProviderDialog } from "./provider-dialog";
 import { providerRights, StandingPills, statusTone, type ProvidersText } from "./parts";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 20;
 type Filters = { status: string; relation: string; aoc: string; review: string; q: string };
 const none: Filters = { status: "", relation: "", aoc: "", review: "", q: "" };
 
@@ -43,21 +43,32 @@ export function ProviderRegister({ lang, t }: { lang: string; t: ProvidersText }
   const [filters, setFilters] = useState<Filters>(none);
   const [page, setPage] = useState(1);
   const [round, setRound] = useState(0);
-  const [answer, setAnswer] = useState<{ key: string; items: ProviderListItem[]; total: number } | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; items: ProviderListItem[] } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
+  // The API filters by status and words; the rest is read from the whole register here,
+  // which is small (one line per provider), so every page of it is loaded.
   const term = filters.q.trim();
-  const key = JSON.stringify([filters.status, filters.relation, filters.aoc, filters.review, term, page, round]);
+  const key = JSON.stringify([filters.status, term, round]);
   useEffect(() => {
     if (!rights.view) return;
     let current = true;
-    const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
-    for (const [k, v] of Object.entries({ status: filters.status, relation: filters.relation, aoc: filters.aoc, review: filters.review, q: term })) if (v) params.set(k, v);
     const timer = setTimeout(
       () =>
-        api<{ items: ProviderListItem[]; total: number }>(`/providers?${params}`).then(
-          (r) => current && setAnswer({ key, items: r.items, total: r.total }),
+        (async () => {
+          const all: ProviderListItem[] = [];
+          for (let at = 1; at <= 50; at++) {
+            const params = new URLSearchParams({ page: String(at) });
+            if (filters.status) params.set("status", filters.status);
+            if (term) params.set("q", term);
+            const r = await api<{ items: ProviderListItem[]; total: number; pageSize: number }>(`/providers?${params}`);
+            all.push(...r.items);
+            if (r.items.length === 0 || all.length >= r.total) break;
+          }
+          return all;
+        })().then(
+          (items) => current && setAnswer({ key, items }),
           () => current && setFailed(key),
         ),
       term ? 250 : 0,
@@ -66,7 +77,7 @@ export function ProviderRegister({ lang, t }: { lang: string; t: ProvidersText }
       current = false;
       clearTimeout(timer);
     };
-  }, [rights.view, filters.status, filters.relation, filters.aoc, filters.review, term, page, key]);
+  }, [rights.view, filters.status, term, key]);
 
   const header = (
     <PageHeader
@@ -109,8 +120,14 @@ export function ProviderRegister({ lang, t }: { lang: string; t: ProvidersText }
     </label>
   );
   const f = t.filters;
-  const state = failed === key ? "error" : answer?.key !== key && !answer ? "loading" : "ready";
-  const rows = answer?.items ?? [];
+  const state = failed === key ? "error" : !answer ? "loading" : "ready";
+  const matching = (answer?.items ?? []).filter(
+    (r) =>
+      (!filters.relation || r.accountData === filters.relation) &&
+      (!filters.aoc || (filters.aoc === "expired" ? r.standing.aoc === "past" : r.standing.aoc === "due")) &&
+      (!filters.review || (filters.review === "overdue" ? r.standing.review === "past" : r.standing.review === "due")),
+  );
+  const rows = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <>
@@ -156,7 +173,7 @@ export function ProviderRegister({ lang, t }: { lang: string; t: ProvidersText }
           columns={[
             { key: "reference", header: t.col.reference, cell: (r) => <bdi dir="ltr">{r.reference}</bdi> },
             { key: "name", header: t.col.name, cell: (r) => <bdi>{inLang(r.name)}</bdi> },
-            { key: "relation", header: t.col.relation, cell: (r) => t.relation[r.relation] },
+            { key: "relation", header: t.col.relation, cell: (r) => t.relation[r.accountData] },
             { key: "status", header: t.col.status, cell: (r) => <Pill tone={statusTone[r.status]}>{t.status[r.status]}</Pill> },
             { key: "owner", header: t.col.owner, cell: (r) => (r.owner ? <bdi>{inLang(r.owner.name)}</bdi> : t.none) },
             {
@@ -175,16 +192,17 @@ export function ProviderRegister({ lang, t }: { lang: string; t: ProvidersText }
                 <Pill tone={statusTone[r.status]}>{t.status[r.status]}</Pill>
               </div>
               <span className="text-meta text-muted">
-                <bdi dir="ltr">{r.reference}</bdi> · {t.relation[r.relation]}
+                <bdi dir="ltr">{r.reference}</bdi> · {t.relation[r.accountData]}
               </span>
               <StandingPills lang={lang} t={t} item={r} today={today} day={day} />
             </div>
           )}
         />
-        {answer && answer.total > PAGE_SIZE && <Pagination lang={lang} page={page} pageSize={PAGE_SIZE} total={answer.total} onPage={setPage} />}
+        {matching.length > PAGE_SIZE && <Pagination lang={lang} page={page} pageSize={PAGE_SIZE} total={matching.length} onPage={setPage} />}
       </div>
       {rights.manage && adding && (
         <ProviderDialog
+          lang={lang}
           t={t}
           open
           onClose={() => setAdding(false)}
