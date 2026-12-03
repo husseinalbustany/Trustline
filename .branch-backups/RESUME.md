@@ -33,7 +33,7 @@ commit for the final full API runs.
    surveyor refusal, timeline entries on the kept incident).
 2. Screens not tried in a browser: three duplicate refusals that need two
    triagers with different reach; the policy approval step in ar/fr (Omar
-   was checking at close); joining to a closed incident.
+   was checking at close); joining to a closed incident; the risk assessment pickers and the import batch owner picker (switched to the pop-up, typecheck only).
 3. The risk/policy screens still load `/risks/people` and `/policies/people`
    once for names; drop when names come another way.
 4. Deferred, by decision: training policy→retraining decision step and
