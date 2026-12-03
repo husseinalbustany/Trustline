@@ -97,7 +97,8 @@
         "what": "These numbers set how long your organization allows itself to triage a new report and to close an incident, by severity. Both are counted from the moment the report is made. Anything past its time shows as overdue in the incidents list and on the dashboard, and the people responsible for it are notified.",
         "applies": "A change applies to new reports, and to an incident whose severity or major-incident flag is changed afterwards: its closure deadline is then worked out again from this table. Other deadlines already set do not move. Hours and days are calendar time, so nights, weekends and holidays count.",
         "sentinel": "A major incident follows the row for critical severity, whatever its severity.",
-        "level": "Severity"
+        "level": "Severity",
+        "topLevelNote": "Contained the same day. The record is closed once the forensic report is in."
       },
       "optOuts": {
         "stillTriages": "Serious-incident and major-incident alerts stay on for them: they cannot be switched off."
@@ -238,7 +239,8 @@
       "sentinelDaysHelp": "From 1 to 90 days."
     },
     "errors": {
-      "sentinel_needs_investigation": "A major incident must be investigated: this investigation cannot be cancelled, nor the incident taken off it."
+      "sentinel_needs_investigation": "A major incident must be investigated: this investigation cannot be cancelled, nor the incident taken off it.",
+      "sentinel_days_above_cap": "A major incident's investigation can be given at most {cap} days."
     },
     "untracked": {
       "title": "Major incidents with no approved investigation",

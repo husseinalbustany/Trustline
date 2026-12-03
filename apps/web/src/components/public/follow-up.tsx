@@ -210,6 +210,9 @@ export function FollowUp({
       // Nothing typed is thrown away by a refusal: the box keeps it.
       if (statusOf(err) === 409 && codeOf(err) === "incident_ended") {
         setEndedSince(true);
+      } else if (codeOf(err) === "card_number_detected") {
+        // Information security: a card number in the comment (industry profiles, decision 10).
+        setError(u.cardNumber);
       } else if (statusOf(err) === 429) {
         // Too many attempts from this address, or too many comments on this
         // report in a day: the page cannot tell which, and says neither.

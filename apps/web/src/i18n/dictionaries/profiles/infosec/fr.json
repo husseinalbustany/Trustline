@@ -97,7 +97,8 @@
         "what": "Ces durées fixent le temps que votre établissement se donne pour trier une nouvelle déclaration et clore un incident, selon la gravité. Les deux se comptent à partir de la déclaration. Ce qui dépasse son délai apparaît en retard dans la liste des incidents et sur le tableau de bord, et les responsables en sont avertis.",
         "applies": "Un changement s’applique aux nouvelles déclarations, et à un incident dont la gravité ou la qualification d’incident majeur change ensuite : son échéance de clôture est alors recalculée d’après ce tableau. Les autres échéances déjà fixées ne bougent pas. Heures et jours sont comptés en temps calendaire : nuits, week-ends et jours fériés comptent.",
         "sentinel": "Un incident majeur suit la ligne de la gravité critique, quelle que soit sa gravité.",
-        "level": "Gravité"
+        "level": "Gravité",
+        "topLevelNote": "Maîtrisé le jour même. Le dossier est clos une fois le rapport forensique reçu."
       },
       "optOuts": {
         "stillTriages": "Les alertes d’incidents graves et d’incidents majeurs restent actives pour eux : elles ne peuvent pas être coupées."
@@ -238,7 +239,8 @@
       "sentinelDaysHelp": "De 1 à 90 jours."
     },
     "errors": {
-      "sentinel_needs_investigation": "Un incident majeur doit faire l’objet d’une enquête : celle-ci ne peut pas être annulée, ni l’incident en être retiré."
+      "sentinel_needs_investigation": "Un incident majeur doit faire l’objet d’une enquête : celle-ci ne peut pas être annulée, ni l’incident en être retiré.",
+      "sentinel_days_above_cap": "L’enquête sur un incident majeur peut avoir au plus {cap} jours."
     },
     "untracked": {
       "title": "Incidents majeurs sans enquête approuvée",

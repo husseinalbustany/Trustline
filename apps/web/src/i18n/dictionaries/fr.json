@@ -1261,7 +1261,8 @@
         "CBAHI": "CBAHI",
         "PCI_DSS_4": "PCI DSS v4.0",
         "ISO_27001": "ISO/IEC 27001"
-      }
+      },
+      "profileLocked": "Le profil sectoriel ne peut plus être changé : ce client a déjà des incidents, et le profil change le sens de leurs chiffres."
     },
     "status": {
       "title": "Statut",
@@ -1619,7 +1620,8 @@
         "generic": "Impossible d’enregistrer. Réessayez.",
         "entity_recognition_not_built": "L’autorisation par reconnaissance des noms attend qu’elle soit construite.",
         "agreement_already_confirmed": "Cet avenant est déjà confirmé.",
-        "agreement_version_changed": "Le client a signé une autre version entre-temps. Rechargez la page."
+        "agreement_version_changed": "Le client a signé une autre version entre-temps. Rechargez la page.",
+        "not_for_profile": "L’option médicale est réservée aux clients du secteur de la santé : ce client relève d’un autre profil sectoriel."
       },
       "fakeAnswers": {
         "sample": "Réponses d’exemple du fournisseur fictif, pas d’un vrai modèle.",
@@ -2159,7 +2161,8 @@
         "save": "Enregistrer les délais",
         "saved": "Délais enregistrés.",
         "invalid": "Rien n’a été enregistré. Saisissez des nombres entiers : de 1 à 720 pour les heures, de 1 à 365 pour les jours.",
-        "readOnly": "Seule une personne dont le rôle permet de modifier les paramètres de tout l’établissement peut changer ces chiffres."
+        "readOnly": "Seule une personne dont le rôle permet de modifier les paramètres de tout l’établissement peut changer ces chiffres.",
+        "topLevelNote": ""
       },
       "subscription": {
         "title": "Abonnement",
@@ -7748,7 +7751,8 @@
       "weak_only_unacknowledged": "Cochez la case relative aux recommandations faibles avant de soumettre.",
       "signer_not_organization_wide": "Une personne nommée dans le circuit doit pouvoir consulter les enquêtes de toutes les unités : donnez-lui les enquêtes (consultation ou gestion) pour tout l’établissement, ou nommez plutôt un rôle.",
       "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé.",
-      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux.",
+      "sentinel_days_above_cap": "L’enquête sur un événement sentinelle peut avoir au plus {cap} jours."
     },
     "untracked": {
       "title": "Événements sentinelles sans enquête approuvée",

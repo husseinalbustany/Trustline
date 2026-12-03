@@ -161,6 +161,8 @@ export function ClientForm({
                 ? f.timeZone.unknown
                 : code === "client_deleted"
                   ? f.clientDeleted
+                  : code === "profile_locked"
+                  ? f.profileLocked
                   : status === 409
                   ? f.slugTaken
                   : status === 400

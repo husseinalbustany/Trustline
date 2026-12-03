@@ -1261,7 +1261,8 @@
         "CBAHI": "CBAHI",
         "PCI_DSS_4": "PCI DSS v4.0",
         "ISO_27001": "ISO/IEC 27001"
-      }
+      },
+      "profileLocked": "The industry profile can no longer be changed: this client already has incidents, and the profile changes what their figures mean."
     },
     "status": {
       "title": "Status",
@@ -1619,7 +1620,8 @@
         "generic": "Could not save. Try again.",
         "entity_recognition_not_built": "Clearing on name recognition waits for it to be built.",
         "agreement_already_confirmed": "This addendum is already confirmed.",
-        "agreement_version_changed": "The client signed another version meanwhile. Reload the page."
+        "agreement_version_changed": "The client signed another version meanwhile. Reload the page.",
+        "not_for_profile": "The medical option is for healthcare clients only: this client is in another industry profile."
       },
       "fakeAnswers": {
         "sample": "Sample answers from the fake provider, not a real model.",
@@ -2159,7 +2161,8 @@
         "save": "Save deadlines",
         "saved": "Deadlines saved.",
         "invalid": "Not saved. Enter whole numbers: from 1 to 720 for the hours, from 1 to 365 for the days.",
-        "readOnly": "Only someone whose role lets them change settings for the whole organization can change these numbers."
+        "readOnly": "Only someone whose role lets them change settings for the whole organization can change these numbers.",
+        "topLevelNote": ""
       },
       "subscription": {
         "title": "Subscription",
@@ -7748,7 +7751,8 @@
       "weak_only_unacknowledged": "Tick the box about weaker recommendations before submitting.",
       "signer_not_organization_wide": "A person named on the route must be able to read investigations of every unit: give them Investigations (view or manage) for the whole organization, or name a role instead.",
       "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept.",
-      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them.",
+      "sentinel_days_above_cap": "A sentinel event's investigation can be given at most {cap} days."
     },
     "untracked": {
       "title": "Sentinel events with no approved investigation",
