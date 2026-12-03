@@ -2775,8 +2775,6 @@
       "categoryNumberHelp": "Le numéro garde la catégorie donnée à la création du document.",
       "title": "Titre",
       "who": "Qui en est responsable",
-      "ownerSearch": "Trouver une personne",
-      "ownerSearchHelp": "Saisissez une partie d’un nom pour réduire la liste.",
       "owner": "Responsable",
       "ownerHelp": "La personne qui répond du document. Elle est prévenue quand sa révision approche.",
       "ownerUnit": "Entité responsable",

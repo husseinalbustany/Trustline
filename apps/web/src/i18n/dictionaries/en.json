@@ -2775,8 +2775,6 @@
       "categoryNumberHelp": "The number keeps the category it was given when the document was created.",
       "title": "Title",
       "who": "Who is responsible",
-      "ownerSearch": "Find a person",
-      "ownerSearchHelp": "Type part of a name to narrow the list.",
       "owner": "Owner",
       "ownerHelp": "The person accountable for the document. They are told when it is due for review.",
       "ownerUnit": "Responsible area",
