@@ -586,7 +586,9 @@
       "generic": "Enregistrement impossible. Vérifiez votre connexion puis réessayez.",
       "subscription_suspended": "Rien n’a été enregistré : ce type de modification est suspendu pour le compte de votre établissement. Adressez-vous à votre administrateur.",
       "read_only_access": "Vous avez un accès en lecture seule en tant qu’évaluateur externe : rien n’a été modifié.",
-      "investigation_required": "Un événement sentinelle ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée."
+      "investigation_required": "Un événement sentinelle ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
+      "duplicates_more_severe": "Des déclarations rattachées à cet incident sont plus graves. Conservez au moins ce niveau de préjudice et la qualification d’événement sentinelle, ou annulez d’abord ces rattachements.",
+      "has_duplicates": "D’autres déclarations sont rattachées à cet incident : il ne peut pas être classé sans suite. Annulez d’abord ces rattachements."
     },
     "inactiveUnit": "un service désormais inactif",
     "risks": {
@@ -612,11 +614,12 @@
       },
       "mark": "Marquer cette déclaration comme doublon de {reference}",
       "blocked": {
-        "duplicate_is_severe": "Cette déclaration ne peut pas y être rattachée : c’est un événement sentinelle ou un décès, l’autre non.",
+        "duplicate_is_severe": "Cette déclaration ne peut pas y être rattachée : c’est elle la plus grave. Rattachez plutôt l’autre à celle-ci.",
         "has_open_actions": "Cette déclaration a des actions ouvertes : clôturez-les ou déplacez-les d’abord.",
         "has_investigation": "Cette déclaration fait l’objet d’une enquête : rattachez-la d’abord à l’autre incident.",
         "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
-        "other": "Cette déclaration ne peut pas y être rattachée."
+        "other": "Cette déclaration ne peut pas y être rattachée.",
+        "outside_scope": "Vous ne triez pas cet incident : vous ne pouvez pas y rattacher cette déclaration."
       },
       "alsoTitle": "Également déclaré ({count})",
       "alsoHelp": "Autres déclarations du même événement, rattachées à cet incident. Chacune reste telle qu’elle a été écrite ; l’événement est compté une fois.",
@@ -664,13 +667,14 @@
         "kept_closed": "Cet incident est clôturé : aucune déclaration ne peut y être rattachée.",
         "undo_kept_closed": "L’incident conservé est clôturé : les deux ne peuvent plus être séparés.",
         "has_duplicates": "D’autres déclarations sont rattachées à celle-ci : elle ne peut donc pas être marquée comme doublon. Conservez-la, ou séparez-les d’abord.",
-        "duplicate_is_severe": "On conserve la déclaration la plus grave : celle-ci est un événement sentinelle ou un décès, l’autre non. Relevez d’abord le niveau de l’autre au tri, ou conservez celle-ci.",
+        "duplicate_is_severe": "On conserve la déclaration la plus grave : celle-ci a un niveau de préjudice plus élevé, est ou a été un événement sentinelle, ou exige une seconde signature, et pas l’autre. Rattachez plutôt l’autre à celle-ci, ou relevez d’abord le niveau de l’autre au tri.",
         "has_open_actions": "Cette déclaration a des actions ouvertes ({count}). Terminez-les ou annulez-les d’abord.",
         "has_investigation": "Cette déclaration fait l’objet d’une enquête. Conservez-la, ou rattachez d’abord l’autre incident à cette enquête et retirez-en celle-ci.",
         "not_duplicate": "Cette déclaration n’est plus marquée comme doublon. Rechargez la page.",
-        "no_triage": "Vous ne triez pas l’incident conservé : vous ne pouvez ni y rattacher une déclaration ni l’en séparer.",
+        "no_triage": "Rattacher deux déclarations suppose de pouvoir trier les deux ; vous n’en triez qu’une.",
         "not_found": "Vous ne pouvez pas lire l’une des deux déclarations, ou elle n’existe plus.",
-        "other": "Cela n’a pas pu être fait. Réessayez."
+        "other": "Cela n’a pas pu être fait. Réessayez.",
+        "undo_no_triage": "Vous ne triez aucune des deux déclarations : vous ne pouvez pas les séparer."
       },
       "saving": "Enregistrement…",
       "closingHint": "Les auteurs des déclarations rattachées à celle-ci liront aussi cette conclusion."
