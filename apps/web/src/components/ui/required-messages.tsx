@@ -13,7 +13,8 @@ import { useEffect } from "react";
  * the browser refuses the form. So it is taken off in three places: on the
  * field that was edited; on every radio of its group, since the browser
  * marks them all and only the one picked says it changed; and, as the form
- * is sent again, on every field of that form, so that a value put in by the
+ * is sent again (its button pressed, or Enter in one of its boxes), on every
+ * field of that form, so that a value put in by the
  * page (a person picked from a list, with no typing) is judged afresh. The
  * browser then marks again whatever is still empty.
  */
@@ -46,15 +47,22 @@ export function RequiredMessages({ text }: { text: string }) {
       if (!button || button.type !== "submit" || !button.form) return;
       for (const el of button.form.elements) clear(el);
     };
+    // Sent by Enter from a box: a form with no button to press is sent that way and no click is made.
+    const onEnter = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || !e.target.form) return;
+      for (const el of e.target.form.elements) clear(el);
+    };
     document.addEventListener("invalid", onInvalid, true);
     document.addEventListener("input", onEdit, true);
     document.addEventListener("change", onEdit, true);
     document.addEventListener("click", onSend, true);
+    document.addEventListener("keydown", onEnter, true);
     return () => {
       document.removeEventListener("invalid", onInvalid, true);
       document.removeEventListener("input", onEdit, true);
       document.removeEventListener("change", onEdit, true);
       document.removeEventListener("click", onSend, true);
+      document.removeEventListener("keydown", onEnter, true);
     };
   }, [text]);
   return null;
