@@ -1,5 +1,6 @@
 "use client";
 
+import { DiscussedAt, type DiscussedWords } from "@/components/committees/discussed-at";
 import { Printer } from "lucide-react";
 import Link from "next/link";
 import { isReviewer } from "@/lib/identity";
@@ -53,7 +54,10 @@ export function IncidentDetail({
   ai,
   a,
   inv,
+  discussed,
 }: IncidentsProps & {
+  /** The committees' words for where it was discussed. */
+  discussed?: DiscussedWords;
   /** The investigations' words, for the panel of its investigations. */
   inv?: InvestigationsText;
   /** The actions' words, for the panel of its actions. */
@@ -372,6 +376,13 @@ export function IncidentDetail({
               {!reviewer && <CommentBox t={t} incident={incident} onAdded={refresh} />}
             </IncidentComments>
           </div>
+
+          {/* The signed minutes that named it (quality review 8): hidden when none. */}
+          {discussed && (
+            <div className="order-5 min-w-0 empty:hidden lg:order-none">
+              <DiscussedAt lang={lang} t={discussed} type="incident" id={incident.id} />
+            </div>
+          )}
 
           {/* AI suggestions, beside the record and never mixed into it. */}
           {ai && incident.access === "full" && (

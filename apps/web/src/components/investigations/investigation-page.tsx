@@ -1,5 +1,6 @@
 "use client";
 
+import { DiscussedAt, type DiscussedWords } from "@/components/committees/discussed-at";
 import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -46,7 +47,20 @@ const sectionKeys = ["incidents", "timeline", "notes", "whys", "fishbone", "reco
  * page read top to bottom, with links to its parts; not tabs, so that
  * everything is found by searching the page and printed whole.
  */
-export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: InvestigationsText; a: ActionsText; signature: SignatureWords }) {
+export function InvestigationPage({
+  lang,
+  t,
+  a,
+  signature,
+  discussed,
+}: {
+  lang: string;
+  t: InvestigationsText;
+  a: ActionsText;
+  signature: SignatureWords;
+  /** The committees' words for where it was discussed. */
+  discussed: DiscussedWords;
+}) {
   const session = useSession();
   const toast = useToast();
   const { id } = useParams<{ id: string }>();
@@ -245,6 +259,10 @@ export function InvestigationPage({ lang, t, a, signature }: { lang: string; t: 
               </div>
             </dl>
           </Panel>
+        </div>
+        {/* The signed minutes that named it (quality review 8): hidden when none. */}
+        <div className="empty:hidden">
+          <DiscussedAt lang={lang} t={discussed} type="investigation" id={inv.id} />
         </div>
         <div data-section="timeline">
           <Timeline c={c} analysis={analysis} />

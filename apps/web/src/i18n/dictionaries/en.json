@@ -7135,7 +7135,9 @@
       "action_due_passed": "A proposed action's due date has passed. Send the minutes back and choose a later date.",
       "member_in_attendance": "A member is recorded as present, with apologies or absent, not as a guest.",
       "committee_in_use": "This committee still has a meeting planned, in draft or awaiting signature, or risks are before it. Deal with those first.",
-      "unknown_person": "Choose staff from the list."
+      "unknown_person": "Choose staff from the list.",
+      "unknown_record": "One of the records does not exist, or you cannot read it. Remove it and try again.",
+      "too_many_records": "An item can name up to ten records. Remove some and try again."
     },
     "frequencies": {
       "none": "As needed",
@@ -7144,6 +7146,44 @@
       "quarterly": "Quarterly",
       "half_yearly": "Every six months",
       "yearly": "Yearly"
+    },
+    "records": {
+      "title": "Records discussed",
+      "add": "Add a record",
+      "edit": "Change the records",
+      "intro": "Name the incidents, investigations and risks this item discussed, up to {max}. Every member of the committee sees these references, even those who cannot open the records.",
+      "type": "Type of record",
+      "types": {
+        "incident": "Incident",
+        "investigation": "Investigation",
+        "risk": "Risk"
+      },
+      "reference": "Reference",
+      "referenceHelp": "Type the reference, for example INC-2026-00007. An investigation is found by its full reference.",
+      "find": "Find",
+      "finding": "Looking…",
+      "results": "Found",
+      "noMatch": "Nothing you can read matches {reference}.",
+      "lookupFailed": "The search did not work. Try again.",
+      "pick": "Add",
+      "pickLabel": "Add {reference}",
+      "already": "Added",
+      "chosen": "Named on this item",
+      "none": "No record named yet.",
+      "remove": "Remove {reference}",
+      "count": "{n} of {max}",
+      "full": "An item can name up to {max} records. Remove one to add another.",
+      "saved": "Records saved.",
+      "cannotOpen": "You cannot open this record.",
+      "unknownNamed": "{reference} does not exist, or you cannot read it. Remove it and try again.",
+      "tooMany": "An item can name up to {max} records. Remove some and try again.",
+      "dropped": "Saving removes {references}: you cannot open them, so they cannot be named again from here."
+    },
+    "discussed": {
+      "title": "Discussed at committees",
+      "line": "Discussed at {committee} on {date}",
+      "item": "{meeting}, item {n}",
+      "loadError": "Where this was discussed could not be loaded."
     }
   },
   "investigations": {

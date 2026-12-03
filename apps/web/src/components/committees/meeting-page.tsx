@@ -28,11 +28,12 @@ import { committeePath, type CommitteePage, type Meeting, type MinuteItem, type 
 import { dateTimeFormat, dayFormat, fill, languageNameIn, momentFrom, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { useCopy } from "@/lib/use-copy";
+import { ItemRecordsDialog, ItemRecordsList, recordTypesOn } from "./item-records";
 import { ArisingList, MeetingPill, useInLang, type CommitteeWords } from "./parts";
 
 type Open =
   | { kind: "edit" | "attendees" | "send" | "sign" | "return" | "cancel" | "addItem" }
-  | { kind: "editItem" | "removeItem" | "addAfter"; item: MinuteItem }
+  | { kind: "editItem" | "removeItem" | "addAfter" | "records"; item: MinuteItem }
   /** A proposed action of an item: a new one, or the one at `index`. */
   | { kind: "propose"; item: MinuteItem; index: number | null }
   | null;
@@ -200,6 +201,9 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
     ...rev,
   });
   const proposing = open?.kind === "propose" ? open : null;
+  // Naming records is offered only where the client has a kind of record to name.
+  const namesRecords = prepares && recordTypesOn(session).length > 0;
+  const naming = open?.kind === "records" ? open.item : null;
 
   return (
     <>
@@ -366,6 +370,32 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
                             <p className="mt-0.5 text-sm text-muted">{t.items.noted}</p>
                           )}
                         </div>
+
+                        {/* The incidents, investigations and risks it discussed, by reference (quality review 8). */}
+                        {((item.records?.length ?? 0) > 0 || namesRecords) && (
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h4 className={dt}>{t.records.title}</h4>
+                              {namesRecords && (
+                                <Button variant="quiet" size="sm" onClick={() => setOpen({ kind: "records", item })}>
+                                  {(item.records?.length ?? 0) > 0 ? (
+                                    t.records.edit
+                                  ) : (
+                                    <>
+                                      <Plus className="size-4" aria-hidden />
+                                      {t.records.add}
+                                    </>
+                                  )}
+                                </Button>
+                              )}
+                            </div>
+                            {(item.records?.length ?? 0) > 0 ? (
+                              <ItemRecordsList lang={lang} t={t} records={item.records ?? []} />
+                            ) : (
+                              <p className="mt-0.5 text-sm text-muted">{t.records.none}</p>
+                            )}
+                          </div>
+                        )}
 
                         {/* Until signed, what is proposed; from then on, the actions themselves. */}
                         {signed
@@ -665,6 +695,17 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         </p>
         <p className="mt-1">{t.items.removeBody}</p>
       </ConfirmDialog>
+
+      {/* The records an item discussed: its whole list is sent each time. */}
+      <ItemRecordsDialog
+        key={naming?.id ?? "closed"}
+        lang={lang}
+        t={t}
+        item={naming}
+        onClose={close}
+        explain={explain}
+        onSave={(item, records) => change(`/items/${item.id}/records`, "PUT", { records, ...rev })}
+      />
 
       {/* A decision's proposed actions: the item's whole list is sent each time. */}
       <FormDialog
