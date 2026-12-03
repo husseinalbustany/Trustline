@@ -20,6 +20,7 @@ import type {
   AssignableUser,
   Incident,
   IncidentCategory,
+  DuplicateCandidate,
 } from "@/lib/incidents";
 import { pick, readForm, type Localized } from "@/lib/localized";
 import { InsightsPanel, type InsightsText } from "@/components/ai/insights-panel";
@@ -37,6 +38,9 @@ import {
   IncidentTimeline,
 } from "./incident-view";
 import { IncidentPills } from "./pills";
+import { useToast } from "@/components/ui/toast";
+import { MarkDuplicateDialog, UndoDuplicateDialog } from "./duplicate-dialogs";
+import { AlsoReportedAs, DuplicateOfNotice } from "./duplicates";
 import { MoveDrawer, moveKey, moveLabel, type Doing } from "./triage-panel";
 import {
   explain,
@@ -93,6 +97,10 @@ export function IncidentDetail({
   // Visited pages stay mounted: no move waits open there.
   useLayoutEffect(() => () => setDoing(null), []);
   const [problem, setProblem] = useState<string | null>(null);
+  // Marking this report as a duplicate (with the report chosen in the drawer, if it came from there), and undoing one.
+  const toast = useToast();
+  const [marking, setMarking] = useState<{ preset: DuplicateCandidate | null } | null>(null);
+  const [undoing, setUndoing] = useState<{ id: string; reference: string; revision?: number } | null>(null);
   // A later fetch failed: what is shown may be behind what is stored.
   const [behind, setBehind] = useState(false);
   // The list of staff is for people who triage, wherever they do.
@@ -228,7 +236,11 @@ export function IncidentDetail({
         reference={incident.reference}
         primary={offered[0] && button(offered[0], "primary")}
         secondary={offered.slice(1, 3).map((o) => button(o, "secondary"))}
-        more={offered.slice(3).map((o) => ({ key: o.key, label: o.label, onSelect: () => setDoing(o.key) }))}
+        more={[
+          ...offered.slice(3).map((o) => ({ key: o.key as string, label: o.label, onSelect: () => setDoing(o.key) })),
+          // A report of an event already reported: joined to the incident kept. Offered where the API says it may be.
+          ...(incident.canMarkDuplicate && !reviewer ? [{ key: "duplicate", label: t.duplicates.markAction, onSelect: () => setMarking({ preset: null }) }] : []),
+        ]}
         title={
           // Names a client wrote: each keeps its own direction.
           <>
@@ -293,6 +305,40 @@ export function IncidentDetail({
           <p>{d.reporterView}</p>
         </Banner>
       )}
+      {incident.duplicateOf && (
+        <DuplicateOfNotice
+          lang={lang}
+          t={words}
+          kept={incident.duplicateOf}
+          reporter={incident.access === "reporter"}
+          onUndo={incident.canUndoDuplicate && !reviewer ? () => setUndoing({ id: incident.id, reference: incident.reference, revision: incident.revision }) : undefined}
+        />
+      )}
+      {!reviewer && (
+        <>
+          <MarkDuplicateDialog
+            lang={lang}
+            t={t}
+            incident={incident}
+            preset={marking?.preset ?? null}
+            open={marking !== null}
+            onClose={() => setMarking(null)}
+            onDone={() => void refresh()}
+            onStale={() => void refresh()}
+          />
+          <UndoDuplicateDialog
+            lang={lang}
+            t={t}
+            target={undoing}
+            onClose={() => setUndoing(null)}
+            onDone={(reference) => {
+              toast(fill(t.duplicates.undone, { reference }));
+              void refresh();
+            }}
+            onStale={() => void refresh()}
+          />
+        </>
+      )}
 
       {requested && (
         <Banner tone="info" className="mt-4">
@@ -346,6 +392,11 @@ export function IncidentDetail({
           staffProblem={staffProblem}
           onChange={adopt}
           onStale={refresh}
+          // The triage being written is set aside: the report is being joined to another instead.
+          onMarkDuplicate={(candidate) => {
+            setDoing(null);
+            setMarking({ preset: candidate });
+          }}
         />
       )}
 
@@ -356,6 +407,13 @@ export function IncidentDetail({
           <div className="order-1 min-w-0 lg:order-none">
             <IncidentReport {...view} />
           </div>
+
+          {/* The other reports of the same event, joined to this one. */}
+          {incident.duplicates && incident.duplicates.length > 0 && (
+            <div className="order-1 min-w-0 lg:order-none">
+              <AlsoReportedAs lang={lang} t={t} reports={incident.duplicates} onUndo={reviewer ? undefined : (r) => setUndoing({ id: r.id, reference: r.reference })} />
+            </div>
+          )}
 
           {/* The actions it called for, for whoever reads it in full. */}
           {a && incident.access === "full" && (

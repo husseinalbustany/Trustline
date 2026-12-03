@@ -13,6 +13,7 @@ import {
   IncidentReport,
   IncidentTimeline,
 } from "@/components/incidents/incident-view";
+import { DuplicateOfNotice } from "@/components/incidents/duplicates";
 import { IncidentPills } from "@/components/incidents/pills";
 import {
   forReporter,
@@ -56,11 +57,17 @@ function withoutNames(view: FollowUpView): FollowUpView {
     assignedTo: null,
     closureRequestedBy: null,
     people: {},
-    events: view.events.map((event) =>
-      event.actor
-        ? { ...event, actor: null, byStaff: !event.byReporter }
-        : event,
-    ),
+    events: view.events
+      .map((event) =>
+        event.actor
+          ? { ...event, actor: null, byStaff: !event.byReporter }
+          : event,
+      )
+      // Joined to another report: someone who came with a code is given no
+      // number of that report, as they are given none of their own.
+      .map((event) => (event.kind === "marked_duplicate" ? { ...event, details: null } : event)),
+    // Nor here: only how that report stands.
+    duplicateOf: view.duplicateOf ? { status: view.duplicateOf.status, closureSummary: view.duplicateOf.closureSummary } : view.duplicateOf,
     comments: view.comments.map((comment) =>
       comment.author
         ? { ...comment, author: null, byStaff: !comment.byReporter }
@@ -115,8 +122,9 @@ export function FollowUp({
   const dayAndTime = clockTimeIn(lang, zone, { withDay: true });
 
   // Closed or not taken forward: such a report can be read, not added to.
+  const joined = open?.view.status === "duplicate";
   const ended =
-    open?.view.status === "closed" || open?.view.status === "rejected";
+    open?.view.status === "closed" || open?.view.status === "rejected" || joined;
   const over = !!open && (ended || endedSince);
   useEffect(() => {
     if (!over) return;
@@ -335,6 +343,8 @@ export function FollowUp({
             isSentinel={open.view.isSentinel}
           />
           <p className="text-base text-muted">{u.viewHelp}</p>
+          {/* Joined to an earlier report of the same event: how that one stands is what there is to follow. Nobody is named, no number given. */}
+          {open.view.duplicateOf && <DuplicateOfNotice lang={lang} t={words} kept={{ status: open.view.duplicateOf.status, closureSummary: open.view.duplicateOf.closureSummary }} reporter />}
           {timeNote && <p className="text-sm text-muted">{timeNote}</p>}
         </div>
         <IncidentReport {...view} />
@@ -343,7 +353,7 @@ export function FollowUp({
           {ended ? (
             // Nothing to type into: the report can be read, not added to.
             <div className="p-4 text-base">
-              <p>{formOpen === false ? u.endedNoForm : u.ended}</p>
+              <p>{joined ? t.duplicates.publicEnded : formOpen === false ? u.endedNoForm : u.ended}</p>
               {newReport}
             </div>
           ) : (

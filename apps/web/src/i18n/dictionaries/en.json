@@ -252,7 +252,8 @@
       "in_progress": "In progress",
       "awaiting_sign_off": "Awaiting sign-off",
       "closed": "Closed",
-      "rejected": "Not taken forward"
+      "rejected": "Not taken forward",
+      "duplicate": "Duplicate"
     },
     "plain": {
       "status": {
@@ -261,7 +262,8 @@
         "in_progress": "Being handled",
         "awaiting_sign_off": "Waiting for final review",
         "closed": "Closed",
-        "rejected": "Not taken forward"
+        "rejected": "Not taken forward",
+        "duplicate": "Joined to another report"
       },
       "ownerUnit": "Department dealing with it",
       "ownerUnitChanged": "Department dealing with it:",
@@ -269,7 +271,10 @@
         "triaged": "Reviewed",
         "sign_off_requested": "Sent for final review",
         "signed_off": "Final review done and closed",
-        "withdrawn": "Final review no longer requested"
+        "withdrawn": "Final review no longer requested",
+        "marked_duplicate": "Joined to the report of the same event, {reference}",
+        "marked_duplicate_plain": "Joined to another report of the same event",
+        "duplicate_undone": "Handled on its own again"
       }
     },
     "statusOther": "Other status",
@@ -477,7 +482,10 @@
         "commented": "Comment added",
         "commentedInternal": "Internal comment added",
         "other": "Incident updated",
-        "commentedWithAssistant": "{said} (drafted with the AI assistant)"
+        "commentedWithAssistant": "{said} (drafted with the AI assistant)",
+        "marked_duplicate": "Marked as a duplicate of {reference}",
+        "marked_duplicate_plain": "Marked as a duplicate",
+        "duplicate_undone": "Handled on its own again"
       }
     },
     "comments": {
@@ -584,6 +592,87 @@
     "risks": {
       "title": "Risks",
       "raise": "Raise a risk"
+    },
+    "duplicates": {
+      "possible": "Possible duplicates",
+      "possibleCount": "Possible duplicates: {count}",
+      "possibleHelp": "Other reports from the same unit and category within 48 hours, and any the AI suggests. Check whether they describe the same event before triaging.",
+      "loading": "Looking for possible duplicates…",
+      "none": "No other report looks like the same event.",
+      "loadError": "Possible duplicates could not be loaded.",
+      "retry": "Try again",
+      "openNewTab": "{reference} (opens in a new tab)",
+      "occurred": "Happened {date}",
+      "whyLabel": "Why it is suggested",
+      "why": {
+        "same_unit": "Same unit",
+        "same_category": "Same category",
+        "within_48h": "Within 48 hours",
+        "ai": "Suggested by AI"
+      },
+      "mark": "Mark this report as a duplicate of {reference}",
+      "blocked": {
+        "duplicate_is_severe": "This report cannot be joined to it: it is a sentinel event or a death and that one is not.",
+        "has_open_actions": "This report has open actions: close or move them first.",
+        "has_investigation": "This report has an investigation: move it to the other incident first.",
+        "kept_closed": "That incident is closed: a report cannot be joined to it.",
+        "other": "This report cannot be joined to it."
+      },
+      "alsoTitle": "Also reported as ({count})",
+      "alsoHelp": "Other reports of the same event, joined to this incident. Each stays as it was written; the event is counted once.",
+      "reported": "Reported {date}",
+      "occurredLabel": "Happened",
+      "reporterLabel": "Reported by",
+      "anonymous": "Anonymous",
+      "joinedLabel": "Joined",
+      "joinedBy": "By {name}, {date}",
+      "reasonLabel": "Why",
+      "undo": "Undo: separate {reference} again",
+      "joinedTo": "This report was joined to the report of the same event:",
+      "markAction": "Mark as a duplicate…",
+      "markTitle": "Mark {reference} as a duplicate",
+      "markIntro": "Choose the incident to keep. This report is then closed as a duplicate and points to it. Nothing is deleted: both stay whole and readable. Its reporter is told, and follows the incident kept.",
+      "keptLegend": "The incident to keep",
+      "candidatesNone": "No report nearby looks like the same event. Find the incident by its reference below.",
+      "findLabel": "Another incident, by its reference",
+      "findHelp": "For example INC-2026-00042.",
+      "find": "Find",
+      "finding": "Looking…",
+      "findNone": "No incident you can read has the reference {reference}.",
+      "findFailed": "The search did not work. Try again.",
+      "markReason": "Why it is the same event",
+      "reasonHelp": "Kept with both reports and in the audit trail. The reporter does not see it. Do not name patients or staff.",
+      "markConfirm": "Mark as a duplicate",
+      "marked": "{reference} marked as a duplicate of {kept}.",
+      "undoTitle": "Separate {reference} again",
+      "undoBody": "The report goes back to the status it had, with its deadlines as they were: any it passed meanwhile show as overdue. Its reporter is told.",
+      "undoReason": "Why it is not the same event",
+      "undoConfirm": "Separate again",
+      "undone": "{reference} is handled on its own again.",
+      "undoHere": "Undo: handle this report on its own again",
+      "keptStatus": "That incident is now: {status}.",
+      "keptClosure": "How it was closed",
+      "reporterJoined": "Your report was joined to an earlier report of the same event. Nothing was lost: what you wrote is kept, and the event is handled there.",
+      "reporterKeptStatus": "Where that report stands: {status}.",
+      "publicEnded": "Nothing more can be added here: your report was joined to another report of the same event.",
+      "of": "Duplicate of {reference}",
+      "errors": {
+        "same_incident": "Choose another incident: a report cannot be a duplicate of itself.",
+        "stale_incident": "This report changed while you were deciding. Close this, check the page, and try again.",
+        "not_markable": "This report can no longer be marked: it is awaiting sign-off, closed, not taken forward, or already a duplicate.",
+        "kept_not_usable": "That incident cannot be the one kept: it is itself a duplicate, or was not taken forward.",
+        "kept_closed": "That incident is closed: a report cannot be joined to it.",
+        "undo_kept_closed": "The incident kept is closed, so the two can no longer be separated.",
+        "has_duplicates": "Other reports are joined to this one, so it cannot itself be marked a duplicate. Keep this one, or separate them first.",
+        "duplicate_is_severe": "The more serious report is the one to keep: this one is a sentinel event or a death, and the other is not. Raise the other at triage first, or keep this one.",
+        "has_open_actions": "This report has open actions ({count}). Complete or cancel them first.",
+        "has_investigation": "This report has an investigation. Keep this one, or link the other incident to that investigation and take this one off it first.",
+        "not_duplicate": "This report is no longer marked as a duplicate. Reload the page.",
+        "no_triage": "You do not triage the incident kept, so you cannot join a report to it or separate one from it.",
+        "not_found": "One of the two reports cannot be read by you, or no longer exists.",
+        "other": "This could not be done. Try again."
+      },
+      "saving": "Saving…"
     }
   },
   "publicReport": {
@@ -703,7 +792,9 @@
         "closed": "{reference} has been closed.",
         "rejected": "{reference} will not be taken forward.",
         "reopened": "{reference} has been reopened.",
-        "other": "The status of {reference} has changed."
+        "other": "The status of {reference} has changed.",
+        "duplicate": "Report {reference} was joined to the report of the same event, {keptReference}.",
+        "duplicate_undone": "Report {reference} is being handled on its own again."
       },
       "sign_off_requested": "{reference} is waiting for a second person to sign off its closure.",
       "sign_off_decided": {
@@ -4028,7 +4119,8 @@
       "channel": "How reports arrived",
       "public": "Without sign-in: {count}",
       "anonymous": "Anonymous: {count}",
-      "named": "Named: {count}"
+      "named": "Named: {count}",
+      "duplicates": "Reports marked as duplicates: {count}. The other figures count each event once."
     },
     "history": {
       "title": "Revisions of {month}",
@@ -4134,7 +4226,8 @@
         "moderate": "Moderate harm",
         "severe": "Severe harm",
         "death": "Death"
-      }
+      },
+      "duplicates": "Duplicate reports, not counted: {count}"
     },
     "packsLink": "Committee packs"
   },
