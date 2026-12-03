@@ -17,7 +17,7 @@ import { Pagination } from "./pagination";
 import { useUiWords } from "./words";
 
 /** Who is looked up, and under which reach: see `GET /people?for=`. */
-export type PeoplePurpose = "action" | "committee" | "investigation" | "investigation_signer" | "training";
+export type PeoplePurpose = "action" | "committee" | "investigation" | "investigation_signer" | "training" | "incident_assignee";
 
 /** A person as the picker shows them. Only `id` and `name` are certain. */
 export type PersonOption = {
