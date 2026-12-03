@@ -1,7 +1,9 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { auditLog, incidents, notifications } from '../src/database/schema.js';
+import { auditLog, incidents, notifications, tenants } from '../src/database/schema.js';
+import { dayOf, shiftDay, startOfDay } from '../src/i18n/time-zones.js';
+import { InvestigationCheck } from '../src/investigations/investigation-check.service.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { incidentFigures, ORGANIZATION_KEY } from '../src/reports/measures.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -362,6 +364,65 @@ describe('incidents: duplicate reports', () => {
       await as(quality).post(`/incidents/${flagged.id}/triage`).send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 }).expect(200);
       const plain = await report(quality, h, d1, c1, { harmLevel: 'severe' });
       expect((await mark(quality, flagged.id, { keptId: plain.id, reason: 'x' }).expect(409)).body.code).toBe('duplicate_is_severe');
+    });
+
+    it('keeps a sentinel memory while a sentinel report is joined, and leaves a sentinel duplicate out of alerts and the pack’s overdue list', async () => {
+      const quality2 = await bench.createStaff(h, 'quality2', { role: 'quality_officer', orgUnitId: null });
+      const [{ timeZone }] = await bench.owner.db.select({ timeZone: tenants.timeZone }).from(tenants).where(eq(tenants.id, h.id));
+      const thisMonth = `${dayOf(new Date(), timeZone).slice(0, 7)}-01`;
+      const lastMonth = `${shiftDay(thisMonth, -1).slice(0, 7)}-01`;
+      // Kept and duplicate both sentinel events; and one alike, not a duplicate, to show what is left out.
+      const sentinel = async () => {
+        const r = await report(quality, h, d1, c1, { harmLevel: 'severe' });
+        await as(quality).post(`/incidents/${r.id}/triage`).send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: d1 }).expect(200);
+        return r;
+      };
+      const kept = await sentinel();
+      const duplicate = await sentinel();
+      const alike = await sentinel();
+      await mark(quality, duplicate.id, { keptId: kept.id, reason: 'x' }).expect(200);
+
+      // The kept one's flag taken off at triage (its memory stays), then the
+      // memory's release refused while the sentinel duplicate is joined.
+      const off = (await as(quality).post(`/incidents/${kept.id}/triage`).send({ harmLevel: 'severe', isSentinel: false, ownerUnitId: d1 }).expect(200)).body;
+      expect((await as(quality2).post(`/incidents/${kept.id}/sentinel-release`).send({ reason: 'Not a sentinel event after all', revision: off.revision }).expect(409)).body.code).toBe('duplicates_more_severe');
+      // Undone, it may be released.
+      await as(quality).post(`/incidents/${duplicate.id}/duplicate/undo`).send({ reason: 'x' }).expect(200);
+      const fresh = (await as(quality).get(`/incidents/${kept.id}`).expect(200)).body;
+      await as(quality2).post(`/incidents/${kept.id}/sentinel-release`).send({ reason: 'Not a sentinel event after all', revision: fresh.revision }).expect(200);
+
+      // L2: joined to a sentinel event that stays one.
+      const other = await sentinel();
+      await mark(quality, duplicate.id, { keptId: other.id, reason: 'x' }).expect(200);
+      // Reported last month, past its deadlines; untracked by any investigation.
+      const reportedAt = startOfDay(shiftDay(thisMonth, -10), timeZone);
+      const closeDueAt = startOfDay(shiftDay(thisMonth, -2), timeZone);
+      for (const id of [duplicate.id, alike.id]) {
+        await bench.owner.db.transaction(async (tx) => {
+          await tx.execute(sql`set local session_replication_role = replica`);
+          await tx.update(incidents).set({ reportedAt, occurredAt: new Date(reportedAt.getTime() - 3_600_000), closeDueAt }).where(eq(incidents.id, id));
+        });
+      }
+      await bench.app.get(InvestigationCheck, { strict: false }).run(new Date(), [h.id]);
+      const alerted = async (incidentId: string) =>
+        (
+          await bench.owner.db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(and(eq(notifications.incidentId, incidentId), sql`${notifications.kind}::text = 'sentinel_without_investigation'`))
+        ).length;
+      expect(await alerted(alike.id)).toBeGreaterThan(0);
+      expect(await alerted(duplicate.id)).toBe(0);
+      const listed = (await as(quality).get('/investigations/sentinel-events').expect(200)).body.items as { incident: { id: string } }[];
+      expect(listed.map((x) => x.incident.id)).toContain(alike.id);
+      expect(listed.map((x) => x.incident.id)).not.toContain(duplicate.id);
+      const pack = (await as(quality).post('/reports/packs').send({ kind: 'monthly_quality', month: lastMonth.slice(0, 7) }).expect(201)).body;
+      const overdue = (pack.content.incidents.overdue as { reference: string }[]).map((o) => o.reference);
+      expect(overdue).toContain(alike.reference);
+      expect(overdue).not.toContain(duplicate.reference);
+      const unapproved = JSON.stringify(pack.content.investigations ?? {});
+      expect(unapproved).toContain(alike.reference);
+      expect(unapproved).not.toContain(duplicate.reference);
     });
   });
 });
