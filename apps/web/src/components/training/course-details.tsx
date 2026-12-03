@@ -5,6 +5,7 @@ import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
+import { PersonSelect } from "@/components/ui/person-select";
 import { localeNames, hasLocale } from "@/i18n/config";
 import { api } from "@/lib/api";
 import type { OrgUnit } from "@/lib/identity";
@@ -42,7 +43,6 @@ export function CourseDetailsForm({
 }) {
   const session = useSession();
   const [units, setUnits] = useState<OrgUnit[]>([]);
-  const [people, setPeople] = useState<{ id: string; name: Localized }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const explain = useExplain(t);
@@ -51,24 +51,14 @@ export function CourseDetailsForm({
   const c = t.courses;
   const fixed = (course.versions ?? []).some((v) => v.status !== "draft");
 
-  const ownerName = course.people?.[course.ownerId]?.name;
+  const owner = { id: course.ownerId, name: course.people?.[course.ownerId]?.name ?? null };
   useEffect(() => {
     let current = true;
     api<OrgUnit[]>("/org-units").then((u) => current && setUnits(u), () => {});
-    api<{ items: { id: string; name: Localized }[] }>("/training/people?pageSize=100").then(
-      (next) =>
-        current &&
-        setPeople(
-          next.items.some((x) => x.id === course.ownerId)
-            ? next.items
-            : [{ id: course.ownerId, name: ownerName ?? {} }, ...next.items],
-        ),
-      () => current && setPeople([]),
-    );
     return () => {
       current = false;
     };
-  }, [course.ownerId, ownerName]);
+  }, []);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -128,14 +118,8 @@ export function CourseDetailsForm({
           </select>
         </Field>
         <Field label={c.owner}>
-          <select name="ownerId" defaultValue={course.ownerId} key={people.length} className={inputClass}>
-            {people.length === 0 && <option value="">{inLang(course.people?.[course.ownerId]?.name) || t.someone}</option>}
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {inLang(p.name)}
-              </option>
-            ))}
-          </select>
+          {/* Anyone within the reader's training reach, searched and paged; it starts on the owner it has. */}
+          <PersonSelect name="ownerId" required purpose="training" title={c.owner} value={owner} known={[owner]} />
         </Field>
         <Field label={c.duration}>
           <input name="durationMinutes" type="number" min={1} max={10000} required dir="ltr" defaultValue={course.durationMinutes} className={inputClass} />

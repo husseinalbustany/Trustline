@@ -12,7 +12,15 @@ export function Filled({ pattern, values }: { pattern: string; values: Record<st
     <>
       {pattern.split(/(\{\w+\})/).map((part, i) => {
         const key = /^\{(\w+)\}$/.exec(part)?.[1];
-        return key !== undefined && key in values ? <bdi key={i}>{values[key]}</bdi> : <Fragment key={i}>{part}</Fragment>;
+        if (key === undefined || !(key in values)) return <Fragment key={i}>{part}</Fragment>;
+        const value = values[key];
+        // A record's reference is one piece: never broken at its hyphens.
+        const reference = typeof value === "string" && /^[A-Z]{2,4}-\d{4}-\d{3,6}$/.test(value);
+        return (
+          <bdi key={i} className={reference ? "whitespace-nowrap" : undefined}>
+            {value}
+          </bdi>
+        );
       })}
     </>
   );
