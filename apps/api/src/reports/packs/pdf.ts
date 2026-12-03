@@ -1,12 +1,13 @@
 import { escapeHtml } from '../../exports/html.js';
 import { wordDay, wordMonth } from '../../i18n/dates.js';
 import { directionOf, pickText, type Locale, type Localized } from '../../i18n/locales.js';
+import type { IndustryProfile } from '../../i18n/profiles.js';
 import { dayOf, momentIn } from '../../i18n/time-zones.js';
 import { REGISTER_VALUES } from '../../risks/export-wording.js';
 import type { MeasureCode } from '../measures.js';
-import { REPORTS_WORDING } from '../wording/index.js';
+import { reportsWording } from '../wording/index.js';
 import type { PackSection } from './content.js';
-import { PACK_WORDING } from './wording.js';
+import { packWording } from './wording.js';
 
 const FONT = `"Trustline Document", "DejaVu Sans", "Noto Sans", "Noto Naskh Arabic", sans-serif`;
 const LRI = '⁦';
@@ -48,10 +49,11 @@ type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
  * cover says who prepared it and which chair signed it. Nothing is loaded
  * from anywhere.
  */
-export function packPdfHtml(input: { locale: Locale; defaultLocale: string; organization: Localized; zone: string; view: View; fontFaces: string }) {
+export function packPdfHtml(input: { locale: Locale; profile?: IndustryProfile; defaultLocale: string; organization: Localized; zone: string; view: View; fontFaces: string }) {
   const { locale, view } = input;
-  const w = PACK_WORDING[locale];
-  const r = REPORTS_WORDING[locale];
+  // In the client's profile's terms (docs/specs/industry-profiles.md, decision 9).
+  const w = packWording(locale, input.profile);
+  const r = reportsWording(locale, input.profile);
   const risk = REGISTER_VALUES[locale];
   const dir = directionOf(locale);
   const start = dir === 'rtl' ? 'right' : 'left';

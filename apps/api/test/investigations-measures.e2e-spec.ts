@@ -8,7 +8,7 @@ import { dayOf } from '../src/i18n/time-zones.js';
 import { investigationsPackSection } from '../src/investigations/pack-section.js';
 import { investigationFigures } from '../src/reports/investigation-measures.js';
 import { packPdfHtml } from '../src/reports/packs/pdf.js';
-import { PACK_WORDING } from '../src/reports/packs/wording.js';
+import { PACK_WORDING, packWording } from '../src/reports/packs/wording.js';
 import { MeasureSnapshots, monthOf } from '../src/reports/snapshots.service.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -164,7 +164,12 @@ describe('investigations: measures, pack section and export', () => {
     for (const locale of ['en', 'ar', 'fr'] as const) {
       const html = packPdfHtml({ locale, defaultLocale: 'en', organization: { en: 'Organization' }, zone: 'UTC', view: pack, fontFaces: '' });
       expect(html).toContain(PACK_WORDING[locale].investigations.sentinel);
+      // For an information security client, in its terms (docs/specs/industry-profiles.md, decision 9).
+      const infosec = packPdfHtml({ locale, profile: 'infosec', defaultLocale: 'en', organization: { en: 'Organization' }, zone: 'UTC', view: pack, fontFaces: '' });
+      expect(infosec).toContain(packWording(locale, 'infosec').investigations.sentinel);
+      expect(infosec).not.toContain(PACK_WORDING[locale].investigations.sentinel);
     }
+    expect(packWording('en', 'infosec').investigations.sentinel).toBe('Major incidents without an approved investigation');
     // A preparer who does not read investigations makes a pack without it.
     const theirs = (await as(reportsOnly).post('/reports/packs').send({ kind: 'monthly_quality', month: lastMonth, unitId: d1 }).expect(201)).body;
     expect(theirs.content.sections).not.toContain('investigations');

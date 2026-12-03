@@ -1,7 +1,8 @@
 import type { Locale } from '../i18n/locales.js';
+import type { IndustryProfile } from '../i18n/profiles.js';
 import type { DataExportChange, ImmediateKind } from './kinds.js';
 import type { EmailSwitch } from './unsubscribe-token.js';
-import { fill, WORDING, type Wording } from './wording/index.js';
+import { emailWording, fill, type Wording } from './wording/index.js';
 
 /** One reference in a digest, with the link to it. */
 export type DigestItem = { label: string; href: string; overdue?: boolean };
@@ -150,6 +151,8 @@ export type MailContent =
 /** Who an email is to, as the wording needs it. */
 export type MailEnvelope = {
   locale: Locale;
+  /** The client's industry profile: healthcare's terms when left out. */
+  profile?: IndustryProfile;
   /** The organization's name in the recipient's language. */
   organization: string;
   /** None for a sign-in code, which nobody can switch off or ask for. */
@@ -212,7 +215,8 @@ type Paragraph =
  * no script; the only links lead to Trustline).
  */
 export function renderMail(content: MailContent, envelope: MailEnvelope): RenderedMail {
-  const w = WORDING[envelope.locale];
+  // In the client's profile's terms (docs/specs/industry-profiles.md, decision 9).
+  const w = emailWording(envelope.locale, envelope.profile);
   const rtl = w.dir === 'rtl';
   // A value put into a sentence: isolated in right-to-left text, so that a
   // reference reads as it is written.
