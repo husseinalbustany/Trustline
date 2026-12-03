@@ -1,0 +1,18 @@
+# Only the sources and the lockfile go into an image build: never a local
+# .env, build output, dependencies or git history.
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+.git
+.claude
+.branch-backups
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+deploy/backups
+deploy/secrets
+docs

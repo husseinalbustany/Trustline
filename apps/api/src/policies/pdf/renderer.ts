@@ -9,6 +9,15 @@ import { join } from 'node:path';
 export const BROWSER_VARIABLE = 'PDF_BROWSER';
 /** Where the embedded faces are read from. */
 export const FONT_DIR_VARIABLE = 'PDF_FONT_DIR';
+/**
+ * `1`: the browser runs without its own sandbox. For containers whose
+ * runtime does not allow the user namespaces the sandbox needs (Docker's
+ * default seccomp profile, Azure App Service): the container (unprivileged
+ * user, no capabilities, read-only) is then the boundary around a browser
+ * that prints only pages Trustline wrote, with no network and nothing
+ * loaded from outside. Said in the log at start.
+ */
+export const NO_SANDBOX_VARIABLE = 'PDF_BROWSER_NO_SANDBOX';
 
 const BROWSERS = ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'];
 const FONTS = { regular: 'DejaVuSans.ttf', bold: 'DejaVuSans-Bold.ttf' };
@@ -53,6 +62,9 @@ export class PdfRenderer {
   warn() {
     if (!this.browser) this.logger.warn(`No browser for PDFs (${BROWSER_VARIABLE}): the PDF routes answer 503`);
     if (!this.fontFaces.trim()) this.logger.warn(`No faces to embed in PDFs (${FONT_DIR_VARIABLE}): the system's are used`);
+    if (this.browser && process.env[NO_SANDBOX_VARIABLE] === '1') {
+      this.logger.warn(`${NO_SANDBOX_VARIABLE}=1: the PDF browser runs without its own sandbox; the container is its boundary`);
+    }
   }
 
   private async turn() {
@@ -100,8 +112,9 @@ export class PdfRenderer {
         '--renderer-process-limit=1',
         '--no-pdf-header-footer',
         // Chromium refuses its own sandbox as root (development
-        // containers); production runs the API as another user.
-        ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
+        // containers), and cannot have it where user namespaces are not
+        // allowed (NO_SANDBOX_VARIABLE, above).
+        ...(process.getuid?.() === 0 || process.env[NO_SANDBOX_VARIABLE] === '1' ? ['--no-sandbox'] : []),
         `--print-to-pdf=${out}`,
         `file://${page}`,
       ];
