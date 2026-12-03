@@ -9,6 +9,14 @@ import type { Wording } from './types.js';
 export const infosec: ProfileOverrides<Wording> = {
   en: {
     immediate: {
+      incident_reported: {
+        subject: 'High or critical incident reported: {reference}',
+        body: 'An incident of high or critical severity, {reference}, has been reported in an area you triage.',
+      },
+      incident_handed_over: {
+        subject: 'High or critical incident handed to your department: {reference}',
+        body: 'An incident of high or critical severity, {reference}, has been handed to a department you handle.',
+      },
       sentinel_flagged: {
         subject: 'Incident {reference} is now a major incident',
         body: 'Incident {reference} has been marked as a major incident. Closing it will need a second person’s sign-off.',
@@ -28,9 +36,20 @@ export const infosec: ProfileOverrides<Wording> = {
       body: 'This is the weekly count, in your reach, of investigations past their due date and of major incidents past their deadline with no investigation.',
       untracked: 'Major incidents past their deadline with no investigation: {count}',
     },
+    page: {
+      alwaysOn: 'Alerts of high and critical incidents and of major incidents, for those who triage them, and approval steps assigned to you are always sent: others rely on them.',
+    },
   },
   ar: {
     immediate: {
+      incident_reported: {
+        subject: 'بلاغ عن حادث مرتفع أو حرج الخطورة: {reference}',
+        body: 'ورد بلاغ عن حادث مرتفع أو حرج الخطورة، {reference}، ضمن نطاق تتولى فرز بلاغاته.',
+      },
+      incident_handed_over: {
+        subject: 'أُحيل حادث مرتفع أو حرج الخطورة إلى قسمك: {reference}',
+        body: 'أُحيل حادث مرتفع أو حرج الخطورة، {reference}، إلى قسم يقع ضمن نطاق مسؤوليتك.',
+      },
       sentinel_flagged: {
         subject: 'أصبح الحادث {reference} حادثًا كبيرًا',
         body: 'حُدِّد الحادث {reference} على أنه حادث كبير، وسيتطلب إغلاقه اعتماد شخص ثانٍ.',
@@ -50,9 +69,20 @@ export const infosec: ProfileOverrides<Wording> = {
       body: 'هذا هو العدد الأسبوعي، ضمن نطاقك، للتحقيقات التي تجاوزت موعد استحقاقها وللحوادث الكبرى التي انقضى موعدها النهائي بلا تحقيق.',
       untracked: 'حوادث كبرى انقضى موعدها النهائي بلا تحقيق: {count}',
     },
+    page: {
+      alwaysOn: 'تُرسل دائمًا تنبيهات الحوادث المرتفعة والحرجة الخطورة والحوادث الكبرى لمن يتولى فرزها، وخطوات الاعتماد المسندة إليك، لأن عمل غيرك يتوقف عليها.',
+    },
   },
   fr: {
     immediate: {
+      incident_reported: {
+        subject: 'Incident de gravité élevée ou critique déclaré\u00a0: {reference}',
+        body: 'Un incident de gravité élevée ou critique, {reference}, a été déclaré dans un périmètre dont vous assurez le tri.',
+      },
+      incident_handed_over: {
+        subject: 'Incident de gravité élevée ou critique confié à votre service\u00a0: {reference}',
+        body: 'Un incident de gravité élevée ou critique, {reference}, a été confié à un service dont vous traitez les incidents.',
+      },
       sentinel_flagged: {
         subject: 'L’incident {reference} est désormais un incident majeur',
         body: 'L’incident {reference} a été qualifié d’incident majeur. Sa clôture devra être validée par une deuxième personne.',
@@ -71,6 +101,9 @@ export const infosec: ProfileOverrides<Wording> = {
       subjectBoth: 'Enquêtes en retard et incidents majeurs sans enquête',
       body: 'Voici le décompte hebdomadaire, dans votre périmètre, des enquêtes dont l’échéance est passée et des incidents majeurs dont la date limite est passée sans enquête.',
       untracked: 'Incidents majeurs dont la date limite est passée sans enquête : {count}',
+    },
+    page: {
+      alwaysOn: 'Les alertes d’incidents de gravité élevée ou critique et d’incidents majeurs, pour celles et ceux qui les trient, et les étapes d’approbation qui vous sont attribuées sont toujours envoyées : d’autres en dépendent.',
     },
   },
 };

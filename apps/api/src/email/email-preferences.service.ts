@@ -6,6 +6,7 @@ import {
   emailSettings,
   notifications,
   roleAssignments,
+  tenants,
   roles,
   users,
 } from '../database/schema.js';
@@ -13,6 +14,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import type { Locale } from '../i18n/locales.js';
+import { profileOf } from '../i18n/profiles.js';
 import { MAIL_SENDER, type MailSender } from './sender.js';
 import type { AlwaysOn } from './kinds.js';
 import type { EmailSwitch, UnsubscribeClaim } from './unsubscribe-token.js';
@@ -275,6 +277,17 @@ export class EmailPreferencesService {
         });
       }
       return true;
+    });
+  }
+
+  /**
+   * The industry profile of the organization a link names, for the words of
+   * its pages (docs/specs/industry-profiles.md, decision 9).
+   */
+  profileOfLink(claim: UnsubscribeClaim) {
+    return this.tenantDb.withTenant(claim.tenantId, async (tx) => {
+      const [tenant] = await tx.select().from(tenants).where(eq(tenants.id, claim.tenantId));
+      return profileOf(tenant);
     });
   }
 

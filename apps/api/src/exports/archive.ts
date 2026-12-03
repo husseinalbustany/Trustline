@@ -7,7 +7,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { AUDIT_ACTIONS } from '../audit/actions.js';
 import { TrailService } from '../audit/trail.service.js';
-import { AUDIT_WORDING } from '../audit/wording/index.js';
+import { auditWording } from '../audit/wording/index.js';
 import type { Database, Transaction } from '../database/client.js';
 import type { WrittenRequest } from '../database/schema.js';
 import { PLATFORM_DATABASE } from '../database/database.constants.js';
@@ -18,13 +18,14 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { PERMISSIONS } from '../identity/permissions.js';
 import { csvCell, type Cell } from '../policies/csv.js';
 import { languageStatus } from '../policies/languages.js';
-import { REPORTS_WORDING } from '../reports/wording/index.js';
+import { reportsWording } from '../reports/wording/index.js';
 import { MODULES } from '../subscriptions/modules.js';
 import { EXPORTED_COLUMNS } from './coverage-columns.js';
 import { COVERAGE, CSV_FILES, CSV_PART_ROWS, type CsvAs, type Exported } from './coverage.js';
 import { ExportKeys } from './export-keys.js';
 import { versionHtml } from './html.js';
-import { EXPORT_WORDING } from './wording/index.js';
+import { exportWording } from './wording/index.js';
+import { profileOf } from '../i18n/profiles.js';
 import { trustlineRecordOf } from './trustline-records.js';
 import { ZipWriter } from './zip.js';
 
@@ -60,8 +61,13 @@ export type ArchiveJob = {
 export type Phase = 'data' | 'documents' | 'archive';
 
 type Column = { name: string; type: string; notNull: boolean; labels: string[] | null };
+/** The client's industry profile, from its row: healthcare's terms until it has one (docs/specs/industry-profiles.md). */
+const profileOfRow = (tenant: Tenant) => profileOf({ industryProfile: tenant.industry_profile });
+
 type Tenant = {
   id: string;
+  /** `industry_profile`, once selected with the rest. */
+  industry_profile?: string | null;
   slug: string;
   name: Localized;
   locales: string[];
@@ -531,8 +537,8 @@ export class ArchiveBuilder {
   /** The tables people open, as CSV files in the language asked for. */
   private async writeCsvFiles(job: ArchiveJob, files: string, tenant: Tenant) {
     const locale = job.locale;
-    const words = EXPORT_WORDING[locale];
-    const audit = AUDIT_WORDING[locale];
+    const words = exportWording(locale, profileOfRow(tenant));
+    const audit = auditWording(locale, profileOfRow(tenant));
     const names = new Map<string, Localized | string>();
     const label = async (table: string, value: (row: Record<string, unknown>) => Localized | string) => {
       const file = COVERAGE[table] as Exported;
@@ -579,7 +585,7 @@ export class ArchiveBuilder {
         case 'month':
           return typeof v === 'string' ? v.slice(0, 7) : null;
         case 'measure':
-          return typeof v === 'string' ? ((REPORTS_WORDING[locale].measures as Record<string, string>)[v] ?? v) : null;
+          return typeof v === 'string' ? ((reportsWording(locale, profileOfRow(tenant)).measures as Record<string, string>)[v] ?? v) : null;
         case 'training': {
           if (v === null || v === undefined) return null;
           const word = (c: string) => words.values[`training.${c}`] ?? c;
@@ -726,8 +732,8 @@ export class ArchiveBuilder {
     );
     const status = languageStatus({ sections, content }, previous, locales, authoritative);
     for (const locale of locales) {
-      const words = EXPORT_WORDING[locale];
-      const audit = AUDIT_WORDING[locale];
+      const words = exportWording(locale, profileOfRow(tenant));
+      const audit = auditWording(locale, profileOfRow(tenant));
       const name = (id: unknown) => {
         const n = typeof id === 'string' ? about.people.get(id) : undefined;
         return n ? pickText(n, locale, tenant.default_locale) : null;
@@ -798,7 +804,7 @@ export class ArchiveBuilder {
 
   /** The README in one language. */
   private readme(locale: Locale, tenant: Tenant, at: Date, keyId: string | null) {
-    const w = EXPORT_WORDING[locale].readme;
+    const w = exportWording(locale, profileOfRow(tenant)).readme;
     const organization = pickText(tenant.name, locale, tenant.default_locale);
     // Where the keys are published: Trustline's site, as its emails link to it.
     const site = (process.env.WEB_BASE_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
