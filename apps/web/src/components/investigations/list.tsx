@@ -391,6 +391,7 @@ export function IncidentInvestigations({
   const mayRelease = !!incident.sentinelReleasable && can(session, "incidents.sign_off") && !isReviewer(session);
   const explain = (err: unknown) => {
     const code = codeOf(err);
+    if (code === "duplicates_more_severe") return w.releaseJoinedSentinel;
     return code === "same_person" ? w.releaseSamePerson : code === "still_flagged" || code === "not_flagged" ? w.releaseNotNow : refusal(err);
   };
   const inLang = (text: Localized | null | undefined) => pick(text, lang, session.tenant.defaultLocale);
