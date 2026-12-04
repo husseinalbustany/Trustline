@@ -837,7 +837,7 @@ export const fr: AuditWording = {
       handles: "Stocke, traite ou transmet des données de compte",
       could_affect: "Peut affecter la sécurité des données de compte",
       aoc: "Attestation de conformité",
-      in_client_assessment: "Dans l’évaluation de l’organisation",
+      in_client_assessment: "Dans l’évaluation de l’établissement lui-même",
       not_assessed: "Non évalué",
       compliant: "Conforme",
       not_compliant: "Non conforme",

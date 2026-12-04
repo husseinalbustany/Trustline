@@ -158,7 +158,7 @@ export const en: Wording = {
     },
     incident_notice_overdue: {
       subject: 'Incident {reference}: an external notification is overdue',
-      body: 'An external notification that incident {reference} requires (a card brand, an acquirer, a bank or an authority) has passed its due time and is not recorded as sent. Open the incident in Trustline to record it.',
+      body: 'An external notification that incident {reference} requires (a card brand, an acquirer, a customer bank or an authority) has passed its due time and is not recorded as sent. Open the incident in Trustline to record it.',
     },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },

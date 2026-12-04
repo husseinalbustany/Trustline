@@ -160,7 +160,7 @@ export const fr: Wording = {
     },
     incident_notice_overdue: {
       subject: 'Incident {reference} : une notification externe est en retard',
-      body: 'Une notification externe exigée par l’incident {reference} (réseau de cartes, acquéreur, banque ou autorité) a dépassé son échéance et n’est pas enregistrée comme envoyée. Ouvrez l’incident dans Trustline pour l’enregistrer.',
+      body: 'Une notification externe exigée par l’incident {reference} (réseau de cartes, acquéreur, banque cliente ou autorité) a dépassé son échéance et n’est pas enregistrée comme envoyée. Ouvrez l’incident dans Trustline pour l’enregistrer.',
     },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
