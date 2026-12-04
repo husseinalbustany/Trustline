@@ -40,7 +40,13 @@ First jobs next session:
    occurrence; reporter attaching a file to their own report (later);
    language review of tonight's last wording (evidence incidents, remediation,
    compact file panel, reminders).
-5. Waiting on the owner: Azure web apps vs VM; existing or new PostgreSQL;
+5. Saved by the owner (4 Dec, for later): two-factor login for
+   administrators (and anyone holding compliance.manage or audit.view):
+   authenticator-app codes (TOTP) with recovery codes, required at sign-in,
+   reset only by another administrator, audited. About a day of team time.
+6. Proposed (4 Dec), not yet approved: automatic evidence collectors (see the
+   chat explanation; spec to write when approved).
+7. Waiting on the owner: Azure web apps vs VM; existing or new PostgreSQL;
    domain/DNS; mail service; off-site backup location and key holder;
    Mastercard deadline with the acquirer. Then: az deployment what-if and the
    first deployment (README "Only checkable with the Azure account").
