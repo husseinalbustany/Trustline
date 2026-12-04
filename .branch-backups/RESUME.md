@@ -44,8 +44,15 @@ First jobs next session:
    administrators (and anyone holding compliance.manage or audit.view):
    authenticator-app codes (TOTP) with recovery codes, required at sign-in,
    reset only by another administrator, audited. About a day of team time.
-6. Proposed (4 Dec), not yet approved: automatic evidence collectors (see the
-   chat explanation; spec to write when approved).
+6. Proposed (4 Dec), not yet approved: automatic evidence collectors.
+   The company is mainly on Azure with one application on Google Cloud, so:
+   Trustline stays hosted on Azure; connectors in order: Microsoft Entra ID,
+   Azure subscription (Defender for Cloud), code host (GitHub or Azure
+   DevOps, to confirm), Google Cloud for the one project (read-only service
+   account: Security Reviewer, Cloud Asset Viewer, Findings Viewer), laptops
+   (Intune, to confirm), HR list, scan report import. Common part about 2
+   days, then about 1 day per connector. Still to learn from the owner: code
+   host, laptop management, HR system, scanning vendor.
 7. Waiting on the owner: Azure web apps vs VM; existing or new PostgreSQL;
    domain/DNS; mail service; off-site backup location and key holder;
    Mastercard deadline with the acquirer. Then: az deployment what-if and the
