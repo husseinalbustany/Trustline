@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { attachments, auditLog, tenants } from '../src/database/schema.js';
+import { attachments, auditLog, riskReviews, tenants } from '../src/database/schema.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -219,5 +219,45 @@ describe('evidence file attachments', () => {
     // A reporter who is not its owner does not see the register's files.
     await as(nurse).get(`/attachments?recordType=provider_review&recordId=${review}`).expect(404);
     await as(otherQuality).get(`/attachments?recordType=provider_review&recordId=${review}`).expect(404);
+  });
+
+  it('takes an investigation\'s, a document\'s and a risk review\'s files by each one\'s own rules', async () => {
+    const pdf = Buffer.from('%PDF-1.4\n%%EOF\n');
+    // An investigation of a second incident, led by the quality officer.
+    const second = (
+      await as(nurse)
+        .post('/incidents')
+        .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: d1, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: `Malware alert ${run}.`, harmLevel: 'none', anonymous: false })
+        .expect(201)
+    ).body as { id: string };
+    await as(quality).post(`/incidents/${second.id}/triage`).send({ harmLevel: 'moderate', isSentinel: false, ownerUnitId: d1 }).expect(200);
+    const inv = (await as(quality).post('/investigations').send({ incidentIds: [second.id], title: { en: `Malware ${run}` }, leadId: quality.id }).expect(201)).body as { id: string };
+    await upload(quality, { recordType: 'investigation', recordId: inv.id, purpose: 'evidence' }, pdf, 'EDR timeline.pdf').expect(201);
+    await as(nurse).get(`/attachments?recordType=investigation&recordId=${inv.id}`).expect(404);
+    await upload(otherQuality, { recordType: 'investigation', recordId: inv.id, purpose: 'evidence' }, pdf, 'x.pdf').expect(404);
+
+    // A document's supporting file, by the one who manages it; never evidence.
+    const types = (await as(quality).get('/policies/types').expect(200)).body as { id: string }[];
+    const categories = (await as(quality).get('/policies/categories').expect(200)).body as { id: string }[];
+    const doc = (await as(quality).post('/policies/documents').send({ typeId: types[0].id, categoryId: categories[0].id, title: { en: `Key management ${run}` }, ownerId: quality.id, ownerUnitId: d1 }).expect(201)).body as { id: string };
+    await upload(quality, { recordType: 'document', recordId: doc.id, purpose: 'supporting' }, pdf, 'Approval minutes.pdf').expect(201);
+    expect((await upload(quality, { recordType: 'document', recordId: doc.id, purpose: 'evidence' }, pdf, 'x.pdf').expect(400)).body.code).toBe('purpose_not_allowed');
+    await as(nurse).get(`/attachments?recordType=document&recordId=${doc.id}`).expect(404);
+
+    // A risk review's evidence, filed under its risk.
+    const settings = (await as(quality).get('/risks/settings').expect(200)).body;
+    const risk = (
+      await as(quality)
+        .post('/risks')
+        .send({ orgUnitId: d1, categoryId: settings.categories[0].id, title: { en: `Key leak ${run}` }, cause: { en: 'A cause.' }, event: { en: 'An event.' }, consequence: { en: 'A consequence.' }, ownerId: quality.id, inherent: { likelihood: 3, impact: 3 }, current: { likelihood: 2, impact: 2 } })
+        .expect(201)
+    ).body as { id: string; revision: number };
+    await as(quality).post(`/risks/${risk.id}/reviews`).send({ revision: risk.revision, outcome: 'no_change', comment: 'Keys rotated quarterly.', current: { likelihood: 2, impact: 2 } }).expect(200);
+    const [review] = await bench.owner.db.select({ id: riskReviews.id }).from(riskReviews).where(eq(riskReviews.riskId, risk.id));
+    const evidence = (await upload(quality, { recordType: 'risk_review', recordId: review.id, purpose: 'evidence' }, pdf, 'Rotation log.pdf').expect(201)).body as Attachment;
+    const [filed] = (await audits('attachment_added')).filter((e) => (e.changes as { sha256: string }).sha256 === evidence.sha256);
+    expect(filed).toMatchObject({ entityType: 'risk', entityId: risk.id });
+    await as(nurse).get(`/attachments?recordType=risk_review&recordId=${review.id}`).expect(404);
+    await as(otherQuality).get(`/attachments?recordType=risk_review&recordId=${review.id}`).expect(404);
   });
 });

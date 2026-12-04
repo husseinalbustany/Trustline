@@ -30,6 +30,7 @@ put database_url_platform "postgres://trustline_platform:${platform}@postgres:54
 put audit_signing_key "$(ed25519)"
 put export_signing_key "$(ed25519)"
 put export_storage_key "$(openssl rand -base64 32)"
+put attachment_storage_key "$(openssl rand -base64 32)"
 put signing_pin_pepper "$(rand 48)"
 put email_link_secret "$(rand 48)"
 # Filled in by hand once the mail service is known (empty: no SMTP login).

@@ -1,7 +1,7 @@
 # Evidence file attachments
 
-Status: proposed 3 December 2026 (PCI gap 1, `docs/deployments/pci-company.md`).
-The API is built in the same branch. Read CLAUDE.md, `industry-profiles.md`
+Status: API built 4 December 2026 (PCI gap 1, `docs/deployments/pci-company.md`);
+screens to come. See "Built" at the end. Read CLAUDE.md, `industry-profiles.md`
 (decision 10, card numbers), `audit-trail.md` and `data-export.md` first.
 
 An assessor asks for evidence: the screenshot of the alert, the vendor's
@@ -19,7 +19,7 @@ company's own storage, checked for malware, and traced in the audit trail.
 | Investigation | `investigation` | `evidence` |
 | Controlled document | `document` | `supporting` (e.g. the approval minutes, a vendor's letter; never the document's own text) |
 | Risk review | `risk_review` | `evidence` |
-| Third-party provider review | `provider_review` | `evidence`. **Reserved:** the provider register (PCI gap 3) registers this type when it is built. Nothing accepts it before then. |
+| Third-party provider review | Third-party provider review | `provider_review` | `evidence` (the AOC, the provider's letter) |
 
 Each module tells the attachments area who may see the files of one of its
 records, who may add or remove them, and whether the record is still open.
@@ -330,3 +330,44 @@ and not infected:
    (screenshots, letters, log extracts)?
 4. Malware scanning `required` for the PCI company (recommended), which
    means Azure Blob storage with Defender for Storage on.
+
+## Built (API, 4 December 2026)
+
+- **Record types:** all six are registered, each by its own module
+  (`*/attachments.ts`), through `AttachmentRegistry`.
+- **Provider reviews:** seen by those who read the register for the whole
+  organization and by the provider's owner. Added and removed by
+  `providers.manage` for the whole organization, until the provider is
+  ended. Filed in the audit trail under the provider.
+- **Card-number check:** only where the profile asks (decision 2 as
+  recommended).
+- **A removed file:** its download answers 409 `file_removed`.
+- **Storage:** local (AES-256-GCM, the key bound to each file) and Azure
+  Blob (managed identity, REST); both are unit-tested, Azure Blob against a
+  fake `fetch`.
+- **Deployments:**
+  - Compose wires the local store: a volume, the secret
+    `attachment_storage_key`, and backups and restores of both file volumes.
+  - The Azure template wires Blob Storage with Defender for Storage and
+    `ATTACHMENT_SCAN=required`. Untested against a live subscription.
+- **Data export:** the files are written under `attachments/`, each checked
+  against its hash.
+- **Tests:**
+  - `test/attachments.e2e-spec.ts` covers:
+    - 401, 400, 403 and 404 (including another client's);
+    - 413, 415, and multipart refused;
+    - the card-number check on names and CSV;
+    - download headers and hash;
+    - removal with a reason;
+    - the closed record;
+    - the action's completion evidence;
+    - the provider review;
+    - the database guards (another client's record, written once, no
+      delete).
+  - `src/attachments/attachments.spec.ts` covers types, names and stores.
+  - The same e2e file also covers investigation, document and risk-review
+    files: who sees them, the purposes allowed, and that a risk review's
+    entry is filed under its risk.
+- **Not built:** the timeline entries on the record (the audit trail has
+  them), and a separate `attachments.csv` index (the exported list has
+  every hash).
