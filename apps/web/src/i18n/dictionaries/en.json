@@ -8313,7 +8313,8 @@
       "same_person": "You recorded this result, so you cannot also sign it. Someone else must review it.",
       "not_performed": "The result has not been recorded yet.",
       "wrong_password": "That password is not right. Nothing was signed.",
-      "locked": "Too many wrong passwords: signing is locked for a while. Try again later."
+      "locked": "Too many wrong passwords: signing is locked for a while. Try again later.",
+      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign."
     }
   },
   "starter": {
@@ -8381,11 +8382,6 @@
       "starter_type_missing": "The document type these need is switched off in the document settings. Switch it on, then try again. The ones before it were added.",
       "failed": "They could not all be added. The list below shows what was added. Try again for the rest.",
       "load_in_progress": "Someone else is adding starter content right now. Wait a moment, then try again."
-    }
-  },
-  "compliance": {
-    "errors": {
-      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign."
     }
   },
   "inventory": {

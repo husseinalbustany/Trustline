@@ -8313,7 +8313,8 @@
       "same_person": "Vous avez enregistré ce résultat : vous ne pouvez pas aussi le signer. Une autre personne doit le revoir.",
       "not_performed": "Le résultat n’a pas encore été enregistré.",
       "wrong_password": "Ce mot de passe est incorrect. Rien n’a été signé.",
-      "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard."
+      "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard.",
+      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez."
     }
   },
   "starter": {
@@ -8381,11 +8382,6 @@
       "starter_type_missing": "Le type de document nécessaire est désactivé dans les paramètres des documents. Activez-le, puis réessayez. Les éléments précédents ont été ajoutés.",
       "failed": "Tout n’a pas pu être ajouté. La liste ci-dessous montre ce qui l’a été. Réessayez pour le reste.",
       "load_in_progress": "Quelqu’un ajoute du contenu de départ en ce moment. Patientez un instant, puis réessayez."
-    }
-  },
-  "compliance": {
-    "errors": {
-      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez."
     }
   },
   "inventory": {
