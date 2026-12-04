@@ -262,7 +262,7 @@ describe('third-party service providers', () => {
     );
     expect(immediate.find((m) => m.subject.includes(expired.reference))!.text_body).toContain(`/en/providers/${expired.id}`);
     const [digest] = await sent('daily_digest');
-    expect(digest.text_body).toContain('Providers with an attestation or yearly review due within 30 days or past: 4');
+    expect(digest.text_body).toContain('Providers whose AOC expires or whose yearly review is due within 30 days, or has passed: 4');
     for (const p of [expiring, expired, reviewDue, reviewLate]) expect(digest.text_body).toContain(p.reference);
     expect(digest.text_body).not.toContain(gone.reference);
     // References only, never a name.

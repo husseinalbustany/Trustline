@@ -13,7 +13,7 @@ export const infosec: ProfileOverrides<ReportsWording> = {
     harm: en.levels,
   },
   ar: {
-    measures: { 'investigations.sentinel_on_time': 'الحوادث الكبرى المحقَّق فيها في الموعد' },
+    measures: { 'investigations.sentinel_on_time': 'حوادث كبيرة حُقّق فيها في الموعد' },
     csv: { harmFilter: 'درجة الخطورة المعروضة' },
     by: { harm: ar.severity },
     harm: ar.levels,

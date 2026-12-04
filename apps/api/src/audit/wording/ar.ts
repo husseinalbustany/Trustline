@@ -784,7 +784,7 @@ export const ar: AuditWording = {
       action_text_corrected: { versionId: "الدورة السابقة" },
     },
     values: {
-      onboarding: "العناية الواجبة جارية",
+      onboarding: "قيد التأهيل",
       ended: "منتهٍ",
       handles: "يخزّن بيانات الحسابات أو يعالجها أو ينقلها",
       could_affect: "قد يؤثر في أمن بيانات الحسابات",

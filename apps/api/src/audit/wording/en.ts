@@ -785,7 +785,7 @@ export const en: AuditWording = {
       action_text_corrected: { versionId: "Earlier cycle" },
     },
     values: {
-      onboarding: "Due diligence under way",
+      onboarding: "Onboarding",
       ended: "Ended",
       handles: "Stores, processes or transmits account data",
       could_affect: "Could affect the security of account data",

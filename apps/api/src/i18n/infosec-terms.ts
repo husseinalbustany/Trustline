@@ -26,7 +26,7 @@ export const INFOSEC_TERMS: Record<
     severity: 'درجة الخطورة',
     levels: { none: 'بلا أثر', mild: 'منخفضة', moderate: 'متوسطة', severe: 'مرتفعة', death: 'حرجة' },
     major: 'حادث كبير',
-    majors: 'الحوادث الكبرى',
+    majors: 'الحوادث الكبيرة',
   },
   fr: {
     severity: 'Gravité',
