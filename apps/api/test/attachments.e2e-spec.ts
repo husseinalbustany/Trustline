@@ -89,7 +89,7 @@ describe('evidence file attachments', () => {
   });
 
   it('has every record type registered by its module when the application starts', () => {
-    expect(bench.app.get(AttachmentRegistry).registered().sort()).toEqual(['action', 'document', 'incident', 'investigation', 'provider_review', 'risk_review']);
+    expect(bench.app.get(AttachmentRegistry).registered().sort()).toEqual(['action', 'control_check_occurrence', 'document', 'incident', 'investigation', 'provider_review', 'risk_review']);
   });
 
   it('takes a file on a record for those who may add to it, hashed and audited', async () => {
@@ -224,6 +224,45 @@ describe('evidence file attachments', () => {
     // A reporter who is not its owner does not see the register's files.
     await as(nurse).get(`/attachments?recordType=provider_review&recordId=${review}`).expect(404);
     await as(otherQuality).get(`/attachments?recordType=provider_review&recordId=${review}`).expect(404);
+  });
+
+  it('takes a control check occurrence\'s evidence from its performer and compliance managers until it is signed', async () => {
+    const password = `hospital-pass-${run}`;
+    const reviewer = await bench.createStaff(h, 'checkreviewer', { role: 'quality_officer', orgUnitId: null });
+    const check = (
+      await as(quality)
+        .post('/compliance/checks')
+        .send({ title: { en: `Quarterly review ${run}` }, requirements: ['12.4.2'], frequencyMonths: 3, performerId: nurse.id, reviewerId: reviewer.id, firstDueOn: today })
+        .expect(201)
+    ).body as { id: string };
+    const occurrences = async () => ((await as(quality).get(`/compliance/checks/${check.id}`).expect(200)).body as { occurrences: { id: string; status: string; performedAt: string | null }[] }).occurrences;
+    const [occurrence] = await occurrences();
+    const on = { recordType: 'control_check_occurrence', recordId: occurrence.id, purpose: 'evidence' };
+    const list = `/attachments?recordType=control_check_occurrence&recordId=${occurrence.id}`;
+
+    // No session; a purpose the record type does not take; not a uuid.
+    await http().post(`/attachments?${new URLSearchParams(on)}`).set('Content-Type', 'application/octet-stream').set('X-File-Name', 'x.png').send(PNG).expect(401);
+    await upload(nurse, { ...on, purpose: 'completion_evidence' }, PNG, 'export.png').expect(400);
+    await upload(nurse, { ...on, recordId: 'nope' }, PNG, 'export.png').expect(400);
+
+    // The performer adds, though they hold no compliance permission; so does a compliance manager.
+    const mine = (await upload(nurse, on, PNG, 'firewall-rules.png').expect(201)).body as Attachment;
+    await upload(quality, on, PNG, 'scan-summary.png').expect(201);
+    expect((await audits('attachment_added')).filter((a) => a.entityId === check.id)).toHaveLength(2);
+    // The reviewer reads; someone with nothing to do with the check, and another client, find nothing.
+    expect(((await as(reviewer).get(list).expect(200)).body as { items: unknown[] }).items).toHaveLength(2);
+    await as(d1Viewer).get(list).expect(404);
+    await upload(d1Viewer, on, PNG, 'x.png').expect(404);
+    await as(otherQuality).get(list).expect(404);
+    await upload(otherQuality, on, PNG, 'x.png').expect(404);
+
+    // Once signed, nothing is added or removed.
+    await as(nurse).post(`/compliance/occurrences/${occurrence.id}/perform`).send({ result: 'done' }).expect(200);
+    const performedAt = (await occurrences()).find((o) => o.id === occurrence.id)!.performedAt!;
+    await as(reviewer).post(`/compliance/occurrences/${occurrence.id}/sign`).send({ password, performedAt }).expect(200);
+    expect((await upload(nurse, on, PNG, 'late.png').expect(409)).body.code).toBe('record_closed');
+    expect((await as(quality).post(`/attachments/${mine.id}/remove`).send({ reason: 'Wrong file' }).expect(409)).body.code).toBe('record_closed');
+    expect(((await as(nurse).get(list).expect(200)).body as { canAdd: boolean; items: unknown[] })).toMatchObject({ canAdd: false });
   });
 
   it('takes an investigation\'s, a document\'s and a risk review\'s files by each one\'s own rules', async () => {

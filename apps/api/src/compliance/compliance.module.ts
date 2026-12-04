@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
+import { ControlCheckAttachments } from './attachments.js';
 import { ComplianceCheck } from './compliance-check.service.js';
 import { ComplianceController } from './compliance.controller.js';
 import { ComplianceService } from './compliance.service.js';
@@ -8,7 +9,7 @@ import { ComplianceService } from './compliance.service.js';
 @Module({
   imports: [ApprovalsModule],
   controllers: [ComplianceController],
-  providers: [ComplianceService, ComplianceCheck],
+  providers: [ComplianceService, ComplianceCheck, ControlCheckAttachments],
   exports: [ComplianceService, ComplianceCheck],
 })
 export class ComplianceModule {}

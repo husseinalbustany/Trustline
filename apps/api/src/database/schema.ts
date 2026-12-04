@@ -8737,6 +8737,8 @@ export const attachmentRecordType = pgEnum('attachment_record_type', [
   'risk_review',
   // A third-party provider's yearly review (PCI DSS 12.8).
   'provider_review',
+  // One occurrence of a control check: the evidence of what was performed.
+  'control_check_occurrence',
 ]);
 
 export const attachmentPurpose = pgEnum('attachment_purpose', [
