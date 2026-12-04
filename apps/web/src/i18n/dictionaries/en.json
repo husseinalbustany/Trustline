@@ -8562,7 +8562,7 @@
   "pciEvidence": {
     "title": "PCI DSS evidence",
     "description": "Your records, under the PCI DSS requirement each one names. It is a way to find them: it does not say that a requirement is met.",
-    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A control check is listed by its requirements, and a provider by its responsibility matrix. You are shown the records you could open yourself: a risk still proposed and a course not yet published are listed only for those who manage them. A draft is shown as a draft.",
+    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A control check is listed by its requirements, and a provider by its responsibility matrix. You are shown the records you could open yourself: a risk still proposed and a course not yet published are listed only for those who manage them. A draft is shown as a draft. A major incident, and any incident with a log of external notifications, is listed under 12.10.1 for those who see every incident in full; it is named by its category, and never shows who reported it.",
     "loading": "Loading the evidence",
     "loadError": "The evidence could not be loaded.",
     "noAccess": "This page is for people who read reports or the audit trail for the whole organization.",
@@ -8585,14 +8585,16 @@
       "check": "Control check",
       "course": "Course",
       "risk": "Risk",
-      "provider": "Provider"
+      "provider": "Provider",
+      "incident": "Incident"
     },
     "kinds": {
       "document": "documents",
       "check": "control checks",
       "course": "courses",
       "risk": "risks",
-      "provider": "providers"
+      "provider": "providers",
+      "incident": "incidents"
     },
     "status": {
       "document": {
@@ -8615,7 +8617,13 @@
         "closed": "Closed",
         "rejected": "Not taken onto the register"
       },
-      "provider": {}
+      "provider": {},
+      "incident": {}
+    },
+    "incident": {
+      "major": "Major incident",
+      "notices": "External notifications: sent {sent}, waiting {pending}, not required {notRequired}",
+      "overdue": "Overdue: {n}"
     }
   }
 }

@@ -7,7 +7,17 @@ import { byNumber, EVIDENCE_LIMITS, requirementOf } from '../src/evidence/pci-ev
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
-type Rec = { kind: string; id: string; reference: string; title: Record<string, string>; status: string; nextDueOn?: string | null; responsibility?: string };
+type Rec = {
+  kind: string;
+  id: string;
+  reference: string;
+  title: Record<string, string>;
+  status: string;
+  nextDueOn?: string | null;
+  responsibility?: string;
+  major?: boolean;
+  notices?: { sent: number; pending: number; overdue: number; notRequired: number };
+};
 type View = { available: boolean; hidden: string[]; truncated: boolean; requirements: { number: string; items: { ref: string; records: Rec[] }[] }[] };
 
 /** The PCI DSS evidence view (docs/specs/pci-evidence-view.md). */
@@ -31,6 +41,7 @@ describe('PCI DSS evidence view', () => {
     get: (url: string) => http().get(url).set('Cookie', who.cookie),
     post: (url: string) => http().post(url).set('Cookie', who.cookie),
     put: (url: string) => http().put(url).set('Cookie', who.cookie),
+    patch: (url: string) => http().patch(url).set('Cookie', who.cookie),
   });
   const view = async (who: Staff) => (await as(who).get('/pci-evidence').expect(200)).body as View;
   const item = (v: View, ref: string) => v.requirements.find((r) => r.number === ref.split('.')[0])!.items.find((i) => i.ref === ref);
@@ -195,7 +206,7 @@ describe('PCI DSS evidence view', () => {
 
     // Someone who reads reports and nothing else sees the list of requirements, and no record.
     const bare = await view(reportsOnly);
-    expect([...bare.hidden].sort()).toEqual(['check', 'course', 'document', 'provider', 'risk']);
+    expect([...bare.hidden].sort()).toEqual(['check', 'course', 'document', 'incident', 'provider', 'risk']);
     expect(bare.requirements.flatMap((r) => r.items).every((i) => i.records.length === 0)).toBe(true);
     expect(item(bare, '3.2')).toEqual({ ref: '3.2', records: [] });
 
@@ -204,6 +215,54 @@ describe('PCI DSS evidence view', () => {
     const without = await view(officer);
     expect(without.hidden).toEqual(['provider']);
     expect(item(without, '9')!.records).toEqual([]);
+  });
+
+  it('lists major incidents and incidents with a log of external notifications under 12.10.1, for those who see incidents in full', async () => {
+    const said = `Card data seen in a log ${run}`;
+    const report = async () =>
+      (
+        await as(reporter)
+          .post('/incidents')
+          .send({ type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: unit, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: said, harmLevel: 'none', anonymous: false })
+          .expect(201)
+      ).body as { id: string; reference: string };
+    const plain = await report();
+    const major = await report();
+    const told = await report();
+    // One is made a major incident: its log starts with the client's default entries.
+    const { revision } = (await as(officer).get(`/incidents/${major.id}`).expect(200)).body as { revision: number };
+    await as(officer).post(`/incidents/${major.id}/triage`).send({ harmLevel: 'severe', isSentinel: true, ownerUnitId: unit, revision }).expect(200);
+    // Another has two entries added by hand, one of them sent.
+    const url = `/incidents/${told.id}/notices`;
+    await as(officer).post(url).send({ recipientType: 'customer_bank', name: `Bank ${run}`, dueHours: 48 }).expect(201);
+    const log = (await as(officer).post(url).send({ recipientType: 'acquirer', name: 'Acquirer', dueHours: 4 }).expect(201)).body as { items: { id: string; revision: number; recipientType: string }[] };
+    const bank = log.items.find((n) => n.recipientType === 'customer_bank')!;
+    await as(officer)
+      .patch(`${url}/${bank.id}`)
+      .send({ revision: bank.revision, sent: { at: new Date(Date.now() - 60_000).toISOString(), method: 'email' } })
+      .expect(200);
+
+    const v = await view(officer);
+    expect(v.hidden).not.toContain('incident');
+    const listed = item(v, '12.10.1')!.records.filter((r) => r.kind === 'incident');
+    expect(listed.map((r) => r.id).sort()).toEqual([major.id, told.id].sort());
+    expect(listed.map((r) => r.id)).not.toContain(plain.id);
+    const m = listed.find((r) => r.id === major.id)!;
+    expect(m).toMatchObject({ reference: major.reference, major: true, status: 'triaged' });
+    expect(m.notices!.pending).toBeGreaterThan(0);
+    expect(listed.find((r) => r.id === told.id)).toMatchObject({ major: false, notices: { sent: 1, pending: 1, overdue: 0, notRequired: 0 } });
+    // Named by its category; nothing of what was written, nor of who reported it.
+    expect(Object.keys(m.title)).toContain('en');
+    expect(JSON.stringify(v)).not.toContain(said);
+    expect(JSON.stringify(v)).not.toContain(reporter.id);
+    // Nowhere else than 12.10.1.
+    expect(v.requirements.flatMap((r) => r.items).filter((i) => i.records.some((r) => r.kind === 'incident')).map((i) => i.ref)).toEqual(['12.10.1']);
+
+    // The assessor reads incidents across the organization, so sees them; a reader of reports alone does not.
+    expect(item(await view(reviewer), '12.10.1')!.records.filter((r) => r.kind === 'incident')).toHaveLength(2);
+    const bare = await view(reportsOnly);
+    expect(bare.hidden).toContain('incident');
+    expect(item(bare, '12.10.1')!.records).toEqual([]);
   });
 
   it('keeps each client to its own', async () => {

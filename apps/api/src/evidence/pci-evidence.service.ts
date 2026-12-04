@@ -2,18 +2,22 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { and, asc, sql } from 'drizzle-orm';
 import { INFOSEC_STARTER_CHECKS } from '../compliance/starters.js';
 import type { Transaction } from '../database/client.js';
-import { controlChecks, documents, providerResponsibilities, providers, risks, trainingCourses } from '../database/schema.js';
+import { controlChecks, documents, incidentCategories, incidentNotices, incidents, providerResponsibilities, providers, risks, trainingCourses } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
 import type { Permission } from '../identity/permissions.js';
 import { covers } from '../identity/scope.js';
+import { seenInFull } from '../incidents/visibility.js';
 import { riskViewerOf, visible } from '../risks/visibility.js';
 import { coursePublished, courseReadable } from '../training/visibility.js';
 import type { Localized } from '../i18n/locales.js';
 import type { ModuleCode } from '../subscriptions/modules.js';
 
-export const EVIDENCE_KINDS = ['document', 'check', 'course', 'risk', 'provider'] as const;
+export const EVIDENCE_KINDS = ['document', 'check', 'course', 'risk', 'provider', 'incident'] as const;
+
+/** Where incidents are listed: the plan followed in the event of an incident (12.10.1, examined through past incidents). */
+export const INCIDENT_REQUIREMENT = '12.10.1';
 export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
 /** The twelve principal requirements of PCI DSS v4.0.1. */
@@ -54,6 +58,8 @@ const RULES: Record<EvidenceKind, { module: ModuleCode; permissions: Permission[
   course: { module: 'training', permissions: ['training.view', 'training.manage'] },
   risk: { module: 'risks', permissions: ['risks.view', 'risks.manage'] },
   provider: { module: 'providers', permissions: ['providers.view', 'providers.manage'] },
+  // Sight of every incident in full, never of who reported it (incidents/visibility.ts).
+  incident: { module: 'incidents', permissions: ['incidents.view', 'incidents.triage'] },
 };
 
 /** The numbers the profile's own starting content speaks of: shown even while nothing carries them. */
@@ -73,6 +79,9 @@ type Record_ = {
   /** A check: the day it is next due. A provider: who is responsible for the requirement. */
   nextDueOn?: string | null;
   responsibility?: string;
+  /** An incident: whether it is a major incident, and its log of external notifications, as counts. */
+  major?: boolean;
+  notices?: { sent: number; pending: number; overdue: number; notRequired: number };
 };
 
 /** The most records of one kind that are read. Past it the view says it is cut short. */
@@ -104,7 +113,7 @@ export class PciEvidenceService {
     const { found, truncated } = await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.records(tx, auth, shown), { accessMode: 'read only' });
 
     const byRef = new Map<string, Record_[]>();
-    for (const number of [...PRINCIPAL_REQUIREMENTS, ...KNOWN]) byRef.set(number, []);
+    for (const number of [...PRINCIPAL_REQUIREMENTS, ...KNOWN, INCIDENT_REQUIREMENT]) byRef.set(number, []);
     for (const { requirement, record } of found) {
       if (!byRef.has(requirement)) byRef.set(requirement, []);
       const list = byRef.get(requirement)!;
@@ -206,6 +215,39 @@ export class PciEvidenceService {
         .orderBy(asc(providers.reference))
         .limit(most + 1);
       for (const { requirement, ...r } of capped(rows)) add([requirement], { kind: 'provider', ...r });
+    }
+    if (kinds.includes('incident')) {
+      // Past incidents show the plan was followed (12.10.1): the major ones, and any with a log of who outside was
+      // told. Only those the reader sees in full, by the incidents module's own rule; the category stands for a
+      // title, since an incident has none and its description is not for a list. Never who reported it.
+      const notices = (where: string) =>
+        sql<number>`(select count(*)::int from ${incidentNotices} n where n.incident_id = "incidents"."id" and ${sql.raw(where)})`;
+      const rows = await tx
+        .select({
+          id: incidents.id,
+          reference: incidents.reference,
+          title: incidentCategories.name,
+          status: incidents.status,
+          major: incidents.isSentinel,
+          sent: notices("n.status = 'sent'"),
+          pending: notices("n.status = 'pending'"),
+          overdue: notices("n.status = 'pending' and n.due_at < now()"),
+          notRequired: notices("n.status = 'not_required'"),
+        })
+        .from(incidents)
+        .innerJoin(incidentCategories, sql`${incidentCategories.id} = ${incidents.categoryId}`)
+        .where(
+          and(
+            seenInFull(auth),
+            sql`${incidents.status} not in ('rejected', 'duplicate')`,
+            sql`(${incidents.isSentinel} or exists (select from ${incidentNotices} n where n.incident_id = "incidents"."id"))`,
+          ),
+        )
+        .orderBy(asc(incidents.reference))
+        .limit(most + 1);
+      for (const { sent, pending, overdue, notRequired, ...r } of capped(rows)) {
+        out.push({ requirement: INCIDENT_REQUIREMENT, record: { kind: 'incident', ...r, notices: { sent, pending, overdue, notRequired } } });
+      }
     }
     return { found: out, truncated };
   }
