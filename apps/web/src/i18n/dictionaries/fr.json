@@ -112,7 +112,8 @@
       "trainingImports": "Imports de formation",
       "trainingCompliance": "Conformité de la formation",
       "committees": "Comités",
-      "providers": "Prestataires tiers"
+      "providers": "Prestataires tiers",
+      "starter": "Contenu de départ"
     }
   },
   "dashboard": {
@@ -990,7 +991,10 @@
       "provider_aoc_expiring": "L’attestation de conformité du prestataire {reference} expire dans les 30 jours.",
       "provider_aoc_expired": "L’attestation de conformité du prestataire {reference} a expiré.",
       "provider_review_due": "La revue annuelle du prestataire {reference} arrive à échéance dans les 30 jours.",
-      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard."
+      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard.",
+      "control_check_due": "Le contrôle {reference} est à réaliser pour le {date}.",
+      "control_check_overdue": "Le contrôle {reference} était à réaliser pour le {date} et ne l’a pas été.",
+      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1163,7 +1167,8 @@
     "risks": "Gestion des risques",
     "training": "Formation et sensibilisation",
     "ai_assistant": "Assistant IA",
-    "providers": "Prestataires tiers"
+    "providers": "Prestataires tiers",
+    "compliance": "Calendrier de conformité"
   },
   "subscription": {
     "pastDue": "Le paiement de l’abonnement de votre établissement est en retard. Tout continue de fonctionner. Pour le régulariser, contactez Trustline.",
@@ -1265,7 +1270,7 @@
       "standards": {
         "JCI": "JCI",
         "CBAHI": "CBAHI",
-        "PCI_DSS_4": "PCI DSS v4.0",
+        "PCI_DSS_4": "PCI DSS v4.0.1",
         "ISO_27001": "ISO/IEC 27001"
       },
       "profileLocked": "Le profil sectoriel ne peut plus être changé : ce client a déjà des incidents, et le profil change le sens de leurs chiffres."
@@ -2274,7 +2279,9 @@
       "committees.view": "Consulter tous les comités, leurs réunions, procès-verbaux et actions",
       "committees.manage": "Préparer les réunions et procès-verbaux de tous les comités",
       "providers.view": "Consulter le registre des prestataires tiers",
-      "providers.manage": "Tenir le registre des prestataires tiers"
+      "providers.manage": "Tenir le registre des prestataires tiers",
+      "compliance.view": "Consulter le calendrier de conformité : contrôles périodiques et leurs validations",
+      "compliance.manage": "Tenir le calendrier de conformité"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3885,7 +3892,12 @@
       "provider_updated": "Modification d’un prestataire tiers",
       "provider_ended": "Fin de la relation avec un prestataire tiers",
       "provider_responsibilities_set": "Modification de la matrice des responsabilités",
-      "provider_reviewed": "Revue d’un prestataire tiers"
+      "provider_reviewed": "Revue d’un prestataire tiers",
+      "control_check_created": "Contrôle périodique ajouté",
+      "control_check_updated": "Contrôle périodique modifié",
+      "control_check_ended": "Contrôle périodique arrêté",
+      "control_check_performed": "Contrôle périodique réalisé",
+      "control_check_signed": "Contrôle périodique revu et signé"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3901,7 +3913,8 @@
       "actions": "Actions",
       "training": "Formation",
       "investigations": "Enquêtes",
-      "providers": "Prestataires tiers"
+      "providers": "Prestataires tiers",
+      "compliance": "Calendrier de conformité"
     },
     "entities": {
       "user": "Personne",
@@ -7818,7 +7831,7 @@
       "clear": "Effacer les filtres"
     },
     "status": {
-      "onboarding": "En intégration",
+      "onboarding": "En cours de référencement",
       "active": "Actif",
       "ended": "Terminé"
     },
@@ -7845,12 +7858,12 @@
       "review": "Prochaine revue"
     },
     "pill": {
-      "aocExpiring": "AOC expire dans {days} jours",
-      "aocExpiresToday": "AOC expire aujourd’hui",
-      "aocExpired": "AOC expirée",
-      "aocValid": "AOC valide jusqu’au {date}",
+      "aocExpiring": "L’AOC expire le {date}",
+      "aocExpiresToday": "L’AOC expire aujourd’hui",
+      "aocExpired": "L’AOC a expiré",
+      "aocValid": "L’AOC est valide jusqu’au {date}",
       "noAoc": "Pas d’AOC",
-      "reviewDue": "Revue due dans {days} jours",
+      "reviewDue": "Revue due le {date}",
       "reviewOverdue": "Revue en retard",
       "reviewOn": "Revue d’ici le {date}"
     },
@@ -7863,15 +7876,15 @@
       "owner": "Responsable",
       "ownerHelp": "Qui suit la relation. Les rappels lui sont envoyés, ainsi qu’à ceux qui gèrent les prestataires.",
       "status": "Statut",
-      "dueDiligenceOn": "Due diligence achevée le",
-      "dueDiligenceNote": "Notes de due diligence",
+      "dueDiligenceOn": "Vérifications préalables (due diligence) achevées le",
+      "dueDiligenceNote": "Notes des vérifications préalables",
       "agreement": "Un accord écrit reconnaît sa responsabilité dans la sécurité des données de compte",
       "agreementSignedOn": "Accord signé le",
       "agreementReference": "Référence du contrat",
       "agreementReferenceHelp": "Où le contrat est conservé, par exemple son numéro. Pas le contrat lui-même.",
       "compliance": "Comment sa conformité est démontrée",
       "aocDate": "Date de l’AOC",
-      "aocExpiresOn": "AOC expire le",
+      "aocExpiresOn": "Expiration de l’AOC",
       "aocExpiresHelp": "12 mois après la date de l’AOC, sauf mention contraire de l’AOC.",
       "nextReviewOn": "Prochaine revue",
       "yes": "Oui",
@@ -7879,7 +7892,7 @@
     },
     "sections": {
       "details": "Détails",
-      "agreement": "Accord et due diligence",
+      "agreement": "Accord et vérifications préalables",
       "compliance": "Conformité"
     },
     "edit": "Modifier les détails",
@@ -7927,7 +7940,7 @@
         "not_compliant": "Non conforme",
         "no_evidence": "Aucune preuve reçue"
       },
-      "newAoc": "Une nouvelle AOC a été vue",
+      "newAoc": "Une nouvelle AOC a été reçue",
       "note": "Note",
       "none": "Aucune revue enregistrée pour l’instant.",
       "recorded": "Revue enregistrée.",
@@ -7949,7 +7962,7 @@
       "notFound": "Ce prestataire n’existe plus, ou vous ne pouvez pas l’ouvrir.",
       "missing_permission": "Vous n’avez pas la permission de faire cela. Demandez-la à votre administrateur si nécessaire.",
       "stale_provider": "Ce prestataire a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
-      "provider_ended": "Ce prestataire est terminé : il ne peut plus être modifié ni revu.",
+      "provider_ended": "La relation avec ce prestataire est terminée : il ne peut plus être modifié ni revu.",
       "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
       "module_not_enabled": "Votre établissement n’a pas le module prestataires tiers.",
       "language_mismatch": "Écrivez le nom et les services uniquement dans les langues de l’établissement.",
@@ -7959,7 +7972,73 @@
       "duplicate_requirement": "Une exigence figure deux fois dans la matrice. Rechargez la page et réessayez.",
       "review_in_future": "Une revue s’enregistre une fois faite : choisissez aujourd’hui ou un jour antérieur.",
       "aoc_date_required": "Indiquez la date de la nouvelle AOC en plus de son expiration.",
-      "already_active": "Un prestataire actif ne peut pas revenir en intégration."
+      "already_active": "Un prestataire actif ne peut pas revenir au statut « En cours de référencement »."
+    }
+  },
+  "starter": {
+    "title": "Contenu de départ",
+    "description": "Des risques, des documents et des formations pour démarrer, adaptés à votre type d’organisation. Choisissez ceux que vous voulez : chacun est ajouté une seule fois, comme brouillon à compléter.",
+    "loading": "Chargement du contenu de départ",
+    "loadError": "Le contenu de départ n’a pas pu être chargé.",
+    "noAccess": "Le contenu de départ est réservé aux personnes qui gèrent les risques, les documents ou la formation pour toute l’organisation.",
+    "none": "Il n’y a pas encore de contenu de départ pour votre type d’organisation.",
+    "progress": "Ajoutés : {n} sur {total}",
+    "selectAll": "Sélectionner tout ce qui n’est pas encore ajouté",
+    "added": "Ajouté",
+    "open": "Ouvrir",
+    "allAdded": "Tout ce qui figure ici a été ajouté.",
+    "adding": "Ajout en cours…",
+    "done": "Ajoutés : {n}.",
+    "doneAlready": "Déjà ajoutés par quelqu’un d’autre, donc laissés tels quels : {n}.",
+    "codeTaken": "Non ajoutées : votre catalogue contient déjà une formation portant le même code. Modifiez le code de cette formation, ou ajoutez celle-ci à la main.",
+    "listSeparator": ", ",
+    "category": "Catégorie :",
+    "controls": "Mesures habituelles :",
+    "owners": "Propriétaire proposé :",
+    "audience": "Pour :",
+    "review": "Révision :",
+    "renewal": "À refaire :",
+    "every": "tous les {months}.",
+    "due": "Première fois :",
+    "dueWhen": {
+      "at_hire": "à l’arrivée",
+      "on_appointment": "à la prise de fonction",
+      "before_cde_access": "avant tout accès à l’environnement de données de titulaires de cartes"
+    },
+    "requirements": "Exigences PCI DSS :",
+    "playbook": "Fiche réflexe",
+    "type": {
+      "policy": "Politique",
+      "procedure": "Procédure"
+    },
+    "chooseUnit": "Choisir…",
+    "risks": {
+      "title": "Risques",
+      "intro": "Ajoutés au registre des risques comme propositions : non évalués, et à votre nom jusqu’à ce que vous désigniez le propriétaire. Chacun dit ce qui pourrait arriver ; la cause et les conséquences sont à rédiger par le propriétaire avant l’inscription au registre.",
+      "load": "Ajouter les risques sélectionnés"
+    },
+    "documents": {
+      "title": "Documents",
+      "intro": "Ajoutés comme brouillons à votre nom, avec la période de révision indiquée et un court plan. Le texte reste à rédiger, et c’est à vous de définir qui doit lire chaque document.",
+      "load": "Ajouter les documents sélectionnés",
+      "unit": "Unité dont relèvent les documents",
+      "unitHelp": "Elle pourra être modifiée ensuite sur chaque document."
+    },
+    "courses": {
+      "title": "Formations",
+      "intro": "Ajoutées au catalogue comme brouillons à votre nom. Rien n’est publié ni attribué tant que vous ne le faites pas.",
+      "load": "Ajouter les formations sélectionnées"
+    },
+    "errors": {
+      "chooseOne": "Cochez au moins un élément.",
+      "unit_required": "Choisissez l’unité dont relèvent les documents.",
+      "unknown_unit": "Cette unité n’est plus utilisée. Choisissez-en une autre.",
+      "unknown_item": "La liste a changé. Rechargez la page, puis réessayez.",
+      "missing_permission": "Vous ne pouvez plus ajouter ces éléments. Rechargez la page.",
+      "no_starter_content": "Il n’y a pas de contenu de départ pour votre type d’organisation.",
+      "starter_category_missing": "Une catégorie de risques nécessaire est désactivée dans les paramètres des risques, ou il manque une catégorie de documents. Activez-la, puis réessayez. Les éléments précédents ont été ajoutés.",
+      "starter_type_missing": "Le type de document nécessaire est désactivé dans les paramètres des documents. Activez-le, puis réessayez. Les éléments précédents ont été ajoutés.",
+      "failed": "Tout n’a pas pu être ajouté. La liste ci-dessous montre ce qui l’a été. Réessayez pour le reste."
     }
   }
 }

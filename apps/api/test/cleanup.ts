@@ -33,6 +33,9 @@ import {
   committeeMinuteItems,
   committeeItemRecords,
   providerReminders,
+  controlCheckReminders,
+  controlCheckOccurrences,
+  controlChecks,
   providerResponsibilities,
   attachments,
   providerReviews,
@@ -344,6 +347,10 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // Attachments, before the records and people they name (the
         // application never deletes one; the test owner does).
         attachments,
+        // The compliance calendar, before the people it names.
+        controlCheckReminders,
+        controlCheckOccurrences,
+        controlChecks,
         // Providers, before the people they name.
         providerReminders,
         providerResponsibilities,

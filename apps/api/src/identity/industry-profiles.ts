@@ -3,6 +3,7 @@ import type { Transaction } from '../database/client.js';
 import { DEFAULT_INCIDENT_CATEGORIES } from '../incidents/categories.js';
 import type { HarmLevel } from '../incidents/status.js';
 import type { Localized } from '../i18n/locales.js';
+import type { Permission } from './permissions.js';
 import { STARTING_CATEGORIES, type StartingCategory } from '../investigations/categories.js';
 import {
   DEFAULT_CATEGORIES,
@@ -54,6 +55,13 @@ export type ProfileValues = {
   medicalOption: boolean;
   /** Built-in roles named otherwise, by code (decision 6): same code and permissions. */
   roleNames: Partial<Record<string, Localized>>;
+  /**
+   * Permissions a built-in role holds for this profile besides the code's
+   * (SYSTEM_ROLES), by code. An information-security client's external
+   * reviewer (a QSA) reads the provider register; a hospital's surveyor
+   * does not (security review 35, decision 3).
+   */
+  rolePermissions: Partial<Record<string, readonly Permission[]>>;
   /** Refuse text that looks like a full card number (decision 10). */
   cardNumberGuard: boolean;
   /**
@@ -88,6 +96,7 @@ export const PROFILES: Record<IndustryProfile, ProfileValues> = {
     investigationDays: { default: 45, cap: 45 },
     medicalOption: true,
     roleNames: {},
+    rolePermissions: {},
     cardNumberGuard: false,
     defaults: {
       incidentCategories: DEFAULT_INCIDENT_CATEGORIES,
@@ -109,6 +118,7 @@ export const PROFILES: Record<IndustryProfile, ProfileValues> = {
         fr: 'Responsable de la sécurité de l’information',
       },
     },
+    rolePermissions: { external_reviewer: ['providers.view', 'compliance.view'] },
     cardNumberGuard: true,
     defaults: {
       // From docs/specs/pci-dss-profile-research.md (identity/infosec-content.ts).

@@ -230,6 +230,11 @@ export const COVERAGE: Record<string, Coverage> = {
   provider_responsibilities: exported('providers/responsibilities'),
   provider_reviews: exported('providers/reviews'),
   provider_reminders: excluded('When each provider reminder was sent, to send it once: the notifications themselves are exported.'),
+
+  // The compliance calendar (docs/specs/compliance-calendar.md).
+  control_checks: exported('compliance/checks', { keep: { starter_code: 'Which starter check it was brought in from, not a secret.' } }),
+  control_check_occurrences: exported('compliance/occurrences'),
+  control_check_reminders: excluded('When each control check reminder was sent, to send it once: the notifications themselves are exported.'),
   committee_meeting_reminders: exported('committees/meeting_reminders'),
   committee_reminders: exported('committees/committee_reminders'),
   committee_meeting_guests: exported('committees/meeting_guests'),

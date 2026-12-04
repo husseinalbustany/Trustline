@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { ApprovalsModule } from '../approvals/approvals.module.js';
+import { ComplianceCheck } from './compliance-check.service.js';
+import { ComplianceController } from './compliance.controller.js';
+import { ComplianceService } from './compliance.service.js';
+
+/** The compliance calendar (docs/specs/compliance-calendar.md): recurring control checks with an independent reviewer. */
+@Module({
+  imports: [ApprovalsModule],
+  controllers: [ComplianceController],
+  providers: [ComplianceService, ComplianceCheck],
+  exports: [ComplianceService, ComplianceCheck],
+})
+export class ComplianceModule {}

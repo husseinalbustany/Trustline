@@ -122,6 +122,8 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   providers: ['id', 'tenant_id', 'reference', 'name', 'services', 'account_data', 'status', 'owner_id', 'due_diligence_on', 'due_diligence_note', 'written_acknowledgement', 'agreement_signed_on', 'agreement_reference', 'compliance', 'aoc_date', 'aoc_expires_on', 'next_review_on', 'ended_on', 'ended_reason', 'revision', 'created_by', 'created_at', 'updated_at'],
   provider_responsibilities: ['id', 'tenant_id', 'provider_id', 'requirement', 'responsibility', 'note'],
   provider_reviews: ['id', 'tenant_id', 'provider_id', 'reviewed_on', 'outcome', 'aoc_date', 'aoc_expires_on', 'note', 'reviewed_by', 'created_at'],
+  control_checks: ['id', 'tenant_id', 'reference', 'title', 'description', 'requirements', 'starter_code', 'frequency_months', 'performer_id', 'reviewer_id', 'next_due_on', 'active', 'ended_at', 'ended_reason', 'revision', 'created_by', 'created_at', 'updated_at'],
+  control_check_occurrences: ['id', 'tenant_id', 'check_id', 'due_on', 'status', 'result', 'note', 'evidence_reference', 'performed_by', 'performed_at', 'reviewed_by', 'reviewed_at', 'review_note', 'signature_id', 'created_at'],
   committee_reminders: ['id', 'tenant_id', 'committee_id', 'kind', 'day', 'sent_at'],
   committee_meeting_guests: ['id', 'tenant_id', 'meeting_id', 'position', 'user_id', 'name'],
   committee_meeting_reminders: ['id', 'tenant_id', 'meeting_id', 'kind', 'day', 'sent_at'],

@@ -112,7 +112,8 @@
       "trainingImports": "Training imports",
       "trainingCompliance": "Training compliance",
       "committees": "Committees",
-      "providers": "Third-party providers"
+      "providers": "Third-party providers",
+      "starter": "Starter content"
     }
   },
   "dashboard": {
@@ -370,7 +371,7 @@
       "harmLevel": "Harm level",
       "seriousNote": "This report alerts nobody straight away: it is read when the quality team next looks at new reports. Follow your organization's escalation procedure now, as you would without this form.",
       "anonymous": "Report anonymously",
-      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorised to see who reported, normally the quality team, can see it: everyone else who works on the report sees “The reporter” in its place.",
+      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorized to see who reported, normally the quality team, can see it: everyone else who works on the report sees “The reporter” in its place.",
       "anonymousWarning": "Your name is not saved with the report: nobody, not even the quality team, can see who sent it. It will not appear under “Reported by me”. After sending, you get a follow-up code, shown once: with it you can come back to read the replies and add a comment. You will not be notified of replies, so come back with the code to check. The organization knows about you only what you write here.",
       "submit": "Send report",
       "cancel": "Cancel",
@@ -408,7 +409,7 @@
       "reportedBy": "Reported by",
       "anonymous": "Anonymous",
       "sentPublicly": "Sent through the public link, without signing in",
-      "reporterHidden": "Only staff your organization has authorised, normally the quality team, can see this",
+      "reporterHidden": "Only staff your organization has authorized, normally the quality team, can see this",
       "harmLevel": "Harm level",
       "ownerUnit": "Handling department",
       "ownerUnitNone": "Not decided yet",
@@ -990,7 +991,10 @@
       "provider_aoc_expiring": "The Attestation of Compliance of provider {reference} expires within 30 days.",
       "provider_aoc_expired": "The Attestation of Compliance of provider {reference} has expired.",
       "provider_review_due": "The yearly review of provider {reference} is due within 30 days.",
-      "provider_review_overdue": "The yearly review of provider {reference} is overdue."
+      "provider_review_overdue": "The yearly review of provider {reference} is overdue.",
+      "control_check_due": "Control check {reference} is due on {date}.",
+      "control_check_overdue": "Control check {reference} was due on {date} and has not been performed.",
+      "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1163,7 +1167,8 @@
     "risks": "Risk management",
     "training": "Training and awareness",
     "ai_assistant": "AI assistant",
-    "providers": "Third-party providers"
+    "providers": "Third-party providers",
+    "compliance": "Compliance calendar"
   },
   "subscription": {
     "pastDue": "Your organization's subscription payment is overdue. Everything keeps working. To settle it, contact Trustline.",
@@ -1265,7 +1270,7 @@
       "standards": {
         "JCI": "JCI",
         "CBAHI": "CBAHI",
-        "PCI_DSS_4": "PCI DSS v4.0",
+        "PCI_DSS_4": "PCI DSS v4.0.1",
         "ISO_27001": "ISO/IEC 27001"
       },
       "profileLocked": "The industry profile can no longer be changed: this client already has incidents, and the profile changes what their figures mean."
@@ -2274,7 +2279,9 @@
       "committees.view": "Read every committee, its meetings, minutes and actions",
       "committees.manage": "Prepare the meetings and minutes of every committee",
       "providers.view": "See the register of third-party service providers",
-      "providers.manage": "Keep the register of third-party service providers"
+      "providers.manage": "Keep the register of third-party service providers",
+      "compliance.view": "See the compliance calendar: recurring control checks and their sign-offs",
+      "compliance.manage": "Keep the compliance calendar"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -3883,9 +3890,14 @@
       "user_theme_changed": "Theme changed",
       "provider_created": "Third-party provider added",
       "provider_updated": "Third-party provider changed",
-      "provider_ended": "Third-party provider ended",
+      "provider_ended": "Relationship with a third-party provider ended",
       "provider_responsibilities_set": "Responsibility matrix changed",
-      "provider_reviewed": "Third-party provider reviewed"
+      "provider_reviewed": "Third-party provider reviewed",
+      "control_check_created": "Control check added",
+      "control_check_updated": "Control check changed",
+      "control_check_ended": "Control check ended",
+      "control_check_performed": "Control check performed",
+      "control_check_signed": "Control check reviewed and signed"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3901,7 +3913,8 @@
       "actions": "Actions",
       "training": "Training",
       "investigations": "Investigations",
-      "providers": "Third-party providers"
+      "providers": "Third-party providers",
+      "compliance": "Compliance calendar"
     },
     "entities": {
       "user": "Person",
@@ -7805,7 +7818,7 @@
       "status": "Status",
       "allStatuses": "Every status",
       "relation": "Account data",
-      "allRelations": "Handles it or could affect it",
+      "allRelations": "Either",
       "aoc": "Attestation",
       "aocAny": "Any",
       "aocExpiring": "Expiring within 30 days",
@@ -7845,12 +7858,12 @@
       "review": "Next review"
     },
     "pill": {
-      "aocExpiring": "AOC expires in {days} days",
+      "aocExpiring": "AOC expires {date}",
       "aocExpiresToday": "AOC expires today",
       "aocExpired": "AOC expired",
       "aocValid": "AOC valid until {date}",
       "noAoc": "No AOC",
-      "reviewDue": "Review due in {days} days",
+      "reviewDue": "Review due {date}",
       "reviewOverdue": "Review overdue",
       "reviewOn": "Review by {date}"
     },
@@ -7927,7 +7940,7 @@
         "not_compliant": "Not compliant",
         "no_evidence": "No evidence received"
       },
-      "newAoc": "A new AOC was seen",
+      "newAoc": "A new AOC was received",
       "note": "Note",
       "none": "No review recorded yet.",
       "recorded": "Review recorded.",
@@ -7949,17 +7962,83 @@
       "notFound": "This provider no longer exists, or you may not open it.",
       "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
       "stale_provider": "This provider was changed by someone else meanwhile. It has been read again: check, then save once more.",
-      "provider_ended": "This provider has ended: it can no longer be changed or reviewed.",
+      "provider_ended": "The relationship with this provider has ended: it can no longer be changed or reviewed.",
       "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
       "module_not_enabled": "Your organization does not have the third-party providers module.",
       "language_mismatch": "Write the name and services in the organization's languages only.",
       "unknown_owner": "The owner must be an active member of staff. Choose someone else.",
       "aoc_without_attestation": "AOC dates go with an Attestation of Compliance: choose it under compliance, or clear the dates.",
-      "aoc_expires_before": "The AOC must expire after its date.",
+      "aoc_expires_before": "The expiry date must be after the AOC date.",
       "duplicate_requirement": "A requirement appears twice in the matrix. Reload the page and try again.",
       "review_in_future": "A review is recorded once it has happened: choose today or an earlier day.",
       "aoc_date_required": "Give the new AOC's date as well as its expiry.",
       "already_active": "An active provider cannot go back to onboarding."
+    }
+  },
+  "starter": {
+    "title": "Starter content",
+    "description": "Risks, documents and courses to start from, for your kind of organization. Choose the ones you want: each is added once, as a draft for you to complete.",
+    "loading": "Loading the starter content",
+    "loadError": "The starter content could not be loaded.",
+    "noAccess": "Starter content is for people who manage risks, documents or training for the whole organization.",
+    "none": "There is no starter content for your kind of organization yet.",
+    "progress": "Added: {n} of {total}",
+    "selectAll": "Select all that are not added yet",
+    "added": "Added",
+    "open": "Open",
+    "allAdded": "Everything here has been added.",
+    "adding": "Adding…",
+    "done": "Added: {n}.",
+    "doneAlready": "Already added by someone else, so left alone: {n}.",
+    "codeTaken": "Not added: your course catalogue already has a course with the same code. Change that course's code, or add this one by hand.",
+    "listSeparator": ", ",
+    "category": "Category:",
+    "controls": "Usual controls:",
+    "owners": "Suggested owner:",
+    "audience": "For:",
+    "review": "Review:",
+    "renewal": "Taken again:",
+    "every": "every {months}.",
+    "due": "First taken:",
+    "dueWhen": {
+      "at_hire": "on joining",
+      "on_appointment": "on taking up the role",
+      "before_cde_access": "before access to the cardholder data environment"
+    },
+    "requirements": "PCI DSS requirements:",
+    "playbook": "Playbook",
+    "type": {
+      "policy": "Policy",
+      "procedure": "Procedure"
+    },
+    "chooseUnit": "Choose…",
+    "risks": {
+      "title": "Risks",
+      "intro": "Added to the risk register as proposals: not rated, and owned by you until you name the owner. Each says what could happen; why, and with what result, is for the owner to write before it is taken onto the register.",
+      "load": "Add the selected risks"
+    },
+    "documents": {
+      "title": "Documents",
+      "intro": "Added as drafts owned by you, with the review period shown and a short outline. The text is yours to write, and who must read each one is yours to set.",
+      "load": "Add the selected documents",
+      "unit": "Unit the documents belong to",
+      "unitHelp": "It can be changed on each document afterwards."
+    },
+    "courses": {
+      "title": "Courses",
+      "intro": "Added to the course catalogue as drafts owned by you. Nothing is published and nothing is assigned until you do it.",
+      "load": "Add the selected courses"
+    },
+    "errors": {
+      "chooseOne": "Tick at least one.",
+      "unit_required": "Choose the unit the documents belong to.",
+      "unknown_unit": "That unit is no longer in use. Choose another one.",
+      "unknown_item": "The list has changed. Reload the page, then try again.",
+      "missing_permission": "You can no longer add these. Reload the page.",
+      "no_starter_content": "There is no starter content for your kind of organization.",
+      "starter_category_missing": "A risk category these need is switched off in the risk settings, or a document category is missing. Switch it on, then try again. The ones before it were added.",
+      "starter_type_missing": "The document type these need is switched off in the document settings. Switch it on, then try again. The ones before it were added.",
+      "failed": "They could not all be added. The list below shows what was added. Try again for the rest."
     }
   }
 }

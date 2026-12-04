@@ -176,8 +176,9 @@ export class TrailService {
     }
     if (filters.reference) {
       // An incident's reference or a document's number, as written; an
-      // investigation's, a risk's, an action's or a committee meeting's
-      // reference (INV-, RSK-, ACT-, CMT-), in any case (quality review 8).
+      // investigation's, a risk's, an action's, a committee meeting's or a
+      // third-party provider's reference (INV-, RSK-, ACT-, CMT-, TPP-), in
+      // any case (quality review 8; security review 35, I2).
       const upper = filters.reference.toUpperCase();
       const { rows } = await tx.execute<{ type: string; id: string }>(sql`
         select 'incident' as type, id from incidents where reference = ${filters.reference}
@@ -190,7 +191,9 @@ export class TrailService {
         union all
         select 'action', id from actions where reference = ${upper}
         union all
-        select 'committee_meeting', id from committee_meetings where reference = ${upper}`);
+        select 'committee_meeting', id from committee_meetings where reference = ${upper}
+        union all
+        select 'provider', id from providers where reference = ${upper}`);
       if (rows.length === 0) return null;
       parts.push(
         sql`(${sql.join(rows.map((r) => sql`(a.entity_type = ${r.type} and a.entity_id = ${r.id}::uuid)`), sql` or `)})`,
@@ -231,6 +234,7 @@ export class TrailService {
                when 'risk' then rk.reference
                when 'action' then act.reference
                when 'committee_meeting' then cm.reference
+               when 'provider' then tpp.reference
              end as label_text,
              case a.entity_type
                when 'user' then eu.name
@@ -263,6 +267,7 @@ export class TrailService {
       left join risks rk on a.entity_type = 'risk' and rk.id = a.entity_id
       left join actions act on a.entity_type = 'action' and act.id = a.entity_id
       left join committee_meetings cm on a.entity_type = 'committee_meeting' and cm.id = a.entity_id
+      left join providers tpp on a.entity_type = 'provider' and tpp.id = a.entity_id
       where ${where}
         ${page.before ? sql`and (a.occurred_at, a.id) < (${page.before.at}::timestamptz, ${page.before.id}::uuid)` : sql``}
       order by a.occurred_at desc, a.id desc

@@ -48,6 +48,7 @@ import { RiskWorkService } from './work.service.js';
     RiskCheck,
   ],
   // For the email digest: what waits for a person, as their screens show it.
-  exports: [RiskWorkService, RiskCheck, RiskAiSources],
+  // The register too, for starter content (docs/specs/starter-content.md): to make a proposal.
+  exports: [RiskWorkService, RiskCheck, RiskAiSources, RiskRegisterService],
 })
 export class RisksModule {}

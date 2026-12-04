@@ -99,7 +99,7 @@ describe('API wording by industry profile', () => {
       expect(mail.text).toContain('An incident of high or critical severity, INC-2026-00007, has been reported');
       expect(mail.text).not.toMatch(/serious/i);
       expect(renderMail({ ...serious, kind: 'incident_handed_over' }, envelope('fr', 'infosec')).subject).toBe('Incident de gravité élevée ou critique confié à votre service\u00a0: INC-2026-00007');
-      expect(renderMail(serious, envelope('ar', 'infosec')).subject).toContain('مرتفع أو حرج الخطورة');
+      expect(renderMail(serious, envelope('ar', 'infosec')).subject).toContain('بدرجة خطورة مرتفعة أو حرجة');
     });
 
     it('says on the unsubscribe pages which alerts stay on, in the profile’s terms', () => {
