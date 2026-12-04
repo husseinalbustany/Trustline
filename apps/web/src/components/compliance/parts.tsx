@@ -4,7 +4,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { useSubscriptionRefusal } from "@/components/shell/subscription";
 import { Pill } from "@/components/ui/pill";
 import { codeOf, statusOf } from "@/lib/api";
-import { fill } from "@/lib/format";
+import { durationFormat, fill } from "@/lib/format";
 import type { CheckListItem } from "@/lib/compliance";
 
 export type ComplianceText = Dictionary["compliance"];
@@ -37,8 +37,8 @@ export function useComplianceRefusal(t: ComplianceText) {
 }
 
 /** "Every month", "Every 3 months". */
-export const everyText = (t: ComplianceText, months: number, n: Intl.NumberFormat) =>
-  months === 1 ? t.everyOne : fill(t.everyMany, { months: n.format(months) });
+export const everyText = (t: ComplianceText, months: number, lang: string) =>
+  months === 1 ? t.everyOne : fill(t.everyMany, { months: durationFormat(lang)(months, "month") });
 
 /** Where a check stands: ended, overdue, waiting for review, or due on a day. */
 export function CheckState({ t, item, day }: { t: ComplianceText; item: CheckListItem; day: (d: string | null | undefined) => string | null }) {

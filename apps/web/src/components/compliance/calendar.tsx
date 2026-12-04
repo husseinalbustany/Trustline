@@ -12,7 +12,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { checkPath, type CheckListItem } from "@/lib/compliance";
-import { dayFormat, fill, numberFormat } from "@/lib/format";
+import { dayFormat } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { CheckDialog } from "./check-dialog";
 import { CheckState, complianceRights, everyText, type ComplianceText } from "./parts";
@@ -33,7 +33,6 @@ export function ComplianceCalendar({ lang, t }: { lang: string; t: ComplianceTex
   const rights = complianceRights(session);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const day = dayFormat(lang);
-  const n = numberFormat(lang);
   const [view, setView] = useState<View>(rights.view ? "all" : "mine");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -150,8 +149,8 @@ export function ComplianceCalendar({ lang, t }: { lang: string; t: ComplianceTex
           columns={[
             { key: "reference", header: t.col.reference, cell: (r) => <bdi dir="ltr">{r.reference}</bdi> },
             { key: "title", header: t.col.title, cell: (r) => <bdi>{inLang(r.title)}</bdi> },
-            { key: "requirements", header: t.col.requirements, cell: (r) => <bdi dir="ltr">{r.requirements.join(", ")}</bdi> },
-            { key: "every", header: t.col.every, cell: (r) => fill(t.every, { months: n.format(r.frequencyMonths) }) },
+            { key: "requirements", header: t.col.requirements, cell: (r) => <bdi dir="ltr">{r.requirements.join(t.listSeparator)}</bdi> },
+            { key: "every", header: t.col.every, cell: (r) => everyText(t, r.frequencyMonths, lang) },
             {
               key: "people",
               header: t.col.people,
@@ -172,7 +171,7 @@ export function ComplianceCalendar({ lang, t }: { lang: string; t: ComplianceTex
                 <CheckState t={t} item={r} day={day} />
               </div>
               <span className="text-meta text-muted">
-                <bdi dir="ltr">{r.reference}</bdi> · {everyText(t, r.frequencyMonths, n)}
+                <bdi dir="ltr">{r.reference}</bdi> · {everyText(t, r.frequencyMonths, lang)}
               </span>
               <span className="text-meta text-muted">
                 <bdi>{inLang(r.performer.name)}</bdi> · <bdi>{inLang(r.reviewer.name)}</bdi>
