@@ -17,7 +17,7 @@ import { checkResults, compliancePath, type Check, type Occurrence } from "@/lib
 import { dateTimeFormat, dayFormat, fill, numberFormat } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { CheckDialog } from "./check-dialog";
-import { CheckState, everyText, useComplianceRefusal, type ComplianceText } from "./parts";
+import { CheckState, useComplianceRefusal, type ComplianceText } from "./parts";
 
 const areaClass = "w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm font-normal";
 const resultTone = { done: "good", done_with_issues: "warn", not_done: "danger" } as const;
@@ -115,7 +115,7 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
         }
         more={manages ? [{ key: "end", label: t.end.button, onSelect: () => setOpen("end") }] : []}
         facts={[
-          { label: t.col.every, value: everyText(t, c.frequencyMonths, n) },
+          { label: t.col.every, value: fill(t.every, { months: n.format(c.frequencyMonths) }) },
           { label: t.col.requirements, value: c.requirements.length ? <bdi dir="ltr">{c.requirements.join(", ")}</bdi> : "–" },
           { label: t.col.next, value: day(c.nextDueOn) ?? "–" },
         ]}
