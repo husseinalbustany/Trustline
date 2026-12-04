@@ -205,7 +205,7 @@ export class InventoryService {
         .update(inventoryComponents)
         .set({ active: false, retiredAt: now, retiredReason: input.reason, revision: row.revision + 1, updatedAt: now })
         .where(eq(inventoryComponents.id, id));
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'inventory_component_retired', 'inventory_component', id, { reason: input.reason });
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'inventory_component_retired', 'inventory_component', id, { reasonGiven: true });
       return this.componentView(tx, auth, id);
     });
   }
@@ -335,7 +335,6 @@ export class InventoryService {
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'inventory_crypto_created', 'inventory_crypto', made.id, {
         reference,
         kind: input.kind,
-        algorithm: input.algorithm,
         ownerId: input.ownerId,
         ...(input.componentId && { componentId: input.componentId }),
         ...(input.endsOn && { endsOn: input.endsOn }),
@@ -362,7 +361,6 @@ export class InventoryService {
       await tx.update(inventoryCrypto).set({ ...set, revision: row.revision + 1, updatedAt: new Date() }).where(eq(inventoryCrypto.id, id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'inventory_crypto_updated', 'inventory_crypto', id, {
         changed,
-        ...(set.algorithm !== undefined && { algorithm: { from: row.algorithm, to: set.algorithm } }),
         ...(set.ownerId !== undefined && { ownerId: { from: row.ownerId, to: set.ownerId } }),
         ...(set.componentId !== undefined && { componentId: { from: row.componentId, to: set.componentId } }),
         ...(set.endsOn !== undefined && { endsOn: { from: row.endsOn, to: set.endsOn } }),
@@ -381,7 +379,7 @@ export class InventoryService {
         .update(inventoryCrypto)
         .set({ active: false, retiredAt: now, retiredReason: input.reason, revision: row.revision + 1, updatedAt: now })
         .where(eq(inventoryCrypto.id, id));
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'inventory_crypto_retired', 'inventory_crypto', id, { reason: input.reason });
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'inventory_crypto_retired', 'inventory_crypto', id, { reasonGiven: true });
       return this.cryptoView(tx, auth, id);
     });
   }

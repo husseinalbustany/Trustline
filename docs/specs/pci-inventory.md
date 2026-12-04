@@ -66,7 +66,10 @@ configuration database or a discovery tool.
 5. **Text** goes through the shared schemas: the card-number guard applies
    (industry profiles, decision 10). No secret is ever recorded: no key
    material, no private key, no certificate file. Only what identifies
-   it.
+   it. Text that looks like key material is refused (400
+   `secret_detected`), for every client (security review 36, decision 2).
+   The audit records that a reason was given and that the algorithm
+   changed, never their text (decision 1).
 6. **Audited:**
    - `inventory_component_created`, `inventory_component_updated`,
      `inventory_component_retired`;

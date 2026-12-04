@@ -1,7 +1,7 @@
 -- External notifications of an incident (docs/specs/incident-notifications.md,
 -- PCI DSS 12.10.1): its clock, the notifications it requires, each client's
 -- defaults; the notification kind `incident_notice_overdue`. Written by
--- hand, unnumbered; to be numbered and registered. Safe to repeat.
+-- hand. Safe to repeat.
 ALTER TYPE "public"."notification_kind" ADD VALUE IF NOT EXISTS 'incident_notice_overdue';--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "incident_notice_clocks" (
 	"tenant_id" uuid NOT NULL,

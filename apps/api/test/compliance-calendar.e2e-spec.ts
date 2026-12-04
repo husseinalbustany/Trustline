@@ -44,8 +44,26 @@ describe('compliance calendar', () => {
     firstDueOn: shiftDay(today, 10),
     ...extra,
   });
-  type Occurrence = { id: string; dueOn: string; status: string; mayPerform: boolean; maySign: boolean; signature: { contentHash: string } | null };
+  type Occurrence = {
+    id: string;
+    dueOn: string;
+    status: string;
+    performedAt: string | null;
+    mayPerform: boolean;
+    maySign: boolean;
+    signature: { contentHash: string } | null;
+  };
   type Check = { id: string; reference: string; revision: number; nextDueOn: string; occurrences: Occurrence[] };
+  /** When the result of an occurrence was recorded, as the reviewer reads it on the check. */
+  const seen = async (who: { cookie: string }, checkId: string, occurrenceId: string) =>
+    ((await as(who).get(`/compliance/checks/${checkId}`).expect(200)).body as Check).occurrences.find((o) => o.id === occurrenceId)!.performedAt;
+  /** As the application, never as the owner: what `trustline_app` may do to these tables. */
+  const asApp = (tenantId: string, statement: ReturnType<typeof sql>) =>
+    bench.owner.db.transaction(async (tx) => {
+      await tx.execute(sql`set local role trustline_app`);
+      await tx.execute(sql`select set_config('app.tenant_id', ${tenantId}, true)`);
+      return tx.execute(statement);
+    });
   const kinds = async (userId: string) =>
     (await bench.owner.db.select({ kind: notifications.kind }).from(notifications).where(eq(notifications.userId, userId))).map((n) => n.kind);
 
@@ -88,15 +106,22 @@ describe('compliance calendar', () => {
     // Only the performer records it.
     expect((await as(reviewer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'done' }).expect(403)).body.code).toBe('not_performer');
     // Not signed before it is performed.
-    expect((await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password }).expect(409)).body.code).toBe('not_performed');
+    expect((await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password, performedAt: new Date().toISOString() }).expect(409)).body.code).toBe('not_performed');
     c = (await as(performer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'done_with_issues', note: { en: 'One alert answered late.' }, evidenceReference: 'TICKET-123' }).expect(200)).body;
     expect(c.occurrences[0]).toMatchObject({ status: 'performed', maySign: false });
-    // Recorded again, while not signed.
+    // The reviewer reads the result; the performer records it again meanwhile, as they may while it is not signed.
+    const read = await seen(reviewer, c.id, first.id);
+    expect(read).toEqual(expect.any(String));
     await as(performer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'done', evidenceReference: 'TICKET-124' }).expect(200);
+    // The signature binds to what the reviewer read: not this any more (security review 36, L1).
+    expect((await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password, performedAt: read }).expect(409)).body.code).toBe('occurrence_changed');
+    await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password }).expect(400);
+    const current = await seen(reviewer, c.id, first.id);
+    expect(current).not.toBe(read);
     // Only the reviewer signs, and with their password.
-    expect((await as(performer).post(`/compliance/occurrences/${first.id}/sign`).send({ password }).expect(403)).body.code).toBe('not_reviewer');
-    await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password: 'not it' }).expect(401);
-    c = (await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password, reviewNote: { en: 'Seen.' } }).expect(200)).body;
+    expect((await as(performer).post(`/compliance/occurrences/${first.id}/sign`).send({ password, performedAt: current }).expect(403)).body.code).toBe('not_reviewer');
+    await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password: 'not it', performedAt: current }).expect(401);
+    c = (await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password, performedAt: current, reviewNote: { en: 'Seen.' } }).expect(200)).body;
     const signed = c.occurrences.find((o) => o.id === first.id)!;
     expect(signed).toMatchObject({ status: 'signed' });
     expect(signed.signature!.contentHash).toMatch(/^[0-9a-f]{64}$/);
@@ -106,9 +131,44 @@ describe('compliance calendar', () => {
     // Final: neither recorded again nor changed in the database.
     expect((await as(performer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'not_done' }).expect(409)).body.code).toBe('occurrence_signed');
     await expect(bench.owner.db.update(controlCheckOccurrences).set({ result: 'not_done' }).where(eq(controlCheckOccurrences.id, first.id))).rejects.toThrow();
-    // Audited.
-    const actions = (await bench.owner.db.select({ action: auditLog.action }).from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.entityId, c.id)))).map((a) => a.action);
-    expect(actions).toEqual(expect.arrayContaining(['control_check_created', 'control_check_performed', 'control_check_signed']));
+    // Nor by the application itself; and it deletes neither occurrences nor checks (security review 36, I2).
+    await expect(asApp(h.id, sql`update control_check_occurrences set result = 'not_done' where id = ${first.id}::uuid`)).rejects.toThrow();
+    await expect(asApp(h.id, sql`delete from control_check_occurrences where id = ${first.id}::uuid`)).rejects.toThrow();
+    await expect(asApp(h.id, sql`delete from control_checks where id = ${c.id}::uuid`)).rejects.toThrow();
+    // Audited: that an evidence reference was given, never its text (security review 36, M1).
+    const entries = await bench.owner.db.select({ action: auditLog.action, changes: auditLog.changes }).from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.entityId, c.id)));
+    expect(entries.map((a) => a.action)).toEqual(expect.arrayContaining(['control_check_created', 'control_check_performed', 'control_check_signed']));
+    const performed = entries.filter((a) => a.action === 'control_check_performed');
+    expect(performed.map((a) => a.changes)).toEqual([expect.objectContaining({ evidenceReferenceGiven: true }), expect.objectContaining({ evidenceReferenceGiven: true })]);
+    expect(JSON.stringify(entries.map((a) => a.changes))).not.toMatch(/TICKET-12[34]/);
+  });
+
+  it('audits that an ended check had a reason, never the reason', async () => {
+    const c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    const reason = `Replaced by the quarterly review of ${run}`;
+    await as(quality).post(`/compliance/checks/${c.id}/end`).send({ revision: c.revision, reason: { en: reason } }).expect(200);
+    const [ended] = await bench.owner.db.select({ changes: auditLog.changes }).from(auditLog).where(and(eq(auditLog.entityId, c.id), eq(auditLog.action, 'control_check_ended')));
+    expect(ended.changes).toEqual({ reasonGiven: true });
+    expect(JSON.stringify(ended.changes)).not.toContain(reason);
+  });
+
+  it('takes a check away from a performer and a reviewer once replaced', async () => {
+    let c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    await as(performer).get(`/compliance/checks/${c.id}`).expect(200);
+    await as(reviewer).get(`/compliance/checks/${c.id}`).expect(200);
+    // Their successors: people of their own, so that no other test finds them holding a check.
+    const nextPerformer = await bench.createStaff(h, 'nextperformer', { role: 'reporter', orgUnitId: null });
+    const nextReviewer = await bench.createStaff(h, 'nextreviewer', { role: 'reporter', orgUnitId: null });
+    c = (await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, performerId: nextPerformer.id, reviewerId: nextReviewer.id }).expect(200)).body;
+    // Neither reads it, records it nor signs it any more (I2).
+    await as(performer).get(`/compliance/checks/${c.id}`).expect(404);
+    await as(reviewer).get(`/compliance/checks/${c.id}`).expect(404);
+    await as(performer).post(`/compliance/occurrences/${c.occurrences[0].id}/perform`).send({ result: 'done' }).expect(404);
+    await as(reviewer).post(`/compliance/occurrences/${c.occurrences[0].id}/sign`).send({ password, performedAt: new Date().toISOString() }).expect(404);
+    expect(((await as(performer).get('/compliance/checks?mine=true').expect(200)).body.items as { id: string }[]).map((i) => i.id)).not.toContain(c.id);
+    // The new ones do.
+    await as(nextPerformer).get(`/compliance/checks/${c.id}`).expect(200);
+    await as(nextReviewer).get(`/compliance/checks/${c.id}`).expect(200);
   });
 
   it('never lets whoever recorded the result sign it, even once named reviewer', async () => {
@@ -117,7 +177,7 @@ describe('compliance calendar', () => {
     await as(performer).post(`/compliance/occurrences/${occ.id}/perform`).send({ result: 'done' }).expect(200);
     // The people change: the one who performed it is now the reviewer.
     c = (await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, performerId: third.id, reviewerId: performer.id }).expect(200)).body;
-    expect((await as(performer).post(`/compliance/occurrences/${occ.id}/sign`).send({ password }).expect(403)).body.code).toBe('same_person');
+    expect((await as(performer).post(`/compliance/occurrences/${occ.id}/sign`).send({ password, performedAt: await seen(performer, c.id, occ.id) }).expect(403)).body.code).toBe('same_person');
     // And the database refuses a reviewer who is the performer.
     expect((await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, reviewerId: third.id }).expect(400)).body.code).toBe('reviewer_is_performer');
   });

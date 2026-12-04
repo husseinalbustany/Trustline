@@ -175,7 +175,8 @@ export class StarterService {
   /**
    * Loads the chosen items of one kind, each once. One load at a time per
    * client: a lock held for the whole call, so that two people choosing the
-   * same item make one record. An item loaded before is skipped
+   * same item make one record; a load while another runs is 409
+   * `load_in_progress`, at once. An item loaded before is skipped
    * (`already_loaded`), as is a course whose catalogue code the client
    * already uses (`code_taken`); an unknown key is 400 `unknown_item`.
    */
@@ -188,7 +189,13 @@ export class StarterService {
     if (wanted.some((k) => !known.has(k))) throw new BadRequestException({ code: 'unknown_item' });
     const tenantId = auth.tenant.id;
     return this.tenantDb.withTenant(tenantId, async (lock) => {
-      await lock.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`starter:${tenantId}`}, 0))`);
+      // Refused at once while another load runs, never waited for: a waiting
+      // load would hold a pooled connection the running one needs (security
+      // review 36, L5).
+      const [{ locked }] = (
+        await lock.execute<{ locked: boolean }>(sql`select pg_try_advisory_xact_lock(hashtextextended(${`starter:${tenantId}`}, 0)) as locked`)
+      ).rows;
+      if (!locked) throw new ConflictException({ code: 'load_in_progress' });
       const memory = (await this.memory(lock, tenantId))[kind];
       if (kind === 'document') {
         // A document is always some unit's: the one chosen, which must be the client's own and in use.

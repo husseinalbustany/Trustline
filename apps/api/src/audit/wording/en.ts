@@ -751,6 +751,7 @@ export const en: AuditWording = {
       occurrenceId: "Occurrence",
       nextDueOn: "Next due",
       evidenceReference: "Where the evidence is kept",
+      evidenceReferenceGiven: "Where the evidence is kept was given",
       starterCode: "Starter check",
       references: "References",
       requestedBy: "Asked by",

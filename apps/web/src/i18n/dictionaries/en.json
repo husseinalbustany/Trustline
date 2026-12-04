@@ -8310,7 +8310,18 @@
       "no_starter_content": "There is no starter content for your kind of organization.",
       "starter_category_missing": "A risk category these need is switched off in the risk settings, or a document category is missing. Switch it on, then try again. The ones before it were added.",
       "starter_type_missing": "The document type these need is switched off in the document settings. Switch it on, then try again. The ones before it were added.",
-      "failed": "They could not all be added. The list below shows what was added. Try again for the rest."
+      "failed": "They could not all be added. The list below shows what was added. Try again for the rest.",
+      "load_in_progress": "Someone else is adding starter content right now. Wait a moment, then try again."
+    }
+  },
+  "compliance": {
+    "errors": {
+      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign."
+    }
+  },
+  "inventory": {
+    "errors": {
+      "secret_detected": "This looks like a key, a certificate or other secret, so it was not saved. Record only what identifies it (its name, algorithm, issuer, a fingerprint written in groups), never the key itself."
     }
   },
   "pciEvidence": {

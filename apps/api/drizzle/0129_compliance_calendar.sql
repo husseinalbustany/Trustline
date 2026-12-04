@@ -4,9 +4,7 @@
 -- final once signed) and their reminders; three notification kinds, a
 -- signature meaning and subject; the module `compliance` on the plan
 -- `everything`; the permissions of the built-in roles. Written by hand from
--- a generated probe, unnumbered; to be numbered and registered (rename the
--- 'migration' named in the audit entry to the file's own name). Safe to
--- repeat.
+-- a generated probe; the audit entry names this file. Safe to repeat.
 --> statement-breakpoint
 ALTER TYPE "public"."notification_kind" ADD VALUE IF NOT EXISTS 'control_check_due';
 --> statement-breakpoint
