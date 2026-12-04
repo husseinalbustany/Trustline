@@ -169,7 +169,47 @@ begin
 end $$;
 ```
 
-Then, for each table and column it names, list the row ids (still not the
+**A second pass, over the tables that have no `tenant_id`.** The search
+above only reads tables whose rows belong to a client. A few tables do
+not: Trustline's own log (`platform_audit_log.details`, which can hold
+text about a client), `client_deletions`, `export_second_approvals`,
+`tenants`, `ai_provider_connections` and the other platform tables. Search
+them too, with no client filter. They hold every client's rows, so a hit
+is looked at with extra care and only the row that concerns this client is
+touched:
+
+```sql
+-- Read only. Tables without tenant_id: table, column and number of rows matching the pattern.
+do $$
+declare
+  c record;
+  n bigint;
+  pattern constant text := '[0-9]([ -]?[0-9]){12,18}';
+begin
+  for c in
+    select col.table_name, col.column_name
+    from information_schema.columns col
+    join information_schema.tables t
+      on t.table_schema = col.table_schema and t.table_name = col.table_name and t.table_type = 'BASE TABLE'
+    where col.table_schema = 'public'
+      and col.data_type in ('text', 'jsonb', 'ARRAY', 'character varying')
+      and not exists (
+        select from information_schema.columns x
+        where x.table_schema = col.table_schema and x.table_name = col.table_name and x.column_name = 'tenant_id')
+  loop
+    execute format('select count(*) from %I where %I::text ~ $1', c.table_name, c.column_name) into n using pattern;
+    if n > 0 then
+      raise notice '% . % : % row(s)', c.table_name, c.column_name, n;
+    end if;
+  end loop;
+end $$;
+```
+
+`platform_audit_log` is Trustline's own trail and is insert-only for the
+application. If the number is in it, treat it as the audit trail is
+treated in 5.3: it is not masked until that can be recorded.
+
+Then, for each table and column either search names, list the row ids (still not the
 text), and look at each row once, on screen, with the security officer:
 
 ```sql
@@ -209,10 +249,16 @@ update incident_comments
 set body = regexp_replace(body, '[0-9]([ -]?[0-9]){12,18}', '[card data removed, INC-2026-00042]', 'g')
 where tenant_id = '<client id>' and id = '<row id>';
 
--- A JSON column (text per language): the marker has no quote or backslash, so the JSON stays valid.
+-- A JSON column holding text per language ({"en": "...", "ar": "..."}): mask each language's value as text,
+-- so that only the inside of a string is ever rewritten and the result is always valid JSON.
 update risks
-set cause = regexp_replace(cause::text, '[0-9]([ -]?[0-9]){12,18}', '[card data removed, INC-2026-00042]', 'g')::jsonb
-where tenant_id = '<client id>' and id = '<row id>';
+set cause = (
+  select jsonb_object_agg(key, to_jsonb(regexp_replace(value #>> '{}', '[0-9]([ -]?[0-9]){12,18}', '[card data removed, INC-2026-00042]', 'g')))
+  from jsonb_each(cause)
+)
+where tenant_id = '<client id>' and id = '<row id>'
+  and jsonb_typeof(cause) = 'object'
+  and not exists (select from jsonb_each(cause) where jsonb_typeof(value) <> 'string');
 
 -- ... one statement per confirmed row, by id ...
 
@@ -222,6 +268,28 @@ commit;
 
 Always by row id. Never run the replacement over a whole table: it would
 also rewrite reference numbers that only look like card numbers.
+
+**JSON that is not simply text per language** (`incident_events.details`,
+`audit_log.changes`, `document_versions.sections` and `content`,
+`drafting_*`, `assistant_*`, and any column the statement above leaves
+untouched because a value is not a string): do **not** rewrite the
+column's whole text and cast it back. If the digits are stored as a JSON
+number and not inside a string, replacing them with the marker gives
+invalid JSON, the cast fails, and the whole transaction is lost. Instead,
+look at the row's structure (keys only:
+`select jsonb_path_query_array(details, '$.keyvalue().key') …`), find the
+key that holds the digits, and set that one value:
+
+```sql
+-- The path is the place of the value inside the JSON; to_jsonb(...) always writes a quoted string.
+update incident_events
+set details = jsonb_set(details, '{to,description}', to_jsonb('[card data removed, INC-2026-00042]'::text))
+where tenant_id = '<client id>' and id = '<row id>';
+```
+
+Where the value is a long text and only the digits should go, mask inside
+it: `to_jsonb(regexp_replace(details #>> '{to,description}', '<pattern>', '<marker>', 'g'))`.
+After each such update, check `jsonb_typeof(details)` is unchanged.
 
 If the pattern does not match the way the number was written, the
 security officer dictates the replacement for that one row and the
@@ -265,59 +333,76 @@ commit;
 Look at `audit_log.changes` only if step 4 named it. Most entries hold
 ids and field names, not wording.
 
-If an entry does hold the number, you must choose, with the security
-officer and the assessor's advice, between two bad options. Write down
-which was chosen and why.
+**Do not mask an audit entry today.** Until Trustline can record a
+redaction in a way its chain check understands ("Proposals", 1), masking
+an entry does lasting damage to the trail's tamper evidence, described
+below. If an entry holds a full card number, the order is:
+
+1. contain it (restrict who holds `audit.view` to the security officers
+   for the time being; an external reviewer's access is ended or not
+   started);
+2. tell Trustline (the supplier) the same day, so that the redaction
+   register is built and released;
+3. mask the entry with that release, which records the redaction;
+4. until then, the number stays in the entry, the assessor is told
+   (Trustline holds card data for that time: it bears on scope), and the
+   purge record says so with the dates.
 
 **How the trail is protected** (`docs/specs/audit-trail.md`, "Tamper
-evidence"): each entry has a row in `audit_chain` with `body_hash`, the
-hash of the entry's content, and `hash`, which links it to the entry
-before. Every night Trustline rebuilds each `body_hash` from `audit_log`
-and compares. Checkpoints of the chain's head are signed with a key held
-outside the database.
+evidence"; `apps/api/src/audit/chain-check.service.ts`):
 
-**Option A: mask the entry's `changes`.**
+- Each entry has a row in `audit_chain` with `body_hash`, the hash of the
+  entry's content, and `hash`, which links it to the entry before.
+- **Every night** Trustline checks each client's chain **from the last
+  signed checkpoint to the head**, and signs a new checkpoint.
+- **Once a week** it checks the whole chain **from entry 1**, and **stops
+  at the first entry found wrong**.
 
-```sql
-update audit_log
-set changes = regexp_replace(changes::text, '[0-9]([ -]?[0-9]){12,18}', '[card data removed, INC-2026-00042]', 'g')::jsonb
-where tenant_id = '<client id>' and id = '<entry id>';
-```
+**What masking an entry by hand would do** (changing `audit_log.changes`
+as the owner, leaving `audit_chain` alone):
 
-- **Never touch `audit_chain`, `audit_chain_heads` or
-  `audit_chain_checkpoints`.** Leave every hash as it is.
-- The links of the chain stay whole: each `hash` is made from the entry's
-  number, the hash before it and `body_hash`, and none of those changed.
-  Anyone can still check the chain link by link.
-- But that one entry's content no longer matches its `body_hash`. The
-  nightly check will report the client's chain as **broken:
-  `content_changed`** at that entry, tell the client's administrators in
-  the app, and write `audit_chain_broken` in Trustline's own log. **This is
-  expected, and it is permanent**: the check has no way today to be told
-  that a change was an authorized purge.
-- The serious cost: while the chain is reported broken at that entry, a
-  later, real tampering further along may not be told apart from it. Check
-  on the rehearsal copy exactly what the check reports afterwards and
-  whether it still signs checkpoints; write the result here.
-- Before masking, download the client's **chain file** and **checkpoints**
-  (Administration › Audit trail), and again after. Keep both with the
-  purge record: together they show that exactly one entry's content
-  changed, and when. The chain file downloaded before contains the card
-  data: it is kept only as long as the assessor needs to see the
-  comparison, encrypted, then destroyed, and the purge record says when.
+- The chain's links stay whole: each `hash` is made from the entry's
+  number, the hash before it and `body_hash`, and none of those change.
+  But the entry's content no longer matches its `body_hash`.
+- **The nightly checks keep passing.** The masked entry is older than the
+  last signed checkpoint, so the nightly check never reads it again. It
+  goes on signing checkpoints as if nothing happened.
+- **The weekly full check reports the chain broken** (`content_changed`)
+  at the masked entry, tells the client's administrators, writes
+  `audit_chain_broken` in Trustline's own log, **and reads no further**.
+- **So a blind spot opens, for good.** Every entry between the masked one
+  and the last checkpoint signed before the masking is from then on read
+  by neither check: the weekly one stops before them, the nightly one
+  starts after them. If any of those entries is ever tampered with, it is
+  never found. This is certain, not a risk: it is how the two checks work.
+- A purge done to meet PCI DSS would in that way weaken the evidence PCI
+  DSS 10.3 asks for. That is why the redaction register is a precondition
+  and not an improvement.
 
-**Option B: leave the entry as it is.**
+**If the security officer nevertheless orders an entry masked by hand**
+(for example a file of many numbers quoted in one entry, with the
+supplier's fix weeks away), it is their written decision, with the
+assessor informed first, and then:
 
-- The trail stays whole and the nightly check stays green.
-- The number stays in the database, readable by anyone who may view the
-  audit trail and by the operator. Trustline then stores card data, and
-  the company's assessor must be told: it bears on whether Trustline is in
-  scope.
-- Acceptable, if at all, only for a short time while the code change that
-  makes option A clean (see "Proposals", 3) is made.
+- never touch `audit_chain`, `audit_chain_heads` or
+  `audit_chain_checkpoints`;
+- before masking, download the client's **chain file** and **checkpoints**
+  (Administration › Audit trail), and again after; together they show that
+  exactly one entry's content changed, and when. The first file contains
+  the card data: keep it encrypted only as long as the assessor needs the
+  comparison, then destroy it and record when;
+- mask by `jsonb_set` on the one key (5.1), never by rewriting the whole
+  column;
+- write in the purge record the entry's number in the chain, the number
+  of the last checkpoint signed before the masking, and the plain
+  statement that **entries between those two numbers are no longer covered
+  by the automatic checks**; until the register exists, the chain file
+  downloaded after the masking is the only means of checking them, by
+  hand, with the published keys;
+- ask the supplier to register the redaction as soon as the register
+  exists, which closes the blind spot.
 
-For a full number, option A. Option B is for something the security
-officer judges is not cardholder data after all.
+The same holds for Trustline's own log, `platform_audit_log`.
 
 ### 5.4 After masking
 
@@ -423,9 +508,12 @@ reference. It contains no card data. It says:
    hash, by reference, with the sentence: "The content was changed on
    [date] by the operator to remove card data, under [incident]. The
    signature was not changed."
-7. The audit trail: which option of 5.3, the entry's number in the chain,
-   the day the nightly check first reported it, and where the two chain
-   files are kept (and when the first was destroyed).
+7. The audit trail: whether any entry held the number; if so, what was
+   decided under 5.3 and by whom; if an entry was masked by hand, its
+   number in the chain, the number of the last checkpoint signed before
+   it, the statement about the entries in between, the day the weekly
+   check first reported it, and where the two chain files are kept (and
+   when the first was destroyed).
 8. Backups: each kind, and the date after which none holds the number.
 9. Who was told, and when (step 10).
 10. What will stop it happening again.
@@ -434,10 +522,9 @@ Signed (approved in Trustline) by the operator and the security officer,
 reviewed by the second security officer. Add an action on the incident
 for each date in 8, due on that date, to confirm it.
 
-The nightly check's own report (`audit_chain_broken`) and the client's
-audit trail entries for the incident are the system's record that
-something happened. There is no audit entry today that says "card data
-was purged": the purge record is that statement.
+The client's audit trail entries for the incident are the system's own
+record that something happened. There is no audit entry today that says
+"card data was purged": the purge record is that statement.
 
 ## Step 10. Who must be told
 
@@ -475,25 +562,28 @@ facts. In order:
 
 ## Proposals: code that would make this safer
 
-None of this exists today. Listed for the team, most useful first.
+None of this exists today. Listed for the team, most useful first. The
+first is a precondition for step 5.3, not an improvement.
 
-1. **A purge job run like the other operator jobs** (`run-job.sh … purge`):
+1. **A redaction the audit chain understands: needed before any audit
+   entry can be masked (5.3).** The chain already hashes each entry's
+   `body_hash`, so an entry's content can be withheld and the links still
+   checked. Add a small insert-only table of redacted entries (entry,
+   reason, incident, when, by whom) that the nightly check, the weekly
+   full check and the chain file honour: the entry is reported as "content
+   withheld by a recorded purge", the full check **reads on past it**, and
+   tampering anywhere else is still found. Without it, masking an entry
+   leaves a permanent range the checks never read again.
+2. **A purge job run like the other operator jobs** (`run-job.sh … purge`):
    given a client, a record and a list of row ids from a file, it masks
    them in one transaction with the right triggers lifted and restored,
    prints what it changed, and refuses anything else. No hand-typed SQL as
    the owner.
-2. **A registered audit action for a purge** (for example
+3. **A registered audit action for a purge** (for example
    `card_data_purged`, with the incident's reference and the tables
    touched, never the text), written into the client's trail and
    Trustline's own log by that job, so that the trail itself says it
    happened.
-3. **A redaction the audit chain understands.** The chain already hashes
-   each entry's `body_hash`, so an entry's content can be withheld and the
-   links still checked. Add a small insert-only table of redacted entries
-   (entry, reason, incident, when, by whom) that the nightly check and the
-   chain file honour: the entry is reported as "content withheld by a
-   recorded purge", not as a broken chain, and tampering elsewhere is
-   still found.
 4. **Signature checks that know about a purge:** wherever a signed
    record's hash is shown or verified, say "content changed by a recorded
    purge on [date]" and not simply "does not match".
@@ -513,7 +603,7 @@ None of this exists today. Listed for the team, most useful first.
    permanent delete should be allowed for the operator's purge.
 10. **A ready way to run `psql` as the owner from the `jobs` subnet,**
     with the URL read from the admin vault inside the container, logged,
-    for the rare cases the job of proposal 1 does not cover.
+    for the rare cases the job of proposal 2 does not cover.
 11. **A rehearsal:** run this runbook once on the practice client with a
     test card number in an attached PDF and in a comment loaded round the
     check, and replace "has not been run" at the top with what was
