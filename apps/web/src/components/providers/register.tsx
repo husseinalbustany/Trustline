@@ -179,7 +179,7 @@ export function ProviderRegister({ lang, t }: { lang: string; t: ProvidersText }
             {
               key: "standing",
               header: t.col.aoc,
-              cell: (r) => <StandingPills lang={lang} t={t} item={r} today={today} day={day} />,
+              cell: (r) => <StandingPills t={t} item={r} today={today} day={day} />,
             },
             { key: "review", header: t.col.review, cell: (r) => (r.nextReviewOn ? day(r.nextReviewOn) : t.none) },
           ]}
@@ -194,7 +194,7 @@ export function ProviderRegister({ lang, t }: { lang: string; t: ProvidersText }
               <span className="text-meta text-muted">
                 <bdi dir="ltr">{r.reference}</bdi> · {t.relation[r.accountData]}
               </span>
-              <StandingPills lang={lang} t={t} item={r} today={today} day={day} />
+              <StandingPills t={t} item={r} today={today} day={day} />
             </div>
           )}
         />

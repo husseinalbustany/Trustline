@@ -12,19 +12,19 @@
       "mild": "A minor event: no data exposed, no effect on customers, and services kept running. For example a lost laptop that was encrypted, or a misconfiguration found and fixed.",
       "moderate": "A contained event with a limited effect on the confidentiality, integrity or availability of information, or a policy violation with no data exposed. No cardholder data is involved.",
       "severe": "A confirmed intrusion or account compromise outside the cardholder data environment; a card number found where other people could read it; a critical security control down for more than a few hours; or a personal data breach that will probably have to be notified.",
-      "death": "A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a card brand or a customer."
+      "death": "A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a payment brand, an acquirer or a customer."
     },
     "form": {
       "harmLevel": "Severity",
       "intro": "Reports are used to make systems and data safer, not to blame anyone.",
       "seriousNote": "This report alerts nobody straight away: it is read when the security team next looks at new reports. If data may be exposed or an attack may be under way, follow your incident response plan now, as you would without this form.",
-      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorised to see who reported, normally the security team, can see it: everyone else who works on the report sees “The reporter” in its place.",
+      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorized to see who reported, normally the security team, can see it: everyone else who works on the report sees “The reporter” in its place.",
       "anonymousWarning": "Your name is not saved with the report: nobody, not even the security team, can see who sent it. It will not appear under “Reported by me”. After sending, you get a follow-up code, shown once: with it you can come back to read the replies and add a comment. You will not be notified of replies, so come back with the code to check. The organization knows about you only what you write here.",
       "doneHelp": "Thank you. The security team will review it. Its reference is:"
     },
     "detail": {
       "harmLevel": "Severity",
-      "reporterHidden": "Only staff your organization has authorised, normally the security team, can see this"
+      "reporterHidden": "Only staff your organization has authorized, normally the security team, can see this"
     },
     "triage": {
       "harmLevel": "Severity",
@@ -107,11 +107,12 @@
     "external": {
       "description": "Read-only access for a few days, for a QSA or another external auditor. They choose a password through a link, and confirm each sign-in with a code sent by email.",
       "form": {
-        "organizationHelp": "For example: the QSA firm or the certification body."
+        "organizationHelp": "For example: the QSA company or the certification body."
       }
     },
     "permissionHints": {
-      "policies.import": "Held by the Information security officer. An administrator can give it to someone without holding it."
+      "policies.import": "Held by the Information security officer. An administrator can give it to someone without holding it.",
+      "assistant.use": "For managers and the security team. The assistant sees and does only what the person may, and nobody else reads their conversations."
     }
   },
   "actions": {
@@ -167,7 +168,10 @@
       "death": "Critical"
     },
     "serious": "Serious and major incidents",
-    "sentinel": "Major incident"
+    "sentinel": "Major incident",
+    "kinds": {
+      "monthly_quality": "Monthly information security report"
+    }
   },
   "insights": {
     "harm": "Severity",
@@ -250,7 +254,7 @@
   },
   "audit": {
     "actions": {
-      "incident_sentinel_released": "Major-incident flag released after it was taken off"
+      "incident_sentinel_released": "Major-incident requirement released after the flag was taken off"
     },
     "downloads": {
       "title": "Files to keep or give an auditor",

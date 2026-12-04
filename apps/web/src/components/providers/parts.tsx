@@ -2,7 +2,7 @@
 
 import type { Dictionary } from "@/i18n/dictionaries";
 import { Pill } from "@/components/ui/pill";
-import { fill, numberFormat } from "@/lib/format";
+import { fill } from "@/lib/format";
 import type { ProviderListItem, ProviderStatus } from "@/lib/providers";
 
 export type ProvidersText = Dictionary["providers"];
@@ -24,16 +24,16 @@ export function daysUntil(day: string, today: string): number {
  * The reminders as pills (decision 6), from the API's standing: an AOC
  * expiring within 30 days or lapsed, a review due within 30 days or
  * overdue. With `calm`, on the provider's own page, also what is fine.
+ * Pills give the day, not a count of days, so no plural is needed
+ * (language review 21, item 4).
  */
 export function StandingPills({
-  lang,
   t,
   item,
   today,
   day,
   calm = false,
 }: {
-  lang: string;
   t: ProvidersText;
   item: Pick<ProviderListItem, "status" | "compliance" | "aocExpiresOn" | "nextReviewOn" | "standing">;
   today: string;
@@ -41,7 +41,6 @@ export function StandingPills({
   calm?: boolean;
 }) {
   if (item.status === "ended") return null;
-  const n = numberFormat(lang);
   const p = t.pill;
   const pills: React.ReactNode[] = [];
   const { aoc, review } = item.standing;
@@ -49,13 +48,12 @@ export function StandingPills({
     const left = item.aocExpiresOn ? daysUntil(item.aocExpiresOn, today) : null;
     if (left === null) pills.push(<Pill key="aoc" tone="warn">{p.noAoc}</Pill>);
     else if (aoc === "past") pills.push(<Pill key="aoc" tone="danger">{p.aocExpired}</Pill>);
-    else if (aoc === "due") pills.push(<Pill key="aoc" tone="warn">{left <= 0 ? p.aocExpiresToday : fill(p.aocExpiring, { days: n.format(left) })}</Pill>);
+    else if (aoc === "due") pills.push(<Pill key="aoc" tone="warn">{left <= 0 ? p.aocExpiresToday : fill(p.aocExpiring, { date: day(item.aocExpiresOn) ?? "" })}</Pill>);
     else if (calm) pills.push(<Pill key="aoc" tone="good">{fill(p.aocValid, { date: day(item.aocExpiresOn) ?? "" })}</Pill>);
   }
   if (item.nextReviewOn) {
-    const left = daysUntil(item.nextReviewOn, today);
     if (review === "past") pills.push(<Pill key="review" tone="danger">{p.reviewOverdue}</Pill>);
-    else if (review === "due") pills.push(<Pill key="review" tone="warn">{fill(p.reviewDue, { days: n.format(Math.max(0, left)) })}</Pill>);
+    else if (review === "due") pills.push(<Pill key="review" tone="warn">{fill(p.reviewDue, { date: day(item.nextReviewOn) ?? "" })}</Pill>);
     else if (calm) pills.push(<Pill key="review" tone="neutral">{fill(p.reviewOn, { date: day(item.nextReviewOn) ?? "" })}</Pill>);
   }
   if (pills.length === 0) return null;
