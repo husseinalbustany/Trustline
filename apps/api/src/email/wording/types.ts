@@ -71,6 +71,15 @@ export type Wording = {
     provider_aoc_expired: { subject: string; body: string };
     provider_review_overdue: { subject: string; body: string };
     incident_notice_overdue: { subject: string; body: string };
+    /** {reference} the check's, {day} its due day. */
+    control_check_due: { subject: string; body: string };
+    control_check_overdue: { subject: string; body: string };
+    control_check_review_due: { subject: string; body: string };
+    /** {reference} the check's, {day} the day it was performed, {count} the days allowed for the signature. */
+    control_check_review_overdue: { subject: string; body: string };
+    /** {reference} the key's or certificate's, {day} its end date. */
+    inventory_crypto_expiring: { subject: string; body: string };
+    inventory_crypto_expired: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };

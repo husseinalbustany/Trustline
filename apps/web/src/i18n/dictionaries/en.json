@@ -1079,6 +1079,7 @@
       "control_check_due": "Control check {reference} is due on {date}.",
       "control_check_overdue": "Control check {reference} was due on {date} and has not been performed.",
       "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature.",
+      "control_check_review_overdue": "Control check {reference} was performed more than a week ago and is still not signed by its reviewer.",
       "inventory_crypto_expiring": "Key or certificate {reference} reaches its end date (expiry or crypto-period) within 30 days.",
       "inventory_crypto_expired": "Key or certificate {reference} has reached its end date (expiry or crypto-period) and is still in use.",
       "incident_notice_overdue": "Incident {reference}: an external notification is overdue."

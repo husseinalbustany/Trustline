@@ -15,11 +15,20 @@ import { DUE_WITHIN_DAYS } from './compliance.service.js';
 export const COMPLIANCE_CHECK_EVERY_MS = 60 * 60 * 1000;
 const BATCH = 200;
 
-type Kind = 'due' | 'overdue' | 'review_due';
-const NOTIFICATION: Record<Kind, 'control_check_due' | 'control_check_overdue' | 'control_check_review_due'> = {
+/**
+ * How long a performed check may wait for its reviewer's signature before
+ * it is escalated (quality review 10, item 7): a week. A quarter of 12.4.2
+ * left unsigned is a finding, and a week leaves time to sign well inside
+ * the quarter.
+ */
+export const REVIEW_OVERDUE_DAYS = 7;
+
+type Kind = 'due' | 'overdue' | 'review_due' | 'review_overdue';
+const NOTIFICATION: Record<Kind, 'control_check_due' | 'control_check_overdue' | 'control_check_review_due' | 'control_check_review_overdue'> = {
   due: 'control_check_due',
   overdue: 'control_check_overdue',
   review_due: 'control_check_review_due',
+  review_overdue: 'control_check_review_overdue',
 };
 
 const kindOf = (error: unknown) => {
@@ -36,9 +45,12 @@ const kindOf = (error: unknown) => {
  *   performer;
  * - `overdue`: not yet performed the day after its due day, to the
  *   performer and those who manage compliance;
- * - `review_due`: performed and waiting for the signature, to the reviewer.
+ * - `review_due`: performed and waiting for the signature, to the reviewer;
+ * - `review_overdue`: performed and still unsigned `REVIEW_OVERDUE_DAYS`
+ *   days later, to the reviewer and those who manage compliance.
  *
- * In Trustline (email later). Only for clients with the module. Started by
+ * In Trustline and by email (quality review 10, item 7; channels.ts).
+ * Only for clients with the module. Started by
  * `main.ts`; tests call `run()` with a moment and their own clients.
  */
 @Injectable()
@@ -116,6 +128,7 @@ export class ComplianceCheck implements OnModuleDestroy {
         overdue: sql`${controlCheckOccurrences.status} = 'open' and ${controlCheckOccurrences.dueOn} < ${today}::date`,
         due: sql`${controlCheckOccurrences.status} = 'open' and ${controlCheckOccurrences.dueOn} between ${today}::date and ${soon}::date`,
         review_due: sql`${controlCheckOccurrences.status} = 'performed'`,
+        review_overdue: sql`${controlCheckOccurrences.status} = 'performed' and ${controlCheckOccurrences.performedAt} <= ${new Date(now.getTime() - REVIEW_OVERDUE_DAYS * 86_400_000).toISOString()}::timestamptz`,
       };
       let keepers: string[] | null = null;
       let notified = 0;
@@ -128,6 +141,7 @@ export class ComplianceCheck implements OnModuleDestroy {
             reference: controlChecks.reference,
             performerId: controlChecks.performerId,
             reviewerId: controlChecks.reviewerId,
+            performedAt: controlCheckOccurrences.performedAt,
           })
           .from(controlCheckOccurrences)
           .innerJoin(controlChecks, eq(controlChecks.id, controlCheckOccurrences.checkId))
@@ -151,9 +165,10 @@ export class ComplianceCheck implements OnModuleDestroy {
           else if (kind === 'due') to = [o.performerId];
           else {
             keepers ??= [...(await this.access.holders(tx, ['compliance.manage'], [null])).of('compliance.manage', [null])];
-            to = [o.performerId, ...keepers];
+            to = [kind === 'review_overdue' ? o.reviewerId : o.performerId, ...keepers];
           }
-          notified += await this.tell(tx, client.id, to, NOTIFICATION[kind], { checkId: o.checkId, occurrenceId: o.id, reference: o.reference, dueOn: o.dueOn });
+          const late = kind === 'review_overdue' && o.performedAt ? { performedOn: dayOf(o.performedAt, client.timeZone), days: REVIEW_OVERDUE_DAYS } : {};
+          notified += await this.tell(tx, client.id, to, NOTIFICATION[kind], { checkId: o.checkId, occurrenceId: o.id, reference: o.reference, dueOn: o.dueOn, ...late });
         }
       }
       return notified;
@@ -166,7 +181,7 @@ export class ComplianceCheck implements OnModuleDestroy {
     tenantId: string,
     to: string[],
     kind: (typeof NOTIFICATION)[Kind],
-    data: { checkId: string; occurrenceId: string; reference: string; dueOn: string },
+    data: { checkId: string; occurrenceId: string; reference: string; dueOn: string; performedOn?: string; days?: number },
   ) {
     const wanted = [...new Set(to)];
     if (wanted.length === 0) return 0;

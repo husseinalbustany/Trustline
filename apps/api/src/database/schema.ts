@@ -1383,6 +1383,9 @@ export const notificationKind = pgEnum('notification_kind', [
   'control_check_due',
   'control_check_overdue',
   'control_check_review_due',
+  // Performed and still unsigned REVIEW_OVERDUE_DAYS later (quality review
+  // 10, item 7): to the reviewer and those who manage compliance.
+  'control_check_review_overdue',
   // An external notification an incident requires (card brand, acquirer,
   // bank, authority) past its due time and not sent (incident-notifications.md,
   // decision 6): about the incident, to its assignee and those who triage
@@ -1489,7 +1492,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired', 'control_check_review_overdue'))`,
     ),
     tenantIsolation(),
   ],
@@ -8524,7 +8527,7 @@ export const controlCheckReminders = pgTable(
       columns: [t.tenantId, t.occurrenceId],
       foreignColumns: [controlCheckOccurrences.tenantId, controlCheckOccurrences.id],
     }),
-    check('control_check_reminders_kind', sql`${t.kind} in ('due', 'overdue', 'review_due')`),
+    check('control_check_reminders_kind', sql`${t.kind} in ('due', 'overdue', 'review_due', 'review_overdue')`),
     tenantIsolation(),
   ],
 );

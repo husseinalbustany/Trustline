@@ -160,6 +160,30 @@ export const en: Wording = {
       subject: 'Incident {reference}: an external notification is overdue',
       body: 'An external notification that incident {reference} requires (a card brand, an acquirer, a customer bank or an authority) has passed its due time and is not recorded as sent. Open the incident in Trustline to record it.',
     },
+    control_check_due: {
+      subject: "Control check {reference} is due on {day}",
+      body: "Control check {reference} is due on {day} and has not been performed yet. You receive this because you perform it. Open it in Trustline to record the result.",
+    },
+    control_check_overdue: {
+      subject: "Control check {reference} is overdue",
+      body: "Control check {reference} was due on {day} and has not been performed. A missed check is a finding at assessment. You receive this because you perform it or manage compliance.",
+    },
+    control_check_review_due: {
+      subject: "Control check {reference}: waiting for your signature",
+      body: "Control check {reference} has been performed and is waiting for your review and signature. Until it is signed it is not evidence.",
+    },
+    control_check_review_overdue: {
+      subject: "Control check {reference}: still not signed",
+      body: "Control check {reference} was performed on {day} and has waited more than {count} days for its reviewer's signature. Until it is signed it is not evidence. You receive this because you review it or manage compliance.",
+    },
+    inventory_crypto_expiring: {
+      subject: "Key or certificate {reference} reaches its end date on {day}",
+      body: "Key or certificate {reference} in the PCI inventory reaches its end date (expiry or crypto-period) on {day}. Renew or replace it before then, and record the new end date in Trustline. You receive this because you own it or keep the inventory.",
+    },
+    inventory_crypto_expired: {
+      subject: "Key or certificate {reference} has reached its end date",
+      body: "Key or certificate {reference} in the PCI inventory reached its end date (expiry or crypto-period) on {day} and is still recorded as in use. Replace or retire it, and record it in Trustline. You receive this because you own it or keep the inventory.",
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   invitation: {

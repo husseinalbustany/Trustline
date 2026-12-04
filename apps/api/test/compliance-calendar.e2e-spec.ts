@@ -1,8 +1,9 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
-import { auditLog, controlCheckOccurrences, notifications, tenants } from '../src/database/schema.js';
-import { ComplianceCheck } from '../src/compliance/compliance-check.service.js';
+import { auditLog, controlCheckOccurrences, emailQueue, notifications, tenants } from '../src/database/schema.js';
+import { ComplianceCheck, REVIEW_OVERDUE_DAYS } from '../src/compliance/compliance-check.service.js';
+import { EmailWorker } from '../src/email/email-worker.service.js';
 import { monthsAfter } from '../src/compliance/compliance.service.js';
 import { INFOSEC_STARTER_CHECKS } from '../src/compliance/starters.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
@@ -66,6 +67,25 @@ describe('compliance calendar', () => {
     });
   const kinds = async (userId: string) =>
     (await bench.owner.db.select({ kind: notifications.kind }).from(notifications).where(eq(notifications.userId, userId))).map((n) => n.kind);
+
+  /** The notifications queued for email at once, about these records. */
+  const queued = async (tenantId: string) =>
+    (
+      await bench.owner.db
+        .select({ kind: notifications.kind, userId: notifications.userId, data: notifications.data, category: emailQueue.category })
+        .from(emailQueue)
+        .innerJoin(notifications, eq(notifications.id, emailQueue.notificationId))
+        .where(eq(emailQueue.tenantId, tenantId))
+    ).map((m) => ({ ...m, kind: m.kind as string }));
+  /** The emails sent at once to a person, after the worker's run. */
+  const sentTo = async (tenantId: string, userId: string) => {
+    await bench.app.get(EmailWorker, { strict: false }).run(new Date(), [tenantId]);
+    return (
+      await bench.owner.db.execute<{ subject: string; text_body: string }>(sql`
+        select o.subject, o.text_body from email_outbox o join email_queue q on q.id = o.queue_id
+        where o.tenant_id = ${tenantId} and q.user_id = ${userId} and q.category = 'immediate'`)
+    ).rows;
+  };
 
   beforeAll(async () => {
     bench = await testBench('calendar', run);
@@ -258,6 +278,49 @@ describe('compliance calendar', () => {
     await bench.owner.db.execute(sql`update users set kind = 'external_reviewer', access_from = ${shiftDay(today, -1)}::date, access_until = ${shiftDay(today, 4)}::date where id = ${outsider.id}`);
     expect(((await as(quality).get('/people?for=compliance').expect(200)).body as { items: { id: string }[] }).items.map((p) => p.id)).not.toContain(outsider.id);
     await as(quality).get('/people/filters?for=compliance').expect(200);
+  });
+
+  it('quality review 10, item 7: emails each reminder, and escalates a check performed and left unsigned past REVIEW_OVERDUE_DAYS to the reviewer and the managers, once', async () => {
+    expect(REVIEW_OVERDUE_DAYS).toBe(7);
+    const due = (await as(quality).post('/compliance/checks').send(body({ firstDueOn: shiftDay(today, 3) })).expect(201)).body as Check;
+    const stale = (await as(quality).post('/compliance/checks').send(body({ firstDueOn: shiftDay(today, 40) })).expect(201)).body as Check;
+    const fresh = (await as(quality).post('/compliance/checks').send(body({ firstDueOn: shiftDay(today, 40) })).expect(201)).body as Check;
+    for (const c of [stale, fresh]) await as(performer).post(`/compliance/occurrences/${c.occurrences[0].id}/perform`).send({ result: 'done' }).expect(200);
+    // Performed eight days ago, and six days ago: only the first is late.
+    const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000);
+    await bench.owner.db.update(controlCheckOccurrences).set({ performedAt: eightDaysAgo }).where(eq(controlCheckOccurrences.id, stale.occurrences[0].id));
+    await bench.owner.db.update(controlCheckOccurrences).set({ performedAt: new Date(Date.now() - 6 * 86_400_000) }).where(eq(controlCheckOccurrences.id, fresh.occurrences[0].id));
+
+    expect(await check.run(new Date(), [h.id])).toMatchObject({ failed: 0 });
+    await check.run(new Date(), [h.id]);
+    const mails = await queued(h.id);
+    const about = (c: Check, kind: string) => mails.filter((m) => m.kind === kind && (m.data as { occurrenceId?: string }).occurrenceId === c.occurrences[0].id);
+    // Due soon and waiting for the signature, by email at once.
+    expect(about(due, 'control_check_due').map((m) => [m.userId, m.category])).toEqual([[performer.id, 'immediate']]);
+    expect(about(stale, 'control_check_review_due').map((m) => m.userId)).toEqual([reviewer.id]);
+    // Late for its signature: the reviewer and those who manage compliance for the whole organization, never the performer; once.
+    const late = about(stale, 'control_check_review_overdue');
+    expect(new Set(late.map((m) => m.userId))).toEqual(new Set([reviewer.id, quality.id, h.adminId]));
+    expect(late.every((m) => m.category === 'immediate')).toBe(true);
+    expect(late[0].data).toMatchObject({ reference: stale.reference, performedOn: shiftDay(today, -8), days: 7 });
+    expect(about(fresh, 'control_check_review_overdue')).toEqual([]);
+    const [{ count }] = (
+      await bench.owner.db.execute<{ count: number }>(
+        sql`select count(*) as count from control_check_reminders where occurrence_id = ${stale.occurrences[0].id}::uuid and kind = 'review_overdue'`,
+      )
+    ).rows;
+    expect(Number(count)).toBe(1);
+    // Not for another client.
+    expect((await queued(other.id)).filter((m) => m.kind.startsWith('control_check_'))).toEqual([]);
+
+    // Sent, in the person's language, with a link to the check.
+    const toReviewer = await sentTo(h.id, reviewer.id);
+    const escalation = toReviewer.find((m) => m.subject === `Control check ${stale.reference}: still not signed`)!;
+    expect(escalation.text_body).toContain('more than 7 days');
+    expect(escalation.text_body).toContain(`/en/compliance/checks/${stale.id}`);
+    expect(toReviewer.map((m) => m.subject)).toContain(`Control check ${stale.reference}: waiting for your signature`);
+    // The due day as the person's language writes it.
+    expect((await sentTo(h.id, performer.id)).some((m) => m.subject.startsWith(`Control check ${due.reference} is due on `))).toBe(true);
   });
 
   it('answers as if it did not exist for a client without the module', async () => {

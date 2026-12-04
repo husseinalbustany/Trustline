@@ -982,6 +982,24 @@ export class EmailWorker implements OnModuleDestroy {
       if (!reference || !providerId || !day) return null;
       return { category: 'immediate', kind, reference, day, href: link(`/providers/${providerId}`) };
     }
+    if (kind === 'control_check_due' || kind === 'control_check_overdue' || kind === 'control_check_review_due' || kind === 'control_check_review_overdue') {
+      // A control check's occurrence: the check's page.
+      const reference = short(data.reference);
+      const checkId = typeof data.checkId === 'string' && UUID.test(data.checkId) ? data.checkId : null;
+      const on = kind === 'control_check_review_overdue' ? data.performedOn : data.dueOn;
+      const day = typeof on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : null;
+      const count = typeof data.days === 'number' && Number.isInteger(data.days) && data.days > 0 ? data.days : undefined;
+      if (!reference || !checkId || !day) return null;
+      if (kind === 'control_check_review_overdue' && count === undefined) return null;
+      return { category: 'immediate', kind, reference, day, count, href: link(`/compliance/checks/${checkId}`) };
+    }
+    if (kind === 'inventory_crypto_expiring' || kind === 'inventory_crypto_expired') {
+      // A key or certificate: the notifications page until the inventory has one.
+      const reference = short(data.reference);
+      const day = typeof data.endsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.endsOn) ? data.endsOn : null;
+      if (!reference || !day) return null;
+      return { category: 'immediate', kind, reference, day, href: link('/notifications') };
+    }
     if (kind === 'investigation_step_assigned') {
       const reference = short(data.reference);
       if (!reference || !notification.investigationId) return null;

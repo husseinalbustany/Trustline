@@ -52,12 +52,17 @@ performer".
 5. **The next occurrence** is created when one is signed. It is due a
    frequency's months after the signed one's due day, not after the day it
    was signed, so a late review does not shift the calendar.
-6. **Reminders,** in Trustline (email later):
+6. **Reminders,** in Trustline and by email at once (quality review 10,
+   item 7):
    - `control_check_due`: to the performer, 14 days before the due day;
    - `control_check_overdue`: to the performer and those who manage
      compliance, the day after the due day, if not yet performed;
    - `control_check_review_due`: to the reviewer, once the occurrence has
-     been performed.
+     been performed;
+   - `control_check_review_overdue`: to the reviewer and those who manage
+     compliance, once a performed occurrence has waited 7 days
+     (`REVIEW_OVERDUE_DAYS`) for its signature. A quarter of 12.4.2 left
+     unsigned is a finding; a week leaves time to sign within the quarter.
 
    Each is sent once per occurrence and kind.
 7. **Ending a check** (`active` false, with a reason) stops new

@@ -1,7 +1,8 @@
 import '../src/env.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { auditLog, inventoryCrypto, notifications, roles, tenants } from '../src/database/schema.js';
+import { auditLog, emailQueue, inventoryCrypto, notifications, roles, tenants } from '../src/database/schema.js';
+import { EmailWorker } from '../src/email/email-worker.service.js';
 import { InventoryCheck } from '../src/inventory/inventory-check.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -216,6 +217,35 @@ describe('PCI inventory', () => {
     expect(await reminders(soon.id)).toBe(2);
     const [row] = await bench.owner.db.select({ endsOn: inventoryCrypto.endsOn }).from(inventoryCrypto).where(eq(inventoryCrypto.id, soon.id));
     expect(row.endsOn).toBe(shiftDay(today, 20));
+  });
+
+  it('quality review 10, item 5: emails the owner and the keepers when a key or certificate nears or passes its end date', async () => {
+    const soon = (await as(officer).post('/inventory/crypto').send(crypto({ endsOn: shiftDay(today, 12) })).expect(201)).body as Item;
+    const past = (await as(officer).post('/inventory/crypto').send(crypto({ kind: 'key', issuer: null, algorithm: 'AES-256', endsOn: shiftDay(today, -2) })).expect(201)).body as Item;
+    await check.run(new Date(), [sec.id]);
+    const mails = (
+      await bench.owner.db
+        .select({ kind: notifications.kind, userId: notifications.userId, data: notifications.data, category: emailQueue.category })
+        .from(emailQueue)
+        .innerJoin(notifications, eq(notifications.id, emailQueue.notificationId))
+        .where(eq(emailQueue.tenantId, sec.id))
+    ).filter((m) => [soon.id, past.id].includes((m.data as { cryptoId?: string }).cryptoId ?? ''));
+    const to = (id: string, kind: string) => new Set(mails.filter((m) => m.kind === kind && (m.data as { cryptoId: string }).cryptoId === id).map((m) => m.userId));
+    expect(to(soon.id, 'inventory_crypto_expiring').has(owner.id)).toBe(true);
+    expect(to(soon.id, 'inventory_crypto_expiring').has(officer.id)).toBe(true);
+    expect(to(past.id, 'inventory_crypto_expired').has(owner.id)).toBe(true);
+    expect(mails.every((m) => m.category === 'immediate')).toBe(true);
+    expect(mails.some((m) => m.userId === reporter.id)).toBe(false);
+
+    await bench.app.get(EmailWorker, { strict: false }).run(new Date(), [sec.id]);
+    const sent = (
+      await bench.owner.db.execute<{ subject: string; text_body: string }>(sql`
+        select o.subject, o.text_body from email_outbox o join email_queue q on q.id = o.queue_id
+        where o.tenant_id = ${sec.id} and q.user_id = ${owner.id} and q.category = 'immediate'`)
+    ).rows;
+    const expired = sent.find((m) => m.subject === `Key or certificate ${past.reference} has reached its end date`)!;
+    expect(expired.text_body).toContain('/en/notifications');
+    expect(sent.some((m) => m.subject.startsWith(`Key or certificate ${soon.reference} reaches its end date on `))).toBe(true);
   });
 
   it('refuses a card number in any of its text, for an information-security client', async () => {
