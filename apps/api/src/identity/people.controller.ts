@@ -27,7 +27,7 @@ const TRAINING_READERS: Permission[] = ['training.view', 'training.manage'];
 /** Never offered as a filter, nor given to staff: its access has its own screen. */
 const NOT_STAFF_ROLES = ['external_reviewer'];
 
-const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider'] as const;
+const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider', 'compliance'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 const blankless = (q: unknown) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q);
@@ -131,6 +131,21 @@ const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
   incident_assignee: 'incidents.triage',
 };
 
+/**
+ * The purposes listing everyone, open to holders of one permission for the
+ * whole organization only (a grant over one unit counts for nothing), as
+ * the routes that take the person ask:
+ *
+ * - `provider`: a third-party provider's owner
+ *   (docs/specs/third-party-providers.md; security review 35, L1);
+ * - `compliance`: a control check's performer and reviewer
+ *   (docs/specs/compliance-calendar.md).
+ */
+const WHOLE_ORGANIZATION_FOR: Partial<Record<Purpose, Permission>> = {
+  provider: 'providers.manage',
+  compliance: 'compliance.manage',
+};
+
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
@@ -171,7 +186,10 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
  *   /incidents/assignable-users`;
  * - `for=provider` (a third-party provider's owner): everyone, for holders
  *   of `providers.manage` for the whole organization only, as every
- *   provider route asks (security review 35, L1).
+ *   provider route asks (security review 35, L1);
+ * - `for=compliance` (a control check's performer and reviewer): everyone,
+ *   for holders of `compliance.manage` for the whole organization only, as
+ *   the compliance calendar's routes ask.
  *
  * Every purpose lists active staff only, never an external reviewer (the
  * older lists of the last four did not leave them out).
@@ -327,12 +345,10 @@ export class PeopleController {
       }
       return 'all';
     }
-    if (purpose === 'provider') {
-      // A third-party provider's owner (docs/specs/third-party-providers.md):
-      // any active member of staff, for whoever keeps the register, which
-      // counts for the whole organization only (security review 35, L1).
-      if (!permissionInUse('providers.manage', auth.tenant.modules) || !covers(auth, 'providers.manage', null)) {
-        throw new ForbiddenException({ code: 'missing_permission', permission: 'providers.manage' });
+    const wholeOrganization = WHOLE_ORGANIZATION_FOR[purpose];
+    if (wholeOrganization) {
+      if (!permissionInUse(wholeOrganization, auth.tenant.modules) || !covers(auth, wholeOrganization, null)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: wholeOrganization });
       }
       return 'all';
     }
