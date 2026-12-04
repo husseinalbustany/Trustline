@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
 import { DiscussedAt, type DiscussedWords } from "@/components/committees/discussed-at";
 import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import Link from "next/link";
@@ -278,6 +279,9 @@ export function InvestigationPage({
         </div>
         <div data-section="recommendations">
           <RecommendationsPanel c={c} a={a} recs={recs} analysis={analysis} people={people} />
+        </div>
+        <div data-section="evidence">
+          <AttachmentsPanel lang={lang} recordType="investigation" recordId={inv.id} />
         </div>
         <div data-section="report">
           <ReportPanel c={c} report={report} reference={inv.reference} signature={signature} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
 import { AuditTrailLink } from "@/components/shell/audit-trail-link";
 import { Printer } from "lucide-react";
 import Link from "next/link";
@@ -358,6 +359,9 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
             )}
           </dl>
         </Panel>
+        <AttachmentsPanel lang={lang} recordType="action" recordId={action.id} />
+        {/* The proof given when it is completed (uploaded before completing it). */}
+        <AttachmentsPanel lang={lang} recordType="action" recordId={action.id} purpose="completion_evidence" />
 
         <div className="flex min-w-0 flex-col gap-6">
         <Panel title={t.timeline}>

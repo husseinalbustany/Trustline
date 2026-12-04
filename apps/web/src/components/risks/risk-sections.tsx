@@ -25,6 +25,7 @@ import {
 } from "@/lib/risks";
 import { BandPill, RatingPill, Wording } from "./bits";
 import type { FormMove } from "./risk-moves";
+import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
 import type { RiskContext } from "./context";
 import { MoveForm, TextBox, localizedOf, textOf } from "./move-form";
 import { MatrixGrid } from "./rating";
@@ -535,6 +536,7 @@ export function ReviewsSection({ c }: Props) {
                   {fill(t.list.nextReview, { date: c.day(r.nextReviewOn) ?? "" })}
                 </p>
               )}
+              <AttachmentsPanel lang={c.lang} recordType="risk_review" recordId={r.id} bare />
             </li>
           ))}
         </ul>
