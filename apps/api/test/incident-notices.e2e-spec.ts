@@ -107,7 +107,8 @@ describe('incidents: external notifications', () => {
     const url = `/incidents/${inc.id}/notices`;
     await http().get(url).expect(401);
     await http().post(url).send({ recipientType: 'acquirer', name: 'x', dueHours: 1 }).expect(401);
-    expect((await as(reporter).get(url).expect(403)).body).toEqual({ code: 'missing_permission', permission: 'incidents.view' });
+    // Its reporter, who does not see it in full: 404, as the incident's other internal parts (security review 36, L4).
+    await as(reporter).get(url).expect(404);
     // Reads, does not keep.
     expect((await log(s1Viewer, inc.id)).mayKeep).toBe(false);
     expect((await as(s1Viewer).post(url).send({ recipientType: 'acquirer', name: 'x', dueHours: 1 }).expect(403)).body.permission).toBe('incidents.triage');
@@ -167,6 +168,49 @@ describe('incidents: external notifications', () => {
     } finally {
       await app.pool.end();
     }
+  });
+
+  it('security review 36, L4: its assignee reads the log without incidents.view, as the PDF and the reminder have it', async () => {
+    // Assigned to someone who holds no incident permission at all.
+    const assignee = await bench.createStaff(secure, 'assignee', { role: 'reporter', orgUnitId: s2 });
+    const inc = await report(secure, reporter, s1);
+    await triage(iso, inc.id, s1, 'death', false, assignee.id);
+    const l = await log(assignee, inc.id);
+    expect(l.items.length).toBeGreaterThan(0);
+    expect(l.mayKeep).toBe(false);
+    // Reading is not keeping.
+    expect((await as(assignee).post(`/incidents/${inc.id}/notices`).send({ recipientType: 'acquirer', name: 'x', dueHours: 1 }).expect(403)).body.permission).toBe('incidents.triage');
+    // Not assigned any more: 404.
+    await triage(iso, inc.id, s1, 'death', false, handler.id);
+    await as(assignee).get(`/incidents/${inc.id}/notices`).expect(404);
+  });
+
+  it('security review 36, L3: a sent or not-required notification is final in the database too', async () => {
+    const inc = await report(secure, reporter, s1);
+    const url = `/incidents/${inc.id}/notices`;
+    let l = (await as(handler).post(url).send({ recipientType: 'acquirer', name: 'Acquirer', dueHours: 24 }).expect(201)).body as Log;
+    l = (await as(handler).post(url).send({ recipientType: 'regulator', name: 'Regulator', dueHours: 72 }).expect(201)).body;
+    const [acq, reg] = [l.items.find((n) => n.name === 'Acquirer')!, l.items.find((n) => n.name === 'Regulator')!];
+    await as(handler).patch(`${url}/${acq.id}`).send({ revision: acq.revision, sent: { at: new Date().toISOString(), method: 'phone' } }).expect(200);
+    await as(handler).patch(`${url}/${reg.id}`).send({ revision: reg.revision, notRequired: { reason: 'Not in scope.' } }).expect(200);
+    const app = createDatabase(requireEnv('APP_DATABASE_URL'));
+    try {
+      const tenantDb = new TenantDb(app.db);
+      for (const id of [acq.id, reg.id]) {
+        await expect(tenantDb.withTenant(secure.id, (tx) => tx.update(incidentNotices).set({ status: 'pending', sentAt: null, method: null, notRequiredReason: null }).where(eq(incidentNotices.id, id)))).rejects.toMatchObject({ cause: { code: '23514' } });
+        await expect(tenantDb.withTenant(secure.id, (tx) => tx.update(incidentNotices).set({ note: 'changed' }).where(eq(incidentNotices.id, id)))).rejects.toMatchObject({ cause: { code: '23514' } });
+      }
+      // A pending one still changes, as the clock and the reminders need.
+      const [pending] = (await as(handler).post(url).send({ recipientType: 'other', name: 'Police', dueHours: 48 }).expect(201)).body.items.filter((n: Notice) => n.name === 'Police');
+      await tenantDb.withTenant(secure.id, (tx) => tx.update(incidentNotices).set({ remindedDueAt: new Date() }).where(eq(incidentNotices.id, pending.id)));
+    } finally {
+      await app.pool.end();
+    }
+    // The clock moves the pending one only.
+    await as(handler).put(`${url}/clock`).send({ suspectedAt: new Date(Date.now() - 2 * HOUR).toISOString() }).expect(200);
+    const after = await log(handler, inc.id);
+    expect(after.items.find((n) => n.id === acq.id)!.status).toBe('sent');
+    expect(after.items.find((n) => n.id === reg.id)!.status).toBe('not_required');
   });
 
   it('keeps each client’s defaults in its settings, used for the next suggestion', async () => {
