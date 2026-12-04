@@ -1,3 +1,4 @@
+import { ActionAttachments } from './attachments.js';
 import { Module } from '@nestjs/common';
 import { ActionsModule } from '../actions/actions.module.js';
 import { InvestigationsModule } from '../investigations/investigations.module.js';
@@ -14,7 +15,7 @@ import { ActionTrackerService } from './tracker.service.js';
 @Module({
   imports: [ActionsModule, InvestigationsModule, PoliciesModule],
   controllers: [ActionTrackerController, ActionWorkController],
-  providers: [ActionTrackerService],
+  providers: [ActionAttachments, ActionTrackerService],
   exports: [ActionTrackerService],
 })
 export class ActionTrackerModule {}

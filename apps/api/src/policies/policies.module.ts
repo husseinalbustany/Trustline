@@ -1,3 +1,4 @@
+import { DocumentAttachments } from './attachments.js';
 import { forwardRef, Module } from '@nestjs/common';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { AiDraftController, DesignController } from '../drafting/drafting.controller.js';
@@ -27,7 +28,7 @@ import { PolicySettingsService } from './settings.service.js';
 @Module({
   imports: [ApprovalsModule, OrganizationModule, forwardRef(() => DraftingModule)],
   controllers: [PoliciesController, PolicySettingsController, DesignController, AiDraftController],
-  providers: [
+  providers: [DocumentAttachments, 
     DocumentNotifier,
     DocumentsService,
     ImportsService,

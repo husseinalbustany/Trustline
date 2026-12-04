@@ -1,3 +1,4 @@
+import { IncidentAttachments } from './attachments.js';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { CardNumberGuard } from '../security/card-number-guard.interceptor.js';
@@ -49,7 +50,7 @@ import { IncidentNotices } from './notices.service.js';
     NotificationsController,
     PublicReportingController,
   ],
-  providers: [
+  providers: [IncidentAttachments, 
     // No cardholder data (industry profiles, decision 10): incidents and actions, signed in or not.
     { provide: APP_INTERCEPTOR, useClass: CardNumberGuard },
     IncidentCategoriesService,

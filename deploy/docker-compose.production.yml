@@ -143,6 +143,12 @@ services:
       EXPORT_PREVIOUS_PUBLIC_KEYS: ${EXPORT_PREVIOUS_PUBLIC_KEYS:-}
       EXPORT_STORAGE_KEY_FILE: /run/secrets/export_storage_key
       EXPORT_STORAGE_DIR: /var/lib/trustline/exports
+      # Evidence attachments (docs/specs/attachments.md): on local disk,
+      # each file encrypted with its own key.
+      ATTACHMENT_STORE: local
+      ATTACHMENT_STORAGE_DIR: /var/lib/trustline/attachments
+      ATTACHMENT_STORAGE_KEY_FILE: /run/secrets/attachment_storage_key
+      ATTACHMENT_SCAN: none
       PDF_RENDERER_URL: unix:/run/pdf/render.sock
       AI_PROVIDERS: ${AI_PROVIDERS:-fake}
     secrets:
@@ -154,8 +160,10 @@ services:
       - audit_signing_key
       - export_signing_key
       - export_storage_key
+      - attachment_storage_key
     volumes:
       - exports:/var/lib/trustline/exports
+      - attachments:/var/lib/trustline/attachments
       - pdf-socket:/run/pdf
     depends_on:
       postgres: { condition: service_healthy }
@@ -222,6 +230,7 @@ secrets:
   audit_signing_key: { file: ./secrets/audit_signing_key }
   export_signing_key: { file: ./secrets/export_signing_key }
   export_storage_key: { file: ./secrets/export_storage_key }
+  attachment_storage_key: { file: ./secrets/attachment_storage_key }
 
 networks:
   # PostgreSQL, the migration step and the API.
@@ -236,6 +245,7 @@ networks:
 volumes:
   postgres-data:
   exports:
+  attachments:
   pdf-socket:
   caddy-data:
   caddy-config:

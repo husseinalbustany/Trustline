@@ -8721,3 +8721,72 @@ export const inventoryCryptoReminders = pgTable(
     tenantIsolation(),
   ],
 );
+
+// Evidence file attachments (docs/specs/attachments.md). A file is attached
+// to one record of a module (`record_type`, `record_id`): never changed,
+// never deleted. Removing one clears its bytes from storage and marks the
+// row. The bytes live in the attachment store (local disk or Azure Blob),
+// under `storage_key`, never in the database.
+export const attachmentRecordType = pgEnum('attachment_record_type', [
+  'incident',
+  'action',
+  'investigation',
+  'document',
+  'risk_review',
+  // A third-party provider's yearly review (PCI DSS 12.8).
+  'provider_review',
+]);
+
+export const attachmentPurpose = pgEnum('attachment_purpose', [
+  'evidence',
+  // The proof given when an action is completed.
+  'completion_evidence',
+  // A controlled document's supporting files (never its own text).
+  'supporting',
+]);
+
+export const attachmentScanStatus = pgEnum('attachment_scan_status', [
+  'not_scanned',
+  'pending',
+  'clean',
+  'infected',
+  'scan_failed',
+]);
+
+export const attachments = pgTable(
+  'attachments',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    recordType: attachmentRecordType().notNull(),
+    recordId: uuid().notNull(),
+    purpose: attachmentPurpose().notNull(),
+    // For display and download only; never part of a storage path.
+    fileName: text().notNull(),
+    contentType: text().notNull(),
+    sizeBytes: integer().notNull(),
+    sha256: text().notNull(),
+    storageKey: text().notNull(),
+    scanStatus: attachmentScanStatus().notNull(),
+    scanCheckedAt: timestamp({ withTimezone: true }),
+    uploadedBy: uuid().notNull(),
+    uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedBy: uuid(),
+    removedAt: timestamp({ withTimezone: true }),
+    removeReason: text(),
+  },
+  (t) => [
+    unique('attachments_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({ name: 'attachments_uploaded_by_fk', columns: [t.tenantId, t.uploadedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'attachments_removed_by_fk', columns: [t.tenantId, t.removedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('attachments_file_name', sql`length(${t.fileName}) between 1 and 200`),
+    check('attachments_size', sql`${t.sizeBytes} between 1 and 20971520`),
+    check('attachments_sha256', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
+    check('attachments_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null) and (${t.removedAt} is null) = (${t.removeReason} is null)`),
+    check('attachments_remove_reason', sql`${t.removeReason} is null or length(${t.removeReason}) between 1 and 2000`),
+    index('attachments_record_idx').on(t.tenantId, t.recordType, t.recordId),
+    tenantIsolation(),
+  ],
+);

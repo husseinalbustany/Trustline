@@ -5,6 +5,7 @@ import { createReadStream, createWriteStream, type WriteStream } from 'node:fs';
 import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { createInterface } from 'node:readline';
+import { AttachmentsService } from '../attachments/attachments.service.js';
 import { AUDIT_ACTIONS } from '../audit/actions.js';
 import { TrailService } from '../audit/trail.service.js';
 import { auditWording } from '../audit/wording/index.js';
@@ -202,6 +203,7 @@ export class ArchiveBuilder {
     @Inject(PLATFORM_DATABASE) private readonly platform: Database,
     private readonly trail: TrailService,
     private readonly keys: ExportKeys,
+    private readonly attachments: AttachmentsService,
   ) {}
 
   /** Builds the archive in `work`; its path, and what the record keeps of it. */
@@ -222,6 +224,8 @@ export class ArchiveBuilder {
     await this.writeCsvFiles(job, files, data.tenant);
     job.signal?.throwIfAborted();
     await this.writeDocuments(files, data.tenant, job.signal);
+    job.signal?.throwIfAborted();
+    await this.writeAttachments(files, job.signal);
 
     await onPhase('archive');
     const people = await this.namesOf(files, [job.requestedBy, ...(job.approvedBy ? [job.approvedBy] : [])]);
@@ -614,6 +618,39 @@ export class ArchiveBuilder {
    * each language it is written in or shown in (spec, "Documents"). Versions
    * are read one at a time from their file, in order within each document.
    */
+  /**
+   * Every attached file still kept and not found infected (docs/specs/
+   * attachments.md, "Data export"), from the list the archive already holds
+   * (`attachments/attachments.jsonl`, the same moment): under
+   * attachments/<record type>/<record id>/<attachment id>-<name>, each
+   * checked against its SHA-256. The list itself names every attachment,
+   * removed ones too, with its hash.
+   */
+  private async writeAttachments(files: string, signal?: AbortSignal) {
+    const list = join(files, `${(COVERAGE.attachments as Exported).file}.jsonl`);
+    const keep: { id: string; tenant: string; type: string; record: string; name: string; sha256: string }[] = [];
+    for await (const { row } of readLines(list)) {
+      if (row.removed_at || ['infected', 'pending', 'scan_failed'].includes(row.scan_status as string)) continue;
+      keep.push({ id: row.id as string, tenant: row.tenant_id as string, type: row.record_type as string, record: row.record_id as string, name: row.file_name as string, sha256: row.sha256 as string });
+    }
+    for (const a of keep) {
+      signal?.throwIfAborted();
+      const bytes = await this.attachments.store.get(`${a.tenant}/${a.id}`);
+      if (createHash('sha256').update(bytes).digest('hex') !== a.sha256) throw new Error(`Attachment ${a.id} does not match its hash`);
+      // The name as kept, made safe for any file system: no separators, no control characters.
+      // oxlint-disable-next-line no-control-regex -- control characters are what is removed
+      const safe = a.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 150);
+      const path = join(files, 'attachments', a.type, a.record, `${a.id}-${safe}`);
+      await mkdir(dirname(path), { recursive: true });
+      const handle = await open(path, 'w', 0o600);
+      try {
+        await handle.writeFile(bytes);
+      } finally {
+        await handle.close();
+      }
+    }
+  }
+
   private async writeDocuments(files: string, tenant: Tenant, signal?: AbortSignal) {
     const path = (table: string) => join(files, `${(COVERAGE[table] as Exported).file}.jsonl`);
     const people = new Map<string, Localized>();

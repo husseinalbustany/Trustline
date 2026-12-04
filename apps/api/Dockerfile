@@ -99,9 +99,9 @@ COPY --from=build --chown=root:root /out ./
 # storage; the code and dependencies stay read-only to it.
 RUN groupadd --system --gid 10001 trustline \
  && useradd --system --uid 10001 --gid trustline --home-dir /nonexistent --shell /usr/sbin/nologin trustline \
- && mkdir -p /var/lib/trustline/exports \
- && chown trustline:trustline /var/lib/trustline/exports \
- && chmod 0700 /var/lib/trustline/exports
+ && mkdir -p /var/lib/trustline/exports /var/lib/trustline/attachments \
+ && chown trustline:trustline /var/lib/trustline/exports /var/lib/trustline/attachments \
+ && chmod 0700 /var/lib/trustline/exports /var/lib/trustline/attachments
 USER trustline
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
