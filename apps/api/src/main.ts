@@ -19,6 +19,7 @@ import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exp
 import { RiskCheck } from './risks/risk-check.service.js';
 import { ProviderCheck } from './providers/provider-check.service.js';
 import { ComplianceCheck } from './compliance/compliance-check.service.js';
+import { InventoryCheck } from './inventory/inventory-check.service.js';
 import { TrainingCheck } from './training/training-check.service.js';
 import { CommitteeCheck } from './committees/committee-check.service.js';
 import { InvestigationCheck } from './investigations/investigation-check.service.js';
@@ -74,6 +75,7 @@ async function bootstrap() {
   // Third-party providers: AOC expiry and yearly review reminders, hourly.
   app.get(ProviderCheck, { strict: false }).start();
   app.get(ComplianceCheck, { strict: false }).start();
+  app.get(InventoryCheck, { strict: false }).start();
   // The day before a committee meeting, its members (docs/specs/committees.md).
   app.get(CommitteeCheck, { strict: false }).start();
   // Investigations: deadline reminders and the weekly count to managers.

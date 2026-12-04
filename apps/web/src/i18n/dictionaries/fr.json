@@ -993,7 +993,9 @@
       "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard.",
       "control_check_due": "Le contrôle {reference} est à réaliser pour le {date}.",
       "control_check_overdue": "Le contrôle {reference} était à réaliser pour le {date} et ne l’a pas été.",
-      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature."
+      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature.",
+      "inventory_crypto_expiring": "La clé ou le certificat {reference} atteint sa date de fin (expiration ou cryptopériode) dans les 30 jours.",
+      "inventory_crypto_expired": "La clé ou le certificat {reference} a atteint sa date de fin (expiration ou cryptopériode) et est toujours en service."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1167,7 +1169,8 @@
     "training": "Formation et sensibilisation",
     "ai_assistant": "Assistant IA",
     "providers": "Prestataires tiers",
-    "compliance": "Calendrier de conformité"
+    "compliance": "Calendrier de conformité",
+    "inventory": "Inventaire PCI"
   },
   "subscription": {
     "pastDue": "Le paiement de l’abonnement de votre établissement est en retard. Tout continue de fonctionner. Pour le régulariser, contactez Trustline.",
@@ -2280,7 +2283,9 @@
       "providers.view": "Consulter le registre des prestataires tiers",
       "providers.manage": "Tenir le registre des prestataires tiers",
       "compliance.view": "Consulter le calendrier de conformité : contrôles périodiques et leurs validations",
-      "compliance.manage": "Tenir le calendrier de conformité"
+      "compliance.manage": "Tenir le calendrier de conformité",
+      "inventory.view": "Consulter l’inventaire PCI : composants système du périmètre, clés et certificats",
+      "inventory.manage": "Tenir l’inventaire PCI"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3896,7 +3901,13 @@
       "control_check_updated": "Contrôle périodique modifié",
       "control_check_ended": "Contrôle périodique arrêté",
       "control_check_performed": "Contrôle périodique réalisé",
-      "control_check_signed": "Contrôle périodique revu et signé"
+      "control_check_signed": "Contrôle périodique revu et signé",
+      "inventory_component_created": "Composant système ajouté à l’inventaire",
+      "inventory_component_updated": "Composant système modifié",
+      "inventory_component_retired": "Composant système retiré",
+      "inventory_crypto_created": "Clé ou certificat ajouté à l’inventaire",
+      "inventory_crypto_updated": "Clé ou certificat modifié",
+      "inventory_crypto_retired": "Clé ou certificat retiré"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3913,7 +3924,8 @@
       "training": "Formation",
       "investigations": "Enquêtes",
       "providers": "Prestataires tiers",
-      "compliance": "Calendrier de conformité"
+      "compliance": "Calendrier de conformité",
+      "inventory": "Inventaire PCI"
     },
     "entities": {
       "user": "Personne",

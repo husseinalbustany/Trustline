@@ -18,6 +18,7 @@ export const MODULES = [
   'ai_assistant',
   'providers',
   'compliance',
+  'inventory',
 ] as const;
 
 export type ModuleCode = (typeof MODULES)[number];
@@ -51,6 +52,9 @@ export const MODULE_RULES: Record<ModuleCode, ModuleRule> = {
   // The compliance calendar (docs/specs/compliance-calendar.md): recurring
   // control checks, on their own; any client, not only information security.
   compliance: { built: true, requiresAnyOf: [] },
+  // The PCI inventory (docs/specs/pci-inventory.md): system components, keys
+  // and certificates, a register on its own.
+  inventory: { built: true, requiresAnyOf: [] },
   ai_assistant: {
     built: true,
     requiresAnyOf: MODULES.filter((m) => m !== 'ai_assistant'),

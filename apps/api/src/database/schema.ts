@@ -1383,6 +1383,10 @@ export const notificationKind = pgEnum('notification_kind', [
   'control_check_due',
   'control_check_overdue',
   'control_check_review_due',
+  // The PCI inventory (docs/specs/pci-inventory.md): a key or certificate
+  // whose end date (expiry, crypto-period) comes within 30 days, or has come.
+  'inventory_crypto_expiring',
+  'inventory_crypto_expired',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1480,7 +1484,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired'))`,
     ),
     tenantIsolation(),
   ],
@@ -8514,6 +8518,114 @@ export const controlCheckReminders = pgTable(
       foreignColumns: [controlCheckOccurrences.tenantId, controlCheckOccurrences.id],
     }),
     check('control_check_reminders_kind', sql`${t.kind} in ('due', 'overdue', 'review_due')`),
+    tenantIsolation(),
+  ],
+);
+
+
+// The PCI inventory (docs/specs/pci-inventory.md): the system components in
+// scope (PCI DSS 12.5.1), never deleted, retired with a reason.
+export const inventoryComponents = pgTable(
+  'inventory_components',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `SYS-2026-00001`, never reused.
+    reference: text().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    // Its function or use (12.5.1).
+    purpose: jsonb().$type<Localized>(),
+    kind: text().notNull(),
+    scope: text().notNull(),
+    location: text(),
+    ownerId: uuid().notNull(),
+    active: boolean().notNull().default(true),
+    retiredAt: timestamp({ withTimezone: true }),
+    retiredReason: jsonb().$type<Localized>(),
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('inventory_components_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('inventory_components_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'inventory_components_owner_fk', columns: [t.tenantId, t.ownerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'inventory_components_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    check('inventory_components_reference_shape', sql`${t.reference} ~ '^SYS-[0-9]{4}-[0-9]{5,}$'`),
+    check(
+      'inventory_components_kind',
+      sql`${t.kind} in ('server', 'database', 'network_device', 'application', 'cloud_service', 'workstation', 'payment_terminal', 'other')`,
+    ),
+    check('inventory_components_scope', sql`${t.scope} in ('cde', 'connected', 'security_impacting', 'out_of_scope')`),
+    check('inventory_components_location', sql`${t.location} is null or length(${t.location}) between 1 and 300`),
+    check('inventory_components_retired', sql`${t.active} = (${t.retiredAt} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// The keys and certificates (PCI DSS 12.3.3, 4.2.1.1, 3.6, 3.7): what
+// identifies each, never its material; with the end date that reminds.
+export const inventoryCrypto = pgTable(
+  'inventory_crypto',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `KEY-2026-00001`, never reused.
+    reference: text().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    purpose: jsonb().$type<Localized>(),
+    kind: text().notNull(),
+    algorithm: text().notNull(),
+    issuer: text(),
+    componentId: uuid(),
+    ownerId: uuid().notNull(),
+    // A certificate's expiry, or the end of a key's crypto-period.
+    endsOn: date({ mode: 'string' }),
+    active: boolean().notNull().default(true),
+    retiredAt: timestamp({ withTimezone: true }),
+    retiredReason: jsonb().$type<Localized>(),
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('inventory_crypto_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('inventory_crypto_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'inventory_crypto_owner_fk', columns: [t.tenantId, t.ownerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'inventory_crypto_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'inventory_crypto_component_fk', columns: [t.tenantId, t.componentId], foreignColumns: [inventoryComponents.tenantId, inventoryComponents.id] }),
+    check('inventory_crypto_reference_shape', sql`${t.reference} ~ '^KEY-[0-9]{4}-[0-9]{5,}$'`),
+    check('inventory_crypto_kind', sql`${t.kind} in ('certificate', 'key')`),
+    check('inventory_crypto_algorithm', sql`length(${t.algorithm}) between 1 and 200`),
+    check('inventory_crypto_issuer', sql`${t.issuer} is null or length(${t.issuer}) between 1 and 300`),
+    check('inventory_crypto_retired', sql`${t.active} = (${t.retiredAt} is null)`),
+    index('inventory_crypto_ends_idx').on(t.tenantId, t.endsOn),
+    tenantIsolation(),
+  ],
+);
+
+// Each reminder of a key or certificate, once per kind and end date.
+export const inventoryCryptoReminders = pgTable(
+  'inventory_crypto_reminders',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: text().notNull(),
+    cryptoId: uuid().notNull(),
+    about: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'inventory_crypto_reminders_pkey', columns: [t.tenantId, t.kind, t.cryptoId, t.about] }),
+    foreignKey({ name: 'inventory_crypto_reminders_crypto_fk', columns: [t.tenantId, t.cryptoId], foreignColumns: [inventoryCrypto.tenantId, inventoryCrypto.id] }),
+    check('inventory_crypto_reminders_kind', sql`${t.kind} in ('expiring', 'expired')`),
     tenantIsolation(),
   ],
 );

@@ -993,7 +993,9 @@
       "provider_review_overdue": "The yearly review of provider {reference} is overdue.",
       "control_check_due": "Control check {reference} is due on {date}.",
       "control_check_overdue": "Control check {reference} was due on {date} and has not been performed.",
-      "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature."
+      "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature.",
+      "inventory_crypto_expiring": "Key or certificate {reference} reaches its end date (expiry or crypto-period) within 30 days.",
+      "inventory_crypto_expired": "Key or certificate {reference} has reached its end date (expiry or crypto-period) and is still in use."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1167,7 +1169,8 @@
     "training": "Training and awareness",
     "ai_assistant": "AI assistant",
     "providers": "Third-party providers",
-    "compliance": "Compliance calendar"
+    "compliance": "Compliance calendar",
+    "inventory": "PCI inventory"
   },
   "subscription": {
     "pastDue": "Your organization's subscription payment is overdue. Everything keeps working. To settle it, contact Trustline.",
@@ -2280,7 +2283,9 @@
       "providers.view": "See the register of third-party service providers",
       "providers.manage": "Keep the register of third-party service providers",
       "compliance.view": "See the compliance calendar: recurring control checks and their sign-offs",
-      "compliance.manage": "Keep the compliance calendar"
+      "compliance.manage": "Keep the compliance calendar",
+      "inventory.view": "See the PCI inventory: system components in scope, keys and certificates",
+      "inventory.manage": "Keep the PCI inventory"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -3896,7 +3901,13 @@
       "control_check_updated": "Control check changed",
       "control_check_ended": "Control check ended",
       "control_check_performed": "Control check performed",
-      "control_check_signed": "Control check reviewed and signed"
+      "control_check_signed": "Control check reviewed and signed",
+      "inventory_component_created": "System component added to the inventory",
+      "inventory_component_updated": "System component changed",
+      "inventory_component_retired": "System component retired",
+      "inventory_crypto_created": "Key or certificate added to the inventory",
+      "inventory_crypto_updated": "Key or certificate changed",
+      "inventory_crypto_retired": "Key or certificate retired"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3913,7 +3924,8 @@
       "training": "Training",
       "investigations": "Investigations",
       "providers": "Third-party providers",
-      "compliance": "Compliance calendar"
+      "compliance": "Compliance calendar",
+      "inventory": "PCI inventory"
     },
     "entities": {
       "user": "Person",

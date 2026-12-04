@@ -118,7 +118,7 @@ export const PROFILES: Record<IndustryProfile, ProfileValues> = {
         fr: 'Responsable de la sécurité de l’information',
       },
     },
-    rolePermissions: { external_reviewer: ['providers.view', 'compliance.view'] },
+    rolePermissions: { external_reviewer: ['providers.view', 'compliance.view', 'inventory.view'] },
     cardNumberGuard: true,
     defaults: {
       // From docs/specs/pci-dss-profile-research.md (identity/infosec-content.ts).

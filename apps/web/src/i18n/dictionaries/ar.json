@@ -993,7 +993,9 @@
       "provider_review_overdue": "المزوّد {reference}: تأخرت مراجعته السنوية.",
       "control_check_due": "الفحص الرقابي {reference}: موعده {date}.",
       "control_check_overdue": "الفحص الرقابي {reference}: كان موعده {date} ولم يُنفَّذ بعد.",
-      "control_check_review_due": "الفحص الرقابي {reference}: نُفِّذ وينتظر مراجعتك وتوقيعك."
+      "control_check_review_due": "الفحص الرقابي {reference}: نُفِّذ وينتظر مراجعتك وتوقيعك.",
+      "inventory_crypto_expiring": "يبلغ المفتاح أو الشهادة {reference} تاريخ انتهائه (انتهاء الصلاحية أو فترة التشفير) خلال 30 يومًا.",
+      "inventory_crypto_expired": "بلغ المفتاح أو الشهادة {reference} تاريخ انتهائه (انتهاء الصلاحية أو فترة التشفير) ولا يزال قيد الاستخدام."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -1167,7 +1169,8 @@
     "training": "التدريب والتوعية",
     "ai_assistant": "المساعد الذكي",
     "providers": "مزوّدو الخدمات الخارجيون",
-    "compliance": "تقويم الامتثال"
+    "compliance": "تقويم الامتثال",
+    "inventory": "جرد PCI"
   },
   "subscription": {
     "pastDue": "تأخّر سداد اشتراك منشأتك. كل شيء يعمل كالمعتاد. لتسوية ذلك، تواصل مع Trustline.",
@@ -2280,7 +2283,9 @@
       "providers.view": "الاطلاع على سجل مزوّدي الخدمات الخارجيين",
       "providers.manage": "إدارة سجل مزوّدي الخدمات الخارجيين",
       "compliance.view": "الاطلاع على تقويم الامتثال: الفحوص الرقابية الدورية وتواقيع اعتمادها",
-      "compliance.manage": "إدارة تقويم الامتثال"
+      "compliance.manage": "إدارة تقويم الامتثال",
+      "inventory.view": "الاطلاع على جرد PCI: مكوّنات الأنظمة ضمن النطاق والمفاتيح والشهادات",
+      "inventory.manage": "إدارة جرد PCI"
     },
     "permissionHints": {
       "policies.import": "يحملها مسؤول الجودة. ويمكن لمسؤول النظام منحها لأحد دون أن يحملها.",
@@ -3896,7 +3901,13 @@
       "control_check_updated": "تعديل فحص رقابي",
       "control_check_ended": "إنهاء فحص رقابي",
       "control_check_performed": "تنفيذ فحص رقابي",
-      "control_check_signed": "مراجعة فحص رقابي وتوقيعه"
+      "control_check_signed": "مراجعة فحص رقابي وتوقيعه",
+      "inventory_component_created": "إضافة مكوّن نظام إلى الجرد",
+      "inventory_component_updated": "تعديل مكوّن نظام",
+      "inventory_component_retired": "إخراج مكوّن نظام من الخدمة",
+      "inventory_crypto_created": "إضافة مفتاح أو شهادة إلى الجرد",
+      "inventory_crypto_updated": "تعديل مفتاح أو شهادة",
+      "inventory_crypto_retired": "إخراج مفتاح أو شهادة من الخدمة"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -3913,7 +3924,8 @@
       "training": "التدريب",
       "investigations": "التحقيقات",
       "providers": "مزوّدو الخدمات الخارجيون",
-      "compliance": "تقويم الامتثال"
+      "compliance": "تقويم الامتثال",
+      "inventory": "جرد PCI"
     },
     "entities": {
       "user": "شخص",
