@@ -23,6 +23,42 @@ const named = (key) => JSON.parse(key).join(".");
 const placeholders = (text) => (typeof text === "string" ? (text.match(/\{\w+\}/g) ?? []).sort().join(" ") : "");
 
 const problems = [];
+
+// A key given twice in one object: JSON.parse keeps the last silently, so a
+// section appended in a merge would hide the first one whole.
+function duplicates(path) {
+  const text = readFileSync(path, "utf8");
+  const found = [];
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "{") stack.push({ keys: new Set(), name: null });
+    else if (ch === "[") stack.push(null);
+    else if (ch === "}" || ch === "]") stack.pop();
+    else if (ch === '"') {
+      let j = i + 1;
+      while (text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      const word = JSON.parse(text.slice(i, j + 1));
+      let k = j + 1;
+      while (/\s/.test(text[k])) k++;
+      const top = stack.at(-1);
+      if (text[k] === ":" && top) {
+        if (top.keys.has(word)) found.push([...stack.map((s) => s?.name).filter(Boolean), word].join("."));
+        top.keys.add(word);
+        // The name the next object opened is known by.
+        const next = text.slice(k + 1).match(/^\s*\{/);
+        if (next) {
+          stack.push({ keys: new Set(), name: word });
+          i = k + next[0].length;
+          continue;
+        }
+      }
+      i = j;
+    }
+  }
+  return found;
+}
+for (const l of locales) for (const key of duplicates(join(dir, `${l}.json`))) problems.push(`${l}.json gives ${key} twice: merge the two`);
 const base = Object.fromEntries(locales.map((l) => [l, flat(read(join(dir, `${l}.json`)))]));
 
 for (const l of locales) {

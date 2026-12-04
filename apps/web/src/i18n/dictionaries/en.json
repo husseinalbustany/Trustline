@@ -114,7 +114,8 @@
       "committees": "Committees",
       "providers": "Third-party providers",
       "compliance": "Compliance calendar",
-      "starter": "Starter content"
+      "starter": "Starter content",
+      "inventory": "PCI inventory"
     }
   },
   "dashboard": {
@@ -8317,7 +8318,173 @@
   },
   "inventory": {
     "errors": {
-      "secret_detected": "This looks like a key, a certificate or other secret, so it was not saved. Record only what identifies it (its name, algorithm, issuer, a fingerprint written in groups), never the key itself."
+      "secret_detected": "This looks like a key, a certificate or other secret, so it was not saved. Record only what identifies it (its name, algorithm, issuer, a fingerprint written in groups), never the key itself.",
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+      "notFound": "This item no longer exists, or you may not open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "read_only_access": "Your access is read-only: you cannot change the inventory.",
+      "module_not_enabled": "Your organization does not have the PCI inventory module.",
+      "language_mismatch": "Write the text in the organization's languages only.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
+      "unknown_person": "The owner must be an active member of staff. Choose someone else.",
+      "unknown_component": "That system component is not on the inventory. Reload the page and choose again.",
+      "component_retired": "That system component is retired. Choose one in use, or none.",
+      "stale_item": "This item was changed by someone else meanwhile. It has been read again: check, then save once more.",
+      "item_retired": "This item is already retired: it can no longer be changed."
+    },
+    "title": "PCI inventory",
+    "description": "The system components in scope, and the keys and certificates that protect account data, kept current for the assessor (PCI DSS 12.5.1, 12.3.3, 4.2.1.1).",
+    "tabs": {
+      "label": "Inventory registers",
+      "components": "System components",
+      "crypto": "Keys and certificates"
+    },
+    "noAccess": "The inventory is for those who may view it for the whole organization. Ask your administrator if you need it.",
+    "loading": "Loading the inventory…",
+    "loadError": "The inventory could not be loaded.",
+    "loadErrorOne": "This item could not be loaded.",
+    "notFound": "This item does not exist, or you may not open it.",
+    "loadingComponents": "Loading the components…",
+    "none": "–",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "edit": "Edit details",
+    "filters": {
+      "search": "Name or reference",
+      "clear": "Clear filters",
+      "status": "Status",
+      "allStatuses": "Every status",
+      "kind": "Kind",
+      "allKinds": "Every kind",
+      "scope": "Scope",
+      "allScopes": "Every scope",
+      "state": "End date",
+      "anyState": "Any",
+      "expiring": "Ending within 30 days",
+      "expired": "Past its end date"
+    },
+    "status": {
+      "active": "In use",
+      "retired": "Retired"
+    },
+    "col": {
+      "reference": "Reference",
+      "name": "Name",
+      "kind": "Kind",
+      "scope": "Scope",
+      "location": "Location",
+      "owner": "Owner",
+      "status": "Status",
+      "algorithm": "Algorithm",
+      "component": "Component",
+      "endsOn": "Ends on",
+      "state": "Reminder"
+    },
+    "componentKind": {
+      "server": "Server",
+      "database": "Database",
+      "network_device": "Network device",
+      "application": "Application",
+      "cloud_service": "Cloud service",
+      "workstation": "Workstation",
+      "payment_terminal": "Payment terminal",
+      "other": "Other"
+    },
+    "scope": {
+      "cde": "Cardholder data environment",
+      "connected": "Connected to it",
+      "security_impacting": "Affects its security",
+      "out_of_scope": "Out of scope"
+    },
+    "scopeHelp": {
+      "cde": "Stores, processes or transmits account data.",
+      "connected": "Connected to the cardholder data environment, or could affect it.",
+      "security_impacting": "Provides security services to it, for example sign-in, logging or firewalls.",
+      "out_of_scope": "Kept on the inventory to record why it is out of scope."
+    },
+    "cryptoKind": {
+      "certificate": "Certificate",
+      "key": "Key"
+    },
+    "pill": {
+      "retired": "Retired",
+      "expiring": "Ends {date}",
+      "expired": "Ended {date}, still in use",
+      "endsOn": "Valid until {date}",
+      "noEnd": "No end date"
+    },
+    "components": {
+      "title": "System components",
+      "description": "Every system component in scope, with its function or use (12.5.1). Retired components stay as history.",
+      "add": "Add a component",
+      "added": "Component added.",
+      "addTitle": "Add a system component",
+      "editTitle": "Edit the component",
+      "empty": "No system component on the inventory yet.",
+      "emptyFiltered": "No component matches these filters.",
+      "back": "Back to the system components",
+      "noKeys": "No key or certificate serves this component."
+    },
+    "crypto": {
+      "title": "Keys and certificates",
+      "description": "The keys and certificates in use, soonest end date first. Reminders go to the owner 30 days before the end date and from it.",
+      "add": "Add a key or certificate",
+      "added": "Key or certificate added.",
+      "addTitle": "Add a key or certificate",
+      "editTitle": "Edit the key or certificate",
+      "empty": "No key or certificate on the inventory yet.",
+      "emptyFiltered": "No key or certificate matches these filters.",
+      "back": "Back to the keys and certificates",
+      "noSecrets": "Only what identifies it. Never enter key material, a private key or a certificate file.",
+      "endsShort": "ends {date}",
+      "endsLine": "Ends on {date}"
+    },
+    "fields": {
+      "name": "Name",
+      "componentPurpose": "Function or use",
+      "componentPurposeHelp": "What it does, in a sentence or two (12.5.1).",
+      "kind": "Kind",
+      "choose": "Choose…",
+      "owner": "Owner",
+      "ownerHelp": "Who keeps this component's entry current.",
+      "scope": "Scope",
+      "location": "Location",
+      "locationHelp": "One line, for example a data centre, a rack or a cloud region.",
+      "cryptoKind": "Kind",
+      "cryptoPurpose": "Purpose",
+      "cryptoPurposeHelp": "What it protects, for example the payment page's TLS.",
+      "algorithm": "Algorithm and strength",
+      "algorithmHelp": "For example RSA-2048, AES-256, or a TLS cipher suite.",
+      "issuer": "Issuer",
+      "issuerHelp": "The certificate authority that issued it.",
+      "endsOnCertificate": "Expires on",
+      "endsOnKey": "Crypto-period ends on",
+      "endsOnHelp": "Reminders are sent 30 days before, and from this day while it is in use.",
+      "cryptoOwnerHelp": "Who renews or replaces it. Reminders go to them and to those who keep the inventory.",
+      "component": "System component it serves",
+      "componentHelp": "Components in use only.",
+      "noComponent": "None",
+      "createdAt": "Added",
+      "updatedAt": "Last changed",
+      "retired": "Retired"
+    },
+    "sections": {
+      "details": "Details",
+      "keys": "Keys and certificates serving it"
+    },
+    "retire": {
+      "button": "Retire",
+      "done": "Retired.",
+      "reason": "Why",
+      "reasonHelp": "For example: decommissioned, replaced by another, revoked or destroyed.",
+      "fact": "{date}: {reason}",
+      "componentTitle": "Retire {name}",
+      "componentBody": "It stays on the inventory as history. The keys and certificates serving it keep their link.",
+      "cryptoTitle": "Retire {name}",
+      "cryptoBody": "Use this when it is replaced, revoked or destroyed. It stays on the inventory as history, and no more reminders are sent for it."
     }
   },
   "pciEvidence": {
