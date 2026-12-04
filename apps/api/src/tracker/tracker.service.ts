@@ -118,6 +118,15 @@ export class ActionTrackerService implements OnModuleInit {
     if (sources.includes('incident')) {
       parts.push(sql`(${actions.sourceType} = 'incident' and exists (select from ${incidents} where ${incidents.id} = ${actions.incidentId} and ${seenInFull(auth)}))`);
     }
+    // A control check occurrence's remediation: for whoever reads the check,
+    // as the compliance module's rule says (compliance readers and managers
+    // for the whole organization, its performer and its reviewer).
+    if (sources.includes('control_check')) {
+      if (covers(auth, 'compliance.view', null) || covers(auth, 'compliance.manage', null)) parts.push(sql`${actions.sourceType} = 'control_check'`);
+      else
+        parts.push(sql`(${actions.sourceType} = 'control_check' and exists (select from control_check_occurrences o join control_checks c on c.id = o.check_id
+          where o.id = ${actions.controlCheckOccurrenceId} and (c.performer_id = ${auth.user.id}::uuid or c.reviewer_id = ${auth.user.id}::uuid)))`);
+    }
     // A committee's actions: for those who read the committee, its members
     // and chairs included, as the committees module's own rule says.
     if (sources.includes('committee')) {

@@ -284,6 +284,9 @@ describe('compliance calendar', () => {
     const listed = (await as(reviewer).get(`/compliance/occurrences/${occ.id}/actions`).expect(200)).body as { items: { id: string }[]; mayAdd: boolean };
     expect(listed.items.map((i) => i.id)).toEqual([action.id]);
     await as(otherQuality).get(`/compliance/occurrences/${occ.id}/actions`).expect(404);
+    // The action's own page reads it for whoever reads the check, not for another hospital.
+    await as(reviewer).get(`/actions/${action.id}`).expect(200);
+    await as(otherQuality).get(`/actions/${action.id}`).expect(404);
     // Now it is signed; the remediation is part of what is signed, and nothing more is added.
     await sign(200);
     await as(performer).post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: 'Later.' } }).expect(409);
