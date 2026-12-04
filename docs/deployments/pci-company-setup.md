@@ -700,7 +700,7 @@ not the check, is the protection. If a card number does get into Trustline,
 treat it as an incident in the category "Card data found outside the
 cardholder data environment" and tell whoever operates the Trustline
 server: text in a signed or audited record cannot be edited away from the
-screens.
+screens. The operator follows `card-data-purge.md`.
 
 ## 15. Before the first real report
 
@@ -761,8 +761,8 @@ Three things to settle with the QSA and write down:
   (12.8.1).
 - **What to do if card data is ever found in Trustline** (12.10.7). Text in
   a signed or audited record cannot be removed from the screens; it needs
-  whoever operates the server, and a written procedure for that is still
-  to come.
+  whoever operates the server, following `card-data-purge.md` (a draft, still
+  to be rehearsed).
 
 And one thing only you can arrange: **two people holding Information
 security officer**, or the first major incident cannot be closed
