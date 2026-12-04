@@ -129,8 +129,6 @@ const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
   policy: 'policies.manage',
   policy_approver: 'policies.manage',
   incident_assignee: 'incidents.triage',
-  // A third-party provider's owner (docs/specs/third-party-providers.md): any active member of staff.
-  provider: 'providers.manage',
 };
 
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -170,7 +168,10 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
  *   `GET /policies/people` and its `approvers=true`;
  * - `for=incident_assignee` (who an incident is assigned to at triage):
  *   everyone, for holders of `incidents.triage` anywhere, as `GET
- *   /incidents/assignable-users`.
+ *   /incidents/assignable-users`;
+ * - `for=provider` (a third-party provider's owner): everyone, for holders
+ *   of `providers.manage` for the whole organization only, as every
+ *   provider route asks (security review 35, L1).
  *
  * Every purpose lists active staff only, never an external reviewer (the
  * older lists of the last four did not leave them out).
@@ -323,6 +324,15 @@ export class PeopleController {
     if (purpose === 'investigation_signer') {
       if (!permissionInUse('investigations.manage', auth.tenant.modules) || !covers(auth, 'investigations.manage', null)) {
         throw new ForbiddenException({ code: 'missing_permission', permission: 'investigations.manage' });
+      }
+      return 'all';
+    }
+    if (purpose === 'provider') {
+      // A third-party provider's owner (docs/specs/third-party-providers.md):
+      // any active member of staff, for whoever keeps the register, which
+      // counts for the whole organization only (security review 35, L1).
+      if (!permissionInUse('providers.manage', auth.tenant.modules) || !covers(auth, 'providers.manage', null)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: 'providers.manage' });
       }
       return 'all';
     }

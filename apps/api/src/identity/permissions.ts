@@ -322,6 +322,9 @@ export const SYSTEM_ROLES: {
     },
     // `risks.view` from migration 0075 (risk management, decision 17).
     // `training.view` from the training module's migration (decision 19).
-    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view', 'investigations.view', 'committees.view', 'providers.view'],
+    // `providers.view` only for an information-security client, by its
+    // profile (industry-profiles.ts `rolePermissions`; security review 35,
+    // decision 3; the migration after 0127 takes it off hospitals' reviewers).
+    permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view', 'investigations.view', 'committees.view'],
   },
 ];
