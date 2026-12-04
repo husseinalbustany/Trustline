@@ -415,14 +415,17 @@ var roles = {
 }
 
 // Every identity pulls from the registry; nothing else is given to the web app.
-var pullers = [webIdentity, apiIdentity, jobIdentity]
+// The loop and the names use what is known before the deployment starts
+// (the identities' ids); the principal ids, known only once the identities
+// exist, are read inside (Bicep BCP178/BCP120). The names are as before.
+var pullerIds = [webIdentity.id, apiIdentity.id, jobIdentity.id]
 resource registryPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
-  for (id, i) in [webIdentity.properties.principalId, apiIdentity.properties.principalId, jobIdentity.properties.principalId]: {
+  for (pullerId, i) in pullerIds: {
     scope: registry
-    name: guid(registry.id, pullers[i].id, roles.acrPull)
+    name: guid(registry.id, pullerId, roles.acrPull)
     properties: {
       roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
-      principalId: id
+      principalId: [webIdentity.properties.principalId, apiIdentity.properties.principalId, jobIdentity.properties.principalId][i]
       principalType: 'ServicePrincipal'
     }
   }
@@ -591,7 +594,10 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
 // secret. It shares the site's network namespace (sidecars cannot be cut off
 // from it), listens on 127.0.0.1:3002 only, and Chromium itself is started
 // with every network path closed (renderer.ts).
-resource apiMain 'Microsoft.Web/sites/sitecontainers@2024-04-01' = {
+// `inheritAppSettingsAndConnectionStrings` exists from API version
+// 2024-11-01; an older version does not know it, and the renderer would be
+// given every app setting, secrets included (security review 34, M4).
+resource apiMain 'Microsoft.Web/sites/sitecontainers@2024-11-01' = {
   parent: api
   name: 'api'
   properties: {
@@ -605,7 +611,7 @@ resource apiMain 'Microsoft.Web/sites/sitecontainers@2024-04-01' = {
   }
 }
 
-resource apiPdf 'Microsoft.Web/sites/sitecontainers@2024-04-01' = {
+resource apiPdf 'Microsoft.Web/sites/sitecontainers@2024-11-01' = {
   parent: api
   name: 'pdf'
   properties: {
