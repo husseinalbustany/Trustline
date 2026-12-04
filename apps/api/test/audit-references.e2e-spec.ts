@@ -102,4 +102,26 @@ describe('the audit trail by reference', () => {
     expect(await entries(h, 'ACT-1999-99999')).toEqual([]);
     await http().get(`/audit/entries?reference=${action.reference}`).expect(401);
   });
+
+  it('finds a third-party provider’s entries by its TPP- reference, labelled with it (security review 35, I2)', async () => {
+    await bench.withoutModules(h, []);
+    const created = (
+      await as(quality)
+        .post('/providers')
+        .send({ name: { en: `Processor ${run}` }, services: { en: 'Settles payments.' }, accountData: 'handles', ownerId: reporter.id })
+        .expect(201)
+    ).body as { id: string; reference: string; revision: number };
+    await http().patch(`/providers/${created.id}`).set('Cookie', quality.cookie).send({ accountData: 'could_affect', revision: created.revision }).expect(200);
+    expect(created.reference).toMatch(/^TPP-\d{4}-\d{5,}$/);
+    const found = await entries(h, created.reference.toLowerCase());
+    expect(found.map((e) => e.action)).toEqual(expect.arrayContaining(['provider_created', 'provider_updated']));
+    expect(found.every((e) => e.entity.type === 'provider' && e.entity.id === created.id && e.entity.label === created.reference)).toBe(true);
+    // Labelled in the trail by area too.
+    const all = (await as(h).get('/audit/entries?area=providers').expect(200)).body.items as Entry[];
+    expect(all.some((e) => e.entity.id === created.id)).toBe(true);
+    expect(all.filter((e) => e.entity.id === created.id).every((e) => e.entity.label === created.reference)).toBe(true);
+    // Never another client's.
+    expect((await entries(other, created.reference)).every((e) => e.entity.id !== created.id)).toBe(true);
+    await http().get(`/audit/entries?reference=${created.reference}`).expect(401);
+  });
 });

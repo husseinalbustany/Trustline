@@ -246,7 +246,7 @@ export const en: Wording = {
     trainingOutOfAttempts: 'Courses where someone has used every quiz attempt: {count}',
     trainingRevised: 'Courses with a linked document revised since their current version: {count}',
     checksDue: 'Effectiveness checks to make: {count}',
-    providers: 'Providers with an attestation or yearly review due within 30 days or past: {count}',
+    providers: 'Providers whose AOC expires or whose yearly review is due within 30 days, or has passed: {count}',
     riskProposals: 'Risks proposed for the register: {count}',
     riskSteps: 'Risk steps to decide: {count}',
     more: 'And {count} more in Trustline.',

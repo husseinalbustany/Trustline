@@ -1,9 +1,9 @@
 -- Third-party service providers (docs/specs/third-party-providers.md, PCI
 -- DSS 12.8): the register, its responsibility matrices, reviews and
 -- reminders; four notification kinds; the permissions of the built-in
--- roles. Written by hand, unnumbered; to be numbered and registered (rename
--- the 'migration' named in the audit entry to the file's own name). Safe to
--- repeat.
+-- roles. Written by hand; the audit entry names this file. Safe to repeat.
+-- (Its External reviewer grant is taken back for hospitals by the
+-- migration that follows it: security review 35, decision 3.)
 ALTER TYPE "public"."notification_kind" ADD VALUE IF NOT EXISTS 'provider_aoc_expiring';
 --> statement-breakpoint
 ALTER TYPE "public"."notification_kind" ADD VALUE IF NOT EXISTS 'provider_aoc_expired';

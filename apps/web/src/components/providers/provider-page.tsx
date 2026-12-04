@@ -125,7 +125,7 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
         status={
           <span className="flex flex-wrap gap-1.5">
             <Pill tone={statusTone[p.status]}>{t.status[p.status]}</Pill>
-            <StandingPills lang={lang} t={t} item={p} today={today} day={day} calm />
+            <StandingPills t={t} item={p} today={today} day={day} calm />
           </span>
         }
         primary={

@@ -174,10 +174,21 @@ export class ProvisioningService {
   async ensureSystemRoles(tx: Transaction, tenantId: string, profile?: IndustryProfile) {
     // Named by the client's industry profile (docs/specs/industry-profiles.md,
     // decision 6): the same code and permissions.
-    const names = profileValues(profile ?? (await profileOfTenant(tx, tenantId))).roleNames;
+    // And given the profile's own permissions besides the code's (security
+    // review 35, decision 3: the provider register to an infosec client's
+    // external reviewer only).
+    const { roleNames: names, rolePermissions: extra } = profileValues(profile ?? (await profileOfTenant(tx, tenantId)));
     await tx
       .insert(roles)
-      .values(SYSTEM_ROLES.map((r) => ({ ...r, name: names[r.code] ?? r.name, tenantId, isSystem: true })))
+      .values(
+        SYSTEM_ROLES.map((r) => ({
+          ...r,
+          name: names[r.code] ?? r.name,
+          permissions: [...r.permissions, ...(extra[r.code] ?? []).filter((p) => !r.permissions.includes(p))],
+          tenantId,
+          isSystem: true,
+        })),
+      )
       .onConflictDoUpdate({
         target: [roles.tenantId, roles.code],
         set: {

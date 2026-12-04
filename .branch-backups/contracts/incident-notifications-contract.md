@@ -26,8 +26,8 @@ Spec: `docs/specs/incident-notifications.md` (PCI DSS 12.10.1). Branch
 | `GET /settings/incident-notices` | | `{ defaults: [{ recipientType, name, hours }], starting }` |
 | `PUT /settings/incident-notices` | `{ defaults: [...] }` (at most 20; `hours` 0 to 8760) | same |
 
-- **The settings routes** need `settings.manage` for the whole organization
-  (the Administrator). `starting: true` means the client still has the
+- **The settings routes** need `settings.manage` or `incidents.triage` for
+  the whole organization (the Administrator or the security officer). `starting: true` means the client still has the
   built-in defaults.
 - **Field values:**
   - `recipientType`: `card_brand`, `acquirer`, `customer_bank`, `regulator`,

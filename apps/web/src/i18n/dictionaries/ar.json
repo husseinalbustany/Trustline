@@ -991,6 +991,9 @@
       "provider_aoc_expired": "المزوّد {reference}: انتهت صلاحية شهادة امتثاله.",
       "provider_review_due": "المزوّد {reference}: تستحق مراجعته السنوية خلال 30 يومًا.",
       "provider_review_overdue": "المزوّد {reference}: تأخرت مراجعته السنوية.",
+      "control_check_due": "الفحص الرقابي {reference}: موعده {date}.",
+      "control_check_overdue": "الفحص الرقابي {reference}: كان موعده {date} ولم يُنفَّذ بعد.",
+      "control_check_review_due": "الفحص الرقابي {reference}: نُفِّذ وينتظر مراجعتك وتوقيعك.",
       "incident_notice_overdue": "الحادث {reference}: تأخر إبلاغ جهة خارجية يستلزمه."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
@@ -1164,7 +1167,8 @@
     "risks": "إدارة المخاطر",
     "training": "التدريب والتوعية",
     "ai_assistant": "المساعد الذكي",
-    "providers": "مزوّدو الخدمات الخارجيون"
+    "providers": "مزوّدو الخدمات الخارجيون",
+    "compliance": "تقويم الامتثال"
   },
   "subscription": {
     "pastDue": "تأخّر سداد اشتراك منشأتك. كل شيء يعمل كالمعتاد. لتسوية ذلك، تواصل مع Trustline.",
@@ -1266,7 +1270,7 @@
       "standards": {
         "JCI": "JCI",
         "CBAHI": "CBAHI",
-        "PCI_DSS_4": "PCI DSS v4.0",
+        "PCI_DSS_4": "PCI DSS v4.0.1",
         "ISO_27001": "ISO/IEC 27001"
       },
       "profileLocked": "لم يعد ممكنًا تغيير مجال العمل: فلدى هذا العميل حوادث بالفعل، ومجال العمل يغيّر معنى أرقامها."
@@ -2275,7 +2279,9 @@
       "committees.view": "الاطلاع على جميع اللجان واجتماعاتها ومحاضرها وإجراءاتها",
       "committees.manage": "إعداد اجتماعات جميع اللجان ومحاضرها",
       "providers.view": "الاطلاع على سجل مزوّدي الخدمات الخارجيين",
-      "providers.manage": "إدارة سجل مزوّدي الخدمات الخارجيين"
+      "providers.manage": "إدارة سجل مزوّدي الخدمات الخارجيين",
+      "compliance.view": "الاطلاع على تقويم الامتثال: الفحوص الرقابية الدورية وتواقيع اعتمادها",
+      "compliance.manage": "إدارة تقويم الامتثال"
     },
     "permissionHints": {
       "policies.import": "يحملها مسؤول الجودة. ويمكن لمسؤول النظام منحها لأحد دون أن يحملها.",
@@ -3887,6 +3893,11 @@
       "provider_ended": "إنهاء التعامل مع مزوّد خدمة خارجي",
       "provider_responsibilities_set": "تعديل مصفوفة المسؤوليات",
       "provider_reviewed": "مراجعة مزوّد خدمة خارجي",
+      "control_check_created": "إضافة فحص رقابي",
+      "control_check_updated": "تعديل فحص رقابي",
+      "control_check_ended": "إنهاء فحص رقابي",
+      "control_check_performed": "تنفيذ فحص رقابي",
+      "control_check_signed": "مراجعة فحص رقابي وتوقيعه",
       "incident_notices_suggested": "اقتراح إبلاغات خارجية",
       "incident_notice_clock_set": "تعديل وقت الاشتباه",
       "incident_notice_added": "إضافة إبلاغ خارجي",
@@ -3907,7 +3918,8 @@
       "actions": "الإجراءات",
       "training": "التدريب",
       "investigations": "التحقيقات",
-      "providers": "مزوّدو الخدمات الخارجيون"
+      "providers": "مزوّدو الخدمات الخارجيون",
+      "compliance": "تقويم الامتثال"
     },
     "entities": {
       "user": "شخص",
@@ -7824,7 +7836,7 @@
       "clear": "مسح عوامل التصفية"
     },
     "status": {
-      "onboarding": "قيد الإلحاق",
+      "onboarding": "قيد التأهيل",
       "active": "نشط",
       "ended": "منتهٍ"
     },
@@ -7851,12 +7863,12 @@
       "review": "المراجعة التالية"
     },
     "pill": {
-      "aocExpiring": "تنتهي الشهادة خلال {days} يومًا",
+      "aocExpiring": "تنتهي الشهادة في {date}",
       "aocExpiresToday": "تنتهي الشهادة اليوم",
       "aocExpired": "انتهت الشهادة",
       "aocValid": "الشهادة سارية حتى {date}",
       "noAoc": "لا شهادة",
-      "reviewDue": "المراجعة مستحقة خلال {days} يومًا",
+      "reviewDue": "المراجعة مستحقة في {date}",
       "reviewOverdue": "المراجعة متأخرة",
       "reviewOn": "المراجعة قبل {date}"
     },
@@ -7869,8 +7881,8 @@
       "owner": "المسؤول",
       "ownerHelp": "من يتابع العلاقة. تُرسل إليه التذكيرات وإلى من يديرون المزوّدين.",
       "status": "الحالة",
-      "dueDiligenceOn": "اكتمل الفحص النافي للجهالة في",
-      "dueDiligenceNote": "ملاحظات الفحص النافي للجهالة",
+      "dueDiligenceOn": "اكتملت العناية الواجبة في",
+      "dueDiligenceNote": "ملاحظات العناية الواجبة",
       "agreement": "يقرّ اتفاق مكتوب بمسؤوليته عن أمن بيانات الحسابات",
       "agreementSignedOn": "وُقّع الاتفاق في",
       "agreementReference": "مرجع العقد",
@@ -7885,7 +7897,7 @@
     },
     "sections": {
       "details": "التفاصيل",
-      "agreement": "الاتفاق والفحص النافي للجهالة",
+      "agreement": "الاتفاق والعناية الواجبة",
       "compliance": "الامتثال"
     },
     "edit": "تعديل التفاصيل",
@@ -7965,7 +7977,7 @@
       "duplicate_requirement": "ورد متطلب مرتين في المصفوفة. أعد تحميل الصفحة وحاول مرة أخرى.",
       "review_in_future": "تُسجَّل المراجعة بعد حدوثها: اختر اليوم أو يومًا سابقًا.",
       "aoc_date_required": "أدخل تاريخ الشهادة الجديدة إلى جانب تاريخ انتهائها.",
-      "already_active": "لا يمكن إعادة مزوّد نشط إلى مرحلة الإلحاق."
+      "already_active": "لا يمكن إعادة مزوّد نشط إلى مرحلة التأهيل."
     }
   }
 }

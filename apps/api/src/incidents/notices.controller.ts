@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, HttpCode, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { covers } from '../identity/scope.js';
 import { z } from 'zod';
 import { line, text } from '../i18n/text.js';
-import { requireEverywhere, requirePermission, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
+import { requirePermission, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse, parseId } from '../training/input.js';
 import { IncidentNotices, METHODS, RECIPIENT_TYPES } from './notices.service.js';
@@ -69,7 +70,17 @@ export class IncidentNoticesController {
   }
 }
 
-/** The client's default external notifications: settings.manage. */
+/**
+ * The client's default external notifications: `settings.manage`, or
+ * `incidents.triage`, for the whole organization (the security officer,
+ * decided 4 December).
+ */
+function requireDefaultsKeeper(req: AuthedRequest) {
+  if (!covers(req.auth, 'settings.manage', null) && !covers(req.auth, 'incidents.triage', null)) {
+    throw new ForbiddenException({ code: 'missing_permission', permission: 'settings.manage' });
+  }
+}
+
 @Controller('settings/incident-notices')
 @UseGuards(SessionGuard)
 @ForModule('incidents')
@@ -78,13 +89,13 @@ export class IncidentNoticeSettingsController {
 
   @Get()
   get(@Req() req: AuthedRequest) {
-    requireEverywhere(req, 'settings.manage');
+    requireDefaultsKeeper(req);
     return this.notices.getDefaults(req.auth);
   }
 
   @Put()
   set(@Body() body: unknown, @Req() req: AuthedRequest) {
-    requireEverywhere(req, 'settings.manage');
+    requireDefaultsKeeper(req);
     return this.notices.setDefaults(req.auth, parse(defaultsSchema, body).defaults);
   }
 }

@@ -359,6 +359,7 @@ export const PACK_WORDING: Record<Locale, PackWording> = { en, ar, fr };
 /** The information security profile's overrides: only what changes (docs/specs/industry-profiles.md, decision 9). */
 const infosec: ProfileOverrides<PackWording> = {
   en: {
+    title: 'Monthly information security report',
     investigations: { sentinel: 'Major incidents without an approved investigation', sentinelEvent: INFOSEC_TERMS.en.major },
     incidents: {
       byHarm: 'By severity',
@@ -369,16 +370,18 @@ const infosec: ProfileOverrides<PackWording> = {
     },
   },
   ar: {
-    investigations: { sentinel: 'حوادث كبرى دون تحقيق معتمد', sentinelEvent: INFOSEC_TERMS.ar.major },
+    title: 'التقرير الشهري لأمن المعلومات',
+    investigations: { sentinel: 'حوادث كبيرة دون تحقيق معتمد', sentinelEvent: INFOSEC_TERMS.ar.major },
     incidents: {
       byHarm: 'حسب درجة الخطورة',
-      serious: 'الحوادث المرتفعة والحرجة الخطورة والحوادث الكبرى في الشهر',
-      seriousCount: 'الحوادث المرتفعة والحرجة الخطورة والحوادث الكبرى في الشهر: {count}',
+      serious: 'الحوادث ذات الخطورة المرتفعة أو الحرجة والحوادث الكبيرة في الشهر',
+      seriousCount: 'الحوادث ذات الخطورة المرتفعة أو الحرجة والحوادث الكبيرة في الشهر: {count}',
       harm: INFOSEC_TERMS.ar.severity,
       sentinel: INFOSEC_TERMS.ar.major,
     },
   },
   fr: {
+    title: 'Rapport mensuel de sécurité de l’information',
     investigations: { sentinel: 'Incidents majeurs sans enquête approuvée', sentinelEvent: INFOSEC_TERMS.fr.major },
     incidents: {
       byHarm: 'Par gravité',

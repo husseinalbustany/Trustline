@@ -171,7 +171,14 @@ describe('incidents: external notifications', () => {
 
   it('keeps each client’s defaults in its settings, used for the next suggestion', async () => {
     expect((await as(secure).get('/settings/incident-notices').expect(200)).body).toMatchObject({ starting: true, defaults: expect.arrayContaining([{ recipientType: 'card_brand', name: 'Visa', hours: 72 }]) });
-    await as(handler).get('/settings/incident-notices').expect(403);
+    // Triage over one unit only: not the organization's defaults.
+    expect((await as(handler).get('/settings/incident-notices').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'settings.manage' });
+    await as(handler).put('/settings/incident-notices').send({ defaults: [] }).expect(403);
+    await http().get('/settings/incident-notices').expect(401);
+    // The security officer (triage for the whole organization) keeps them too, audited.
+    await as(iso).put('/settings/incident-notices').send({ defaults: [{ recipientType: 'card_brand', name: 'Visa', hours: 72 }] }).expect(200);
+    const [set] = await bench.owner.db.select({ actorId: auditLog.actorId, changes: auditLog.changes }).from(auditLog).where(and(eq(auditLog.tenantId, secure.id), eq(auditLog.action, 'incident_notice_defaults_set')));
+    expect(set).toMatchObject({ actorId: iso.id, changes: { defaults: ['card_brand: 72 h'] } });
     await as(secure).put('/settings/incident-notices').send({ defaults: [{ recipientType: 'acquirer', name: 'x', hours: -1 }] }).expect(400);
     await as(secure).put('/settings/incident-notices').send({ defaults: [{ recipientType: 'acquirer', name: `Acquirer ${run}`, hours: 4 }] }).expect(200);
     expect((await as(hospital).get('/settings/incident-notices').expect(200)).body.starting).toBe(true);

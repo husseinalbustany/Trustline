@@ -42,7 +42,7 @@ kept in email.
    started with the client's default entries. They are suggestions: each can
    be marked not required, with a reason. A healthcare client's log starts
    empty, but it can still be used.
-4. **Per-client defaults** (Settings, `settings.manage`): up to 20 entries,
+4. **Per-client defaults** (Settings; `settings.manage` or `incidents.triage`, for the whole organization: the administrator or the security officer): up to 20 entries,
    each with a recipient type, a name and a number of hours. Until a client
    sets its own, these apply:
 
@@ -77,4 +77,4 @@ kept in email.
 | `PUT /incidents/:id/notices/clock` `{ suspectedAt }` | triage |
 | `POST /incidents/:id/notices` `{ recipientType, name, dueHours \| dueAt, note? }` | triage |
 | `PATCH /incidents/:id/notices/:noticeId` `{ revision, name?, dueAt?, note?, sent?: { at, method, theirReference? }, notRequired?: { reason } }` | triage |
-| `GET /settings/incident-notices`, `PUT` `{ defaults: [...] }` | settings.manage |
+| `GET /settings/incident-notices`, `PUT` `{ defaults: [...] }` | settings.manage or incidents.triage, whole organization |

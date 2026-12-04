@@ -140,6 +140,9 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   provider_aoc_expired: 'providers',
   provider_review_due: 'providers',
   provider_review_overdue: 'providers',
+  control_check_due: 'compliance',
+  control_check_overdue: 'compliance',
+  control_check_review_due: 'compliance',
   incident_notice_overdue: 'incidents',
 };
 
