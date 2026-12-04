@@ -281,6 +281,7 @@ export const fr: AuditWording = {
     control_check_ended: "Contrôle périodique arrêté",
     control_check_performed: "Contrôle périodique réalisé",
     control_check_signed: "Contrôle périodique revu et signé",
+    control_check_remediation_set: "Remédiation d’un contrôle périodique rédigée",
     inventory_component_created: "Composant système ajouté à l’inventaire",
     inventory_component_updated: "Composant système modifié",
     inventory_component_retired: "Composant système retiré",

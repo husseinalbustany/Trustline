@@ -8,7 +8,7 @@ import type { Localized } from "./localized";
  */
 export type ActionsText = Dictionary["actions"];
 
-export const actionSources = ["risk", "assessment", "incident", "investigation", "committee", "standalone"] as const;
+export const actionSources = ["risk", "assessment", "incident", "investigation", "committee", "standalone", "control_check"] as const;
 export type ActionSource = (typeof actionSources)[number];
 
 export const actionStatuses = ["open", "in_progress", "completed", "verified", "cancelled"] as const;

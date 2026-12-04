@@ -4,7 +4,7 @@ import type { Transaction } from '../../database/client.js';
 /** How many of the overdue actions the section lists, oldest due first. */
 export const OVERDUE_LISTED = 20;
 
-const SOURCES = ['risk', 'assessment', 'incident', 'investigation', 'committee', 'standalone'] as const;
+const SOURCES = ['risk', 'assessment', 'incident', 'investigation', 'committee', 'standalone', 'control_check'] as const;
 
 /**
  * The "Actions" section of a committee pack (docs/specs/actions.md, "The

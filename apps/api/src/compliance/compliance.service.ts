@@ -1,3 +1,4 @@
+import { ActionsService } from '../actions/actions.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
@@ -48,6 +49,7 @@ export class ComplianceService {
     private readonly signatures: SignatureService,
     private readonly auth: AuthService,
     private readonly access: AccessService,
+    private readonly actions: ActionsService,
   ) {}
 
   private reads = (auth: AuthContext) => covers(auth, 'compliance.view', null) || covers(auth, 'compliance.manage', null);
@@ -196,6 +198,9 @@ export class ComplianceService {
           result: o.result,
           note: o.note,
           evidenceReference: o.evidenceReference,
+          remediationNote: o.remediationNote,
+          // Before signing, a result not done or done with issues needs a remediation note and an action.
+          needsRemediation: o.result === 'not_done' || o.result === 'done_with_issues',
           performedBy: o.performedBy ? (names.get(o.performedBy) ?? null) : null,
           performedAt: o.performedAt,
           reviewedBy: o.reviewedBy ? (names.get(o.reviewedBy) ?? null) : null,
@@ -429,6 +434,14 @@ export class ComplianceService {
     if (occ.status !== 'performed') throw new ConflictException({ code: 'not_performed' });
     // Independence where it counts: whoever recorded it never signs it.
     if (occ.performedBy === auth.user.id) throw new ForbiddenException({ code: 'same_person' });
+    // A result not done or done with issues is signed only with its
+    // remediation: a note and at least one action not cancelled (PCI DSS
+    // 12.4.2.1; quality review 10, gap 3). 409 `remediation_required`.
+    if (occ.result === 'not_done' || occ.result === 'done_with_issues') {
+      const raised = (await this.actions.listOf(tx, 'control_check', occ.id)).filter((a) => a.status !== 'cancelled');
+      const missing = [...(occ.remediationNote ? [] : ['note']), ...(raised.length > 0 ? [] : ['action'])];
+      if (missing.length > 0) throw new ConflictException({ code: 'remediation_required', missing });
+    }
     return found;
   }
 
@@ -444,6 +457,7 @@ export class ComplianceService {
         evidenceReference: occ.evidenceReference,
         performedBy: occ.performedBy,
         performedAt: occ.performedAt?.toISOString() ?? null,
+        remediationNote: occ.remediationNote,
       },
       reviewNote,
     };

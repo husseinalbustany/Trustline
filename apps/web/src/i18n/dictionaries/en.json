@@ -4019,6 +4019,7 @@
       "control_check_ended": "Control check ended",
       "control_check_performed": "Control check performed",
       "control_check_signed": "Control check reviewed and signed",
+      "control_check_remediation_set": "Remediation of a control check written",
       "inventory_component_created": "System component added to the inventory",
       "inventory_component_updated": "System component changed",
       "inventory_component_retired": "System component retired",
@@ -7037,7 +7038,8 @@
       "incident": "Incident",
       "investigation": "Investigation",
       "committee": "Committee meeting",
-      "standalone": "Improvement idea"
+      "standalone": "Improvement idea",
+      "control_check": "Control check"
     },
     "columns": {
       "reference": "Reference",
@@ -8315,6 +8317,7 @@
       "not_performed": "The result has not been recorded yet.",
       "wrong_password": "That password is not right. Nothing was signed.",
       "locked": "Too many wrong passwords: signing is locked for a while. Try again later.",
+      "remediation_required": "A result not done or done with issues is signed only once its remediation is written and at least one action has been raised from it.",
       "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign.",
       "reviewer_not_compliance_manager": "The reviewer must be responsible for PCI DSS compliance: someone who keeps the compliance calendar for the whole organization. Choose another person, or give them that permission first."
     }

@@ -353,10 +353,6 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // Attachments, before the records and people they name (the
         // application never deletes one; the test owner does).
         attachments,
-        // The compliance calendar, before the people it names.
-        controlCheckReminders,
-        controlCheckOccurrences,
-        controlChecks,
         inventoryCryptoReminders,
         inventoryCrypto,
         inventoryComponents,
@@ -375,6 +371,11 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         actionNotes,
         actionTextVersions,
         actions,
+        // The compliance calendar, after the actions raised from its
+        // occurrences and before the people it names.
+        controlCheckReminders,
+        controlCheckOccurrences,
+        controlChecks,
         // The client's action settings and weekly counts name people.
         actionDigests,
         actionSettings,

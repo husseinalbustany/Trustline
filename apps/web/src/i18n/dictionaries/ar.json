@@ -4019,6 +4019,7 @@
       "control_check_ended": "إنهاء فحص رقابي",
       "control_check_performed": "تنفيذ فحص رقابي",
       "control_check_signed": "مراجعة فحص رقابي وتوقيعه",
+      "control_check_remediation_set": "كتابة معالجة فحص رقابي",
       "inventory_component_created": "إضافة مكوّن نظام إلى الجرد",
       "inventory_component_updated": "تعديل مكوّن نظام",
       "inventory_component_retired": "إخراج مكوّن نظام من الخدمة",
@@ -7037,7 +7038,8 @@
       "incident": "حادث",
       "investigation": "تحقيق",
       "committee": "اجتماع لجنة",
-      "standalone": "فكرة تحسين"
+      "standalone": "فكرة تحسين",
+      "control_check": "فحص رقابي"
     },
     "columns": {
       "reference": "المرجع",
@@ -8315,6 +8317,7 @@
       "not_performed": "لم تُسجَّل النتيجة بعد.",
       "wrong_password": "كلمة المرور غير صحيحة. لم يُوقَّع شيء.",
       "locked": "تجاوزت عدد المحاولات المسموح بها لكلمة المرور، فأُوقف التوقيع مؤقتًا. حاول لاحقًا.",
+      "remediation_required": "لا تُوقَّع نتيجة «لم يتم» أو «تم، مع وجود قصور» إلا بعد كتابة المعالجة وإنشاء إجراء واحد على الأقل منها.",
       "occurrence_changed": "أُعيد تسجيل النتيجة أثناء مراجعتك لها. اطّلع على النتيجة الجديدة ثم وقّع.",
       "reviewer_not_compliance_manager": "يجب أن يكون المراجِع مسؤولًا عن الامتثال لمعيار PCI DSS: شخصًا يدير تقويم الامتثال على مستوى المنشأة كلها. اختر شخصًا آخر، أو امنحه هذه الصلاحية أولًا."
     }

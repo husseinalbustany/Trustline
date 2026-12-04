@@ -253,6 +253,45 @@ describe('compliance calendar', () => {
     ).toEqual({ code: 'card_number_detected' });
   });
 
+  it('signs a result not done or done with issues only with its remediation: a note and an action raised from it (12.4.2.1)', async () => {
+    const c = (await as(quality).post('/compliance/checks').send(body({ title: { en: `Remediation ${run}` } })).expect(201)).body as Check;
+    const occ = c.occurrences[0];
+    const actionBody = (extra: Record<string, unknown> = {}) => ({ revision: 1, title: { en: 'Name an owner for the two firewall rules' }, ownerId: performer.id, dueOn: shiftDay(today, 20), strength: 'intermediate', ...extra });
+    await as(performer).post(`/compliance/occurrences/${occ.id}/perform`).send({ result: 'done_with_issues', note: { en: 'Two rules without an owner.' } }).expect(200);
+    const sign = async (status: number) => {
+      const performedAt = await seen(reviewer, c.id, occ.id);
+      return (await as(reviewer).post(`/compliance/occurrences/${occ.id}/sign`).send({ password, performedAt }).expect(status)).body as { code?: string; missing?: string[] };
+    };
+    // Neither yet.
+    let refused = await sign(409);
+    expect(refused).toEqual({ code: 'remediation_required', missing: ['note', 'action'] });
+    // The note: no session, a reporter with nothing to do with it (404), another hospital (404), bad input (400).
+    await http().post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: 'x' } }).expect(401);
+    await as(reporter).post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: 'x' } }).expect(404);
+    await as(otherQuality).post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: 'x' } }).expect(404);
+    await as(performer).post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: '' } }).expect(400);
+    await as(performer).post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: 'x' }, extra: 1 }).expect(400);
+    await as(performer).post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: 'Owners to be named under OPS-412.' } }).expect(200);
+    refused = await sign(409);
+    expect(refused).toEqual({ code: 'remediation_required', missing: ['action'] });
+    // The action: the same refusals, then the performer raises it.
+    await http().post(`/compliance/occurrences/${occ.id}/actions`).send(actionBody()).expect(401);
+    await as(reporter).post(`/compliance/occurrences/${occ.id}/actions`).send(actionBody()).expect(404);
+    await as(otherQuality).post(`/compliance/occurrences/${occ.id}/actions`).send(actionBody()).expect(404);
+    await as(performer).post(`/compliance/occurrences/${occ.id}/actions`).send(actionBody({ strength: 'strongest' })).expect(400);
+    const action = (await as(performer).post(`/compliance/occurrences/${occ.id}/actions`).send(actionBody()).expect(201)).body as { id: string; reference: string };
+    expect(action.reference).toMatch(/^ACT-\d{4}-\d{5,}$/);
+    const listed = (await as(reviewer).get(`/compliance/occurrences/${occ.id}/actions`).expect(200)).body as { items: { id: string }[]; mayAdd: boolean };
+    expect(listed.items.map((i) => i.id)).toEqual([action.id]);
+    await as(otherQuality).get(`/compliance/occurrences/${occ.id}/actions`).expect(404);
+    // Now it is signed; the remediation is part of what is signed, and nothing more is added.
+    await sign(200);
+    await as(performer).post(`/compliance/occurrences/${occ.id}/remediation`).send({ note: { en: 'Later.' } }).expect(409);
+    expect((await as(performer).post(`/compliance/occurrences/${occ.id}/actions`).send(actionBody()).expect(409)).body.code).toBe('occurrence_signed');
+    const [audit] = await bench.owner.db.select({ changes: auditLog.changes }).from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.action, 'control_check_remediation_set'), eq(auditLog.entityId, c.id)));
+    expect(audit.changes).toMatchObject({ occurrenceId: occ.id });
+  });
+
   it('shows a check to its people and to readers only, and stays within one hospital', async () => {
     const c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
     await as(performer).get(`/compliance/checks/${c.id}`).expect(200);

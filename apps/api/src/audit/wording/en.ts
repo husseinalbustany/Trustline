@@ -281,6 +281,7 @@ export const en: AuditWording = {
     control_check_ended: "Control check ended",
     control_check_performed: "Control check performed",
     control_check_signed: "Control check reviewed and signed",
+    control_check_remediation_set: "Remediation of a control check written",
     inventory_component_created: "System component added to the inventory",
     inventory_component_updated: "System component changed",
     inventory_component_retired: "System component retired",

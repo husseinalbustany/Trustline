@@ -48,6 +48,7 @@ export const actionColumns = {
   investigationId: actions.investigationId,
   committeeMeetingId: actions.committeeMeetingId,
   committeeItemId: actions.committeeItemId,
+  controlCheckOccurrenceId: actions.controlCheckOccurrenceId,
   title: actions.title,
   description: actions.description,
   ownerId: actions.ownerId,
@@ -118,6 +119,7 @@ export function sourceColumns(type: ActionSourceType, recordId: string, rowId?: 
     investigationId: type === 'investigation' ? recordId : null,
     committeeMeetingId: type === 'committee' ? recordId : null,
     committeeItemId: type === 'committee' ? (rowId ?? null) : null,
+    controlCheckOccurrenceId: type === 'control_check' ? recordId : null,
   };
 }
 
@@ -133,9 +135,10 @@ export function sourceIdOf(a: {
   incidentId: string | null;
   investigationId: string | null;
   committeeMeetingId: string | null;
+  controlCheckOccurrenceId?: string | null;
 }) {
   if (a.sourceType === 'standalone') return a.id;
-  return (a.riskId ?? a.assessmentId ?? a.incidentId ?? a.investigationId ?? a.committeeMeetingId)!;
+  return (a.riskId ?? a.assessmentId ?? a.incidentId ?? a.investigationId ?? a.committeeMeetingId ?? a.controlCheckOccurrenceId)!;
 }
 
 /** The condition for the actions of one source record. */
@@ -146,6 +149,7 @@ export function sourceCondition(type: ActionSourceType, recordId: string) {
     incident: actions.incidentId,
     investigation: actions.investigationId,
     committee: actions.committeeMeetingId,
+    control_check: actions.controlCheckOccurrenceId,
   } as const;
   if (type === 'standalone') throw new Error('A standalone action has no source record');
   return eq(column[type], recordId);

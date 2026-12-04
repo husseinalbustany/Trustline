@@ -43,7 +43,7 @@ export class ActionAccess {
    * and whether they manage it or own it. Null: the source's module is off
    * for the client, so its actions are left alone (`modules-and-subscriptions.md`).
    */
-  async callerOf(tx: Transaction, auth: AuthContext, action: Pick<ActionRow, 'id' | 'sourceType' | 'riskId' | 'assessmentId' | 'incidentId' | 'investigationId' | 'committeeMeetingId'>) {
+  async callerOf(tx: Transaction, auth: AuthContext, action: Pick<ActionRow, 'id' | 'sourceType' | 'riskId' | 'assessmentId' | 'incidentId' | 'investigationId' | 'committeeMeetingId'> & { controlCheckOccurrenceId?: string | null }) {
     const rules: ActionSourceRules = this.engine.rulesOf(action.sourceType);
     // Core (committees) is always on; it is never in the list of modules.
     if (rules.module !== 'core' && !(auth.tenant.modules as string[]).includes(rules.module)) return null;
