@@ -729,7 +729,7 @@
       "overdue": "Overdue",
       "suggested": "Suggested",
       "due": "Due {time}",
-      "sentFact": "Sent {time} by {name}, by {method}",
+      "sentFact": "Sent {time} by {name} ({method})",
       "theirReference": "Their reference: {reference}",
       "notRequiredFact": "Not required: {reason}",
       "methods": {

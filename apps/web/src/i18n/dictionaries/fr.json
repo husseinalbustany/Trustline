@@ -729,7 +729,7 @@
       "overdue": "En retard",
       "suggested": "Suggérée",
       "due": "Due le {time}",
-      "sentFact": "Envoyée le {time} par {name}, par {method}",
+      "sentFact": "Envoyée le {time} par {name} ({method})",
       "theirReference": "Leur référence : {reference}",
       "notRequiredFact": "Non requise : {reason}",
       "methods": {

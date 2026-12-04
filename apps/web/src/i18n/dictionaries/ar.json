@@ -729,7 +729,7 @@
       "overdue": "متأخر",
       "suggested": "مقترح",
       "due": "مستحق في {time}",
-      "sentFact": "أُرسل في {time} بواسطة {name}، عبر {method}",
+      "sentFact": "أُرسل في {time} بواسطة {name} ({method})",
       "theirReference": "مرجعهم: {reference}",
       "notRequiredFact": "غير مطلوب: {reason}",
       "methods": {
