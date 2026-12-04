@@ -32,6 +32,7 @@ type EvidenceRecord = {
 type Evidence = {
   available: boolean;
   hidden: Kind[];
+  truncated: boolean;
   requirements: { number: string; items: { ref: string; records: EvidenceRecord[] }[] }[];
 };
 
@@ -117,6 +118,11 @@ export function PciEvidence({ lang, t, matrix }: { lang: string; t: EvidenceText
         {data.hidden.length > 0 && (
           <Banner tone="info" title={t.hiddenTitle}>
             <p>{fill(t.hiddenText, { kinds: data.hidden.map((k) => t.kinds[k]).join(t.listSeparator) })}</p>
+          </Banner>
+        )}
+        {data.truncated && (
+          <Banner tone="warn" title={t.truncatedTitle}>
+            <p>{t.truncatedText}</p>
           </Banner>
         )}
         {total === 0 ? (

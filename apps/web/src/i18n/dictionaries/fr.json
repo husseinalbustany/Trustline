@@ -8313,13 +8313,15 @@
   "pciEvidence": {
     "title": "Preuves PCI DSS",
     "description": "Vos enregistrements, classés sous l’exigence PCI DSS que chacun mentionne. C’est un moyen de les retrouver : cela ne dit pas qu’une exigence est satisfaite.",
-    "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle de conformité apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Rien n’est écarté parce qu’inachevé : un brouillon est présenté comme brouillon.",
+    "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle de conformité apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Vous voyez les enregistrements que vous pourriez ouvrir vous-même : un risque encore proposé et une formation pas encore publiée n’apparaissent que pour les personnes qui les gèrent. Un brouillon est présenté comme brouillon.",
     "loading": "Chargement des preuves",
     "loadError": "Les preuves n’ont pas pu être chargées.",
     "noAccess": "Cette page est réservée aux personnes qui consultent les rapports ou la piste d’audit pour toute l’organisation.",
     "notAvailable": "Cette vue est destinée aux organisations soumises à PCI DSS.",
     "hiddenTitle": "Certains types d’enregistrements ne vous sont pas présentés",
     "hiddenText": "Non présentés : {kinds}. Soit vous ne les consultez pas tous à l’échelle de l’organisation, soit ils ne font pas partie de l’abonnement. Une exigence peut avoir des enregistrements de ces types qui ne figurent pas ici.",
+    "truncatedTitle": "Cette liste est incomplète",
+    "truncatedText": "Il y a plus d’enregistrements que cette page ne peut en présenter : certains manquent, et une exigence peut sembler moins fournie qu’elle ne l’est. Consultez chaque module pour la liste complète.",
     "noneYet": "Aucun enregistrement ne mentionne encore d’exigence. Ajoutez une ligne telle que « PCI DSS 12.10.7 » aux références d’un document, d’une formation ou d’un risque, ou ajoutez du contenu de départ, qui en contient déjà.",
     "onlyWithRecords": "Afficher seulement les exigences ayant des enregistrements",
     "count": "Enregistrements : {n}",
@@ -8354,6 +8356,7 @@
         "ended": "Terminé"
       },
       "course": {
+        "draft": "Brouillon, pas encore publiée",
         "active": "Au catalogue",
         "inactive": "Désactivée"
       },

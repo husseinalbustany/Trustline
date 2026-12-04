@@ -1,5 +1,6 @@
-import { sql, type SQL } from 'drizzle-orm';
+import { eq, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import { trainingCourses, trainingCourseVersions } from '../database/schema.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { covers, reachOf } from '../identity/scope.js';
 
@@ -48,4 +49,23 @@ export function unitWithin(auth: AuthContext, permissions: ('training.view' | 't
   if (reach === 'all') return sql`true`;
   if (reach.length === 0) return sql`false`;
   return sql`${unit} in (${sql.join(reach.map((id) => sql`${id}::uuid`), sql`, `)})`;
+}
+
+/** Whether a course is in the catalogue for everyone: switched on, with a published version. Never null. */
+export const coursePublished = (): SQL =>
+  sql`(${trainingCourses.active} and exists (select from ${trainingCourseVersions} v where v.course_id = "training_courses"."id" and v.status = 'published'))`;
+
+/**
+ * The condition for a course the caller reads: one that is published, or
+ * one they manage. The catalogue's list and lookup use it, and so does
+ * anything else that names a course (the PCI DSS evidence view), so that
+ * nobody is shown a course they could not open.
+ */
+export function courseReadable(auth: AuthContext): SQL {
+  const managed = or(
+    eq(trainingCourses.ownerId, auth.user.id),
+    sql`(${trainingCourses.ownerUnitId} is null and ${covers(auth, 'training.manage', null)})`,
+    unitWithin(auth, ['training.manage'], trainingCourses.ownerUnitId),
+  )!;
+  return sql`(${coursePublished()} or ${managed})`;
 }

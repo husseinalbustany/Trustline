@@ -30,7 +30,7 @@ import { MailQueue } from '../email/mail-queue.service.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { retrainAfter, tellTraining } from './records.js';
 import type { CourseCreateInput, CourseUpdateInput, DraftInput } from './input.js';
-import { managesCourse, unitWithin } from './visibility.js';
+import { courseReadable, managesCourse } from './visibility.js';
 
 /** The starting values of a client with no `training_settings` row. */
 export const DEFAULT_TRAINING_SETTINGS = {
@@ -210,13 +210,7 @@ export class TrainingCatalogueService {
 
   /** The condition for a course the caller reads. */
   private readable(auth: AuthContext): SQL {
-    const published = sql`(${trainingCourses.active} and exists (select from ${trainingCourseVersions} v where v.course_id = "training_courses"."id" and v.status = 'published'))`;
-    const managed = or(
-      eq(trainingCourses.ownerId, auth.user.id),
-      sql`(${trainingCourses.ownerUnitId} is null and ${covers(auth, 'training.manage', null)})`,
-      unitWithin(auth, ['training.manage'], trainingCourses.ownerUnitId),
-    )!;
-    return sql`(${published} or ${managed})`;
+    return courseReadable(auth);
   }
 
   async create(auth: AuthContext, input: CourseCreateInput) {

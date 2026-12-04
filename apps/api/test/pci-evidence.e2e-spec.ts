@@ -3,12 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { screenOf } from '../src/audit/details.js';
 import { auditLog, tenants, users } from '../src/database/schema.js';
-import { byNumber, requirementOf } from '../src/evidence/pci-evidence.service.js';
+import { byNumber, EVIDENCE_LIMITS, requirementOf } from '../src/evidence/pci-evidence.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 type Rec = { kind: string; id: string; reference: string; title: Record<string, string>; status: string; nextDueOn?: string | null; responsibility?: string };
-type View = { available: boolean; hidden: string[]; requirements: { number: string; items: { ref: string; records: Rec[] }[] }[] };
+type View = { available: boolean; hidden: string[]; truncated: boolean; requirements: { number: string; items: { ref: string; records: Rec[] }[] }[] };
 
 /** The PCI DSS evidence view (docs/specs/pci-evidence-view.md). */
 describe('PCI DSS evidence view', () => {
@@ -19,6 +19,7 @@ describe('PCI DSS evidence view', () => {
   let hospital: Hospital;
   let other: Hospital;
   let officer: Staff; // quality_officer: reads and manages everything
+  let secondOfficer: Staff;
   let reviewer: Staff; // external_reviewer
   let reportsOnly: Staff; // reports.view everywhere, no module's records
   let unitReader: Staff; // reports.view over one unit only
@@ -43,6 +44,7 @@ describe('PCI DSS evidence view', () => {
     unit = await bench.createUnit(h, 'department', 'D1', null);
     await bench.createRole(h, `reports_${run}`, ['reports.view']);
     officer = await bench.createStaff(h, 'officer', { role: 'quality_officer', orgUnitId: null });
+    secondOfficer = await bench.createStaff(h, 'officer2', { role: 'quality_officer', orgUnitId: null });
     reviewer = await bench.createStaff(h, 'reviewer', { role: 'external_reviewer', orgUnitId: null });
     reportsOnly = await bench.createStaff(h, 'reports', { role: `reports_${run}`, orgUnitId: null });
     unitReader = await bench.createStaff(h, 'unitreports', { role: `reports_${run}`, orgUnitId: unit });
@@ -66,7 +68,7 @@ describe('PCI DSS evidence view', () => {
     await http().get('/pci-evidence').expect(401);
     await as(reporter).get('/pci-evidence').expect(403);
     await as(unitReader).get('/pci-evidence').expect(403);
-    expect(await view(hospitalOfficer)).toEqual({ available: false, hidden: [], requirements: [] });
+    expect(await view(hospitalOfficer)).toEqual({ available: false, hidden: [], truncated: false, requirements: [] });
     const empty = await view(officer);
     expect(empty.available).toBe(true);
     expect(empty.hidden).toEqual([]);
@@ -112,7 +114,9 @@ describe('PCI DSS evidence view', () => {
     ]);
     expect(item(v, '12.5.2.1')!.records[1]).toMatchObject({ status: 'active', nextDueOn: shiftDay(today, 30), title: { en: 'Scope confirmation' } });
     expect(item(v, '12.5.2.1')!.records[0]).toMatchObject({ status: 'draft' });
-    expect(item(v, '6.2.2')!.records).toEqual([expect.objectContaining({ kind: 'course', id: course.id, status: 'active' })]);
+    // A starter course is loaded as a draft: its manager sees it, as a draft and never as "active".
+    expect(item(v, '6.2.2')!.records).toEqual([expect.objectContaining({ kind: 'course', id: course.id, status: 'draft' })]);
+    expect(v.truncated).toBe(false);
     expect(item(v, '9')!.records).toEqual([expect.objectContaining({ kind: 'provider', id: provider.id, reference: provider.reference, responsibility: 'provider' })]);
     expect(item(v, '12')!.records).toEqual([expect.objectContaining({ kind: 'provider', responsibility: 'shared' })]);
     // An appendix requirement is not one of the twelve: left out, not misfiled.
@@ -142,7 +146,7 @@ describe('PCI DSS evidence view', () => {
     const now = dayOf(new Date(), 'UTC');
     await bench.owner.db
       .update(users)
-      .set({ kind: 'external_reviewer', accessFrom: new Date(`${shiftDay(now, -1)}T00:00:00Z`), accessUntil: new Date(`${shiftDay(now, 7)}T00:00:00Z`) })
+      .set({ kind: 'external_reviewer', accessFrom: shiftDay(now, -1), accessUntil: shiftDay(now, 7) })
       .where(eq(users.id, reviewer.id));
     try {
       await view(reviewer);
@@ -159,8 +163,35 @@ describe('PCI DSS evidence view', () => {
     const theirs = await view(reviewer);
     expect(theirs.available).toBe(true);
     expect(theirs.hidden.filter((k) => k !== 'check')).toEqual([]);
-    expect(item(theirs, '3.2')!.records).toHaveLength(1);
     expect(item(theirs, '9')!.records).toHaveLength(1);
+    expect(item(theirs, '12.5.2.1')!.records.map((r) => r.kind)).toContain('document');
+    // Within a kind, only what they could open in its module (security review 37): not a risk still proposed, which
+    // is its managers' and its raiser's, nor a course with no published version. A risk on the register, yes.
+    expect(item(theirs, '3.2')!.records).toEqual([]);
+    expect(item(theirs, '12.10.7')!.records).toEqual([]);
+    expect(item(theirs, '6.2.2')!.records).toEqual([]);
+    expect(item(theirs, '1.2.7')).toBeUndefined(); // typed in, and still a proposal: not even its number is listed
+    // Another manager takes it onto the register (whoever raised it may not).
+    const [typed] = item(await view(officer), '1.2.7')!.records;
+    const { revision } = (await as(secondOfficer).get(`/risks/${typed.id}`).expect(200)).body as { revision: number };
+    await as(secondOfficer)
+      .post(`/risks/${typed.id}/proposal/accept`)
+      .send({ revision, ownerId: officer.id, current: { likelihood: 2, impact: 2 }, inherent: { likelihood: 3, impact: 2 } })
+      .expect(200);
+    expect(item(await view(reviewer), '1.2.7')!.records).toEqual([expect.objectContaining({ kind: 'risk', status: 'open' })]);
+    const [proposed] = item(await view(officer), '3.2')!.records;
+    await as(reviewer).get(`/risks/${proposed.id}`).expect(404);
+    await as(reviewer).get(`/training/courses/${item(await view(officer), '6.2.2')!.records[0].id}`).expect(404);
+
+    // Past the most that is read, the view says it is cut short.
+    const most = EVIDENCE_LIMITS.most;
+    EVIDENCE_LIMITS.most = 1;
+    try {
+      expect((await view(officer)).truncated).toBe(true);
+    } finally {
+      EVIDENCE_LIMITS.most = most;
+    }
+    expect((await view(officer)).truncated).toBe(false);
 
     // Someone who reads reports and nothing else sees the list of requirements, and no record.
     const bare = await view(reportsOnly);
