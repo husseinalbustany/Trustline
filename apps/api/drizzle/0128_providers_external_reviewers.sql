@@ -12,7 +12,7 @@
 INSERT INTO "audit_log" ("tenant_id", "actor_id", "action", "entity_type", "entity_id", "changes")
 SELECT r."tenant_id", NULL, 'built_in_roles_changed_by_system', 'tenant', r."tenant_id",
   jsonb_build_object(
-    'migration', 'providers_external_reviewers',
+    'migration', '0128_providers_external_reviewers',
     'roles', jsonb_build_array('external_reviewer'),
     'permissionsRemoved', jsonb_build_object('external_reviewer', jsonb_build_array('providers.view'))
   )
@@ -24,7 +24,7 @@ WHERE r."is_system" AND r."code" = 'external_reviewer'
   AND NOT EXISTS (
     SELECT FROM "audit_log" a
     WHERE a."tenant_id" = r."tenant_id" AND a."action" = 'built_in_roles_changed_by_system'
-      AND a."changes" ->> 'migration' = 'providers_external_reviewers'
+      AND a."changes" ->> 'migration' = '0128_providers_external_reviewers'
   );--> statement-breakpoint
 UPDATE "roles" r SET "permissions" = array_remove(r."permissions", 'providers.view')
 FROM "tenants" t
