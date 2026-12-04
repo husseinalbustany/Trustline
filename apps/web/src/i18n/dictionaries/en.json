@@ -113,6 +113,7 @@
       "trainingCompliance": "Training compliance",
       "committees": "Committees",
       "providers": "Third-party providers",
+      "compliance": "Compliance calendar",
       "starter": "Starter content"
     }
   },
@@ -4116,7 +4117,7 @@
     "filters": {
       "title": "Filters",
       "reference": "Reference or number",
-      "referenceHelp": "An incident's reference or a document's number, as written: ⁦INC‑2026‑00042⁩.",
+      "referenceHelp": "A record's reference or a document's number, as written: ⁦INC‑2026‑00042⁩ for an incident; INV, RSK, ACT, CMT and TPP references are found too.",
       "recordType": "Kind of record",
       "anyRecord": "Any",
       "action": "What happened",
@@ -8104,6 +8105,142 @@
       "review_in_future": "A review is recorded once it has happened: choose today or an earlier day.",
       "aoc_date_required": "Give the new AOC's date as well as its expiry.",
       "already_active": "An active provider cannot go back to onboarding."
+    }
+  },
+  "compliance": {
+    "title": "Compliance calendar",
+    "description": "Recurring control checks: who performs each, who reviews it independently, and when it is due (PCI DSS 12.4.2 and others).",
+    "loading": "Loading the checks…",
+    "loadError": "The checks could not be loaded.",
+    "loadErrorOne": "This check could not be loaded.",
+    "notFound": "This check does not exist, or you may not open it.",
+    "back": "Back to the calendar",
+    "empty": "No control check yet.",
+    "emptyMine": "No check is yours to perform or review.",
+    "emptyFiltered": "No check matches these filters.",
+    "add": "New check",
+    "filters": {
+      "all": "All",
+      "overdue": "Overdue",
+      "due": "Due within 14 days",
+      "awaiting_review": "Waiting for review",
+      "mine": "Mine",
+      "ended": "Ended",
+      "label": "Show",
+      "search": "Reference or title"
+    },
+    "col": {
+      "reference": "Reference",
+      "title": "Check",
+      "requirements": "Requirements",
+      "every": "Every",
+      "people": "Performer · reviewer",
+      "next": "Next due"
+    },
+    "every": "{months} months",
+    "everyOne": "Every month",
+    "everyMany": "Every {months} months",
+    "state": {
+      "overdue": "Overdue",
+      "due": "Due {date}",
+      "awaiting_review": "Waiting for review",
+      "ended": "Ended",
+      "signed": "Signed",
+      "open": "To perform",
+      "performed": "Performed"
+    },
+    "people": "Performed by {performer} · reviewed by {reviewer}, independently",
+    "fields": {
+      "title": "Title",
+      "description": "What is checked, and how",
+      "requirements": "Requirements it evidences",
+      "requirementsHelp": "Separated by commas, for example 12.4.2, A3.2.1. At most 20.",
+      "frequency": "Every how many months",
+      "performer": "Performed by",
+      "reviewer": "Reviewed by",
+      "reviewerHelp": "Someone other than the performer: they review and sign each result.",
+      "firstDueOn": "First due on",
+      "nextDueOn": "Next due on",
+      "nextDueOnHelp": "Moves the current occurrence, while it has not been performed."
+    },
+    "new": {
+      "title": "New control check",
+      "starter": "Start from a suggested check",
+      "blank": "A blank check",
+      "starterHelp": "Suggested for your organization's standard. Its wording can be changed before saving.",
+      "created": "Check added."
+    },
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "edit": "Edit the check",
+    "end": {
+      "button": "End the check",
+      "body": "No new occurrence is set after this. An open one can still be performed and signed.",
+      "reason": "Why it ends",
+      "ended": "Check ended.",
+      "fact": "Ended on {date}: {reason}"
+    },
+    "current": {
+      "title": "Current occurrence",
+      "none": "Nothing is due: the check has ended.",
+      "due": "Due on {date}",
+      "waitPerformer": "Waiting for {name} to record the result.",
+      "waitReviewer": "Waiting for {name} to review and sign."
+    },
+    "perform": {
+      "button": "Record the result",
+      "again": "Change the result",
+      "title": "Record the result of {reference}",
+      "intro": "It can be changed until the reviewer signs it.",
+      "result": "Result",
+      "note": "What was found",
+      "evidence": "Where the evidence is kept",
+      "evidenceHelp": "For example a ticket number or a folder. Never card numbers.",
+      "recorded": "Result recorded. The reviewer is told."
+    },
+    "results": {
+      "done": "Done",
+      "done_with_issues": "Done, with issues",
+      "not_done": "Not done"
+    },
+    "sign": {
+      "button": "Review and sign",
+      "title": "Review and sign {reference}",
+      "intro": "Your signature says you reviewed this result independently. It is final: the next occurrence is then set.",
+      "note": "Review note",
+      "password": "Your password",
+      "signed": "Signed. The next occurrence is set."
+    },
+    "history": {
+      "title": "History",
+      "none": "No signed occurrence yet.",
+      "performed": "Performed by {name}, {date}",
+      "signed": "Signed by {name}, {date}",
+      "evidence": "Evidence: {reference}",
+      "fingerprint": "Signature fingerprint"
+    },
+    "errors": {
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+      "notFound": "This check no longer exists, or you may not open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "reviewer_is_performer": "The reviewer must be someone other than the performer.",
+      "unknown_person": "The performer and the reviewer must be active members of staff.",
+      "unknown_starter": "That suggested check is not offered to your organization. Start from a blank check.",
+      "language_mismatch": "Write the text in the organization's languages only.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
+      "stale_check": "This check was changed by someone else meanwhile. It has been read again: check, then save once more.",
+      "check_ended": "This check has ended: it can no longer be changed.",
+      "occurrence_performed": "The current occurrence has been performed: its due day can no longer move.",
+      "not_performer": "Only the check's performer records its result.",
+      "occurrence_signed": "This occurrence has been signed: it is final.",
+      "not_reviewer": "Only the check's reviewer signs it.",
+      "same_person": "You recorded this result, so you cannot also sign it. Someone else must review it.",
+      "not_performed": "The result has not been recorded yet.",
+      "wrong_password": "That password is not right. Nothing was signed.",
+      "locked": "Too many wrong passwords: signing is locked for a while. Try again later."
     }
   },
   "starter": {

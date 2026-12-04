@@ -23,6 +23,7 @@ export const moduleCodes = [
   "training",
   "ai_assistant",
   "providers",
+  "compliance",
 ] as const;
 
 export type ModuleCode = (typeof moduleCodes)[number];
@@ -51,6 +52,7 @@ export const moduleRules: Record<ModuleCode, ModuleRule> = {
   risks: { built: true, requiresAnyOf: [] },
   training: { built: true, requiresAnyOf: [] },
   providers: { built: true, requiresAnyOf: [] },
+  compliance: { built: true, requiresAnyOf: [] },
   ai_assistant: {
     built: true,
     requiresAnyOf: moduleCodes.filter((m) => m !== "ai_assistant"),
