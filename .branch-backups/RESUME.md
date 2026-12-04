@@ -1,3 +1,53 @@
+# Where to resume (written 4 December 2026, 21:10 Beirut)
+
+## Current goal: Trustline for the owner's own fintech company (PCI DSS)
+Docs: docs/deployments/pci-company.md, pci-company-setup.md (officer's guide,
+first-month checklist, what stays outside Trustline), card-data-purge.md
+(operator runbook, DRAFT, never rehearsed), deploy/azure/README.md.
+
+Done on 4 December (all merged; migrations to 0137):
+- All six PCI gaps built with screens: evidence attachments (0132, incl. on
+  control-check occurrences 0135; signature covers the files kept), external
+  notifications log (final in DB, 0133), provider register, compliance
+  calendar (reviewer must hold compliance.manage for the whole organization;
+  signature binds to the result and files seen; email reminders and a 7-day
+  review-overdue escalation, 0136; remediation note + action required before
+  signing a not-done result, 0137 — API only, screen in progress), in-scope
+  systems and keys inventory (secret material refused, expiry emails link to
+  the item), PCI DSS evidence view (per-module visibility; major incidents
+  and notice logs under 12.10.1).
+- Starter content: 15 suggested checks; existing catalogue courses shown as
+  "Already in your catalogue". Acquirer notice default 4 hours.
+- Azure Bicep compiles and lints clean (Bicep 0.49.2); migrations 0000-0134
+  run from an empty database as the production image would.
+- Reviews: security 36, 37, 38; language 22; quality 10 (PCI) — all decided;
+  see .branch-backups/reviews/.
+
+First jobs next session:
+1. Check page: remediation note, raise an action, remediation_required
+   message; separate sign-time message for reviewer_not_compliance_manager
+   (Maya's maya/remediation if not merged tonight; contract
+   check-remediation-contract.md).
+2. Quality 10 "must" still open: none in code beyond item 1; the purge
+   runbook needs the redaction register (proposal 1) before audit entries can
+   ever be masked, then a security review and a rehearsal.
+3. Quality 10 "should": evidence view export (CSV/PDF); plan-test checklist
+   (12.10.2/12.10.6); off-cycle "add an occurrence now"; provider matrix at
+   sub-requirement level and an agreement file on the provider; inventory in
+   the evidence view with "last confirmed current"; scheduled re-acknowledgement
+   of an unchanged policy (12.6.3).
+4. Follow-ups: actions tracker reads compliance tables directly for the
+   control_check source (move behind a service); action source link for an
+   occurrence; reporter attaching a file to their own report (later);
+   language review of tonight's last wording (evidence incidents, remediation,
+   compact file panel, reminders).
+5. Waiting on the owner: Azure web apps vs VM; existing or new PostgreSQL;
+   domain/DNS; mail service; off-site backup location and key holder;
+   Mastercard deadline with the acquirer. Then: az deployment what-if and the
+   first deployment (README "Only checkable with the Azure account").
+
+---
+
 # Where to resume (written 3 December 2026, late evening, Beirut)
 
 ## Current goal: deploy for the owner's own fintech company (PCI DSS)

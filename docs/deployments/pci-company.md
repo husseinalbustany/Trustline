@@ -52,3 +52,22 @@ Proposed order, estimates in team hours (run in parallel):
 
 Not planned: 24/7 on-call paging (12.10.3) stays in the company's existing
 paging tool; Trustline records who is on the response team.
+
+## Status, 4 December 2026
+
+All six gaps above are built with screens and reviewed (security reviews
+36–38, language review 22, quality review 10). What remains before the first
+assessment:
+
+- The check page's remediation step (note and action before signing a "not
+  done" result): the rule is enforced by the API; the screen is next.
+- The card-data purge runbook (card-data-purge.md) is a draft: it needs the
+  redaction register in the code before any audit entry may be masked, then a
+  rehearsal on a copy.
+- The company's own items in pci-company-setup.md section 16 ("What stays
+  outside Trustline"), and the decisions still waiting on the owner (hosting
+  choice, database, domain, mail, backup location and key holder).
+
+Later improvements (quality review 10, "should"): evidence view export,
+incident-response plan test checklist, off-cycle checks, sub-requirement
+provider matrix, inventory in the evidence view, scheduled re-acknowledgement.
