@@ -8245,7 +8245,8 @@
       "same_person": "Vous avez enregistré ce résultat : vous ne pouvez pas aussi le signer. Une autre personne doit le revoir.",
       "not_performed": "Le résultat n’a pas encore été enregistré.",
       "wrong_password": "Ce mot de passe est incorrect. Rien n’a été signé.",
-      "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard."
+      "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard.",
+      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez."
     }
   },
   "starter": {
@@ -8315,76 +8316,24 @@
       "load_in_progress": "Quelqu’un ajoute du contenu de départ en ce moment. Patientez un instant, puis réessayez."
     }
   },
-  "compliance": {
-    "errors": {
-      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez."
-    }
-  },
   "inventory": {
     "errors": {
-      "secret_detected": "Ceci ressemble à une clé, un certificat ou un autre secret : rien n’a été enregistré. N’indiquez que ce qui l’identifie (nom, algorithme, émetteur, empreinte écrite par groupes), jamais la clé elle-même."
-    }
-  },
-  "pciEvidence": {
-    "title": "Preuves PCI DSS",
-    "description": "Vos enregistrements, classés sous l’exigence PCI DSS que chacun mentionne. C’est un moyen de les retrouver : cela ne dit pas qu’une exigence est satisfaite.",
-    "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle périodique apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Vous voyez les enregistrements que vous pourriez ouvrir vous-même : un risque encore proposé et une formation pas encore publiée n’apparaissent que pour les personnes qui les gèrent. Un brouillon est présenté comme brouillon.",
-    "loading": "Chargement des preuves",
-    "loadError": "Les preuves n’ont pas pu être chargées.",
-    "noAccess": "Cette page est réservée aux personnes qui consultent les rapports ou la piste d’audit pour tout l’établissement.",
-    "notAvailable": "Cette vue est destinée aux établissements soumis à PCI DSS.",
-    "hiddenTitle": "Certains types d’enregistrements ne vous sont pas présentés",
-    "hiddenText": "Non présentés : {kinds}. Soit vous ne les consultez pas tous à l’échelle de l’établissement, soit ils ne font pas partie de l’abonnement. Une exigence peut avoir des enregistrements de ces types qui ne figurent pas ici.",
-    "truncatedTitle": "Cette liste est incomplète",
-    "truncatedText": "Il y a plus d’enregistrements que cette page ne peut en présenter : certains manquent, et une exigence peut sembler moins fournie qu’elle ne l’est. Consultez chaque module pour la liste complète.",
-    "noneYet": "Aucun enregistrement ne mentionne encore d’exigence. Ajoutez une ligne telle que « PCI DSS 12.10.7 » aux références d’un document, d’une formation ou d’un risque, ou ajoutez du contenu de départ, qui en contient déjà.",
-    "onlyWithRecords": "Afficher seulement les exigences ayant des enregistrements",
-    "count": "Enregistrements : {n}",
-    "requirement": "Exigence",
-    "nothing": "Rien d’enregistré pour l’instant",
-    "nextDue": "Prochaine échéance : {date}",
-    "responsible": "Responsable : {who}",
-    "separator": " · ",
-    "listSeparator": ", ",
-    "kind": {
-      "document": "Document",
-      "check": "Contrôle périodique",
-      "course": "Formation",
-      "risk": "Risque",
-      "provider": "Prestataire"
+      "secret_detected": "Ceci ressemble à une clé, un certificat ou un autre secret : rien n’a été enregistré. N’indiquez que ce qui l’identifie (nom, algorithme, émetteur, empreinte écrite par groupes), jamais la clé elle-même.",
+      "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "signedOut": "Votre session a expiré. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+      "notFound": "Cet élément n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas la permission de faire cela. Demandez-la à votre administrateur si nécessaire.",
+      "read_only_access": "Votre accès est en lecture seule : vous ne pouvez pas modifier l’inventaire.",
+      "module_not_enabled": "Votre établissement n’a pas le module inventaire PCI.",
+      "language_mismatch": "Écrivez le texte uniquement dans les langues de l’établissement.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
+      "unknown_person": "Le responsable doit être un membre actif du personnel. Choisissez quelqu’un d’autre.",
+      "unknown_component": "Ce composant système n’est pas dans l’inventaire. Rechargez la page et choisissez de nouveau.",
+      "component_retired": "Ce composant système est retiré. Choisissez-en un en service, ou aucun.",
+      "stale_item": "Cet élément a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
+      "item_retired": "Cet élément est déjà retiré : il ne peut plus être modifié."
     },
-    "kinds": {
-      "document": "documents",
-      "check": "contrôles périodiques",
-      "course": "formations",
-      "risk": "risques",
-      "provider": "prestataires"
-    },
-    "status": {
-      "document": {
-        "draft": "Brouillon, pas encore publié",
-        "active": "En vigueur",
-        "retired": "Retiré"
-      },
-      "check": {
-        "active": "Actif",
-        "ended": "Terminé"
-      },
-      "course": {
-        "draft": "Brouillon, pas encore publiée",
-        "active": "Au catalogue",
-        "inactive": "Désactivée"
-      },
-      "risk": {
-        "proposed": "Proposé, pas encore au registre",
-        "open": "Au registre",
-        "closed": "Clôturé",
-        "rejected": "Non inscrit au registre"
-      },
-      "provider": {}
-    }
-  },
-  "inventory": {
     "title": "Inventaire PCI",
     "description": "Les composants système dans le périmètre, et les clés et certificats qui protègent les données de compte, tenus à jour pour l’évaluateur (PCI DSS 12.5.1, 12.3.3, 4.2.1.1).",
     "tabs": {
@@ -8536,22 +8485,65 @@
       "componentBody": "Il reste dans l’inventaire comme historique. Les clés et certificats qui le servent gardent leur lien.",
       "cryptoTitle": "Retirer {name}",
       "cryptoBody": "À utiliser quand il est remplacé, révoqué ou détruit. Il reste dans l’inventaire comme historique, et plus aucun rappel n’est envoyé."
+    }
+  },
+  "pciEvidence": {
+    "title": "Preuves PCI DSS",
+    "description": "Vos enregistrements, classés sous l’exigence PCI DSS que chacun mentionne. C’est un moyen de les retrouver : cela ne dit pas qu’une exigence est satisfaite.",
+    "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle périodique apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Vous voyez les enregistrements que vous pourriez ouvrir vous-même : un risque encore proposé et une formation pas encore publiée n’apparaissent que pour les personnes qui les gèrent. Un brouillon est présenté comme brouillon.",
+    "loading": "Chargement des preuves",
+    "loadError": "Les preuves n’ont pas pu être chargées.",
+    "noAccess": "Cette page est réservée aux personnes qui consultent les rapports ou la piste d’audit pour tout l’établissement.",
+    "notAvailable": "Cette vue est destinée aux établissements soumis à PCI DSS.",
+    "hiddenTitle": "Certains types d’enregistrements ne vous sont pas présentés",
+    "hiddenText": "Non présentés : {kinds}. Soit vous ne les consultez pas tous à l’échelle de l’établissement, soit ils ne font pas partie de l’abonnement. Une exigence peut avoir des enregistrements de ces types qui ne figurent pas ici.",
+    "truncatedTitle": "Cette liste est incomplète",
+    "truncatedText": "Il y a plus d’enregistrements que cette page ne peut en présenter : certains manquent, et une exigence peut sembler moins fournie qu’elle ne l’est. Consultez chaque module pour la liste complète.",
+    "noneYet": "Aucun enregistrement ne mentionne encore d’exigence. Ajoutez une ligne telle que « PCI DSS 12.10.7 » aux références d’un document, d’une formation ou d’un risque, ou ajoutez du contenu de départ, qui en contient déjà.",
+    "onlyWithRecords": "Afficher seulement les exigences ayant des enregistrements",
+    "count": "Enregistrements : {n}",
+    "requirement": "Exigence",
+    "nothing": "Rien d’enregistré pour l’instant",
+    "nextDue": "Prochaine échéance : {date}",
+    "responsible": "Responsable : {who}",
+    "separator": " · ",
+    "listSeparator": ", ",
+    "kind": {
+      "document": "Document",
+      "check": "Contrôle périodique",
+      "course": "Formation",
+      "risk": "Risque",
+      "provider": "Prestataire"
     },
-    "errors": {
-      "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
-      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
-      "signedOut": "Votre session a expiré. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
-      "notFound": "Cet élément n’existe plus, ou vous ne pouvez pas l’ouvrir.",
-      "missing_permission": "Vous n’avez pas la permission de faire cela. Demandez-la à votre administrateur si nécessaire.",
-      "read_only_access": "Votre accès est en lecture seule : vous ne pouvez pas modifier l’inventaire.",
-      "module_not_enabled": "Votre établissement n’a pas le module inventaire PCI.",
-      "language_mismatch": "Écrivez le texte uniquement dans les langues de l’établissement.",
-      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
-      "unknown_person": "Le responsable doit être un membre actif du personnel. Choisissez quelqu’un d’autre.",
-      "unknown_component": "Ce composant système n’est pas dans l’inventaire. Rechargez la page et choisissez de nouveau.",
-      "component_retired": "Ce composant système est retiré. Choisissez-en un en service, ou aucun.",
-      "stale_item": "Cet élément a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
-      "item_retired": "Cet élément est déjà retiré : il ne peut plus être modifié."
+    "kinds": {
+      "document": "documents",
+      "check": "contrôles périodiques",
+      "course": "formations",
+      "risk": "risques",
+      "provider": "prestataires"
+    },
+    "status": {
+      "document": {
+        "draft": "Brouillon, pas encore publié",
+        "active": "En vigueur",
+        "retired": "Retiré"
+      },
+      "check": {
+        "active": "Actif",
+        "ended": "Terminé"
+      },
+      "course": {
+        "draft": "Brouillon, pas encore publiée",
+        "active": "Au catalogue",
+        "inactive": "Désactivée"
+      },
+      "risk": {
+        "proposed": "Proposé, pas encore au registre",
+        "open": "Au registre",
+        "closed": "Clôturé",
+        "rejected": "Non inscrit au registre"
+      },
+      "provider": {}
     }
   }
 }

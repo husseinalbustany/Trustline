@@ -8245,7 +8245,8 @@
       "same_person": "You recorded this result, so you cannot also sign it. Someone else must review it.",
       "not_performed": "The result has not been recorded yet.",
       "wrong_password": "That password is not right. Nothing was signed.",
-      "locked": "Too many wrong passwords: signing is locked for a while. Try again later."
+      "locked": "Too many wrong passwords: signing is locked for a while. Try again later.",
+      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign."
     }
   },
   "starter": {
@@ -8315,76 +8316,24 @@
       "load_in_progress": "Someone else is adding starter content right now. Wait a moment, then try again."
     }
   },
-  "compliance": {
-    "errors": {
-      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign."
-    }
-  },
   "inventory": {
     "errors": {
-      "secret_detected": "This looks like a key, a certificate or other secret, so it was not saved. Record only what identifies it (its name, algorithm, issuer, a fingerprint written in groups), never the key itself."
-    }
-  },
-  "pciEvidence": {
-    "title": "PCI DSS evidence",
-    "description": "Your records, under the PCI DSS requirement each one names. It is a way to find them: it does not say that a requirement is met.",
-    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A control check is listed by its requirements, and a provider by its responsibility matrix. You are shown the records you could open yourself: a risk still proposed and a course not yet published are listed only for those who manage them. A draft is shown as a draft.",
-    "loading": "Loading the evidence",
-    "loadError": "The evidence could not be loaded.",
-    "noAccess": "This page is for people who read reports or the audit trail for the whole organization.",
-    "notAvailable": "This view is for organizations that work under PCI DSS.",
-    "hiddenTitle": "Some kinds of record are not shown to you",
-    "hiddenText": "Not shown: {kinds}. Either you do not read all of them across the organization, or they are not part of the subscription. A requirement may have records of these kinds that are not listed here.",
-    "truncatedTitle": "This list is cut short",
-    "truncatedText": "There are more records than this page can list, so some are missing and a requirement may look emptier than it is. Look in each module for the full list.",
-    "noneYet": "No record names a requirement yet. Add a line such as “PCI DSS 12.10.7” to the references of a document, a course or a risk, or bring in starter content, which arrives with them.",
-    "onlyWithRecords": "Show only requirements with records",
-    "count": "Records: {n}",
-    "requirement": "Requirement",
-    "nothing": "Nothing recorded yet",
-    "nextDue": "Next due: {date}",
-    "responsible": "Responsible: {who}",
-    "separator": " · ",
-    "listSeparator": ", ",
-    "kind": {
-      "document": "Document",
-      "check": "Control check",
-      "course": "Course",
-      "risk": "Risk",
-      "provider": "Provider"
+      "secret_detected": "This looks like a key, a certificate or other secret, so it was not saved. Record only what identifies it (its name, algorithm, issuer, a fingerprint written in groups), never the key itself.",
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+      "notFound": "This item no longer exists, or you may not open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "read_only_access": "Your access is read-only: you cannot change the inventory.",
+      "module_not_enabled": "Your organization does not have the PCI inventory module.",
+      "language_mismatch": "Write the text in the organization's languages only.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
+      "unknown_person": "The owner must be an active member of staff. Choose someone else.",
+      "unknown_component": "That system component is not on the inventory. Reload the page and choose again.",
+      "component_retired": "That system component is retired. Choose one in use, or none.",
+      "stale_item": "This item was changed by someone else meanwhile. It has been read again: check, then save once more.",
+      "item_retired": "This item is already retired: it can no longer be changed."
     },
-    "kinds": {
-      "document": "documents",
-      "check": "control checks",
-      "course": "courses",
-      "risk": "risks",
-      "provider": "providers"
-    },
-    "status": {
-      "document": {
-        "draft": "Draft, not published yet",
-        "active": "In force",
-        "retired": "Retired"
-      },
-      "check": {
-        "active": "Active",
-        "ended": "Ended"
-      },
-      "course": {
-        "draft": "Draft, not published yet",
-        "active": "In the catalogue",
-        "inactive": "Switched off"
-      },
-      "risk": {
-        "proposed": "Proposed, not yet on the register",
-        "open": "On the register",
-        "closed": "Closed",
-        "rejected": "Not taken onto the register"
-      },
-      "provider": {}
-    }
-  },
-  "inventory": {
     "title": "PCI inventory",
     "description": "The system components in scope, and the keys and certificates that protect account data, kept current for the assessor (PCI DSS 12.5.1, 12.3.3, 4.2.1.1).",
     "tabs": {
@@ -8536,22 +8485,65 @@
       "componentBody": "It stays on the inventory as history. The keys and certificates serving it keep their link.",
       "cryptoTitle": "Retire {name}",
       "cryptoBody": "Use this when it is replaced, revoked or destroyed. It stays on the inventory as history, and no more reminders are sent for it."
+    }
+  },
+  "pciEvidence": {
+    "title": "PCI DSS evidence",
+    "description": "Your records, under the PCI DSS requirement each one names. It is a way to find them: it does not say that a requirement is met.",
+    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A control check is listed by its requirements, and a provider by its responsibility matrix. You are shown the records you could open yourself: a risk still proposed and a course not yet published are listed only for those who manage them. A draft is shown as a draft.",
+    "loading": "Loading the evidence",
+    "loadError": "The evidence could not be loaded.",
+    "noAccess": "This page is for people who read reports or the audit trail for the whole organization.",
+    "notAvailable": "This view is for organizations that work under PCI DSS.",
+    "hiddenTitle": "Some kinds of record are not shown to you",
+    "hiddenText": "Not shown: {kinds}. Either you do not read all of them across the organization, or they are not part of the subscription. A requirement may have records of these kinds that are not listed here.",
+    "truncatedTitle": "This list is cut short",
+    "truncatedText": "There are more records than this page can list, so some are missing and a requirement may look emptier than it is. Look in each module for the full list.",
+    "noneYet": "No record names a requirement yet. Add a line such as “PCI DSS 12.10.7” to the references of a document, a course or a risk, or bring in starter content, which arrives with them.",
+    "onlyWithRecords": "Show only requirements with records",
+    "count": "Records: {n}",
+    "requirement": "Requirement",
+    "nothing": "Nothing recorded yet",
+    "nextDue": "Next due: {date}",
+    "responsible": "Responsible: {who}",
+    "separator": " · ",
+    "listSeparator": ", ",
+    "kind": {
+      "document": "Document",
+      "check": "Control check",
+      "course": "Course",
+      "risk": "Risk",
+      "provider": "Provider"
     },
-    "errors": {
-      "generic": "Something went wrong and nothing was changed. Try again.",
-      "invalid": "Something in this form cannot be accepted. Check it and try again.",
-      "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
-      "notFound": "This item no longer exists, or you may not open it.",
-      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
-      "read_only_access": "Your access is read-only: you cannot change the inventory.",
-      "module_not_enabled": "Your organization does not have the PCI inventory module.",
-      "language_mismatch": "Write the text in the organization's languages only.",
-      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
-      "unknown_person": "The owner must be an active member of staff. Choose someone else.",
-      "unknown_component": "That system component is not on the inventory. Reload the page and choose again.",
-      "component_retired": "That system component is retired. Choose one in use, or none.",
-      "stale_item": "This item was changed by someone else meanwhile. It has been read again: check, then save once more.",
-      "item_retired": "This item is already retired: it can no longer be changed."
+    "kinds": {
+      "document": "documents",
+      "check": "control checks",
+      "course": "courses",
+      "risk": "risks",
+      "provider": "providers"
+    },
+    "status": {
+      "document": {
+        "draft": "Draft, not published yet",
+        "active": "In force",
+        "retired": "Retired"
+      },
+      "check": {
+        "active": "Active",
+        "ended": "Ended"
+      },
+      "course": {
+        "draft": "Draft, not published yet",
+        "active": "In the catalogue",
+        "inactive": "Switched off"
+      },
+      "risk": {
+        "proposed": "Proposed, not yet on the register",
+        "open": "On the register",
+        "closed": "Closed",
+        "rejected": "Not taken onto the register"
+      },
+      "provider": {}
     }
   }
 }
