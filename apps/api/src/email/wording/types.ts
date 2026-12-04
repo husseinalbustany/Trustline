@@ -70,6 +70,7 @@ export type Wording = {
     action_not_effective: { subject: string; body: string };
     provider_aoc_expired: { subject: string; body: string };
     provider_review_overdue: { subject: string; body: string };
+    incident_notice_overdue: { subject: string; body: string };
   };
   /** The weekly email to those who manage risks. */
   weeklyTraining: { subject: string; body: string; overdue: string; open: string };

@@ -156,6 +156,10 @@ export const en: Wording = {
       subject: 'Provider {reference}: yearly review overdue',
       body: 'The yearly review of provider {reference} was due on {day} and has not been recorded. You receive this because you look after providers.',
     },
+    incident_notice_overdue: {
+      subject: 'Incident {reference}: an external notification is overdue',
+      body: 'An external notification that incident {reference} requires (a card brand, an acquirer, a bank or an authority) has passed its due time and is not recorded as sent. Open the incident in Trustline to record it.',
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   invitation: {

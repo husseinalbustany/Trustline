@@ -990,7 +990,8 @@
       "provider_aoc_expiring": "The Attestation of Compliance of provider {reference} expires within 30 days.",
       "provider_aoc_expired": "The Attestation of Compliance of provider {reference} has expired.",
       "provider_review_due": "The yearly review of provider {reference} is due within 30 days.",
-      "provider_review_overdue": "The yearly review of provider {reference} is overdue."
+      "provider_review_overdue": "The yearly review of provider {reference} is overdue.",
+      "incident_notice_overdue": "An external notification that {reference} requires is overdue."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -3885,7 +3886,12 @@
       "provider_updated": "Third-party provider changed",
       "provider_ended": "Third-party provider ended",
       "provider_responsibilities_set": "Responsibility matrix changed",
-      "provider_reviewed": "Third-party provider reviewed"
+      "provider_reviewed": "Third-party provider reviewed",
+      "incident_notices_suggested": "External notifications suggested",
+      "incident_notice_clock_set": "Time of suspicion changed",
+      "incident_notice_added": "External notification added",
+      "incident_notice_updated": "External notification changed",
+      "incident_notice_defaults_set": "Default external notifications changed"
     },
     "areas": {
       "sign_in": "Sign-in",

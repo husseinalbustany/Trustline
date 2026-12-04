@@ -110,6 +110,8 @@ export const CHANNELS: Record<NotificationKind, { channel: Channel; to: string; 
   provider_aoc_expired: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
   provider_review_due: { channel: 'daily_digest', to: 'the provider’s owner and those who manage providers', why: 'listed as providers due within 30 days' },
   provider_review_overdue: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
+  // External notifications (incident-notifications.md, decision 6): a deadline outside the organization, missed.
+  incident_notice_overdue: { channel: 'immediate', to: 'the incident’s assignee and those who triage for the whole organization' },
   actions_overdue_digest: { channel: 'weekly', to: 'those who manage actions over the units' },
   // Training.
   training_assigned: { channel: 'daily_digest', to: 'the person', why: 'listed as courses due when within 7 days' },

@@ -990,7 +990,8 @@
       "provider_aoc_expiring": "المزوّد {reference}: تنتهي صلاحية شهادة امتثاله خلال 30 يومًا.",
       "provider_aoc_expired": "المزوّد {reference}: انتهت صلاحية شهادة امتثاله.",
       "provider_review_due": "المزوّد {reference}: تستحق مراجعته السنوية خلال 30 يومًا.",
-      "provider_review_overdue": "المزوّد {reference}: تأخرت مراجعته السنوية."
+      "provider_review_overdue": "المزوّد {reference}: تأخرت مراجعته السنوية.",
+      "incident_notice_overdue": "الحادث {reference}: تأخر إبلاغ جهة خارجية يستلزمه."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -3885,7 +3886,12 @@
       "provider_updated": "تعديل بيانات مزوّد خدمة خارجي",
       "provider_ended": "إنهاء التعامل مع مزوّد خدمة خارجي",
       "provider_responsibilities_set": "تعديل مصفوفة المسؤوليات",
-      "provider_reviewed": "مراجعة مزوّد خدمة خارجي"
+      "provider_reviewed": "مراجعة مزوّد خدمة خارجي",
+      "incident_notices_suggested": "اقتراح إبلاغات خارجية",
+      "incident_notice_clock_set": "تعديل وقت الاشتباه",
+      "incident_notice_added": "إضافة إبلاغ خارجي",
+      "incident_notice_updated": "تعديل إبلاغ خارجي",
+      "incident_notice_defaults_set": "تعديل الإبلاغات الخارجية الافتراضية"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",

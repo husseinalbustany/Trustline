@@ -990,7 +990,8 @@
       "provider_aoc_expiring": "L’attestation de conformité du prestataire {reference} expire dans les 30 jours.",
       "provider_aoc_expired": "L’attestation de conformité du prestataire {reference} a expiré.",
       "provider_review_due": "La revue annuelle du prestataire {reference} arrive à échéance dans les 30 jours.",
-      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard."
+      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard.",
+      "incident_notice_overdue": "Une notification externe exigée par {reference} est en retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -3885,7 +3886,12 @@
       "provider_updated": "Modification d’un prestataire tiers",
       "provider_ended": "Fin de la relation avec un prestataire tiers",
       "provider_responsibilities_set": "Modification de la matrice des responsabilités",
-      "provider_reviewed": "Revue d’un prestataire tiers"
+      "provider_reviewed": "Revue d’un prestataire tiers",
+      "incident_notices_suggested": "Notifications externes proposées",
+      "incident_notice_clock_set": "Moment du soupçon modifié",
+      "incident_notice_added": "Ajout d’une notification externe",
+      "incident_notice_updated": "Modification d’une notification externe",
+      "incident_notice_defaults_set": "Modification des notifications externes par défaut"
     },
     "areas": {
       "sign_in": "Connexion",

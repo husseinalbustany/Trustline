@@ -1377,6 +1377,11 @@ export const notificationKind = pgEnum('notification_kind', [
   'provider_aoc_expired',
   'provider_review_due',
   'provider_review_overdue',
+  // An external notification an incident requires (card brand, acquirer,
+  // bank, authority) past its due time and not sent (incident-notifications.md,
+  // decision 6): about the incident, to its assignee and those who triage
+  // for the whole organization.
+  'incident_notice_overdue',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -8386,6 +8391,93 @@ export const providerReminders = pgTable(
     primaryKey({ name: 'provider_reminders_pkey', columns: [t.tenantId, t.kind, t.providerId, t.about] }),
     foreignKey({ name: 'provider_reminders_provider_fk', columns: [t.tenantId, t.providerId], foreignColumns: [providers.tenantId, providers.id] }),
     check('provider_reminders_kind', sql`${t.kind} in ('aoc_expiring', 'aoc_expired', 'review_due', 'review_overdue')`),
+    tenantIsolation(),
+  ],
+);
+
+// External notifications of an incident (docs/specs/incident-notifications.md,
+// PCI DSS 12.10.1): its clock ("suspected at"), the notifications it
+// requires (card brands, acquirer, banks, regulators), and each client's
+// default entries.
+export const incidentNoticeClocks = pgTable(
+  'incident_notice_clocks',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    incidentId: uuid().notNull(),
+    suspectedAt: timestamp({ withTimezone: true }).notNull(),
+    setBy: uuid(),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'incident_notice_clocks_pkey', columns: [t.tenantId, t.incidentId] }),
+    foreignKey({ name: 'incident_notice_clocks_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
+    foreignKey({ name: 'incident_notice_clocks_set_by_fk', columns: [t.tenantId, t.setBy], foreignColumns: [users.tenantId, users.id] }),
+    tenantIsolation(),
+  ],
+);
+
+export const incidentNotices = pgTable(
+  'incident_notices',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    incidentId: uuid().notNull(),
+    recipientType: text().notNull(),
+    name: text().notNull(),
+    // Hours after the clock: the due time moves with it. Null for a due
+    // time set as such.
+    dueHours: integer(),
+    dueAt: timestamp({ withTimezone: true }).notNull(),
+    status: text().notNull().default('pending'),
+    sentAt: timestamp({ withTimezone: true }),
+    sentBy: uuid(),
+    method: text(),
+    theirReference: text(),
+    notRequiredReason: text(),
+    note: text(),
+    // Started from the client's defaults, not added by hand.
+    suggested: boolean().notNull().default(false),
+    // The due time last reminded of, so each is reminded once.
+    remindedDueAt: timestamp({ withTimezone: true }),
+    revision: integer().notNull().default(1),
+    createdBy: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('incident_notices_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({ name: 'incident_notices_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
+    foreignKey({ name: 'incident_notices_sent_by_fk', columns: [t.tenantId, t.sentBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'incident_notices_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    check('incident_notices_recipient_type', sql`${t.recipientType} in ('card_brand', 'acquirer', 'customer_bank', 'regulator', 'data_protection_authority', 'other')`),
+    check('incident_notices_status', sql`${t.status} in ('pending', 'sent', 'not_required')`),
+    check('incident_notices_method', sql`${t.method} is null or ${t.method} in ('email', 'portal', 'phone', 'letter', 'other')`),
+    check('incident_notices_sent', sql`(${t.status} = 'sent') = (${t.sentAt} is not null and ${t.method} is not null)`),
+    check('incident_notices_not_required', sql`(${t.status} = 'not_required') = (${t.notRequiredReason} is not null)`),
+    check('incident_notices_due_hours', sql`${t.dueHours} is null or ${t.dueHours} between 0 and 8760`),
+    index('incident_notices_incident_idx').on(t.tenantId, t.incidentId),
+    index('incident_notices_due_idx').on(t.tenantId, t.dueAt).where(sql`${t.status} = 'pending'`),
+    tenantIsolation(),
+  ],
+);
+
+export const incidentNoticeDefaults = pgTable(
+  'incident_notice_defaults',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    // [{ recipientType, name, hours }], at most 20.
+    defaults: jsonb().$type<{ recipientType: string; name: string; hours: number }[]>().notNull(),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'incident_notice_defaults_updated_by_fk', columns: [t.tenantId, t.updatedBy], foreignColumns: [users.tenantId, users.id] }),
     tenantIsolation(),
   ],
 );

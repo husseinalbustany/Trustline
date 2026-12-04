@@ -11,6 +11,7 @@ import { PdfRenderer } from '../policies/pdf/renderer.js';
 import { reportsWording } from '../reports/wording/index.js';
 import { IncidentActionsService } from './incident-actions.service.js';
 import { IncidentsService, type ListInput } from './incidents.service.js';
+import { IncidentNotices } from './notices.service.js';
 import { LinkedIncidents } from './linked-incidents.js';
 import { incidentRecordHtml, incidentRecordWording, type PrintedIncident, type PrintedIncidentAction } from './record-pdf.js';
 
@@ -33,6 +34,7 @@ export class IncidentRecords {
     private readonly actions: IncidentActionsService,
     private readonly linked: LinkedIncidents,
     private readonly renderer: PdfRenderer,
+    private readonly notices: IncidentNotices,
   ) {}
 
   /** The most rows one CSV holds; a test lowers it. */
@@ -52,6 +54,8 @@ export class IncidentRecords {
     const full = incident.access === 'full';
     const actions = full ? await this.actions.list(auth, id) : null;
     const risks = full ? await this.linked.risksOf(auth, id).catch(() => null) : null;
+    // Its external notifications (incident-notifications.md), for those who see it in full.
+    const notices = full ? (await this.notices.get(auth, id)).items : null;
     const today = dayOf(new Date(), auth.tenant.timeZone);
     const body = await this.renderer.render(
       incidentRecordHtml(
@@ -60,6 +64,7 @@ export class IncidentRecords {
           actions: (actions?.items ?? []) as unknown as PrintedIncidentAction[],
           people: (actions as { people?: Record<string, Localized> } | null)?.people ?? {},
           risks,
+          notices,
         },
         {
           locale,

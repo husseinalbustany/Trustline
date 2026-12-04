@@ -18,6 +18,7 @@ import { PdfRenderer } from './policies/pdf/renderer.js';
 import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exports/storage.js';
 import { RiskCheck } from './risks/risk-check.service.js';
 import { ProviderCheck } from './providers/provider-check.service.js';
+import { NoticeCheck } from './incidents/notice-check.service.js';
 import { TrainingCheck } from './training/training-check.service.js';
 import { CommitteeCheck } from './committees/committee-check.service.js';
 import { InvestigationCheck } from './investigations/investigation-check.service.js';
@@ -72,6 +73,8 @@ async function bootstrap() {
   app.get(TrainingCheck, { strict: false }).start();
   // Third-party providers: AOC expiry and yearly review reminders, hourly.
   app.get(ProviderCheck, { strict: false }).start();
+  // External notifications of incidents past their due time (PCI DSS 12.10.1).
+  app.get(NoticeCheck, { strict: false }).start();
   // The day before a committee meeting, its members (docs/specs/committees.md).
   app.get(CommitteeCheck, { strict: false }).start();
   // Investigations: deadline reminders and the weekly count to managers.
