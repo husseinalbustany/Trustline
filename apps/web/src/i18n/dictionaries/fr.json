@@ -8320,8 +8320,25 @@
       "wrong_password": "Ce mot de passe est incorrect. Rien n’a été signé.",
       "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard.",
       "remediation_required": "Un résultat « non fait » ou « fait, avec des écarts » n’est signé qu’une fois sa remédiation rédigée et au moins une action ouverte à partir de lui.",
-      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez.",
-      "reviewer_not_compliance_manager": "Le vérificateur doit être responsable de la conformité PCI DSS : une personne qui tient le calendrier de conformité pour toute l’organisation. Choisissez une autre personne, ou donnez-lui d’abord cette autorisation."
+      "occurrence_changed": "Le résultat a été enregistré de nouveau, ou ses fichiers de preuve ont changé, pendant votre vérification. Relisez-le, puis signez.",
+      "reviewer_not_compliance_manager": "Le vérificateur doit être responsable de la conformité PCI DSS : une personne qui tient le calendrier de conformité pour toute l’organisation. Choisissez une autre personne, ou donnez-lui d’abord cette autorisation.",
+      "reviewer_no_longer_manager": "Vous n’êtes plus responsable de la conformité PCI DSS : vous ne pouvez donc pas signer cette revue. Demandez à un responsable de la conformité de désigner un autre vérificateur."
+    },
+    "remediation": {
+      "title": "Remédiation",
+      "intro": "Un résultat non fait ou fait avec des problèmes n’est signé qu’une fois écrit ici ce qui est fait pour y remédier, et au moins une action lancée (PCI DSS 12.4.2.1).",
+      "noNote": "Aucune remédiation écrite pour l’instant.",
+      "write": "Écrire la remédiation",
+      "edit": "Modifier la remédiation",
+      "note": "Ce qui est fait pour y remédier",
+      "noteHelp": "La cause, ce qui a été corrigé et ce qui évite que cela se reproduise. Cela fait partie de ce que signe le vérificateur.",
+      "saved": "Remédiation enregistrée.",
+      "actions": "Actions de remédiation",
+      "missingList": "Il manque encore : {items}.",
+      "missing": {
+        "note": "la remédiation",
+        "action": "une action"
+      }
     }
   },
   "starter": {

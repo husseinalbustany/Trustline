@@ -8320,8 +8320,25 @@
       "wrong_password": "That password is not right. Nothing was signed.",
       "locked": "Too many wrong passwords: signing is locked for a while. Try again later.",
       "remediation_required": "A result not done or done with issues is signed only once its remediation is written and at least one action has been raised from it.",
-      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign.",
-      "reviewer_not_compliance_manager": "The reviewer must be responsible for PCI DSS compliance: someone who keeps the compliance calendar for the whole organization. Choose another person, or give them that permission first."
+      "occurrence_changed": "The result was recorded again, or its evidence files changed, while you were reviewing it. Read it again, then sign.",
+      "reviewer_not_compliance_manager": "The reviewer must be responsible for PCI DSS compliance: someone who keeps the compliance calendar for the whole organization. Choose another person, or give them that permission first.",
+      "reviewer_no_longer_manager": "You no longer hold responsibility for PCI DSS compliance, so you cannot sign this review. Ask a compliance manager to name another reviewer."
+    },
+    "remediation": {
+      "title": "Remediation",
+      "intro": "A result not done or done with issues is signed only once what is being done about it is written here and at least one action has been raised (PCI DSS 12.4.2.1).",
+      "noNote": "No remediation written yet.",
+      "write": "Write the remediation",
+      "edit": "Edit the remediation",
+      "note": "What is being done about it",
+      "noteHelp": "The cause, what was put right, and what stops it happening again. It is part of what the reviewer signs.",
+      "saved": "Remediation saved.",
+      "actions": "Remediation actions",
+      "missingList": "Still missing: {items}.",
+      "missing": {
+        "note": "the remediation",
+        "action": "an action"
+      }
     }
   },
   "starter": {
