@@ -243,7 +243,8 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
             done(
               await api<Check>(`/compliance/occurrences/${signing.id}/sign`, {
                 method: "POST",
-                body: { password: data.password, reviewNote: note(data.reviewNote) },
+                // The signature binds to the result the reviewer was shown.
+                body: { password: data.password, reviewNote: note(data.reviewNote), performedAt: signing.performedAt },
               }),
             );
           } finally {
