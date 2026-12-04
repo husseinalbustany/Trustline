@@ -14,6 +14,7 @@ import { Pill } from "@/components/ui/pill";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { api, codeOf, statusOf } from "@/lib/api";
+import type { AttachmentList } from "@/lib/attachments";
 import { checkResults, compliancePath, type Check, type Occurrence } from "@/lib/compliance";
 import { dateTimeFormat, dayFormat, durationFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
@@ -40,6 +41,21 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [open, setOpen] = useState<"edit" | "end" | { perform: Occurrence } | { sign: Occurrence } | null>(null);
+  // The files the reviewer is shown in the sign dialog: the signature covers exactly these (security review 38).
+  const [seen, setSeen] = useState<{ key: string; ids: string[] } | null>(null);
+  const signingId = open && typeof open === "object" && "sign" in open ? open.sign.id : null;
+  useEffect(() => {
+    if (!signingId) return;
+    let live = true;
+    const key = `${signingId}-${round}`;
+    api<AttachmentList>(`/attachments?recordType=control_check_occurrence&recordId=${signingId}`)
+      .then((l) => live && setSeen({ key, ids: l.items.filter((a) => !a.removed).map((a) => a.id) }))
+      .catch(() => live && setSeen({ key, ids: [] }));
+    return () => {
+      live = false;
+    };
+  }, [signingId, round]);
+  const seenFiles = signingId && seen?.key === `${signingId}-${round}` ? seen.ids : null;
 
   useEffect(() => {
     let current = true;
@@ -250,7 +266,7 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
               await api<Check>(`/compliance/occurrences/${signing.id}/sign`, {
                 method: "POST",
                 // The signature binds to the result the reviewer was shown.
-                body: { password: data.password, reviewNote: note(data.reviewNote), performedAt: signing.performedAt },
+                body: { password: data.password, reviewNote: note(data.reviewNote), performedAt: signing.performedAt, attachmentIds: seenFiles ?? [] },
               }),
             );
           } catch (err) {
@@ -265,6 +281,7 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
         }}
       >
         {signing && <OccurrenceFacts t={t} o={signing} inLang={inLang} when={when} />}
+        {signing && <AttachmentsPanel key={`${signing.id}-${round}`} lang={lang} recordType="control_check_occurrence" recordId={signing.id} bare />}
         <Field label={t.sign.note} optional>
           <textarea name="reviewNote" rows={2} maxLength={2000} dir="auto" className={areaClass} />
         </Field>
