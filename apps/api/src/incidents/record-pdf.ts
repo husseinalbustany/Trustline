@@ -64,6 +64,17 @@ export type IncidentRecordWording = {
   investigationStatuses: Record<'open' | 'in_review' | 'approved' | 'cancelled', string>;
   printedBy: string;
   pageOf: string;
+  /** External notifications (docs/specs/incident-notifications.md): `sent` has {time}, {method}. */
+  notices: string;
+  noNotices: string;
+  recipient: string;
+  due: string;
+  noticeSent: string;
+  noticeTheirs: string;
+  noticePending: string;
+  noticeNotRequired: string;
+  recipientTypes: Record<'card_brand' | 'acquirer' | 'customer_bank' | 'regulator' | 'data_protection_authority' | 'other', string>;
+  methods: Record<'email' | 'portal' | 'phone' | 'letter' | 'other', string>;
 };
 
 export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
@@ -139,6 +150,16 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     investigationStatuses: { open: 'Open', in_review: 'In review', approved: 'Approved', cancelled: 'Cancelled' },
     printedBy: 'Printed by {name} on {date}',
     pageOf: 'Page {page} of {pages}',
+    notices: 'External notifications',
+    noNotices: 'No external notification recorded.',
+    recipient: 'Recipient',
+    due: 'Due',
+    noticeSent: 'Sent {time} by {method}',
+    noticeTheirs: 'their reference {reference}',
+    noticePending: 'Not sent yet',
+    noticeNotRequired: 'Not required',
+    recipientTypes: { card_brand: 'Card brand', acquirer: 'Acquirer', customer_bank: 'Customer bank', regulator: 'Regulator', data_protection_authority: 'Data protection authority', other: 'Other' },
+    methods: { email: 'email', portal: 'portal', phone: 'phone', letter: 'letter', other: 'other means' },
   },
   ar: {
     title: 'سجل الحادث',
@@ -212,6 +233,16 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     investigationStatuses: { open: 'مفتوح', in_review: 'قيد المراجعة', approved: 'معتمد', cancelled: 'ملغى' },
     printedBy: 'طباعة: {name}، {date}',
     pageOf: 'الصفحة {page} من {pages}',
+    notices: 'الإبلاغات الخارجية',
+    noNotices: 'لم يُسجَّل أي إبلاغ خارجي.',
+    recipient: 'الجهة',
+    due: 'الموعد',
+    noticeSent: 'أُرسل {time} عبر {method}',
+    noticeTheirs: 'مرجع الجهة {reference}',
+    noticePending: 'لم يُرسل بعد',
+    noticeNotRequired: 'غير مطلوب',
+    recipientTypes: { card_brand: 'علامة بطاقات', acquirer: 'مصرف محصّل', customer_bank: 'مصرف عميل', regulator: 'جهة رقابية', data_protection_authority: 'سلطة حماية البيانات', other: 'جهة أخرى' },
+    methods: { email: 'البريد الإلكتروني', portal: 'البوابة', phone: 'الهاتف', letter: 'خطاب', other: 'وسيلة أخرى' },
   },
   fr: {
     title: 'Fiche d’incident',
@@ -285,6 +316,16 @@ export const INCIDENT_RECORD_WORDING: Record<Locale, IncidentRecordWording> = {
     investigationStatuses: { open: 'Ouverte', in_review: 'En relecture', approved: 'Approuvée', cancelled: 'Annulée' },
     printedBy: 'Imprimé par {name} le {date}',
     pageOf: 'Page {page} sur {pages}',
+    notices: 'Notifications externes',
+    noNotices: 'Aucune notification externe enregistrée.',
+    recipient: 'Destinataire',
+    due: 'Échéance',
+    noticeSent: 'Envoyée le {time} par {method}',
+    noticeTheirs: 'leur référence {reference}',
+    noticePending: 'Pas encore envoyée',
+    noticeNotRequired: 'Non requise',
+    recipientTypes: { card_brand: 'Réseau de cartes', acquirer: 'Acquéreur', customer_bank: 'Banque cliente', regulator: 'Régulateur', data_protection_authority: 'Autorité de protection des données', other: 'Autre' },
+    methods: { email: 'e-mail', portal: 'portail', phone: 'téléphone', letter: 'courrier', other: 'autre moyen' },
   },
 };
 
@@ -354,6 +395,8 @@ export type PrintedIncident = {
   comments: { author: Named; byReporter: boolean; body: string; visibility: string; createdAt: Date | string }[];
 };
 export type PrintedIncidentAction = { reference: string; title: Localized; ownerId: string; dueOn: string; status: string; overdue: boolean };
+/** An external notification as printed: who, when due, and what became of it (no note). */
+export type PrintedNotice = { recipientType: string; name: string; dueAt: string; status: string; sentAt: string | null; method: string | null; theirReference: string | null; overdue?: boolean };
 export type PrintedRisk = { reference: string; title: Localized; currentBand?: string | null };
 
 /**
@@ -366,7 +409,7 @@ export type PrintedRisk = { reference: string; title: Localized; currentBand?: s
  */
 export function incidentRecordHtml(
   i: PrintedIncident,
-  extra: { actions: PrintedIncidentAction[]; people: Record<string, Localized>; risks: PrintedRisk[] | null },
+  extra: { actions: PrintedIncidentAction[]; people: Record<string, Localized>; risks: PrintedRisk[] | null; notices?: PrintedNotice[] | null },
   o: { locale: Locale; profile?: IndustryProfile; defaultLocale: string; organization: Localized; zone: string; today: string; printedBy: Localized; fontFaces: string },
 ) {
   // In the client's profile's terms (docs/specs/industry-profiles.md, decision 9).
@@ -454,6 +497,25 @@ export function incidentRecordHtml(
         [w.dueOn, i.investigation.dueOn ? wordDay(i.investigation.dueOn, o.locale) : ''],
       ])
     : `<p>${e(w.noInvestigation)}</p>`;
+  // External notifications (docs/specs/incident-notifications.md), for those who see it in full.
+  const notices = !extra.notices
+    ? ''
+    : `<h2>${e(w.notices)}</h2>${
+        extra.notices.length === 0
+          ? `<p>${e(w.noNotices)}</p>`
+          : table(
+              [w.recipient, w.due, w.status],
+              extra.notices.map((n) => [
+                `${n.name} (${w.recipientTypes[n.recipientType as keyof typeof w.recipientTypes] ?? n.recipientType})`,
+                moment(n.dueAt),
+                n.status === 'sent'
+                  ? [fill(w.noticeSent, { time: moment(n.sentAt), method: w.methods[n.method as keyof typeof w.methods] ?? n.method ?? '' }), n.theirReference ? fill(w.noticeTheirs, { reference: n.theirReference }) : ''].filter(Boolean).join(', ')
+                  : n.status === 'not_required'
+                    ? w.noticeNotRequired
+                    : `${w.noticePending}${n.overdue ? ` · ${w.overdue}` : ''}`,
+              ]),
+            )
+      }`;
   // "Also reported as" (quality review 9, finding 8): each joined report,
   // its time, its reporter and the reason as far as this reader is told.
   const joined = (i.duplicates ?? []).length === 0
@@ -508,6 +570,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: start; ve
     `<h2>${e(w.actions)}</h2>${actions}`,
     joined,
     full ? `<h2>${e(w.investigation)}</h2>${investigation}` : '',
+    notices,
     risks,
     '</body></html>',
     '',

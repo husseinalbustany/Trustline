@@ -994,7 +994,8 @@
       "provider_review_overdue": "The yearly review of provider {reference} is overdue.",
       "control_check_due": "Control check {reference} is due on {date}.",
       "control_check_overdue": "Control check {reference} was due on {date} and has not been performed.",
-      "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature."
+      "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature.",
+      "incident_notice_overdue": "An external notification that {reference} requires is overdue."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -3897,7 +3898,12 @@
       "control_check_updated": "Control check changed",
       "control_check_ended": "Control check ended",
       "control_check_performed": "Control check performed",
-      "control_check_signed": "Control check reviewed and signed"
+      "control_check_signed": "Control check reviewed and signed",
+      "incident_notices_suggested": "External notifications suggested",
+      "incident_notice_clock_set": "Time of suspicion changed",
+      "incident_notice_added": "External notification added",
+      "incident_notice_updated": "External notification changed",
+      "incident_notice_defaults_set": "Default external notifications changed"
     },
     "areas": {
       "sign_in": "Sign-in",
