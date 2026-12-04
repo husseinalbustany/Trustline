@@ -1,3 +1,4 @@
+import { noCardNumber } from '../security/card-guard.js';
 import { z } from 'zod';
 
 /**
@@ -45,7 +46,9 @@ export const text = (min: number, max: number) =>
     .trim()
     .min(min)
     .max(max)
-    .refine((v) => !hasControlCharacter(v));
+    .refine((v) => !hasControlCharacter(v))
+    // No card number, for a client whose profile refuses them (security review 34).
+    .refine(noCardNumber);
 
 export const optionalText = (max: number) =>
   text(0, max)
@@ -62,7 +65,8 @@ export const line = (min: number, max: number) =>
     .trim()
     .min(min)
     .max(max)
-    .refine((v) => !hasControlOrLineBreak(v));
+    .refine((v) => !hasControlOrLineBreak(v))
+    .refine(noCardNumber);
 
 export const optionalLine = (max: number) =>
   line(0, max)

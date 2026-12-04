@@ -1369,6 +1369,14 @@ export const notificationKind = pgEnum('notification_kind', [
   // sentinel days) has passed with still no investigation (quality review
   // 7, finding 2).
   'sentinel_untracked_past_deadline',
+  // Third-party providers (docs/specs/third-party-providers.md, decision 6):
+  // an AOC expiring in 30 days and expired, a yearly review due in 30 days
+  // and overdue; to the provider's owner and those who manage providers.
+  // About the provider, by `data` (`providerId`, `reference`, `day`).
+  'provider_aoc_expiring',
+  'provider_aoc_expired',
+  'provider_review_due',
+  'provider_review_overdue',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1466,7 +1474,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue'))`,
     ),
     tenantIsolation(),
   ],
@@ -8259,6 +8267,129 @@ export const committeeItemRecords = pgTable(
   ],
 );
 
+// Third-party service providers (docs/specs/third-party-providers.md,
+// PCI DSS 12.8): the register, each provider's responsibility matrix, and
+// its yearly reviews, never changed once written. Module `providers`.
+export const providers = pgTable(
+  'providers',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // TPP-2026-00001, from reference_counters. Never reused.
+    reference: text().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    services: jsonb().$type<Localized>().notNull(),
+    // `handles` account data, or `could_affect` its security (12.8.1).
+    accountData: text().notNull(),
+    status: text().notNull(),
+    ownerId: uuid().notNull(),
+    dueDiligenceOn: date({ mode: 'string' }),
+    dueDiligenceNote: jsonb().$type<Localized>(),
+    // The written acknowledgement of responsibility (12.8.2).
+    writtenAcknowledgement: boolean().notNull().default(false),
+    agreementSignedOn: date({ mode: 'string' }),
+    agreementReference: text(),
+    // How its PCI DSS compliance is shown: an AOC, the client's own
+    // assessment, or not at all (12.8.4).
+    compliance: text().notNull().default('not_assessed'),
+    aocDate: date({ mode: 'string' }),
+    aocExpiresOn: date({ mode: 'string' }),
+    nextReviewOn: date({ mode: 'string' }),
+    endedOn: date({ mode: 'string' }),
+    endedReason: jsonb().$type<Localized>(),
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('providers_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('providers_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'providers_owner_fk', columns: [t.tenantId, t.ownerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'providers_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    check('providers_account_data', sql`${t.accountData} in ('handles', 'could_affect')`),
+    check('providers_status', sql`${t.status} in ('onboarding', 'active', 'ended')`),
+    check('providers_compliance', sql`${t.compliance} in ('aoc', 'in_client_assessment', 'not_assessed')`),
+    check('providers_ended', sql`(${t.status} = 'ended') = (${t.endedOn} is not null)`),
+    check('providers_aoc', sql`${t.compliance} = 'aoc' or (${t.aocDate} is null and ${t.aocExpiresOn} is null)`),
+    check('providers_aoc_dates', sql`${t.aocExpiresOn} is null or ${t.aocDate} is null or ${t.aocExpiresOn} > ${t.aocDate}`),
+    index('providers_aoc_expires_idx').on(t.tenantId, t.aocExpiresOn),
+    index('providers_next_review_idx').on(t.tenantId, t.nextReviewOn),
+    tenantIsolation(),
+  ],
+);
+
+export const providerResponsibilities = pgTable(
+  'provider_responsibilities',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    providerId: uuid().notNull(),
+    // A PCI DSS principal requirement, '1' to '12'.
+    requirement: text().notNull(),
+    responsibility: text().notNull(),
+    note: jsonb().$type<Localized>(),
+  },
+  (t) => [
+    unique('provider_responsibilities_once_key').on(t.tenantId, t.providerId, t.requirement),
+    foreignKey({ name: 'provider_responsibilities_provider_fk', columns: [t.tenantId, t.providerId], foreignColumns: [providers.tenantId, providers.id] }),
+    check('provider_responsibilities_requirement', sql`${t.requirement} in ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12')`),
+    check('provider_responsibilities_responsibility', sql`${t.responsibility} in ('provider', 'client', 'shared', 'not_applicable')`),
+    tenantIsolation(),
+  ],
+);
+
+export const providerReviews = pgTable(
+  'provider_reviews',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    providerId: uuid().notNull(),
+    reviewedOn: date({ mode: 'string' }).notNull(),
+    outcome: text().notNull(),
+    aocDate: date({ mode: 'string' }),
+    aocExpiresOn: date({ mode: 'string' }),
+    note: jsonb().$type<Localized>(),
+    reviewedBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('provider_reviews_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({ name: 'provider_reviews_provider_fk', columns: [t.tenantId, t.providerId], foreignColumns: [providers.tenantId, providers.id] }),
+    foreignKey({ name: 'provider_reviews_reviewed_by_fk', columns: [t.tenantId, t.reviewedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('provider_reviews_outcome', sql`${t.outcome} in ('compliant', 'not_compliant', 'no_evidence')`),
+    index('provider_reviews_provider_idx').on(t.tenantId, t.providerId),
+    tenantIsolation(),
+  ],
+);
+
+// Each reminder claimed once: its kind, the provider, and the date it is
+// about (the AOC's expiry, the review day), so a new date reminds again.
+export const providerReminders = pgTable(
+  'provider_reminders',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: text().notNull(),
+    providerId: uuid().notNull(),
+    about: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'provider_reminders_pkey', columns: [t.tenantId, t.kind, t.providerId, t.about] }),
+    foreignKey({ name: 'provider_reminders_provider_fk', columns: [t.tenantId, t.providerId], foreignColumns: [providers.tenantId, providers.id] }),
+    check('provider_reminders_kind', sql`${t.kind} in ('aoc_expiring', 'aoc_expired', 'review_due', 'review_overdue')`),
+    tenantIsolation(),
+  ],
+);
+
 // Evidence file attachments (docs/specs/attachments.md). A file is attached
 // to one record of a module (`record_type`, `record_id`): never changed,
 // never deleted. Removing one clears its bytes from storage and marks the
@@ -8270,7 +8401,7 @@ export const attachmentRecordType = pgEnum('attachment_record_type', [
   'investigation',
   'document',
   'risk_review',
-  // Reserved for the third-party provider register (PCI gap 3).
+  // A third-party provider's yearly review (PCI DSS 12.8).
   'provider_review',
 ]);
 

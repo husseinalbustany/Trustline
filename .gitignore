@@ -6,3 +6,9 @@ coverage/
 .env
 .env.local
 .DS_Store
+# Production settings and secrets (deploy/README.md): never committed.
+.env.*
+!.env.example
+!deploy/.env.production.example
+deploy/secrets/
+deploy/backups/

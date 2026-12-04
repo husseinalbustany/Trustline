@@ -85,7 +85,7 @@ export function ClientsList({ lang, t }: PlatformProps) {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        {client.accreditationStandard}
+                        {client.accreditationStandard ?? "–"}
                       </td>
                       <td className="px-4 py-3">
                         {client.subscription ? (

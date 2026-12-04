@@ -66,6 +66,9 @@ export type Notification = {
     number?: string;
     /** With a committee pack's: the pack, and its month (YYYY-MM). */
     packId?: string;
+    /** With a third-party provider's: which, and the day it is about. */
+    providerId?: string;
+    day?: string;
     month?: string;
     version?: number;
     /** With every notification about one version: which. */

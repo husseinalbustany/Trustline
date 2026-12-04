@@ -53,8 +53,9 @@ export function PublicReport({
   lang,
   appName,
   languageLabel,
-  t,
-  p,
+  t: baseT,
+  p: baseP,
+  infosec,
   slug,
   unit,
 }: {
@@ -63,11 +64,17 @@ export function PublicReport({
   languageLabel: string;
   t: IncidentsText;
   p: Dictionary["publicReport"];
+  /** The same words in the information-security profile, with the card notice: used when the client is in it. */
+  infosec: { t: IncidentsText; p: Dictionary["publicReport"]; cardNotice: string };
   slug: string;
   /** The unit a ward's own link starts the form on. */
   unit?: string;
 }) {
   const [form, setForm] = useState<PublicReporting | null>(null);
+  // The client's industry profile chooses the words (its severity answers, "major incident").
+  const profiled = form?.industryProfile === "infosec";
+  const t = profiled ? infosec.t : baseT;
+  const p = profiled ? infosec.p : baseP;
   const [problem, setProblem] = useState<
     "unavailable" | "error" | { tooMany: number | undefined } | null
   >(null);
@@ -347,6 +354,7 @@ export function PublicReport({
         }
         anonymousChoice={false}
         privacy={() => fill(p.privacy, { organization })}
+        cardNotice={profiled ? infosec.cardNotice : undefined}
         roomy
         labels={p.form}
         harmChoices={harmChoices}

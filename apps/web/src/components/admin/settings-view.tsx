@@ -632,6 +632,8 @@ function DeadlinesPanel({
             <tr key={rule.harmLevel} className="border-b border-line">
               <th scope="row" className="px-4 py-2 text-start font-medium">
                 {harm[rule.harmLevel]}
+                {/* A profile's note on the top level (information security: contained the same day); none in healthcare. */}
+                {rule.harmLevel === "death" && d.topLevelNote && <span className="block text-meta font-normal text-muted">{d.topLevelNote}</span>}
               </th>
               <td className="px-4 py-2">
                 {figure(

@@ -5,6 +5,8 @@ import { LibraryService } from '../policies/library.service.js';
 import { RiskWorkService } from '../risks/work.service.js';
 import { TrainingAssignmentsService } from '../training/assignments.service.js';
 import { ActionTrackerService } from '../tracker/tracker.service.js';
+import { ProvidersService } from '../providers/providers.service.js';
+import { covers } from '../identity/scope.js';
 import { READ_PERMISSIONS } from '../policies/visibility.js';
 import { DIGEST_ITEMS, type DigestSection } from './render.js';
 
@@ -29,6 +31,7 @@ export class DigestService {
     private readonly risks: RiskWorkService,
     private readonly training: TrainingAssignmentsService,
     private readonly tracker: ActionTrackerService,
+    private readonly providers: ProvidersService,
   ) {}
 
   async sectionsFor(
@@ -39,6 +42,21 @@ export class DigestService {
     const { modules } = auth.tenant;
     const sections: DigestSection[] = [];
     const reads = READ_PERMISSIONS.some((p) => auth.permissions.includes(p));
+
+    // Third-party providers whose AOC or yearly review is due within 30
+    // days or past (docs/specs/third-party-providers.md, decision 6): all
+    // of them for one who manages providers; one's own otherwise.
+    if (modules.includes('providers') && !safetyOnly) {
+      const due = await this.providers.dueFor(auth, covers(auth, 'providers.manage', null));
+      if (due.length > 0) {
+        sections.push({
+          key: 'providers',
+          count: due.length,
+          overdueCount: due.filter((p) => p.overdue).length,
+          items: due.slice(0, DIGEST_ITEMS).map((p) => ({ label: p.reference, href: link(`/providers/${p.id}`), overdue: p.overdue })),
+        });
+      }
+    }
 
     if (modules.includes('policies') && reads) {
       const awaiting = await this.library.list(auth, {

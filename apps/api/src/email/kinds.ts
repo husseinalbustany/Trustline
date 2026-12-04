@@ -70,6 +70,10 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // A check found an action not effective and nothing more is to be done
   // (quality review 7): to the source's managers, the same day.
   action_not_effective: 'always',
+  // A provider's AOC expired, or its yearly review overdue (third-party
+  // providers, decision 6): a finding at assessment, the same day.
+  provider_aoc_expired: 'always',
+  provider_review_overdue: 'always',
 };
 
 export type ImmediateKind =
@@ -96,7 +100,9 @@ export type ImmediateKind =
   | 'investigation_step_assigned'
   | 'sentinel_without_investigation'
   | 'sentinel_untracked_past_deadline'
-  | 'action_not_effective';
+  | 'action_not_effective'
+  | 'provider_aoc_expired'
+  | 'provider_review_overdue';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -154,6 +160,10 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   'committee_minutes_signed',
   // An action found not to work, with nothing more to be done: safety work.
   'action_not_effective',
+  // A provider handling account data without a valid attestation, or
+  // unreviewed: security work, whatever the subscription.
+  'provider_aoc_expired',
+  'provider_review_overdue',
 ];
 
 /**

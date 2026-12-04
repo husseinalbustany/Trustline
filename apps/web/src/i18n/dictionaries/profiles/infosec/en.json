@@ -1,0 +1,288 @@
+{
+  "incidents": {
+    "harm": {
+      "none": "No impact",
+      "mild": "Low",
+      "moderate": "Medium",
+      "severe": "High",
+      "death": "Critical"
+    },
+    "harmHelp": {
+      "none": "An attempt that failed, or a report that turned out to be harmless. No data, system or customer was affected.",
+      "mild": "A minor event: no data exposed, no effect on customers, and services kept running. For example a lost laptop that was encrypted, or a misconfiguration found and fixed.",
+      "moderate": "A contained event with a limited effect on the confidentiality, integrity or availability of information, or a policy violation with no data exposed. No cardholder data is involved.",
+      "severe": "A confirmed intrusion or account compromise outside the cardholder data environment; a card number found where other people could read it; a critical security control down for more than a few hours; or a personal data breach that will probably have to be notified.",
+      "death": "A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a card brand or a customer."
+    },
+    "form": {
+      "harmLevel": "Severity",
+      "intro": "Reports are used to make systems and data safer, not to blame anyone.",
+      "seriousNote": "This report alerts nobody straight away: it is read when the security team next looks at new reports. If data may be exposed or an attack may be under way, follow your incident response plan now, as you would without this form.",
+      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorised to see who reported, normally the security team, can see it: everyone else who works on the report sees “The reporter” in its place.",
+      "anonymousWarning": "Your name is not saved with the report: nobody, not even the security team, can see who sent it. It will not appear under “Reported by me”. After sending, you get a follow-up code, shown once: with it you can come back to read the replies and add a comment. You will not be notified of replies, so come back with the code to check. The organization knows about you only what you write here.",
+      "doneHelp": "Thank you. The security team will review it. Its reference is:"
+    },
+    "detail": {
+      "harmLevel": "Severity",
+      "reporterHidden": "Only staff your organization has authorised, normally the security team, can see this"
+    },
+    "triage": {
+      "harmLevel": "Severity",
+      "help": "Confirm the severity, then hand the incident to the team that will handle it.",
+      "sentinel": "This is a major incident",
+      "sentinelAsk": "Is this a major incident?",
+      "sentinelAskHelp": "Asked for every high and critical incident, for example a suspected cardholder-data compromise. Closing a major incident takes a second person's sign-off."
+    },
+    "timeline": {
+      "changed": {
+        "harmLevel": "Severity:",
+        "isSentinel": "Major incident:"
+      }
+    },
+    "list": {
+      "sort": {
+        "harm": "Most severe first"
+      },
+      "seriousHelp": "High or critical severity, or a major incident"
+    },
+    "typeHelp": {
+      "hazard": "A condition that could lead to an incident if nothing is done.",
+      "incident": "Something went wrong and had an effect: on systems, data, customers or staff.",
+      "near_miss": "Something went wrong but was caught before it had any effect."
+    },
+    "sentinel": "Major incident",
+    "errors": {
+      "harm_not_applicable": "A near miss or a hazard had no effect, so it has no severity. Reload the page, then try again.",
+      "sentinel_not_applicable": "A near miss or a hazard cannot be a major incident. Reload the page, then try again.",
+      "serious_cannot_be_rejected": "This incident cannot be marked “Do not take forward”: it is of critical severity, it is a major incident, or closing it has needed a second signature. Once closing an incident has needed a second signature, it always does, even if the triage is corrected later. The page now shows the steps open to you. If it was graded critical by mistake, correct the severity in the triage first.",
+      "investigation_required": "A major incident cannot be closed until an investigation that covers it is approved.",
+      "duplicates_more_severe": "Reports joined to this incident are more severe. Keep at least that severity and the major-incident flag, or undo those joins first."
+    },
+    "duplicates": {
+      "reasonHelp": "Kept with both reports and in the audit trail. The reporter does not see it. Do not name customers or staff, and never enter card numbers.",
+      "errors": {
+        "duplicate_is_severe": "The more serious report is the one to keep: this one is graded higher, is or was a major incident, or needs a second signature, and the other is not. Join the other to this one instead, or raise the other at triage first."
+      }
+    }
+  },
+  "dashboard": {
+    "seriousHelp": "High or critical severity, or a major incident",
+    "tiles": {
+      "sentinelUntracked": "Major incidents without an approved investigation"
+    },
+    "sentinelUntrackedHelp": "Major incidents in your reach whose investigation is missing or not yet approved. Past their deadline: {past}.",
+    "overdueInvestigationsHelp": "Investigations under way past their due date or their major-incident deadline."
+  },
+  "notifications": {
+    "seriousNote": "“Serious” marks high or critical severity, a major incident, or a risk in the highest band.",
+    "kinds": {
+      "sentinel_flagged": "{reference} has been marked as a major incident: closing it will need a second person to sign off.",
+      "sentinel_without_investigation": "Major incident {reference} has no investigation after {days} days.",
+      "sentinel_untracked_past_deadline": "Major incident {reference}: its deadline, {date}, has passed with no investigation.",
+      "investigations_overdue_digest_untracked": "Major incidents in your reach past their deadline with no investigation: {untracked}.",
+      "investigations_overdue_digest_both": "Investigations in your reach past their due date: {overdue}. Major incidents past their deadline with no investigation: {untracked}."
+    },
+    "preferences": {
+      "immediateItems": {
+        "sentinel": "an incident marked as a major incident, when you may sign off its closure or triage for the whole organization"
+      },
+      "alwaysOn": {
+        "serious_incident_alerts": "Serious-incident and major-incident alerts"
+      }
+    }
+  },
+  "admin": {
+    "settings": {
+      "deadlines": {
+        "what": "These numbers set how long your organization allows itself to triage a new report and to close an incident, by severity. Both are counted from the moment the report is made. Anything past its time shows as overdue in the incidents list and on the dashboard, and the people responsible for it are notified.",
+        "applies": "A change applies to new reports, and to an incident whose severity or major-incident flag is changed afterwards: its closure deadline is then worked out again from this table. Other deadlines already set do not move. Hours and days are calendar time, so nights, weekends and holidays count.",
+        "sentinel": "A major incident follows the row for critical severity, whatever its severity.",
+        "level": "Severity",
+        "topLevelNote": "Contained the same day. The record is closed once the forensic report is in."
+      },
+      "optOuts": {
+        "stillTriages": "Serious-incident and major-incident alerts stay on for them: they cannot be switched off."
+      }
+    },
+    "external": {
+      "description": "Read-only access for a few days, for a QSA or another external auditor. They choose a password through a link, and confirm each sign-in with a code sent by email.",
+      "form": {
+        "organizationHelp": "For example: the QSA firm or the certification body."
+      }
+    },
+    "permissionHints": {
+      "policies.import": "Held by the Information security officer. An administrator can give it to someone without holding it."
+    }
+  },
+  "actions": {
+    "settings": {
+      "checkRequired": "Require the effectiveness check for actions of a major incident or of a risk in the two highest bands"
+    },
+    "noPersonalDetails": "Describe the situation, not a person. Do not write names or details that identify a customer or a member of staff, and never enter card numbers.",
+    "completionHelpPrivate": "The evidence: what changed, where it can be seen. Do not write names or details that identify a customer or a member of staff, and never enter card numbers."
+  },
+  "publicReport": {
+    "description": "Tell {organization} about something that went wrong, nearly went wrong, or could put systems, data or customers at risk. It takes about two minutes.",
+    "form": {
+      "harmLevel": "Was there any impact?"
+    },
+    "harm": {
+      "none": "No impact",
+      "moderate": "Some impact",
+      "severe": "Serious impact or data exposed"
+    },
+    "unavailable": "This link is not in use. To report an incident, speak to a member of staff or to the security team.",
+    "notSent": "Your report was not sent: this link has just stopped taking reports. Speak to a member of staff or to the security team.",
+    "sentHelp": "Thank you. The security team will review it."
+  },
+  "reports": {
+    "incidents": {
+      "harmLabel": "Severity",
+      "filtered": "Narrowed by type or severity",
+      "by": {
+        "harm": "By severity"
+      },
+      "harm": {
+        "none": "No impact",
+        "mild": "Low",
+        "moderate": "Medium",
+        "severe": "High",
+        "death": "Critical"
+      }
+    },
+    "measures": {
+      "investigations.sentinel_on_time": {
+        "name": "Major incidents investigated in time",
+        "help": "Of the major incidents whose investigation deadline fell in the month, the share covered by an investigation approved by that deadline."
+      }
+    }
+  },
+  "packs": {
+    "byHarm": "By severity",
+    "harms": {
+      "none": "No impact",
+      "mild": "Low",
+      "moderate": "Medium",
+      "severe": "High",
+      "death": "Critical"
+    },
+    "serious": "Serious and major incidents",
+    "sentinel": "Major incident"
+  },
+  "insights": {
+    "harm": "Severity",
+    "ask": {
+      "triage": "Category and severity"
+    },
+    "kinds": {
+      "triage": "Category and severity"
+    },
+    "harmLevels": {
+      "none": "No impact",
+      "mild": "Low",
+      "moderate": "Medium",
+      "severe": "High",
+      "death": "Critical"
+    }
+  },
+  "aiSettings": {
+    "insights": {
+      "kind": {
+        "triage": "Category and severity"
+      },
+      "kindByCode": {
+        "triage": "Category and severity"
+      }
+    }
+  },
+  "platform": {
+    "ai": {
+      "suggestionKinds": {
+        "triage": "Category and severity"
+      }
+    }
+  },
+  "assistant": {
+    "placeholder": "How many phishing reports came in this month?"
+  },
+  "investigations": {
+    "sentinel": "Major incident",
+    "list": {
+      "sentinelOnly": "Major incidents",
+      "pageOnly": "The major-incident and lead filters look only at the investigations on this page. Narrow by state or unit to see them all."
+    },
+    "incident": {
+      "releasable": "The major-incident flag was taken off at triage, but the requirement stays until a second person releases it.",
+      "release": "Release the major-incident requirement",
+      "released": "Major-incident requirement released.",
+      "notTracked": "No root cause analysis is tracked for this major incident: your organization does not have the investigations module.",
+      "linkIntro": "Choose an investigation under way that you manage. The incident is added to it. A major incident can bring the investigation's deadline forward, never push it back.",
+      "releaseJoinedSentinel": "A major-incident report is joined to this incident. Undo that join before releasing the major-incident requirement."
+    },
+    "facts": {
+      "sentinelDueOn": "Major-incident deadline",
+      "sentinelDue": "Major-incident deadline: {day}. It cannot be moved."
+    },
+    "fishbone": {
+      "categories": {
+        "person_served": "Customers and data"
+      }
+    },
+    "report": {
+      "missing": {
+        "strong_action": "A major incident needs at least one stronger or intermediate action created from the investigation, or a reason why there is none."
+      }
+    },
+    "settings": {
+      "sentinelDays": "Major incident: days from the report",
+      "untrackedAlertDays": "Major incident with no investigation: days after it is reported before those who manage investigations are told",
+      "sentinelDaysHelp": "From 1 to 90 days."
+    },
+    "errors": {
+      "sentinel_needs_investigation": "A major incident must be investigated: this investigation cannot be cancelled, nor the incident taken off it.",
+      "sentinel_days_above_cap": "A major incident's investigation can be given at most {cap} days."
+    },
+    "untracked": {
+      "title": "Major incidents with no approved investigation",
+      "none": "Every major incident has an approved investigation.",
+      "loadError": "The major incidents could not be loaded."
+    }
+  },
+  "audit": {
+    "actions": {
+      "incident_sentinel_released": "Major-incident flag released after it was taken off"
+    },
+    "downloads": {
+      "title": "Files to keep or give an auditor",
+      "howTitle": "How an auditor checks the trail",
+      "script": "Trustline's published script does these checks on the auditor's own computer, without sending the file anywhere. It needs Trustline's public keys as keys.json, downloaded below:"
+    }
+  },
+  "policies": {
+    "importing": {
+      "noAccess": "Importing documents is for those who hold the import permission for the whole organization, such as the Information security officer."
+    }
+  },
+  "risks": {
+    "form": {
+      "noPersonalDetails": "Describe the situation, not a person. Do not write names or details that identify a customer or a member of staff, and never enter card numbers."
+    },
+    "assessments": {
+      "whoHarmed": "Who or what could be affected, and how",
+      "raiseHelp": "It goes onto the register as a proposed risk of the unit: its cause and event are the hazard, its consequence who or what could be affected."
+    }
+  },
+  "committees": {
+    "items": {
+      "noNames": "Write what was discussed and decided, not who did what. Do not name customers or staff, and never enter card numbers: the minutes are signed and shared."
+    }
+  },
+  "training": {
+    "jobRoles": {
+      "description": "What people do, such as developer or support agent. Training requirements are set by unit and job role."
+    }
+  },
+  "profile": {
+    "organizationTypeHelp": "In a few words, for example: a payment service provider, or a bank's card-processing unit."
+  }
+}

@@ -23,7 +23,8 @@ export type DigestSectionKey =
   | 'trainingToSignOff'
   | 'trainingOutOfAttempts'
   | 'trainingRevised'
-  | 'checksDue';
+  | 'checksDue'
+  | 'providers';
 
 export type DigestSection = {
   key: DigestSectionKey;

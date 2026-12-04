@@ -1,5 +1,6 @@
 "use client";
 
+import { CardNotice } from "@/components/ui/card-notice";
 import { ExternalLink } from "lucide-react";
 import {
   useCallback,
@@ -90,8 +91,9 @@ export function FollowUp({
   lang,
   appName,
   languageLabel,
-  t,
+  t: baseT,
   u,
+  infosec,
   slug,
 }: {
   lang: Locale;
@@ -99,9 +101,13 @@ export function FollowUp({
   languageLabel: string;
   t: IncidentsText;
   u: Dictionary["followUp"];
+  /** The information-security profile's words and card notice, used when the report's organization is in it. */
+  infosec: { t: IncidentsText; cardNotice: string };
   slug: string;
 }) {
   const [open, setOpen] = useState<Open | null>(null);
+  const profiled = open?.view.hospital.industryProfile === "infosec";
+  const t = profiled ? infosec.t : baseT;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The API refused a comment because work on the report ended while the
@@ -210,6 +216,9 @@ export function FollowUp({
       // Nothing typed is thrown away by a refusal: the box keeps it.
       if (statusOf(err) === 409 && codeOf(err) === "incident_ended") {
         setEndedSince(true);
+      } else if (codeOf(err) === "card_number_detected") {
+        // Information security: a card number in the comment (industry profiles, decision 10).
+        setError(u.cardNumber);
       } else if (statusOf(err) === 429) {
         // Too many attempts from this address, or too many comments on this
         // report in a day: the page cannot tell which, and says neither.
@@ -360,6 +369,7 @@ export function FollowUp({
             </div>
           ) : (
             <form onSubmit={comment} className="flex flex-col gap-3 p-4">
+              <CardNotice text={profiled ? infosec.cardNotice : null} />
               <Field label={t.comments.body} help={t.comments.reporterHelp}>
                 <textarea
                   name="body"

@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { PersonFile } from "@/components/training/person-file";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getSessionDictionary } from "@/i18n/dictionaries";
 import { resolveLocale, type LangParams } from "@/i18n/locale";
 
 async function Content({ params }: { params: LangParams }) {
   const lang = await resolveLocale(params);
-  const dict = await getDictionary(lang);
+  const dict = await getSessionDictionary(lang);
   return <PersonFile lang={lang} t={dict.training} />;
 }
 

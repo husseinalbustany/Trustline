@@ -12,8 +12,8 @@ import { Panel } from "@/components/ui/panel";
 import { PersonSelect } from "@/components/ui/person-select";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
-import { api, statusOf } from "@/lib/api";
-import { fill } from "@/lib/format";
+import { api, codeOf, detailsOf, statusOf } from "@/lib/api";
+import { fill, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import type { InvestigationSettings, InvestigationsText, Route } from "@/lib/investigations";
 import { pick, type Localized } from "@/lib/localized";
@@ -30,7 +30,12 @@ type Step = { key: number; kind: "review" | "approve"; by: "role" | "user"; role
 export function InvestigationSettingsView({ lang, t }: { lang: string; t: InvestigationsText }) {
   const session = useSession();
   const toast = useToast();
-  const explain = useExplain(t.errors);
+  const explainCode = useExplain(t.errors);
+  // Above the profile's cap (45 days in healthcare, 90 in information security): said with the cap.
+  const explain = (err: unknown) =>
+    codeOf(err) === "sentinel_days_above_cap"
+      ? fill(t.errors.sentinel_days_above_cap, { cap: numberFormat(lang).format(Number(detailsOf(err).cap ?? 45)) })
+      : explainCode(err);
   const s = t.settings;
   const inLang = (text: Localized | null | undefined) => pick(text, lang, session.tenant.defaultLocale);
   const mayChange = session.scope?.["investigations.manage"] === "all" && !isReviewer(session);

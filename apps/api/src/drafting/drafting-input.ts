@@ -1,3 +1,4 @@
+import { noCardNumber } from '../security/card-guard.js';
 import { z } from 'zod';
 import { localeSchema } from '../i18n/locales.js';
 import { text } from '../i18n/text.js';
@@ -35,7 +36,7 @@ export const reviseSchema = z.strictObject({
 
 export const editSchema = z.strictObject({
   content: z
-    .partialRecord(localeSchema, z.record(z.string().max(40), z.string().max(30_000).nullable()))
+    .partialRecord(localeSchema, z.record(z.string().max(40), z.string().max(30_000).refine(noCardNumber).nullable()))
     .refine((c) => Object.keys(c).length > 0),
   revision,
 });

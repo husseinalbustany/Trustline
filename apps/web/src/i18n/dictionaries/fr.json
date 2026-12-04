@@ -111,7 +111,8 @@
       "trainingSessions": "Sessions de formation",
       "trainingImports": "Imports de formation",
       "trainingCompliance": "Conformité de la formation",
-      "committees": "Comités"
+      "committees": "Comités",
+      "providers": "Prestataires tiers"
     }
   },
   "dashboard": {
@@ -595,7 +596,8 @@
       "investigation_required": "Un événement sentinelle ne peut pas être clos tant qu’une enquête qui le couvre n’est pas approuvée.",
       "duplicates_more_severe": "Des déclarations rattachées à cet incident sont plus graves. Conservez au moins ce niveau de préjudice et la qualification d’événement sentinelle, ou annulez d’abord ces rattachements.",
       "has_duplicates": "D’autres déclarations sont rattachées à cet incident : il ne peut pas être classé sans suite. Annulez d’abord ces rattachements.",
-      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé."
+      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "inactiveUnit": "un service désormais inactif",
     "risks": {
@@ -730,7 +732,8 @@
       "unknown_category": "Votre déclaration n’a pas été envoyée : le choix fait sous « De quoi s’agit-il ? » n’est plus disponible. Choisissez-en un autre, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
       "unknown_org_unit": "Votre déclaration n’a pas été envoyée : le lieu choisi sous « Lieu de l’événement » n’est plus disponible. Choisissez-en un autre, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
       "harm_not_applicable": "Votre déclaration n’a pas été envoyée. Sous « Que souhaitez-vous déclarer ? », choisissez de nouveau votre réponse, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
-      "generic": "Votre déclaration n’a pas été envoyée. Vérifiez votre connexion Internet, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là."
+      "generic": "Votre déclaration n’a pas été envoyée. Vérifiez votre connexion Internet, puis envoyez-la de nouveau. Ce que vous avez écrit est toujours là.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "poster": "Scannez ce code avec votre téléphone pour déclarer un incident, un incident évité de justesse ou une situation dangereuse. Sans compte, et sans donner votre nom.",
     "theme": {
@@ -772,7 +775,8 @@
       "light": "Clair",
       "dark": "Sombre",
       "current": "{label} : {choice}"
-    }
+    },
+    "cardNumber": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
   },
   "notifications": {
     "title": "Notifications",
@@ -982,7 +986,11 @@
       "report_pack_to_sign": "Le dossier de comité {reference} attend votre signature.",
       "report_pack_drafted": "Le dossier de comité {reference} de {month} a été préparé : vérifiez-le et envoyez-le à la présidence du comité.",
       "report_pack_unsent": "Le dossier de comité {reference} est toujours un brouillon. Jours depuis sa préparation : {days}.",
-      "risk_proposal_waiting": "Le risque {reference}, proposé au registre, attend toujours une décision. Jours d’attente, au moins : {days}."
+      "risk_proposal_waiting": "Le risque {reference}, proposé au registre, attend toujours une décision. Jours d’attente, au moins : {days}.",
+      "provider_aoc_expiring": "L’attestation de conformité du prestataire {reference} expire dans les 30 jours.",
+      "provider_aoc_expired": "L’attestation de conformité du prestataire {reference} a expiré.",
+      "provider_review_due": "La revue annuelle du prestataire {reference} arrive à échéance dans les 30 jours.",
+      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1154,7 +1162,8 @@
     "policies": "Politiques et procédures",
     "risks": "Gestion des risques",
     "training": "Formation et sensibilisation",
-    "ai_assistant": "Assistant IA"
+    "ai_assistant": "Assistant IA",
+    "providers": "Prestataires tiers"
   },
   "subscription": {
     "pastDue": "Le paiement de l’abonnement de votre établissement est en retard. Tout continue de fonctionner. Pour le régulariser, contactez Trustline.",
@@ -1209,7 +1218,7 @@
       "newDescription": "Créez la fiche d’un nouvel établissement.",
       "slug": "Identifiant",
       "slugHelp": "Lettres minuscules, chiffres et tirets, de 3 à 40 caractères. Ne peut plus être modifié ensuite.",
-      "accreditationStandard": "Référentiel d’accréditation",
+      "accreditationStandard": "Référentiel",
       "defaultLocale": "Langue par défaut",
       "plan": "Offre",
       "signInMethod": "Mode de connexion",
@@ -1243,7 +1252,23 @@
         "plan_retired": "Cette offre a été retirée : elle ne peut plus être attribuée à un nouveau client. Choisissez-en une autre.",
         "plan_required": "Choisissez une offre pour ce client."
       },
-      "clientDeleted": "Ce client est supprimé : plus rien ne peut être modifié."
+      "clientDeleted": "Ce client est supprimé : plus rien ne peut être modifié.",
+      "industryProfile": "Profil sectoriel",
+      "industryProfileHelp": "Il fixe l’échelle de gravité, le vocabulaire et le contenu de départ (catégories, domaines de risque, rôles). Il ne peut être changé que tant que le client n’a aucun incident.",
+      "industryProfileLocked": "Il ne peut être changé que tant que le client n’a aucun incident : il change le sens des chiffres.",
+      "profiles": {
+        "healthcare": "Santé",
+        "infosec": "Sécurité de l’information (PCI DSS)"
+      },
+      "accreditationStandardHelp": "Pour information : il figure dans les exports et ne change aucune règle.",
+      "standardNone": "Aucun",
+      "standards": {
+        "JCI": "JCI",
+        "CBAHI": "CBAHI",
+        "PCI_DSS_4": "PCI DSS v4.0",
+        "ISO_27001": "ISO/IEC 27001"
+      },
+      "profileLocked": "Le profil sectoriel ne peut plus être changé : ce client a déjà des incidents, et le profil change le sens de leurs chiffres."
     },
     "status": {
       "title": "Statut",
@@ -1601,7 +1626,8 @@
         "generic": "Impossible d’enregistrer. Réessayez.",
         "entity_recognition_not_built": "L’autorisation par reconnaissance des noms attend qu’elle soit construite.",
         "agreement_already_confirmed": "Cet avenant est déjà confirmé.",
-        "agreement_version_changed": "Le client a signé une autre version entre-temps. Rechargez la page."
+        "agreement_version_changed": "Le client a signé une autre version entre-temps. Rechargez la page.",
+        "not_for_profile": "L’option médicale est réservée aux clients du secteur de la santé : ce client relève d’un autre profil sectoriel."
       },
       "fakeAnswers": {
         "sample": "Réponses d’exemple du fournisseur fictif, pas d’un vrai modèle.",
@@ -2141,7 +2167,8 @@
         "save": "Enregistrer les délais",
         "saved": "Délais enregistrés.",
         "invalid": "Rien n’a été enregistré. Saisissez des nombres entiers : de 1 à 720 pour les heures, de 1 à 365 pour les jours.",
-        "readOnly": "Seule une personne dont le rôle permet de modifier les paramètres de tout l’établissement peut changer ces chiffres."
+        "readOnly": "Seule une personne dont le rôle permet de modifier les paramètres de tout l’établissement peut changer ces chiffres.",
+        "topLevelNote": ""
       },
       "subscription": {
         "title": "Abonnement",
@@ -2245,7 +2272,9 @@
       "investigations.view": "Consulter les enquêtes de leurs unités",
       "investigations.manage": "Ouvrir et mener les enquêtes et, pour tout l’établissement, leurs paramètres",
       "committees.view": "Consulter tous les comités, leurs réunions, procès-verbaux et actions",
-      "committees.manage": "Préparer les réunions et procès-verbaux de tous les comités"
+      "committees.manage": "Préparer les réunions et procès-verbaux de tous les comités",
+      "providers.view": "Consulter le registre des prestataires tiers",
+      "providers.manage": "Tenir le registre des prestataires tiers"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3851,7 +3880,12 @@
       "investigation_approved": "Approbation du rapport d’enquête",
       "investigation_returned": "Renvoi du rapport d’enquête pour modification",
       "investigation_report_printed": "Impression du rapport d’enquête en PDF",
-      "user_theme_changed": "Thème modifié"
+      "user_theme_changed": "Thème modifié",
+      "provider_created": "Ajout d’un prestataire tiers",
+      "provider_updated": "Modification d’un prestataire tiers",
+      "provider_ended": "Fin de la relation avec un prestataire tiers",
+      "provider_responsibilities_set": "Modification de la matrice des responsabilités",
+      "provider_reviewed": "Revue d’un prestataire tiers"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3866,7 +3900,8 @@
       "risks": "Risques",
       "actions": "Actions",
       "training": "Formation",
-      "investigations": "Enquêtes"
+      "investigations": "Enquêtes",
+      "providers": "Prestataires tiers"
     },
     "entities": {
       "user": "Personne",
@@ -3894,7 +3929,8 @@
       "training_assignment": "Inscription à une formation",
       "training_record": "Attestation de formation",
       "training_session": "Session de formation",
-      "investigation": "Enquête"
+      "investigation": "Enquête",
+      "provider": "Prestataire tiers"
     },
     "actors": {
       "system": "Système",
@@ -5432,7 +5468,8 @@
       "duplicate_hazard": "Chaque code de danger n’est utilisé qu’une fois.",
       "basis_mismatch": "Choisissez le risque avec lequel il est fusionné, ou un autre motif de clôture.",
       "not_within_tolerance": "Son niveau actuel dépasse la tolérance : il n’est pas encore traité. Revoyez-le et évaluez-le de nouveau d’abord, ou laissez-le ouvert.",
-      "no_committee_signer": "Ce risque est devant un comité, et aucun membre de ce comité ne peut signer sa clôture. Demandez à un administrateur de donner le rôle du comité, avec le droit de signer pour les risques, à une autre personne que vous et le propriétaire du risque."
+      "no_committee_signer": "Ce risque est devant un comité, et aucun membre de ce comité ne peut signer sa clôture. Demandez à un administrateur de donner le rôle du comité, avec le droit de signer pour les risques, à une autre personne que vous et le propriétaire du risque.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "heatMap": {
       "title": "Cartographie des risques",
@@ -6704,7 +6741,8 @@
       "tooMany": "Trop de recherches en une minute : nouvel essai dans {seconds} s.",
       "job": "Fonction",
       "allJobs": "Toutes les fonctions"
-    }
+    },
+    "cardNotice": "N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte."
   },
   "actions": {
     "title": "Actions",
@@ -6941,7 +6979,8 @@
       "follow_up_required": "Décrivez l’action de suivi.",
       "next_not_allowed": "Seule une action jugée inefficace peut être rouverte ou faire l’objet d’une action de suivi ici.",
       "nothing_to_correct": "Il n’y a rien d’écrit à corriger ici.",
-      "cycle_replaced": "Ceci a été corrigé entre-temps. La page affiche maintenant la dernière formulation."
+      "cycle_replaced": "Ceci a été corrigé entre-temps. La page affiche maintenant la dernière formulation.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Vérification en retard",
@@ -7248,7 +7287,8 @@
       "committee_in_use": "Ce comité ne peut pas être désactivé : une réunion est prévue, un procès-verbal est en brouillon ou attend sa signature, ou des risques lui sont soumis. Réglez cela d’abord.",
       "unknown_person": "Choisissez des membres du personnel dans la liste.",
       "unknown_record": "Un des dossiers n’existe pas, ou vous ne pouvez pas le lire. Retirez-le et réessayez.",
-      "too_many_records": "Un point peut indiquer dix dossiers au plus. Retirez-en et réessayez."
+      "too_many_records": "Un point peut indiquer dix dossiers au plus. Retirez-en et réessayez.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux."
     },
     "frequencies": {
       "none": "Selon les besoins",
@@ -7725,7 +7765,9 @@
       "signing_pin_locked": "La signature par votre code est bloquée après trop de codes erronés. Rien n’a été signé. Demandez à votre administrateur de réinitialiser votre code, puis définissez-en un nouveau.",
       "weak_only_unacknowledged": "Cochez la case relative aux recommandations faibles avant de soumettre.",
       "signer_not_organization_wide": "Une personne nommée dans le circuit doit pouvoir consulter les enquêtes de toutes les unités : donnez-lui les enquêtes (consultation ou gestion) pour tout l’établissement, ou nommez plutôt un rôle.",
-      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé."
+      "incident_is_duplicate": "Cette déclaration a été rattachée à une autre déclaration du même événement. Ouvrez ou rattachez l’enquête depuis l’incident conservé.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte : décrivez ce qui s’est passé sans eux.",
+      "sentinel_days_above_cap": "L’enquête sur un événement sentinelle peut avoir au plus {cap} jours."
     },
     "untracked": {
       "title": "Événements sentinelles sans enquête approuvée",
@@ -7741,6 +7783,183 @@
       "title": "Changements d’échéance",
       "line": "Du {from} au {to}",
       "byline": "{name}, {date}"
+    }
+  },
+  "providers": {
+    "title": "Prestataires de services tiers",
+    "description": "Chaque prestataire qui traite des données de compte ou pourrait en affecter la sécurité : son attestation, l’accord écrit, les responsabilités et la revue annuelle (PCI DSS 12.8).",
+    "loading": "Chargement du registre…",
+    "loadError": "Le registre n’a pas pu être chargé.",
+    "loadErrorOne": "Ce prestataire n’a pas pu être chargé.",
+    "notFound": "Ce prestataire n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+    "noAccess": "Le registre est réservé à ceux qui peuvent consulter les prestataires tiers pour tout l’établissement. Demandez-le à votre administrateur si nécessaire.",
+    "empty": "Aucun prestataire au registre pour l’instant.",
+    "emptyFiltered": "Aucun prestataire ne correspond à ces filtres.",
+    "add": "Ajouter un prestataire",
+    "added": "Prestataire ajouté.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré.",
+    "back": "Retour au registre",
+    "filters": {
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "relation": "Données de compte",
+      "allRelations": "Les traite ou pourrait les affecter",
+      "aoc": "Attestation",
+      "aocAny": "Toutes",
+      "aocExpiring": "Expire dans les 30 jours",
+      "aocExpired": "Expirée",
+      "review": "Revue",
+      "reviewAny": "Toutes",
+      "reviewDue": "Due dans les 30 jours",
+      "reviewOverdue": "En retard",
+      "search": "Nom ou référence",
+      "clear": "Effacer les filtres"
+    },
+    "status": {
+      "onboarding": "En intégration",
+      "active": "Actif",
+      "ended": "Terminé"
+    },
+    "relation": {
+      "handles": "Traite des données de compte",
+      "could_affect": "Pourrait en affecter la sécurité"
+    },
+    "relationHelp": {
+      "handles": "Stocke, traite ou transmet des données de compte pour nous.",
+      "could_affect": "Ne traite pas de données de compte, mais pourrait en affecter la sécurité, par exemple en administrant nos systèmes."
+    },
+    "compliance": {
+      "aoc": "Attestation de conformité (AOC)",
+      "in_client_assessment": "Couvert par notre propre évaluation",
+      "not_assessed": "Non évalué"
+    },
+    "col": {
+      "reference": "Référence",
+      "name": "Prestataire",
+      "relation": "Données de compte",
+      "status": "Statut",
+      "owner": "Responsable",
+      "aoc": "Attestation",
+      "review": "Prochaine revue"
+    },
+    "pill": {
+      "aocExpiring": "AOC expire dans {days} jours",
+      "aocExpiresToday": "AOC expire aujourd’hui",
+      "aocExpired": "AOC expirée",
+      "aocValid": "AOC valide jusqu’au {date}",
+      "noAoc": "Pas d’AOC",
+      "reviewDue": "Revue due dans {days} jours",
+      "reviewOverdue": "Revue en retard",
+      "reviewOn": "Revue d’ici le {date}"
+    },
+    "none": "–",
+    "fields": {
+      "name": "Nom",
+      "services": "Services fournis",
+      "servicesHelp": "Ce qu’il fait pour nous, en une ou deux phrases. N’entrez jamais de numéro de carte.",
+      "relation": "Son lien avec les données de compte",
+      "owner": "Responsable",
+      "ownerHelp": "Qui suit la relation. Les rappels lui sont envoyés, ainsi qu’à ceux qui gèrent les prestataires.",
+      "status": "Statut",
+      "dueDiligenceOn": "Due diligence achevée le",
+      "dueDiligenceNote": "Notes de due diligence",
+      "agreement": "Un accord écrit reconnaît sa responsabilité dans la sécurité des données de compte",
+      "agreementSignedOn": "Accord signé le",
+      "agreementReference": "Référence du contrat",
+      "agreementReferenceHelp": "Où le contrat est conservé, par exemple son numéro. Pas le contrat lui-même.",
+      "compliance": "Comment sa conformité est démontrée",
+      "aocDate": "Date de l’AOC",
+      "aocExpiresOn": "AOC expire le",
+      "aocExpiresHelp": "12 mois après la date de l’AOC, sauf mention contraire de l’AOC.",
+      "nextReviewOn": "Prochaine revue",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "sections": {
+      "details": "Détails",
+      "agreement": "Accord et due diligence",
+      "compliance": "Conformité"
+    },
+    "edit": "Modifier les détails",
+    "editTitle": "Modifier le prestataire",
+    "addTitle": "Ajouter un prestataire",
+    "matrix": {
+      "title": "Matrice des responsabilités",
+      "intro": "Pour chaque exigence PCI DSS, qui la satisfait : le prestataire, nous, les deux, ou personne (12.8.5).",
+      "requirement": "Exigence",
+      "responsibility": "Qui la satisfait",
+      "note": "Note",
+      "edit": "Modifier la matrice",
+      "notStated": "Non précisé",
+      "saved": "Matrice enregistrée.",
+      "values": {
+        "provider": "Prestataire",
+        "client": "Nous",
+        "shared": "Partagée",
+        "not_applicable": "Sans objet"
+      },
+      "requirements": {
+        "1": "1. Installer et maintenir des contrôles de sécurité réseau",
+        "2": "2. Appliquer des configurations sécurisées à tous les composants du système",
+        "3": "3. Protéger les données de compte stockées",
+        "4": "4. Protéger les données de titulaires de carte par une cryptographie forte lors de leur transmission sur des réseaux publics ouverts",
+        "5": "5. Protéger tous les systèmes et réseaux contre les logiciels malveillants",
+        "6": "6. Développer et maintenir des systèmes et logiciels sécurisés",
+        "7": "7. Restreindre l’accès aux composants du système et aux données de titulaires de carte selon le besoin d’en connaître",
+        "8": "8. Identifier les utilisateurs et authentifier l’accès aux composants du système",
+        "9": "9. Restreindre l’accès physique aux données de titulaires de carte",
+        "10": "10. Journaliser et surveiller tous les accès aux composants du système et aux données de titulaires de carte",
+        "11": "11. Tester régulièrement la sécurité des systèmes et des réseaux",
+        "12": "12. Soutenir la sécurité de l’information par des politiques et des programmes organisationnels"
+      }
+    },
+    "reviews": {
+      "title": "Revues",
+      "add": "Enregistrer une revue",
+      "dialogTitle": "Enregistrer la revue annuelle",
+      "intro": "La vérification de son état de conformité, au moins tous les 12 mois (12.8.4). Une revue ne peut plus être modifiée une fois enregistrée.",
+      "reviewedOn": "Revue le",
+      "outcome": "Résultat",
+      "outcomes": {
+        "compliant": "Conforme",
+        "not_compliant": "Non conforme",
+        "no_evidence": "Aucune preuve reçue"
+      },
+      "newAoc": "Une nouvelle AOC a été vue",
+      "note": "Note",
+      "none": "Aucune revue enregistrée pour l’instant.",
+      "recorded": "Revue enregistrée.",
+      "by": "{name}, le {date}"
+    },
+    "end": {
+      "button": "Mettre fin à la relation",
+      "title": "Mettre fin à la relation avec {name}",
+      "body": "Il reste au registre, marqué terminé, avec ses revues. Plus aucun rappel n’est envoyé à son sujet.",
+      "endedOn": "Terminé le",
+      "reason": "Motif",
+      "ended": "Relation terminée.",
+      "endedFact": "Terminée le {date} : {reason}"
+    },
+    "errors": {
+      "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "signedOut": "Votre session a expiré. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+      "notFound": "Ce prestataire n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas la permission de faire cela. Demandez-la à votre administrateur si nécessaire.",
+      "stale_provider": "Ce prestataire a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
+      "provider_ended": "Ce prestataire est terminé : il ne peut plus être modifié ni revu.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
+      "module_not_enabled": "Votre établissement n’a pas le module prestataires tiers.",
+      "language_mismatch": "Écrivez le nom et les services uniquement dans les langues de l’établissement.",
+      "unknown_owner": "Le responsable doit être un membre actif du personnel. Choisissez quelqu’un d’autre.",
+      "aoc_without_attestation": "Les dates d’AOC vont avec une attestation de conformité : choisissez-la sous conformité, ou effacez les dates.",
+      "aoc_expires_before": "L’AOC doit expirer après sa date.",
+      "duplicate_requirement": "Une exigence figure deux fois dans la matrice. Rechargez la page et réessayez.",
+      "review_in_future": "Une revue s’enregistre une fois faite : choisissez aujourd’hui ou un jour antérieur.",
+      "aoc_date_required": "Indiquez la date de la nouvelle AOC en plus de son expiration.",
+      "already_active": "Un prestataire actif ne peut pas revenir en intégration."
     }
   }
 }

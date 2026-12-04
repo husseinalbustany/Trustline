@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { useSession } from "@/components/shell/session";
 import { useSubscriptionRefusal } from "@/components/shell/subscription";
 import { Button } from "@/components/ui/button";
+import { CardNotice, useCardNotice } from "@/components/ui/card-notice";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
@@ -253,11 +254,13 @@ export function ActionFields({
   owner?: boolean;
   defaultStrength?: string;
 }) {
+  const cardNotice = useCardNotice();
   const session = useSession();
   const { locales, defaultLocale, timeZone } = session.tenant;
   const name = (text: Localized | null | undefined) => pick(text, lang, defaultLocale);
   return (
     <>
+      <CardNotice text={cardNotice} />
       <LocalizedField label={t.fields.title} name="title" locales={locales} required={defaultLocale} maxLength={300} value={value?.title} />
       <LocalizedField label={t.fields.description} name="description" locales={locales} multiline maxLength={4000} value={value?.description} />
       <div className="grid gap-5 sm:grid-cols-2">

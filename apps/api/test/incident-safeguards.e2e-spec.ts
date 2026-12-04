@@ -1323,6 +1323,7 @@ describe('incident safeguards', () => {
       expect(Object.keys(res.body).sort()).toEqual([
         'categories',
         'defaultLocale',
+        'industryProfile',
         'locales',
         'name',
         'orgUnits',
@@ -1936,8 +1937,8 @@ describe('incident safeguards', () => {
         'example.invalid',
         '203.0.113',
         '999.1.1.1',
-        '203.0.113.9:8080',
-        '[2001:db8::1]',
+        'not-an-address:8080',
+        '[not-an-address]',
         "'; drop table incidents; --",
         '<script>alert(1)</script>',
         `caller-${run}`,
@@ -2468,6 +2469,8 @@ describe('incident safeguards', () => {
         defaultLocale: 'en',
         // Its clock, for showing times in the hospital's time.
         timeZone: 'UTC',
+        // Only which wording the page uses (industry profiles).
+        industryProfile: 'healthcare',
       });
       expect(own.body).toMatchObject({
         id: named.id,
@@ -2556,6 +2559,8 @@ describe('incident safeguards', () => {
         defaultLocale: 'en',
         // Its clock, for showing times in the hospital's time.
         timeZone: 'UTC',
+        // Only which wording the page uses (industry profiles).
+        industryProfile: 'healthcare',
       });
       const said = await followUpComment(
         off.slug,

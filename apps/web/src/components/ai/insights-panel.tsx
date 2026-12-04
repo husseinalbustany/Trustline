@@ -72,6 +72,7 @@ export function InsightsPanel({
 }) {
   const session = useSession();
   const on = hasModule(session, "ai_assistant") && session.permissions.includes("incidents.triage");
+  const infosec = session.tenant.industryProfile === "infosec";
   const [panel, setPanel] = useState<InsightPanel | null>(null);
   // AI not offered here, or switched off: the panel is left out altogether.
   const [absent, setAbsent] = useState(false);
@@ -287,7 +288,8 @@ export function InsightsPanel({
               )}
             </div>
           )}
-          <MedicalDecision t={t} incidentId={incidentId} medical={panel.medical} onChanged={() => setRound((n) => n + 1)} />
+          {/* Healthcare only (industry profiles, decision 7). */}
+          {!infosec && <MedicalDecision t={t} incidentId={incidentId} medical={panel.medical} onChanged={() => setRound((n) => n + 1)} />}
         </>
       )}
     </section>

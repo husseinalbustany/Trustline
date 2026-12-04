@@ -268,7 +268,8 @@ export function AiSettingsView({
               </>
             )}
 
-            {full && (
+            {/* Healthcare only (industry profiles, decision 7). */}
+            {full && session.tenant.industryProfile !== "infosec" && (
               <Panel title={t.medicalOption.title}>
                 <p className="p-4 text-sm">
                   {settings.medicalOptionAllowed ? t.medicalOption.allowed : t.medicalOption.notAllowed}

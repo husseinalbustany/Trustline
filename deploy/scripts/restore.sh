@@ -11,7 +11,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ENV_FILE=${ENV_FILE:-.env.production}
-set -a; . "$(realpath "$ENV_FILE")"; set +a
+# Reads only the settings this script needs from the env file, without
+# running it as a script or exporting every value (security review 34, L5).
+setting() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
+TRUSTLINE_DOMAIN=${TRUSTLINE_DOMAIN:-$(setting TRUSTLINE_DOMAIN)}
 COMPOSE=(docker compose -f docker-compose.production.yml)
 # A site's own override file, if any (e.g. a registry mirror, extra mounts).
 [ -n "${COMPOSE_OVERRIDE:-}" ] && COMPOSE+=(-f "$COMPOSE_OVERRIDE")

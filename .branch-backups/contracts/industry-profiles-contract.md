@@ -124,28 +124,67 @@ For an infosec client:
 - **Refused:** `PATCH /platform/tenants/:id/ai` with
   `medicalOptionAllowed: true` gives 400 `not_for_profile`.
 
-## Card numbers (decision 10)
+## Card numbers (decision 10; security review 34)
 
-- **What is refused:** for an infosec client, any `POST`, `PUT` or `PATCH`
-  to `/incidents…` or `/actions…` (signed in), or to
-  `/public/reporting/:slug` and `/public/follow-up/:slug/comments`, whose
-  body holds, in any text field however nested, a full card number: a run
-  of 13 to 19 digits (single spaces or dashes allowed), Luhn-valid, not all
-  one digit.
+- **What is refused:** for an infosec client, every free-text field of
+  every write, signed in or not, whatever the route or the case of its
+  path. That includes incidents, comments, actions, investigations, risks
+  and assessments, committee minutes and agendas, documents, drafts,
+  imported files (staff, job roles, training records), and assistant
+  messages, the confirm path included.
+- **What counts as a card number:** 13 to 19 digits that pass the Luhn
+  check and are not all one digit, after normalising:
+  - NFKC, so fullwidth digits and spaces count;
+  - any Unicode decimal digit read as 0-9;
+  - invisible format characters removed;
+  - one or two separators between groups, from spaces of any kind, `.`,
+    `-`, `–`, `—`, `_` and `/`.
+
+  A longer run (the number followed by its CVV or expiry, or after a
+  reference) is checked in every 13–19 digit window on group boundaries.
 - **The answer:** 400 `{ code: 'card_number_detected' }`. Nothing else: no
   field, no value, no message. The number is never logged or stored.
-- **Where:** a global interceptor
-  (`security/card-number-guard.interceptor.ts`). It runs before the route,
-  so it covers every incident, comment and action text, now and later.
+- **How:**
+  - `security/card-number-guard.interceptor.ts` only marks each signed-in
+    request with its client's guard.
+  - The check is made by the shared free-text schemas, after parsing:
+    `text`, `line`, `localizedText`, `optionalLocalizedText`, plus document
+    sections, drafts and CSV files. These call `noCardNumber` from
+    `security/card-guard.ts`.
+  - Identifiers, dates and numbers are never looked at, so no id can be
+    taken for a card number (review 34, M3).
+  - A new free-text field written with these schemas is covered at once.
+    One written with a bare `z.string()` must add `.refine(noCardNumber)`.
+- **Public routes:**
+  - the report is parsed with its client's guard once the request has been
+    counted and the client found;
+  - a follow-up comment is checked then too, before it is stored (L3).
+
+  An unknown slug is answered 404 as before.
 - **Healthcare clients:** unchanged.
-- **AI redaction** (`ai/redaction.ts`, for every profile): such a number
-  is replaced by a `[CARD_n]` placeholder before any model sees it.
+- **AI redaction** (`ai/redaction.ts`, for every profile): such a number,
+  fullwidth digits and numbers run into letters included, is replaced by a
+  `[CARD_n]` placeholder before any model sees it.
 - **Web:**
-  - add the warning "Never enter card numbers or other cardholder data" on
-    report and comment forms for infosec;
-  - add wording for `card_number_detected`, for example "This looks like a
-    card number. Remove it: card numbers must never be entered in
-    Trustline."
+  - the warning "Never enter card numbers or other cardholder data" on
+    infosec report and comment forms;
+  - wording for `card_number_detected` (already on main).
+
+## Profile change (security review 34, L4)
+
+- While the change is checked and committed, incident inserts wait, so no
+  report slips in. The lock is on the `incidents` table, in share mode.
+- **Replaced after commit**, only while the client has no incident:
+  - built-in role names;
+  - incident categories: the new profile's are switched on, the others
+    switched off, never deleted;
+  - response times (overwritten);
+  - risk categories, the same way, while the client has no risk;
+  - `sentinelDays`, brought within the new cap.
+- **Sending the same profile again** re-runs it, so a change whose second
+  step failed can be finished.
+- **Not replaced:** the risk matrix's levels and impact domains. A matrix
+  in use changes by a new version in the risk settings.
 
 ## Tests
 

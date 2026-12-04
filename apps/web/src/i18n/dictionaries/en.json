@@ -111,7 +111,8 @@
       "trainingSessions": "Training sessions",
       "trainingImports": "Training imports",
       "trainingCompliance": "Training compliance",
-      "committees": "Committees"
+      "committees": "Committees",
+      "providers": "Third-party providers"
     }
   },
   "dashboard": {
@@ -595,7 +596,8 @@
       "investigation_required": "A sentinel event cannot be closed until an investigation that covers it is approved.",
       "duplicates_more_severe": "Reports joined to this incident are more severe. Keep at least that harm level and the sentinel flag, or undo those joins first.",
       "has_duplicates": "Other reports are joined to this incident, so it cannot be set aside. Undo those joins first.",
-      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept."
+      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "inactiveUnit": "a department that is now inactive",
     "risks": {
@@ -730,7 +732,8 @@
       "unknown_category": "Your report was not sent: the choice under “What it is about” is no longer available. Choose another one, then send it again. What you wrote is still here.",
       "unknown_org_unit": "Your report was not sent: the place chosen under “Where it happened” is no longer available. Choose another one, then send it again. What you wrote is still here.",
       "harm_not_applicable": "Your report was not sent. Under “What are you reporting?”, choose your answer again, then send it again. What you wrote is still here.",
-      "generic": "Your report was not sent. Check your internet connection, then send it again. What you wrote is still here."
+      "generic": "Your report was not sent. Check your internet connection, then send it again. What you wrote is still here.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "poster": "Scan this code with your phone to report something that went wrong, nearly went wrong, or is unsafe. No sign-in, and you are not asked for your name.",
     "theme": {
@@ -772,7 +775,8 @@
       "light": "Light",
       "dark": "Dark",
       "current": "{label}: {choice}"
-    }
+    },
+    "cardNumber": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
   },
   "notifications": {
     "title": "Notifications",
@@ -982,7 +986,11 @@
       "report_pack_to_sign": "Committee pack {reference} is waiting for your signature.",
       "report_pack_drafted": "Committee pack {reference} for {month} has been drafted: check it and send it to the chair.",
       "report_pack_unsent": "Committee pack {reference} is still a draft. Days since it was drafted: {days}.",
-      "risk_proposal_waiting": "Risk {reference}, proposed for the register, is still waiting for a decision. Days it has waited, at least: {days}."
+      "risk_proposal_waiting": "Risk {reference}, proposed for the register, is still waiting for a decision. Days it has waited, at least: {days}.",
+      "provider_aoc_expiring": "The Attestation of Compliance of provider {reference} expires within 30 days.",
+      "provider_aoc_expired": "The Attestation of Compliance of provider {reference} has expired.",
+      "provider_review_due": "The yearly review of provider {reference} is due within 30 days.",
+      "provider_review_overdue": "The yearly review of provider {reference} is overdue."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1154,7 +1162,8 @@
     "policies": "Policies and procedures",
     "risks": "Risk management",
     "training": "Training and awareness",
-    "ai_assistant": "AI assistant"
+    "ai_assistant": "AI assistant",
+    "providers": "Third-party providers"
   },
   "subscription": {
     "pastDue": "Your organization's subscription payment is overdue. Everything keeps working. To settle it, contact Trustline.",
@@ -1209,7 +1218,7 @@
       "newDescription": "Create the record for a new organization.",
       "slug": "Identifier",
       "slugHelp": "Lowercase letters, digits and hyphens, 3 to 40 characters. Cannot be changed later.",
-      "accreditationStandard": "Accreditation standard",
+      "accreditationStandard": "Standard",
       "defaultLocale": "Default language",
       "plan": "Plan",
       "signInMethod": "Sign-in method",
@@ -1243,7 +1252,23 @@
         "plan_retired": "This plan has been retired, so no new client can be given it. Choose another.",
         "plan_required": "Choose a plan for this client."
       },
-      "clientDeleted": "This client is deleted: nothing of it can change."
+      "clientDeleted": "This client is deleted: nothing of it can change.",
+      "industryProfile": "Industry profile",
+      "industryProfileHelp": "Chooses the severity scale, the wording and the starting content (categories, risk domains, roles). It can be changed only until the client has its first incident.",
+      "industryProfileLocked": "It can be changed only until the client has its first incident: it changes what the figures mean.",
+      "profiles": {
+        "healthcare": "Healthcare",
+        "infosec": "Information security (PCI DSS)"
+      },
+      "accreditationStandardHelp": "For information: shown in exports. It changes no rule.",
+      "standardNone": "None",
+      "standards": {
+        "JCI": "JCI",
+        "CBAHI": "CBAHI",
+        "PCI_DSS_4": "PCI DSS v4.0",
+        "ISO_27001": "ISO/IEC 27001"
+      },
+      "profileLocked": "The industry profile can no longer be changed: this client already has incidents, and the profile changes what their figures mean."
     },
     "status": {
       "title": "Status",
@@ -1601,7 +1626,8 @@
         "generic": "Could not save. Try again.",
         "entity_recognition_not_built": "Clearing on name recognition waits for it to be built.",
         "agreement_already_confirmed": "This addendum is already confirmed.",
-        "agreement_version_changed": "The client signed another version meanwhile. Reload the page."
+        "agreement_version_changed": "The client signed another version meanwhile. Reload the page.",
+        "not_for_profile": "The medical option is for healthcare clients only: this client is in another industry profile."
       },
       "fakeAnswers": {
         "sample": "Sample answers from the fake provider, not a real model.",
@@ -2141,7 +2167,8 @@
         "save": "Save deadlines",
         "saved": "Deadlines saved.",
         "invalid": "Not saved. Enter whole numbers: from 1 to 720 for the hours, from 1 to 365 for the days.",
-        "readOnly": "Only someone whose role lets them change settings for the whole organization can change these numbers."
+        "readOnly": "Only someone whose role lets them change settings for the whole organization can change these numbers.",
+        "topLevelNote": ""
       },
       "subscription": {
         "title": "Subscription",
@@ -2245,7 +2272,9 @@
       "investigations.view": "View the investigations of their units",
       "investigations.manage": "Open and run investigations, and for the whole organization their settings",
       "committees.view": "Read every committee, its meetings, minutes and actions",
-      "committees.manage": "Prepare the meetings and minutes of every committee"
+      "committees.manage": "Prepare the meetings and minutes of every committee",
+      "providers.view": "See the register of third-party service providers",
+      "providers.manage": "Keep the register of third-party service providers"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -3851,7 +3880,12 @@
       "investigation_approved": "Investigation report approved",
       "investigation_returned": "Investigation report returned for changes",
       "investigation_report_printed": "Investigation report printed to PDF",
-      "user_theme_changed": "Theme changed"
+      "user_theme_changed": "Theme changed",
+      "provider_created": "Third-party provider added",
+      "provider_updated": "Third-party provider changed",
+      "provider_ended": "Third-party provider ended",
+      "provider_responsibilities_set": "Responsibility matrix changed",
+      "provider_reviewed": "Third-party provider reviewed"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3866,7 +3900,8 @@
       "risks": "Risks",
       "actions": "Actions",
       "training": "Training",
-      "investigations": "Investigations"
+      "investigations": "Investigations",
+      "providers": "Third-party providers"
     },
     "entities": {
       "user": "Person",
@@ -3894,7 +3929,8 @@
       "training_assignment": "Training assignment",
       "training_record": "Training record",
       "training_session": "Training session",
-      "investigation": "Investigation"
+      "investigation": "Investigation",
+      "provider": "Third-party provider"
     },
     "actors": {
       "system": "System",
@@ -5432,7 +5468,8 @@
       "duplicate_hazard": "Each hazard's code is used once.",
       "basis_mismatch": "Choose the risk it is merged into, or another reason for closing it.",
       "not_within_tolerance": "Its current rating is above tolerance, so it is not treated yet. Review it and rate it again first, or keep it open.",
-      "no_committee_signer": "This risk is before a committee, and no member of that committee can sign its closure. Ask an administrator to give the committee's role, with the right to sign for risks, to someone other than you and the risk's owner."
+      "no_committee_signer": "This risk is before a committee, and no member of that committee can sign its closure. Ask an administrator to give the committee's role, with the right to sign for risks, to someone other than you and the risk's owner.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "heatMap": {
       "title": "Heat map",
@@ -6704,7 +6741,8 @@
       "tooMany": "Too many searches in a minute: trying again in {seconds} s.",
       "job": "Job",
       "allJobs": "Every job"
-    }
+    },
+    "cardNotice": "Never enter card numbers or other cardholder data."
   },
   "actions": {
     "title": "Actions",
@@ -6941,7 +6979,8 @@
       "follow_up_required": "Describe the follow-up action.",
       "next_not_allowed": "Only an action found not effective can be reopened or followed up here.",
       "nothing_to_correct": "There is nothing written there to correct.",
-      "cycle_replaced": "This was corrected meanwhile. The page now shows the latest wording."
+      "cycle_replaced": "This was corrected meanwhile. The page now shows the latest wording.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "byline": "{name} · {date}",
     "checkOverdue": "Check overdue",
@@ -7248,7 +7287,8 @@
       "committee_in_use": "This committee still has a meeting planned, in draft or awaiting signature, or risks are before it. Deal with those first.",
       "unknown_person": "Choose staff from the list.",
       "unknown_record": "One of the records does not exist, or you cannot read it. Remove it and try again.",
-      "too_many_records": "An item can name up to ten records. Remove some and try again."
+      "too_many_records": "An item can name up to ten records. Remove some and try again.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them."
     },
     "frequencies": {
       "none": "As needed",
@@ -7725,7 +7765,9 @@
       "signing_pin_locked": "Signing with your PIN is locked after too many wrong PINs. Nothing was signed. Ask your administrator to reset your PIN, then set a new one.",
       "weak_only_unacknowledged": "Tick the box about weaker recommendations before submitting.",
       "signer_not_organization_wide": "A person named on the route must be able to read investigations of every unit: give them Investigations (view or manage) for the whole organization, or name a role instead.",
-      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept."
+      "incident_is_duplicate": "This report was joined to another report of the same event. Open or link the investigation from the incident kept.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data: describe what happened without them.",
+      "sentinel_days_above_cap": "A sentinel event's investigation can be given at most {cap} days."
     },
     "untracked": {
       "title": "Sentinel events with no approved investigation",
@@ -7741,6 +7783,183 @@
       "title": "Due date changes",
       "line": "From {from} to {to}",
       "byline": "{name}, {date}"
+    }
+  },
+  "providers": {
+    "title": "Third-party service providers",
+    "description": "Every provider that handles account data or could affect its security: its attestation, written agreement, responsibilities and yearly review (PCI DSS 12.8).",
+    "loading": "Loading the register…",
+    "loadError": "The register could not be loaded.",
+    "loadErrorOne": "This provider could not be loaded.",
+    "notFound": "This provider does not exist, or you may not open it.",
+    "noAccess": "The register is for those who may view third-party providers for the whole organization. Ask your administrator if you need it.",
+    "empty": "No provider on the register yet.",
+    "emptyFiltered": "No provider matches these filters.",
+    "add": "Add a provider",
+    "added": "Provider added.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "back": "Back to the register",
+    "filters": {
+      "status": "Status",
+      "allStatuses": "Every status",
+      "relation": "Account data",
+      "allRelations": "Handles it or could affect it",
+      "aoc": "Attestation",
+      "aocAny": "Any",
+      "aocExpiring": "Expiring within 30 days",
+      "aocExpired": "Expired",
+      "review": "Review",
+      "reviewAny": "Any",
+      "reviewDue": "Due within 30 days",
+      "reviewOverdue": "Overdue",
+      "search": "Name or reference",
+      "clear": "Clear filters"
+    },
+    "status": {
+      "onboarding": "Onboarding",
+      "active": "Active",
+      "ended": "Ended"
+    },
+    "relation": {
+      "handles": "Handles account data",
+      "could_affect": "Could affect its security"
+    },
+    "relationHelp": {
+      "handles": "Stores, processes or transmits account data for us.",
+      "could_affect": "Does not handle account data, but could affect its security, for example by managing our systems."
+    },
+    "compliance": {
+      "aoc": "Attestation of Compliance (AOC)",
+      "in_client_assessment": "Covered by our own assessment",
+      "not_assessed": "Not assessed"
+    },
+    "col": {
+      "reference": "Reference",
+      "name": "Provider",
+      "relation": "Account data",
+      "status": "Status",
+      "owner": "Owner",
+      "aoc": "Attestation",
+      "review": "Next review"
+    },
+    "pill": {
+      "aocExpiring": "AOC expires in {days} days",
+      "aocExpiresToday": "AOC expires today",
+      "aocExpired": "AOC expired",
+      "aocValid": "AOC valid until {date}",
+      "noAoc": "No AOC",
+      "reviewDue": "Review due in {days} days",
+      "reviewOverdue": "Review overdue",
+      "reviewOn": "Review by {date}"
+    },
+    "none": "–",
+    "fields": {
+      "name": "Name",
+      "services": "Services it provides",
+      "servicesHelp": "What it does for us, in a sentence or two. Never enter card numbers.",
+      "relation": "Its relation to account data",
+      "owner": "Owner",
+      "ownerHelp": "Who looks after the relationship. Reminders go to them and to those who manage providers.",
+      "status": "Status",
+      "dueDiligenceOn": "Due diligence completed on",
+      "dueDiligenceNote": "Due diligence notes",
+      "agreement": "A written agreement acknowledges its responsibility for the security of account data",
+      "agreementSignedOn": "Agreement signed on",
+      "agreementReference": "Contract reference",
+      "agreementReferenceHelp": "Where the contract is kept, for example its number. Not the contract itself.",
+      "compliance": "How its compliance is shown",
+      "aocDate": "AOC date",
+      "aocExpiresOn": "AOC expires on",
+      "aocExpiresHelp": "12 months after the AOC date, unless the AOC says otherwise.",
+      "nextReviewOn": "Next review",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "sections": {
+      "details": "Details",
+      "agreement": "Agreement and due diligence",
+      "compliance": "Compliance"
+    },
+    "edit": "Edit details",
+    "editTitle": "Edit the provider",
+    "addTitle": "Add a provider",
+    "matrix": {
+      "title": "Responsibility matrix",
+      "intro": "For each PCI DSS requirement, who meets it: the provider, us, both, or neither (12.8.5).",
+      "requirement": "Requirement",
+      "responsibility": "Who meets it",
+      "note": "Note",
+      "edit": "Edit the matrix",
+      "notStated": "Not stated",
+      "saved": "Matrix saved.",
+      "values": {
+        "provider": "Provider",
+        "client": "Us",
+        "shared": "Shared",
+        "not_applicable": "Not applicable"
+      },
+      "requirements": {
+        "1": "1. Install and maintain network security controls",
+        "2": "2. Apply secure configurations to all system components",
+        "3": "3. Protect stored account data",
+        "4": "4. Protect cardholder data with strong cryptography during transmission over open, public networks",
+        "5": "5. Protect all systems and networks from malicious software",
+        "6": "6. Develop and maintain secure systems and software",
+        "7": "7. Restrict access to system components and cardholder data by business need to know",
+        "8": "8. Identify users and authenticate access to system components",
+        "9": "9. Restrict physical access to cardholder data",
+        "10": "10. Log and monitor all access to system components and cardholder data",
+        "11": "11. Test security of systems and networks regularly",
+        "12": "12. Support information security with organizational policies and programs"
+      }
+    },
+    "reviews": {
+      "title": "Reviews",
+      "add": "Record a review",
+      "dialogTitle": "Record the yearly review",
+      "intro": "The check of its compliance status, at least every 12 months (12.8.4). A review cannot be changed once recorded.",
+      "reviewedOn": "Reviewed on",
+      "outcome": "Outcome",
+      "outcomes": {
+        "compliant": "Compliant",
+        "not_compliant": "Not compliant",
+        "no_evidence": "No evidence received"
+      },
+      "newAoc": "A new AOC was seen",
+      "note": "Note",
+      "none": "No review recorded yet.",
+      "recorded": "Review recorded.",
+      "by": "{name}, {date}"
+    },
+    "end": {
+      "button": "End the relationship",
+      "title": "End the relationship with {name}",
+      "body": "It stays on the register, marked ended, with its reviews. No more reminders are sent for it.",
+      "endedOn": "Ended on",
+      "reason": "Why",
+      "ended": "Relationship ended.",
+      "endedFact": "Ended on {date}: {reason}"
+    },
+    "errors": {
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+      "notFound": "This provider no longer exists, or you may not open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "stale_provider": "This provider was changed by someone else meanwhile. It has been read again: check, then save once more.",
+      "provider_ended": "This provider has ended: it can no longer be changed or reviewed.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
+      "module_not_enabled": "Your organization does not have the third-party providers module.",
+      "language_mismatch": "Write the name and services in the organization's languages only.",
+      "unknown_owner": "The owner must be an active member of staff. Choose someone else.",
+      "aoc_without_attestation": "AOC dates go with an Attestation of Compliance: choose it under compliance, or clear the dates.",
+      "aoc_expires_before": "The AOC must expire after its date.",
+      "duplicate_requirement": "A requirement appears twice in the matrix. Reload the page and try again.",
+      "review_in_future": "A review is recorded once it has happened: choose today or an earlier day.",
+      "aoc_date_required": "Give the new AOC's date as well as its expiry.",
+      "already_active": "An active provider cannot go back to onboarding."
     }
   }
 }

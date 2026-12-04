@@ -13,6 +13,7 @@ import { dateTimeFormat, fill } from "@/lib/format";
 import { deviceTime } from "@/lib/time-zone";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import {
+  accreditationStandards,
   ApiError,
   platformApi,
   type Activity,
@@ -160,6 +161,8 @@ export function ClientForm({
                 ? f.timeZone.unknown
                 : code === "client_deleted"
                   ? f.clientDeleted
+                  : code === "profile_locked"
+                  ? f.profileLocked
                   : status === 409
                   ? f.slugTaken
                   : status === 400
@@ -212,9 +215,11 @@ export function ClientForm({
     const form = e.currentTarget;
     // Languages and the time zone are held in state; the rest is read from
     // the form.
-    const { slug, ...fields } = readForm(form);
+    const { slug, accreditationStandard, ...fields } = readForm(form);
     const settings = {
       ...fields,
+      // Optional: none is sent as null.
+      accreditationStandard: accreditationStandard || null,
       locales: langs,
       defaultLocale: defaultLang,
       timeZone,
@@ -304,11 +309,18 @@ export function ClientForm({
             </Field>
 
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label={f.accreditationStandard}>
+              <Field label={f.industryProfile} help={mode === "new" ? f.industryProfileHelp : f.industryProfileLocked}>
+                <Select
+                  name="industryProfile"
+                  defaultValue={client?.industryProfile ?? "healthcare"}
+                  options={{ healthcare: f.profiles.healthcare, infosec: f.profiles.infosec }}
+                />
+              </Field>
+              <Field label={f.accreditationStandard} help={f.accreditationStandardHelp} optional>
                 <Select
                   name="accreditationStandard"
-                  defaultValue={client?.accreditationStandard}
-                  options={{ JCI: "JCI", CBAHI: "CBAHI" }}
+                  defaultValue={client?.accreditationStandard ?? ""}
+                  options={{ "": f.standardNone, ...Object.fromEntries(accreditationStandards.map((s) => [s, f.standards[s]])) }}
                 />
               </Field>
               <Field label={f.defaultLocale}>

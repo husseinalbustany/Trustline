@@ -1,5 +1,6 @@
 import { AttachmentsService } from './attachments/attachments.service.js';
 import './env.js';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { API_PREFIX, listen, setupApp } from './app.setup.js';
@@ -18,6 +19,7 @@ import { ContractNotices } from './exports/contract-notices.check.js';
 import { PdfRenderer } from './policies/pdf/renderer.js';
 import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exports/storage.js';
 import { RiskCheck } from './risks/risk-check.service.js';
+import { ProviderCheck } from './providers/provider-check.service.js';
 import { TrainingCheck } from './training/training-check.service.js';
 import { CommitteeCheck } from './committees/committee-check.service.js';
 import { InvestigationCheck } from './investigations/investigation-check.service.js';
@@ -74,6 +76,8 @@ async function bootstrap() {
   app.get(RiskCheck, { strict: false }).start();
   app.get(ActionCheck, { strict: false }).start();
   app.get(TrainingCheck, { strict: false }).start();
+  // Third-party providers: AOC expiry and yearly review reminders, hourly.
+  app.get(ProviderCheck, { strict: false }).start();
   // The day before a committee meeting, its members (docs/specs/committees.md).
   app.get(CommitteeCheck, { strict: false }).start();
   // Investigations: deadline reminders and the weekly count to managers.

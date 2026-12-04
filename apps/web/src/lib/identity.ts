@@ -1,3 +1,4 @@
+import type { IndustryProfile } from "@/i18n/profile";
 import type { ModuleCode } from "@/config/modules";
 import type { Localized } from "./localized";
 
@@ -9,7 +10,10 @@ export type Session = {
     /** The languages this hospital works in, and the one its text must exist in. */
     locales: string[];
     defaultLocale: string;
-    accreditationStandard: string;
+    /** Informational: JCI, CBAHI, PCI_DSS_4, ISO_27001, or none. */
+    accreditationStandard: string | null;
+    /** Chooses the wording (and the API's defaults): absent from an API before profiles means healthcare. */
+    industryProfile?: IndustryProfile;
     /** Whether the hospital takes reports from people who have not signed in. */
     publicReporting: boolean;
     /**

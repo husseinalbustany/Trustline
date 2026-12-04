@@ -275,7 +275,7 @@ export function IncidentCategories({ lang, t }: AdminProps) {
           />
         </Field>
         <LocalizedField label={w.name} name="name" locales={locales} required={session.tenant.defaultLocale} maxLength={100} help={w.nameHelp} />
-        <p className="text-meta text-muted">{w.clinicalNote}</p>
+        {session.tenant.industryProfile !== "infosec" && <p className="text-meta text-muted">{w.clinicalNote}</p>}
       </FormDialog>
 
       <FormDialog

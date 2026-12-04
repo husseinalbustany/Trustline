@@ -12,6 +12,7 @@ import { followUpUrl, type OrgUnit } from "@/lib/identity";
 import type { IncidentCategory, ReportSent } from "@/lib/incidents";
 import { zoneLabel } from "@/lib/time-zone";
 import { FollowUpCode } from "./follow-up-code";
+import { useCardNotice } from "@/components/ui/card-notice";
 import { ReportFields, useReportClock, type ReportBody } from "./report-fields";
 import { explain, type IncidentsProps } from "./types";
 
@@ -24,6 +25,7 @@ export function ReportForm({
   heading,
 }: IncidentsProps & { heading: { title: string; description: string } }) {
   const session = useSession();
+  const cardNotice = useCardNotice();
   const allowed = can(session, "incidents.report");
   const [lists, setLists] = useState<Lists | null>(null);
   const [problem, setProblem] = useState(false);
@@ -158,6 +160,7 @@ export function ReportForm({
       <p className="mt-4 text-sm text-muted">{f.intro}</p>
       <div className="mt-6 max-w-2xl">
         <ReportFields
+          cardNotice={cardNotice}
           lang={lang}
           t={t}
           categories={lists.categories}

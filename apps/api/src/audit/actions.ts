@@ -35,6 +35,7 @@ export const AUDIT_AREAS = [
   'reports',
   'training',
   'investigations',
+  'providers',
 ] as const;
 export type AuditArea = (typeof AUDIT_AREAS)[number];
 
@@ -66,14 +67,15 @@ export type AuditEntityType =
   | 'training_record'
   | 'training_session'
   | 'committee_meeting'
-  | 'investigation';
+  | 'investigation'
+  | 'provider';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
  * is not shown in the viewer, as the module's routes answer as if they did
  * not exist. It stays in the chain, and in the chain file as a seal only.
  */
-export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training' | 'investigations';
+export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training' | 'investigations' | 'providers';
 
 type ActionInfo = {
   area: AuditArea;
@@ -500,6 +502,14 @@ export const AUDIT_ACTIONS = {
   committee_items_reordered: code('reports', 'committee_meeting', ['itemIds']),
   committee_item_actions_set: code('reports', 'committee_meeting', ['itemId', 'actions']),
   committee_item_records_set: code('reports', 'committee_meeting', ['itemId', 'records', 'takenOffUnavailable']),
+
+  // Third-party service providers (docs/specs/third-party-providers.md,
+  // decision 7): which fields changed, never their text.
+  provider_created: code('providers', 'provider', ['reference', 'status', 'accountData', 'ownerId', 'compliance']),
+  provider_updated: code('providers', 'provider', ['changed', 'status', 'ownerId', 'compliance', 'aocExpiresOn', 'nextReviewOn']),
+  provider_ended: code('providers', 'provider', ['endedOn']),
+  provider_responsibilities_set: code('providers', 'provider', ['responsibilities']),
+  provider_reviewed: code('providers', 'provider', ['reviewId', 'reviewedOn', 'outcome', 'aocExpiresOn', 'nextReviewOn']),
   committee_minutes_sent: code('reports', 'committee_meeting', ['reference', 'contentHash', 'chairId']),
   committee_minutes_returned: code('reports', 'committee_meeting', ['reference', 'reasonGiven']),
   committee_minutes_signed: code('reports', 'committee_meeting', ['reference', 'contentHash', 'signatureId', 'actionIds']),
@@ -549,6 +559,7 @@ const AREA_MODULE: Record<AuditArea, AuditModule> = {
   reports: 'core',
   training: 'training',
   investigations: 'investigations',
+  providers: 'providers',
 };
 
 /** The module an action's entries belong to. */

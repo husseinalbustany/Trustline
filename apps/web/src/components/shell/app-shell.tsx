@@ -45,6 +45,7 @@ import {
 import { features } from "@/config/modules";
 import { moduleOfPath } from "@/config/navigation";
 import { loadPage, signInFor } from "@/lib/navigate";
+import { PROFILE_COOKIE } from "@/i18n/profile";
 
 export type ShellLabels = SidebarLabels & {
   ui: UiWords;
@@ -106,6 +107,19 @@ export function AppShell({
   useEffect(() => {
     api<Session>("/auth/me")
       .then((s) => {
+        // The words follow the client's industry profile, which the server reads from a cookie.
+        // Not yet set to it (a first visit, another client): set it and load the page again,
+        // once, so nothing is shown in the other profile's words.
+        const profile = s.tenant.industryProfile ?? "healthcare";
+        const stored = document.cookie.split("; ").find((c) => c.startsWith(`${PROFILE_COOKIE}=`))?.slice(PROFILE_COOKIE.length + 1);
+        if (stored !== profile && (stored !== undefined || profile !== "healthcare")) {
+          document.cookie = `${PROFILE_COOKIE}=${profile}; path=/; max-age=31536000; samesite=lax`;
+          if (sessionStorage.getItem(PROFILE_COOKIE) !== profile) {
+            sessionStorage.setItem(PROFILE_COOKIE, profile);
+            loadPage(window.location.href);
+            return;
+          }
+        }
         // The account's theme wins over this browser's, and is copied to it.
         if (s.user.theme && s.user.theme !== currentTheme()) applyTheme(s.user.theme, true);
         setSession(s);

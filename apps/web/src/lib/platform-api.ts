@@ -2,12 +2,18 @@ import type { ModuleCode } from "@/config/modules";
 import { api } from "./api";
 import type { Localized } from "./localized";
 
+export const accreditationStandards = ["JCI", "CBAHI", "PCI_DSS_4", "ISO_27001"] as const;
+export type AccreditationStandard = (typeof accreditationStandards)[number];
+
 export type Client = {
   id: string;
   slug: string;
   name: Localized;
   locales: string[];
-  accreditationStandard: "JCI" | "CBAHI";
+  /** Informational only; null when none is followed. */
+  accreditationStandard: AccreditationStandard | null;
+  /** Chooses wording, severity levels and default content (industry profiles). Absent from an API before profiles: healthcare. */
+  industryProfile?: "healthcare" | "infosec";
   defaultLocale: string;
   signInMethod: "password" | "sso" | "both";
   dataRegion: string | null;

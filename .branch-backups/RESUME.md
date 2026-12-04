@@ -1,4 +1,43 @@
-# Where to resume (written 3 December 2026, evening, Beirut)
+# Where to resume (written 3 December 2026, late evening, Beirut)
+
+## Current goal: deploy for the owner's own fintech company (PCI DSS)
+See docs/deployments/pci-company.md (decisions, Azure layout, PCI gaps) and
+docs/deployments/pci-company-setup.md (setting up their client).
+
+Done tonight (all merged; migrations to 0127):
+- Industry profiles: `tenants.industry_profile` (healthcare | infosec), infosec
+  wording on screens, emails, PDFs, reports, exports; PCI starter content
+  (apps/api/src/identity/infosec-content.ts); profile changes only before
+  incidents and replace defaults; Information security officer role.
+- Card-number guard on every free-text write for infosec clients (services,
+  after parsing); AI redaction masks card numbers.
+- Production packaging (deploy/): images, compose with a separate PDF
+  renderer, Caddy TLS, Docker secrets, encrypted backups, Azure Bicep with
+  separate identities/vaults/subnets, 365-day logs, pgaudit.
+- Third-party service provider register (API and screens, module `providers`).
+- Fictional fintech demo (`pnpm db:seed`, client fintech-demo).
+- Reviews: security 34 (all fixed); PCI research docs/specs/pci-dss-profile-research.md.
+
+First jobs next session:
+1. Waiting on the owner: Azure web apps vs VM; existing or new PostgreSQL;
+   domain/DNS; mail service; off-site backup location and key holder.
+2. Evidence attachments: branch `ziad/attachments` (164665f) — fix the
+   missing `Logger` import in src/main.ts first; spec docs/specs/attachments.md.
+3. Security review of the provider register; language review of infosec
+   wording and the provider screens (Arabic/French of the starter content).
+4. Remaining PCI gaps: incident notifications log, compliance calendar with
+   independent sign-off, in-scope system/key inventory, PCI requirement tags
+   and per-requirement evidence view; a button to load starter policies,
+   risks and courses.
+5. Azure: `az bicep build` + `what-if`, first deployment checks listed in
+   deploy/azure README (storage key reference, PDF sidecar identity, pgaudit
+   role setting, client-address port).
+6. Unverified: demo seed with Asia/Beirut time zone from empty; Settings
+   panel without "Coming later"; the provider owner picker (for=provider) in a browser.
+
+---
+
+# Earlier notes (3 December 2026, evening)
 
 Everything is merged into `claude/wonderful-mendel-bb1urc`. Migrations run to
 0125; tests use `<db>_test`. No pending SQL. `pnpm test` runs the main suite
