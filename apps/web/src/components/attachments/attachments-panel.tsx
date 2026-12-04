@@ -22,6 +22,7 @@ import {
   type ScanStatus,
 } from "@/lib/attachments";
 import { dateTimeFormat, fill, numberFormat } from "@/lib/format";
+import { useCopy } from "@/lib/use-copy";
 import { pick, type Localized } from "@/lib/localized";
 
 export type AttachmentsText = Dictionary["ui"]["attachments"];
@@ -75,6 +76,8 @@ export function AttachmentsPanel({
   const hintId = useId();
   const key = `${recordType}:${recordId}:${round}`;
   const infosec = session.tenant.industryProfile === "infosec";
+  const [copied, copy] = useCopy();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -140,13 +143,24 @@ export function AttachmentsPanel({
   const failedHere = failed?.key === key ? failed : null;
   if (failedHere?.hidden) return null;
   const data = list?.data ?? null;
-  const live = (data?.items ?? []).filter((a) => !a.removed);
-  const gone = (data?.items ?? []).filter((a) => a.removed);
+  // One purpose per panel: an action shows its evidence and its proof of completion apart.
+  const mine = (data?.items ?? []).filter((a) => a.purpose === purpose);
+  const live = mine.filter((a) => !a.removed);
+  const gone = mine.filter((a) => a.removed);
   const adding = !!data?.canAdd && data.purposes.includes(purpose);
 
   return (
     <Panel
-      title={title ?? (data && live.length ? fill(t.titleCount, { count: n.format(live.length) }) : t.title)}
+      title={
+        title ??
+        (purpose === "completion_evidence"
+          ? data && live.length
+            ? fill(t.completionTitleCount, { count: n.format(live.length) })
+            : t.completionTitle
+          : data && live.length
+            ? fill(t.titleCount, { count: n.format(live.length) })
+            : t.title)
+      }
       actions={
         adding && (
           <>
@@ -206,10 +220,9 @@ export function AttachmentsPanel({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className={`flex min-w-0 items-start gap-2 text-sm ${a.removed ? "text-muted" : ""}`}>
                     <Paperclip className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-                    <bdi className="font-medium break-all">{a.fileName}</bdi>
+                    <bdi className={`font-medium break-all ${a.removed ? "line-through" : ""}`}>{a.fileName}</bdi>
                   </span>
                   <span className="flex flex-wrap items-center gap-1.5">
-                    {a.purpose !== "evidence" && <Pill tone="info">{t.purpose[a.purpose]}</Pill>}
                     {a.removed ? <Pill tone="neutral">{t.removedPill}</Pill> : <Pill tone={scanTone[a.scanStatus]}>{t.scan[a.scanStatus]}</Pill>}
                   </span>
                 </div>
@@ -219,6 +232,26 @@ export function AttachmentsPanel({
                     name: inLang(a.uploadedBy?.name) || t.someone,
                     date: when.format(new Date(a.uploadedAt)),
                   })}
+                </p>
+                {/* The fingerprint an assessor asks for: shortened, copied whole. */}
+                <p className="flex flex-wrap items-center gap-2 text-meta text-muted">
+                  <span>
+                    {t.sha256}{" "}
+                    <code dir="ltr" title={a.sha256} className="rounded-sm bg-sunken px-1">
+                      {a.sha256.slice(0, 12)}…
+                    </code>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCopiedId(a.id);
+                      void copy(a.sha256);
+                    }}
+                    className="font-medium text-accent-text hover:underline"
+                    aria-label={fill(t.copyHashOf, { name: a.fileName })}
+                  >
+                    {copied && copiedId === a.id ? t.copied : t.copyHash}
+                  </button>
                 </p>
                 {a.removed && (
                   <p className="text-meta text-muted">

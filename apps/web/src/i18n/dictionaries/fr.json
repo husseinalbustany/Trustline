@@ -6799,8 +6799,18 @@
         "file_too_large": "Ce fichier dépasse {max} Mo. Joignez-en un plus petit, ou découpez-le.",
         "file_type_not_allowed": "Ce type de fichier n’est pas accepté. Joignez un PDF, une image, un fichier Office sans macros, ou un fichier texte, CSV ou journal.",
         "uploads_busy": "Beaucoup de fichiers sont envoyés en ce moment. Réessayez dans {seconds} secondes.",
-        "attachment_corrupt": "Ce fichier ne correspond plus à son empreinte et ne peut pas être téléchargé. Prévenez votre administrateur."
-      }
+        "attachment_corrupt": "Ce fichier ne correspond plus à son empreinte et ne peut pas être téléchargé. Prévenez votre administrateur.",
+        "invalid_file_name": "Le nom de ce fichier ne peut pas être accepté. Renommez-le et joignez-le de nouveau.",
+        "file_required": "Le fichier était vide. Choisissez-le de nouveau.",
+        "file_removed": "Ce fichier a été retiré : il ne peut plus être téléchargé.",
+        "already_removed": "Ce fichier avait déjà été retiré."
+      },
+      "completionTitle": "Preuve de réalisation",
+      "completionTitleCount": "Preuve de réalisation ({count})",
+      "sha256": "SHA-256",
+      "copyHash": "Copier",
+      "copyHashOf": "Copier le SHA-256 de {name}",
+      "copied": "Copié"
     }
   },
   "actions": {

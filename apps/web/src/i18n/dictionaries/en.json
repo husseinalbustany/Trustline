@@ -6799,8 +6799,18 @@
         "file_too_large": "This file is larger than {max} MB. Attach a smaller one, or split it.",
         "file_type_not_allowed": "This kind of file is not accepted. Attach a PDF, an image, an Office file without macros, or a text, CSV or log file.",
         "uploads_busy": "Many files are being sent right now. Try again in {seconds} seconds.",
-        "attachment_corrupt": "This file no longer matches its fingerprint and cannot be downloaded. Tell your administrator."
-      }
+        "attachment_corrupt": "This file no longer matches its fingerprint and cannot be downloaded. Tell your administrator.",
+        "invalid_file_name": "This file's name cannot be accepted. Rename it and attach it again.",
+        "file_required": "The file was empty. Choose it again.",
+        "file_removed": "This file was removed: it can no longer be downloaded.",
+        "already_removed": "This file had already been removed."
+      },
+      "completionTitle": "Proof of completion",
+      "completionTitleCount": "Proof of completion ({count})",
+      "sha256": "SHA-256",
+      "copyHash": "Copy",
+      "copyHashOf": "Copy the SHA-256 of {name}",
+      "copied": "Copied"
     }
   },
   "actions": {
