@@ -127,6 +127,8 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   incident_notice_defaults: ['tenant_id', 'defaults', 'updated_by', 'updated_at'],
   control_checks: ['id', 'tenant_id', 'reference', 'title', 'description', 'requirements', 'starter_code', 'frequency_months', 'performer_id', 'reviewer_id', 'next_due_on', 'active', 'ended_at', 'ended_reason', 'revision', 'created_by', 'created_at', 'updated_at'],
   control_check_occurrences: ['id', 'tenant_id', 'check_id', 'due_on', 'status', 'result', 'note', 'evidence_reference', 'performed_by', 'performed_at', 'reviewed_by', 'reviewed_at', 'review_note', 'signature_id', 'created_at'],
+  inventory_components: ['id', 'tenant_id', 'reference', 'name', 'purpose', 'kind', 'scope', 'location', 'owner_id', 'active', 'retired_at', 'retired_reason', 'revision', 'created_by', 'created_at', 'updated_at'],
+  inventory_crypto: ['id', 'tenant_id', 'reference', 'name', 'purpose', 'kind', 'algorithm', 'issuer', 'component_id', 'owner_id', 'ends_on', 'active', 'retired_at', 'retired_reason', 'revision', 'created_by', 'created_at', 'updated_at'],
   committee_reminders: ['id', 'tenant_id', 'committee_id', 'kind', 'day', 'sent_at'],
   committee_meeting_guests: ['id', 'tenant_id', 'meeting_id', 'position', 'user_id', 'name'],
   committee_meeting_reminders: ['id', 'tenant_id', 'meeting_id', 'kind', 'day', 'sent_at'],

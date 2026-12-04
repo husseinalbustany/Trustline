@@ -17,6 +17,7 @@ import { PoliciesModule } from './policies/policies.module.js';
 import { CommitteesModule } from './committees/committees.module.js';
 import { ProvidersModule } from './providers/providers.module.js';
 import { ComplianceModule } from './compliance/compliance.module.js';
+import { InventoryModule } from './inventory/inventory.module.js';
 import { StarterModule } from './starter/starter.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { ExportsModule } from './exports/exports.module.js';
@@ -49,6 +50,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
     CommitteesModule,
     ProvidersModule,
     ComplianceModule,
+    InventoryModule,
     StarterModule,
     ExportsModule,
     AiModule,

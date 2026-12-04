@@ -41,6 +41,7 @@ import { IncidentPills } from "./pills";
 import { useToast } from "@/components/ui/toast";
 import { MarkDuplicateDialog, UndoDuplicateDialog } from "./duplicate-dialogs";
 import { CardNotice, useCardNotice } from "@/components/ui/card-notice";
+import { IncidentNotices } from "./notices";
 import { AlsoReportedAs, DuplicateOfNotice } from "./duplicates";
 import { MoveDrawer, moveKey, moveLabel, type Doing } from "./triage-panel";
 import {
@@ -414,6 +415,13 @@ export function IncidentDetail({
           {incident.duplicates && incident.duplicates.length > 0 && (
             <div className="order-1 min-w-0 lg:order-none">
               <AlsoReportedAs lang={lang} t={t} reports={incident.duplicates} onUndo={reviewer ? undefined : (r) => setUndoing({ id: r.id, reference: r.reference })} />
+            </div>
+          )}
+
+          {/* Who outside must be told, by when (PCI DSS 12.10.1): its handlers only. */}
+          {incident.access === "full" && (
+            <div className="order-3 min-w-0 lg:order-none">
+              <IncidentNotices lang={lang} t={t} incidentId={incident.id} />
             </div>
           )}
 

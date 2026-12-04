@@ -5,7 +5,7 @@ import { useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
 import type { Dictionary } from "@/i18n/dictionaries";
 
-type Tab = "general" | "profile" | "ai" | "jobRoles" | "incidentCategories";
+type Tab = "general" | "profile" | "ai" | "jobRoles" | "incidentCategories" | "incidentNotices";
 
 /**
  * The organization's settings, in parts: the general ones, its profile
@@ -31,6 +31,12 @@ export function SettingsTabs({
       key: "incidentCategories",
       href: `/${lang}/admin/settings/incident-categories`,
       show: whole && hasModule(session, "incidents"),
+    },
+    {
+      // External notifications' defaults: the administrator, or whoever triages for the whole organization.
+      key: "incidentNotices",
+      href: `/${lang}/admin/settings/incident-notices`,
+      show: hasModule(session, "incidents") && (whole || session.scope?.["incidents.triage"] === "all"),
     },
     {
       key: "jobRoles",

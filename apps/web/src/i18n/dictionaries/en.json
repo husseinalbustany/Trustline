@@ -688,6 +688,89 @@
       "closingHint": "Reporters of reports joined to this one will also read these closing words.",
       "publicNewFacts": "If you learn something new about this event, send it as a new report.",
       "publicNewFactsNoForm": "If you learn something new about this event, speak to a member of staff."
+    },
+    "notices": {
+      "title": "External notifications",
+      "intro": "Who outside the organization must be told about this incident, by when, and when they were (PCI DSS 12.10.1).",
+      "loading": "Loading the notifications…",
+      "loadError": "The notifications could not be loaded.",
+      "retry": "Try again",
+      "none": "No external notification is listed for this incident.",
+      "clock": "Suspected at",
+      "clockHelp": "When the evidence was enough for a reasonable suspicion. Every deadline counts from it; until set, from the report.",
+      "changeClock": "Change",
+      "clockTitle": "When was it suspected?",
+      "clockBody": "The due time of every notification not yet sent moves with it.",
+      "clockSaved": "Suspicion time changed; the deadlines moved with it.",
+      "add": "Add a notification",
+      "addTitle": "Add an external notification",
+      "added": "Notification added.",
+      "recipientType": "Who",
+      "name": "Name",
+      "nameHelp": "For example Visa, the acquirer's name, or a bank customer.",
+      "dueHours": "Due within (hours after the suspicion)",
+      "dueAt": "Due by",
+      "dueAtHelp": "Setting a time here stops it following the suspicion time.",
+      "note": "Note",
+      "noteHelp": "Never card numbers.",
+      "types": {
+        "card_brand": "Card brand",
+        "acquirer": "Acquirer",
+        "customer_bank": "Bank customer",
+        "regulator": "Regulator",
+        "data_protection_authority": "Data protection authority",
+        "other": "Other"
+      },
+      "status": {
+        "pending": "To send",
+        "sent": "Sent",
+        "not_required": "Not required"
+      },
+      "overdue": "Overdue",
+      "suggested": "Suggested",
+      "due": "Due {time}",
+      "sentFact": "Sent {time} by {name} ({method})",
+      "theirReference": "Their reference: {reference}",
+      "notRequiredFact": "Not required: {reason}",
+      "methods": {
+        "email": "email",
+        "portal": "portal",
+        "phone": "phone",
+        "letter": "letter",
+        "other": "other means"
+      },
+      "markSent": "Record as sent",
+      "markSentTitle": "Record the notification to {name}",
+      "sentAt": "Sent at",
+      "method": "How",
+      "theirReferenceLabel": "Their reference",
+      "theirReferenceHelp": "The case or ticket number the recipient gave, if any.",
+      "markedSent": "Recorded as sent.",
+      "notRequired": "Not required",
+      "notRequiredTitle": "Mark {name} as not required",
+      "notRequiredBody": "It stays on the log, with the reason, for the assessor.",
+      "reason": "Why it is not required",
+      "markedNotRequired": "Marked as not required.",
+      "edit": "Edit",
+      "editTitle": "Edit the notification to {name}",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "cancel": "Cancel",
+      "errors": {
+        "generic": "Something went wrong and nothing was changed. Try again.",
+        "invalid": "Something in this form cannot be accepted. Check it and try again.",
+        "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+        "notFound": "This notification no longer exists, or you may not open it.",
+        "missing_permission": "Only those who triage this incident keep its notification log.",
+        "suspected_in_future": "The suspicion cannot be later than now.",
+        "due_required": "Give either a number of hours or a due time.",
+        "stale_notice": "This notification was changed by someone else meanwhile. It has been read again: check, then save once more.",
+        "notice_closed": "This notification is already sent or marked not required: it is final.",
+        "sent_in_future": "The sending time cannot be later than now.",
+        "sent_or_not_required": "A notification is either sent or not required, not both.",
+        "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data."
+      }
     }
   },
   "publicReport": {
@@ -995,6 +1078,8 @@
       "control_check_due": "Control check {reference} is due on {date}.",
       "control_check_overdue": "Control check {reference} was due on {date} and has not been performed.",
       "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature.",
+      "inventory_crypto_expiring": "Key or certificate {reference} reaches its end date (expiry or crypto-period) within 30 days.",
+      "inventory_crypto_expired": "Key or certificate {reference} has reached its end date (expiry or crypto-period) and is still in use.",
       "incident_notice_overdue": "An external notification that {reference} requires is overdue."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
@@ -1169,7 +1254,8 @@
     "training": "Training and awareness",
     "ai_assistant": "AI assistant",
     "providers": "Third-party providers",
-    "compliance": "Compliance calendar"
+    "compliance": "Compliance calendar",
+    "inventory": "PCI inventory"
   },
   "subscription": {
     "pastDue": "Your organization's subscription payment is overdue. Everything keeps working. To settle it, contact Trustline.",
@@ -2244,7 +2330,8 @@
         "profile": "Organization profile",
         "ai": "AI",
         "jobRoles": "Job roles",
-        "incidentCategories": "Incident categories"
+        "incidentCategories": "Incident categories",
+        "incidentNotices": "External notifications"
       },
       "moduleSettings": "Settings of each module"
     },
@@ -2282,7 +2369,9 @@
       "providers.view": "See the register of third-party service providers",
       "providers.manage": "Keep the register of third-party service providers",
       "compliance.view": "See the compliance calendar: recurring control checks and their sign-offs",
-      "compliance.manage": "Keep the compliance calendar"
+      "compliance.manage": "Keep the compliance calendar",
+      "inventory.view": "See the PCI inventory: system components in scope, keys and certificates",
+      "inventory.manage": "Keep the PCI inventory"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -2417,6 +2506,35 @@
         "invalid": "Check the code: lowercase letters, digits and _, starting with a letter, 2 to 40 characters.",
         "other": "This could not be saved. Try again.",
         "too_many_categories": "There can be at most {limit} categories, switched-off ones included. Instead of adding one, rename a switched-off category and switch it on again."
+      }
+    },
+    "incidentNotices": {
+      "title": "Who must be told outside the organization",
+      "intro": "The starting list for an incident once it turns Critical or Major: who must be told, and within how many hours of the suspicion. Each entry can still be marked not required on the incident; bank customers are added there, with their contract's deadline.",
+      "starting": "These are Trustline's suggested defaults: check them against your acquirer's and banks' contracts, then save your own.",
+      "none": "No one is listed: an incident's log starts empty.",
+      "recipientType": "Who",
+      "name": "Name",
+      "hours": "Within (hours)",
+      "removeRow": "Remove line {n}: {name}",
+      "addRow": "Add a recipient",
+      "full": "At most {max} recipients.",
+      "save": "Save the list",
+      "saving": "Saving…",
+      "saved": "List saved. It applies to incidents that turn Critical or Major from now on.",
+      "loading": "Loading…",
+      "loadError": "The list could not be loaded.",
+      "noAccess": "This list is kept by the administrator, or by whoever triages incidents for the whole organization.",
+      "invalid": "Something in the list cannot be accepted: each line needs a name and a number of hours.",
+      "error": "The list could not be saved. Try again.",
+      "cardNumber": "A name looks like a card number, so nothing was saved.",
+      "types": {
+        "card_brand": "Card brand",
+        "acquirer": "Acquirer",
+        "customer_bank": "Bank customer",
+        "regulator": "Regulator",
+        "data_protection_authority": "Data protection authority",
+        "other": "Other"
       }
     }
   },
@@ -3899,6 +4017,12 @@
       "control_check_ended": "Control check ended",
       "control_check_performed": "Control check performed",
       "control_check_signed": "Control check reviewed and signed",
+      "inventory_component_created": "System component added to the inventory",
+      "inventory_component_updated": "System component changed",
+      "inventory_component_retired": "System component retired",
+      "inventory_crypto_created": "Key or certificate added to the inventory",
+      "inventory_crypto_updated": "Key or certificate changed",
+      "inventory_crypto_retired": "Key or certificate retired",
       "incident_notices_suggested": "External notifications suggested",
       "incident_notice_clock_set": "Time of suspicion changed",
       "incident_notice_added": "External notification added",
@@ -3920,7 +4044,8 @@
       "training": "Training",
       "investigations": "Investigations",
       "providers": "Third-party providers",
-      "compliance": "Compliance calendar"
+      "compliance": "Compliance calendar",
+      "inventory": "PCI inventory"
     },
     "entities": {
       "user": "Person",

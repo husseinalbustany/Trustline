@@ -97,6 +97,12 @@ export const PERMISSIONS = [
   // them. A check's performer and reviewer act on it without either.
   'compliance.view',
   'compliance.manage',
+  // The PCI inventory (docs/specs/pci-inventory.md, decision 4), for the
+  // whole organization only: read the system components, keys and
+  // certificates (read only, so an external reviewer may hold it); and keep
+  // them.
+  'inventory.view',
+  'inventory.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -126,6 +132,8 @@ export const READ_ONLY_PERMISSIONS: readonly Permission[] = [
   'providers.view',
   // The compliance calendar, as an assessor reads it (PCI DSS 12.4.2.1).
   'compliance.view',
+  // The PCI inventory, as an assessor reads it (PCI DSS 12.5.1, 4.2.1.1).
+  'inventory.view',
 ];
 
 /**
@@ -171,6 +179,8 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'providers.manage': 'providers',
   'compliance.view': 'compliance',
   'compliance.manage': 'compliance',
+  'inventory.view': 'inventory',
+  'inventory.manage': 'inventory',
 };
 
 /** Whether a permission does anything for a client with these modules. */
@@ -255,6 +265,8 @@ export const SYSTEM_ROLES: {
       'providers.manage',
       'compliance.view',
       'compliance.manage',
+      'inventory.view',
+      'inventory.manage',
     ],
   },
   {
@@ -334,7 +346,7 @@ export const SYSTEM_ROLES: {
     },
     // `risks.view` from migration 0075 (risk management, decision 17).
     // `training.view` from the training module's migration (decision 19).
-    // `providers.view` and `compliance.view` only for an information-security client, by its
+    // `providers.view`, `compliance.view` and `inventory.view` only for an information-security client, by its
     // profile (industry-profiles.ts `rolePermissions`; security review 35,
     // decision 3; the migration after 0127 takes it off hospitals' reviewers).
     permissions: ['audit.view', 'policies.view_all', 'incidents.view', 'reports.view', 'risks.view', 'training.view', 'investigations.view', 'committees.view'],

@@ -143,6 +143,8 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   control_check_due: 'compliance',
   control_check_overdue: 'compliance',
   control_check_review_due: 'compliance',
+  inventory_crypto_expiring: 'inventory',
+  inventory_crypto_expired: 'inventory',
   incident_notice_overdue: 'incidents',
 };
 
