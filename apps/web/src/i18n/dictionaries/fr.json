@@ -2504,7 +2504,7 @@
       }
     },
     "incidentNotices": {
-      "title": "Qui informer d’un incident majeur",
+      "title": "Qui informer hors de l’établissement",
       "intro": "La liste de départ d’un incident dès qu’il devient critique ou majeur : qui informer, et dans combien d’heures après le soupçon. Chaque entrée peut encore être marquée non requise sur l’incident ; les banques clientes y sont ajoutées, avec le délai de leur contrat.",
       "starting": "Ce sont les valeurs proposées par Trustline : vérifiez-les avec les contrats de votre acquéreur et de vos banques, puis enregistrez les vôtres.",
       "none": "Personne n’est listé : le journal d’un incident commence vide.",

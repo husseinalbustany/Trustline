@@ -2504,7 +2504,7 @@
       }
     },
     "incidentNotices": {
-      "title": "Who must be told of a major incident",
+      "title": "Who must be told outside the organization",
       "intro": "The starting list for an incident once it turns Critical or Major: who must be told, and within how many hours of the suspicion. Each entry can still be marked not required on the incident; bank customers are added there, with their contract's deadline.",
       "starting": "These are Trustline's suggested defaults: check them against your acquirer's and banks' contracts, then save your own.",
       "none": "No one is listed: an incident's log starts empty.",
