@@ -14,7 +14,7 @@ import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { api, statusOf } from "@/lib/api";
 import { checkResults, compliancePath, type Check, type Occurrence } from "@/lib/compliance";
-import { dateTimeFormat, dayFormat, fill, numberFormat } from "@/lib/format";
+import { dateTimeFormat, dayFormat, durationFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { CheckDialog } from "./check-dialog";
 import { CheckState, useComplianceRefusal, type ComplianceText } from "./parts";
@@ -34,7 +34,6 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
   const cardNotice = useCardNotice();
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const day = dayFormat(lang);
-  const n = numberFormat(lang);
   const when = dateTimeFormat(lang, session.tenant.timeZone, { dateStyle: "medium", timeStyle: "short" });
   const [loaded, setLoaded] = useState<Check | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -115,8 +114,8 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
         }
         more={manages ? [{ key: "end", label: t.end.button, onSelect: () => setOpen("end") }] : []}
         facts={[
-          { label: t.col.every, value: fill(t.every, { months: n.format(c.frequencyMonths) }) },
-          { label: t.col.requirements, value: c.requirements.length ? <bdi dir="ltr">{c.requirements.join(", ")}</bdi> : "–" },
+          { label: t.col.every, value: fill(t.every, { months: durationFormat(lang)(c.frequencyMonths, "month") }) },
+          { label: t.col.requirements, value: c.requirements.length ? <bdi dir="ltr">{c.requirements.join(t.listSeparator)}</bdi> : "–" },
           { label: t.col.next, value: day(c.nextDueOn) ?? "–" },
         ]}
       />

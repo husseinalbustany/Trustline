@@ -128,7 +128,7 @@ export function StarterContent({ lang, t }: { lang: string; t: StarterText }) {
     line(
       t.requirements,
       <bdi dir="ltr" className="tabular-nums">
-        {list.join(", ")}
+        {list.join(t.listSeparator)}
       </bdi>,
     );
 

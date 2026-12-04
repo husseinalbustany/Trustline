@@ -51,7 +51,7 @@ export const INFOSEC_STARTER_CHECKS: StarterCheck[] = [
     title: t('Incident-response plan test', 'اختبار خطة الاستجابة للحوادث', 'Test du plan de réponse aux incidents'),
     description: t(
       'A tabletop exercise covering every element of the incident-response plan (12.10.1): roles, communication, containment, recovery, notification of card brands and acquirers.',
-      'تمرين مكتبي يغطي كل عناصر خطة الاستجابة للحوادث (12.10.1): الأدوار، والتواصل، والاحتواء، والتعافي، وإخطار شبكات البطاقات والمصارف المستحوذة.',
+      'تمرين مكتبي يغطي كل عناصر خطة الاستجابة للحوادث (12.10.1): الأدوار، والتواصل، والاحتواء، والتعافي، وإخطار شبكات البطاقات والمصارف المحصِّلة.',
       'Un exercice sur table couvrant chaque élément du plan de réponse aux incidents (12.10.1) : rôles, communication, confinement, rétablissement, notification aux réseaux de cartes et aux acquéreurs.',
     ),
     requirements: ['12.10.2'],
