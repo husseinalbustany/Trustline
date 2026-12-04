@@ -131,7 +131,13 @@ signed.
 
 ### `POST /compliance/occurrences/:id/sign` (the reviewer)
 
-Body: `{ password: string; reviewNote?: Localized }`.
+Body: `{ password: string; performedAt: string; reviewNote?: Localized }`.
+
+`performedAt` is **required** (security review 36, L1). Send the
+occurrence's `performedAt` exactly as the check gave it when the reviewer
+read the result. If the performer records the result again in the
+meantime, the answer is 409 `occurrence_changed`. Then reload the check,
+show the new result, and let the reviewer sign again.
 
 On success, 200 with the check:
 - the occurrence is `signed`, with its signature, and is final;
@@ -144,6 +150,8 @@ On success, 200 with the check:
 | 403 `same_person` | The reviewer is the one who recorded the result (people changed since). |
 | 409 `not_performed` | Not performed yet. |
 | 409 `occurrence_signed` | Already signed. |
+| 409 `occurrence_changed` | The result was recorded again since the reviewer read it (wording: `compliance.errors.occurrence_changed`). |
+| 400 | `performedAt` missing or not a date-time. |
 | 401 / 423 | Wrong password or locked, as for other signatures. |
 
 ## Notifications (in Trustline; email later)

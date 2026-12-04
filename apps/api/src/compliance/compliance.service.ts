@@ -309,7 +309,7 @@ export class ComplianceService {
         .update(controlChecks)
         .set({ active: false, endedAt: new Date(), endedReason: input.reason, revision: row.revision + 1, updatedAt: new Date() })
         .where(eq(controlChecks.id, id));
-      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'control_check_ended', 'control_check', id, { reason: input.reason });
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'control_check_ended', 'control_check', id, { reasonGiven: true });
       return this.view(tx, auth, id);
     });
   }
@@ -343,7 +343,8 @@ export class ComplianceService {
         occurrenceId: occ.id,
         dueOn: occ.dueOn,
         result: input.result,
-        ...(input.evidenceReference && { evidenceReference: input.evidenceReference }),
+        // That one was given, never its text (security review 36, M1).
+        evidenceReferenceGiven: !!input.evidenceReference,
       });
       return this.view(tx, auth, check.id);
     });
@@ -354,14 +355,21 @@ export class ComplianceService {
    * did not record the result (403 `same_person`), with their password; the
    * occurrence is then final, and the next one is due a frequency later
    * than this one was. 403 `not_reviewer`; 409 `not_performed`,
-   * `occurrence_signed`.
+   * `occurrence_signed`, and `occurrence_changed` when the result was
+   * recorded again since the reviewer read it (`performedAt` differs:
+   * security review 36, L1), checked again under the lock after the password.
    */
-  async sign(auth: AuthContext, occurrenceId: string, input: { password: string; reviewNote: Localized | null }, ip: string | null) {
+  async sign(
+    auth: AuthContext,
+    occurrenceId: string,
+    input: { password: string; performedAt: Date; reviewNote: Localized | null },
+    ip: string | null,
+  ) {
     this.assertText(auth, [], [input.reviewNote]);
-    await this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.signable(tx, auth, occurrenceId, false));
+    await this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.asSeen(await this.signable(tx, auth, occurrenceId, false), input.performedAt));
     await this.auth.confirmPassword(auth, input.password, 'control_check', ip);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const { occ, check } = await this.signable(tx, auth, occurrenceId, true);
+      const { occ, check } = this.asSeen(await this.signable(tx, auth, occurrenceId, true), input.performedAt);
       const now = new Date();
       const signature = await this.signatures.sign(tx, auth.tenant.id, {
         userId: auth.user.id,
@@ -390,6 +398,12 @@ export class ComplianceService {
       });
       return this.view(tx, auth, check.id);
     });
+  }
+
+  /** The occurrence as the reviewer saw it, or 409 `occurrence_changed`. */
+  private asSeen<T extends { occ: Occurrence }>(found: T, performedAt: Date) {
+    if (found.occ.performedAt?.getTime() !== performedAt.getTime()) throw new ConflictException({ code: 'occurrence_changed' });
+    return found;
   }
 
   private async signable(tx: Transaction, auth: AuthContext, occurrenceId: string, lock: boolean) {

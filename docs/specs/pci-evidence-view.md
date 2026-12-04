@@ -27,6 +27,14 @@ says a requirement is met.
    `.manage`), providers (`providers.view` or `.manage`). A kind the reader
    may not see is left out and the page says which kinds are missing, so
    that an empty requirement is not mistaken for no evidence.
+   Holding a kind's permission is not always reading every record of it,
+   so **within a kind the module's own rule decides** (security review 37),
+   by the module's own code and not a copy of it: a risk is listed by
+   `visible()` of `risks/visibility.ts` (a proposed or rejected risk only
+   for its managers and whoever raised it), a course by `courseReadable()`
+   of `training/visibility.ts` (one not published, or switched off, only
+   for whoever manages it). Nobody is shown a title here that they would be
+   refused in the module.
 4. **The list:** the twelve principal requirements of PCI DSS v4.0.1, each
    with its numbered sub-requirements. A sub-requirement is listed when the
    profile's own starting content speaks of it (the starter risks,
@@ -50,11 +58,21 @@ says a requirement is met.
    parents: a document naming 12.10.7 is under 12.10.7, not also under
    12.10 and 12.
 6. **Each record** shows its kind, its reference as a link to the record
-   (a check has no page of its own yet, so no link), its title, and its
+   (a check opens its page in the compliance calendar), its title, and its
    state in its own module's words: a draft document is shown as a draft,
-   a proposed risk as proposed, an ended check as ended. Nothing is
-   filtered out for being unfinished: the assessor should see that too.
-7. **Appendix requirements** (A1 to A3) are not shown in this version.
+   a proposed risk as proposed (to those who may see it), an ended check as
+   ended, a course with no published version as a draft and never as
+   active. An unfinished record is left out only for a reader who could not
+   open it (decision 3).
+7. **An external reviewer's reading of the view is recorded** like every
+   other record they open (`external_reviewer_viewed`,
+   docs/specs/audit-trail.md), and the audit trail names the screen
+   "PCI DSS evidence". Nobody else's reading is recorded.
+8. **Appendix requirements** (A1 to A3) are not shown in this version.
+9. **A very long list is said to be cut short.** At most 2,000 records of
+   each kind are read; past that the answer carries `truncated` and the
+   page says some are missing, so that a requirement is not taken to be
+   empty when it is not.
 
 ## API
 
@@ -64,9 +82,11 @@ says a requirement is met.
   empty).
 - `hidden`: the kinds left out for this reader, of `document`, `check`,
   `course`, `risk`, `provider`.
+- `truncated`: true when a kind had more records than are read.
 - `requirements`: twelve of `{ number, items: [{ ref, records }] }`; the
   first item of each is the requirement itself. A record is `{ kind, id,
-  reference, title, status }`, with `nextDueOn` for a check and
+  reference, title, status }` (a course's status is `active`, `draft` or
+  `inactive`), with `nextDueOn` for a check and
   `responsibility` for a provider.
 
 403 `missing_permission` without `reports.view` or `audit.view` for the

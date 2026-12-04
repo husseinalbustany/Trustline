@@ -67,6 +67,9 @@ export const performSchema = z.strictObject({
 
 export const signSchema = z.strictObject({
   password: z.string().min(1).max(1024),
+  // When the result the reviewer read was recorded, as the check gave it:
+  // the signature binds to that version (security review 36, L1).
+  performedAt: z.iso.datetime({ offset: true }),
   reviewNote: optionalLocalizedText(4000),
 });
 

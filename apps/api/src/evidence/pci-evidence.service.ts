@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { asc, sql } from 'drizzle-orm';
+import { and, asc, sql } from 'drizzle-orm';
 import { INFOSEC_STARTER_CHECKS } from '../compliance/starters.js';
 import type { Transaction } from '../database/client.js';
 import { controlChecks, documents, providerResponsibilities, providers, risks, trainingCourses } from '../database/schema.js';
@@ -8,6 +8,8 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
 import type { Permission } from '../identity/permissions.js';
 import { covers } from '../identity/scope.js';
+import { riskViewerOf, visible } from '../risks/visibility.js';
+import { coursePublished, courseReadable } from '../training/visibility.js';
 import type { Localized } from '../i18n/locales.js';
 import type { ModuleCode } from '../subscriptions/modules.js';
 
@@ -73,7 +75,8 @@ type Record_ = {
   responsibility?: string;
 };
 
-const MOST = 2000;
+/** The most records of one kind that are read. Past it the view says it is cut short. */
+export const EVIDENCE_LIMITS = { most: 2000 };
 
 /**
  * The PCI DSS evidence view (docs/specs/pci-evidence-view.md): requirements
@@ -95,10 +98,10 @@ export class PciEvidenceService {
     if (!covers(auth, 'audit.view', null) && !covers(auth, 'reports.view', null)) {
       throw new ForbiddenException({ code: 'missing_permission', permission: 'reports.view' });
     }
-    if (auth.tenant.industryProfile !== 'infosec') return { available: false, hidden: [], requirements: [] };
+    if (auth.tenant.industryProfile !== 'infosec') return { available: false, hidden: [], truncated: false, requirements: [] };
     const shown = EVIDENCE_KINDS.filter((k) => this.reads(auth, k));
     const hidden = EVIDENCE_KINDS.filter((k) => !shown.includes(k));
-    const found = await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.records(tx, shown), { accessMode: 'read only' });
+    const { found, truncated } = await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.records(tx, auth, shown), { accessMode: 'read only' });
 
     const byRef = new Map<string, Record_[]>();
     for (const number of [...PRINCIPAL_REQUIREMENTS, ...KNOWN]) byRef.set(number, []);
@@ -111,6 +114,7 @@ export class PciEvidenceService {
     return {
       available: true,
       hidden,
+      truncated,
       requirements: PRINCIPAL_REQUIREMENTS.map((number) => ({
         number,
         items: [...byRef.keys()]
@@ -121,9 +125,22 @@ export class PciEvidenceService {
     };
   }
 
-  /** Every record of the kinds shown that names a requirement, with the requirement it names. */
-  private async records(tx: Transaction, kinds: EvidenceKind[]) {
+  /**
+   * Every record of the kinds shown that names a requirement, with the
+   * requirement it names. Within a kind, only the records the reader could
+   * open in its own module, by that module's own rule (security review 37):
+   * a proposed or rejected risk is its managers' and its raiser's, a course
+   * not yet published is its managers'.
+   */
+  private async records(tx: Transaction, auth: AuthContext, kinds: EvidenceKind[]) {
     const out: { requirement: string; record: Record_ }[] = [];
+    const most = EVIDENCE_LIMITS.most;
+    let truncated = false;
+    /** One more than the most is asked for: its presence says the list is cut short. */
+    const capped = <T>(rows: T[]) => {
+      if (rows.length > most) truncated = true;
+      return rows.slice(0, most);
+    };
     const add = (lines: string[], record: Record_) => {
       for (const requirement of new Set(lines.map(requirementOf).filter((r): r is string => r !== null))) out.push({ requirement, record });
     };
@@ -133,8 +150,8 @@ export class PciEvidenceService {
         .from(documents)
         .where(sql`cardinality(${documents.references}) > 0`)
         .orderBy(asc(documents.number))
-        .limit(MOST);
-      for (const { lines, ...r } of rows) add(lines, { kind: 'document', ...r });
+        .limit(most + 1);
+      for (const { lines, ...r } of capped(rows)) add(lines, { kind: 'document', ...r });
     }
     if (kinds.includes('check')) {
       const rows = await tx
@@ -142,26 +159,35 @@ export class PciEvidenceService {
         .from(controlChecks)
         .where(sql`cardinality(${controlChecks.requirements}) > 0`)
         .orderBy(asc(controlChecks.reference))
-        .limit(MOST);
-      for (const { lines, active, ...r } of rows) add(lines, { kind: 'check', ...r, status: active ? 'active' : 'ended' });
+        .limit(most + 1);
+      for (const { lines, active, ...r } of capped(rows)) add(lines, { kind: 'check', ...r, status: active ? 'active' : 'ended' });
     }
     if (kinds.includes('course')) {
       const rows = await tx
-        .select({ id: trainingCourses.id, reference: trainingCourses.code, title: trainingCourses.name, active: trainingCourses.active, lines: trainingCourses.references })
+        .select({
+          id: trainingCourses.id,
+          reference: trainingCourses.code,
+          title: trainingCourses.name,
+          active: trainingCourses.active,
+          published: sql<boolean>`${coursePublished()}`,
+          lines: trainingCourses.references,
+        })
         .from(trainingCourses)
-        .where(sql`cardinality(${trainingCourses.references}) > 0`)
+        .where(and(sql`cardinality(${trainingCourses.references}) > 0`, courseReadable(auth)))
         .orderBy(asc(trainingCourses.code))
-        .limit(MOST);
-      for (const { lines, active, ...r } of rows) add(lines, { kind: 'course', ...r, status: active ? 'active' : 'inactive' });
+        .limit(most + 1);
+      // A course with no published version is a draft, never "active".
+      for (const { lines, active, published, ...r } of capped(rows)) add(lines, { kind: 'course', ...r, status: !active ? 'inactive' : published ? 'active' : 'draft' });
     }
     if (kinds.includes('risk')) {
+      const viewer = await riskViewerOf(tx, auth);
       const rows = await tx
         .select({ id: risks.id, reference: risks.reference, title: risks.title, status: risks.status, lines: risks.references })
         .from(risks)
-        .where(sql`cardinality(${risks.references}) > 0`)
+        .where(and(sql`cardinality(${risks.references}) > 0`, visible(viewer)))
         .orderBy(asc(risks.reference))
-        .limit(MOST);
-      for (const { lines, ...r } of rows) add(lines, { kind: 'risk', ...r });
+        .limit(most + 1);
+      for (const { lines, ...r } of capped(rows)) add(lines, { kind: 'risk', ...r });
     }
     if (kinds.includes('provider')) {
       // A provider's matrix says, requirement by requirement, who is responsible: each line is evidence for 12.8.5 and
@@ -178,9 +204,9 @@ export class PciEvidenceService {
         .from(providerResponsibilities)
         .innerJoin(providers, sql`${providers.id} = ${providerResponsibilities.providerId}`)
         .orderBy(asc(providers.reference))
-        .limit(MOST);
-      for (const { requirement, ...r } of rows) add([requirement], { kind: 'provider', ...r });
+        .limit(most + 1);
+      for (const { requirement, ...r } of capped(rows)) add([requirement], { kind: 'provider', ...r });
     }
-    return out;
+    return { found: out, truncated };
   }
 }
