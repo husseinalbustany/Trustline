@@ -2327,7 +2327,8 @@
         "profile": "Organization profile",
         "ai": "AI",
         "jobRoles": "Job roles",
-        "incidentCategories": "Incident categories"
+        "incidentCategories": "Incident categories",
+        "incidentNotices": "External notifications"
       },
       "moduleSettings": "Settings of each module"
     },
@@ -2500,6 +2501,35 @@
         "invalid": "Check the code: lowercase letters, digits and _, starting with a letter, 2 to 40 characters.",
         "other": "This could not be saved. Try again.",
         "too_many_categories": "There can be at most {limit} categories, switched-off ones included. Instead of adding one, rename a switched-off category and switch it on again."
+      }
+    },
+    "incidentNotices": {
+      "title": "Who must be told of a major incident",
+      "intro": "The starting list for an incident once it turns Critical or Major: who must be told, and within how many hours of the suspicion. Each entry can still be marked not required on the incident; bank customers are added there, with their contract's deadline.",
+      "starting": "These are Trustline's suggested defaults: check them against your acquirer's and banks' contracts, then save your own.",
+      "none": "No one is listed: an incident's log starts empty.",
+      "recipientType": "Who",
+      "name": "Name",
+      "hours": "Within (hours)",
+      "removeRow": "Remove line {n}: {name}",
+      "addRow": "Add a recipient",
+      "full": "At most {max} recipients.",
+      "save": "Save the list",
+      "saving": "Saving…",
+      "saved": "List saved. It applies to incidents that turn Critical or Major from now on.",
+      "loading": "Loading…",
+      "loadError": "The list could not be loaded.",
+      "noAccess": "This list is kept by the administrator, or by whoever triages incidents for the whole organization.",
+      "invalid": "Something in the list cannot be accepted: each line needs a name and a number of hours.",
+      "error": "The list could not be saved. Try again.",
+      "cardNumber": "A name looks like a card number, so nothing was saved.",
+      "types": {
+        "card_brand": "Card brand",
+        "acquirer": "Acquirer",
+        "customer_bank": "Bank customer",
+        "regulator": "Regulator",
+        "data_protection_authority": "Data protection authority",
+        "other": "Other"
       }
     }
   },

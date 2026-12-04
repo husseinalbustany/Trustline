@@ -2327,7 +2327,8 @@
         "profile": "Profil de l’établissement",
         "ai": "IA",
         "jobRoles": "Fonctions",
-        "incidentCategories": "Catégories d’incidents"
+        "incidentCategories": "Catégories d’incidents",
+        "incidentNotices": "Notifications externes"
       },
       "moduleSettings": "Paramètres de chaque module"
     },
@@ -2500,6 +2501,35 @@
         "invalid": "Vérifiez le code : lettres minuscules, chiffres et _, en commençant par une lettre, de 2 à 40 caractères.",
         "other": "L’enregistrement a échoué. Réessayez.",
         "too_many_categories": "Il peut y avoir au plus {limit} catégories, désactivées comprises. Plutôt que d’en ajouter une, renommez une catégorie désactivée et réactivez-la."
+      }
+    },
+    "incidentNotices": {
+      "title": "Qui informer d’un incident majeur",
+      "intro": "La liste de départ d’un incident dès qu’il devient critique ou majeur : qui informer, et dans combien d’heures après le soupçon. Chaque entrée peut encore être marquée non requise sur l’incident ; les banques clientes y sont ajoutées, avec le délai de leur contrat.",
+      "starting": "Ce sont les valeurs proposées par Trustline : vérifiez-les avec les contrats de votre acquéreur et de vos banques, puis enregistrez les vôtres.",
+      "none": "Personne n’est listé : le journal d’un incident commence vide.",
+      "recipientType": "Destinataire",
+      "name": "Nom",
+      "hours": "Sous (heures)",
+      "removeRow": "Retirer la ligne {n} : {name}",
+      "addRow": "Ajouter un destinataire",
+      "full": "Au plus {max} destinataires.",
+      "save": "Enregistrer la liste",
+      "saving": "Enregistrement…",
+      "saved": "Liste enregistrée. Elle s’applique aux incidents qui deviennent critiques ou majeurs à partir de maintenant.",
+      "loading": "Chargement…",
+      "loadError": "La liste n’a pas pu être chargée.",
+      "noAccess": "Cette liste est tenue par l’administrateur, ou par qui trie les incidents pour tout l’établissement.",
+      "invalid": "Un élément de la liste ne peut pas être accepté : chaque ligne demande un nom et un nombre d’heures.",
+      "error": "La liste n’a pas pu être enregistrée. Réessayez.",
+      "cardNumber": "Un nom ressemble à un numéro de carte : rien n’a été enregistré.",
+      "types": {
+        "card_brand": "Réseau de cartes",
+        "acquirer": "Acquéreur",
+        "customer_bank": "Banque cliente",
+        "regulator": "Autorité de contrôle",
+        "data_protection_authority": "Autorité de protection des données",
+        "other": "Autre"
       }
     }
   },
