@@ -56,11 +56,10 @@ paging tool; Trustline records who is on the response team.
 ## Status, 4 December 2026
 
 All six gaps above are built with screens and reviewed (security reviews
-36–38, language review 22, quality review 10). What remains before the first
-assessment:
+36–38, language review 22, quality review 10), including the remediation step
+(a note and an action before a "not done" result can be signed). What remains
+before the first assessment:
 
-- The check page's remediation step (note and action before signing a "not
-  done" result): the rule is enforced by the API; the screen is next.
 - The card-data purge runbook (card-data-purge.md) is a draft: it needs the
   redaction register in the code before any audit entry may be masked, then a
   rehearsal on a copy.
