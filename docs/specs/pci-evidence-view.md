@@ -69,6 +69,23 @@ says a requirement is met.
    docs/specs/audit-trail.md), and the audit trail names the screen
    "PCI DSS evidence". Nobody else's reading is recorded.
 8. **Appendix requirements** (A1 to A3) are not shown in this version.
+10. **Incidents under 12.10.1** (quality review 10, gap 9). 12.10.1 is
+   examined through past incidents: was the plan followed, and who outside
+   was told. Listed there, with no tag needed:
+   - every **major incident** (the sentinel flag);
+   - every incident that has a **log of external notifications**
+     (docs/specs/incident-notifications.md), with its entries counted:
+     sent, waiting, of which overdue, and not required.
+
+   Not listed: a report not taken forward, or one marked a duplicate.
+   The kind is shown only to a reader who sees **every incident in full**
+   (`incidents.view` or `incidents.triage` for the whole organization,
+   module on), and the query is filtered by the incidents module's own
+   `seenInFull()`. An incident has no title, and its description is not
+   for a list: it is named by its **category**. Nothing says who reported
+   it. Incidents by category under 12.10.7 (card data found where it should
+   not be) wait for categories with a fixed meaning: a client may rename
+   or replace its categories.
 9. **A very long list is said to be cut short.** At most 2,000 records of
    each kind are read; past that the answer carries `truncated` and the
    page says some are missing, so that a requirement is not taken to be
@@ -80,7 +97,9 @@ says a requirement is met.
 
 - `available`: false for a client of another profile (then the rest is
   empty).
-- `hidden`: the kinds left out for this reader, of `document`, `check`,
+- An incident record also has `major` and `notices: { sent, pending,
+  overdue, notRequired }`; its `title` is its category's name.
+- `hidden`: the kinds left out for this reader (`incident` among them), of `document`, `check`,
   `course`, `risk`, `provider`.
 - `truncated`: true when a kind had more records than are read.
 - `requirements`: twelve of `{ number, items: [{ ref, records }] }`; the
@@ -94,8 +113,9 @@ whole organization.
 
 ## Later
 
-- Incident notifications (PCI gap 2) and evidence attachments (gap 1), once
-  built, under the requirements they answer.
+- Evidence attachments (gap 1), once they have screens, under the
+  requirements they answer.
+- Incidents under 12.10.7 by category.
 - Requirement tags on incidents, investigations and actions.
 - A print or export of the view for the assessor's file.
 - The appendix requirements.

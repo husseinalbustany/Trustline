@@ -8561,7 +8561,7 @@
   "pciEvidence": {
     "title": "Preuves PCI DSS",
     "description": "Vos enregistrements, classés sous l’exigence PCI DSS que chacun mentionne. C’est un moyen de les retrouver : cela ne dit pas qu’une exigence est satisfaite.",
-    "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle périodique apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Vous voyez les enregistrements que vous pourriez ouvrir vous-même : un risque encore proposé et une formation pas encore publiée n’apparaissent que pour les personnes qui les gèrent. Un brouillon est présenté comme brouillon.",
+    "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle périodique apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Vous voyez les enregistrements que vous pourriez ouvrir vous-même : un risque encore proposé et une formation pas encore publiée n’apparaissent que pour les personnes qui les gèrent. Un brouillon est présenté comme brouillon. Un incident majeur, et tout incident doté d’un journal de notifications externes, apparaît sous l’exigence 12.10.1 pour les personnes qui voient tous les incidents en entier ; il est désigné par sa catégorie et n’indique jamais qui l’a signalé.",
     "loading": "Chargement des preuves",
     "loadError": "Les preuves n’ont pas pu être chargées.",
     "noAccess": "Cette page est réservée aux personnes qui consultent les rapports ou la piste d’audit pour tout l’établissement.",
@@ -8584,14 +8584,16 @@
       "check": "Contrôle périodique",
       "course": "Formation",
       "risk": "Risque",
-      "provider": "Prestataire"
+      "provider": "Prestataire",
+      "incident": "Incident"
     },
     "kinds": {
       "document": "documents",
       "check": "contrôles périodiques",
       "course": "formations",
       "risk": "risques",
-      "provider": "prestataires"
+      "provider": "prestataires",
+      "incident": "incidents"
     },
     "status": {
       "document": {
@@ -8614,7 +8616,13 @@
         "closed": "Clôturé",
         "rejected": "Non inscrit au registre"
       },
-      "provider": {}
+      "provider": {},
+      "incident": {}
+    },
+    "incident": {
+      "major": "Incident majeur",
+      "notices": "Notifications externes : envoyées {sent}, à envoyer {pending}, non requises {notRequired}",
+      "overdue": "En retard : {n}"
     }
   }
 }

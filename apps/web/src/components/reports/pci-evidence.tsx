@@ -19,7 +19,7 @@ import { coursePath } from "@/lib/training";
 
 type EvidenceText = Dictionary["pciEvidence"];
 type MatrixText = Dictionary["providers"]["matrix"];
-type Kind = "document" | "check" | "course" | "risk" | "provider";
+type Kind = "document" | "check" | "course" | "risk" | "provider" | "incident";
 type EvidenceRecord = {
   kind: Kind;
   id: string;
@@ -28,6 +28,8 @@ type EvidenceRecord = {
   status: string;
   nextDueOn?: string | null;
   responsibility?: string;
+  major?: boolean;
+  notices?: { sent: number; pending: number; overdue: number; notRequired: number };
 };
 type Evidence = {
   available: boolean;
@@ -43,6 +45,7 @@ const pathOf: Record<Kind, (lang: string, id: string) => string> = {
   course: coursePath,
   risk: riskPath,
   provider: providerPath,
+  incident: (lang, id) => `/${lang}/incidents/${id}`,
 };
 
 /**
@@ -51,7 +54,17 @@ const pathOf: Record<Kind, (lang: string, id: string) => string> = {
  * it. Read only. The API decides what there is and which kinds of record
  * this reader sees; the page only lays it out.
  */
-export function PciEvidence({ lang, t, matrix }: { lang: string; t: EvidenceText; matrix: MatrixText }) {
+export function PciEvidence({
+  lang,
+  t,
+  matrix,
+  incidentStatus,
+}: {
+  lang: string;
+  t: EvidenceText;
+  matrix: MatrixText;
+  incidentStatus: Record<string, string>;
+}) {
   const session = useSession();
   const [round, setRound] = useState(0);
   const [answer, setAnswer] = useState<{ round: number; data: Evidence } | null>(null);
@@ -103,6 +116,15 @@ export function PciEvidence({ lang, t, matrix }: { lang: string; t: EvidenceText
   const responsibilities = matrix.values as Record<string, string>;
 
   const state = (r: EvidenceRecord) => {
+    if (r.kind === "incident") {
+      // A major incident says so first; then its state, then who outside was told, as counts.
+      const n = r.notices ?? { sent: 0, pending: 0, overdue: 0, notRequired: 0 };
+      const incident = [incidentStatus[r.status] ?? r.status];
+      if (r.major) incident.unshift(t.incident.major);
+      if (n.sent + n.pending + n.notRequired > 0) incident.push(fill(t.incident.notices, { sent: n.sent, pending: n.pending, notRequired: n.notRequired }));
+      if (n.overdue > 0) incident.push(fill(t.incident.overdue, { n: n.overdue }));
+      return incident.join(t.separator);
+    }
     const words = t.status[r.kind] as Record<string, string>;
     const parts = [words[r.status] ?? r.status];
     if (r.kind === "check" && r.nextDueOn && r.status === "active") parts.push(fill(t.nextDue, { date: day(r.nextDueOn) ?? r.nextDueOn }));
