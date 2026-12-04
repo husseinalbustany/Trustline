@@ -4,6 +4,7 @@ import type { Transaction } from '../database/client.js';
 import { controlCheckOccurrences, controlChecks, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { SignatureService } from '../approvals/signatures.js';
+import { AccessService } from '../identity/access.service.js';
 import { AuthService, type AuthContext } from '../identity/auth.service.js';
 import { profileValues } from '../identity/industry-profiles.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
@@ -46,6 +47,7 @@ export class ComplianceService {
     private readonly provisioning: ProvisioningService,
     private readonly signatures: SignatureService,
     private readonly auth: AuthService,
+    private readonly access: AccessService,
   ) {}
 
   private reads = (auth: AuthContext) => covers(auth, 'compliance.view', null) || covers(auth, 'compliance.manage', null);
@@ -57,14 +59,25 @@ export class ComplianceService {
     }
   }
 
-  /** The performer and the reviewer: active staff, and never the same person (decision 2). */
-  private async assertPeople(tx: Transaction, performerId: string, reviewerId: string) {
+  /**
+   * The performer and the reviewer: active staff, and never the same person
+   * (decision 2). The reviewer is the one responsible for PCI DSS
+   * compliance (12.4.2.1): they hold `compliance.manage` for the whole
+   * organization (quality review 10, decision), 400
+   * `reviewer_not_compliance_manager` otherwise. Asked when the reviewer is
+   * named or changed; a reviewer who loses the permission later keeps the
+   * checks already theirs until someone names another.
+   */
+  private async assertPeople(tx: Transaction, performerId: string, reviewerId: string, reviewerChanged = true) {
     if (performerId === reviewerId) throw new BadRequestException({ code: 'reviewer_is_performer' });
     const found = await tx
       .select({ id: users.id })
       .from(users)
       .where(and(inArray(users.id, [performerId, reviewerId]), eq(users.status, 'active'), eq(users.kind, 'staff')));
     if (found.length !== 2) throw new BadRequestException({ code: 'unknown_person' });
+    if (reviewerChanged && !(await this.access.holders(tx, ['compliance.manage'], [])).everywhere('compliance.manage', { staffOnly: true }).has(reviewerId)) {
+      throw new BadRequestException({ code: 'reviewer_not_compliance_manager' });
+    }
   }
 
   private async found(tx: Transaction, id: string, lock = false) {
@@ -269,7 +282,9 @@ export class ComplianceService {
       const row = await this.changeable(tx, id, input.revision);
       const performerId = input.performerId ?? row.performerId;
       const reviewerId = input.reviewerId ?? row.reviewerId;
-      if (input.performerId !== undefined || input.reviewerId !== undefined) await this.assertPeople(tx, performerId, reviewerId);
+      if (input.performerId !== undefined || input.reviewerId !== undefined) {
+        await this.assertPeople(tx, performerId, reviewerId, reviewerId !== row.reviewerId);
+      }
       const set: Partial<typeof controlChecks.$inferInsert> = {};
       const changed: string[] = [];
       for (const key of ['title', 'description', 'requirements', 'frequencyMonths', 'performerId', 'reviewerId'] as const) {

@@ -27,7 +27,7 @@ const TRAINING_READERS: Permission[] = ['training.view', 'training.manage'];
 /** Never offered as a filter, nor given to staff: its access has its own screen. */
 const NOT_STAFF_ROLES = ['external_reviewer'];
 
-const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider', 'compliance', 'inventory'] as const;
+const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider', 'compliance', 'compliance_reviewer', 'inventory'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 const blankless = (q: unknown) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q);
@@ -123,6 +123,14 @@ const nameMatches = (like: string) =>
 const approvesPolicies = sql`exists (select from ${roleAssignments} ra join ${roles} r on r.id = ra.role_id
     where ra.user_id = ${users.id} and 'policies.approve' = any(r.permissions))`;
 
+/**
+ * Who may review a control check (quality review 10; 12.4.2.1): holds
+ * `compliance.manage` by a grant for the whole organization, as
+ * `ComplianceService` asks. A grant over one unit is no such thing.
+ */
+const managesCompliance = sql`exists (select from ${roleAssignments} ra join ${roles} r on r.id = ra.role_id
+    where ra.user_id = ${users.id} and ra.org_unit_id is null and 'compliance.manage' = any(r.permissions))`;
+
 /** The purposes open to any holder of one permission, anywhere, and listing everyone. */
 const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
   risk: 'risks.manage',
@@ -138,7 +146,8 @@ const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
  *
  * - `provider`: a third-party provider's owner
  *   (docs/specs/third-party-providers.md; security review 35, L1);
- * - `compliance`: a control check's performer and reviewer
+ * - `compliance`: a control check's performer, and `compliance_reviewer`
+ *   its reviewer, listing only those who may review
  *   (docs/specs/compliance-calendar.md);
  * - `inventory`: the owner of a system component, key or certificate
  *   (docs/specs/pci-inventory.md).
@@ -146,6 +155,7 @@ const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
 const WHOLE_ORGANIZATION_FOR: Partial<Record<Purpose, Permission>> = {
   provider: 'providers.manage',
   compliance: 'compliance.manage',
+  compliance_reviewer: 'compliance.manage',
   inventory: 'inventory.manage',
 };
 
@@ -190,9 +200,11 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
  * - `for=provider` (a third-party provider's owner): everyone, for holders
  *   of `providers.manage` for the whole organization only, as every
  *   provider route asks (security review 35, L1);
- * - `for=compliance` (a control check's performer and reviewer): everyone,
- *   for holders of `compliance.manage` for the whole organization only, as
- *   the compliance calendar's routes ask;
+ * - `for=compliance` (a control check's performer): everyone, and
+ *   `for=compliance_reviewer` (its reviewer): those holding
+ *   `compliance.manage` for the whole organization (quality review 10);
+ *   both for holders of `compliance.manage` for the whole organization
+ *   only, as the compliance calendar's routes ask;
  * - `for=inventory` (the owner of a system component, key or certificate):
  *   everyone, for holders of `inventory.manage` for the whole organization
  *   only, as the PCI inventory's routes ask.
@@ -229,6 +241,7 @@ export class PeopleController {
       const where: (SQL | undefined)[] = [eq(users.status, 'active'), eq(users.kind, 'staff')];
       if (input.for === 'investigation_signer') where.push(signsInvestigations);
       if (input.for === 'policy_approver') where.push(approvesPolicies);
+      if (input.for === 'compliance_reviewer') where.push(managesCompliance);
       if (reach !== 'all') where.push(reach.length ? inArray(users.orgUnitId, reach) : sql`false`);
       if (input.orgUnitId) where.push(eq(users.orgUnitId, input.orgUnitId));
       if (input.unitId) where.push(sql`${users.orgUnitId} in ${unitAndBeneath(input.unitId)}`);

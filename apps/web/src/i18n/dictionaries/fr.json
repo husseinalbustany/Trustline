@@ -8315,7 +8315,8 @@
       "not_performed": "Le résultat n’a pas encore été enregistré.",
       "wrong_password": "Ce mot de passe est incorrect. Rien n’a été signé.",
       "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard.",
-      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez."
+      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez.",
+      "reviewer_not_compliance_manager": "Le vérificateur doit être responsable de la conformité PCI DSS : une personne qui tient le calendrier de conformité pour toute l’organisation. Choisissez une autre personne, ou donnez-lui d’abord cette autorisation."
     }
   },
   "starter": {

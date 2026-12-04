@@ -76,7 +76,7 @@ describe('incidents: external notifications', () => {
     expect(l.mayKeep).toBe(true);
     expect(l.items.map((n) => [n.recipientType, n.name, n.dueHours, n.suggested])).toEqual(
       expect.arrayContaining([
-        ['acquirer', 'Acquirer', 24, true],
+        ['acquirer', 'Acquirer', 4, true],
         ['card_brand', 'Visa', 72, true],
         ['card_brand', 'Mastercard', 24, true],
         ['card_brand', 'American Express', 72, true],

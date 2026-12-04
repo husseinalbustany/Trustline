@@ -134,4 +134,60 @@ export const INFOSEC_STARTER_CHECKS: StarterCheck[] = [
     requirements: ['7.2.4'],
     frequencyMonths: 6,
   },
+  // Quality review 10, gap 13.
+  {
+    code: 'segmentation_test',
+    title: t('Segmentation controls tested', 'اختبار ضوابط تجزئة الشبكة', 'Test des contrôles de segmentation'),
+    description: t(
+      'Penetration-test the segmentation controls that keep out-of-scope networks apart from the CDE, and confirm they are operational and effective. Every 6 months for a service provider, and after any change to the segmentation controls or methods.',
+      'إجراء اختبار اختراق لضوابط التجزئة التي تفصل الشبكات خارج النطاق عن بيئة بيانات حاملي البطاقات، والتأكد من أنها تعمل وفعّالة. كل 6 أشهر لمقدّم الخدمة، وبعد أي تغيير في ضوابط التجزئة أو أساليبها.',
+      'Tester par intrusion les contrôles de segmentation qui séparent les réseaux hors périmètre du CDE, et confirmer qu’ils sont opérationnels et efficaces. Tous les 6 mois pour un prestataire de services, et après toute modification des contrôles ou méthodes de segmentation.',
+    ),
+    requirements: ['11.4.5', '11.4.6'],
+    frequencyMonths: 6,
+  },
+  {
+    code: 'penetration_tests',
+    title: t('Internal and external penetration tests', 'اختبارات الاختراق الداخلية والخارجية', 'Tests d’intrusion internes et externes'),
+    description: t(
+      'Run the internal and external penetration tests to the defined methodology, by a qualified tester independent of what is tested; correct the exploitable vulnerabilities and security weaknesses found, and retest. Also after any significant change.',
+      'إجراء اختبارات الاختراق الداخلية والخارجية وفق المنهجية المعتمدة، على يد مختبِر مؤهَّل مستقل عمّا يُختبَر؛ ومعالجة الثغرات القابلة للاستغلال ومواطن الضعف المكتشفة، وإعادة الاختبار. وكذلك بعد أي تغيير جوهري.',
+      'Réaliser les tests d’intrusion internes et externes selon la méthodologie définie, par un testeur qualifié indépendant de ce qui est testé ; corriger les vulnérabilités exploitables et les faiblesses trouvées, puis retester. Également après tout changement important.',
+    ),
+    requirements: ['11.4.1', '11.4.2', '11.4.3', '11.4.4'],
+    frequencyMonths: 12,
+  },
+  {
+    code: 'awareness_review',
+    title: t('Security awareness programme reviewed', 'مراجعة برنامج التوعية الأمنية', 'Revue du programme de sensibilisation à la sécurité'),
+    description: t(
+      'Review the security awareness programme and update it for new threats and vulnerabilities that could affect the CDE, including phishing and social engineering.',
+      'مراجعة برنامج التوعية الأمنية وتحديثه لمواجهة التهديدات والثغرات الجديدة التي قد تؤثر في بيئة بيانات حاملي البطاقات، بما فيها التصيّد والهندسة الاجتماعية.',
+      'Revoir le programme de sensibilisation à la sécurité et le mettre à jour face aux nouvelles menaces et vulnérabilités pouvant toucher le CDE, hameçonnage et ingénierie sociale compris.',
+    ),
+    requirements: ['12.6.2'],
+    frequencyMonths: 12,
+  },
+  {
+    code: 'charter_review',
+    title: t('PCI DSS compliance charter reviewed', 'مراجعة ميثاق الامتثال لمعيار PCI DSS', 'Revue de la charte de conformité PCI DSS'),
+    description: t(
+      'Executive management confirms the charter of the PCI DSS compliance programme: who is responsible for protecting account data, and how compliance is reported to executive management.',
+      'تؤكّد الإدارة التنفيذية ميثاق برنامج الامتثال لمعيار PCI DSS: المسؤول عن حماية بيانات الحسابات، وكيفية رفع تقارير الامتثال إلى الإدارة التنفيذية.',
+      'La direction confirme la charte du programme de conformité PCI DSS : qui est responsable de la protection des données de compte, et comment la conformité lui est rapportée.',
+    ),
+    requirements: ['12.4.1'],
+    frequencyMonths: 12,
+  },
+  {
+    code: 'ir_team_training',
+    title: t('Incident response team trained', 'تدريب فريق الاستجابة للحوادث', 'Formation de l’équipe de réponse aux incidents'),
+    description: t(
+      'Train the people responsible for responding to suspected and confirmed security incidents in their duties, at the frequency set by the targeted risk analysis (12 months by default here: change it to what the analysis sets).',
+      'تدريب المسؤولين عن الاستجابة لحوادث الأمن المشتبه بها والمؤكدة على مهامهم، بالتكرار الذي يحدده تحليل المخاطر المستهدف (12 شهرًا افتراضيًا هنا: غيّره إلى ما يحدده التحليل).',
+      'Former les personnes chargées de répondre aux incidents de sécurité suspectés et avérés à leurs missions, à la fréquence fixée par l’analyse de risques ciblée (12 mois par défaut ici : à remplacer par celle de l’analyse).',
+    ),
+    requirements: ['12.10.4', '12.10.4.1'],
+    frequencyMonths: 12,
+  },
 ];

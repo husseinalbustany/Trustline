@@ -92,7 +92,7 @@ describe('PCI DSS evidence view', () => {
     const check = (
       await as(officer)
         .post('/compliance/checks')
-        .send({ title: { en: 'Scope confirmation' }, requirements: ['12.5.2', '12.5.2.1', 'A3.2.1'], frequencyMonths: 6, performerId: officer.id, reviewerId: reportsOnly.id, firstDueOn: shiftDay(today, 30) })
+        .send({ title: { en: 'Scope confirmation' }, requirements: ['12.5.2', '12.5.2.1', 'A3.2.1'], frequencyMonths: 6, performerId: officer.id, reviewerId: secondOfficer.id, firstDueOn: shiftDay(today, 30) })
         .expect(201)
     ).body as { id: string; reference: string };
     const provider = (await as(officer).post('/providers').send({ name: { en: `Cloud host ${run}` }, services: { en: 'Hosting.' }, accountData: 'handles', ownerId: officer.id }).expect(201)).body as {

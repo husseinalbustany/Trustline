@@ -33,6 +33,11 @@ performer".
 2. **Independence is enforced:**
    - The reviewer is never the performer: refused when a check is made or
      changed (400 `reviewer_is_performer`), and refused by the database.
+   - The reviewer is responsible for PCI DSS compliance (12.4.2.1): they
+     hold `compliance.manage` for the whole organization, checked when the
+     reviewer is named or changed (400 `reviewer_not_compliance_manager`;
+     quality review 10). The picker for them is `GET
+     /people?for=compliance_reviewer`.
    - Whoever recorded an occurrence's result never signs its review (403
      `same_person`), even if they are also named reviewer after a change of
      people.
@@ -100,6 +105,15 @@ performer".
 | `policy_review` | Information security policy reviewed | 12.1.2 | 12 months |
 | `vulnerability_scans` | Internal and external vulnerability scans confirmed (ASV passing scan) | 11.3.1, 11.3.2 | 3 months |
 | `access_review` | User accounts and access privileges reviewed | 7.2.4 | 6 months |
+| `segmentation_test` | Segmentation controls tested | 11.4.5, 11.4.6 | 6 months |
+| `penetration_tests` | Internal and external penetration tests | 11.4.1 to 11.4.4 | 12 months |
+| `awareness_review` | Security awareness programme reviewed | 12.6.2 | 12 months |
+| `charter_review` | PCI DSS compliance charter reviewed | 12.4.1 | 12 months |
+| `ir_team_training` | Incident response team trained | 12.10.4, 12.10.4.1 | 12 months (set it to the targeted risk analysis) |
+
+The last five come from quality review 10 (gap 13). A frequency under one
+month (11.6.1 weekly, payment-page checks) cannot be expressed: the
+calendar counts in months.
 
 ## Later
 

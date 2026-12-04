@@ -8315,7 +8315,8 @@
       "not_performed": "The result has not been recorded yet.",
       "wrong_password": "That password is not right. Nothing was signed.",
       "locked": "Too many wrong passwords: signing is locked for a while. Try again later.",
-      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign."
+      "occurrence_changed": "The result was recorded again while you were reviewing it. Read the new result, then sign.",
+      "reviewer_not_compliance_manager": "The reviewer must be responsible for PCI DSS compliance: someone who keeps the compliance calendar for the whole organization. Choose another person, or give them that permission first."
     }
   },
   "starter": {
