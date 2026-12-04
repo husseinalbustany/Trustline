@@ -57,7 +57,10 @@ profile offers nothing yet.
    - Loads for one client run one at a time, so two people choosing the
      same item make one record.
    - A course whose catalogue code the client already uses is skipped and
-     not remembered, so it can be loaded once the code is free.
+     not remembered, so it can be loaded once the code is free. Until then
+     the list shows it as "Already in your catalogue", with the course that
+     holds the code, and counts it as present, not offered (decided 4 Dec,
+     after the PCI walkthrough).
 9. **Audited twice:** each record is made by its own module's service, as
    if typed by the person loading it, so it has that module's own entry
    (`risk_created`, `document_created`, `training_course_created`), rules,
@@ -76,7 +79,9 @@ may not load it, otherwise its items:
   `kind` (`document` or `playbook`), `typeCode, title, owners, audience,
   reviewMonths, reviewAlso, requirements, loaded`
 - course: `key, name, description, audience, due, renewalMonths,
-  requirements, loaded`
+  requirements, loaded, inCatalogue` (`inCatalogue`: `null`, or
+  `{ id, reference }` of the course already holding its catalogue code
+  when it was not loaded from here)
 
 Texts come in every language; `loaded` is `null` or `{ id, reference }`.
 

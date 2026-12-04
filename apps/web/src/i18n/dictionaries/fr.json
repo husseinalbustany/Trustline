@@ -8258,6 +8258,7 @@
     "progress": "Ajoutés : {n} sur {total}",
     "selectAll": "Sélectionner tout ce qui n’est pas encore ajouté",
     "added": "Ajouté",
+    "inCatalogue": "Déjà dans votre catalogue",
     "open": "Ouvrir",
     "allAdded": "Tout ce qui figure ici a été ajouté.",
     "adding": "Ajout en cours…",
