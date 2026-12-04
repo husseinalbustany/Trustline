@@ -260,8 +260,14 @@ describe('evidence file attachments', () => {
     await as(quality).post(`/risks/${risk.id}/reviews`).send({ revision: risk.revision, outcome: 'no_change', comment: 'Keys rotated quarterly.', current: { likelihood: 2, impact: 2 } }).expect(200);
     const [review] = await bench.owner.db.select({ id: riskReviews.id }).from(riskReviews).where(eq(riskReviews.riskId, risk.id));
     const evidence = (await upload(quality, { recordType: 'risk_review', recordId: review.id, purpose: 'evidence' }, pdf, 'Rotation log.pdf').expect(201)).body as Attachment;
-    const [filed] = (await audits('attachment_added')).filter((e) => (e.changes as { sha256: string }).sha256 === evidence.sha256);
-    expect(filed).toMatchObject({ entityType: 'risk', entityId: risk.id });
+    // The same bytes went to the investigation and the document above, so the
+    // sha256 alone does not single out this upload's entry; its record does.
+    const filed = (await audits('attachment_added')).filter((e) => {
+      const c = e.changes as { recordType: string; recordId: string };
+      return c.recordType === 'risk_review' && c.recordId === review.id;
+    });
+    expect(filed).toHaveLength(1);
+    expect(filed[0]).toMatchObject({ entityType: 'risk', entityId: risk.id, changes: { sha256: evidence.sha256 } });
     await as(nurse).get(`/attachments?recordType=risk_review&recordId=${review.id}`).expect(404);
     await as(otherQuality).get(`/attachments?recordType=risk_review&recordId=${review.id}`).expect(404);
   });
