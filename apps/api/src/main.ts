@@ -1,4 +1,6 @@
+import { AttachmentsService } from './attachments/attachments.service.js';
 import './env.js';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { API_PREFIX, listen, setupApp } from './app.setup.js';
@@ -35,6 +37,10 @@ async function bootstrap() {
   if (process.env.NODE_ENV === 'production' && !app.get(ExportKeys, { strict: false }).signer) {
     throw new Error(`${EXPORT_SIGNING_KEY_VARIABLE} must hold a valid Ed25519 private key in production`);
   }
+  // Attachments' store, and its malware scan mode (docs/specs/attachments.md).
+  const attachmentProblem = app.get(AttachmentsService, { strict: false }).problem;
+  if (process.env.NODE_ENV === 'production' && attachmentProblem) throw new Error(attachmentProblem);
+  if (attachmentProblem) Logger.warn(`Attachments: ${attachmentProblem}`, 'Bootstrap');
   if (process.env.NODE_ENV === 'production' && app.get(ExportStorage, { strict: false }).problem) {
     throw new Error(`${STORAGE_KEY_VARIABLE} must hold 32 bytes in base64 in production`);
   }

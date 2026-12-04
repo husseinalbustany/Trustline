@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AiModule } from './ai/ai.module.js';
+import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { DraftingModule } from './drafting/drafting.module.js';
@@ -29,6 +30,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
     DatabaseModule,
     SubscriptionsModule,
     IdentityModule,
+    AttachmentsModule,
     MailModule,
     OrganizationModule,
     IncidentsModule,
