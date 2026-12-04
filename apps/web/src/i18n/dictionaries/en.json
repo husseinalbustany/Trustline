@@ -8140,7 +8140,9 @@
     },
     "every": "{months}",
     "everyOne": "Every month",
-    "everyMany": "Every {months}",
+    "everyTwo": "Every 2 months",
+    "everyFew": "Every {months} months",
+    "everyMany": "Every {months} months",
     "listSeparator": ", ",
     "state": {
       "overdue": "Overdue",

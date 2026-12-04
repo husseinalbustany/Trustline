@@ -4,7 +4,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { useSubscriptionRefusal } from "@/components/shell/subscription";
 import { Pill } from "@/components/ui/pill";
 import { codeOf, statusOf } from "@/lib/api";
-import { durationFormat, fill } from "@/lib/format";
+import { fill, numberFormat } from "@/lib/format";
 import type { CheckListItem } from "@/lib/compliance";
 
 export type ComplianceText = Dictionary["compliance"];
@@ -36,9 +36,16 @@ export function useComplianceRefusal(t: ComplianceText) {
   };
 }
 
-/** "Every month", "Every 3 months". */
-export const everyText = (t: ComplianceText, months: number, lang: string) =>
-  months === 1 ? t.everyOne : fill(t.everyMany, { months: durationFormat(lang)(months, "month") });
+/**
+ * "Every month", "Every 3 months". Its own forms per count, not
+ * durationFormat: after «كل» Arabic needs the genitive («كل شهرين»), and
+ * the counted noun changes from 3-10 («أشهر») to 11 and up («شهرًا»).
+ */
+export const everyText = (t: ComplianceText, months: number, lang: string) => {
+  if (months === 1) return t.everyOne;
+  if (months === 2) return t.everyTwo;
+  return fill(months <= 10 ? t.everyFew : t.everyMany, { months: numberFormat(lang).format(months) });
+};
 
 /** Where a check stands: ended, overdue, waiting for review, or due on a day. */
 export function CheckState({ t, item, day }: { t: ComplianceText; item: CheckListItem; day: (d: string | null | undefined) => string | null }) {

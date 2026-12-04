@@ -8140,7 +8140,9 @@
     },
     "every": "{months}",
     "everyOne": "كل شهر",
-    "everyMany": "كل {months}",
+    "everyTwo": "كل شهرين",
+    "everyFew": "كل {months} أشهر",
+    "everyMany": "كل {months} شهرًا",
     "listSeparator": "، ",
     "state": {
       "overdue": "متأخر",
