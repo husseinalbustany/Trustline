@@ -1,0 +1,209 @@
+import '../src/env.js';
+import { randomBytes } from 'node:crypto';
+import { and, eq, sql } from 'drizzle-orm';
+import { auditLog, controlCheckOccurrences, notifications, tenants } from '../src/database/schema.js';
+import { ComplianceCheck } from '../src/compliance/compliance-check.service.js';
+import { monthsAfter } from '../src/compliance/compliance.service.js';
+import { INFOSEC_STARTER_CHECKS } from '../src/compliance/starters.js';
+import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
+import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
+
+/**
+ * The compliance calendar (docs/specs/compliance-calendar.md): recurring
+ * control checks, performed then reviewed and signed by someone else,
+ * final once signed; reminders; starter checks; the card-number guard; one
+ * hospital only.
+ */
+describe('compliance calendar', () => {
+  const run = randomBytes(4).toString('hex');
+  const password = `hospital-pass-${run}`;
+  let bench: TestBench;
+  const http = () => bench.http();
+  let h: Hospital;
+  let other: Hospital;
+  let quality: Staff;
+  let performer: Staff;
+  let reviewer: Staff;
+  let third: Staff;
+  let reporter: Staff;
+  let otherQuality: Staff;
+  let check: ComplianceCheck;
+  let today: string;
+
+  const as = (who: { cookie: string }) => ({
+    get: (url: string) => http().get(url).set('Cookie', who.cookie),
+    post: (url: string) => http().post(url).set('Cookie', who.cookie),
+    patch: (url: string) => http().patch(url).set('Cookie', who.cookie),
+  });
+  const body = (extra: Record<string, unknown> = {}) => ({
+    title: { en: `Quarterly operational review ${run}` },
+    requirements: ['12.4.2', '12.4.2.1'],
+    frequencyMonths: 3,
+    performerId: performer.id,
+    reviewerId: reviewer.id,
+    firstDueOn: shiftDay(today, 10),
+    ...extra,
+  });
+  type Occurrence = { id: string; dueOn: string; status: string; mayPerform: boolean; maySign: boolean; signature: { contentHash: string } | null };
+  type Check = { id: string; reference: string; revision: number; nextDueOn: string; occurrences: Occurrence[] };
+  const kinds = async (userId: string) =>
+    (await bench.owner.db.select({ kind: notifications.kind }).from(notifications).where(eq(notifications.userId, userId))).map((n) => n.kind);
+
+  beforeAll(async () => {
+    bench = await testBench('calendar', run);
+    check = bench.app.get(ComplianceCheck, { strict: false });
+    h = await bench.createHospital('main', { industryProfile: 'infosec', accreditationStandard: 'PCI_DSS_4' });
+    other = await bench.createHospital('other');
+    const [tenant] = await bench.owner.db.select({ timeZone: tenants.timeZone }).from(tenants).where(eq(tenants.id, h.id));
+    today = dayOf(new Date(), tenant.timeZone);
+    quality = await bench.createStaff(h, 'quality', { role: 'quality_officer', orgUnitId: null });
+    performer = await bench.createStaff(h, 'performer', { role: 'reporter', orgUnitId: null });
+    reviewer = await bench.createStaff(h, 'reviewer', { role: 'reporter', orgUnitId: null });
+    third = await bench.createStaff(h, 'third', { role: 'reporter', orgUnitId: null });
+    reporter = await bench.createStaff(h, 'reporter', { role: 'reporter', orgUnitId: null });
+    otherQuality = await bench.createStaff(other, 'oq', { role: 'quality_officer', orgUnitId: null });
+  }, 120_000);
+
+  afterAll(() => bench?.close());
+
+  it('refuses without a session (401), without compliance.manage (403), and invalid input (400), the reviewer never the performer', async () => {
+    await http().get('/compliance/checks').expect(401);
+    await http().post('/compliance/checks').send(body()).expect(401);
+    await as(reporter).post('/compliance/checks').send(body()).expect(403);
+    await as(reporter).get('/compliance/starters').expect(403);
+    await as(quality).post('/compliance/checks').send(body({ frequencyMonths: 0 })).expect(400);
+    await as(quality).post('/compliance/checks').send(body({ requirements: ['not a requirement'] })).expect(400);
+    await as(quality).post('/compliance/checks').send(body({ extra: 1 })).expect(400);
+    expect((await as(quality).post('/compliance/checks').send(body({ reviewerId: performer.id })).expect(400)).body.code).toBe('reviewer_is_performer');
+    expect((await as(quality).post('/compliance/checks').send(body({ reviewerId: otherQuality.id })).expect(400)).body.code).toBe('unknown_person');
+    expect((await as(quality).post('/compliance/checks').send(body({ starterCode: 'nothing_like_it' })).expect(400)).body.code).toBe('unknown_starter');
+  });
+
+  it('runs a cycle: performed by the performer, signed by the independent reviewer with a password, final, the next one due a frequency later', async () => {
+    let c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    expect(c.reference).toMatch(/^CHK-\d{4}-\d{5}$/);
+    expect(c.occurrences).toHaveLength(1);
+    const first = c.occurrences[0];
+    expect(first).toMatchObject({ dueOn: shiftDay(today, 10), status: 'open' });
+    // Only the performer records it.
+    expect((await as(reviewer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'done' }).expect(403)).body.code).toBe('not_performer');
+    // Not signed before it is performed.
+    expect((await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password }).expect(409)).body.code).toBe('not_performed');
+    c = (await as(performer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'done_with_issues', note: { en: 'One alert answered late.' }, evidenceReference: 'TICKET-123' }).expect(200)).body;
+    expect(c.occurrences[0]).toMatchObject({ status: 'performed', maySign: false });
+    // Recorded again, while not signed.
+    await as(performer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'done', evidenceReference: 'TICKET-124' }).expect(200);
+    // Only the reviewer signs, and with their password.
+    expect((await as(performer).post(`/compliance/occurrences/${first.id}/sign`).send({ password }).expect(403)).body.code).toBe('not_reviewer');
+    await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password: 'not it' }).expect(401);
+    c = (await as(reviewer).post(`/compliance/occurrences/${first.id}/sign`).send({ password, reviewNote: { en: 'Seen.' } }).expect(200)).body;
+    const signed = c.occurrences.find((o) => o.id === first.id)!;
+    expect(signed).toMatchObject({ status: 'signed' });
+    expect(signed.signature!.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    // The next is due three months after the first was due, not after the signature.
+    expect(c.nextDueOn).toBe(monthsAfter(shiftDay(today, 10), 3));
+    expect(c.occurrences.find((o) => o.status === 'open')!.dueOn).toBe(monthsAfter(shiftDay(today, 10), 3));
+    // Final: neither recorded again nor changed in the database.
+    expect((await as(performer).post(`/compliance/occurrences/${first.id}/perform`).send({ result: 'not_done' }).expect(409)).body.code).toBe('occurrence_signed');
+    await expect(bench.owner.db.update(controlCheckOccurrences).set({ result: 'not_done' }).where(eq(controlCheckOccurrences.id, first.id))).rejects.toThrow();
+    // Audited.
+    const actions = (await bench.owner.db.select({ action: auditLog.action }).from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.entityId, c.id)))).map((a) => a.action);
+    expect(actions).toEqual(expect.arrayContaining(['control_check_created', 'control_check_performed', 'control_check_signed']));
+  });
+
+  it('never lets whoever recorded the result sign it, even once named reviewer', async () => {
+    let c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    const occ = c.occurrences[0];
+    await as(performer).post(`/compliance/occurrences/${occ.id}/perform`).send({ result: 'done' }).expect(200);
+    // The people change: the one who performed it is now the reviewer.
+    c = (await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, performerId: third.id, reviewerId: performer.id }).expect(200)).body;
+    expect((await as(performer).post(`/compliance/occurrences/${occ.id}/sign`).send({ password }).expect(403)).body.code).toBe('same_person');
+    // And the database refuses a reviewer who is the performer.
+    expect((await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, reviewerId: third.id }).expect(400)).body.code).toBe('reviewer_is_performer');
+  });
+
+  it('reminds the performer before the due day and after it, the managers once overdue, and the reviewer once performed, each once', async () => {
+    const due = (await as(quality).post('/compliance/checks').send(body({ firstDueOn: shiftDay(today, 5) })).expect(201)).body as Check;
+    const late = (await as(quality).post('/compliance/checks').send(body({ firstDueOn: shiftDay(today, 1) })).expect(201)).body as Check;
+    await bench.owner.db.update(controlCheckOccurrences).set({ dueOn: shiftDay(today, -2) }).where(eq(controlCheckOccurrences.id, late.occurrences[0].id));
+    const toReview = (await as(quality).post('/compliance/checks').send(body({ firstDueOn: shiftDay(today, 40) })).expect(201)).body as Check;
+    await as(performer).post(`/compliance/occurrences/${toReview.occurrences[0].id}/perform`).send({ result: 'done' }).expect(200);
+    const first = await check.run(new Date(), [h.id]);
+    expect(first).toMatchObject({ clients: 1, failed: 0 });
+    await check.run(new Date(), [h.id]);
+    const performerKinds = await kinds(performer.id);
+    expect(performerKinds.filter((k) => k === 'control_check_due').length).toBeGreaterThanOrEqual(1);
+    expect(performerKinds).toContain('control_check_overdue');
+    expect(await kinds(quality.id)).toContain('control_check_overdue');
+    expect(await kinds(reviewer.id)).toContain('control_check_review_due');
+    // Once each, per occurrence.
+    const [{ count }] = (
+      await bench.owner.db.execute<{ count: number }>(
+        sql`select count(*) as count from control_check_reminders where occurrence_id = ${due.occurrences[0].id}::uuid and kind = 'due'`,
+      )
+    ).rows;
+    expect(Number(count)).toBe(1);
+  });
+
+  it('offers the starter checks to an information-security client, none to a hospital', async () => {
+    const starters = (await as(quality).get('/compliance/starters').expect(200)).body.items as { code: string; requirements: string[] }[];
+    expect(starters.map((s) => s.code)).toEqual(INFOSEC_STARTER_CHECKS.map((s) => s.code));
+    expect(starters.find((s) => s.code === 'operational_review')!.requirements).toEqual(['12.4.2', '12.4.2.1']);
+    expect((await as(otherQuality).get('/compliance/starters').expect(200)).body.items).toEqual([]);
+    const fromStarter = (await as(quality).post('/compliance/checks').send(body({ starterCode: 'scope_confirmation', frequencyMonths: 6 })).expect(201)).body;
+    expect(fromStarter).toMatchObject({ starterCode: 'scope_confirmation', frequencyMonths: 6 });
+  });
+
+  it('refuses a card number in any of its text, for an information-security client', async () => {
+    expect((await as(quality).post('/compliance/checks').send(body({ title: { en: 'Card 4111 1111 1111 1111' } })).expect(400)).body).toEqual({
+      code: 'card_number_detected',
+    });
+    const c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    expect(
+      (await as(performer).post(`/compliance/occurrences/${c.occurrences[0].id}/perform`).send({ result: 'done', evidenceReference: 'Log line 4111111111111111' }).expect(400)).body,
+    ).toEqual({ code: 'card_number_detected' });
+  });
+
+  it('shows a check to its people and to readers only, and stays within one hospital', async () => {
+    const c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    await as(performer).get(`/compliance/checks/${c.id}`).expect(200);
+    await as(reviewer).get(`/compliance/checks/${c.id}`).expect(200);
+    await as(reporter).get(`/compliance/checks/${c.id}`).expect(404);
+    expect((await as(reporter).get('/compliance/checks').expect(200)).body.total).toBe(0);
+    expect((await as(performer).get('/compliance/checks?mine=true').expect(200)).body.total).toBeGreaterThan(0);
+    // Another hospital: not found, and listed nowhere.
+    await as(otherQuality).get(`/compliance/checks/${c.id}`).expect(404);
+    await as(otherQuality).post(`/compliance/occurrences/${c.occurrences[0].id}/perform`).send({ result: 'done' }).expect(404);
+    expect((await as(otherQuality).get('/compliance/checks').expect(200)).body.total).toBe(0);
+  });
+
+  it('offers any active member of staff as performer or reviewer (for=compliance), to those who keep the calendar for the whole organization only', async () => {
+    await http().get('/people?for=compliance').expect(401);
+    expect((await as(reporter).get('/people?for=compliance').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'compliance.manage' });
+    // The performer acts on a check without compliance.manage, but chooses no one.
+    await as(performer).get('/people?for=compliance').expect(403);
+    // compliance.manage over one unit counts for nothing, as on the calendar's routes.
+    const unit = await bench.createUnit(h, 'department', 'DC', null);
+    await bench.createRole(h, `cmanage_${run}`, ['compliance.manage']);
+    const unitKeeper = await bench.createStaff(h, 'unitkeeper', { role: `cmanage_${run}`, orgUnitId: unit });
+    expect((await as(unitKeeper).get('/people?for=compliance').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'compliance.manage' });
+    expect((await as(unitKeeper).get('/people/filters?for=compliance').expect(403)).body.permission).toBe('compliance.manage');
+    await as(unitKeeper).post('/compliance/checks').send(body()).expect(403);
+    // For the whole organization: everyone of this client's staff, never an external reviewer, never another client's.
+    const all = (await as(quality).get('/people?for=compliance').expect(200)).body as { items: { id: string }[] };
+    const ids = all.items.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([performer.id, reviewer.id, third.id]));
+    expect(ids).not.toContain(otherQuality.id);
+    const outsider = await bench.createStaff(h, 'outsider', { role: 'external_reviewer', orgUnitId: null });
+    await bench.owner.db.execute(sql`update users set kind = 'external_reviewer', access_from = ${shiftDay(today, -1)}::date, access_until = ${shiftDay(today, 4)}::date where id = ${outsider.id}`);
+    expect(((await as(quality).get('/people?for=compliance').expect(200)).body as { items: { id: string }[] }).items.map((p) => p.id)).not.toContain(outsider.id);
+    await as(quality).get('/people/filters?for=compliance').expect(200);
+  });
+
+  it('answers as if it did not exist for a client without the module', async () => {
+    const without = await bench.createHospital('nocalendar');
+    await bench.withoutModules(without, ['compliance']);
+    const res = await http().get('/compliance/checks').set('Cookie', without.cookie);
+    expect([403, 404]).toContain(res.status);
+  });
+});

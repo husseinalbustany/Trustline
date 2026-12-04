@@ -140,6 +140,12 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   provider_aoc_expired: 'providers',
   provider_review_due: 'providers',
   provider_review_overdue: 'providers',
+  control_check_due: 'compliance',
+  control_check_overdue: 'compliance',
+  control_check_review_due: 'compliance',
+  inventory_crypto_expiring: 'inventory',
+  inventory_crypto_expired: 'inventory',
+  incident_notice_overdue: 'incidents',
 };
 
 /** The kinds of notification about an action, which follow the action's source. */

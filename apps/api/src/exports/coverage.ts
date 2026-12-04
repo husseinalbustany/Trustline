@@ -222,11 +222,28 @@ export const COVERAGE: Record<string, Coverage> = {
   committee_proposed_actions: exported('committees/proposed_actions'),
   committee_item_records: exported('committees/item_records'),
 
+  // Evidence file attachments (docs/specs/attachments.md): their list here,
+  // their files under attachments/ in the archive.
+  attachments: exported('attachments/attachments', { omit: { storage_key: 'Where this deployment keeps the bytes: of no use outside it; the file itself is in the archive.' } }),
   // Third-party service providers (docs/specs/third-party-providers.md, decision 8).
   providers: exported('providers/providers'),
   provider_responsibilities: exported('providers/responsibilities'),
   provider_reviews: exported('providers/reviews'),
+
+  // External notifications of incidents (docs/specs/incident-notifications.md, decision 8).
+  incident_notice_clocks: exported('incidents/notice_clocks'),
+  incident_notices: exported('incidents/notices'),
+  incident_notice_defaults: exported('settings/incident_notice_defaults'),
   provider_reminders: excluded('When each provider reminder was sent, to send it once: the notifications themselves are exported.'),
+
+  // The compliance calendar (docs/specs/compliance-calendar.md).
+  control_checks: exported('compliance/checks', { keep: { starter_code: 'Which starter check it was brought in from, not a secret.' } }),
+  control_check_occurrences: exported('compliance/occurrences'),
+  // The PCI inventory (docs/specs/pci-inventory.md): what identifies keys and certificates, never their material.
+  inventory_components: exported('inventory/components'),
+  inventory_crypto: exported('inventory/keys-and-certificates'),
+  control_check_reminders: excluded('When each control check reminder was sent, to send it once: the notifications themselves are exported.'),
+  inventory_crypto_reminders: excluded('When each key or certificate reminder was sent, to send it once: the notifications themselves are exported.'),
   committee_meeting_reminders: exported('committees/meeting_reminders'),
   committee_reminders: exported('committees/committee_reminders'),
   committee_meeting_guests: exported('committees/meeting_guests'),

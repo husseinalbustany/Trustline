@@ -253,7 +253,7 @@ async function risks(call: Call, p: People, units: Record<string, string>, today
       'Malicious script injected', 'JPT-ENG', 'priya', [3, 5], [3, 5], [2, 5], 30,
       'Third-party scripts on the redemption page are not all listed or checked for changes.',
       'A changed script reads what members type on the payment step.',
-      'Account data compromised; card brands and bank customers must be notified.',
+      'Account data compromised; card brands and customer banks must be notified.',
     ],
     [
       'A service provider is breached', null, 'tomas', [3, 4], [3, 4], [2, 3], 120,
@@ -377,7 +377,7 @@ async function incidents(call: Call, p: People, units: Record<string, string>, t
   // No impact, not yet triaged: a phishing email reported and not opened.
   await report(
     'elena', 'phishing', 'JPT-SUP', 0, 8,
-    'An email claiming to be from our bank customer asked me to open an invoice. I did not open it and used the report button.',
+    'An email claiming to be from one of our customer banks asked me to open an invoice. I did not open it and used the report button.',
     'none',
     'None needed.',
   );

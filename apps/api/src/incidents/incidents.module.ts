@@ -1,3 +1,4 @@
+import { IncidentAttachments } from './attachments.js';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { CardNumberGuard } from '../security/card-number-guard.interceptor.js';
@@ -26,6 +27,9 @@ import { ResponseRulesService } from './response-rules.service.js';
 import { IncidentSettingsController } from './settings.controller.js';
 import { IncidentCategorySettingsController } from './categories.controller.js';
 import { IncidentCategoriesService } from './categories.service.js';
+import { NoticeCheck } from './notice-check.service.js';
+import { IncidentNoticeSettingsController, IncidentNoticesController } from './notices.controller.js';
+import { IncidentNotices } from './notices.service.js';
 
 /**
  * Reporting an incident, triaging it, and following it to its close; its
@@ -41,10 +45,12 @@ import { IncidentCategoriesService } from './categories.service.js';
     IncidentsController,
     IncidentSettingsController,
     IncidentCategorySettingsController,
+    IncidentNoticesController,
+    IncidentNoticeSettingsController,
     NotificationsController,
     PublicReportingController,
   ],
-  providers: [
+  providers: [IncidentAttachments, 
     // No cardholder data (industry profiles, decision 10): incidents and actions, signed in or not.
     { provide: APP_INTERCEPTOR, useClass: CardNumberGuard },
     IncidentCategoriesService,
@@ -55,6 +61,8 @@ import { IncidentCategoriesService } from './categories.service.js';
     IncidentActionsService,
     IncidentsService,
     IncidentRecords,
+    IncidentNotices,
+    NoticeCheck,
     LinkedIncidents,
     NotificationsService,
     Notifier,
@@ -67,6 +75,6 @@ import { IncidentCategoriesService } from './categories.service.js';
   // And for the AI assistant (insights/, assistant/): what it may read of
   // an incident.
   // And the guards that may stop a closure (closure-guards.ts).
-  exports: [IncidentsService, LinkedIncidents, IncidentAiSources, ClosureGuards, IncidentInvestigations],
+  exports: [NoticeCheck, IncidentsService, LinkedIncidents, IncidentAiSources, ClosureGuards, IncidentInvestigations],
 })
 export class IncidentsModule {}

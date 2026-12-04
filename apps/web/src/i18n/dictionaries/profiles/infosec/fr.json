@@ -3,16 +3,16 @@
     "harm": {
       "none": "Aucun impact",
       "mild": "Faible",
-      "moderate": "Moyen",
-      "severe": "Élevé",
+      "moderate": "Moyenne",
+      "severe": "Élevée",
       "death": "Critique"
     },
     "harmHelp": {
       "none": "Une tentative qui a échoué, ou un signalement qui s’est révélé sans danger. Aucune donnée, aucun système et aucun client n’a été touché.",
       "mild": "Un événement mineur, sans donnée exposée, sans effet pour les clients et sans interruption de service. Par exemple un ordinateur portable chiffré perdu, ou une erreur de configuration trouvée et corrigée.",
       "moderate": "Un événement maîtrisé, à l’effet limité sur la confidentialité, l’intégrité ou la disponibilité de l’information, ou une violation d’une politique sans donnée exposée. Aucune donnée de titulaire de carte n’est concernée.",
-      "severe": "Une intrusion ou une compromission de compte avérée hors de l’environnement de données de titulaires de cartes, un numéro de carte trouvé là où d’autres personnes pouvaient le lire, un contrôle de sécurité critique en panne plus de quelques heures, ou une violation de données personnelles qui devra probablement être notifiée.",
-      "death": "Une compromission suspectée ou avérée de données de titulaires de cartes ou de données d’authentification sensibles, ou d’un système situé dans l’environnement de données de titulaires de cartes ou relié à lui, ou tout événement qui fait courir un délai de notification à un réseau de cartes ou à un client."
+      "severe": "Une intrusion ou une compromission de compte avérée hors de l’environnement des données de titulaires de carte (CDE), un numéro de carte trouvé là où d’autres personnes pouvaient le lire, un contrôle de sécurité critique en panne plus de quelques heures, ou une violation de données personnelles qui devra probablement être notifiée.",
+      "death": "Une compromission suspectée ou avérée de données de titulaires de carte ou de données d’authentification sensibles, ou d’un système situé dans l’environnement des données de titulaires de carte (CDE) ou relié à lui, ou tout événement qui fait courir un délai de notification à un réseau de cartes, à un acquéreur ou à un client."
     },
     "form": {
       "harmLevel": "Gravité",
@@ -70,17 +70,17 @@
     "tiles": {
       "sentinelUntracked": "Incidents majeurs sans enquête approuvée"
     },
-    "sentinelUntrackedHelp": "Incidents majeurs de votre périmètre dont l’enquête manque ou n’est pas encore approuvée. Échéance dépassée : {past}.",
-    "overdueInvestigationsHelp": "Enquêtes en cours ayant dépassé leur échéance ou celle de l’incident majeur."
+    "sentinelUntrackedHelp": "Incidents majeurs de votre périmètre dont l’enquête manque ou n’est pas encore approuvée. Date limite passée : {past}.",
+    "overdueInvestigationsHelp": "Enquêtes en cours ayant dépassé leur échéance ou la date limite de l’incident majeur."
   },
   "notifications": {
     "seriousNote": "« Grave » signale une gravité élevée ou critique, un incident majeur, ou un risque dans la tranche la plus haute.",
     "kinds": {
       "sentinel_flagged": "{reference} a été qualifié d’incident majeur : sa clôture demandera la validation d’une seconde personne.",
       "sentinel_without_investigation": "L’incident majeur {reference} n’a pas d’enquête après {days} jours.",
-      "sentinel_untracked_past_deadline": "Incident majeur {reference} : son échéance, le {date}, est passée sans enquête.",
-      "investigations_overdue_digest_untracked": "Incidents majeurs de votre périmètre ayant dépassé leur échéance sans enquête : {untracked}.",
-      "investigations_overdue_digest_both": "Enquêtes de votre périmètre ayant dépassé leur échéance : {overdue}. Incidents majeurs ayant dépassé leur échéance sans enquête : {untracked}."
+      "sentinel_untracked_past_deadline": "Incident majeur {reference} : sa date limite, le {date}, est passée sans enquête.",
+      "investigations_overdue_digest_untracked": "Incidents majeurs de votre périmètre ayant dépassé leur date limite sans enquête : {untracked}.",
+      "investigations_overdue_digest_both": "Enquêtes de votre périmètre ayant dépassé leur échéance : {overdue}. Incidents majeurs ayant dépassé leur date limite sans enquête : {untracked}."
     },
     "preferences": {
       "immediateItems": {
@@ -111,7 +111,8 @@
       }
     },
     "permissionHints": {
-      "policies.import": "Détenue par le responsable de la sécurité de l’information. Un administrateur peut l’attribuer sans la détenir."
+      "policies.import": "Détenue par le responsable de la sécurité de l’information. Un administrateur peut l’attribuer sans la détenir.",
+      "assistant.use": "Pour les responsables et l’équipe sécurité. L’assistant ne voit et ne fait que ce que la personne peut voir et faire, et personne d’autre ne lit ses conversations."
     }
   },
   "actions": {
@@ -145,15 +146,15 @@
       "harm": {
         "none": "Aucun impact",
         "mild": "Faible",
-        "moderate": "Moyen",
-        "severe": "Élevé",
+        "moderate": "Moyenne",
+        "severe": "Élevée",
         "death": "Critique"
       }
     },
     "measures": {
       "investigations.sentinel_on_time": {
         "name": "Incidents majeurs enquêtés dans les délais",
-        "help": "Parmi les incidents majeurs dont l’échéance d’enquête tombait dans le mois, la part couverte par une enquête approuvée à cette échéance."
+        "help": "Parmi les incidents majeurs dont la date limite d’enquête tombait dans le mois, la part couverte par une enquête approuvée à cette date limite."
       }
     }
   },
@@ -162,12 +163,15 @@
     "harms": {
       "none": "Aucun impact",
       "mild": "Faible",
-      "moderate": "Moyen",
-      "severe": "Élevé",
+      "moderate": "Moyenne",
+      "severe": "Élevée",
       "death": "Critique"
     },
     "serious": "Incidents graves et majeurs",
-    "sentinel": "Incident majeur"
+    "sentinel": "Incident majeur",
+    "kinds": {
+      "monthly_quality": "Rapport mensuel de sécurité de l’information"
+    }
   },
   "insights": {
     "harm": "Gravité",
@@ -180,8 +184,8 @@
     "harmLevels": {
       "none": "Aucun impact",
       "mild": "Faible",
-      "moderate": "Moyen",
-      "severe": "Élevé",
+      "moderate": "Moyenne",
+      "severe": "Élevée",
       "death": "Critique"
     }
   },
@@ -220,8 +224,8 @@
       "releaseJoinedSentinel": "Une déclaration d’incident majeur est rattachée à cet incident. Annulez ce rattachement avant de lever l’obligation liée à l’incident majeur."
     },
     "facts": {
-      "sentinelDueOn": "Échéance de l’incident majeur",
-      "sentinelDue": "Échéance de l’incident majeur : {day}. Elle ne peut pas être déplacée."
+      "sentinelDueOn": "Date limite (incident majeur)",
+      "sentinelDue": "Date limite (incident majeur) : {day}. Elle ne peut pas être déplacée."
     },
     "fishbone": {
       "categories": {
@@ -250,7 +254,7 @@
   },
   "audit": {
     "actions": {
-      "incident_sentinel_released": "Qualification d’incident majeur levée après son retrait"
+      "incident_sentinel_released": "Obligation liée à l’incident majeur levée après le retrait de la qualification"
     },
     "downloads": {
       "title": "Fichiers à conserver ou à remettre à un auditeur",

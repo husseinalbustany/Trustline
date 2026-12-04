@@ -183,6 +183,7 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 | `SMTP_HOST/PORT/TLS/USER`, `MAIL_FROM_*` | plain | parameters |
 | `EXPORT_STORAGE_DIR` | plain | Azure Files mount `/var/lib/trustline/exports` |
 | `AI_PROVIDERS` | plain, `fake` | change only after the AI decision |
+| `ATTACHMENT_STORE`, `ATTACHMENT_BLOB_*`, `ATTACHMENT_SCAN=required` | plain | template: container `attachments`, written by the API's identity (Storage Blob Data Contributor on that container only), no key; Defender for Storage scans every new file |
 | `API_URL` (web) | **build argument**, not a setting | step 2 |
 
 - **The owner URL** (`DATABASE_URL`) is never given to the running API.

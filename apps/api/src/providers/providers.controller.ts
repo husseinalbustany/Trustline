@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { covers } from '../identity/scope.js';
+import type { AuthContext } from '../identity/auth.service.js';
 import { requireEverywhere, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse, parseId } from '../training/input.js';
@@ -9,9 +10,13 @@ import { ProvidersService } from './providers.service.js';
 /**
  * The third-party service provider register
  * (docs/specs/third-party-providers.md, PCI DSS 12.8), module `providers`.
- * `providers.view` reads it, `providers.manage` keeps it, both for the
- * whole organization; another client's provider is 404.
+ * `providers.view` reads it, `providers.manage` keeps it and reads it too
+ * (security review 35, L2, as the web app does), both for the whole
+ * organization; another client's provider is 404.
  */
+/** Whether this person reads the whole register: `providers.view` or `providers.manage`, for the whole organization. */
+const readsRegister = (auth: AuthContext) => covers(auth, 'providers.view', null) || covers(auth, 'providers.manage', null);
+
 @Controller('providers')
 @UseGuards(SessionGuard)
 @ForModule('providers')
@@ -20,14 +25,14 @@ export class ProvidersController {
 
   @Get()
   list(@Query() query: unknown, @Req() req: AuthedRequest) {
-    requireEverywhere(req, 'providers.view');
+    if (!readsRegister(req.auth)) throw new ForbiddenException({ code: 'missing_permission', permission: 'providers.view' });
     return this.providers.list(req.auth, parse(listQuery, query));
   }
 
-  /** One provider: `providers.view`, or its owner, who is reminded of it (decision 6). */
+  /** One provider: a reader of the register, or its owner, who is reminded of it (decision 6). */
   @Get(':id')
   get(@Param('id') id: string, @Req() req: AuthedRequest) {
-    return this.providers.get(req.auth, parseId(id), covers(req.auth, 'providers.view', null));
+    return this.providers.get(req.auth, parseId(id), readsRegister(req.auth));
   }
 
   @Post()

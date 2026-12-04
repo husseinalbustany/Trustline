@@ -155,7 +155,7 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 ## Backup and restore
 
 - **Daily.** `scripts/backup.sh` streams `pg_dump` (custom format) and a tar
-  of the export archives, each encrypted with
+  of the export archives and evidence attachments, each encrypted with
   [age](https://age-encryption.org), into `BACKUP_DIR`.
   - Files are encrypted to **public keys only**: the host cannot read its
     own backups.
@@ -173,7 +173,7 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
   `./scripts/restore.sh --verify <db.dump.age> <identity-file>`.
 - **Restore.** This replaces the database and stops the apps meanwhile.
   It asks you to type the domain first.
-  `./scripts/restore.sh --restore <db.dump.age> <identity-file> [<exports.tar.age>]`.
+  `./scripts/restore.sh --restore <db.dump.age> <identity-file> [<files.tar.age>]`.
   - Then sign in to the admin portal and check the audit trail chain.
   - **Test a restore every quarter**, on a separate host if you can.
 
@@ -254,6 +254,12 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 - **Domain:** the product is built for hospitals (incidents with harm
   levels and sentinel events, accreditation JCI/CBAHI). It runs for any
   organization, but the wording and some fields assume healthcare.
+- **Existing installations** (before evidence attachments): run
+  `./scripts/generate-secrets.sh` once more; it writes only the new
+  `attachment_storage_key` and keeps every other secret.
+- **Malware scanning of attachments** is off in compose (`ATTACHMENT_SCAN=none`;
+  files are marked "not scanned"). Scanning needs Azure Blob with Defender
+  for Storage (see `azure/README.md`).
 - **Single instance:** there is no high availability for the API. A restart
   takes seconds and the database volume survives it.
 - **Image size:** the API image is about 530 MB, the PDF renderer about

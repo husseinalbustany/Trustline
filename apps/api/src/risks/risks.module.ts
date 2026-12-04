@@ -1,3 +1,4 @@
+import { RiskReviewAttachments } from './attachments.js';
 import { Module } from '@nestjs/common';
 import { RiskAiSources } from './ai-sources.js';
 import { ActionsModule } from '../actions/actions.module.js';
@@ -34,7 +35,7 @@ import { RiskWorkService } from './work.service.js';
   // The settings and the work first: their paths must not be read as a
   // risk's id.
   controllers: [RiskSettingsController, RiskWorkController, RisksController],
-  providers: [RiskAiSources, 
+  providers: [RiskReviewAttachments, RiskAiSources, 
     RiskApprovalsService,
     RiskAssessmentsService,
     RiskEscalation,
@@ -47,6 +48,7 @@ import { RiskWorkService } from './work.service.js';
     RiskCheck,
   ],
   // For the email digest: what waits for a person, as their screens show it.
-  exports: [RiskWorkService, RiskCheck, RiskAiSources],
+  // The register too, for starter content (docs/specs/starter-content.md): to make a proposal.
+  exports: [RiskWorkService, RiskCheck, RiskAiSources, RiskRegisterService],
 })
 export class RisksModule {}

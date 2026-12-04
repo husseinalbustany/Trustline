@@ -158,6 +158,10 @@ export const fr: Wording = {
       subject: 'Prestataire {reference} : revue annuelle en retard',
       body: 'La revue annuelle du prestataire {reference} était due le {day} et n’a pas été enregistrée. Vous recevez ce message parce que vous suivez les prestataires.',
     },
+    incident_notice_overdue: {
+      subject: 'Incident {reference} : une notification externe est en retard',
+      body: 'Une notification externe exigée par l’incident {reference} (réseau de cartes, acquéreur, banque cliente ou autorité) a dépassé son échéance et n’est pas enregistrée comme envoyée. Ouvrez l’incident dans Trustline pour l’enregistrer.',
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   invitation: {

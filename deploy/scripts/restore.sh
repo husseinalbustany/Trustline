@@ -3,8 +3,8 @@
 #
 #   ./scripts/restore.sh --verify  <db.dump.age> <age-identity-file>
 #       decrypts and lists the dump's contents; changes nothing.
-#   ./scripts/restore.sh --restore <db.dump.age> <age-identity-file> [<exports.tar.age>]
-#       REPLACES the database (and the export archives) with the backup.
+#   ./scripts/restore.sh --restore <db.dump.age> <age-identity-file> [<files.tar.age>]
+#       REPLACES the database (and the export archives and attachments) with the backup.
 #
 # The identity file is the age private key kept off this host. Run from the
 # deploy/ folder. The API and web app are stopped during a restore.
@@ -20,7 +20,7 @@ COMPOSE=(docker compose -f docker-compose.production.yml)
 [ -n "${COMPOSE_OVERRIDE:-}" ] && COMPOSE+=(-f "$COMPOSE_OVERRIDE")
 COMPOSE+=(--env-file "$ENV_FILE")
 mode=${1:-}; dump=${2:-}; identity=${3:-}; exports=${4:-}
-[ -f "$dump" ] && [ -f "$identity" ] || { echo "usage: $0 --verify|--restore <db.dump.age> <identity> [<exports.tar.age>]" >&2; exit 2; }
+[ -f "$dump" ] && [ -f "$identity" ] || { echo "usage: $0 --verify|--restore <db.dump.age> <identity> [<files.tar.age>]" >&2; exit 2; }
 
 case "$mode" in
   --verify)
@@ -43,7 +43,7 @@ SQL
       | "${COMPOSE[@]}" exec -T postgres pg_restore -U trustline -d trustline --exit-on-error --single-transaction
     if [ -n "$exports" ]; then
       age --decrypt -i "$identity" "$exports" \
-        | "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh api -c 'find /var/lib/trustline/exports -mindepth 1 -delete && tar -C /var/lib/trustline/exports -xf -'
+        | "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh api -c 'find /var/lib/trustline/exports /var/lib/trustline/attachments -mindepth 1 -delete && tar -C /var/lib/trustline -xf -'
     fi
     # Applies any newer migrations and sets the login roles' passwords.
     "${COMPOSE[@]}" up -d

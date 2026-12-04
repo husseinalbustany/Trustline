@@ -46,11 +46,11 @@ export const INFOSEC_INCIDENT_CATEGORIES: {
   position: number;
   clinical: boolean;
 }[] = [
-  t('Suspected or confirmed account data compromise', 'اختراق مشتبه به أو مؤكد لبيانات الحساب', 'Compromission suspectée ou avérée de données de compte'),
+  t('Suspected or confirmed account data compromise', 'اختراق مشتبه به أو مؤكد لبيانات الحسابات', 'Compromission suspectée ou avérée de données de compte'),
   t(
-    'Card data found outside the cardholder data environment',
-    'بيانات بطاقات وُجدت خارج بيئة بيانات حاملي البطاقات',
-    'Données de carte trouvées hors de l’environnement de données de titulaires de cartes',
+    'Card numbers found outside the cardholder data environment',
+    'أرقام بطاقات وُجدت خارج بيئة بيانات حاملي البطاقات',
+    'Numéros de carte trouvés hors de l’environnement des données de titulaires de carte',
   ),
   t('Phishing or social engineering', 'تصيّد احتيالي أو هندسة اجتماعية', 'Hameçonnage ou ingénierie sociale'),
   t('Malware or ransomware', 'برمجيات خبيثة أو برمجيات فدية', 'Logiciel malveillant ou rançongiciel'),
@@ -62,7 +62,7 @@ export const INFOSEC_INCIDENT_CATEGORIES: {
     'حادث أمني لدى طرف خارجي أو مزوّد خدمة',
     'Incident de sécurité chez un tiers ou un prestataire de services',
   ),
-  t('Personal data breach (not card data)', 'خرق بيانات شخصية (غير بيانات البطاقات)', 'Violation de données personnelles (hors données de carte)'),
+  t('Personal data breach (not account data)', 'خرق بيانات شخصية (غير بيانات الحسابات)', 'Violation de données personnelles (hors données de compte)'),
   t('Loyalty fraud or account takeover', 'احتيال في برنامج الولاء أو استيلاء على حساب', 'Fraude au programme de fidélité ou prise de contrôle de compte'),
   t('Lost or stolen device', 'جهاز مفقود أو مسروق', 'Appareil perdu ou volé'),
   t('Policy violation or insider misuse', 'مخالفة للسياسات أو إساءة استخدام من الداخل', 'Violation d’une politique ou abus interne'),
@@ -114,17 +114,17 @@ export const INFOSEC_SEVERITY_HELP: Record<HarmLevel, Name> = {
   moderate: t(
     'A contained event with a limited effect on the confidentiality, integrity or availability of information, or a policy violation with no data exposed. No cardholder data is involved.',
     'حدث جرى احتواؤه وكان أثره محدودًا على سرية المعلومات أو سلامتها أو توافرها، أو مخالفة للسياسات لم تنكشف فيها بيانات. لا علاقة له ببيانات حاملي البطاقات.',
-    'Un événement maîtrisé, à l’effet limité sur la confidentialité, l’intégrité ou la disponibilité de l’information, ou une violation d’une politique sans donnée exposée. Aucune donnée de titulaire de carte n’est concernée.',
+    'Un événement maîtrisé, à l’effet limité sur la confidentialité, l’intégrité ou la disponibilité de l’information, ou une violation d’une politique sans donnée exposée. Aucune donnée de titulaires de carte n’est concernée.',
   ),
   severe: t(
     'A confirmed intrusion or account compromise outside the cardholder data environment; a card number found where other people could read it; a critical security control down for more than a few hours; or a personal data breach that will probably have to be notified.',
     'اختراق مؤكد لنظام أو لحساب خارج بيئة بيانات حاملي البطاقات، أو رقم بطاقة وُجد في مكان يستطيع آخرون قراءته، أو تعطّل ضابط أمني أساسي لأكثر من بضع ساعات، أو خرق بيانات شخصية يُرجَّح أن يلزم الإخطار به.',
-    'Une intrusion ou une compromission de compte avérée hors de l’environnement de données de titulaires de cartes, un numéro de carte trouvé là où d’autres personnes pouvaient le lire, un contrôle de sécurité critique en panne plus de quelques heures, ou une violation de données personnelles qui devra probablement être notifiée.',
+    'Une intrusion ou une compromission de compte avérée hors de l’environnement des données de titulaires de carte, un numéro de carte trouvé là où d’autres personnes pouvaient le lire, un contrôle de sécurité critique en panne plus de quelques heures, ou une violation de données personnelles qui devra probablement être notifiée.',
   ),
   death: t(
-    'A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a card brand or a customer.',
-    'اختراق مشتبه به أو مؤكد لبيانات حاملي البطاقات أو لبيانات المصادقة الحساسة، أو لنظام داخل بيئة بيانات حاملي البطاقات أو متصل بها، أو أي حدث تبدأ معه مهلة إخطار إحدى شبكات البطاقات أو أحد العملاء.',
-    'Une compromission suspectée ou avérée de données de titulaires de cartes ou de données d’authentification sensibles, ou d’un système situé dans l’environnement de données de titulaires de cartes ou relié à lui, ou tout événement qui fait courir un délai de notification à un réseau de cartes ou à un client.',
+    'A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a card brand, an acquirer or a customer.',
+    'اختراق مشتبه به أو مؤكد لبيانات حاملي البطاقات أو لبيانات المصادقة الحساسة، أو لنظام داخل بيئة بيانات حاملي البطاقات أو متصل بها، أو أي حدث تبدأ معه مهلة إخطار إحدى شبكات البطاقات أو المصرف المحصِّل أو أحد العملاء.',
+    'Une compromission suspectée ou avérée de données de titulaires de carte ou de données d’authentification sensibles, ou d’un système situé dans l’environnement des données de titulaires de carte ou relié à lui, ou tout événement qui fait courir un délai de notification à un réseau de cartes, à un acquéreur ou à un client.',
   ),
 };
 
@@ -156,7 +156,7 @@ export const INFOSEC_RESPONSE_RULES: Record<HarmLevel, ResponseRule> = {
     closeWithinDays: null,
     closeNote: t(
       'Contained the same day. The record is closed once the forensic report is in.',
-      'يُحتوى في اليوم نفسه. ويُغلق السجل بعد استلام تقرير التحقيق الجنائي الرقمي.',
+      'يُحتوى الحادث في اليوم نفسه. ويُغلق السجل بعد استلام تقرير التحقيق الجنائي الرقمي.',
       'Maîtrisé le jour même. Le dossier est clos une fois le rapport forensique reçu.',
     ),
   },
@@ -251,17 +251,17 @@ export const INFOSEC_IMPACT: DefaultLevel[] = [
     level: 4,
     label: t('Major', 'كبير', 'Majeur'),
     descriptor: t(
-      'A personal data breach that must be notified, card numbers exposed outside the cardholder data environment, an escalation by a bank customer, or a qualified compliance status.',
-      'خرق بيانات شخصية يلزم الإخطار به، أو انكشاف أرقام بطاقات خارج بيئة بيانات حاملي البطاقات، أو تصعيد من عميل مصرفي، أو حالة امتثال بتحفظات.',
-      'Une violation de données personnelles à notifier, des numéros de carte exposés hors de l’environnement de données de titulaires de cartes, une escalade par une banque cliente, ou une conformité assortie de réserves.',
+      'A personal data breach that must be notified, card numbers exposed outside the cardholder data environment, an escalation by a customer bank, or a Non-Compliant result, or Compliant with a legal exception, on the AOC.',
+      'خرق بيانات شخصية يلزم الإخطار به، أو انكشاف أرقام بطاقات خارج بيئة بيانات حاملي البطاقات، أو تصعيد من مصرف من عملائنا، أو نتيجة "غير ممتثل" أو "ممتثل مع استثناء قانوني" في شهادة الامتثال.',
+      'Une violation de données personnelles à notifier, des numéros de carte exposés hors de l’environnement des données de titulaires de carte, une escalade par une banque cliente, ou un statut non conforme, ou conforme avec exception légale, dans l’AOC.',
     ),
   },
   {
     level: 5,
     label: t('Severe', 'شديد', 'Très grave'),
     descriptor: t(
-      'A confirmed compromise of account data, a forensic investigation, card-brand assessments, the loss of PCI DSS compliance, or a bank contract ended.',
-      'اختراق مؤكد لبيانات الحساب، أو تحقيق جنائي رقمي، أو غرامات من شبكات البطاقات، أو فقدان الامتثال لمعيار PCI DSS، أو إنهاء عقد مع مصرف.',
+      'A confirmed compromise of account data, a forensic investigation, card brand fines, the loss of PCI DSS compliance, or a bank contract ended.',
+      'اختراق مؤكد لبيانات الحسابات، أو تحقيق جنائي رقمي، أو غرامات من شبكات البطاقات، أو فقدان الامتثال لمعيار PCI DSS، أو إنهاء عقد مع مصرف.',
       'Une compromission avérée de données de compte, une enquête forensique, des pénalités des réseaux de cartes, la perte de la conformité PCI DSS, ou la résiliation d’un contrat bancaire.',
     ),
   },
@@ -281,14 +281,14 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
     name: t('Data confidentiality and integrity', 'سرية البيانات وسلامتها', 'Confidentialité et intégrité des données'),
     descriptors: [
       t('No data exposed or altered.', 'لم تنكشف أي بيانات ولم تُغيَّر.', 'Aucune donnée exposée ni modifiée.'),
-      t('Internal data exposed inside the organization only.', 'انكشاف بيانات داخلية داخل المؤسسة فقط.', 'Des données internes exposées, au sein de l’organisation seulement.'),
+      t('Internal data exposed inside the organization only.', 'انكشاف بيانات داخلية داخل المنشأة فقط.', 'Des données internes exposées, au sein de l’établissement seulement.'),
       t('Limited personal data exposed.', 'انكشاف محدود لبيانات شخصية.', 'Des données personnelles exposées de façon limitée.'),
       t(
         'A personal data breach that must be notified, or card numbers exposed outside the cardholder data environment.',
         'خرق بيانات شخصية يلزم الإخطار به، أو انكشاف أرقام بطاقات خارج بيئة بيانات حاملي البطاقات.',
-        'Une violation de données personnelles à notifier, ou des numéros de carte exposés hors de l’environnement de données de titulaires de cartes.',
+        'Une violation de données personnelles à notifier, ou des numéros de carte exposés hors de l’environnement des données de titulaires de carte.',
       ),
-      t('A confirmed compromise of account data.', 'اختراق مؤكد لبيانات الحساب.', 'Une compromission avérée de données de compte.'),
+      t('A confirmed compromise of account data.', 'اختراق مؤكد لبيانات الحسابات.', 'Une compromission avérée de données de compte.'),
     ],
   },
   {
@@ -299,8 +299,8 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
       t('A service briefly degraded.', 'تراجع قصير في إحدى الخدمات.', 'Un service brièvement dégradé.'),
       t('A customer service level missed.', 'إخلال بمستوى خدمة متفق عليه مع عميل.', 'Un niveau de service client non tenu.'),
       t(
-        'An outage long enough for a bank customer to escalate.',
-        'انقطاع يطول حتى يصعّده عميل مصرفي.',
+        'An outage long enough for a customer bank to escalate.',
+        'انقطاع يطول حتى يصعّده مصرف من عملائنا.',
         'Une interruption assez longue pour qu’une banque cliente fasse remonter le problème.',
       ),
       t(
@@ -322,12 +322,12 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
         'Une exigence PCI DSS constatée non en place et corrigeable avant le rapport.',
       ),
       t(
-        'A qualified compliance status, or a duty to notify an authority.',
-        'حالة امتثال بتحفظات، أو واجب إخطار جهة رسمية.',
-        'Une conformité assortie de réserves, ou une obligation de notifier une autorité.',
+        'A Non-Compliant result, or Compliant with a legal exception, on the AOC, or a duty to notify an authority.',
+        'نتيجة "غير ممتثل" أو "ممتثل مع استثناء قانوني" في شهادة الامتثال، أو واجب إخطار جهة رسمية.',
+        'Un statut non conforme, ou conforme avec exception légale, dans l’AOC, ou une obligation de notifier une autorité.',
       ),
       t(
-        'The loss of PCI DSS compliance, a forensic investigation, or card-brand assessments.',
+        'The loss of PCI DSS compliance, a forensic investigation, or card brand fines.',
         'فقدان الامتثال لمعيار PCI DSS، أو تحقيق جنائي رقمي، أو غرامات من شبكات البطاقات.',
         'La perte de la conformité PCI DSS, une enquête forensique, ou des pénalités des réseaux de cartes.',
       ),
@@ -340,8 +340,8 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
       t('No customer affected.', 'لم يتأثر أي عميل.', 'Aucun client touché.'),
       t('A customer notices, and no commitment is missed.', 'يلاحظه أحد العملاء من غير إخلال بأي التزام.', 'Un client s’en aperçoit, sans qu’aucun engagement soit manqué.'),
       t('A commitment to a customer missed.', 'إخلال بالتزام تجاه أحد العملاء.', 'Un engagement envers un client non tenu.'),
-      t('A bank customer escalates.', 'تصعيد من عميل مصرفي.', 'Une banque cliente fait remonter le problème.'),
-      t('A bank customer ends its contract.', 'إنهاء عميل مصرفي لعقده.', 'Une banque cliente résilie son contrat.'),
+      t('A customer bank escalates.', 'تصعيد من مصرف من عملائنا.', 'Une banque cliente fait remonter le problème.'),
+      t('A customer bank ends its contract.', 'إنهاء مصرف من عملائنا لعقده.', 'Une banque cliente résilie son contrat.'),
     ],
   },
   {
@@ -387,8 +387,8 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
         'Soulevé par la direction d’un client, ou commenté dans le secteur.',
       ),
       t(
-        'Press coverage, or bank customers losing confidence.',
-        'تغطية صحفية، أو تراجع ثقة العملاء المصرفيين.',
+        'Press coverage, or customer banks losing confidence.',
+        'تغطية صحفية، أو تراجع ثقة المصارف من عملائنا.',
         'Couverture par la presse, ou perte de confiance de banques clientes.',
       ),
       t(
@@ -401,7 +401,7 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
 ];
 
 export const INFOSEC_RISK_CATEGORIES: DefaultCategory[] = [
-  { code: 'account_data', name: t('Account data protection', 'حماية بيانات الحساب', 'Protection des données de compte'), position: 1 },
+  { code: 'account_data', name: t('Account data protection', 'حماية بيانات الحسابات', 'Protection des données de compte'), position: 1 },
   { code: 'identity_access', name: t('Identity and access', 'الهوية والصلاحيات', 'Identités et accès'), position: 2 },
   {
     code: 'application_security',
@@ -417,11 +417,13 @@ export const INFOSEC_RISK_CATEGORIES: DefaultCategory[] = [
   { code: 'people', name: t('People and insider', 'الأفراد والمخاطر الداخلية', 'Personnel et menace interne'), position: 6 },
   { code: 'resilience', name: t('Operational resilience', 'المرونة التشغيلية', 'Résilience opérationnelle'), position: 7 },
   { code: 'compliance', name: t('Compliance and contractual', 'الامتثال والالتزامات التعاقدية', 'Conformité et obligations contractuelles'), position: 8 },
-  { code: 'fraud', name: t('Fraud (loyalty programme)', 'الاحتيال (برنامج الولاء)', 'Fraude (programme de fidélité)'), position: 9 },
+  { code: 'fraud', name: t('Fraud (loyalty program)', 'الاحتيال (برنامج الولاء)', 'Fraude (programme de fidélité)'), position: 9 },
   { code: 'physical', name: t('Physical', 'الأمن المادي', 'Sécurité physique'), position: 10 },
 ];
 
 export type StarterRisk = {
+  /** Its name among the starter risks: never changed, since it is how a client's loaded risks are remembered. */
+  key: string;
   /** A code of `INFOSEC_RISK_CATEGORIES`. */
   categoryCode: string;
   title: Name;
@@ -437,11 +439,12 @@ export type StarterRisk = {
  */
 export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
   {
+    key: 'card_numbers_outside_cde',
     categoryCode: 'account_data',
     title: t(
       'Card numbers stored outside the cardholder data environment (logs, tickets, exports)',
       'تخزين أرقام بطاقات خارج بيئة بيانات حاملي البطاقات (السجلات، التذاكر، الملفات المصدَّرة)',
-      'Numéros de carte stockés hors de l’environnement de données de titulaires de cartes (journaux, tickets, exports)',
+      'Numéros de carte stockés hors de l’environnement des données de titulaires de carte (journaux, tickets, exports)',
     ),
     controls: t(
       'Data discovery scans, masking, and a procedure for card numbers found where they should not be.',
@@ -451,6 +454,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['3.2', '3.4', '12.10.7'],
   },
   {
+    key: 'scope_drift',
     categoryCode: 'account_data',
     title: t(
       'Scope drift: a new data flow or system added without a scope review',
@@ -465,6 +469,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.5.2.1', '6.5'],
   },
   {
+    key: 'privileged_credential',
     categoryCode: 'identity_access',
     title: t('Compromise of a privileged credential', 'اختراق بيانات دخول ذات صلاحيات عالية', 'Compromission d’un identifiant à privilèges'),
     controls: t(
@@ -475,6 +480,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['7.2.4', '8.4', '8.6'],
   },
   {
+    key: 'leaked_secrets',
     categoryCode: 'identity_access',
     title: t(
       'API keys or secrets leaked in code repositories',
@@ -485,6 +491,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['6.2', '8.6.3'],
   },
   {
+    key: 'exploitable_vulnerability',
     categoryCode: 'application_security',
     title: t(
       'Exploitable vulnerability in the loyalty platform or the payment interface',
@@ -499,9 +506,10 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['6.2.2', '6.3', '11.4'],
   },
   {
+    key: 'payment_page_script',
     categoryCode: 'application_security',
     title: t(
-      'Malicious script injected in a payment or enrolment page',
+      'Malicious script injected in a payment or enrollment page',
       'حقن نص برمجي خبيث في صفحة دفع أو صفحة تسجيل',
       'Script malveillant injecté dans une page de paiement ou d’inscription',
     ),
@@ -513,18 +521,21 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['6.4.3', '11.6.1'],
   },
   {
+    key: 'cloud_storage',
     categoryCode: 'infrastructure',
     title: t('Misconfigured cloud storage exposing data', 'إعدادات خاطئة للتخزين السحابي تكشف البيانات', 'Stockage cloud mal configuré exposant des données'),
     controls: t('Configuration standards, and regular reviews.', 'معايير للإعدادات، ومراجعات دورية.', 'Standards de configuration, et revues régulières.'),
     requirements: ['1.2', '2.2', '12.4.2'],
   },
   {
+    key: 'end_of_life',
     categoryCode: 'infrastructure',
     title: t('Unsupported (end-of-life) components', 'مكوّنات انتهى دعمها', 'Composants en fin de vie, qui ne sont plus maintenus'),
     controls: t('A yearly review of the technologies in use.', 'مراجعة سنوية للتقنيات المستخدمة.', 'Revue annuelle des technologies utilisées.'),
     requirements: ['12.3.4', '6.3.3'],
   },
   {
+    key: 'weak_cryptography',
     categoryCode: 'infrastructure',
     title: t('Weak or deprecated cryptography', 'تشفير ضعيف أو متقادم', 'Cryptographie faible ou obsolète'),
     controls: t(
@@ -535,6 +546,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.3.3', '4.2.1'],
   },
   {
+    key: 'provider_breach',
     categoryCode: 'third_parties',
     title: t(
       'A service provider is breached or loses its PCI DSS compliance',
@@ -543,17 +555,18 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     ),
     controls: t(
       'Due diligence, a yearly check of each provider’s attestation of compliance, and contract clauses.',
-      'التحقق المسبق من المزوّدين، ومراجعة سنوية لشهادة امتثال كل مزوّد، وبنود في العقود.',
+      'العناية الواجبة تجاه المزوّدين، ومراجعة سنوية لشهادة امتثال كل مزوّد، وبنود في العقود.',
       'Vérifications préalables, contrôle annuel de l’attestation de conformité de chaque prestataire, et clauses contractuelles.',
     ),
     requirements: ['12.8.3', '12.8.4'],
   },
   {
+    key: 'phishing_cde_staff',
     categoryCode: 'people',
     title: t(
       'Successful phishing of staff with access to the cardholder data environment',
       'نجاح تصيّد احتيالي يستهدف موظفين لهم صلاحية دخول إلى بيئة بيانات حاملي البطاقات',
-      'Hameçonnage réussi de personnel ayant accès à l’environnement de données de titulaires de cartes',
+      'Hameçonnage réussi de personnel ayant accès à l’environnement des données de titulaires de carte',
     ),
     controls: t(
       'Awareness training, phishing simulations, and email controls.',
@@ -563,8 +576,9 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.6.3.1', '5.4.1'],
   },
   {
+    key: 'insider_exfiltration',
     categoryCode: 'people',
-    title: t('An insider takes data out of the organization', 'تسريب بيانات إلى خارج المؤسسة على يد أحد العاملين فيها', 'Une personne en interne fait sortir des données de l’organisation'),
+    title: t('An insider takes data out of the organization', 'تسريب بيانات إلى خارج المنشأة على يد أحد العاملين فيها', 'Une personne en interne fait sortir des données de l’établissement'),
     controls: t(
       'Screening before hiring, least privilege, and logging.',
       'التحقق من خلفية الموظفين قبل التعيين، ومبدأ أقل الصلاحيات، وتسجيل الأحداث.',
@@ -573,6 +587,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.7.1', '7.2', '10.2'],
   },
   {
+    key: 'logging_failure',
     categoryCode: 'resilience',
     title: t(
       'Security logging or monitoring fails without anyone noticing',
@@ -587,6 +602,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['10.7.2'],
   },
   {
+    key: 'undetected_incident',
     categoryCode: 'resilience',
     title: t(
       'An incident is not detected or escalated outside working hours',
@@ -601,11 +617,12 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.10.3'],
   },
   {
+    key: 'missed_notification',
     categoryCode: 'compliance',
     title: t(
-      'A card-brand or customer notification deadline is missed',
-      'تفويت مهلة إخطار إحدى شبكات البطاقات أو أحد العملاء',
-      'Un délai de notification à un réseau de cartes ou à un client est dépassé',
+      'A card brand, acquirer or customer notification deadline is missed',
+      'تفويت مهلة إخطار إحدى شبكات البطاقات أو المصرف المحصِّل أو أحد العملاء',
+      'Un délai de notification à un réseau de cartes, à un acquéreur ou à un client est dépassé',
     ),
     controls: t(
       'An incident response plan with its contact list, tested every year.',
@@ -615,6 +632,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.10.1', '12.10.2'],
   },
   {
+    key: 'missing_evidence',
     categoryCode: 'compliance',
     title: t(
       'The annual assessment fails because evidence is missing',
@@ -629,6 +647,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.4.2'],
   },
   {
+    key: 'loyalty_takeover',
     categoryCode: 'fraud',
     title: t(
       'Loyalty account takeover and theft of points',
@@ -651,7 +670,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
 /** The groups of people the research names (2.1, 2.4, 2.5), for the client to match to its own roles. */
 export const INFOSEC_GROUPS = {
   all_staff: t('All staff', 'جميع الموظفين', 'Tout le personnel'),
-  contractors: t('Contractors', 'المتعاقدون', 'Prestataires externes'),
+  contractors: t('Contractors', 'المتعاقدون', 'Personnel externe et intérimaires'),
   executive_sponsor: t('Executive sponsor', 'الراعي التنفيذي', 'Sponsor exécutif'),
   executive_team: t('Executive team', 'الفريق التنفيذي', 'Équipe de direction'),
   ciso: t('Information security officer (CISO)', 'مسؤول أمن المعلومات', 'Responsable de la sécurité de l’information (RSSI)'),
@@ -676,9 +695,9 @@ export const INFOSEC_GROUPS = {
   cde_access: t(
     'Anyone with access to the cardholder data environment',
     'كل من له صلاحية دخول إلى بيئة بيانات حاملي البطاقات',
-    'Toute personne ayant accès à l’environnement de données de titulaires de cartes',
+    'Toute personne ayant accès à l’environnement des données de titulaires de carte',
   ),
-  account_data_handlers: t('Staff who handle account data', 'الموظفون الذين يتعاملون مع بيانات الحساب', 'Personnel qui traite des données de compte'),
+  account_data_handlers: t('Staff who handle account data', 'الموظفون الذين يتعاملون مع بيانات الحسابات', 'Personnel qui traite des données de compte'),
   support: t('Customer support', 'دعم العملاء', 'Support client'),
   account_managers: t('Account managers', 'مديرو حسابات العملاء', 'Responsables de comptes clients'),
   communications: t('Communications', 'الاتصال المؤسسي', 'Communication'),
@@ -717,9 +736,9 @@ export type StarterDocument = {
 };
 
 const AFTER_EACH_USE = t(
-  'Also reviewed after each time the plan is used.',
-  'تُراجَع أيضًا بعد كل مرة تُفعَّل فيها الخطة.',
-  'Également revu après chaque déclenchement du plan.',
+  'Also reviewed after each use of the plan.',
+  'مراجعة إضافية بعد كل تفعيل للخطة.',
+  'Revue supplémentaire après chaque déclenchement du plan.',
 );
 
 const doc = (
@@ -773,7 +792,7 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
   doc(
     '2',
     'policy',
-    t('PCI DSS Compliance Programme Charter', 'ميثاق برنامج الامتثال لمعيار PCI DSS', 'Charte du programme de conformité PCI DSS'),
+    t('PCI DSS Compliance Program Charter', 'ميثاق برنامج الامتثال لمعيار PCI DSS', 'Charte du programme de conformité PCI DSS'),
     ['executive_sponsor', 'pci_manager'],
     ['executive_team', 'ciso', 'compliance'],
     12,
@@ -789,8 +808,8 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
     ['12.1.3', '12.5.3'],
     t(
       'Also reviewed when the organization changes.',
-      'تُراجَع أيضًا عند تغيّر الهيكل التنظيمي.',
-      'Également revu lorsque l’organisation change.',
+      'مراجعة إضافية عند تغيّر الهيكل التنظيمي.',
+      'Revue supplémentaire lorsque l’établissement change.',
     ),
   ),
   doc(
@@ -847,7 +866,7 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
     'policy',
     t(
       'Account Data Protection, Retention and Disposal Policy',
-      'سياسة حماية بيانات الحساب وحفظها وإتلافها',
+      'سياسة حماية بيانات الحسابات وحفظها وإتلافها',
       'Politique de protection, de conservation et de destruction des données de compte',
     ),
     ['ciso'],
@@ -965,7 +984,7 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
     'a',
     t(
       'Playbook: suspected account data compromise',
-      'دليل الاستجابة: اشتباه في اختراق بيانات الحساب',
+      'دليل الاستجابة: اشتباه في اختراق بيانات الحسابات',
       'Fiche réflexe pour une compromission suspectée de données de compte',
     ),
     ['12.10.1'],
@@ -973,9 +992,9 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
   playbook(
     'b',
     t(
-      'Playbook: card data found outside the cardholder data environment',
-      'دليل الاستجابة: بيانات بطاقات وُجدت خارج بيئة بيانات حاملي البطاقات',
-      'Fiche réflexe pour des données de carte trouvées hors de l’environnement de données de titulaires de cartes',
+      'Playbook: card numbers found outside the cardholder data environment',
+      'دليل الاستجابة: أرقام بطاقات وُجدت خارج بيئة بيانات حاملي البطاقات',
+      'Fiche réflexe pour des numéros de carte trouvés hors de l’environnement des données de titulaires de carte',
     ),
     ['12.10.1', '12.10.7'],
   ),
@@ -1074,15 +1093,15 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
     ['12.9.1', '12.9.2'],
     t(
       'Also reviewed after each attestation of compliance.',
-      'يُراجَع أيضًا بعد كل شهادة امتثال.',
-      'Également revu après chaque attestation de conformité.',
+      'مراجعة إضافية بعد كل شهادة امتثال.',
+      'Revue supplémentaire après chaque attestation de conformité.',
     ),
   ),
   doc(
     '22',
     'policy',
     t(
-      'Security Awareness and Training Programme',
+      'Security Awareness and Training Program',
       'برنامج التوعية والتدريب في أمن المعلومات',
       'Programme de sensibilisation et de formation à la sécurité',
     ),
@@ -1138,7 +1157,10 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
 // ---------------------------------------------------------------------------
 
 export type StarterCourse = {
+  /** Its name among the starter courses: never changed, since it is how a client's loaded courses are remembered. */
   code: string;
+  /** The code the course is given in the client's catalogue. */
+  catalogueCode: string;
   name: Name;
   description: Name;
   audience: InfosecGroup[];
@@ -1154,11 +1176,12 @@ export type StarterCourse = {
 export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   {
     code: 'security_awareness',
+    catalogueCode: 'SEC-AWARE',
     name: t('Security awareness', 'التوعية بأمن المعلومات', 'Sensibilisation à la sécurité'),
     description: t(
-      'The security policy, each person’s part in protecting card data, acceptable use, and how to report an incident.',
-      'سياسة أمن المعلومات، ودور كل شخص في حماية بيانات البطاقات، والاستخدام المقبول، وطريقة الإبلاغ عن حادث.',
-      'La politique de sécurité, le rôle de chacun dans la protection des données de carte, l’utilisation acceptable, et la façon de signaler un incident.',
+      'The security policy, each person’s part in protecting account data, acceptable use, and how to report an incident.',
+      'سياسة أمن المعلومات، ودور كل شخص في حماية بيانات الحسابات، والاستخدام المقبول، وطريقة الإبلاغ عن حادث.',
+      'La politique de sécurité, le rôle de chacun dans la protection des données de compte, l’utilisation acceptable, et la façon de signaler un incident.',
     ),
     audience: ['all_staff', 'contractors'],
     due: 'at_hire',
@@ -1167,11 +1190,12 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'phishing',
+    catalogueCode: 'PHISHING',
     name: t('Phishing and social engineering', 'التصيّد الاحتيالي والهندسة الاجتماعية', 'Hameçonnage et ingénierie sociale'),
     description: t(
-      'How to recognize and report phishing and other attempts to trick staff. Those who fail a simulation take it again.',
+      'How to recognize and report phishing and other attempts to trick staff. Those who fail a simulation take the course again.',
       'كيفية تمييز التصيّد الاحتيالي وغيره من محاولات خداع الموظفين والإبلاغ عنها. من يخفق في محاكاة يعيد الدورة.',
-      'Reconnaître et signaler l’hameçonnage et les autres tentatives de tromper le personnel. Les personnes qui échouent à une simulation la suivent de nouveau.',
+      'Reconnaître et signaler l’hameçonnage et les autres tentatives de tromper le personnel. Les personnes qui échouent à une simulation suivent de nouveau la formation.',
     ),
     audience: ['all_staff'],
     due: 'at_hire',
@@ -1180,11 +1204,12 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'pci_in_scope',
+    catalogueCode: 'PCI-SCOPE',
     name: t('PCI DSS for in-scope staff', 'معيار PCI DSS للموظفين المشمولين بالنطاق', 'PCI DSS pour le personnel dans le périmètre'),
     description: t(
-      'The scope, how card data is handled and masked, and what to do when a card number is found outside the cardholder data environment.',
-      'النطاق، وطريقة التعامل مع بيانات البطاقات وحجبها، وما يجب فعله عند وجود رقم بطاقة خارج بيئة بيانات حاملي البطاقات.',
-      'Le périmètre, le traitement et le masquage des données de carte, et la conduite à tenir quand un numéro de carte est trouvé hors de l’environnement de données de titulaires de cartes.',
+      'The scope, how account data is handled and card numbers are masked, and what to do when a card number is found outside the cardholder data environment.',
+      'النطاق، وطريقة التعامل مع بيانات الحسابات وحجب أرقام البطاقات، وما يجب فعله عند وجود رقم بطاقة خارج بيئة بيانات حاملي البطاقات.',
+      'Le périmètre, le traitement des données de compte et le masquage des numéros de carte, et la conduite à tenir quand un numéro de carte est trouvé hors de l’environnement des données de titulaires de carte.',
     ),
     audience: ['it_ops', 'developers', 'support', 'cde_access'],
     due: 'before_cde_access',
@@ -1193,6 +1218,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'secure_coding',
+    catalogueCode: 'SEC-CODE',
     name: t('Secure coding and software security', 'البرمجة الآمنة وأمن البرمجيات', 'Développement sécurisé et sécurité logicielle'),
     description: t(
       'Secure design and coding in the languages the team uses, and how to use the security testing tools.',
@@ -1206,15 +1232,16 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'incident_response',
+    catalogueCode: 'IR-TABLETOP',
     name: t(
       'Incident response roles and tabletop exercise',
       'أدوار الاستجابة للحوادث وتمرين المحاكاة المكتبي',
       'Rôles en réponse aux incidents et exercice sur table',
     ),
     description: t(
-      'Each person’s part in the incident response plan, practised on a scenario. How often is set by the organization’s own risk analysis; 12 months is usual.',
-      'دور كل شخص في خطة الاستجابة للحوادث، مع التدرّب عليه في سيناريو. تحدّد المؤسسة وتيرته في تحليل المخاطر الخاص بها، والمعتاد 12 شهرًا.',
-      'Le rôle de chacun dans le plan de réponse aux incidents, mis en pratique sur un scénario. La fréquence est fixée par l’analyse de risques de l’organisation, 12 mois étant l’usage.',
+      'Each person’s part in the incident response plan, practiced on a scenario. How often is set by the organization’s own risk analysis; 12 months is usual.',
+      'دور كل شخص في خطة الاستجابة للحوادث، مع التدرّب عليه في سيناريو. تحدّد المنشأة وتيرته في تحليل المخاطر الخاص بها، والمعتاد 12 شهرًا.',
+      'Le rôle de chacun dans le plan de réponse aux incidents, mis en pratique sur un scénario. La fréquence est fixée par l’analyse de risques de l’établissement, 12 mois étant l’usage.',
     ),
     audience: ['incident_team', 'on_call', 'ciso', 'legal', 'communications', 'executive_sponsor'],
     due: 'on_appointment',
@@ -1223,9 +1250,10 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'support_data_handling',
+    catalogueCode: 'SUP-DATA',
     name: t(
       'Account data handling for customer support',
-      'التعامل مع بيانات الحساب في دعم العملاء',
+      'التعامل مع بيانات الحسابات في دعم العملاء',
       'Traitement des données de compte au support client',
     ),
     description: t(
@@ -1240,6 +1268,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'manager_responsibilities',
+    catalogueCode: 'MGR-RESP',
     name: t('Manager responsibilities', 'مسؤوليات المديرين', 'Responsabilités des responsables d’équipe'),
     description: t(
       'Access reviews, approvals, and what to do when someone joins or leaves the team.',
@@ -1253,7 +1282,8 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'vendor_due_diligence',
-    name: t('Vendor due diligence', 'التحقق المسبق من المورّدين', 'Vérifications préalables des fournisseurs'),
+    catalogueCode: 'VENDOR-DD',
+    name: t('Vendor due diligence', 'العناية الواجبة تجاه المورّدين', 'Vérifications préalables des fournisseurs'),
     description: t(
       'What to check before engaging a service provider, and what to keep as evidence.',
       'ما يجب التحقق منه قبل التعاقد مع مزوّد خدمة، وما يُحفظ دليلًا على ذلك.',
@@ -1266,6 +1296,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'privacy',
+    catalogueCode: 'PRIVACY',
     name: t('Privacy and personal data breach', 'الخصوصية وخرق البيانات الشخصية', 'Vie privée et violation de données personnelles'),
     description: t(
       'What personal data is, how to handle it, and how to report a breach. A short course for all staff; the data protection officer and legal counsel take the full one.',

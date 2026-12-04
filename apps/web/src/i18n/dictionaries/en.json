@@ -112,7 +112,9 @@
       "trainingImports": "Training imports",
       "trainingCompliance": "Training compliance",
       "committees": "Committees",
-      "providers": "Third-party providers"
+      "providers": "Third-party providers",
+      "compliance": "Compliance calendar",
+      "starter": "Starter content"
     }
   },
   "dashboard": {
@@ -370,7 +372,7 @@
       "harmLevel": "Harm level",
       "seriousNote": "This report alerts nobody straight away: it is read when the quality team next looks at new reports. Follow your organization's escalation procedure now, as you would without this form.",
       "anonymous": "Report anonymously",
-      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorised to see who reported, normally the quality team, can see it: everyone else who works on the report sees “The reporter” in its place.",
+      "whoSeesName": "If you leave this box unticked, your name is saved with the report. Only staff your organization has authorized to see who reported, normally the quality team, can see it: everyone else who works on the report sees “The reporter” in its place.",
       "anonymousWarning": "Your name is not saved with the report: nobody, not even the quality team, can see who sent it. It will not appear under “Reported by me”. After sending, you get a follow-up code, shown once: with it you can come back to read the replies and add a comment. You will not be notified of replies, so come back with the code to check. The organization knows about you only what you write here.",
       "submit": "Send report",
       "cancel": "Cancel",
@@ -408,7 +410,7 @@
       "reportedBy": "Reported by",
       "anonymous": "Anonymous",
       "sentPublicly": "Sent through the public link, without signing in",
-      "reporterHidden": "Only staff your organization has authorised, normally the quality team, can see this",
+      "reporterHidden": "Only staff your organization has authorized, normally the quality team, can see this",
       "harmLevel": "Harm level",
       "ownerUnit": "Handling department",
       "ownerUnitNone": "Not decided yet",
@@ -687,6 +689,89 @@
       "closingHint": "Reporters of reports joined to this one will also read these closing words.",
       "publicNewFacts": "If you learn something new about this event, send it as a new report.",
       "publicNewFactsNoForm": "If you learn something new about this event, speak to a member of staff."
+    },
+    "notices": {
+      "title": "External notifications",
+      "intro": "Who outside the organization must be told about this incident, by when, and when they were (PCI DSS 12.10.1).",
+      "loading": "Loading the notifications…",
+      "loadError": "The notifications could not be loaded.",
+      "retry": "Try again",
+      "none": "No external notification is listed for this incident.",
+      "clock": "Suspected at",
+      "clockHelp": "When the evidence was enough for a reasonable suspicion. Every deadline counts from it; until set, from the report.",
+      "changeClock": "Change",
+      "clockTitle": "When was it suspected?",
+      "clockBody": "The due time of every notification not yet sent moves with it.",
+      "clockSaved": "Suspicion time changed; the deadlines moved with it.",
+      "add": "Add a notification",
+      "addTitle": "Add an external notification",
+      "added": "Notification added.",
+      "recipientType": "Who",
+      "name": "Name",
+      "nameHelp": "For example Visa, the acquirer's name, or a customer bank.",
+      "dueHours": "Due within (hours after the suspicion)",
+      "dueAt": "Due by",
+      "dueAtHelp": "Setting a time here stops it following the suspicion time.",
+      "note": "Note",
+      "noteHelp": "Never card numbers.",
+      "types": {
+        "card_brand": "Card brand",
+        "acquirer": "Acquirer",
+        "customer_bank": "Customer bank",
+        "regulator": "Regulator",
+        "data_protection_authority": "Data protection authority",
+        "other": "Other"
+      },
+      "status": {
+        "pending": "To send",
+        "sent": "Sent",
+        "not_required": "Not required"
+      },
+      "overdue": "Overdue",
+      "suggested": "Suggested",
+      "due": "Due {time}",
+      "sentFact": "Sent {time} by {name} ({method})",
+      "theirReference": "Their reference: {reference}",
+      "notRequiredFact": "Not required: {reason}",
+      "methods": {
+        "email": "email",
+        "portal": "portal",
+        "phone": "phone",
+        "letter": "letter",
+        "other": "other means"
+      },
+      "markSent": "Record as sent",
+      "markSentTitle": "Record the notification to {name}",
+      "sentAt": "Sent at",
+      "method": "How",
+      "theirReferenceLabel": "Their reference",
+      "theirReferenceHelp": "The case or ticket number the recipient gave, if any.",
+      "markedSent": "Recorded as sent.",
+      "notRequired": "Not required",
+      "notRequiredTitle": "Mark {name} as not required",
+      "notRequiredBody": "It stays on the log, with the reason, for the assessor.",
+      "reason": "Why it is not required",
+      "markedNotRequired": "Marked as not required.",
+      "edit": "Edit",
+      "editTitle": "Edit the notification to {name}",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "cancel": "Cancel",
+      "errors": {
+        "generic": "Something went wrong and nothing was changed. Try again.",
+        "invalid": "Something in this form cannot be accepted. Check it and try again.",
+        "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+        "notFound": "This notification no longer exists, or you may not open it.",
+        "missing_permission": "Only those who triage this incident keep its notification log.",
+        "suspected_in_future": "The suspicion cannot be later than now.",
+        "due_required": "Give either a number of hours or a due time.",
+        "stale_notice": "This notification was changed by someone else meanwhile. It has been reloaded: check it, then save again.",
+        "notice_closed": "This notification is already sent or marked not required: it is final.",
+        "sent_in_future": "The sending time cannot be later than now.",
+        "sent_or_not_required": "A notification is either sent or not required, not both.",
+        "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data."
+      }
     }
   },
   "publicReport": {
@@ -990,7 +1075,13 @@
       "provider_aoc_expiring": "The Attestation of Compliance of provider {reference} expires within 30 days.",
       "provider_aoc_expired": "The Attestation of Compliance of provider {reference} has expired.",
       "provider_review_due": "The yearly review of provider {reference} is due within 30 days.",
-      "provider_review_overdue": "The yearly review of provider {reference} is overdue."
+      "provider_review_overdue": "The yearly review of provider {reference} is overdue.",
+      "control_check_due": "Control check {reference} is due on {date}.",
+      "control_check_overdue": "Control check {reference} was due on {date} and has not been performed.",
+      "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature.",
+      "inventory_crypto_expiring": "Key or certificate {reference} reaches its end date (expiry or crypto-period) within 30 days.",
+      "inventory_crypto_expired": "Key or certificate {reference} has reached its end date (expiry or crypto-period) and is still in use.",
+      "incident_notice_overdue": "Incident {reference}: an external notification is overdue."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1163,7 +1254,9 @@
     "risks": "Risk management",
     "training": "Training and awareness",
     "ai_assistant": "AI assistant",
-    "providers": "Third-party providers"
+    "providers": "Third-party providers",
+    "compliance": "Compliance calendar",
+    "inventory": "PCI inventory"
   },
   "subscription": {
     "pastDue": "Your organization's subscription payment is overdue. Everything keeps working. To settle it, contact Trustline.",
@@ -1265,7 +1358,7 @@
       "standards": {
         "JCI": "JCI",
         "CBAHI": "CBAHI",
-        "PCI_DSS_4": "PCI DSS v4.0",
+        "PCI_DSS_4": "PCI DSS v4.0.1",
         "ISO_27001": "ISO/IEC 27001"
       },
       "profileLocked": "The industry profile can no longer be changed: this client already has incidents, and the profile changes what their figures mean."
@@ -2238,7 +2331,8 @@
         "profile": "Organization profile",
         "ai": "AI",
         "jobRoles": "Job roles",
-        "incidentCategories": "Incident categories"
+        "incidentCategories": "Incident categories",
+        "incidentNotices": "External notifications"
       },
       "moduleSettings": "Settings of each module"
     },
@@ -2274,7 +2368,11 @@
       "committees.view": "Read every committee, its meetings, minutes and actions",
       "committees.manage": "Prepare the meetings and minutes of every committee",
       "providers.view": "See the register of third-party service providers",
-      "providers.manage": "Keep the register of third-party service providers"
+      "providers.manage": "Keep the register of third-party service providers",
+      "compliance.view": "See the compliance calendar: recurring control checks and their sign-offs",
+      "compliance.manage": "Keep the compliance calendar",
+      "inventory.view": "See the PCI inventory: system components in scope, keys and certificates",
+      "inventory.manage": "Keep the PCI inventory"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -2409,6 +2507,35 @@
         "invalid": "Check the code: lowercase letters, digits and _, starting with a letter, 2 to 40 characters.",
         "other": "This could not be saved. Try again.",
         "too_many_categories": "There can be at most {limit} categories, switched-off ones included. Instead of adding one, rename a switched-off category and switch it on again."
+      }
+    },
+    "incidentNotices": {
+      "title": "Who must be told outside the organization",
+      "intro": "The starting list for an incident once it turns Critical or Major: who must be told, and within how many hours of the suspicion. Each entry can still be marked not required on the incident; customer banks are added there, with their contract's deadline.",
+      "starting": "These are Trustline's suggested defaults: check them against your acquirer's and banks' contracts, then save your own.",
+      "none": "No one is listed: an incident's log starts empty.",
+      "recipientType": "Who",
+      "name": "Name",
+      "hours": "Within (hours)",
+      "removeRow": "Remove line {n}: {name}",
+      "addRow": "Add a recipient",
+      "full": "At most {max} recipients.",
+      "save": "Save the list",
+      "saving": "Saving…",
+      "saved": "List saved. It applies to incidents that turn Critical or Major from now on.",
+      "loading": "Loading…",
+      "loadError": "The list could not be loaded.",
+      "noAccess": "This list is kept by the administrator, or by whoever triages incidents for the whole organization.",
+      "invalid": "Something in the list cannot be accepted: each line needs a name and a number of hours.",
+      "error": "The list could not be saved. Try again.",
+      "cardNumber": "A name looks like a card number, so nothing was saved.",
+      "types": {
+        "card_brand": "Card brand",
+        "acquirer": "Acquirer",
+        "customer_bank": "Customer bank",
+        "regulator": "Regulator",
+        "data_protection_authority": "Data protection authority",
+        "other": "Other"
       }
     }
   },
@@ -3883,9 +4010,25 @@
       "user_theme_changed": "Theme changed",
       "provider_created": "Third-party provider added",
       "provider_updated": "Third-party provider changed",
-      "provider_ended": "Third-party provider ended",
+      "provider_ended": "Relationship with a third-party provider ended",
       "provider_responsibilities_set": "Responsibility matrix changed",
-      "provider_reviewed": "Third-party provider reviewed"
+      "provider_reviewed": "Third-party provider reviewed",
+      "control_check_created": "Control check added",
+      "control_check_updated": "Control check changed",
+      "control_check_ended": "Control check ended",
+      "control_check_performed": "Control check performed",
+      "control_check_signed": "Control check reviewed and signed",
+      "inventory_component_created": "System component added to the inventory",
+      "inventory_component_updated": "System component changed",
+      "inventory_component_retired": "System component retired",
+      "inventory_crypto_created": "Key or certificate added to the inventory",
+      "inventory_crypto_updated": "Key or certificate changed",
+      "inventory_crypto_retired": "Key or certificate retired",
+      "incident_notices_suggested": "External notifications suggested",
+      "incident_notice_clock_set": "Time of suspicion changed",
+      "incident_notice_added": "External notification added",
+      "incident_notice_updated": "External notification changed",
+      "incident_notice_defaults_set": "Default external notifications changed"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3901,7 +4044,9 @@
       "actions": "Actions",
       "training": "Training",
       "investigations": "Investigations",
-      "providers": "Third-party providers"
+      "providers": "Third-party providers",
+      "compliance": "Compliance calendar",
+      "inventory": "PCI inventory"
     },
     "entities": {
       "user": "Person",
@@ -3972,7 +4117,7 @@
     "filters": {
       "title": "Filters",
       "reference": "Reference or number",
-      "referenceHelp": "An incident's reference or a document's number, as written: ⁦INC‑2026‑00042⁩.",
+      "referenceHelp": "A record's reference or a document's number, as written: ⁦INC‑2026‑00042⁩ for an incident; INV, RSK, ACT, CMT and TPP references are found too.",
       "recordType": "Kind of record",
       "anyRecord": "Any",
       "action": "What happened",
@@ -4279,7 +4424,8 @@
       },
       "duplicates": "Duplicate reports, not counted: {count}"
     },
-    "packsLink": "Committee packs"
+    "packsLink": "Committee packs",
+    "pciEvidenceLink": "PCI DSS evidence"
   },
   "ai": {
     "title": "AI",
@@ -7914,12 +8060,12 @@
       "review": "Next review"
     },
     "pill": {
-      "aocExpiring": "AOC expires in {days} days",
+      "aocExpiring": "AOC expires {date}",
       "aocExpiresToday": "AOC expires today",
       "aocExpired": "AOC expired",
       "aocValid": "AOC valid until {date}",
       "noAoc": "No AOC",
-      "reviewDue": "Review due in {days} days",
+      "reviewDue": "Review due {date}",
       "reviewOverdue": "Review overdue",
       "reviewOn": "Review by {date}"
     },
@@ -7996,7 +8142,7 @@
         "not_compliant": "Not compliant",
         "no_evidence": "No evidence received"
       },
-      "newAoc": "A new AOC was seen",
+      "newAoc": "A new AOC was received",
       "note": "Note",
       "none": "No review recorded yet.",
       "recorded": "Review recorded.",
@@ -8018,17 +8164,278 @@
       "notFound": "This provider no longer exists, or you may not open it.",
       "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
       "stale_provider": "This provider was changed by someone else meanwhile. It has been read again: check, then save once more.",
-      "provider_ended": "This provider has ended: it can no longer be changed or reviewed.",
+      "provider_ended": "The relationship with this provider has ended: it can no longer be changed or reviewed.",
       "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
       "module_not_enabled": "Your organization does not have the third-party providers module.",
       "language_mismatch": "Write the name and services in the organization's languages only.",
       "unknown_owner": "The owner must be an active member of staff. Choose someone else.",
       "aoc_without_attestation": "AOC dates go with an Attestation of Compliance: choose it under compliance, or clear the dates.",
-      "aoc_expires_before": "The AOC must expire after its date.",
+      "aoc_expires_before": "The expiry date must be after the AOC date.",
       "duplicate_requirement": "A requirement appears twice in the matrix. Reload the page and try again.",
       "review_in_future": "A review is recorded once it has happened: choose today or an earlier day.",
       "aoc_date_required": "Give the new AOC's date as well as its expiry.",
       "already_active": "An active provider cannot go back to onboarding."
+    }
+  },
+  "compliance": {
+    "title": "Compliance calendar",
+    "description": "Recurring control checks: who performs each, who reviews it independently, and when it is due (PCI DSS 12.4.2 and others).",
+    "loading": "Loading the checks…",
+    "loadError": "The checks could not be loaded.",
+    "loadErrorOne": "This check could not be loaded.",
+    "notFound": "This check does not exist, or you may not open it.",
+    "back": "Back to the calendar",
+    "empty": "No control check yet.",
+    "emptyMine": "No check is yours to perform or review.",
+    "emptyFiltered": "No check matches these filters.",
+    "add": "New check",
+    "filters": {
+      "all": "All",
+      "overdue": "Overdue",
+      "due": "Due within 14 days",
+      "awaiting_review": "Waiting for review",
+      "mine": "Mine",
+      "ended": "Ended",
+      "label": "Show",
+      "search": "Reference or title"
+    },
+    "col": {
+      "reference": "Reference",
+      "title": "Check",
+      "requirements": "Requirements",
+      "every": "Frequency",
+      "people": "Performer · reviewer",
+      "next": "Next due"
+    },
+    "every": "{months}",
+    "everyOne": "Every month",
+    "everyTwo": "Every 2 months",
+    "everyFew": "Every {months} months",
+    "everyMany": "Every {months} months",
+    "listSeparator": ", ",
+    "state": {
+      "overdue": "Overdue",
+      "due": "Due {date}",
+      "awaiting_review": "Waiting for review",
+      "ended": "Ended",
+      "signed": "Signed",
+      "open": "To perform",
+      "performed": "Performed"
+    },
+    "people": "Performed by {performer} · reviewed by {reviewer}, independently",
+    "fields": {
+      "title": "Title",
+      "description": "What is checked, and how",
+      "requirements": "Requirements it evidences",
+      "requirementsHelp": "Separated by commas, for example 12.4.2, A3.2.1. At most 20.",
+      "frequency": "Every how many months",
+      "performer": "Performed by",
+      "reviewer": "Reviewed by",
+      "reviewerHelp": "Someone other than the performer: they review and sign each result.",
+      "firstDueOn": "First due on",
+      "nextDueOn": "Next due on",
+      "nextDueOnHelp": "Moves the current occurrence, while it has not been performed."
+    },
+    "new": {
+      "title": "New control check",
+      "starter": "Start from a suggested check",
+      "blank": "A blank check",
+      "starterHelp": "Suggested for your organization's standard. Its wording can be changed before saving.",
+      "created": "Check added."
+    },
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "edit": "Edit the check",
+    "end": {
+      "button": "End the check",
+      "body": "No new occurrence is set after this. An open one can still be performed and signed.",
+      "reason": "Why it ends",
+      "ended": "Check ended.",
+      "fact": "Ended on {date}: {reason}"
+    },
+    "current": {
+      "title": "Current occurrence",
+      "none": "Nothing is due: the check has ended.",
+      "due": "Due on {date}",
+      "waitPerformer": "Waiting for {name} to record the result.",
+      "waitReviewer": "Waiting for {name} to review and sign."
+    },
+    "perform": {
+      "button": "Record the result",
+      "again": "Change the result",
+      "title": "Record the result of {reference}",
+      "intro": "It can be changed until the reviewer signs it.",
+      "result": "Result",
+      "note": "What was found",
+      "evidence": "Where the evidence is kept",
+      "evidenceHelp": "For example a ticket number or a folder. Never card numbers.",
+      "recorded": "Result recorded. The reviewer is told."
+    },
+    "results": {
+      "done": "Done",
+      "done_with_issues": "Done, with issues",
+      "not_done": "Not done"
+    },
+    "sign": {
+      "button": "Review and sign",
+      "title": "Review and sign {reference}",
+      "intro": "Your signature says you reviewed this result independently. It is final: the next occurrence is then set.",
+      "note": "Review note",
+      "password": "Your password",
+      "signed": "Signed. The next occurrence is set."
+    },
+    "history": {
+      "title": "History",
+      "none": "No signed occurrence yet.",
+      "performed": "Performed by {name}, {date}",
+      "signed": "Signed by {name}, {date}",
+      "evidence": "Evidence: {reference}",
+      "fingerprint": "Signature fingerprint"
+    },
+    "errors": {
+      "generic": "Something went wrong and nothing was changed. Try again.",
+      "invalid": "Something in this form cannot be accepted. Check it and try again.",
+      "signedOut": "Your session has ended. Sign in again; what you typed here is not kept.",
+      "notFound": "This check no longer exists, or you may not open it.",
+      "missing_permission": "You do not have permission to do this. Ask your administrator if you need it.",
+      "reviewer_is_performer": "The reviewer must be someone other than the performer.",
+      "unknown_person": "The performer and the reviewer must be active members of staff.",
+      "unknown_starter": "That suggested check is not offered to your organization. Start from a blank check.",
+      "language_mismatch": "Write the text in the organization's languages only.",
+      "card_number_detected": "This looks like a card number, so it was not saved. Never enter card numbers or other cardholder data.",
+      "stale_check": "This check was changed by someone else meanwhile. It has been reloaded: check it, then save again.",
+      "check_ended": "This check has ended: it can no longer be changed.",
+      "occurrence_performed": "The current occurrence has been performed: its due day can no longer move.",
+      "not_performer": "Only the check's performer records its result.",
+      "occurrence_signed": "This occurrence has been signed: it is final.",
+      "not_reviewer": "Only the check's reviewer signs it.",
+      "same_person": "You recorded this result, so you cannot also sign it. Someone else must review it.",
+      "not_performed": "The result has not been recorded yet.",
+      "wrong_password": "That password is not right. Nothing was signed.",
+      "locked": "Too many wrong passwords: signing is locked for a while. Try again later."
+    }
+  },
+  "starter": {
+    "title": "Starter content",
+    "description": "Risks, documents and courses to start from, for your kind of organization. Choose the ones you want: each is added once, as a draft for you to complete.",
+    "loading": "Loading the starter content",
+    "loadError": "The starter content could not be loaded.",
+    "noAccess": "Starter content is for people who manage risks, documents or training for the whole organization.",
+    "none": "There is no starter content for your kind of organization yet.",
+    "progress": "Added: {n} of {total}",
+    "selectAll": "Select all that are not added yet",
+    "added": "Added",
+    "open": "Open",
+    "allAdded": "Everything here has been added.",
+    "adding": "Adding…",
+    "done": "Added: {n}.",
+    "doneAlready": "Already added by someone else, so left alone: {n}.",
+    "codeTaken": "Not added: your course catalogue already has a course with the same code. Change that course's code, or add this one by hand.",
+    "listSeparator": ", ",
+    "category": "Category:",
+    "controls": "Usual controls:",
+    "owners": "Suggested owner:",
+    "audience": "For:",
+    "review": "Review:",
+    "renewal": "Taken again:",
+    "every": "every {months}.",
+    "due": "First taken:",
+    "dueWhen": {
+      "at_hire": "on joining",
+      "on_appointment": "on taking up the role",
+      "before_cde_access": "before access to the cardholder data environment"
+    },
+    "requirements": "PCI DSS requirements:",
+    "playbook": "Playbook",
+    "type": {
+      "policy": "Policy",
+      "procedure": "Procedure"
+    },
+    "chooseUnit": "Choose…",
+    "risks": {
+      "title": "Risks",
+      "intro": "Added to the risk register as proposals: not rated, and owned by you until you name the owner. Each says what could happen; why, and with what result, is for the owner to write before it is taken onto the register.",
+      "load": "Add the selected risks"
+    },
+    "documents": {
+      "title": "Documents",
+      "intro": "Added as drafts owned by you, with the review period shown and a short outline. The text is yours to write, and who must read each one is yours to set.",
+      "load": "Add the selected documents",
+      "unit": "Unit the documents belong to",
+      "unitHelp": "It can be changed on each document afterwards."
+    },
+    "courses": {
+      "title": "Courses",
+      "intro": "Added to the course catalogue as drafts owned by you. Nothing is published and nothing is assigned until you do it.",
+      "load": "Add the selected courses"
+    },
+    "errors": {
+      "chooseOne": "Tick at least one.",
+      "unit_required": "Choose the unit the documents belong to.",
+      "unknown_unit": "That unit is no longer in use. Choose another one.",
+      "unknown_item": "The list has changed. Reload the page, then try again.",
+      "missing_permission": "You can no longer add these. Reload the page.",
+      "no_starter_content": "There is no starter content for your kind of organization.",
+      "starter_category_missing": "A risk category these need is switched off in the risk settings, or a document category is missing. Switch it on, then try again. The ones before it were added.",
+      "starter_type_missing": "The document type these need is switched off in the document settings. Switch it on, then try again. The ones before it were added.",
+      "failed": "They could not all be added. The list below shows what was added. Try again for the rest."
+    }
+  },
+  "pciEvidence": {
+    "title": "PCI DSS evidence",
+    "description": "Your records, under the PCI DSS requirement each one names. It is a way to find them: it does not say that a requirement is met.",
+    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A control check is listed by its requirements, and a provider by its responsibility matrix. Nothing is left out for being unfinished: a draft is shown as a draft.",
+    "loading": "Loading the evidence",
+    "loadError": "The evidence could not be loaded.",
+    "noAccess": "This page is for people who read reports or the audit trail for the whole organization.",
+    "notAvailable": "This view is for organizations that work under PCI DSS.",
+    "hiddenTitle": "Some kinds of record are not shown to you",
+    "hiddenText": "Not shown: {kinds}. Either you do not read all of them across the organization, or they are not part of the subscription. A requirement may have records of these kinds that are not listed here.",
+    "noneYet": "No record names a requirement yet. Add a line such as “PCI DSS 12.10.7” to the references of a document, a course or a risk, or bring in starter content, which arrives with them.",
+    "onlyWithRecords": "Show only requirements with records",
+    "count": "Records: {n}",
+    "requirement": "Requirement",
+    "nothing": "Nothing recorded yet",
+    "nextDue": "Next due: {date}",
+    "responsible": "Responsible: {who}",
+    "separator": " · ",
+    "listSeparator": ", ",
+    "kind": {
+      "document": "Document",
+      "check": "Control check",
+      "course": "Course",
+      "risk": "Risk",
+      "provider": "Provider"
+    },
+    "kinds": {
+      "document": "documents",
+      "check": "control checks",
+      "course": "courses",
+      "risk": "risks",
+      "provider": "providers"
+    },
+    "status": {
+      "document": {
+        "draft": "Draft, not published yet",
+        "active": "In force",
+        "retired": "Retired"
+      },
+      "check": {
+        "active": "Active",
+        "ended": "Ended"
+      },
+      "course": {
+        "active": "In the catalogue",
+        "inactive": "Switched off"
+      },
+      "risk": {
+        "proposed": "Proposed, not yet on the register",
+        "open": "On the register",
+        "closed": "Closed",
+        "rejected": "Not taken onto the register"
+      },
+      "provider": {}
     }
   }
 }

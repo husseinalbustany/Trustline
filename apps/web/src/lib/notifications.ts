@@ -68,6 +68,9 @@ export type Notification = {
     packId?: string;
     /** With a third-party provider's: which, and the day it is about. */
     providerId?: string;
+    /** With a control check's: the check, and its occurrence. */
+    checkId?: string;
+    occurrenceId?: string;
     day?: string;
     month?: string;
     version?: number;

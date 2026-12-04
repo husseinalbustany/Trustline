@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS "attachments_record_idx" ON "attachments" USING btree
 GRANT SELECT, INSERT, UPDATE ON "attachments" TO trustline_app;--> statement-breakpoint
 
 -- A file is attached to a record of its type in the same client, that
--- exists. The provider register (PCI gap 3) adds its own type here.
+-- exists.
 CREATE OR REPLACE FUNCTION "attachments_record_exists"() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE found boolean;
@@ -70,6 +70,7 @@ BEGIN
     WHEN 'investigation' THEN EXISTS (SELECT FROM "investigations" r WHERE r."tenant_id" = NEW."tenant_id" AND r."id" = NEW."record_id")
     WHEN 'document' THEN EXISTS (SELECT FROM "documents" r WHERE r."tenant_id" = NEW."tenant_id" AND r."id" = NEW."record_id")
     WHEN 'risk_review' THEN EXISTS (SELECT FROM "risk_reviews" r WHERE r."tenant_id" = NEW."tenant_id" AND r."id" = NEW."record_id")
+    WHEN 'provider_review' THEN EXISTS (SELECT FROM "provider_reviews" r WHERE r."tenant_id" = NEW."tenant_id" AND r."id" = NEW."record_id")
     ELSE false
   END;
   IF NOT found THEN

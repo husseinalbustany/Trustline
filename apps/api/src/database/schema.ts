@@ -1377,6 +1377,21 @@ export const notificationKind = pgEnum('notification_kind', [
   'provider_aoc_expired',
   'provider_review_due',
   'provider_review_overdue',
+  // The compliance calendar (docs/specs/compliance-calendar.md): an
+  // occurrence of a control check due soon or overdue, to its performer;
+  // performed and waiting for the reviewer's signature, to the reviewer.
+  'control_check_due',
+  'control_check_overdue',
+  'control_check_review_due',
+  // An external notification an incident requires (card brand, acquirer,
+  // bank, authority) past its due time and not sent (incident-notifications.md,
+  // decision 6): about the incident, to its assignee and those who triage
+  // for the whole organization.
+  'incident_notice_overdue',
+  // The PCI inventory (docs/specs/pci-inventory.md): a key or certificate
+  // whose end date (expiry, crypto-period) comes within 30 days, or has come.
+  'inventory_crypto_expiring',
+  'inventory_crypto_expired',
 ]);
 
 // Something a user is told about an incident they can see. Stored so that it
@@ -1474,7 +1489,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired'))`,
     ),
     tenantIsolation(),
   ],
@@ -1973,6 +1988,9 @@ export const approvalRunStepStatus = pgEnum('approval_run_step_status', [
 ]);
 
 export const signatureMeaning = pgEnum('signature_meaning', [
+  // The independent reviewer's sign-off of a control check's occurrence
+  // (docs/specs/compliance-calendar.md, PCI DSS 12.4.2.1).
+  'control_check_reviewed',
   'reviewed',
   'approved',
   'reviewed_no_change',
@@ -2271,7 +2289,7 @@ export const signatures = pgTable(
     }),
     check(
       'signatures_subject_type',
-      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session', 'training_online_part', 'committee_meeting', 'investigation_report')`,
+      sql`${t.subjectType} in ('document_version', 'document', 'risk_acceptance', 'risk', 'report_pack', 'training_course_version', 'training_record', 'training_attendance', 'training_session', 'training_online_part', 'committee_meeting', 'investigation_report', 'control_check_occurrence')`,
     ),
     check('signatures_method', sql`${t.method} in ('password')`),
     check('signatures_hash_shape', sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
@@ -8386,6 +8404,320 @@ export const providerReminders = pgTable(
     primaryKey({ name: 'provider_reminders_pkey', columns: [t.tenantId, t.kind, t.providerId, t.about] }),
     foreignKey({ name: 'provider_reminders_provider_fk', columns: [t.tenantId, t.providerId], foreignColumns: [providers.tenantId, providers.id] }),
     check('provider_reminders_kind', sql`${t.kind} in ('aoc_expiring', 'aoc_expired', 'review_due', 'review_overdue')`),
+    tenantIsolation(),
+  ],
+);
+
+
+// The compliance calendar (docs/specs/compliance-calendar.md): a recurring
+// control check, with a performer and an independent reviewer who is never
+// the performer; never deleted, ended with a reason.
+export const controlChecks = pgTable(
+  'control_checks',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `CHK-2026-00001`, never reused.
+    reference: text().notNull(),
+    title: jsonb().$type<Localized>().notNull(),
+    description: jsonb().$type<Localized>(),
+    // PCI DSS requirement references, such as `12.4.2`.
+    requirements: text().array().notNull().default(sql`'{}'::text[]`),
+    // The starter check it was brought in from, if any.
+    starterCode: text(),
+    frequencyMonths: integer().notNull(),
+    performerId: uuid().notNull(),
+    reviewerId: uuid().notNull(),
+    nextDueOn: date({ mode: 'string' }),
+    active: boolean().notNull().default(true),
+    endedAt: timestamp({ withTimezone: true }),
+    endedReason: jsonb().$type<Localized>(),
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('control_checks_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('control_checks_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'control_checks_performer_fk', columns: [t.tenantId, t.performerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'control_checks_reviewer_fk', columns: [t.tenantId, t.reviewerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'control_checks_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    check('control_checks_reference_shape', sql`${t.reference} ~ '^CHK-[0-9]{4}-[0-9]{5,}$'`),
+    check('control_checks_frequency', sql`${t.frequencyMonths} between 1 and 60`),
+    // Independence (PCI DSS 12.4.2): the reviewer is never the performer.
+    check('control_checks_independent', sql`${t.reviewerId} <> ${t.performerId}`),
+    check('control_checks_ended', sql`${t.active} = (${t.endedAt} is null)`),
+    check('control_checks_requirements', sql`array_length(${t.requirements}, 1) is null or array_length(${t.requirements}, 1) <= 20`),
+    index('control_checks_due_idx').on(t.tenantId, t.nextDueOn),
+    tenantIsolation(),
+  ],
+);
+
+// One due cycle of a control check: performed (result, note, evidence
+// reference), then reviewed and signed by someone else. Once signed, never
+// changed: a trigger refuses it.
+export const controlCheckOccurrences = pgTable(
+  'control_check_occurrences',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    checkId: uuid().notNull(),
+    dueOn: date({ mode: 'string' }).notNull(),
+    status: text().notNull().default('open'),
+    result: text(),
+    note: jsonb().$type<Localized>(),
+    evidenceReference: text(),
+    performedBy: uuid(),
+    performedAt: timestamp({ withTimezone: true }),
+    reviewedBy: uuid(),
+    reviewedAt: timestamp({ withTimezone: true }),
+    reviewNote: jsonb().$type<Localized>(),
+    signatureId: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('control_check_occurrences_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('control_check_occurrences_once_key').on(t.tenantId, t.checkId, t.dueOn),
+    foreignKey({ name: 'control_check_occurrences_check_fk', columns: [t.tenantId, t.checkId], foreignColumns: [controlChecks.tenantId, controlChecks.id] }),
+    foreignKey({ name: 'control_check_occurrences_performed_by_fk', columns: [t.tenantId, t.performedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'control_check_occurrences_reviewed_by_fk', columns: [t.tenantId, t.reviewedBy], foreignColumns: [users.tenantId, users.id] }),
+    check('control_check_occurrences_status', sql`${t.status} in ('open', 'performed', 'signed')`),
+    check('control_check_occurrences_result', sql`${t.result} is null or ${t.result} in ('done', 'done_with_issues', 'not_done')`),
+    check(
+      'control_check_occurrences_performed',
+      sql`(${t.status} = 'open') = (${t.performedBy} is null) and (${t.performedBy} is null) = (${t.result} is null) and (${t.performedBy} is null) = (${t.performedAt} is null)`,
+    ),
+    check(
+      'control_check_occurrences_signed',
+      sql`(${t.status} = 'signed') = (${t.reviewedBy} is not null and ${t.reviewedAt} is not null and ${t.signatureId} is not null)`,
+    ),
+    // Independence, again where it is recorded (PCI DSS 12.4.2).
+    check('control_check_occurrences_independent', sql`${t.reviewedBy} is null or ${t.reviewedBy} <> ${t.performedBy}`),
+    check('control_check_occurrences_evidence', sql`${t.evidenceReference} is null or length(${t.evidenceReference}) between 1 and 500`),
+    index('control_check_occurrences_check_idx').on(t.tenantId, t.checkId, t.dueOn),
+    tenantIsolation(),
+  ],
+);
+
+// Each reminder of an occurrence, once per kind.
+export const controlCheckReminders = pgTable(
+  'control_check_reminders',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: text().notNull(),
+    occurrenceId: uuid().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'control_check_reminders_pkey', columns: [t.tenantId, t.kind, t.occurrenceId] }),
+    foreignKey({
+      name: 'control_check_reminders_occurrence_fk',
+      columns: [t.tenantId, t.occurrenceId],
+      foreignColumns: [controlCheckOccurrences.tenantId, controlCheckOccurrences.id],
+    }),
+    check('control_check_reminders_kind', sql`${t.kind} in ('due', 'overdue', 'review_due')`),
+    tenantIsolation(),
+  ],
+);
+
+// External notifications of an incident (docs/specs/incident-notifications.md,
+// PCI DSS 12.10.1): its clock ("suspected at"), the notifications it
+// requires (card brands, acquirer, banks, regulators), and each client's
+// default entries.
+export const incidentNoticeClocks = pgTable(
+  'incident_notice_clocks',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    incidentId: uuid().notNull(),
+    suspectedAt: timestamp({ withTimezone: true }).notNull(),
+    setBy: uuid(),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'incident_notice_clocks_pkey', columns: [t.tenantId, t.incidentId] }),
+    foreignKey({ name: 'incident_notice_clocks_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
+    foreignKey({ name: 'incident_notice_clocks_set_by_fk', columns: [t.tenantId, t.setBy], foreignColumns: [users.tenantId, users.id] }),
+    tenantIsolation(),
+  ],
+);
+
+export const incidentNotices = pgTable(
+  'incident_notices',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    incidentId: uuid().notNull(),
+    recipientType: text().notNull(),
+    name: text().notNull(),
+    // Hours after the clock: the due time moves with it. Null for a due
+    // time set as such.
+    dueHours: integer(),
+    dueAt: timestamp({ withTimezone: true }).notNull(),
+    status: text().notNull().default('pending'),
+    sentAt: timestamp({ withTimezone: true }),
+    sentBy: uuid(),
+    method: text(),
+    theirReference: text(),
+    notRequiredReason: text(),
+    note: text(),
+    // Started from the client's defaults, not added by hand.
+    suggested: boolean().notNull().default(false),
+    // The due time last reminded of, so each is reminded once.
+    remindedDueAt: timestamp({ withTimezone: true }),
+    revision: integer().notNull().default(1),
+    createdBy: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('incident_notices_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({ name: 'incident_notices_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
+    foreignKey({ name: 'incident_notices_sent_by_fk', columns: [t.tenantId, t.sentBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'incident_notices_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    check('incident_notices_recipient_type', sql`${t.recipientType} in ('card_brand', 'acquirer', 'customer_bank', 'regulator', 'data_protection_authority', 'other')`),
+    check('incident_notices_status', sql`${t.status} in ('pending', 'sent', 'not_required')`),
+    check('incident_notices_method', sql`${t.method} is null or ${t.method} in ('email', 'portal', 'phone', 'letter', 'other')`),
+    check('incident_notices_sent', sql`(${t.status} = 'sent') = (${t.sentAt} is not null and ${t.method} is not null)`),
+    check('incident_notices_not_required', sql`(${t.status} = 'not_required') = (${t.notRequiredReason} is not null)`),
+    check('incident_notices_due_hours', sql`${t.dueHours} is null or ${t.dueHours} between 0 and 8760`),
+    index('incident_notices_incident_idx').on(t.tenantId, t.incidentId),
+    index('incident_notices_due_idx').on(t.tenantId, t.dueAt).where(sql`${t.status} = 'pending'`),
+    tenantIsolation(),
+  ],
+);
+
+export const incidentNoticeDefaults = pgTable(
+  'incident_notice_defaults',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    // [{ recipientType, name, hours }], at most 20.
+    defaults: jsonb().$type<{ recipientType: string; name: string; hours: number }[]>().notNull(),
+    updatedBy: uuid(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'incident_notice_defaults_updated_by_fk', columns: [t.tenantId, t.updatedBy], foreignColumns: [users.tenantId, users.id] }),
+    tenantIsolation(),
+  ],
+);
+
+
+// The PCI inventory (docs/specs/pci-inventory.md): the system components in
+// scope (PCI DSS 12.5.1), never deleted, retired with a reason.
+export const inventoryComponents = pgTable(
+  'inventory_components',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `SYS-2026-00001`, never reused.
+    reference: text().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    // Its function or use (12.5.1).
+    purpose: jsonb().$type<Localized>(),
+    kind: text().notNull(),
+    scope: text().notNull(),
+    location: text(),
+    ownerId: uuid().notNull(),
+    active: boolean().notNull().default(true),
+    retiredAt: timestamp({ withTimezone: true }),
+    retiredReason: jsonb().$type<Localized>(),
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('inventory_components_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('inventory_components_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'inventory_components_owner_fk', columns: [t.tenantId, t.ownerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'inventory_components_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    check('inventory_components_reference_shape', sql`${t.reference} ~ '^SYS-[0-9]{4}-[0-9]{5,}$'`),
+    check(
+      'inventory_components_kind',
+      sql`${t.kind} in ('server', 'database', 'network_device', 'application', 'cloud_service', 'workstation', 'payment_terminal', 'other')`,
+    ),
+    check('inventory_components_scope', sql`${t.scope} in ('cde', 'connected', 'security_impacting', 'out_of_scope')`),
+    check('inventory_components_location', sql`${t.location} is null or length(${t.location}) between 1 and 300`),
+    check('inventory_components_retired', sql`${t.active} = (${t.retiredAt} is null)`),
+    tenantIsolation(),
+  ],
+);
+
+// The keys and certificates (PCI DSS 12.3.3, 4.2.1.1, 3.6, 3.7): what
+// identifies each, never its material; with the end date that reminds.
+export const inventoryCrypto = pgTable(
+  'inventory_crypto',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // `KEY-2026-00001`, never reused.
+    reference: text().notNull(),
+    name: jsonb().$type<Localized>().notNull(),
+    purpose: jsonb().$type<Localized>(),
+    kind: text().notNull(),
+    algorithm: text().notNull(),
+    issuer: text(),
+    componentId: uuid(),
+    ownerId: uuid().notNull(),
+    // A certificate's expiry, or the end of a key's crypto-period.
+    endsOn: date({ mode: 'string' }),
+    active: boolean().notNull().default(true),
+    retiredAt: timestamp({ withTimezone: true }),
+    retiredReason: jsonb().$type<Localized>(),
+    revision: integer().notNull().default(1),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('inventory_crypto_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('inventory_crypto_reference_key').on(t.tenantId, t.reference),
+    foreignKey({ name: 'inventory_crypto_owner_fk', columns: [t.tenantId, t.ownerId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'inventory_crypto_created_by_fk', columns: [t.tenantId, t.createdBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'inventory_crypto_component_fk', columns: [t.tenantId, t.componentId], foreignColumns: [inventoryComponents.tenantId, inventoryComponents.id] }),
+    check('inventory_crypto_reference_shape', sql`${t.reference} ~ '^KEY-[0-9]{4}-[0-9]{5,}$'`),
+    check('inventory_crypto_kind', sql`${t.kind} in ('certificate', 'key')`),
+    check('inventory_crypto_algorithm', sql`length(${t.algorithm}) between 1 and 200`),
+    check('inventory_crypto_issuer', sql`${t.issuer} is null or length(${t.issuer}) between 1 and 300`),
+    check('inventory_crypto_retired', sql`${t.active} = (${t.retiredAt} is null)`),
+    index('inventory_crypto_ends_idx').on(t.tenantId, t.endsOn),
+    tenantIsolation(),
+  ],
+);
+
+// Each reminder of a key or certificate, once per kind and end date.
+export const inventoryCryptoReminders = pgTable(
+  'inventory_crypto_reminders',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    kind: text().notNull(),
+    cryptoId: uuid().notNull(),
+    about: date({ mode: 'string' }).notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'inventory_crypto_reminders_pkey', columns: [t.tenantId, t.kind, t.cryptoId, t.about] }),
+    foreignKey({ name: 'inventory_crypto_reminders_crypto_fk', columns: [t.tenantId, t.cryptoId], foreignColumns: [inventoryCrypto.tenantId, inventoryCrypto.id] }),
+    check('inventory_crypto_reminders_kind', sql`${t.kind} in ('expiring', 'expired')`),
     tenantIsolation(),
   ],
 );

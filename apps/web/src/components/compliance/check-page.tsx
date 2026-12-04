@@ -1,0 +1,337 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { FormDialog, localizedIn } from "@/components/actions/parts";
+import { useSession } from "@/components/shell/session";
+import { Button } from "@/components/ui/button";
+import { CardNotice, useCardNotice } from "@/components/ui/card-notice";
+import { Field, inputClass } from "@/components/ui/field";
+import { Panel } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
+import { RecordHeader } from "@/components/ui/record-header";
+import { ErrorState, Skeleton } from "@/components/ui/states";
+import { api, statusOf } from "@/lib/api";
+import { checkResults, compliancePath, type Check, type Occurrence } from "@/lib/compliance";
+import { dateTimeFormat, dayFormat, durationFormat, fill } from "@/lib/format";
+import { pick, type Localized } from "@/lib/localized";
+import { CheckDialog } from "./check-dialog";
+import { CheckState, useComplianceRefusal, type ComplianceText } from "./parts";
+
+const areaClass = "w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm font-normal";
+const resultTone = { done: "good", done_with_issues: "warn", not_done: "danger" } as const;
+
+/**
+ * One control check: its details and people, the occurrence now due with
+ * "Record the result" for its performer or "Review and sign" for its
+ * reviewer (with their password), and the signed history.
+ */
+export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
+  const { id } = useParams<{ id: string }>();
+  const session = useSession();
+  const explain = useComplianceRefusal(t);
+  const cardNotice = useCardNotice();
+  const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
+  const day = dayFormat(lang);
+  const when = dateTimeFormat(lang, session.tenant.timeZone, { dateStyle: "medium", timeStyle: "short" });
+  const [loaded, setLoaded] = useState<Check | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const [open, setOpen] = useState<"edit" | "end" | { perform: Occurrence } | { sign: Occurrence } | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    api<Check>(`/compliance/checks/${id}`).then(
+      (c) => {
+        if (!current) return;
+        setLoaded(c);
+        setProblem(null);
+      },
+      (err) => current && setProblem(statusOf(err) === 404 ? t.notFound : t.loadErrorOne),
+    );
+    return () => {
+      current = false;
+    };
+  }, [id, round, t]);
+
+  const back = (
+    <p className="mt-6 text-sm">
+      <Link href={compliancePath(lang)} className="text-accent-text hover:underline">
+        {t.back}
+      </Link>
+    </p>
+  );
+  const c = loaded?.id === id ? loaded : null;
+  if (problem) {
+    return (
+      <>
+        <ErrorState onRetry={() => setRound((r) => r + 1)}>{problem}</ErrorState>
+        {back}
+      </>
+    );
+  }
+  if (!c) return <Skeleton label={t.loading} rows={6} />;
+
+  const done = (next: Check) => {
+    setLoaded(next);
+    setOpen(null);
+  };
+  // In the reader's language when the client uses it, else in its own.
+  const noteLang = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
+  const note = (text: unknown) => (String(text ?? "").trim() ? { [noteLang]: String(text).trim() } : null);
+  const current = c.occurrences.find((o) => o.status !== "signed") ?? null;
+  const history = c.occurrences.filter((o) => o.status === "signed");
+  const manages = c.you.manages && c.active;
+  const performing = open && typeof open === "object" && "perform" in open ? open.perform : null;
+  const signing = open && typeof open === "object" && "sign" in open ? open.sign : null;
+
+  return (
+    <>
+      <RecordHeader
+        reference={c.reference}
+        title={<bdi>{inLang(c.title)}</bdi>}
+        status={<CheckState t={t} item={c} day={day} />}
+        primary={
+          current?.mayPerform ? (
+            <Button aria-haspopup="dialog" onClick={() => setOpen({ perform: current })}>
+              {current.status === "performed" ? t.perform.again : t.perform.button}
+            </Button>
+          ) : current?.maySign ? (
+            <Button aria-haspopup="dialog" onClick={() => setOpen({ sign: current })}>
+              {t.sign.button}
+            </Button>
+          ) : undefined
+        }
+        secondary={
+          manages
+            ? [
+                <Button key="edit" variant="secondary" aria-haspopup="dialog" onClick={() => setOpen("edit")}>
+                  {t.edit}
+                </Button>,
+              ]
+            : []
+        }
+        more={manages ? [{ key: "end", label: t.end.button, onSelect: () => setOpen("end") }] : []}
+        facts={[
+          { label: t.col.every, value: fill(t.every, { months: durationFormat(lang)(c.frequencyMonths, "month") }) },
+          { label: t.col.requirements, value: c.requirements.length ? <bdi dir="ltr">{c.requirements.join(t.listSeparator)}</bdi> : "–" },
+          { label: t.col.next, value: day(c.nextDueOn) ?? "–" },
+        ]}
+      />
+      <p className="mt-3 text-sm text-muted">
+        {fill(t.people, { performer: inLang(c.performer.name), reviewer: inLang(c.reviewer.name) })}
+      </p>
+      {c.endedAt && (
+        <p className="mt-3 rounded-control border border-line bg-sunken px-3 py-2 text-sm">
+          {fill(t.end.fact, { date: when.format(new Date(c.endedAt)), reason: inLang(c.endedReason) })}
+        </p>
+      )}
+      {inLang(c.description) && (
+        <p dir="auto" className="mt-3 max-w-3xl text-sm break-words whitespace-pre-line">
+          {inLang(c.description)}
+        </p>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+        <Panel title={t.current.title}>
+          <div className="flex flex-col gap-2 p-4 text-sm">
+            {!current ? (
+              <p className="text-muted">{t.current.none}</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{fill(t.current.due, { date: day(current.dueOn) ?? "" })}</span>
+                  {current.overdue && current.status === "open" ? <Pill tone="danger">{t.state.overdue}</Pill> : <Pill tone={current.status === "performed" ? "info" : "neutral"}>{t.state[current.status === "performed" ? "performed" : "open"]}</Pill>}
+                </div>
+                {current.result && <OccurrenceFacts t={t} o={current} inLang={inLang} when={when} />}
+                {!current.mayPerform && !current.maySign && (
+                  <p className="text-muted">
+                    {current.status === "open"
+                      ? fill(t.current.waitPerformer, { name: inLang(c.performer.name) })
+                      : fill(t.current.waitReviewer, { name: inLang(c.reviewer.name) })}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {current.mayPerform && (
+                    <Button variant={current.status === "performed" ? "secondary" : "primary"} size="sm" aria-haspopup="dialog" onClick={() => setOpen({ perform: current })}>
+                      {current.status === "performed" ? t.perform.again : t.perform.button}
+                    </Button>
+                  )}
+                  {current.maySign && (
+                    <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen({ sign: current })}>
+                      {t.sign.button}
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </Panel>
+
+        <Panel title={t.history.title}>
+          {history.length === 0 ? (
+            <p className="p-4 text-sm text-muted">{t.history.none}</p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {history.map((o) => (
+                <li key={o.id} className="flex flex-col gap-1.5 px-4 py-3 text-sm">
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{fill(t.current.due, { date: day(o.dueOn) ?? "" })}</span>
+                    <Pill tone="good">{t.state.signed}</Pill>
+                  </span>
+                  <OccurrenceFacts t={t} o={o} inLang={inLang} when={when} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
+      </div>
+      {back}
+
+      {open === "edit" && <CheckDialog lang={lang} t={t} check={c} onClose={() => setOpen(null)} onSaved={done} />}
+
+      <FormDialog
+        open={!!performing}
+        onClose={() => setOpen(null)}
+        title={fill(t.perform.title, { reference: c.reference })}
+        intro={t.perform.intro}
+        confirm={t.save}
+        busyLabel={t.saving}
+        explain={explain}
+        done={t.perform.recorded}
+        onSubmit={async (data) => {
+          if (!performing) return;
+          done(
+            await api<Check>(`/compliance/occurrences/${performing.id}/perform`, {
+              method: "POST",
+              body: { result: data.result, note: note(data.note), evidenceReference: String(data.evidenceReference ?? "").trim() || null },
+            }),
+          );
+        }}
+      >
+        <CardNotice text={cardNotice} />
+        <fieldset className="flex flex-col gap-1 text-sm">
+          <legend className="mb-1 font-medium">{t.perform.result}</legend>
+          {checkResults.map((r) => (
+            <label key={r} className="flex min-h-9 items-center gap-2">
+              <input type="radio" name="result" value={r} required defaultChecked={performing?.result === r} className="size-4 accent-accent" />
+              {t.results[r]}
+            </label>
+          ))}
+        </fieldset>
+        <Field label={t.perform.note} optional>
+          <textarea name="note" rows={3} maxLength={2000} dir="auto" defaultValue={inLang(performing?.note) ?? ""} className={areaClass} />
+        </Field>
+        <Field label={t.perform.evidence} help={t.perform.evidenceHelp} optional>
+          <input name="evidenceReference" maxLength={500} dir="auto" defaultValue={performing?.evidenceReference ?? ""} className={inputClass} />
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={!!signing}
+        onClose={() => setOpen(null)}
+        title={fill(t.sign.title, { reference: c.reference })}
+        intro={t.sign.intro}
+        confirm={t.sign.button}
+        busyLabel={t.saving}
+        explain={explain}
+        done={t.sign.signed}
+        onSubmit={async (data, form) => {
+          if (!signing) return;
+          try {
+            done(
+              await api<Check>(`/compliance/occurrences/${signing.id}/sign`, {
+                method: "POST",
+                body: { password: data.password, reviewNote: note(data.reviewNote) },
+              }),
+            );
+          } finally {
+            // A password is never left in a form, signed or refused.
+            const box = form.elements.namedItem("password");
+            if (box instanceof HTMLInputElement) box.value = "";
+          }
+        }}
+      >
+        {signing && <OccurrenceFacts t={t} o={signing} inLang={inLang} when={when} />}
+        <Field label={t.sign.note} optional>
+          <textarea name="reviewNote" rows={2} maxLength={2000} dir="auto" className={areaClass} />
+        </Field>
+        <Field label={t.sign.password}>
+          <input type="password" name="password" required autoComplete="current-password" dir="ltr" className={`${inputClass} sm:max-w-72`} />
+        </Field>
+      </FormDialog>
+
+      <FormDialog
+        open={open === "end"}
+        onClose={() => setOpen(null)}
+        title={t.end.button}
+        intro={t.end.body}
+        confirm={t.end.button}
+        busyLabel={t.saving}
+        danger
+        explain={explain}
+        done={t.end.ended}
+        onSubmit={async (data) => {
+          done(await api<Check>(`/compliance/checks/${c.id}/end`, { method: "POST", body: { reason: localizedIn({ [noteLang]: data.reason }) ?? {}, revision: c.revision } }));
+        }}
+      >
+        <Field label={t.end.reason}>
+          <textarea name="reason" required rows={3} maxLength={1000} dir="auto" className={areaClass} />
+        </Field>
+      </FormDialog>
+    </>
+  );
+}
+
+/** What was recorded, and who signed it. */
+function OccurrenceFacts({
+  t,
+  o,
+  inLang,
+  when,
+}: {
+  t: ComplianceText;
+  o: Occurrence;
+  inLang: (x: Localized | null | undefined) => string;
+  when: Intl.DateTimeFormat;
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {o.result && (
+        <span>
+          <Pill tone={resultTone[o.result]}>{t.results[o.result]}</Pill>
+        </span>
+      )}
+      {inLang(o.note) && (
+        <p dir="auto" className="break-words whitespace-pre-line">
+          {inLang(o.note)}
+        </p>
+      )}
+      {o.evidenceReference && (
+        <p className="text-meta text-muted">
+          {fill(t.history.evidence, { reference: o.evidenceReference })}
+        </p>
+      )}
+      {o.performedBy && o.performedAt && (
+        <p className="text-meta text-muted">{fill(t.history.performed, { name: inLang(o.performedBy.name), date: when.format(new Date(o.performedAt)) })}</p>
+      )}
+      {o.reviewedBy && o.reviewedAt && (
+        <p className="text-meta text-muted">{fill(t.history.signed, { name: inLang(o.reviewedBy.name), date: when.format(new Date(o.reviewedAt)) })}</p>
+      )}
+      {inLang(o.reviewNote) && (
+        <p dir="auto" className="text-meta break-words whitespace-pre-line">
+          {inLang(o.reviewNote)}
+        </p>
+      )}
+      {o.signature && (
+        <p className="text-meta text-muted">
+          {t.history.fingerprint}{" "}
+          <code dir="ltr" title={o.signature.contentHash} className="rounded-sm bg-sunken px-1">
+            {o.signature.contentHash.slice(0, 16)}
+          </code>
+        </p>
+      )}
+    </div>
+  );
+}

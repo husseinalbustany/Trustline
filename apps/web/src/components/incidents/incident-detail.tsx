@@ -42,6 +42,7 @@ import { useToast } from "@/components/ui/toast";
 import { MarkDuplicateDialog, UndoDuplicateDialog } from "./duplicate-dialogs";
 import { CardNotice, useCardNotice } from "@/components/ui/card-notice";
 import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
+import { IncidentNotices } from "./notices";
 import { AlsoReportedAs, DuplicateOfNotice } from "./duplicates";
 import { MoveDrawer, moveKey, moveLabel, type Doing } from "./triage-panel";
 import {
@@ -422,6 +423,13 @@ export function IncidentDetail({
           {incident.access === "full" && (
             <div className="order-3 min-w-0 lg:order-none">
               <AttachmentsPanel lang={lang} recordType="incident" recordId={incident.id} onChanged={() => void refresh()} />
+            </div>
+          )}
+
+          {/* Who outside must be told, by when (PCI DSS 12.10.1): its handlers only. */}
+          {incident.access === "full" && (
+            <div className="order-3 min-w-0 lg:order-none">
+              <IncidentNotices lang={lang} t={t} incidentId={incident.id} />
             </div>
           )}
 

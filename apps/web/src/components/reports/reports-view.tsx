@@ -182,9 +182,17 @@ export function ReportsView({ lang, t }: { lang: string; t: ReportsText }) {
         description={t.description}
         settings={manages ? { href: `/${lang}/reports/settings`, label: t.settingsLink } : undefined}
         actions={
-          <Link href={`/${lang}/reports/packs`} className="text-sm text-accent-text hover:underline">
-            {t.packsLink}
-          </Link>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {/* For an information-security client (docs/specs/pci-evidence-view.md): the page itself says so to any other. */}
+            {session.tenant.industryProfile === "infosec" && (
+              <Link href={`/${lang}/reports/pci-evidence`} className="text-sm text-accent-text hover:underline">
+                {t.pciEvidenceLink}
+              </Link>
+            )}
+            <Link href={`/${lang}/reports/packs`} className="text-sm text-accent-text hover:underline">
+              {t.packsLink}
+            </Link>
+          </span>
         }
       />
       {!reach ? (

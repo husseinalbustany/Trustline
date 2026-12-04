@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Daily encrypted backup of Trustline: the database (pg_dump, custom
-# format) and the export archives volume. Encrypted with age to public keys
+# format) and the files volumes (export archives, evidence attachments). Encrypted with age to public keys
 # only, so this host cannot read its own backups; the private key lives
 # offline (or in your secret store) with the people allowed to restore.
 #
@@ -27,15 +27,16 @@ STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 umask 077
 mkdir -p "$BACKUP_DIR"
 db="$BACKUP_DIR/trustline-db-$STAMP.dump.age"
-files="$BACKUP_DIR/trustline-exports-$STAMP.tar.age"
+files="$BACKUP_DIR/trustline-files-$STAMP.tar.age"
 
 # The database, consistent in one snapshot; streamed, never on disk in clear.
 "${COMPOSE[@]}" exec -T postgres pg_dump -U trustline -d trustline --format=custom --compress=6 \
   | age --encrypt -R "$BACKUP_AGE_RECIPIENTS_FILE" -o "$db.partial"
 mv "$db.partial" "$db"
 
-# The export archives (already encrypted at rest by EXPORT_STORAGE_KEY).
-"${COMPOSE[@]}" exec -T api tar -C /var/lib/trustline/exports -cf - . \
+# The export archives and the evidence attachments (each already encrypted
+# at rest, by EXPORT_STORAGE_KEY and ATTACHMENT_STORAGE_KEY).
+"${COMPOSE[@]}" exec -T api tar -C /var/lib/trustline -cf - exports attachments \
   | age --encrypt -R "$BACKUP_AGE_RECIPIENTS_FILE" -o "$files.partial"
 mv "$files.partial" "$files"
 

@@ -361,6 +361,44 @@ resource exportsShare 'Microsoft.Storage/storageAccounts/fileServices/shares@202
   properties: { shareQuota: 100 }
 }
 
+// Evidence attachments (docs/specs/attachments.md): a private container,
+// written by the API's identity (no key), each new file scanned by Defender
+// for Storage, whose verdict the API reads before serving it.
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+  parent: storage
+  name: 'default'
+  properties: {
+    // A removed attachment is gone after this, not kept in versions.
+    deleteRetentionPolicy: { enabled: true, days: 7 }
+    isVersioningEnabled: false
+  }
+}
+resource attachmentsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobService
+  name: 'attachments'
+  properties: { publicAccess: 'None' }
+}
+resource attachmentsWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: attachmentsContainer
+  name: guid(attachmentsContainer.id, apiIdentity.id, 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+  properties: {
+    // Storage Blob Data Contributor: read, write, delete blobs and their tags.
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+    principalId: apiIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+resource malwareScanning 'Microsoft.Security/defenderForStorageSettings@2022-12-01-preview' = {
+  scope: storage
+  name: 'current'
+  properties: {
+    isEnabled: true
+    malwareScanning: { onUpload: { isEnabled: true, capGBPerMonth: 100 } }
+    sensitiveDataDiscovery: { isEnabled: false }
+    overrideSubscriptionLevelSettings: true
+  }
+}
+
 // The share's key goes into the app vault, not into the site's
 // configuration (security review 34, L6); the mount reads it from there.
 resource storageKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
@@ -533,13 +571,19 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'MAIL_FROM_ADDRESS', value: mailFromAddress }
         { name: 'MAIL_FROM_NAME', value: mailFromName }
         { name: 'AI_PROVIDERS', value: 'fake' }
+        // Evidence attachments: Azure Blob through the API's identity, scanned.
+        { name: 'ATTACHMENT_STORE', value: 'azure-blob' }
+        { name: 'ATTACHMENT_BLOB_ACCOUNT_URL', value: storage.properties.primaryEndpoints.blob }
+        { name: 'ATTACHMENT_BLOB_CONTAINER', value: 'attachments' }
+        { name: 'ATTACHMENT_BLOB_CLIENT_ID', value: apiIdentity.properties.clientId }
+        { name: 'ATTACHMENT_SCAN', value: 'required' }
         // The PDF sidecar, on this site's own loopback.
         { name: 'PDF_RENDERER_URL', value: 'http://127.0.0.1:3002' }
         { name: 'PDF_RENDER_PORT', value: '3002' }
       ]
     })
   })
-  dependsOn: [apiSecretRead, registryPull, exportsShare]
+  dependsOn: [apiSecretRead, registryPull, exportsShare, attachmentsWrite]
 }
 
 // The API's containers (App Service sidecars): the API, and the PDF

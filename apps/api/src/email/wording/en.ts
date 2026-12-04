@@ -156,6 +156,10 @@ export const en: Wording = {
       subject: 'Provider {reference}: yearly review overdue',
       body: 'The yearly review of provider {reference} was due on {day} and has not been recorded. You receive this because you look after providers.',
     },
+    incident_notice_overdue: {
+      subject: 'Incident {reference}: an external notification is overdue',
+      body: 'An external notification that incident {reference} requires (a card brand, an acquirer, a customer bank or an authority) has passed its due time and is not recorded as sent. Open the incident in Trustline to record it.',
+    },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
   invitation: {
@@ -242,7 +246,7 @@ export const en: Wording = {
     trainingOutOfAttempts: 'Courses where someone has used every quiz attempt: {count}',
     trainingRevised: 'Courses with a linked document revised since their current version: {count}',
     checksDue: 'Effectiveness checks to make: {count}',
-    providers: 'Providers with an attestation or yearly review due within 30 days or past: {count}',
+    providers: 'Providers whose AOC expires or whose yearly review is due within 30 days, or has passed: {count}',
     riskProposals: 'Risks proposed for the register: {count}',
     riskSteps: 'Risk steps to decide: {count}',
     more: 'And {count} more in Trustline.',

@@ -27,7 +27,7 @@ const TRAINING_READERS: Permission[] = ['training.view', 'training.manage'];
 /** Never offered as a filter, nor given to staff: its access has its own screen. */
 const NOT_STAFF_ROLES = ['external_reviewer'];
 
-const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider'] as const;
+const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider', 'compliance', 'inventory'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 const blankless = (q: unknown) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q);
@@ -129,8 +129,24 @@ const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
   policy: 'policies.manage',
   policy_approver: 'policies.manage',
   incident_assignee: 'incidents.triage',
-  // A third-party provider's owner (docs/specs/third-party-providers.md): any active member of staff.
+};
+
+/**
+ * The purposes listing everyone, open to holders of one permission for the
+ * whole organization only (a grant over one unit counts for nothing), as
+ * the routes that take the person ask:
+ *
+ * - `provider`: a third-party provider's owner
+ *   (docs/specs/third-party-providers.md; security review 35, L1);
+ * - `compliance`: a control check's performer and reviewer
+ *   (docs/specs/compliance-calendar.md);
+ * - `inventory`: the owner of a system component, key or certificate
+ *   (docs/specs/pci-inventory.md).
+ */
+const WHOLE_ORGANIZATION_FOR: Partial<Record<Purpose, Permission>> = {
   provider: 'providers.manage',
+  compliance: 'compliance.manage',
+  inventory: 'inventory.manage',
 };
 
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -170,7 +186,16 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
  *   `GET /policies/people` and its `approvers=true`;
  * - `for=incident_assignee` (who an incident is assigned to at triage):
  *   everyone, for holders of `incidents.triage` anywhere, as `GET
- *   /incidents/assignable-users`.
+ *   /incidents/assignable-users`;
+ * - `for=provider` (a third-party provider's owner): everyone, for holders
+ *   of `providers.manage` for the whole organization only, as every
+ *   provider route asks (security review 35, L1);
+ * - `for=compliance` (a control check's performer and reviewer): everyone,
+ *   for holders of `compliance.manage` for the whole organization only, as
+ *   the compliance calendar's routes ask;
+ * - `for=inventory` (the owner of a system component, key or certificate):
+ *   everyone, for holders of `inventory.manage` for the whole organization
+ *   only, as the PCI inventory's routes ask.
  *
  * Every purpose lists active staff only, never an external reviewer (the
  * older lists of the last four did not leave them out).
@@ -323,6 +348,13 @@ export class PeopleController {
     if (purpose === 'investigation_signer') {
       if (!permissionInUse('investigations.manage', auth.tenant.modules) || !covers(auth, 'investigations.manage', null)) {
         throw new ForbiddenException({ code: 'missing_permission', permission: 'investigations.manage' });
+      }
+      return 'all';
+    }
+    const wholeOrganization = WHOLE_ORGANIZATION_FOR[purpose];
+    if (wholeOrganization) {
+      if (!permissionInUse(wholeOrganization, auth.tenant.modules) || !covers(auth, wholeOrganization, null)) {
+        throw new ForbiddenException({ code: 'missing_permission', permission: wholeOrganization });
       }
       return 'all';
     }
