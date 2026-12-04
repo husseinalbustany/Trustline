@@ -4292,7 +4292,8 @@
       },
       "duplicates": "Doublons non comptés : {count}"
     },
-    "packsLink": "Dossiers de comité"
+    "packsLink": "Dossiers de comité",
+    "pciEvidenceLink": "Preuves PCI DSS"
   },
   "ai": {
     "title": "IA",
@@ -8039,6 +8040,62 @@
       "starter_category_missing": "Une catégorie de risques nécessaire est désactivée dans les paramètres des risques, ou il manque une catégorie de documents. Activez-la, puis réessayez. Les éléments précédents ont été ajoutés.",
       "starter_type_missing": "Le type de document nécessaire est désactivé dans les paramètres des documents. Activez-le, puis réessayez. Les éléments précédents ont été ajoutés.",
       "failed": "Tout n’a pas pu être ajouté. La liste ci-dessous montre ce qui l’a été. Réessayez pour le reste."
+    }
+  },
+  "pciEvidence": {
+    "title": "Preuves PCI DSS",
+    "description": "Vos enregistrements, classés sous l’exigence PCI DSS que chacun mentionne. C’est un moyen de les retrouver : cela ne dit pas qu’une exigence est satisfaite.",
+    "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle de conformité apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Rien n’est écarté parce qu’inachevé : un brouillon est présenté comme brouillon.",
+    "loading": "Chargement des preuves",
+    "loadError": "Les preuves n’ont pas pu être chargées.",
+    "noAccess": "Cette page est réservée aux personnes qui consultent les rapports ou la piste d’audit pour toute l’organisation.",
+    "notAvailable": "Cette vue est destinée aux organisations soumises à PCI DSS.",
+    "hiddenTitle": "Certains types d’enregistrements ne vous sont pas présentés",
+    "hiddenText": "Non présentés : {kinds}. Soit vous ne les consultez pas tous à l’échelle de l’organisation, soit ils ne font pas partie de l’abonnement. Une exigence peut avoir des enregistrements de ces types qui ne figurent pas ici.",
+    "noneYet": "Aucun enregistrement ne mentionne encore d’exigence. Ajoutez une ligne telle que « PCI DSS 12.10.7 » aux références d’un document, d’une formation ou d’un risque, ou ajoutez du contenu de départ, qui en contient déjà.",
+    "onlyWithRecords": "Afficher seulement les exigences ayant des enregistrements",
+    "count": "Enregistrements : {n}",
+    "requirement": "Exigence",
+    "nothing": "Rien d’enregistré pour l’instant",
+    "nextDue": "Prochaine échéance : {date}",
+    "responsible": "Responsable : {who}",
+    "separator": " · ",
+    "listSeparator": ", ",
+    "kind": {
+      "document": "Document",
+      "check": "Contrôle de conformité",
+      "course": "Formation",
+      "risk": "Risque",
+      "provider": "Prestataire"
+    },
+    "kinds": {
+      "document": "documents",
+      "check": "contrôles de conformité",
+      "course": "formations",
+      "risk": "risques",
+      "provider": "prestataires"
+    },
+    "status": {
+      "document": {
+        "draft": "Brouillon, pas encore publié",
+        "active": "En vigueur",
+        "retired": "Retiré"
+      },
+      "check": {
+        "active": "Actif",
+        "ended": "Terminé"
+      },
+      "course": {
+        "active": "Au catalogue",
+        "inactive": "Désactivée"
+      },
+      "risk": {
+        "proposed": "Proposé, pas encore au registre",
+        "open": "Au registre",
+        "closed": "Clôturé",
+        "rejected": "Non inscrit au registre"
+      },
+      "provider": {}
     }
   }
 }

@@ -1,0 +1,157 @@
+import '../src/env.js';
+import { randomBytes } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { tenants } from '../src/database/schema.js';
+import { byNumber, requirementOf } from '../src/evidence/pci-evidence.service.js';
+import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
+import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
+
+type Rec = { kind: string; id: string; reference: string; title: Record<string, string>; status: string; nextDueOn?: string | null; responsibility?: string };
+type View = { available: boolean; hidden: string[]; requirements: { number: string; items: { ref: string; records: Rec[] }[] }[] };
+
+/** The PCI DSS evidence view (docs/specs/pci-evidence-view.md). */
+describe('PCI DSS evidence view', () => {
+  const run = randomBytes(4).toString('hex');
+  let bench: TestBench;
+  const http = () => bench.http();
+  let h: Hospital;
+  let hospital: Hospital;
+  let other: Hospital;
+  let officer: Staff; // quality_officer: reads and manages everything
+  let reviewer: Staff; // external_reviewer
+  let reportsOnly: Staff; // reports.view everywhere, no module's records
+  let unitReader: Staff; // reports.view over one unit only
+  let reporter: Staff;
+  let hospitalOfficer: Staff;
+  let otherOfficer: Staff;
+  let unit: string;
+  const as = (who: { cookie: string }) => ({
+    get: (url: string) => http().get(url).set('Cookie', who.cookie),
+    post: (url: string) => http().post(url).set('Cookie', who.cookie),
+    put: (url: string) => http().put(url).set('Cookie', who.cookie),
+  });
+  const view = async (who: Staff) => (await as(who).get('/pci-evidence').expect(200)).body as View;
+  const item = (v: View, ref: string) => v.requirements.find((r) => r.number === ref.split('.')[0])!.items.find((i) => i.ref === ref);
+
+  beforeAll(async () => {
+    bench = await testBench('pcievi', run);
+    const infosec = { industryProfile: 'infosec', accreditationStandard: 'PCI_DSS_4' };
+    h = await bench.createHospital('main', infosec);
+    hospital = await bench.createHospital('care');
+    other = await bench.createHospital('other', infosec);
+    unit = await bench.createUnit(h, 'department', 'D1', null);
+    await bench.createRole(h, `reports_${run}`, ['reports.view']);
+    officer = await bench.createStaff(h, 'officer', { role: 'quality_officer', orgUnitId: null });
+    reviewer = await bench.createStaff(h, 'reviewer', { role: 'external_reviewer', orgUnitId: null });
+    reportsOnly = await bench.createStaff(h, 'reports', { role: `reports_${run}`, orgUnitId: null });
+    unitReader = await bench.createStaff(h, 'unitreports', { role: `reports_${run}`, orgUnitId: unit });
+    reporter = await bench.createStaff(h, 'reporter', { role: 'reporter', orgUnitId: null });
+    hospitalOfficer = await bench.createStaff(hospital, 'officer', { role: 'quality_officer', orgUnitId: null });
+    otherOfficer = await bench.createStaff(other, 'officer', { role: 'quality_officer', orgUnitId: null });
+  });
+
+  afterAll(() => bench?.close());
+
+  it('reads a requirement from a reference line, and orders numbers as the standard does', () => {
+    expect(requirementOf('PCI DSS 12.10.7')).toBe('12.10.7');
+    expect(requirementOf(' pci dss v4.0.1 3.2 ')).toBe('3.2');
+    expect(requirementOf('PCI DSS requirement 6.2.2')).toBe('6.2.2');
+    expect(requirementOf('12.4.2')).toBe('12.4.2');
+    for (const not of ['PCI DSS v4.0.1', 'ISO 27001 A.5.1', 'PCI DSS 13.1', 'PCI DSS 0.1', 'A3.2.1', 'see 12.4', '']) expect(`${not}: ${requirementOf(not)}`).toBe(`${not}: null`);
+    expect(['12.10', '2.10', '12.4.2', '2.1', '12', '12.4'].sort(byNumber)).toEqual(['2.1', '2.10', '12', '12.4', '12.4.2', '12.10']);
+  });
+
+  it('is for whoever reads reports or the audit trail for the whole organization, on an information-security client', async () => {
+    await http().get('/pci-evidence').expect(401);
+    await as(reporter).get('/pci-evidence').expect(403);
+    await as(unitReader).get('/pci-evidence').expect(403);
+    expect(await view(hospitalOfficer)).toEqual({ available: false, hidden: [], requirements: [] });
+    const empty = await view(officer);
+    expect(empty.available).toBe(true);
+    expect(empty.hidden).toEqual([]);
+    expect(empty.requirements.map((r) => r.number)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']);
+    // The numbers the starting content speaks of are listed, with nothing under them yet.
+    expect(item(empty, '12.10.7')).toEqual({ ref: '12.10.7', records: [] });
+    expect(empty.requirements.flatMap((r) => r.items).every((i) => i.records.length === 0)).toBe(true);
+    // Each requirement's own line comes first, then its parts in order.
+    const twelve = empty.requirements[11].items.map((i) => i.ref);
+    expect(twelve[0]).toBe('12');
+    expect(twelve.indexOf('12.4.2')).toBeLessThan(twelve.indexOf('12.10.1'));
+  });
+
+  it('lists the records that name each requirement', async () => {
+    const [tenant] = await bench.owner.db.select({ timeZone: tenants.timeZone }).from(tenants).where(eq(tenants.id, h.id));
+    const today = dayOf(new Date(), tenant.timeZone);
+    // A starter risk (3.2, 3.4, 12.10.7), document 6 (12.5.1 …) and the privacy course (no requirement).
+    const risk = (await as(officer).post('/starter/risks').send({ keys: ['card_numbers_outside_cde'] }).expect(200)).body.loaded[0];
+    const doc = (await as(officer).post('/starter/documents').send({ keys: ['6'], unitId: unit }).expect(200)).body.loaded[0];
+    const course = (await as(officer).post('/starter/courses').send({ keys: ['secure_coding', 'privacy'] }).expect(200)).body.loaded[0];
+    const check = (
+      await as(officer)
+        .post('/compliance/checks')
+        .send({ title: { en: 'Scope confirmation' }, requirements: ['12.5.2', '12.5.2.1', 'A3.2.1'], frequencyMonths: 6, performerId: officer.id, reviewerId: reportsOnly.id, firstDueOn: shiftDay(today, 30) })
+        .expect(201)
+    ).body as { id: string; reference: string };
+    const provider = (await as(officer).post('/providers').send({ name: { en: `Cloud host ${run}` }, services: { en: 'Hosting.' }, accountData: 'handles', ownerId: officer.id }).expect(201)).body as {
+      id: string;
+      reference: string;
+      revision: number;
+    };
+    await as(officer)
+      .put(`/providers/${provider.id}/responsibilities`)
+      .send({ revision: provider.revision, lines: [{ requirement: '9', responsibility: 'provider' }, { requirement: '12', responsibility: 'shared' }] })
+      .expect(200);
+
+    const v = await view(officer);
+    expect(item(v, '3.2')!.records).toEqual([expect.objectContaining({ kind: 'risk', id: risk.id, reference: risk.reference, status: 'proposed' })]);
+    expect(item(v, '12.10.7')!.records.map((r) => r.id)).toEqual([risk.id]);
+    expect(item(v, '12.5.2.1')!.records.map((r) => [r.kind, r.reference])).toEqual([
+      ['document', doc.reference],
+      ['check', check.reference],
+    ]);
+    expect(item(v, '12.5.2.1')!.records[1]).toMatchObject({ status: 'active', nextDueOn: shiftDay(today, 30), title: { en: 'Scope confirmation' } });
+    expect(item(v, '12.5.2.1')!.records[0]).toMatchObject({ status: 'draft' });
+    expect(item(v, '6.2.2')!.records).toEqual([expect.objectContaining({ kind: 'course', id: course.id, status: 'active' })]);
+    expect(item(v, '9')!.records).toEqual([expect.objectContaining({ kind: 'provider', id: provider.id, reference: provider.reference, responsibility: 'provider' })]);
+    expect(item(v, '12')!.records).toEqual([expect.objectContaining({ kind: 'provider', responsibility: 'shared' })]);
+    // An appendix requirement is not one of the twelve: left out, not misfiled.
+    expect(v.requirements.flatMap((r) => r.items).some((i) => i.ref.startsWith('A'))).toBe(false);
+
+    // A reference the client typed itself counts, and one that is not a requirement does not.
+    const settings = (await as(officer).get('/risks/settings').expect(200)).body as { categories: { id: string }[] };
+    const typed = (
+      await as(officer)
+        .post('/risks')
+        .send({ orgUnitId: null, categoryId: settings.categories[0].id, title: { en: 'Old firewall rules' }, cause: { en: 'c' }, event: { en: 'e' }, consequence: { en: 'q' }, ownerId: officer.id, references: ['PCI DSS v4.0.1 1.2.7', 'ISO 27001 A.8.20'] })
+        .expect(201)
+    ).body as { id: string };
+    expect(item(await view(officer), '1.2.7')!.records.map((r) => r.id)).toEqual([typed.id]);
+  });
+
+  it('shows each reader only the kinds of record they read in full', async () => {
+    // The assessor reads documents, risks, training and providers; the calendar too where the role holds it.
+    const theirs = await view(reviewer);
+    expect(theirs.available).toBe(true);
+    expect(theirs.hidden.filter((k) => k !== 'check')).toEqual([]);
+    expect(item(theirs, '3.2')!.records).toHaveLength(1);
+    expect(item(theirs, '9')!.records).toHaveLength(1);
+
+    // Someone who reads reports and nothing else sees the list of requirements, and no record.
+    const bare = await view(reportsOnly);
+    expect([...bare.hidden].sort()).toEqual(['check', 'course', 'document', 'provider', 'risk']);
+    expect(bare.requirements.flatMap((r) => r.items).every((i) => i.records.length === 0)).toBe(true);
+    expect(item(bare, '3.2')).toEqual({ ref: '3.2', records: [] });
+
+    // A module switched off hides its kind.
+    await bench.withoutModules(h, ['providers']);
+    const without = await view(officer);
+    expect(without.hidden).toEqual(['provider']);
+    expect(item(without, '9')!.records).toEqual([]);
+  });
+
+  it('keeps each client to its own', async () => {
+    const theirs = await view(otherOfficer);
+    expect(theirs.available).toBe(true);
+    expect(theirs.requirements.flatMap((r) => r.items).every((i) => i.records.length === 0)).toBe(true);
+  });
+});

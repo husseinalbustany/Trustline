@@ -4292,7 +4292,8 @@
       },
       "duplicates": "Duplicate reports, not counted: {count}"
     },
-    "packsLink": "Committee packs"
+    "packsLink": "Committee packs",
+    "pciEvidenceLink": "PCI DSS evidence"
   },
   "ai": {
     "title": "AI",
@@ -8039,6 +8040,62 @@
       "starter_category_missing": "A risk category these need is switched off in the risk settings, or a document category is missing. Switch it on, then try again. The ones before it were added.",
       "starter_type_missing": "The document type these need is switched off in the document settings. Switch it on, then try again. The ones before it were added.",
       "failed": "They could not all be added. The list below shows what was added. Try again for the rest."
+    }
+  },
+  "pciEvidence": {
+    "title": "PCI DSS evidence",
+    "description": "Your records, under the PCI DSS requirement each one names. It is a way to find them: it does not say that a requirement is met.",
+    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A compliance check is listed by its requirements, and a provider by its responsibility matrix. Nothing is left out for being unfinished: a draft is shown as a draft.",
+    "loading": "Loading the evidence",
+    "loadError": "The evidence could not be loaded.",
+    "noAccess": "This page is for people who read reports or the audit trail for the whole organization.",
+    "notAvailable": "This view is for organizations that work under PCI DSS.",
+    "hiddenTitle": "Some kinds of record are not shown to you",
+    "hiddenText": "Not shown: {kinds}. Either you do not read all of them across the organization, or they are not part of the subscription. A requirement may have records of these kinds that are not listed here.",
+    "noneYet": "No record names a requirement yet. Add a line such as “PCI DSS 12.10.7” to the references of a document, a course or a risk, or bring in starter content, which arrives with them.",
+    "onlyWithRecords": "Show only requirements with records",
+    "count": "Records: {n}",
+    "requirement": "Requirement",
+    "nothing": "Nothing recorded yet",
+    "nextDue": "Next due: {date}",
+    "responsible": "Responsible: {who}",
+    "separator": " · ",
+    "listSeparator": ", ",
+    "kind": {
+      "document": "Document",
+      "check": "Compliance check",
+      "course": "Course",
+      "risk": "Risk",
+      "provider": "Provider"
+    },
+    "kinds": {
+      "document": "documents",
+      "check": "compliance checks",
+      "course": "courses",
+      "risk": "risks",
+      "provider": "providers"
+    },
+    "status": {
+      "document": {
+        "draft": "Draft, not published yet",
+        "active": "In force",
+        "retired": "Retired"
+      },
+      "check": {
+        "active": "Active",
+        "ended": "Ended"
+      },
+      "course": {
+        "active": "In the catalogue",
+        "inactive": "Switched off"
+      },
+      "risk": {
+        "proposed": "Proposed, not yet on the register",
+        "open": "On the register",
+        "closed": "Closed",
+        "rejected": "Not taken onto the register"
+      },
+      "provider": {}
     }
   }
 }
