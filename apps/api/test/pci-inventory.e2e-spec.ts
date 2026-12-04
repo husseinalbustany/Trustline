@@ -240,10 +240,32 @@ describe('PCI inventory', () => {
     await as(officer).get(`/inventory/crypto/${randomUUID()}`).expect(404);
   });
 
+  it('offers any active member of staff as an owner (for=inventory), to those who keep the inventory for the whole organization only', async () => {
+    await http().get('/people?for=inventory').expect(401);
+    expect((await as(reporter).get('/people?for=inventory').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'inventory.manage' });
+    // Reading is not keeping: the external reviewer reads the inventory but chooses no one.
+    await as(secReviewer).get('/people?for=inventory').expect(403);
+    // inventory.manage over one unit counts for nothing, as on the inventory's routes.
+    const unit = await bench.createUnit(sec, 'department', 'DI', null);
+    await bench.createRole(sec, `imanage_${run}`, ['inventory.manage']);
+    const unitKeeper = await bench.createStaff(sec, 'unitkeeper', { role: `imanage_${run}`, orgUnitId: unit });
+    expect((await as(unitKeeper).get('/people?for=inventory').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'inventory.manage' });
+    expect((await as(unitKeeper).get('/people/filters?for=inventory').expect(403)).body.permission).toBe('inventory.manage');
+    await as(unitKeeper).post('/inventory/components').send(component()).expect(403);
+    // For the whole organization: this client's staff, never an external reviewer, never another client's.
+    const ids = ((await as(officer).get('/people?for=inventory').expect(200)).body as { items: { id: string }[] }).items.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([owner.id, reporter.id]));
+    expect(ids).not.toContain(secReviewer.id);
+    expect(ids).not.toContain(hospitalOfficer.id);
+    await as(officer).get('/people/filters?for=inventory').expect(200);
+  });
+
   it('answers as if it did not exist for a client without the module, and sends it no reminder', async () => {
     const without = await bench.createHospital('noinventory', { industryProfile: 'infosec', accreditationStandard: 'PCI_DSS_4' });
     await bench.withoutModules(without, ['inventory']);
     await http().get('/inventory/components').set('Cookie', without.cookie).expect(404);
+    // Nor its people picker: the permission belongs to a module the client does not have.
+    expect((await http().get('/people?for=inventory').set('Cookie', without.cookie).expect(403)).body.permission).toBe('inventory.manage');
     expect(await check.run(new Date(), [without.id])).toMatchObject({ clients: 1, notified: 0, failed: 0 });
   });
 });

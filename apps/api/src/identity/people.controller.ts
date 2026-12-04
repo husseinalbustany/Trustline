@@ -27,7 +27,7 @@ const TRAINING_READERS: Permission[] = ['training.view', 'training.manage'];
 /** Never offered as a filter, nor given to staff: its access has its own screen. */
 const NOT_STAFF_ROLES = ['external_reviewer'];
 
-const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider', 'compliance'] as const;
+const PURPOSES = ['committee', 'action', 'investigation', 'investigation_signer', 'training', 'risk', 'policy', 'policy_approver', 'incident_assignee', 'provider', 'compliance', 'inventory'] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 const blankless = (q: unknown) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q);
@@ -139,11 +139,14 @@ const EVERYONE_FOR: Partial<Record<Purpose, Permission>> = {
  * - `provider`: a third-party provider's owner
  *   (docs/specs/third-party-providers.md; security review 35, L1);
  * - `compliance`: a control check's performer and reviewer
- *   (docs/specs/compliance-calendar.md).
+ *   (docs/specs/compliance-calendar.md);
+ * - `inventory`: the owner of a system component, key or certificate
+ *   (docs/specs/pci-inventory.md).
  */
 const WHOLE_ORGANIZATION_FOR: Partial<Record<Purpose, Permission>> = {
   provider: 'providers.manage',
   compliance: 'compliance.manage',
+  inventory: 'inventory.manage',
 };
 
 const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -189,7 +192,10 @@ const escapeLike = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`
  *   provider route asks (security review 35, L1);
  * - `for=compliance` (a control check's performer and reviewer): everyone,
  *   for holders of `compliance.manage` for the whole organization only, as
- *   the compliance calendar's routes ask.
+ *   the compliance calendar's routes ask;
+ * - `for=inventory` (the owner of a system component, key or certificate):
+ *   everyone, for holders of `inventory.manage` for the whole organization
+ *   only, as the PCI inventory's routes ask.
  *
  * Every purpose lists active staff only, never an external reviewer (the
  * older lists of the last four did not leave them out).
