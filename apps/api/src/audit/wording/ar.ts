@@ -1011,6 +1011,7 @@ export const ar: AuditWording = {
       audit: "سجل التدقيق",
       auditDownload: "تنزيل من سجل التدقيق",
       reports: "التقارير",
+      pciEvidence: "أدلة PCI DSS",
       risk: "خطر",
       risks: "سجل المخاطر",
       users: "المستخدمون",

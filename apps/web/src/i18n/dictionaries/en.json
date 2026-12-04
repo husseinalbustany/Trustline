@@ -8316,13 +8316,15 @@
   "pciEvidence": {
     "title": "PCI DSS evidence",
     "description": "Your records, under the PCI DSS requirement each one names. It is a way to find them: it does not say that a requirement is met.",
-    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A control check is listed by its requirements, and a provider by its responsibility matrix. Nothing is left out for being unfinished: a draft is shown as a draft.",
+    "how": "A document, a course or a risk is listed when its references hold a line such as “PCI DSS 12.10.7”. A control check is listed by its requirements, and a provider by its responsibility matrix. You are shown the records you could open yourself: a risk still proposed and a course not yet published are listed only for those who manage them. A draft is shown as a draft.",
     "loading": "Loading the evidence",
     "loadError": "The evidence could not be loaded.",
     "noAccess": "This page is for people who read reports or the audit trail for the whole organization.",
     "notAvailable": "This view is for organizations that work under PCI DSS.",
     "hiddenTitle": "Some kinds of record are not shown to you",
     "hiddenText": "Not shown: {kinds}. Either you do not read all of them across the organization, or they are not part of the subscription. A requirement may have records of these kinds that are not listed here.",
+    "truncatedTitle": "This list is cut short",
+    "truncatedText": "There are more records than this page can list, so some are missing and a requirement may look emptier than it is. Look in each module for the full list.",
     "noneYet": "No record names a requirement yet. Add a line such as “PCI DSS 12.10.7” to the references of a document, a course or a risk, or bring in starter content, which arrives with them.",
     "onlyWithRecords": "Show only requirements with records",
     "count": "Records: {n}",
@@ -8357,6 +8359,7 @@
         "ended": "Ended"
       },
       "course": {
+        "draft": "Draft, not published yet",
         "active": "In the catalogue",
         "inactive": "Switched off"
       },

@@ -1012,6 +1012,7 @@ export const fr: AuditWording = {
       audit: "Journal d’audit",
       auditDownload: "Téléchargement du journal d’audit",
       reports: "Rapports",
+      pciEvidence: "Preuves PCI DSS",
       risk: "Risque",
       risks: "Registre des risques",
       users: "Utilisateurs",
