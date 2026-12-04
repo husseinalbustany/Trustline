@@ -25,6 +25,7 @@ import {
   type Provider,
   type Responsibility,
 } from "@/lib/providers";
+import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
 import { ProviderDialog } from "./provider-dialog";
 import { providerRights, StandingPills, statusTone, type ProvidersText } from "./parts";
 
@@ -287,6 +288,8 @@ export function ProviderPage({ lang, t }: { lang: string; t: ProvidersText }) {
                       {fill(t.reviews.by, { name: inLang(r.reviewedBy.name), date: when.format(new Date(r.recordedAt)) })}
                     </span>
                   )}
+                  {/* Its evidence, for example the AOC received (12.8.4). */}
+                  <AttachmentsPanel lang={lang} recordType="provider_review" recordId={r.id} bare />
                 </li>
               ))}
             </ol>
