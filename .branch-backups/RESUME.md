@@ -47,12 +47,12 @@ First jobs next session:
 6. Proposed (4 Dec), not yet approved: automatic evidence collectors.
    The company is mainly on Azure with one application on Google Cloud, so:
    Trustline stays hosted on Azure; connectors in order: Microsoft Entra ID,
-   Azure subscription (Defender for Cloud), code host (GitHub or Azure
-   DevOps, to confirm), Google Cloud for the one project (read-only service
+   Azure subscription (Defender for Cloud), code host (Azure DevOps:
+   pull request approvals, branch policies, secret scanning), Google Cloud for the one project (read-only service
    account: Security Reviewer, Cloud Asset Viewer, Findings Viewer), laptops
-   (Intune, to confirm), HR list, scan report import. Common part about 2
-   days, then about 1 day per connector. Still to learn from the owner: code
-   host, laptop management, HR system, scanning vendor.
+   (Intune: encryption, antivirus, updates, compliance policies), HR list, scan report import. Common part about 2
+   days, then about 1 day per connector. Confirmed by the owner: Azure DevOps
+   and Intune. Still to learn: HR system, scanning vendor. Saved for later.
 7. Waiting on the owner: Azure web apps vs VM; existing or new PostgreSQL;
    domain/DNS; mail service; off-site backup location and key holder;
    Mastercard deadline with the acquirer. Then: az deployment what-if and the
