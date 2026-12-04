@@ -128,7 +128,12 @@ export class StarterService {
     const allowed = Object.fromEntries(STARTER_KINDS.map((k) => [k, this.may(auth, k)])) as Record<StarterKind, boolean>;
     if (!STARTER_KINDS.some((k) => allowed[k])) throw new ForbiddenException({ code: 'missing_permission' });
     if (!content) return { available: false, risks: null, documents: null, courses: null };
-    const memory = await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.memory(tx, auth.tenant.id));
+    const { memory, catalogue } = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => ({
+      memory: await this.memory(tx, auth.tenant.id),
+      // A course whose catalogue code is in use is there already, though not
+      // loaded from here (made by hand, or loaded and its code reused).
+      catalogue: allowed.course ? await this.courses.byCodes(tx, content.courses.map((c) => c.catalogueCode)) : new Map<string, Loaded>(),
+    }));
     const group = (key: keyof typeof INFOSEC_GROUPS): Name => INFOSEC_GROUPS[key];
     const categoryName = (code: string) => INFOSEC_RISK_CATEGORIES.find((c) => c.code === code)?.name ?? null;
     return {
@@ -167,6 +172,7 @@ export class StarterService {
             renewalMonths: c.renewalMonths,
             requirements: c.requirements,
             loaded: memory.course.get(c.code) ?? null,
+            inCatalogue: memory.course.has(c.code) ? null : (catalogue.get(c.catalogueCode) ?? null),
           }))
         : null,
     };

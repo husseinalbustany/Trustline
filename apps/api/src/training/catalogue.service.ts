@@ -591,6 +591,16 @@ export class TrainingCatalogueService {
     return course ?? null;
   }
 
+  /**
+   * The client's courses that hold these catalogue codes, by code (starter
+   * content: a course whose code is in use is there already, whoever made it).
+   */
+  async byCodes(tx: Transaction, codes: string[]): Promise<Map<string, { id: string; reference: string }>> {
+    if (codes.length === 0) return new Map();
+    const rows = await tx.select({ id: trainingCourses.id, code: trainingCourses.code }).from(trainingCourses).where(inArray(trainingCourses.code, codes));
+    return new Map(rows.map((r) => [r.code, { id: r.id, reference: r.code }]));
+  }
+
   private async namesOf(tx: Transaction, ids: (string | null)[]) {
     const wanted = [...new Set(ids.filter((i): i is string => !!i))];
     if (wanted.length === 0) return {};

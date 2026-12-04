@@ -5,7 +5,7 @@ import { auditLog, documents, risks, trainingCourses } from '../src/database/sch
 import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RISKS } from '../src/identity/infosec-content.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
-type Item = { key: string; loaded: { id: string; reference: string | null } | null };
+type Item = { key: string; loaded: { id: string; reference: string | null } | null; inCatalogue?: { id: string; reference: string } | null };
 type List = { available: boolean; risks: Item[] | null; documents: Item[] | null; courses: Item[] | null };
 type Result = { loaded: { key: string; id: string; reference: string | null }[]; skipped: { key: string; reason: string }[] };
 
@@ -186,7 +186,7 @@ describe('starter content', () => {
     const privacy = INFOSEC_STARTER_COURSES.find((c) => c.code === 'privacy')!;
     const phishing = INFOSEC_STARTER_COURSES.find((c) => c.code === 'phishing')!;
     // The client made a course of its own under the code the starter one would take.
-    await as(officer)
+    const own = await as(officer)
       .post('/training/courses')
       .send({ code: phishing.catalogueCode, name: { en: 'Our own phishing course' }, delivery: 'online', ownerId: officer.id, ownerUnitId: null, durationMinutes: 20, renewalMonths: 12, locales: ['en'] })
       .expect(201);
@@ -199,11 +199,16 @@ describe('starter content', () => {
     expect(listed.courses!.find((c) => c.key === 'privacy')!.loaded).toMatchObject({ id: course.id });
     // Not remembered as loaded: it can be loaded once the code is free.
     expect(listed.courses!.find((c) => c.key === 'phishing')!.loaded).toBeNull();
+    // But listed as in the catalogue already, with the course that holds the code.
+    expect(listed.courses!.find((c) => c.key === 'phishing')!.inCatalogue).toEqual({ id: own.body.id, reference: phishing.catalogueCode });
+    expect(listed.courses!.find((c) => c.key === 'privacy')!.inCatalogue).toBeNull();
   });
 
   it('keeps each client to its own', async () => {
     const theirs = await list(otherOfficer);
     expect([...theirs.risks!, ...theirs.documents!, ...theirs.courses!].every((i) => i.loaded === null)).toBe(true);
+    // The first client's own course under a starter code is not this one's.
+    expect(theirs.courses!.every((c) => c.inCatalogue === null)).toBe(true);
     expect(await loads(other.id)).toHaveLength(0);
     const key = INFOSEC_STARTER_RISKS[0].key;
     const done = (await as(otherOfficer).post('/starter/risks').send({ keys: [key] }).expect(200)).body as Result;

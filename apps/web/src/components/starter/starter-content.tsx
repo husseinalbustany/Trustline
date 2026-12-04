@@ -45,6 +45,8 @@ type Course = {
   renewalMonths: number;
   requirements: string[];
   loaded: Loaded | null;
+  /** Not loaded from here, but a course of the catalogue already holds its code. */
+  inCatalogue: Loaded | null;
 };
 type Starter = { available: boolean; risks: Risk[] | null; documents: Doc[] | null; courses: Course[] | null };
 type Result = { loaded: { key: string }[]; skipped: { key: string; reason: "already_loaded" | "code_taken" }[] };
@@ -194,8 +196,10 @@ export function StarterContent({ lang, t }: { lang: string; t: StarterText }) {
             words={t.courses}
             items={data.courses.map((c) => ({
               key: c.key,
-              loaded: c.loaded,
-              href: c.loaded ? coursePath(lang, c.loaded.id) : null,
+              // A course whose code is in use counts as there: it is not offered again.
+              loaded: c.loaded ?? c.inCatalogue,
+              already: !c.loaded && !!c.inCatalogue,
+              href: c.loaded || c.inCatalogue ? coursePath(lang, (c.loaded ?? c.inCatalogue)!.id) : null,
               title: inLang(c.name),
               details: (
                 <>
@@ -217,7 +221,7 @@ export function StarterContent({ lang, t }: { lang: string; t: StarterText }) {
   );
 }
 
-type Row = { key: string; loaded: Loaded | null; href: string | null; title: string; tag?: string; details: ReactNode };
+type Row = { key: string; loaded: Loaded | null; already?: boolean; href: string | null; title: string; tag?: string; details: ReactNode };
 
 /** One kind: its items, each ticked or shown as added, and the button that adds the ticked ones. */
 function Section({
@@ -313,7 +317,7 @@ function Section({
               {item.loaded ? (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Pill tone="good">{t.added}</Pill>
+                    {item.already ? <Pill tone="neutral">{t.inCatalogue}</Pill> : <Pill tone="good">{t.added}</Pill>}
                     <span className="text-sm font-medium">
                       <bdi>{item.title}</bdi>
                     </span>
