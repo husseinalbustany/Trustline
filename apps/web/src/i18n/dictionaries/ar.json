@@ -990,7 +990,10 @@
       "provider_aoc_expiring": "المزوّد {reference}: تنتهي صلاحية شهادة امتثاله خلال 30 يومًا.",
       "provider_aoc_expired": "المزوّد {reference}: انتهت صلاحية شهادة امتثاله.",
       "provider_review_due": "المزوّد {reference}: تستحق مراجعته السنوية خلال 30 يومًا.",
-      "provider_review_overdue": "المزوّد {reference}: تأخرت مراجعته السنوية."
+      "provider_review_overdue": "المزوّد {reference}: تأخرت مراجعته السنوية.",
+      "control_check_due": "الفحص الرقابي {reference}: موعده {date}.",
+      "control_check_overdue": "الفحص الرقابي {reference}: كان موعده {date} ولم يُنفَّذ بعد.",
+      "control_check_review_due": "الفحص الرقابي {reference}: نُفِّذ وينتظر مراجعتك وتوقيعك."
     },
     "descriptionGeneral": "ما استجدّ مما يخصّك. لا يذكر الإشعار أي اسم.",
     "emptyGeneral": "لا توجد إشعارات بعد. عندما يستجدّ شيء يخصّك سيظهر هنا.",
@@ -1163,7 +1166,8 @@
     "risks": "إدارة المخاطر",
     "training": "التدريب والتوعية",
     "ai_assistant": "المساعد الذكي",
-    "providers": "مزوّدو الخدمات الخارجيون"
+    "providers": "مزوّدو الخدمات الخارجيون",
+    "compliance": "تقويم الامتثال"
   },
   "subscription": {
     "pastDue": "تأخّر سداد اشتراك منشأتك. كل شيء يعمل كالمعتاد. لتسوية ذلك، تواصل مع Trustline.",
@@ -2274,7 +2278,9 @@
       "committees.view": "الاطلاع على جميع اللجان واجتماعاتها ومحاضرها وإجراءاتها",
       "committees.manage": "إعداد اجتماعات جميع اللجان ومحاضرها",
       "providers.view": "الاطلاع على سجل مزوّدي الخدمات الخارجيين",
-      "providers.manage": "إدارة سجل مزوّدي الخدمات الخارجيين"
+      "providers.manage": "إدارة سجل مزوّدي الخدمات الخارجيين",
+      "compliance.view": "الاطلاع على تقويم الامتثال: الفحوص الرقابية الدورية وتواقيع اعتمادها",
+      "compliance.manage": "إدارة تقويم الامتثال"
     },
     "permissionHints": {
       "policies.import": "يحملها مسؤول الجودة. ويمكن لمسؤول النظام منحها لأحد دون أن يحملها.",
@@ -3885,7 +3891,12 @@
       "provider_updated": "تعديل بيانات مزوّد خدمة خارجي",
       "provider_ended": "إنهاء التعامل مع مزوّد خدمة خارجي",
       "provider_responsibilities_set": "تعديل مصفوفة المسؤوليات",
-      "provider_reviewed": "مراجعة مزوّد خدمة خارجي"
+      "provider_reviewed": "مراجعة مزوّد خدمة خارجي",
+      "control_check_created": "إضافة فحص رقابي",
+      "control_check_updated": "تعديل فحص رقابي",
+      "control_check_ended": "إنهاء فحص رقابي",
+      "control_check_performed": "تنفيذ فحص رقابي",
+      "control_check_signed": "مراجعة فحص رقابي وتوقيعه"
     },
     "areas": {
       "sign_in": "تسجيل الدخول",
@@ -3901,7 +3912,8 @@
       "actions": "الإجراءات",
       "training": "التدريب",
       "investigations": "التحقيقات",
-      "providers": "مزوّدو الخدمات الخارجيون"
+      "providers": "مزوّدو الخدمات الخارجيون",
+      "compliance": "تقويم الامتثال"
     },
     "entities": {
       "user": "شخص",
