@@ -36,12 +36,20 @@ created gives it, without any further step:
 - the warning **Never enter card numbers or other cardholder data** on the
   report and comment forms, and the check behind it.
 
-Not loaded automatically, and entered by you (sections 5 to 7):
+Not loaded automatically, and chosen by you (sections 5 to 7):
 
 - the starter **risks** (17), **documents** (25 and 8 playbooks) and
-  **courses** (9). Their titles, owners, audiences and review periods are
-  listed in `apps/api/src/identity/infosec-content.ts`, in plain lists.
-  There is no button yet that loads them; a way to bring them in is planned.
+  **courses** (9). They are listed on **Administration › Starter content**,
+  for whoever manages risks, documents or training for the whole
+  organization. Tick the ones you want and add them: each is added once.
+  - A risk arrives as a **proposal**, not rated, in your name: write why it
+    could happen here and what it would lead to, name its owner, rate it,
+    then take it onto the register.
+  - A document arrives as a **draft** in your name, with its review period
+    and a short outline: write the text, set who must read it, and send it
+    for approval.
+  - A course arrives as a **draft** in the catalogue: add its content,
+    publish it, then require it in the training matrix.
 
 Not in Trustline yet (the PCI gaps in `pci-company.md`): evidence file
 attachments, the log of notifications to card brands and banks, the

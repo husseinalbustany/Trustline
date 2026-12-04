@@ -19,6 +19,7 @@ export const fr: AuditWording = {
     role_updated: 'Modification d’un rôle',
     role_deleted: 'Suppression d’un rôle',
     showcase_seeded: 'Chargement des données de démonstration',
+    starter_item_loaded: 'Chargement d’un élément du contenu de départ',
     administrator_created_by_platform: 'Ajout d’un administrateur',
     built_in_roles_changed_by_system: 'Modification des rôles par défaut par une mise à jour de Trustline',
 

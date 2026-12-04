@@ -133,6 +133,9 @@ export const AUDIT_ACTIONS = {
   role_deleted: code('accounts', 'role', ['code']),
   // The showcase hospital's made-up records were all loaded (seed-showcase.ts): written last.
   showcase_seeded: code('trustline', 'tenant', []),
+  // One starter risk, document or course brought in (docs/specs/starter-content.md): which, and the record it made.
+  // The list of what is loaded already is read from these entries.
+  starter_item_loaded: code('organization', 'tenant', ['kind', 'code', 'recordId', 'reference']),
   administrator_created_by_platform: code('accounts', 'user', ['platformAdminId', 'platformAdminName'], { by: 'platform', legacy: ['platformAdminEmail'] }),
   built_in_roles_changed_by_system: migration('accounts', 'tenant', ['roles', 'permissions', 'permissionsAdded', 'permissionsRemoved', 'rolesAdded', 'reworded']),
   // External reviewers (docs/specs/audit-trail.md, step 6).

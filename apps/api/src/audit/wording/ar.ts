@@ -19,6 +19,7 @@ export const ar: AuditWording = {
     role_updated: 'تعديل دور',
     role_deleted: 'حذف دور',
     showcase_seeded: 'تحميل بيانات العرض التوضيحي',
+    starter_item_loaded: 'تحميل عنصر من المحتوى الأولي',
     administrator_created_by_platform: 'إضافة مسؤول نظام',
     built_in_roles_changed_by_system: 'تعديل الأدوار الافتراضية بتحديث من Trustline',
 
