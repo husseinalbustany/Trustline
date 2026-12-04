@@ -12,7 +12,7 @@ import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
-import { api, statusOf } from "@/lib/api";
+import { api, codeOf, statusOf } from "@/lib/api";
 import { checkResults, compliancePath, type Check, type Occurrence } from "@/lib/compliance";
 import { dateTimeFormat, dayFormat, durationFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
@@ -84,7 +84,9 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
   const history = c.occurrences.filter((o) => o.status === "signed");
   const manages = c.you.manages && c.active;
   const performing = open && typeof open === "object" && "perform" in open ? open.perform : null;
-  const signing = open && typeof open === "object" && "sign" in open ? open.sign : null;
+  const asked = open && typeof open === "object" && "sign" in open ? open.sign : null;
+  // As last read: once read again after a refusal, the dialog shows the new result.
+  const signing = asked ? (c.occurrences.find((o) => o.id === asked.id) ?? asked) : null;
 
   return (
     <>
@@ -247,6 +249,10 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
                 body: { password: data.password, reviewNote: note(data.reviewNote), performedAt: signing.performedAt },
               }),
             );
+          } catch (err) {
+            // Recorded again meanwhile: read it again, so the reviewer sees the new result before signing.
+            if (codeOf(err) === "occurrence_changed") setRound((r) => r + 1);
+            throw err;
           } finally {
             // A password is never left in a form, signed or refused.
             const box = form.elements.namedItem("password");
