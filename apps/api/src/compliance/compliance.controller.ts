@@ -75,7 +75,7 @@ export class ComplianceController {
     return this.compliance.sign(
       req.auth,
       occurrenceId,
-      { password: input.password, performedAt: new Date(input.performedAt), reviewNote: input.reviewNote ?? null },
+      { password: input.password, performedAt: new Date(input.performedAt), attachmentIds: input.attachmentIds, reviewNote: input.reviewNote ?? null },
       req.ip ?? null,
     );
   }

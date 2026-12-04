@@ -530,7 +530,7 @@ export const AUDIT_ACTIONS = {
   // No free text in these entries: that a reason or reference was given, that the algorithm changed (security review 36, M1).
   control_check_ended: code('compliance', 'control_check', ['reasonGiven']),
   control_check_performed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'evidenceReferenceGiven']),
-  control_check_signed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'signatureId', 'nextDueOn']),
+  control_check_signed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'signatureId', 'evidenceFiles', 'nextDueOn']),
   // The PCI inventory (docs/specs/pci-inventory.md).
   inventory_component_created: code('inventory', 'inventory_component', ['reference', 'kind', 'scope', 'ownerId']),
   inventory_component_updated: code('inventory', 'inventory_component', ['changed', 'kind', 'scope', 'ownerId']),

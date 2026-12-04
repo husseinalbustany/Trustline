@@ -161,11 +161,16 @@ export class ComplianceCheck implements OnModuleDestroy {
             .returning({ occurrenceId: controlCheckReminders.occurrenceId });
           if (!claimed) continue;
           let to: string[];
-          if (kind === 'review_due') to = [o.reviewerId];
-          else if (kind === 'due') to = [o.performerId];
+          if (kind === 'due') to = [o.performerId];
           else {
             keepers ??= [...(await this.access.holders(tx, ['compliance.manage'], [null])).of('compliance.manage', [null])];
-            to = [kind === 'review_overdue' ? o.reviewerId : o.performerId, ...keepers];
+            // The reviewer only while they may sign: compliance.manage for
+            // the whole organization (security review 38, item 5). A review
+            // nobody named may sign goes to those who may name another.
+            const reviewer = keepers.includes(o.reviewerId) ? [o.reviewerId] : [];
+            if (kind === 'review_due') to = reviewer.length > 0 ? reviewer : keepers;
+            else if (kind === 'review_overdue') to = [...reviewer, ...keepers];
+            else to = [o.performerId, ...keepers];
           }
           const late = kind === 'review_overdue' && o.performedAt ? { performedOn: dayOf(o.performedAt, client.timeZone), days: REVIEW_OVERDUE_DAYS } : {};
           notified += await this.tell(tx, client.id, to, NOTIFICATION[kind], { checkId: o.checkId, occurrenceId: o.id, reference: o.reference, dueOn: o.dueOn, ...late });

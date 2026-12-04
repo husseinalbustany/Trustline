@@ -1,7 +1,7 @@
 import '../src/env.js';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { attachments, auditLog, riskReviews, tenants } from '../src/database/schema.js';
+import { attachments, auditLog, controlCheckOccurrences, riskReviews, tenants } from '../src/database/schema.js';
 import { AttachmentRegistry } from '../src/attachments/registry.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
@@ -259,7 +259,29 @@ describe('evidence file attachments', () => {
     // Once signed, nothing is added or removed.
     await as(nurse).post(`/compliance/occurrences/${occurrence.id}/perform`).send({ result: 'done' }).expect(200);
     const performedAt = (await occurrences()).find((o) => o.id === occurrence.id)!.performedAt!;
-    await as(reviewer).post(`/compliance/occurrences/${occurrence.id}/sign`).send({ password, performedAt }).expect(200);
+    // The signature covers the files the reviewer saw (security review 38, item 1): any other list is 409, nothing signed.
+    // An upload waits for a signing under way, which holds the occurrence for update.
+    await bench.owner.db.transaction(async (tx) => {
+      await tx.select({ id: controlCheckOccurrences.id }).from(controlCheckOccurrences).where(eq(controlCheckOccurrences.id, occurrence.id)).for('update');
+      const pending = upload(nurse, on, PNG, 'during-signing.png').then((r) => r.status);
+      expect(await Promise.race([pending, new Promise((done) => setTimeout(() => done('waiting'), 500))])).toBe('waiting');
+      // Released (here without signing): it goes through.
+      void pending.then((status) => expect(status).toBe(201));
+    });
+    await expect.poll(async () => ((await as(reviewer).get(list).expect(200)).body as { items: unknown[] }).items.length).toBe(3);
+    const saw = ((await as(reviewer).get(list).expect(200)).body as { items: { id: string }[] }).items.map((i) => i.id);
+    expect(saw).toHaveLength(3);
+    const sign = (attachmentIds: string[]) => as(reviewer).post(`/compliance/occurrences/${occurrence.id}/sign`).send({ password, performedAt, attachmentIds });
+    expect((await sign([saw[0]]).expect(409)).body.code).toBe('occurrence_changed');
+    expect((await sign([...saw, randomUUID()]).expect(409)).body.code).toBe('occurrence_changed');
+    // A file removed after the reviewer looked: the list they saw no longer holds.
+    const extra = (await upload(quality, on, PNG, 'late-scan.png').expect(201)).body as Attachment;
+    await as(quality).post(`/attachments/${extra.id}/remove`).send({ reason: 'Wrong file' }).expect(200);
+    expect((await sign([...saw, extra.id]).expect(409)).body.code).toBe('occurrence_changed');
+    await as(reviewer).post(`/compliance/occurrences/${occurrence.id}/sign`).send({ password, performedAt }).expect(400);
+    await sign([...saw].reverse()).expect(200);
+    const [signed] = (await audits('control_check_signed')).filter((a) => a.entityId === check.id);
+    expect(signed.changes).toMatchObject({ evidenceFiles: 3 });
     expect((await upload(nurse, on, PNG, 'late.png').expect(409)).body.code).toBe('record_closed');
     expect((await as(quality).post(`/attachments/${mine.id}/remove`).send({ reason: 'Wrong file' }).expect(409)).body.code).toBe('record_closed');
     expect(((await as(nurse).get(list).expect(200)).body as { canAdd: boolean; items: unknown[] })).toMatchObject({ canAdd: false });

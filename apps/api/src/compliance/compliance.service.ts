@@ -4,6 +4,7 @@ import type { Transaction } from '../database/client.js';
 import { controlCheckOccurrences, controlChecks, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import { SignatureService } from '../approvals/signatures.js';
+import { AttachmentsService } from '../attachments/attachments.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { AuthService, type AuthContext } from '../identity/auth.service.js';
 import { profileValues } from '../identity/industry-profiles.js';
@@ -48,6 +49,7 @@ export class ComplianceService {
     private readonly signatures: SignatureService,
     private readonly auth: AuthService,
     private readonly access: AccessService,
+    private readonly attachments: AttachmentsService,
   ) {}
 
   private reads = (auth: AuthContext) => covers(auth, 'compliance.view', null) || covers(auth, 'compliance.manage', null);
@@ -372,26 +374,30 @@ export class ComplianceService {
    * than this one was. 403 `not_reviewer`; 409 `not_performed`,
    * `occurrence_signed`, and `occurrence_changed` when the result was
    * recorded again since the reviewer read it (`performedAt` differs:
-   * security review 36, L1), checked again under the lock after the password.
+   * security review 36, L1) or its evidence files are not the ones the
+   * reviewer saw (`attachmentIds`: security review 38, item 1), checked
+   * again under the lock after the password. 403
+   * `reviewer_not_compliance_manager` when the reviewer no longer holds
+   * compliance.manage for the whole organization (security review 38, item 5).
    */
   async sign(
     auth: AuthContext,
     occurrenceId: string,
-    input: { password: string; performedAt: Date; reviewNote: Localized | null },
+    input: { password: string; performedAt: Date; attachmentIds: string[]; reviewNote: Localized | null },
     ip: string | null,
   ) {
     this.assertText(auth, [], [input.reviewNote]);
-    await this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.asSeen(await this.signable(tx, auth, occurrenceId, false), input.performedAt));
+    await this.tenantDb.withTenant(auth.tenant.id, async (tx) => this.asSeen(tx, await this.signable(tx, auth, occurrenceId, false), input));
     await this.auth.confirmPassword(auth, input.password, 'control_check', ip);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const { occ, check } = this.asSeen(await this.signable(tx, auth, occurrenceId, true), input.performedAt);
+      const { occ, check, evidence } = await this.asSeen(tx, await this.signable(tx, auth, occurrenceId, true), input);
       const now = new Date();
       const signature = await this.signatures.sign(tx, auth.tenant.id, {
         userId: auth.user.id,
         meaning: 'control_check_reviewed',
         subjectType: 'control_check_occurrence',
         subjectId: occ.id,
-        content: this.signedContent(check, occ, input.reviewNote),
+        content: this.signedContent(check, occ, evidence, input.reviewNote),
       });
       await tx
         .update(controlCheckOccurrences)
@@ -409,22 +415,33 @@ export class ComplianceService {
         dueOn: occ.dueOn,
         result: occ.result,
         signatureId: signature.id,
+        evidenceFiles: evidence.length,
         nextDueOn,
       });
       return this.view(tx, auth, check.id);
     });
   }
 
-  /** The occurrence as the reviewer saw it, or 409 `occurrence_changed`. */
-  private asSeen<T extends { occ: Occurrence }>(found: T, performedAt: Date) {
-    if (found.occ.performedAt?.getTime() !== performedAt.getTime()) throw new ConflictException({ code: 'occurrence_changed' });
-    return found;
+  /**
+   * The occurrence as the reviewer saw it, its result and its evidence
+   * files, or 409 `occurrence_changed`. Under the signing's lock, a file
+   * added or removed meanwhile has committed first or waits (attachments.ts).
+   */
+  private async asSeen<T extends { occ: Occurrence }>(tx: Transaction, found: T, seen: { performedAt: Date; attachmentIds: string[] }) {
+    if (found.occ.performedAt?.getTime() !== seen.performedAt.getTime()) throw new ConflictException({ code: 'occurrence_changed' });
+    const evidence = await this.attachments.kept(tx, 'control_check_occurrence', found.occ.id);
+    const saw = new Set(seen.attachmentIds);
+    if (saw.size !== evidence.length || evidence.some((f) => !saw.has(f.id))) throw new ConflictException({ code: 'occurrence_changed' });
+    return { ...found, evidence };
   }
 
   private async signable(tx: Transaction, auth: AuthContext, occurrenceId: string, lock: boolean) {
     const found = await this.occurrence(tx, auth, occurrenceId, lock);
     const { occ, check } = found;
     if (check.reviewerId !== auth.user.id) throw new ForbiddenException({ code: 'not_reviewer' });
+    // The independence 12.4.2.1 asks for holds when signing, not only when
+    // named (security review 38, item 5).
+    if (!this.manages(auth)) throw new ForbiddenException({ code: 'reviewer_not_compliance_manager' });
     if (occ.status === 'signed') throw new ConflictException({ code: 'occurrence_signed' });
     if (occ.status !== 'performed') throw new ConflictException({ code: 'not_performed' });
     // Independence where it counts: whoever recorded it never signs it.
@@ -432,8 +449,12 @@ export class ComplianceService {
     return found;
   }
 
-  /** What the reviewer signs: the check, the due day, and what was recorded of it, by whom and when. */
-  private signedContent(check: Check, occ: Occurrence, reviewNote: Localized | null) {
+  /**
+   * What the reviewer signs: the check, the due day, what was recorded of
+   * it, by whom and when, and the evidence files kept on it, by id and
+   * SHA-256 (security review 38, item 1).
+   */
+  private signedContent(check: Check, occ: Occurrence, evidence: { id: string; sha256: string }[], reviewNote: Localized | null) {
     return {
       check: { id: check.id, reference: check.reference, title: check.title, requirements: check.requirements },
       occurrence: {
@@ -445,6 +466,7 @@ export class ComplianceService {
         performedBy: occ.performedBy,
         performedAt: occ.performedAt?.toISOString() ?? null,
       },
+      evidence: evidence.map((f) => ({ id: f.id, sha256: f.sha256 })),
       reviewNote,
     };
   }

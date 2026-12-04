@@ -9,7 +9,7 @@ import {
   NotFoundException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Transaction } from '../database/client.js';
 import { attachments, users } from '../database/schema.js';
@@ -85,6 +85,19 @@ export class AttachmentsService {
   /** Lets a test put another store in place. */
   useStore(store: AttachmentStore) {
     (this as { store: AttachmentStore }).store = store;
+  }
+
+  /**
+   * The files still kept on a record (not removed), by id, inside the
+   * caller's transaction: for a module that signs over its evidence
+   * (security review 38, item 1). The caller has checked access.
+   */
+  kept(tx: Transaction, type: AttachmentRecordType, recordId: string) {
+    return tx
+      .select({ id: attachments.id, sha256: attachments.sha256 })
+      .from(attachments)
+      .where(and(eq(attachments.recordType, type), eq(attachments.recordId, recordId), isNull(attachments.removedAt)))
+      .orderBy(asc(attachments.id));
   }
 
   /** The record as its module answers for this caller; 404 for what they may not see. */

@@ -22,7 +22,11 @@ export class ControlCheckAttachments implements OnModuleInit {
         .select({ status: controlCheckOccurrences.status, checkId: controlChecks.id, performerId: controlChecks.performerId, reviewerId: controlChecks.reviewerId })
         .from(controlCheckOccurrences)
         .innerJoin(controlChecks, eq(controlChecks.id, controlCheckOccurrences.checkId))
-        .where(eq(controlCheckOccurrences.id, id));
+        .where(eq(controlCheckOccurrences.id, id))
+        // A file added or removed waits for a signing under way, which
+        // locks the occurrence for update, and then finds it signed
+        // (security review 38, item 1).
+        .for('share', { of: controlCheckOccurrences });
       if (!row) return null;
       const manages = covers(auth, 'compliance.manage', null);
       const reads = manages || covers(auth, 'compliance.view', null);
