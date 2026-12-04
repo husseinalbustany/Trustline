@@ -1,7 +1,7 @@
 import type { Localized } from "./localized";
 
 /** Evidence files (docs/specs/attachments.md). */
-export type AttachmentRecordType = "incident" | "action" | "investigation" | "document" | "risk_review" | "provider_review";
+export type AttachmentRecordType = "incident" | "action" | "investigation" | "document" | "risk_review" | "provider_review" | "control_check_occurrence";
 export type AttachmentPurpose = "evidence" | "completion_evidence" | "supporting";
 export type ScanStatus = "not_scanned" | "pending" | "clean" | "infected" | "scan_failed";
 

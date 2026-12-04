@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FormDialog, localizedIn } from "@/components/actions/parts";
+import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { CardNotice, useCardNotice } from "@/components/ui/card-notice";
@@ -166,6 +167,8 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
                     </Button>
                   )}
                 </div>
+                {/* Its evidence files: added by the performer or a compliance manager until it is signed. */}
+                <AttachmentsPanel lang={lang} recordType="control_check_occurrence" recordId={current.id} bare />
               </>
             )}
           </div>
@@ -183,6 +186,7 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
                     <Pill tone="good">{t.state.signed}</Pill>
                   </span>
                   <OccurrenceFacts t={t} o={o} inLang={inLang} when={when} />
+                  <AttachmentsPanel lang={lang} recordType="control_check_occurrence" recordId={o.id} bare />
                 </li>
               ))}
             </ol>
