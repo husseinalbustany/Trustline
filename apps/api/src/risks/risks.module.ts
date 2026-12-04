@@ -1,3 +1,4 @@
+import { RiskReviewAttachments } from './attachments.js';
 import { Module } from '@nestjs/common';
 import { RiskAiSources } from './ai-sources.js';
 import { ActionsModule } from '../actions/actions.module.js';
@@ -34,7 +35,7 @@ import { RiskWorkService } from './work.service.js';
   // The settings and the work first: their paths must not be read as a
   // risk's id.
   controllers: [RiskSettingsController, RiskWorkController, RisksController],
-  providers: [RiskAiSources, 
+  providers: [RiskReviewAttachments, RiskAiSources, 
     RiskApprovalsService,
     RiskAssessmentsService,
     RiskEscalation,

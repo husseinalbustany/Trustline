@@ -1,3 +1,4 @@
+import { InvestigationAttachments } from './attachments.js';
 import { Module } from '@nestjs/common';
 import { ActionsModule } from '../actions/actions.module.js';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
@@ -28,7 +29,7 @@ import { ReportService } from './report.service.js';
   imports: [IncidentsModule, ActionsModule, ApprovalsModule, PoliciesModule],
   // The report's routes before the investigation's own, whose `:id` would otherwise take `settings`.
   controllers: [ReportController, InvestigationsController, AnalysisController, RecommendationsController, LinkCandidatesController],
-  providers: [InvestigationsService, AnalysisService, RecommendationsService, ReportService, InvestigationNotifier, InvestigationCheck],
+  providers: [InvestigationAttachments, InvestigationsService, AnalysisService, RecommendationsService, ReportService, InvestigationNotifier, InvestigationCheck],
   // For other modules: who reads an investigation (`readsInvestigation`), and the check, started by main.ts.
   exports: [InvestigationsService, InvestigationCheck, ReportService],
 })

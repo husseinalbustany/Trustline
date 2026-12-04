@@ -222,6 +222,9 @@ export const COVERAGE: Record<string, Coverage> = {
   committee_proposed_actions: exported('committees/proposed_actions'),
   committee_item_records: exported('committees/item_records'),
 
+  // Evidence file attachments (docs/specs/attachments.md): their list here,
+  // their files under attachments/ in the archive.
+  attachments: exported('attachments/attachments', { omit: { storage_key: 'Where this deployment keeps the bytes: of no use outside it; the file itself is in the archive.' } }),
   // Third-party service providers (docs/specs/third-party-providers.md, decision 8).
   providers: exported('providers/providers'),
   provider_responsibilities: exported('providers/responsibilities'),

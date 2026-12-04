@@ -34,6 +34,7 @@ import {
   committeeItemRecords,
   providerReminders,
   providerResponsibilities,
+  attachments,
   providerReviews,
   providers,
   committeeProposedActions,
@@ -340,6 +341,9 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // A committee's proposed action names the action made of it.
         // The records minute items discussed name items, incidents, investigations and risks.
         committeeItemRecords,
+        // Attachments, before the records and people they name (the
+        // application never deletes one; the test owner does).
+        attachments,
         // Providers, before the people they name.
         providerReminders,
         providerResponsibilities,
