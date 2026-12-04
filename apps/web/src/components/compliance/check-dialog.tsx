@@ -130,7 +130,7 @@ export function CheckDialog({
           <PersonSelect name="performerId" purpose="compliance" required value={check?.performer ?? null} title={f.performer} onChange={(p) => setPerformer(p?.id ?? "")} />
         </Field>
         <Field label={f.reviewer} help={f.reviewerHelp} error={same ? t.errors.reviewer_is_performer : null}>
-          <PersonSelect name="reviewerId" purpose="compliance" required value={check?.reviewer ?? null} title={f.reviewer} exclude={performer ? [performer] : []} onChange={(p) => setReviewer(p?.id ?? "")} />
+          <PersonSelect name="reviewerId" purpose="compliance_reviewer" required value={check?.reviewer ?? null} title={f.reviewer} exclude={performer ? [performer] : []} onChange={(p) => setReviewer(p?.id ?? "")} />
         </Field>
       </div>
       {!check && (
