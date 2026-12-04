@@ -43,7 +43,7 @@ export function ProviderDialog({
   const explain = useExplain(t.errors);
   const cardNotice = useCardNotice();
   const f = t.fields;
-  const [compliance, setCompliance] = useState<ComplianceKind>(provider?.compliance ?? "aoc");
+  const [compliance, setCompliance] = useState<ComplianceKind>(provider?.compliance ?? "not_assessed");
   const [agreement, setAgreement] = useState(provider?.writtenAcknowledgement ?? false);
   const [aocDate, setAocDate] = useState(provider?.aocDate ?? "");
   const [aocExpires, setAocExpires] = useState(provider?.aocExpiresOn ?? "");

@@ -422,6 +422,8 @@ export const INFOSEC_RISK_CATEGORIES: DefaultCategory[] = [
 ];
 
 export type StarterRisk = {
+  /** Its name among the starter risks: never changed, since it is how a client's loaded risks are remembered. */
+  key: string;
   /** A code of `INFOSEC_RISK_CATEGORIES`. */
   categoryCode: string;
   title: Name;
@@ -437,6 +439,7 @@ export type StarterRisk = {
  */
 export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
   {
+    key: 'card_numbers_outside_cde',
     categoryCode: 'account_data',
     title: t(
       'Card numbers stored outside the cardholder data environment (logs, tickets, exports)',
@@ -451,6 +454,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['3.2', '3.4', '12.10.7'],
   },
   {
+    key: 'scope_drift',
     categoryCode: 'account_data',
     title: t(
       'Scope drift: a new data flow or system added without a scope review',
@@ -465,6 +469,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.5.2.1', '6.5'],
   },
   {
+    key: 'privileged_credential',
     categoryCode: 'identity_access',
     title: t('Compromise of a privileged credential', 'اختراق بيانات دخول ذات صلاحيات عالية', 'Compromission d’un identifiant à privilèges'),
     controls: t(
@@ -475,6 +480,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['7.2.4', '8.4', '8.6'],
   },
   {
+    key: 'leaked_secrets',
     categoryCode: 'identity_access',
     title: t(
       'API keys or secrets leaked in code repositories',
@@ -485,6 +491,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['6.2', '8.6.3'],
   },
   {
+    key: 'exploitable_vulnerability',
     categoryCode: 'application_security',
     title: t(
       'Exploitable vulnerability in the loyalty platform or the payment interface',
@@ -499,6 +506,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['6.2.2', '6.3', '11.4'],
   },
   {
+    key: 'payment_page_script',
     categoryCode: 'application_security',
     title: t(
       'Malicious script injected in a payment or enrollment page',
@@ -513,18 +521,21 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['6.4.3', '11.6.1'],
   },
   {
+    key: 'cloud_storage',
     categoryCode: 'infrastructure',
     title: t('Misconfigured cloud storage exposing data', 'إعدادات خاطئة للتخزين السحابي تكشف البيانات', 'Stockage cloud mal configuré exposant des données'),
     controls: t('Configuration standards, and regular reviews.', 'معايير للإعدادات، ومراجعات دورية.', 'Standards de configuration, et revues régulières.'),
     requirements: ['1.2', '2.2', '12.4.2'],
   },
   {
+    key: 'end_of_life',
     categoryCode: 'infrastructure',
     title: t('Unsupported (end-of-life) components', 'مكوّنات انتهى دعمها', 'Composants en fin de vie, qui ne sont plus maintenus'),
     controls: t('A yearly review of the technologies in use.', 'مراجعة سنوية للتقنيات المستخدمة.', 'Revue annuelle des technologies utilisées.'),
     requirements: ['12.3.4', '6.3.3'],
   },
   {
+    key: 'weak_cryptography',
     categoryCode: 'infrastructure',
     title: t('Weak or deprecated cryptography', 'تشفير ضعيف أو متقادم', 'Cryptographie faible ou obsolète'),
     controls: t(
@@ -535,6 +546,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.3.3', '4.2.1'],
   },
   {
+    key: 'provider_breach',
     categoryCode: 'third_parties',
     title: t(
       'A service provider is breached or loses its PCI DSS compliance',
@@ -549,6 +561,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.8.3', '12.8.4'],
   },
   {
+    key: 'phishing_cde_staff',
     categoryCode: 'people',
     title: t(
       'Successful phishing of staff with access to the cardholder data environment',
@@ -563,6 +576,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.6.3.1', '5.4.1'],
   },
   {
+    key: 'insider_exfiltration',
     categoryCode: 'people',
     title: t('An insider takes data out of the organization', 'تسريب بيانات إلى خارج المنشأة على يد أحد العاملين فيها', 'Une personne en interne fait sortir des données de l’organisation'),
     controls: t(
@@ -573,6 +587,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.7.1', '7.2', '10.2'],
   },
   {
+    key: 'logging_failure',
     categoryCode: 'resilience',
     title: t(
       'Security logging or monitoring fails without anyone noticing',
@@ -587,6 +602,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['10.7.2'],
   },
   {
+    key: 'undetected_incident',
     categoryCode: 'resilience',
     title: t(
       'An incident is not detected or escalated outside working hours',
@@ -601,6 +617,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.10.3'],
   },
   {
+    key: 'missed_notification',
     categoryCode: 'compliance',
     title: t(
       'A payment brand, acquirer or customer notification deadline is missed',
@@ -615,6 +632,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.10.1', '12.10.2'],
   },
   {
+    key: 'missing_evidence',
     categoryCode: 'compliance',
     title: t(
       'The annual assessment fails because evidence is missing',
@@ -629,6 +647,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     requirements: ['12.4.2'],
   },
   {
+    key: 'loyalty_takeover',
     categoryCode: 'fraud',
     title: t(
       'Loyalty account takeover and theft of points',
@@ -1138,7 +1157,10 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
 // ---------------------------------------------------------------------------
 
 export type StarterCourse = {
+  /** Its name among the starter courses: never changed, since it is how a client's loaded courses are remembered. */
   code: string;
+  /** The code the course is given in the client's catalogue. */
+  catalogueCode: string;
   name: Name;
   description: Name;
   audience: InfosecGroup[];
@@ -1154,6 +1176,7 @@ export type StarterCourse = {
 export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   {
     code: 'security_awareness',
+    catalogueCode: 'SEC-AWARE',
     name: t('Security awareness', 'التوعية بأمن المعلومات', 'Sensibilisation à la sécurité'),
     description: t(
       'The security policy, each person’s part in protecting account data, acceptable use, and how to report an incident.',
@@ -1167,6 +1190,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'phishing',
+    catalogueCode: 'PHISHING',
     name: t('Phishing and social engineering', 'التصيّد الاحتيالي والهندسة الاجتماعية', 'Hameçonnage et ingénierie sociale'),
     description: t(
       'How to recognize and report phishing and other attempts to trick staff. Those who fail a simulation take the course again.',
@@ -1180,6 +1204,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'pci_in_scope',
+    catalogueCode: 'PCI-SCOPE',
     name: t('PCI DSS for in-scope staff', 'معيار PCI DSS للموظفين المشمولين بالنطاق', 'PCI DSS pour le personnel dans le périmètre'),
     description: t(
       'The scope, how account data is handled and card numbers are masked, and what to do when a card number is found outside the cardholder data environment.',
@@ -1193,6 +1218,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'secure_coding',
+    catalogueCode: 'SEC-CODE',
     name: t('Secure coding and software security', 'البرمجة الآمنة وأمن البرمجيات', 'Développement sécurisé et sécurité logicielle'),
     description: t(
       'Secure design and coding in the languages the team uses, and how to use the security testing tools.',
@@ -1206,6 +1232,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'incident_response',
+    catalogueCode: 'IR-TABLETOP',
     name: t(
       'Incident response roles and tabletop exercise',
       'أدوار الاستجابة للحوادث وتمرين المحاكاة المكتبي',
@@ -1223,6 +1250,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'support_data_handling',
+    catalogueCode: 'SUP-DATA',
     name: t(
       'Account data handling for customer support',
       'التعامل مع بيانات الحسابات في دعم العملاء',
@@ -1240,6 +1268,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'manager_responsibilities',
+    catalogueCode: 'MGR-RESP',
     name: t('Manager responsibilities', 'مسؤوليات المديرين', 'Responsabilités des responsables d’équipe'),
     description: t(
       'Access reviews, approvals, and what to do when someone joins or leaves the team.',
@@ -1253,6 +1282,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'vendor_due_diligence',
+    catalogueCode: 'VENDOR-DD',
     name: t('Vendor due diligence', 'العناية الواجبة تجاه المورّدين', 'Vérifications préalables des fournisseurs'),
     description: t(
       'What to check before engaging a service provider, and what to keep as evidence.',
@@ -1266,6 +1296,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
   },
   {
     code: 'privacy',
+    catalogueCode: 'PRIVACY',
     name: t('Privacy and personal data breach', 'الخصوصية وخرق البيانات الشخصية', 'Vie privée et violation de données personnelles'),
     description: t(
       'What personal data is, how to handle it, and how to report a breach. A short course for all staff; the data protection officer and legal counsel take the full one.',

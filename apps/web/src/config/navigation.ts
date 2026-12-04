@@ -22,6 +22,7 @@ import {
   type LucideIcon,
   ScrollText,
   Archive,
+  ListPlus,
   ClipboardList,
   ClipboardCheck,
   Landmark,
@@ -47,6 +48,7 @@ export type ModuleKey =
   | "users"
   | "audit"
   | "dataExport"
+  | "starter"
   | "settings";
 
 /** The pages of a module beside its main one. */
@@ -73,7 +75,7 @@ export type NavItemKey = "dashboard" | "assistant" | "committees" | ModuleKey | 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "compliance" | "organization" | "users" | "audit" | "dataExport" | "settings"
+  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "compliance" | "organization" | "users" | "audit" | "dataExport" | "starter" | "settings"
 >;
 
 /**
@@ -354,6 +356,13 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
         icon: Archive,
         // Only a grant for the whole organization opens it; the page says so.
         permissions: ["data.export"],
+      },
+      {
+        key: "starter",
+        href: "/admin/starter",
+        icon: ListPlus,
+        // For whoever manages one of these for the whole organization; the page says so to anyone else.
+        permissions: ["risks.manage", "policies.manage", "training.manage"],
       },
       {
         key: "settings",

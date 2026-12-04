@@ -226,12 +226,21 @@ export const COVERAGE: Record<string, Coverage> = {
   providers: exported('providers/providers'),
   provider_responsibilities: exported('providers/responsibilities'),
   provider_reviews: exported('providers/reviews'),
+
+  // External notifications of incidents (docs/specs/incident-notifications.md, decision 8).
+  incident_notice_clocks: exported('incidents/notice_clocks'),
+  incident_notices: exported('incidents/notices'),
+  incident_notice_defaults: exported('settings/incident_notice_defaults'),
   provider_reminders: excluded('When each provider reminder was sent, to send it once: the notifications themselves are exported.'),
 
   // The compliance calendar (docs/specs/compliance-calendar.md).
   control_checks: exported('compliance/checks', { keep: { starter_code: 'Which starter check it was brought in from, not a secret.' } }),
   control_check_occurrences: exported('compliance/occurrences'),
+  // The PCI inventory (docs/specs/pci-inventory.md): what identifies keys and certificates, never their material.
+  inventory_components: exported('inventory/components'),
+  inventory_crypto: exported('inventory/keys-and-certificates'),
   control_check_reminders: excluded('When each control check reminder was sent, to send it once: the notifications themselves are exported.'),
+  inventory_crypto_reminders: excluded('When each key or certificate reminder was sent, to send it once: the notifications themselves are exported.'),
   committee_meeting_reminders: exported('committees/meeting_reminders'),
   committee_reminders: exported('committees/committee_reminders'),
   committee_meeting_guests: exported('committees/meeting_guests'),

@@ -113,7 +113,8 @@
       "trainingCompliance": "Conformité de la formation",
       "committees": "Comités",
       "providers": "Prestataires tiers",
-      "compliance": "Calendrier de conformité"
+      "compliance": "Calendrier de conformité",
+      "starter": "Contenu de départ"
     }
   },
   "dashboard": {
@@ -688,6 +689,89 @@
       "closingHint": "Les auteurs des déclarations rattachées à celle-ci liront aussi cette conclusion.",
       "publicNewFacts": "Si vous apprenez quelque chose de nouveau sur cet événement, envoyez-le dans une nouvelle déclaration.",
       "publicNewFactsNoForm": "Si vous apprenez quelque chose de nouveau sur cet événement, parlez-en à un membre du personnel."
+    },
+    "notices": {
+      "title": "Notifications externes",
+      "intro": "Qui, hors de l’établissement, doit être informé de cet incident, avant quand, et quand il l’a été (PCI DSS 12.10.1).",
+      "loading": "Chargement des notifications…",
+      "loadError": "Les notifications n’ont pas pu être chargées.",
+      "retry": "Réessayer",
+      "none": "Aucune notification externe n’est prévue pour cet incident.",
+      "clock": "Soupçonné le",
+      "clockHelp": "Quand les éléments ont suffi à un soupçon raisonnable. Chaque délai court à partir de ce moment ; à défaut, de la déclaration.",
+      "changeClock": "Modifier",
+      "clockTitle": "Quand a-t-il été soupçonné ?",
+      "clockBody": "L’échéance de chaque notification non encore envoyée suit ce changement.",
+      "clockSaved": "Moment du soupçon modifié ; les délais ont suivi.",
+      "add": "Ajouter une notification",
+      "addTitle": "Ajouter une notification externe",
+      "added": "Notification ajoutée.",
+      "recipientType": "Destinataire",
+      "name": "Nom",
+      "nameHelp": "Par exemple Visa, le nom de l’acquéreur, ou une banque cliente.",
+      "dueHours": "Dû dans (heures après le soupçon)",
+      "dueAt": "Dû avant le",
+      "dueAtHelp": "Fixer une heure ici la détache du moment du soupçon.",
+      "note": "Note",
+      "noteHelp": "Jamais de numéro de carte.",
+      "types": {
+        "card_brand": "Réseau de cartes",
+        "acquirer": "Acquéreur",
+        "customer_bank": "Banque cliente",
+        "regulator": "Autorité de contrôle",
+        "data_protection_authority": "Autorité de protection des données",
+        "other": "Autre"
+      },
+      "status": {
+        "pending": "À envoyer",
+        "sent": "Envoyée",
+        "not_required": "Non requise"
+      },
+      "overdue": "En retard",
+      "suggested": "Suggérée",
+      "due": "Due le {time}",
+      "sentFact": "Envoyée le {time} par {name} ({method})",
+      "theirReference": "Leur référence : {reference}",
+      "notRequiredFact": "Non requise : {reason}",
+      "methods": {
+        "email": "e-⁠mail",
+        "portal": "portail",
+        "phone": "téléphone",
+        "letter": "courrier",
+        "other": "autre moyen"
+      },
+      "markSent": "Enregistrer l’envoi",
+      "markSentTitle": "Enregistrer la notification à {name}",
+      "sentAt": "Envoyée le",
+      "method": "Moyen",
+      "theirReferenceLabel": "Leur référence",
+      "theirReferenceHelp": "Le numéro de dossier ou de ticket donné par le destinataire, le cas échéant.",
+      "markedSent": "Envoi enregistré.",
+      "notRequired": "Non requise",
+      "notRequiredTitle": "Marquer {name} comme non requise",
+      "notRequiredBody": "Elle reste au journal, avec le motif, pour l’évaluateur.",
+      "reason": "Pourquoi elle n’est pas requise",
+      "markedNotRequired": "Marquée comme non requise.",
+      "edit": "Modifier",
+      "editTitle": "Modifier la notification à {name}",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré.",
+      "cancel": "Annuler",
+      "errors": {
+        "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+        "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+        "signedOut": "Votre session a expiré. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+        "notFound": "Cette notification n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+        "missing_permission": "Seuls ceux qui trient cet incident tiennent son journal de notifications.",
+        "suspected_in_future": "Le soupçon ne peut pas être postérieur à maintenant.",
+        "due_required": "Indiquez un nombre d’heures ou une échéance.",
+        "stale_notice": "Cette notification a été modifiée par quelqu’un d’autre entre-temps. Elle a été relue : vérifiez, puis enregistrez de nouveau.",
+        "notice_closed": "Cette notification est déjà envoyée ou marquée non requise : elle est définitive.",
+        "sent_in_future": "L’heure d’envoi ne peut pas être postérieure à maintenant.",
+        "sent_or_not_required": "Une notification est soit envoyée, soit non requise, pas les deux.",
+        "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte."
+      }
     }
   },
   "publicReport": {
@@ -994,7 +1078,10 @@
       "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard.",
       "control_check_due": "Le contrôle {reference} est à réaliser pour le {date}.",
       "control_check_overdue": "Le contrôle {reference} était à réaliser pour le {date} et ne l’a pas été.",
-      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature."
+      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature.",
+      "inventory_crypto_expiring": "La clé ou le certificat {reference} atteint sa date de fin (expiration ou cryptopériode) dans les 30 jours.",
+      "inventory_crypto_expired": "La clé ou le certificat {reference} a atteint sa date de fin (expiration ou cryptopériode) et est toujours en service.",
+      "incident_notice_overdue": "Une notification externe exigée par {reference} est en retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1168,7 +1255,8 @@
     "training": "Formation et sensibilisation",
     "ai_assistant": "Assistant IA",
     "providers": "Prestataires tiers",
-    "compliance": "Calendrier de conformité"
+    "compliance": "Calendrier de conformité",
+    "inventory": "Inventaire PCI"
   },
   "subscription": {
     "pastDue": "Le paiement de l’abonnement de votre établissement est en retard. Tout continue de fonctionner. Pour le régulariser, contactez Trustline.",
@@ -2243,7 +2331,8 @@
         "profile": "Profil de l’établissement",
         "ai": "IA",
         "jobRoles": "Fonctions",
-        "incidentCategories": "Catégories d’incidents"
+        "incidentCategories": "Catégories d’incidents",
+        "incidentNotices": "Notifications externes"
       },
       "moduleSettings": "Paramètres de chaque module"
     },
@@ -2281,7 +2370,9 @@
       "providers.view": "Consulter le registre des prestataires tiers",
       "providers.manage": "Tenir le registre des prestataires tiers",
       "compliance.view": "Consulter le calendrier de conformité : contrôles périodiques et leurs validations",
-      "compliance.manage": "Tenir le calendrier de conformité"
+      "compliance.manage": "Tenir le calendrier de conformité",
+      "inventory.view": "Consulter l’inventaire PCI : composants système du périmètre, clés et certificats",
+      "inventory.manage": "Tenir l’inventaire PCI"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -2416,6 +2507,35 @@
         "invalid": "Vérifiez le code : lettres minuscules, chiffres et _, en commençant par une lettre, de 2 à 40 caractères.",
         "other": "L’enregistrement a échoué. Réessayez.",
         "too_many_categories": "Il peut y avoir au plus {limit} catégories, désactivées comprises. Plutôt que d’en ajouter une, renommez une catégorie désactivée et réactivez-la."
+      }
+    },
+    "incidentNotices": {
+      "title": "Qui informer hors de l’établissement",
+      "intro": "La liste de départ d’un incident dès qu’il devient critique ou majeur : qui informer, et dans combien d’heures après le soupçon. Chaque entrée peut encore être marquée non requise sur l’incident ; les banques clientes y sont ajoutées, avec le délai de leur contrat.",
+      "starting": "Ce sont les valeurs proposées par Trustline : vérifiez-les avec les contrats de votre acquéreur et de vos banques, puis enregistrez les vôtres.",
+      "none": "Personne n’est listé : le journal d’un incident commence vide.",
+      "recipientType": "Destinataire",
+      "name": "Nom",
+      "hours": "Sous (heures)",
+      "removeRow": "Retirer la ligne {n} : {name}",
+      "addRow": "Ajouter un destinataire",
+      "full": "Au plus {max} destinataires.",
+      "save": "Enregistrer la liste",
+      "saving": "Enregistrement…",
+      "saved": "Liste enregistrée. Elle s’applique aux incidents qui deviennent critiques ou majeurs à partir de maintenant.",
+      "loading": "Chargement…",
+      "loadError": "La liste n’a pas pu être chargée.",
+      "noAccess": "Cette liste est tenue par l’administrateur, ou par qui trie les incidents pour tout l’établissement.",
+      "invalid": "Un élément de la liste ne peut pas être accepté : chaque ligne demande un nom et un nombre d’heures.",
+      "error": "La liste n’a pas pu être enregistrée. Réessayez.",
+      "cardNumber": "Un nom ressemble à un numéro de carte : rien n’a été enregistré.",
+      "types": {
+        "card_brand": "Réseau de cartes",
+        "acquirer": "Acquéreur",
+        "customer_bank": "Banque cliente",
+        "regulator": "Autorité de contrôle",
+        "data_protection_authority": "Autorité de protection des données",
+        "other": "Autre"
       }
     }
   },
@@ -3897,7 +4017,18 @@
       "control_check_updated": "Contrôle périodique modifié",
       "control_check_ended": "Contrôle périodique arrêté",
       "control_check_performed": "Contrôle périodique réalisé",
-      "control_check_signed": "Contrôle périodique revu et signé"
+      "control_check_signed": "Contrôle périodique revu et signé",
+      "inventory_component_created": "Composant système ajouté à l’inventaire",
+      "inventory_component_updated": "Composant système modifié",
+      "inventory_component_retired": "Composant système retiré",
+      "inventory_crypto_created": "Clé ou certificat ajouté à l’inventaire",
+      "inventory_crypto_updated": "Clé ou certificat modifié",
+      "inventory_crypto_retired": "Clé ou certificat retiré",
+      "incident_notices_suggested": "Notifications externes proposées",
+      "incident_notice_clock_set": "Moment du soupçon modifié",
+      "incident_notice_added": "Ajout d’une notification externe",
+      "incident_notice_updated": "Modification d’une notification externe",
+      "incident_notice_defaults_set": "Modification des notifications externes par défaut"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3914,7 +4045,8 @@
       "training": "Formation",
       "investigations": "Enquêtes",
       "providers": "Prestataires tiers",
-      "compliance": "Calendrier de conformité"
+      "compliance": "Calendrier de conformité",
+      "inventory": "Inventaire PCI"
     },
     "entities": {
       "user": "Personne",
@@ -8109,6 +8241,72 @@
       "not_performed": "Le résultat n’a pas encore été enregistré.",
       "wrong_password": "Ce mot de passe est incorrect. Rien n’a été signé.",
       "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard."
+    }
+  },
+  "starter": {
+    "title": "Contenu de départ",
+    "description": "Des risques, des documents et des formations pour démarrer, adaptés à votre type d’organisation. Choisissez ceux que vous voulez : chacun est ajouté une seule fois, comme brouillon à compléter.",
+    "loading": "Chargement du contenu de départ",
+    "loadError": "Le contenu de départ n’a pas pu être chargé.",
+    "noAccess": "Le contenu de départ est réservé aux personnes qui gèrent les risques, les documents ou la formation pour toute l’organisation.",
+    "none": "Il n’y a pas encore de contenu de départ pour votre type d’organisation.",
+    "progress": "Ajoutés : {n} sur {total}",
+    "selectAll": "Sélectionner tout ce qui n’est pas encore ajouté",
+    "added": "Ajouté",
+    "open": "Ouvrir",
+    "allAdded": "Tout ce qui figure ici a été ajouté.",
+    "adding": "Ajout en cours…",
+    "done": "Ajoutés : {n}.",
+    "doneAlready": "Déjà ajoutés par quelqu’un d’autre, donc laissés tels quels : {n}.",
+    "codeTaken": "Non ajoutées : votre catalogue contient déjà une formation portant le même code. Modifiez le code de cette formation, ou ajoutez celle-ci à la main.",
+    "listSeparator": ", ",
+    "category": "Catégorie :",
+    "controls": "Mesures habituelles :",
+    "owners": "Propriétaire proposé :",
+    "audience": "Pour :",
+    "review": "Révision :",
+    "renewal": "À refaire :",
+    "every": "tous les {months}.",
+    "due": "Première fois :",
+    "dueWhen": {
+      "at_hire": "à l’arrivée",
+      "on_appointment": "à la prise de fonction",
+      "before_cde_access": "avant tout accès à l’environnement de données de titulaires de cartes"
+    },
+    "requirements": "Exigences PCI DSS :",
+    "playbook": "Fiche réflexe",
+    "type": {
+      "policy": "Politique",
+      "procedure": "Procédure"
+    },
+    "chooseUnit": "Choisir…",
+    "risks": {
+      "title": "Risques",
+      "intro": "Ajoutés au registre des risques comme propositions : non évalués, et à votre nom jusqu’à ce que vous désigniez le propriétaire. Chacun dit ce qui pourrait arriver ; la cause et les conséquences sont à rédiger par le propriétaire avant l’inscription au registre.",
+      "load": "Ajouter les risques sélectionnés"
+    },
+    "documents": {
+      "title": "Documents",
+      "intro": "Ajoutés comme brouillons à votre nom, avec la période de révision indiquée et un court plan. Le texte reste à rédiger, et c’est à vous de définir qui doit lire chaque document.",
+      "load": "Ajouter les documents sélectionnés",
+      "unit": "Unité dont relèvent les documents",
+      "unitHelp": "Elle pourra être modifiée ensuite sur chaque document."
+    },
+    "courses": {
+      "title": "Formations",
+      "intro": "Ajoutées au catalogue comme brouillons à votre nom. Rien n’est publié ni attribué tant que vous ne le faites pas.",
+      "load": "Ajouter les formations sélectionnées"
+    },
+    "errors": {
+      "chooseOne": "Cochez au moins un élément.",
+      "unit_required": "Choisissez l’unité dont relèvent les documents.",
+      "unknown_unit": "Cette unité n’est plus utilisée. Choisissez-en une autre.",
+      "unknown_item": "La liste a changé. Rechargez la page, puis réessayez.",
+      "missing_permission": "Vous ne pouvez plus ajouter ces éléments. Rechargez la page.",
+      "no_starter_content": "Il n’y a pas de contenu de départ pour votre type d’organisation.",
+      "starter_category_missing": "Une catégorie de risques nécessaire est désactivée dans les paramètres des risques, ou il manque une catégorie de documents. Activez-la, puis réessayez. Les éléments précédents ont été ajoutés.",
+      "starter_type_missing": "Le type de document nécessaire est désactivé dans les paramètres des documents. Activez-le, puis réessayez. Les éléments précédents ont été ajoutés.",
+      "failed": "Tout n’a pas pu être ajouté. La liste ci-dessous montre ce qui l’a été. Réessayez pour le reste."
     }
   }
 }

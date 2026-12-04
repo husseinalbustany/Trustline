@@ -177,6 +177,29 @@ describe('compliance calendar', () => {
     expect((await as(otherQuality).get('/compliance/checks').expect(200)).body.total).toBe(0);
   });
 
+  it('offers any active member of staff as performer or reviewer (for=compliance), to those who keep the calendar for the whole organization only', async () => {
+    await http().get('/people?for=compliance').expect(401);
+    expect((await as(reporter).get('/people?for=compliance').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'compliance.manage' });
+    // The performer acts on a check without compliance.manage, but chooses no one.
+    await as(performer).get('/people?for=compliance').expect(403);
+    // compliance.manage over one unit counts for nothing, as on the calendar's routes.
+    const unit = await bench.createUnit(h, 'department', 'DC', null);
+    await bench.createRole(h, `cmanage_${run}`, ['compliance.manage']);
+    const unitKeeper = await bench.createStaff(h, 'unitkeeper', { role: `cmanage_${run}`, orgUnitId: unit });
+    expect((await as(unitKeeper).get('/people?for=compliance').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'compliance.manage' });
+    expect((await as(unitKeeper).get('/people/filters?for=compliance').expect(403)).body.permission).toBe('compliance.manage');
+    await as(unitKeeper).post('/compliance/checks').send(body()).expect(403);
+    // For the whole organization: everyone of this client's staff, never an external reviewer, never another client's.
+    const all = (await as(quality).get('/people?for=compliance').expect(200)).body as { items: { id: string }[] };
+    const ids = all.items.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([performer.id, reviewer.id, third.id]));
+    expect(ids).not.toContain(otherQuality.id);
+    const outsider = await bench.createStaff(h, 'outsider', { role: 'external_reviewer', orgUnitId: null });
+    await bench.owner.db.execute(sql`update users set kind = 'external_reviewer', access_from = ${shiftDay(today, -1)}::date, access_until = ${shiftDay(today, 4)}::date where id = ${outsider.id}`);
+    expect(((await as(quality).get('/people?for=compliance').expect(200)).body as { items: { id: string }[] }).items.map((p) => p.id)).not.toContain(outsider.id);
+    await as(quality).get('/people/filters?for=compliance').expect(200);
+  });
+
   it('answers as if it did not exist for a client without the module', async () => {
     const without = await bench.createHospital('nocalendar');
     await bench.withoutModules(without, ['compliance']);

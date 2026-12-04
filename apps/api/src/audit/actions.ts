@@ -37,6 +37,7 @@ export const AUDIT_AREAS = [
   'investigations',
   'providers',
   'compliance',
+  'inventory',
 ] as const;
 export type AuditArea = (typeof AUDIT_AREAS)[number];
 
@@ -70,14 +71,16 @@ export type AuditEntityType =
   | 'committee_meeting'
   | 'investigation'
   | 'provider'
-  | 'control_check';
+  | 'control_check'
+  | 'inventory_component'
+  | 'inventory_crypto';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
  * is not shown in the viewer, as the module's routes answer as if they did
  * not exist. It stays in the chain, and in the chain file as a seal only.
  */
-export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training' | 'investigations' | 'providers' | 'compliance';
+export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training' | 'investigations' | 'providers' | 'compliance' | 'inventory';
 
 type ActionInfo = {
   area: AuditArea;
@@ -133,6 +136,9 @@ export const AUDIT_ACTIONS = {
   role_deleted: code('accounts', 'role', ['code']),
   // The showcase hospital's made-up records were all loaded (seed-showcase.ts): written last.
   showcase_seeded: code('trustline', 'tenant', []),
+  // One starter risk, document or course brought in (docs/specs/starter-content.md): which, and the record it made.
+  // The list of what is loaded already is read from these entries.
+  starter_item_loaded: code('organization', 'tenant', ['kind', 'code', 'recordId', 'reference']),
   administrator_created_by_platform: code('accounts', 'user', ['platformAdminId', 'platformAdminName'], { by: 'platform', legacy: ['platformAdminEmail'] }),
   built_in_roles_changed_by_system: migration('accounts', 'tenant', ['roles', 'permissions', 'permissionsAdded', 'permissionsRemoved', 'rolesAdded', 'reworded']),
   // External reviewers (docs/specs/audit-trail.md, step 6).
@@ -191,6 +197,12 @@ export const AUDIT_ACTIONS = {
   // A report marked as a duplicate of the incident kept, and that undone,
   // each with its reason (docs/specs/incident-duplicates.md, 3).
   incident_marked_duplicate: code('incidents', 'incident', ['from', 'keptId', 'keptReference', 'reason']),
+  // External notifications (docs/specs/incident-notifications.md, decision 8): never a note's text.
+  incident_notices_suggested: code('incidents', 'incident', ['suspectedAt', 'notices']),
+  incident_notice_clock_set: code('incidents', 'incident', ['from', 'to', 'moved']),
+  incident_notice_added: code('incidents', 'incident', ['noticeId', 'recipientType', 'dueAt']),
+  incident_notice_updated: code('incidents', 'incident', ['noticeId', 'changed', 'status', 'dueAt', 'sentAt', 'method']),
+  incident_notice_defaults_set: code('organization', 'tenant', ['defaults']),
   incident_duplicate_undone: code('incidents', 'incident', ['to', 'keptId', 'keptReference', 'reason']),
   // On the incident kept (quality review 9, B1): a report joined to it and
   // separated again, each with its reason; and the need for a second
@@ -511,6 +523,13 @@ export const AUDIT_ACTIONS = {
   control_check_ended: code('compliance', 'control_check', ['reason']),
   control_check_performed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'evidenceReference']),
   control_check_signed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'signatureId', 'nextDueOn']),
+  // The PCI inventory (docs/specs/pci-inventory.md).
+  inventory_component_created: code('inventory', 'inventory_component', ['reference', 'kind', 'scope', 'ownerId']),
+  inventory_component_updated: code('inventory', 'inventory_component', ['changed', 'kind', 'scope', 'ownerId']),
+  inventory_component_retired: code('inventory', 'inventory_component', ['reason']),
+  inventory_crypto_created: code('inventory', 'inventory_crypto', ['reference', 'kind', 'algorithm', 'ownerId', 'componentId', 'endsOn']),
+  inventory_crypto_updated: code('inventory', 'inventory_crypto', ['changed', 'algorithm', 'ownerId', 'componentId', 'endsOn']),
+  inventory_crypto_retired: code('inventory', 'inventory_crypto', ['reason']),
   committee_minutes_sent: code('reports', 'committee_meeting', ['reference', 'contentHash', 'chairId']),
   committee_minutes_returned: code('reports', 'committee_meeting', ['reference', 'reasonGiven']),
   committee_minutes_signed: code('reports', 'committee_meeting', ['reference', 'contentHash', 'signatureId', 'actionIds']),
@@ -562,6 +581,7 @@ const AREA_MODULE: Record<AuditArea, AuditModule> = {
   investigations: 'investigations',
   providers: 'providers',
   compliance: 'compliance',
+  inventory: 'inventory',
 };
 
 /** The module an action's entries belong to. */
