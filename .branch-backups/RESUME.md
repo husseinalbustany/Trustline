@@ -24,11 +24,10 @@ Done on 4 December (all merged; migrations to 0137):
   see .branch-backups/reviews/.
 
 First jobs next session:
-1. Check page: remediation note, raise an action, remediation_required
-   message; separate sign-time message for reviewer_not_compliance_manager
-   (Maya's maya/remediation if not merged tonight; contract
-   check-remediation-contract.md).
-2. Quality 10 "must" still open: none in code beyond item 1; the purge
+1. Done at close: the check page's remediation step (maya/remediation,
+   merged). Not tried in a browser: the sign-time 403 message and the
+   "files changed" refusal.
+2. Quality 10 "must" still open: none in code; the purge
    runbook needs the redaction register (proposal 1) before audit entries can
    ever be masked, then a security review and a rehearsal.
 3. Quality 10 "should": evidence view export (CSV/PDF); plan-test checklist
