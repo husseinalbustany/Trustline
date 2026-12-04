@@ -28,7 +28,7 @@ type Words = {
   wholeOrganization: string;
   yes: string;
   no: string;
-  sources: Record<'risk' | 'assessment' | 'incident' | 'investigation' | 'committee' | 'standalone', string>;
+  sources: Record<'risk' | 'assessment' | 'incident' | 'investigation' | 'committee' | 'standalone' | 'control_check', string>;
   strengths: Record<'stronger' | 'intermediate' | 'weaker', string>;
   statuses: Record<'open' | 'in_progress' | 'completed' | 'verified' | 'cancelled', string>;
   effectivenesses: Record<'effective' | 'not_effective', string>;
@@ -58,7 +58,7 @@ export const TRACKER_WORDS: Record<Locale, Words> = {
     wholeOrganization: 'Whole organization',
     yes: 'Yes',
     no: 'No',
-    sources: { risk: 'Risk', assessment: 'Risk assessment', incident: 'Incident', investigation: 'Investigation', committee: 'Committee meeting', standalone: 'Improvement idea' },
+    sources: { risk: 'Risk', assessment: 'Risk assessment', incident: 'Incident', investigation: 'Investigation', committee: 'Committee meeting', standalone: 'Improvement idea', control_check: 'Control check' },
     strengths: { stronger: 'Stronger', intermediate: 'Intermediate', weaker: 'Weaker' },
     statuses: { open: 'Open', in_progress: 'In progress', completed: 'Completed', verified: 'Effectiveness checked', cancelled: 'Cancelled' },
     effectivenesses: { effective: 'Effective', not_effective: 'Not effective' },
@@ -86,7 +86,7 @@ export const TRACKER_WORDS: Record<Locale, Words> = {
     wholeOrganization: 'المنشأة كلها',
     yes: 'نعم',
     no: 'لا',
-    sources: { risk: 'خطر', assessment: 'تقييم مخاطر', incident: 'حادث', investigation: 'تحقيق', committee: 'اجتماع لجنة', standalone: 'فكرة تحسين' },
+    sources: { risk: 'خطر', assessment: 'تقييم مخاطر', incident: 'حادث', investigation: 'تحقيق', committee: 'اجتماع لجنة', standalone: 'فكرة تحسين', control_check: 'فحص رقابي' },
     strengths: { stronger: 'أقوى', intermediate: 'متوسط', weaker: 'أضعف' },
     statuses: { open: 'مفتوح', in_progress: 'قيد التنفيذ', completed: 'مُنجز', verified: 'تُحقّق من فعاليته', cancelled: 'ملغى' },
     effectivenesses: { effective: 'فعّال', not_effective: 'غير فعّال' },
@@ -114,7 +114,7 @@ export const TRACKER_WORDS: Record<Locale, Words> = {
     wholeOrganization: 'Tout l’établissement',
     yes: 'Oui',
     no: 'Non',
-    sources: { risk: 'Risque', assessment: 'Évaluation des risques', incident: 'Incident', investigation: 'Enquête', committee: 'Réunion de comité', standalone: 'Idée d’amélioration' },
+    sources: { risk: 'Risque', assessment: 'Évaluation des risques', incident: 'Incident', investigation: 'Enquête', committee: 'Réunion de comité', standalone: 'Idée d’amélioration', control_check: 'Contrôle périodique' },
     strengths: { stronger: 'Forte', intermediate: 'Intermédiaire', weaker: 'Faible' },
     statuses: { open: 'Ouverte', in_progress: 'En cours', completed: 'Terminée', verified: 'Efficacité vérifiée', cancelled: 'Annulée' },
     effectivenesses: { effective: 'Efficace', not_effective: 'Inefficace' },

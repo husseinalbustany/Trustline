@@ -4020,6 +4020,7 @@
       "control_check_ended": "Contrôle périodique arrêté",
       "control_check_performed": "Contrôle périodique réalisé",
       "control_check_signed": "Contrôle périodique revu et signé",
+      "control_check_remediation_set": "Remédiation d’un contrôle périodique rédigée",
       "inventory_component_created": "Composant système ajouté à l’inventaire",
       "inventory_component_updated": "Composant système modifié",
       "inventory_component_retired": "Composant système retiré",
@@ -7039,7 +7040,8 @@
       "incident": "Incident",
       "investigation": "Enquête",
       "committee": "Réunion de comité",
-      "standalone": "Idée d’amélioration"
+      "standalone": "Idée d’amélioration",
+      "control_check": "Contrôle périodique"
     },
     "columns": {
       "reference": "Référence",
@@ -8317,6 +8319,7 @@
       "not_performed": "Le résultat n’a pas encore été enregistré.",
       "wrong_password": "Ce mot de passe est incorrect. Rien n’a été signé.",
       "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard.",
+      "remediation_required": "Un résultat « non fait » ou « fait, avec des écarts » n’est signé qu’une fois sa remédiation rédigée et au moins une action ouverte à partir de lui.",
       "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez.",
       "reviewer_not_compliance_manager": "Le vérificateur doit être responsable de la conformité PCI DSS : une personne qui tient le calendrier de conformité pour toute l’organisation. Choisissez une autre personne, ou donnez-lui d’abord cette autorisation."
     }

@@ -8,7 +8,7 @@ import type { ModuleKey } from '../subscriptions/modules.js';
  * and `standalone`, an improvement idea of the actions module, tied to no
  * record.
  */
-export type ActionSourceType = 'risk' | 'assessment' | 'incident' | 'investigation' | 'committee' | 'standalone';
+export type ActionSourceType = 'risk' | 'assessment' | 'incident' | 'investigation' | 'committee' | 'standalone' | 'control_check';
 
 /**
  * The record a standalone action is created against: no source record, its

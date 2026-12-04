@@ -5259,7 +5259,7 @@ export const riskReminders = pgTable(
 
 // Every source at once (migration 0105), so that no module alters the enum
 // again: `standalone` is an improvement idea tied to no record.
-export const actionSource = pgEnum('action_source', ['risk', 'assessment', 'incident', 'investigation', 'committee', 'standalone']);
+export const actionSource = pgEnum('action_source', ['risk', 'assessment', 'incident', 'investigation', 'committee', 'standalone', 'control_check']);
 export const actionStrength = pgEnum('action_strength', [
   'stronger',
   'intermediate',
@@ -5317,6 +5317,8 @@ export const actions = pgTable(
     committeeMeetingId: uuid(),
     // The minute item it arose from, as an assessment's action names its row.
     committeeItemId: uuid(),
+    // A control check occurrence's remediation (PCI DSS 12.4.2.1): its key comes with the hand SQL.
+    controlCheckOccurrenceId: uuid(),
     title: jsonb().$type<Localized>().notNull(),
     description: jsonb().$type<Localized>(),
     ownerId: uuid().notNull(),
@@ -5400,7 +5402,8 @@ export const actions = pgTable(
         and (${t.sourceType}::text = 'incident') = (${t.incidentId} is not null)
         and (${t.sourceType}::text = 'investigation') = (${t.investigationId} is not null)
         and (${t.sourceType}::text = 'committee') = (${t.committeeMeetingId} is not null)
-        and (${t.committeeItemId} is null or ${t.committeeMeetingId} is not null)`,
+        and (${t.committeeItemId} is null or ${t.committeeMeetingId} is not null)
+        and (${t.sourceType}::text = 'control_check') = (${t.controlCheckOccurrenceId} is not null)`,
     ),
     check(
       'actions_completed_with_note',
@@ -8480,6 +8483,8 @@ export const controlCheckOccurrences = pgTable(
     reviewedBy: uuid(),
     reviewedAt: timestamp({ withTimezone: true }),
     reviewNote: jsonb().$type<Localized>(),
+    // What is done about a result not done or done with issues (PCI DSS 12.4.2.1): required before signing one.
+    remediationNote: jsonb().$type<Localized>(),
     signatureId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

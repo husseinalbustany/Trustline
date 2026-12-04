@@ -257,6 +257,7 @@ export class ActionCheck implements OnModuleDestroy {
           incidentId: actions.incidentId,
           investigationId: actions.investigationId,
           committeeMeetingId: actions.committeeMeetingId,
+          controlCheckOccurrenceId: actions.controlCheckOccurrenceId,
         })
         .from(actions)
         .where(

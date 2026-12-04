@@ -65,6 +65,9 @@ export const performSchema = z.strictObject({
   evidenceReference: line(1, 500).nullable().default(null),
 });
 
+/** What is done about a result not done or done with issues (PCI DSS 12.4.2.1). */
+export const remediationSchema = z.strictObject({ note: localizedText(4000) });
+
 export const signSchema = z.strictObject({
   password: z.string().min(1).max(1024),
   // When the result the reviewer read was recorded, as the check gave it:

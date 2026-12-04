@@ -174,6 +174,7 @@ export const ACTION_SOURCE_MODULE: Record<ActionSourceType, ModuleKey> = {
   incident: 'incidents',
   investigation: 'investigations',
   committee: 'core',
+  control_check: 'compliance',
   standalone: 'core',
 };
 

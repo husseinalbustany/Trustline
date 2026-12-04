@@ -2,8 +2,10 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req, UseGua
 import { requireEverywhere, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse, parseId } from '../training/input.js';
+import { createActionSchema } from '../actions/input.js';
+import { CheckActionsService } from './check-actions.service.js';
 import { ComplianceService } from './compliance.service.js';
-import { createSchema, endSchema, listQuery, performSchema, signSchema, updateSchema } from './input.js';
+import { createSchema, endSchema, listQuery, performSchema, remediationSchema, signSchema, updateSchema } from './input.js';
 
 /**
  * The compliance calendar (docs/specs/compliance-calendar.md), module
@@ -16,7 +18,29 @@ import { createSchema, endSchema, listQuery, performSchema, signSchema, updateSc
 @UseGuards(SessionGuard)
 @ForModule('compliance')
 export class ComplianceController {
-  constructor(private readonly compliance: ComplianceService) {}
+  constructor(
+    private readonly compliance: ComplianceService,
+    private readonly remediation: CheckActionsService,
+  ) {}
+
+  /** An occurrence's remediation actions, for whoever reads its check. */
+  @Get('occurrences/:id/actions')
+  actions(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.remediation.list(req.auth, parseId(id));
+  }
+
+  /** An action raised from the occurrence: its performer or a compliance manager, before signing. */
+  @Post('occurrences/:id/actions')
+  raise(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    return this.remediation.create(req.auth, parseId(id), parse(createActionSchema, body));
+  }
+
+  /** Its remediation note: its performer or a compliance manager, before signing. */
+  @Post('occurrences/:id/remediation')
+  @HttpCode(200)
+  remediate(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    return this.remediation.setRemediation(req.auth, parseId(id), parse(remediationSchema, body));
+  }
 
   /** The starter checks this client may bring in: an information-security client's (decision 9). */
   @Get('starters')
