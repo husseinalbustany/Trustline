@@ -1,7 +1,10 @@
 # Setting up the company's own client (information security, PCI DSS)
 
-For whoever sets Trustline up for the company: a fintech under PCI DSS,
-working in English, with under 100 staff. It follows
+For whoever sets Trustline up for the company, and for its security
+officer afterwards: a fintech under PCI DSS, working in English, with under
+100 staff. Sections 1 to 4 are the setting up; sections 5 to 13 are what
+the security officer loads and keeps; section 14 is the rule for all staff;
+sections 15 and 16 are checklists. It follows
 `docs/pilot-setup-guide.md`, which explains every screen in detail; this
 guide says only what is different for the information-security profile and
 what to choose. Where a step says "as in the pilot guide", the section
@@ -13,8 +16,8 @@ from `docs/specs/pci-dss-profile-research.md`, section 2. That research is a
 recommendation for the company's security and compliance leads to adapt, and
 is not a substitute for the company's Qualified Security Assessor (QSA).
 
-**The one rule everyone must know: no card numbers in Trustline.** Section 8
-has the wording for staff.
+**The one rule everyone must know: no card numbers in Trustline.** Section
+14 has the wording for staff.
 
 ## What you get from the profile, and what you still enter
 
@@ -51,10 +54,19 @@ Not loaded automatically, and chosen by you (sections 5 to 7):
   - A course arrives as a **draft** in the catalogue: add its content,
     publish it, then require it in the training matrix.
 
-Not in Trustline yet (the PCI gaps in `pci-company.md`): evidence file
-attachments, the log of notifications to card brands and banks, the
-service-provider register, the compliance calendar, and the inventory of
-in-scope systems. Keep those where they are kept today.
+Also there for you to fill in, and described below:
+
+| What | Where | Section |
+|---|---|---|
+| The register of third-party providers | **Risks › Third-party providers** | 9 |
+| Recurring control checks, each signed off by a second person | **Risks › Compliance calendar** | 8 |
+| The log of who outside the company was told about an incident, and by when | On each incident, **External notifications** | 10 |
+| Your records arranged by PCI DSS requirement, for the assessor | **Reports**, then **PCI DSS evidence** | 13 |
+
+Built, but **without a screen yet** (sections 11 and 12): evidence file
+attachments, and the inventory of in-scope systems, keys and certificates.
+Until their screens arrive, keep files and the inventory where they are
+kept today, and write in Trustline where that is.
 
 ## 1. Create the client (admin portal)
 
@@ -67,7 +79,7 @@ As in the pilot guide, section 1, with these choices on **Add client**:
 | **Languages** | English only, and English as the default. |
 | **Time zone** | The company's. Every deadline follows it; check **Time there now**. |
 | **Sign-in method** | **Email and password**, unless single sign-on is ready. |
-| **Plan** | One with Incidents, Investigations, Actions, Policies and procedures, Risks and Training. |
+| **Plan** | One with Incidents, Investigations, Actions, Policies and procedures, Risks, Training, **Third-party providers**, **Compliance calendar** and **Inventory**. Check the client's **Subscription** panel afterwards: a part that is not in the plan does not appear in the menu. |
 
 Then create the first administrator on the client's page and send them the
 one-time link yourself (it works once, for 72 hours).
@@ -139,7 +151,8 @@ suggestions; the permissions are named as on the screen.
 
 The QSA is not a normal user. For the annual assessment, give them
 **External reviewer access** (its own tab in **Users and roles**): read-only,
-for a set number of days, and every page they open is recorded.
+for a set number of days, and every page they open is recorded. Section 13
+says what they can and cannot see.
 
 ### 3.3 Job roles
 
@@ -209,6 +222,10 @@ leave the box unticked and give each person their link from their page.
   which suits reports of policy violations.
 - **Email.** On by default.
 
+**Administration › Settings**, tab **External notifications:** the list of
+who must be told when card data may have been compromised, and within how
+many hours. Section 10 explains it; check it before the first incident.
+
 **Investigation settings** (linked from **Administration › Settings**): the investigation of a major
 incident is due 30 days from the report. Change it only if the company's
 contracts with its bank customers say otherwise (up to 90).
@@ -254,11 +271,18 @@ How:
   and **Import documents** (pilot guide, section 6). The import window is
   90 days from the first day of the module; ask Trustline to extend it if
   needed.
-- **New documents:** **New document**, type **Policy** or **Procedure**
-  (file standards, plans and playbooks as procedures), category
-  **Information management** or the nearest one, the owner and the review period from
-  the list. Set **Acknowledgement required** and the audience for the ones
-  staff must acknowledge.
+- **Documents from the starter list:** tick them on **Administration ›
+  Starter content** and add them. Each arrives as a draft in your name,
+  with its number, its review period, its PCI DSS references and a short
+  outline. Write the text, change the owner if it is not you, set
+  **Acknowledgement required** and the audience for the ones staff must
+  acknowledge, and send it for approval. A document already added is no
+  longer offered, so nothing is added twice.
+- **Documents not on the list:** **New document**, type **Policy** or
+  **Procedure** (file standards, plans and playbooks as procedures),
+  category **Information management** or the nearest one. To have it
+  appear in the PCI DSS evidence view (section 13), add a line such as
+  `PCI DSS 12.1.2` to its **References**.
 - **Approval:** the starting route is review by the Information security
   officer, then approval by the Approving authority. The person who wrote a
   document should not be the one who reviews it: this is one more reason to
@@ -270,10 +294,14 @@ enter, so enter those numbers and not the document type's default.
 
 ## 6. Risks to load first
 
-Go to **Risks › Risk register**, **New risk**. Enter the starter risks that
-are true of the company, with the company's own cause, event and
-consequence, and rate each one yourselves: the list gives titles and usual
-controls, never ratings.
+Go to **Administration › Starter content** and tick the starter risks that
+are true of the company. Each arrives in **Risks › Risk register** as a
+**proposal** in your name, with its title, category, usual controls and
+PCI DSS references, and no rating: the list never rates a risk for you.
+Open each one, write the company's own cause and consequence, name its
+owner, rate it, and take it onto the register. A proposal is taken onto
+the register by a risk manager **other than the person who added it**, so
+the second security officer accepts the ones the first one loaded.
 
 A sensible first ten, one or two per category:
 
@@ -298,13 +326,16 @@ entered without actions starts red; that is the point.
 
 The targeted risk analyses PCI DSS asks for (one per requirement whose
 frequency the company sets itself) are not a separate form yet. Until they
-are, keep them as documents.
+are, keep them as documents, and put their yearly review on the compliance
+calendar (section 8, "Targeted risk analyses reviewed").
 
 ## 7. Courses to load first
 
-Go to **Training › Course catalogue**, **New course**. Nine starter courses
-are listed; begin with three, and make them required in **Training ›
-Training matrix** so that compliance figures mean something:
+Go to **Administration › Starter content**. Nine starter courses are
+listed; begin with three. Each arrives in **Training › Course catalogue**
+as a **draft**: add its content, publish it, and then make it required in
+**Training › Training matrix** so that compliance figures mean something.
+Until a course is published, only those who manage training see it.
 
 | Course | Required of | Due | Renewal |
 |---|---|---|---|
@@ -327,7 +358,247 @@ personal data breach.
   (**Training › Training imports**), so that nobody repeats a course for
   the sake of the system.
 
-## 8. The card-number rule, for staff
+## 8. The compliance calendar: checks that recur, signed by a second person
+
+PCI DSS asks for certain things to be done on a fixed cycle and to be shown
+to have been done: the quarterly review that security tasks are carried out
+as the policies say, the scope confirmed every six months, the
+incident-response plan tested every year. The assessor asks for the dates,
+who did it, and who checked it. **Risks › Compliance calendar** keeps
+exactly that.
+
+A **control check** has a title, the PCI DSS requirements it is evidence
+for, how often it recurs, the day it is next due, and two named people:
+
+- the **performer**, who does the work and records the result;
+- the **reviewer**, who looks at the result and signs it with their
+  password.
+
+The two are never the same person, and Trustline refuses it if you try.
+Whoever recorded a result can never sign it either, even if the names on
+the check were changed in between. That is the independence 12.4.2.1 asks
+for, and it is why the calendar is worth more than a spreadsheet.
+
+To set it up: **New control check**, then **Start from a suggested check**.
+Ten are suggested:
+
+| Check | Requirement | Every |
+|---|---|---|
+| Quarterly review that security tasks are performed per policy | 12.4.2, 12.4.2.1 | 3 months |
+| PCI DSS scope confirmation | 12.5.2, 12.5.2.1 | 6 months |
+| Incident-response plan test (tabletop exercise) | 12.10.2 | 12 months |
+| Incident-response plan review and update | 12.10.2 | 12 months |
+| Targeted risk analyses reviewed | 12.3.1 | 12 months |
+| Cipher suites and protocols inventory reviewed | 12.3.3 | 12 months |
+| Hardware and software technologies reviewed (end of life) | 12.3.4 | 12 months |
+| Information security policy reviewed | 12.1.2 | 12 months |
+| Internal and external vulnerability scans confirmed | 11.3.1, 11.3.2 | 3 months |
+| User accounts and access privileges reviewed | 7.2.4 | 6 months |
+
+For each, choose the performer, the reviewer and the first due day. Then,
+each cycle:
+
+1. The performer is reminded 14 days before the due day. They open the
+   check and **Record the result**: done, done with issues, or not done;
+   what was found; and **where the evidence is kept** (a ticket number or
+   a folder, never the evidence itself, and never card numbers).
+2. The reviewer is told, opens it, and chooses **Review and sign**.
+3. Once signed it cannot be changed, and the next occurrence is set
+   automatically. It is counted from the due day, not from the day of
+   signing, so a late review does not move the calendar.
+
+If a check is not performed by its due day, the performer and whoever
+manages the calendar are told the next day. These reminders appear in
+Trustline's notifications; they are not emailed yet.
+
+The performer and the reviewer need no special role: they see their own
+checks under **Compliance calendar**. Only whoever keeps the calendar (the
+Administrator and the Information security officer) sees all of them. A
+check that no longer applies is **ended** with a reason, never deleted.
+
+## 9. The provider register
+
+PCI DSS 12.8 asks for a list of every outside company that handles account
+data for you or could affect its security: the hosting provider, the
+payment processor, the managed security service, the call centre. For each
+one the assessor asks four things, and **Risks › Third-party providers**
+holds all four:
+
+1. **A written agreement** in which the provider accepts its
+   responsibility: whether there is one, the day it was signed, and the
+   contract's reference.
+2. **Due diligence** before you engaged them: the day it was completed and
+   a note.
+3. **Their compliance, checked at least once a year:** whether they have
+   an Attestation of Compliance (AOC) and the day it expires. Each year,
+   **Record a review** with its outcome (compliant, not compliant, or no
+   evidence) and the new AOC's dates.
+4. **The responsibility matrix:** for each of the twelve PCI DSS
+   requirements, whether the provider meets it, you do, both do, or it
+   does not apply.
+
+**Add a provider** with its name, what it does for you, whether it
+*handles* account data or *could affect* its security, and an **owner**: a
+named member of staff who looks after the relationship. A provider still
+being assessed is **onboarding**; make it **active** once due diligence is
+done.
+
+Reminders go to the owner and to whoever keeps the register: 30 days
+before an AOC expires and on the day it does, and 30 days before the yearly
+review is due and the day after it was. An expired AOC is the most common
+finding in this area, which is why the "expired" and "overdue" ones are
+emailed at once.
+
+Only the Administrator and the Information security officer keep the
+register. A provider's owner can open their own provider.
+
+## 10. External notifications on an incident
+
+When card data may have been compromised, clocks start outside the
+company: the acquirer, the card brands, the bank customers under their
+contracts, and sometimes a data protection authority. The assessor asks
+who was told, when, how, and with which reference. Each incident has an
+**External notifications** panel for this.
+
+How it works:
+
+- **The clock.** Each incident has one **Suspected at** time: the moment
+  there was enough evidence to suspect a compromise. It starts as the time
+  the incident was reported; change it if the suspicion came earlier or
+  later. Every deadline is counted from it.
+- **Suggested entries.** When an incident first becomes **Critical** or is
+  marked a **major incident**, the log starts with your default list.
+  Until you set your own, it is:
+
+  | Who | Within |
+  |---|---|
+  | Acquirer | 24 hours |
+  | Visa | 72 hours |
+  | Mastercard | 24 hours |
+  | American Express | 72 hours |
+  | Data protection authority | 72 hours |
+
+  These are starting figures from our research, not legal advice. **Set
+  your own list** in **Administration › Settings**, tab **External
+  notifications**, from your acquirer agreement and the brands' current
+  rules, and remove the brands you do not deal with.
+- **Bank customers** are added on the incident itself (**Add a
+  notification**), each with the deadline its contract gives.
+- **For each entry**, either **Record as sent** (when, by email, portal,
+  phone or letter, and the reference they gave you) or mark it **Not
+  required** with the reason. A suggestion that does not apply is not
+  deleted; it is marked not required, so the decision is on record.
+- **Overdue.** An entry still waiting when its time has passed is emailed
+  at once to whoever the incident is assigned to and to the security
+  officers.
+
+Whoever may triage the incident keeps the log; whoever handles the
+incident can read it. The person who reported it does not see it. The log
+is printed in the incident's PDF.
+
+Write only who, when and the reference. The notification itself, and
+anything with card data in it, stays in the channel it was sent through.
+
+## 11. Evidence files
+
+Trustline can now keep files against a record: the screenshot of an alert,
+a provider's letter, a log extract, the signed minutes. **The screens for
+this are not built yet**, so today nobody can attach a file from the web
+app. This is how it will work, so that you can plan for it:
+
+- Files go on incidents, actions (including the proof given when an action
+  is completed), investigations, documents (supporting papers, not the
+  document's own text), risk reviews and provider reviews.
+- PDF, PNG, JPEG, Word, Excel, PowerPoint, and plain text, CSV or log
+  files, up to 20 MB each and 20 per record. Anything else is refused.
+- Whoever can see the record in full can see its files; nobody sees more
+  through a file than they could before.
+- A file is never changed. A wrong file can be removed, with a reason,
+  only while its record is still open; after that it stays.
+- **The card-number rule applies to files too.** A text, CSV or log file
+  that contains what looks like a full card number is refused, and so is a
+  file name that does. PDFs, images and Office files **cannot be checked**,
+  so the rule is yours to keep: never attach a screenshot, export or
+  report that shows card numbers.
+
+Until the screens arrive, keep evidence where you keep it today and write
+its location in Trustline: the **Where the evidence is kept** line of a
+control check, the evidence reference of an action, the contract reference
+of a provider.
+
+## 12. The inventory of in-scope systems, keys and certificates
+
+PCI DSS asks for a current list of the system components in scope (12.5.1)
+and of the keys and certificates that protect account data (4.2.1.1,
+12.3.3). Trustline now has both registers, **but no screen for them yet**:
+they can be filled only through the API. Keep your current inventory until
+the screen arrives; when it does, this is what you will enter:
+
+- **System components:** a name, what it is for, its kind (server,
+  database, network device, application, cloud service, workstation,
+  payment terminal), where it is, an owner, and its **scope**: in the
+  cardholder data environment, connected to it, security-impacting, or out
+  of scope (kept, so that the reason is on record).
+- **Keys and certificates:** a name and purpose, the algorithm and strength
+  (for example `RSA-2048`), the issuer of a certificate, the system it
+  serves, an owner, and an **end date**: the certificate's expiry, or the
+  end of the key's crypto-period. The owner is reminded 30 days before
+  that date and on it.
+- **Never the key itself.** No key material, private key or certificate
+  file is ever entered: only what identifies it.
+- Nothing is deleted: a component, key or certificate is retired with a
+  reason and stays as history.
+
+Two suggested checks on the compliance calendar (section 8) cover the
+yearly review of these lists.
+
+## 13. The PCI DSS evidence view, and what the assessor sees
+
+**Reports**, then **PCI DSS evidence** (the link is at the top of the
+Reports page). It lists PCI DSS requirements 1 to 12 with their numbered
+parts, and under each one your records that name it:
+
+- a **document**, **course** or **risk** whose **References** hold a line
+  such as `PCI DSS 12.10.7` (everything from the starter content already
+  does);
+- a **control check**, by the requirements entered on it;
+- a **provider**, by each line of its responsibility matrix, with who is
+  responsible.
+
+Each record shows its reference (a link to it), its title and its state: a
+draft is shown as a draft. The view is a way of finding your evidence. It
+does **not** say a requirement is met; that is the assessor's judgement.
+Use **Show only requirements with records** to see what you have, and
+untick it to see the requirements with nothing under them yet.
+
+Nothing can be changed from this page, and nobody is shown a record there
+that they could not open elsewhere. If you do not read one kind of record
+for the whole organization, the page says which kinds are left out.
+
+### The assessor's account
+
+Give the QSA **External reviewer access** (section 3.2) for the days of the
+assessment. With it they can read, and only read:
+
+| They see | They do not see |
+|---|---|
+| Every incident and investigation | **Who reported an incident**, ever |
+| Every document, drafts included | Risks still **proposed** or rejected (only risks on the register, open or closed) |
+| The risk register | Courses not yet **published** |
+| Training records and the published courses | Settings, users' roles, anything they could change |
+| The provider register and the compliance calendar | |
+| Reports, the PCI DSS evidence view, and the audit trail | |
+
+So before the assessment: take the proposed risks onto the register (or
+reject them), and publish the courses, or the assessor will not find them
+under their requirements.
+
+Their access starts and ends on the days you set, and can be ended early.
+They sign in with a code sent to their email as well as a password. **Every
+page they open is recorded**: afterwards, **Administration › Audit trail**
+shows what was examined, which is itself useful when the report arrives.
+
+## 14. The card-number rule, for staff
 
 Send this, or your own version of it, to everyone before they first sign
 in. It is also the answer to "why did Trustline refuse my report?".
@@ -352,15 +623,17 @@ in. It is also the answer to "why did Trustline refuse my report?".
 >   situation, not the person.
 
 For administrators: the check covers incident reports, incident comments
-and actions, including reports sent without signing in. It does not cover
-document text, risk text or training content, so the rule itself, not the
-check, is what protects those. If a card number does get into Trustline,
+and actions, including reports sent without signing in, and the text typed
+into the provider register, the compliance calendar and the external
+notifications log. It does not cover document text, risk text or training
+content, nor the inside of a PDF, image or Office file, so the rule itself,
+not the check, is what protects those. If a card number does get into Trustline,
 treat it as an incident in the category "Card data found outside the
 cardholder data environment" and tell whoever operates the Trustline
 server: text in a signed or audited record cannot be edited away from the
 screens.
 
-## 9. Before the first real report
+## 15. Before the first real report
 
 - [ ] The client's profile reads **Information security (PCI DSS)**.
 - [ ] Two people hold **Information security officer** for the whole
@@ -375,6 +648,8 @@ screens.
       published and ask for acknowledgement.
 - [ ] Security awareness is required of everyone in the training matrix.
 - [ ] At least the first ten risks are on the register with owners.
+- [ ] The **External notifications** list in Settings matches the
+      company's acquirer agreement and card brands.
 - [ ] Everyone has been sent the card-number rule.
 - [ ] On the practice client: report a made-up Critical incident, mark it
       a major incident, open its investigation, and close it with a second
@@ -384,3 +659,47 @@ screens.
 Day-to-day use is as in the pilot guide, section 12, reading "major
 incident" for "sentinel event" and "Information security officer" for
 "Quality officer".
+
+## 16. The first month
+
+For the security officer. Nothing here needs anyone from Trustline.
+
+**Week 1: people and rules**
+
+- [ ] Everything in section 15 is ticked.
+- [ ] The five "first week" documents (section 5) are loaded from Starter
+      content, written, approved and published.
+- [ ] Security awareness is published and required of everyone.
+
+**Week 2: risks and providers**
+
+- [ ] The first ten starter risks are loaded, rated, owned, and accepted
+      onto the register by the second security officer.
+- [ ] Each risk above tolerance has at least one action with an owner and
+      a due date.
+- [ ] Every third-party provider is on the register with an owner, its
+      agreement, its AOC expiry day and its responsibility matrix.
+
+**Week 3: the calendar**
+
+- [ ] The suggested control checks that apply are on the compliance
+      calendar, each with a performer, a different reviewer, and a first
+      due day that matches when it was last really done.
+- [ ] One check has been performed and signed, so both people have seen
+      how it works.
+- [ ] The "first month" documents (section 5) are in draft with owners.
+
+**Week 4: rehearse and look at it as the assessor will**
+
+- [ ] On the practice client: a made-up Critical incident, its **External
+      notifications** recorded as sent or not required, its investigation,
+      and its closure with a second signature.
+- [ ] The two other starter courses (PCI DSS for in-scope staff, Secure
+      coding) are published and required of the right job roles.
+- [ ] Open **Reports › PCI DSS evidence** with "only requirements with
+      records" unticked. Note which requirements have nothing under them,
+      and decide for each whether a document, a check or a provider's
+      matrix should be there.
+- [ ] Decide where evidence files and the systems inventory are kept until
+      their screens arrive (sections 11 and 12), and write that place into
+      the scope procedure.
