@@ -118,4 +118,32 @@ describe('the incident record PDF', () => {
     expect(html).not.toContain('Named someone');
     expect(html).toContain(w.events.duplicate_joined.replace('{reference}', '').trim().split(' ')[0]);
   });
+
+  it.each(['en', 'ar', 'fr'] as const)('prints the external notifications, sent, pending and not required, without their notes (%s)', (locale) => {
+    const w = INCIDENT_RECORD_WORDING[locale];
+    const html = incidentRecordHtml(
+      incident,
+      {
+        actions: [],
+        people: {},
+        risks: null,
+        notices: [
+          { recipientType: 'card_brand', name: 'Visa', dueAt: '2026-11-04T09:00:00Z', status: 'sent', sentAt: '2026-11-03T10:00:00Z', method: 'portal', theirReference: 'VGRI-1' },
+          { recipientType: 'acquirer', name: 'Acquirer', dueAt: '2026-11-02T09:00:00Z', status: 'pending', sentAt: null, method: null, theirReference: null, overdue: true },
+          { recipientType: 'data_protection_authority', name: 'DPA', dueAt: '2026-11-04T09:00:00Z', status: 'not_required', sentAt: null, method: null, theirReference: null },
+        ],
+      },
+      { locale, defaultLocale: 'en', organization: { en: 'Example' }, zone: 'UTC', today: '2026-12-03', printedBy: { en: 'Pat Example' }, fontFaces: '' },
+    );
+    expect(html).toContain(w.notices);
+    expect(html).toContain(`Visa (${w.recipientTypes.card_brand})`);
+    expect(html).toContain(w.methods.portal);
+    expect(html).toContain('VGRI-1');
+    expect(html).toContain(w.noticePending);
+    expect(html).toContain(w.overdue);
+    expect(html).toContain(w.noticeNotRequired);
+    // None: said so; not given (a reader not shown it): no section.
+    expect(incidentRecordHtml(incident, { actions: [], people: {}, risks: null, notices: [] }, { locale, defaultLocale: 'en', organization: { en: 'Example' }, zone: 'UTC', today: '2026-12-03', printedBy: { en: 'Pat' }, fontFaces: '' })).toContain(w.noNotices);
+    expect(print(locale)).not.toContain(w.notices);
+  });
 });

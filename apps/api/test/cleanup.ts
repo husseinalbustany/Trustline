@@ -32,6 +32,9 @@ import {
   committeeReminders,
   committeeMinuteItems,
   committeeItemRecords,
+  incidentNoticeClocks,
+  incidentNoticeDefaults,
+  incidentNotices,
   providerReminders,
   controlCheckReminders,
   controlCheckOccurrences,
@@ -347,6 +350,10 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         controlCheckReminders,
         controlCheckOccurrences,
         controlChecks,
+        // External notifications, before the incidents and people they name.
+        incidentNotices,
+        incidentNoticeClocks,
+        incidentNoticeDefaults,
         // Providers, before the people they name.
         providerReminders,
         providerResponsibilities,

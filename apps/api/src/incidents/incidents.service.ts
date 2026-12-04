@@ -85,6 +85,7 @@ import {
   type MoveKind,
 } from './status.js';
 import { reporterToldTo, seenInFull, visibleTo } from './visibility.js';
+import { IncidentNotices } from './notices.service.js';
 
 export type { HarmLevel, IncidentStatus } from './status.js';
 export type IncidentType = (typeof incidents.type.enumValues)[number];
@@ -313,6 +314,7 @@ export class IncidentsService {
     private readonly closureGuards: ClosureGuards,
     private readonly investigations: IncidentInvestigations,
     private readonly engine: ActionsService,
+    private readonly notices: IncidentNotices,
   ) {}
 
   /**
@@ -2211,6 +2213,8 @@ export class IncidentsService {
       if (flagged) await this.investigations.flagged(tx, auth, incident.id);
       // Its open actions now need their effectiveness checked (quality review 7).
       if (flagged) await this.engine.requireCheck(tx, auth.tenant.id, auth.user.id, { type: 'incident', id: incident.id }, 'incident_sentinel');
+      // Critical or a Major incident for an infosec client: its external notifications suggested (incident-notifications.md, decision 3).
+      await this.notices.suggest(tx, auth, incident, { ...incident, ...next });
       const subject: Subject = {
         ...incident,
         ...next,

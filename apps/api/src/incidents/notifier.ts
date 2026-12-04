@@ -143,6 +143,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   control_check_due: 'compliance',
   control_check_overdue: 'compliance',
   control_check_review_due: 'compliance',
+  incident_notice_overdue: 'incidents',
 };
 
 /** The kinds of notification about an action, which follow the action's source. */
