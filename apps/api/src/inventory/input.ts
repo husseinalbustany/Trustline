@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { localizedText, optionalLocalizedText } from '../i18n/locales.js';
 import { line } from '../i18n/text.js';
+import { noSecretMaterial } from '../security/secret-material.js';
 
 /**
  * What the PCI inventory's routes take (docs/specs/pci-inventory.md).
@@ -8,22 +9,25 @@ import { line } from '../i18n/text.js';
  * shared schemas, so the card-number guard applies (industry profiles,
  * decision 10). Whether text fits the client's languages is the service's
  * to check. Nothing here takes key material: only what identifies a key or
- * certificate (decision 5).
+ * certificate (decision 5). Every text is also refused, 400
+ * `secret_detected`, when it looks like key material (security review 36,
+ * M2): `safe()` below, on each one.
  */
 const revision = z.number().int().min(1);
 const day = z.iso.date();
-const reason = localizedText(1000);
+const safe = <T extends z.ZodType>(schema: T) => schema.refine(noSecretMaterial);
+const reason = safe(localizedText(1000));
 
 export const COMPONENT_KINDS = ['server', 'database', 'network_device', 'application', 'cloud_service', 'workstation', 'payment_terminal', 'other'] as const;
 export const SCOPES = ['cde', 'connected', 'security_impacting', 'out_of_scope'] as const;
 export const CRYPTO_KINDS = ['certificate', 'key'] as const;
 
 const componentFields = {
-  name: localizedText(200),
-  purpose: optionalLocalizedText(2000),
+  name: safe(localizedText(200)),
+  purpose: safe(optionalLocalizedText(2000)),
   kind: z.enum(COMPONENT_KINDS),
   scope: z.enum(SCOPES),
-  location: line(1, 300).nullable(),
+  location: safe(line(1, 300)).nullable(),
   ownerId: z.uuid(),
 };
 
@@ -47,12 +51,12 @@ export const componentUpdateSchema = z
 export type ComponentUpdateInput = z.infer<typeof componentUpdateSchema>;
 
 const cryptoFields = {
-  name: localizedText(200),
-  purpose: optionalLocalizedText(2000),
+  name: safe(localizedText(200)),
+  purpose: safe(optionalLocalizedText(2000)),
   kind: z.enum(CRYPTO_KINDS),
   // `RSA-2048`, `AES-256`, a TLS cipher suite: what it is, never the key.
-  algorithm: line(1, 200),
-  issuer: line(1, 300).nullable(),
+  algorithm: safe(line(1, 200)),
+  issuer: safe(line(1, 300)).nullable(),
   componentId: z.uuid().nullable(),
   ownerId: z.uuid(),
   // A certificate's expiry, or the end of a key's crypto-period.

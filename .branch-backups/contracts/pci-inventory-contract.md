@@ -98,6 +98,7 @@ returned. Don't offer a field for one: an unknown field is 400.
 |---|---|---|
 | `language_mismatch` | 400 | Text not in the client's languages |
 | `card_number_detected` | 400 | A card number in any text (information-security client) |
+| `secret_detected` | 400 | Any text looks like key material, for every client (security review 36, M2). That means PEM armour, a base64 run of 40 or more characters mixing capitals, small letters and digits, 32 or more hex digits in a row, or an `ssh-rsa`, `ssh-ed25519` or `ecdsa-sha2-…` key. A fingerprint written in groups (`3A:7F:…`) passes. Wording: `inventory.errors.secret_detected`. |
 | `unknown_person` | 400 | The owner is not this client's active staff (never an external reviewer) |
 | `unknown_component` | 400 | `componentId` is not a component of this client |
 | `component_retired` | 400 | `componentId` is a retired component |

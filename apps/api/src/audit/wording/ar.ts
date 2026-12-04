@@ -745,6 +745,7 @@ export const ar: AuditWording = {
       occurrenceId: "الدورة",
       nextDueOn: "الموعد التالي",
       evidenceReference: "مكان حفظ الدليل",
+      evidenceReferenceGiven: "تم تحديد مكان حفظ الدليل",
       starterCode: "الفحص المقترح",
       references: "المراجع",
       requestedBy: "مقدِّم الطلب",

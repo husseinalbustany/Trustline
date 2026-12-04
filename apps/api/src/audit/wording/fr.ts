@@ -745,6 +745,7 @@ export const fr: AuditWording = {
       occurrenceId: "Occurrence",
       nextDueOn: "Prochaine échéance",
       evidenceReference: "Lieu de conservation de la preuve",
+      evidenceReferenceGiven: "Lieu de conservation de la preuve indiqué",
       starterCode: "Contrôle proposé",
       references: "Références",
       requestedBy: "Demandée par",

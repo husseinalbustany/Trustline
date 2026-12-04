@@ -8486,6 +8486,8 @@ export const controlCheckOccurrences = pgTable(
     foreignKey({ name: 'control_check_occurrences_check_fk', columns: [t.tenantId, t.checkId], foreignColumns: [controlChecks.tenantId, controlChecks.id] }),
     foreignKey({ name: 'control_check_occurrences_performed_by_fk', columns: [t.tenantId, t.performedBy], foreignColumns: [users.tenantId, users.id] }),
     foreignKey({ name: 'control_check_occurrences_reviewed_by_fk', columns: [t.tenantId, t.reviewedBy], foreignColumns: [users.tenantId, users.id] }),
+    // The signature is this client's own (security review 36, L2).
+    foreignKey({ name: 'control_check_occurrences_signature_fk', columns: [t.tenantId, t.signatureId], foreignColumns: [signatures.tenantId, signatures.id] }),
     check('control_check_occurrences_status', sql`${t.status} in ('open', 'performed', 'signed')`),
     check('control_check_occurrences_result', sql`${t.result} is null or ${t.result} in ('done', 'done_with_issues', 'not_done')`),
     check(

@@ -520,16 +520,17 @@ export const AUDIT_ACTIONS = {
   // The compliance calendar (docs/specs/compliance-calendar.md).
   control_check_created: code('compliance', 'control_check', ['reference', 'frequencyMonths', 'performerId', 'reviewerId', 'nextDueOn', 'requirements', 'starterCode']),
   control_check_updated: code('compliance', 'control_check', ['changed', 'frequencyMonths', 'performerId', 'reviewerId', 'nextDueOn', 'requirements']),
-  control_check_ended: code('compliance', 'control_check', ['reason']),
-  control_check_performed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'evidenceReference']),
+  // No free text in these entries: that a reason or reference was given, that the algorithm changed (security review 36, M1).
+  control_check_ended: code('compliance', 'control_check', ['reasonGiven']),
+  control_check_performed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'evidenceReferenceGiven']),
   control_check_signed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'signatureId', 'nextDueOn']),
   // The PCI inventory (docs/specs/pci-inventory.md).
   inventory_component_created: code('inventory', 'inventory_component', ['reference', 'kind', 'scope', 'ownerId']),
   inventory_component_updated: code('inventory', 'inventory_component', ['changed', 'kind', 'scope', 'ownerId']),
-  inventory_component_retired: code('inventory', 'inventory_component', ['reason']),
-  inventory_crypto_created: code('inventory', 'inventory_crypto', ['reference', 'kind', 'algorithm', 'ownerId', 'componentId', 'endsOn']),
-  inventory_crypto_updated: code('inventory', 'inventory_crypto', ['changed', 'algorithm', 'ownerId', 'componentId', 'endsOn']),
-  inventory_crypto_retired: code('inventory', 'inventory_crypto', ['reason']),
+  inventory_component_retired: code('inventory', 'inventory_component', ['reasonGiven']),
+  inventory_crypto_created: code('inventory', 'inventory_crypto', ['reference', 'kind', 'ownerId', 'componentId', 'endsOn']),
+  inventory_crypto_updated: code('inventory', 'inventory_crypto', ['changed', 'ownerId', 'componentId', 'endsOn']),
+  inventory_crypto_retired: code('inventory', 'inventory_crypto', ['reasonGiven']),
   committee_minutes_sent: code('reports', 'committee_meeting', ['reference', 'contentHash', 'chairId']),
   committee_minutes_returned: code('reports', 'committee_meeting', ['reference', 'reasonGiven']),
   committee_minutes_signed: code('reports', 'committee_meeting', ['reference', 'contentHash', 'signatureId', 'actionIds']),

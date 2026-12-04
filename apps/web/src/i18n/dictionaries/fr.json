@@ -8169,7 +8169,18 @@
       "no_starter_content": "Il n’y a pas de contenu de départ pour votre type d’organisation.",
       "starter_category_missing": "Une catégorie de risques nécessaire est désactivée dans les paramètres des risques, ou il manque une catégorie de documents. Activez-la, puis réessayez. Les éléments précédents ont été ajoutés.",
       "starter_type_missing": "Le type de document nécessaire est désactivé dans les paramètres des documents. Activez-le, puis réessayez. Les éléments précédents ont été ajoutés.",
-      "failed": "Tout n’a pas pu être ajouté. La liste ci-dessous montre ce qui l’a été. Réessayez pour le reste."
+      "failed": "Tout n’a pas pu être ajouté. La liste ci-dessous montre ce qui l’a été. Réessayez pour le reste.",
+      "load_in_progress": "Quelqu’un ajoute du contenu de départ en ce moment. Patientez un instant, puis réessayez."
+    }
+  },
+  "compliance": {
+    "errors": {
+      "occurrence_changed": "Le résultat a été enregistré de nouveau pendant votre vérification. Lisez le nouveau résultat, puis signez."
+    }
+  },
+  "inventory": {
+    "errors": {
+      "secret_detected": "Ceci ressemble à une clé, un certificat ou un autre secret : rien n’a été enregistré. N’indiquez que ce qui l’identifie (nom, algorithme, émetteur, empreinte écrite par groupes), jamais la clé elle-même."
     }
   }
 }

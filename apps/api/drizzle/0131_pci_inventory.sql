@@ -3,8 +3,7 @@
 -- certificates (what identifies them, never their material) and their
 -- reminders; two notification kinds; the module `inventory` on the plan
 -- `everything`; the permissions of the built-in roles. Written by hand from
--- a generated probe (on main with 0130), unnumbered; to be registered as
--- 0131_pci_inventory, the name its audit entry gives. Safe to repeat.
+-- a generated probe; the audit entry names this file. Safe to repeat.
 --> statement-breakpoint
 ALTER TYPE "public"."notification_kind" ADD VALUE IF NOT EXISTS 'inventory_crypto_expiring';
 --> statement-breakpoint
