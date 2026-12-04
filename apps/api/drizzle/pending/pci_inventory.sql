@@ -3,9 +3,8 @@
 -- certificates (what identifies them, never their material) and their
 -- reminders; two notification kinds; the module `inventory` on the plan
 -- `everything`; the permissions of the built-in roles. Written by hand from
--- a generated probe, unnumbered; to be numbered and registered (rename the
--- 'migration' named in the audit entry to the file's own name). Safe to
--- repeat.
+-- a generated probe (on main with 0130), unnumbered; to be registered as
+-- 0131_pci_inventory, the name its audit entry gives. Safe to repeat.
 --> statement-breakpoint
 ALTER TYPE "public"."notification_kind" ADD VALUE IF NOT EXISTS 'inventory_crypto_expiring';
 --> statement-breakpoint
@@ -155,7 +154,7 @@ GRANT SELECT, INSERT ON inventory_crypto_reminders TO trustline_app;
 INSERT INTO "audit_log" ("tenant_id", "actor_id", "action", "entity_type", "entity_id", "changes")
 SELECT g."tenant_id", NULL, 'built_in_roles_changed_by_system', 'tenant', g."tenant_id",
   jsonb_build_object(
-    'migration', 'pci_inventory',
+    'migration', '0131_pci_inventory',
     'roles', jsonb_agg(g."code" ORDER BY g."code"),
     'permissionsAdded', jsonb_object_agg(g."code", g."added")
   )
@@ -175,7 +174,7 @@ FROM (
 WHERE NOT EXISTS (
   SELECT FROM "audit_log" a
   WHERE a."tenant_id" = g."tenant_id" AND a."action" = 'built_in_roles_changed_by_system'
-    AND a."changes" ->> 'migration' = 'pci_inventory'
+    AND a."changes" ->> 'migration' = '0131_pci_inventory'
 )
 GROUP BY g."tenant_id";
 --> statement-breakpoint

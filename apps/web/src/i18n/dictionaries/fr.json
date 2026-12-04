@@ -112,7 +112,8 @@
       "trainingImports": "Imports de formation",
       "trainingCompliance": "Conformité de la formation",
       "committees": "Comités",
-      "providers": "Prestataires tiers"
+      "providers": "Prestataires tiers",
+      "starter": "Contenu de départ"
     }
   },
   "dashboard": {
@@ -995,7 +996,8 @@
       "control_check_overdue": "Le contrôle {reference} était à réaliser pour le {date} et ne l’a pas été.",
       "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature.",
       "inventory_crypto_expiring": "La clé ou le certificat {reference} atteint sa date de fin (expiration ou cryptopériode) dans les 30 jours.",
-      "inventory_crypto_expired": "La clé ou le certificat {reference} a atteint sa date de fin (expiration ou cryptopériode) et est toujours en service."
+      "inventory_crypto_expired": "La clé ou le certificat {reference} a atteint sa date de fin (expiration ou cryptopériode) et est toujours en service.",
+      "incident_notice_overdue": "Une notification externe exigée par {reference} est en retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -3907,7 +3909,12 @@
       "inventory_component_retired": "Composant système retiré",
       "inventory_crypto_created": "Clé ou certificat ajouté à l’inventaire",
       "inventory_crypto_updated": "Clé ou certificat modifié",
-      "inventory_crypto_retired": "Clé ou certificat retiré"
+      "inventory_crypto_retired": "Clé ou certificat retiré",
+      "incident_notices_suggested": "Notifications externes proposées",
+      "incident_notice_clock_set": "Moment du soupçon modifié",
+      "incident_notice_added": "Ajout d’une notification externe",
+      "incident_notice_updated": "Modification d’une notification externe",
+      "incident_notice_defaults_set": "Modification des notifications externes par défaut"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -7984,6 +7991,72 @@
       "review_in_future": "Une revue s’enregistre une fois faite : choisissez aujourd’hui ou un jour antérieur.",
       "aoc_date_required": "Indiquez la date de la nouvelle AOC en plus de son expiration.",
       "already_active": "Un prestataire actif ne peut pas revenir au statut « En cours de référencement »."
+    }
+  },
+  "starter": {
+    "title": "Contenu de départ",
+    "description": "Des risques, des documents et des formations pour démarrer, adaptés à votre type d’organisation. Choisissez ceux que vous voulez : chacun est ajouté une seule fois, comme brouillon à compléter.",
+    "loading": "Chargement du contenu de départ",
+    "loadError": "Le contenu de départ n’a pas pu être chargé.",
+    "noAccess": "Le contenu de départ est réservé aux personnes qui gèrent les risques, les documents ou la formation pour toute l’organisation.",
+    "none": "Il n’y a pas encore de contenu de départ pour votre type d’organisation.",
+    "progress": "Ajoutés : {n} sur {total}",
+    "selectAll": "Sélectionner tout ce qui n’est pas encore ajouté",
+    "added": "Ajouté",
+    "open": "Ouvrir",
+    "allAdded": "Tout ce qui figure ici a été ajouté.",
+    "adding": "Ajout en cours…",
+    "done": "Ajoutés : {n}.",
+    "doneAlready": "Déjà ajoutés par quelqu’un d’autre, donc laissés tels quels : {n}.",
+    "codeTaken": "Non ajoutées : votre catalogue contient déjà une formation portant le même code. Modifiez le code de cette formation, ou ajoutez celle-ci à la main.",
+    "listSeparator": ", ",
+    "category": "Catégorie :",
+    "controls": "Mesures habituelles :",
+    "owners": "Propriétaire proposé :",
+    "audience": "Pour :",
+    "review": "Révision :",
+    "renewal": "À refaire :",
+    "every": "tous les {months}.",
+    "due": "Première fois :",
+    "dueWhen": {
+      "at_hire": "à l’arrivée",
+      "on_appointment": "à la prise de fonction",
+      "before_cde_access": "avant tout accès à l’environnement de données de titulaires de cartes"
+    },
+    "requirements": "Exigences PCI DSS :",
+    "playbook": "Fiche réflexe",
+    "type": {
+      "policy": "Politique",
+      "procedure": "Procédure"
+    },
+    "chooseUnit": "Choisir…",
+    "risks": {
+      "title": "Risques",
+      "intro": "Ajoutés au registre des risques comme propositions : non évalués, et à votre nom jusqu’à ce que vous désigniez le propriétaire. Chacun dit ce qui pourrait arriver ; la cause et les conséquences sont à rédiger par le propriétaire avant l’inscription au registre.",
+      "load": "Ajouter les risques sélectionnés"
+    },
+    "documents": {
+      "title": "Documents",
+      "intro": "Ajoutés comme brouillons à votre nom, avec la période de révision indiquée et un court plan. Le texte reste à rédiger, et c’est à vous de définir qui doit lire chaque document.",
+      "load": "Ajouter les documents sélectionnés",
+      "unit": "Unité dont relèvent les documents",
+      "unitHelp": "Elle pourra être modifiée ensuite sur chaque document."
+    },
+    "courses": {
+      "title": "Formations",
+      "intro": "Ajoutées au catalogue comme brouillons à votre nom. Rien n’est publié ni attribué tant que vous ne le faites pas.",
+      "load": "Ajouter les formations sélectionnées"
+    },
+    "errors": {
+      "chooseOne": "Cochez au moins un élément.",
+      "unit_required": "Choisissez l’unité dont relèvent les documents.",
+      "unknown_unit": "Cette unité n’est plus utilisée. Choisissez-en une autre.",
+      "unknown_item": "La liste a changé. Rechargez la page, puis réessayez.",
+      "missing_permission": "Vous ne pouvez plus ajouter ces éléments. Rechargez la page.",
+      "no_starter_content": "Il n’y a pas de contenu de départ pour votre type d’organisation.",
+      "starter_category_missing": "Une catégorie de risques nécessaire est désactivée dans les paramètres des risques, ou il manque une catégorie de documents. Activez-la, puis réessayez. Les éléments précédents ont été ajoutés.",
+      "starter_type_missing": "Le type de document nécessaire est désactivé dans les paramètres des documents. Activez-le, puis réessayez. Les éléments précédents ont été ajoutés.",
+      "failed": "Tout n’a pas pu être ajouté. La liste ci-dessous montre ce qui l’a été. Réessayez pour le reste."
     }
   }
 }

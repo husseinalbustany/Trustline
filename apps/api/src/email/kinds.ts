@@ -74,6 +74,9 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // providers, decision 6): a finding at assessment, the same day.
   provider_aoc_expired: 'always',
   provider_review_overdue: 'always',
+  // A card brand, acquirer, bank or authority not told in time
+  // (incident-notifications.md): the same day.
+  incident_notice_overdue: 'always',
 };
 
 export type ImmediateKind =
@@ -102,7 +105,8 @@ export type ImmediateKind =
   | 'sentinel_untracked_past_deadline'
   | 'action_not_effective'
   | 'provider_aoc_expired'
-  | 'provider_review_overdue';
+  | 'provider_review_overdue'
+  | 'incident_notice_overdue';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -164,6 +168,8 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   // unreviewed: security work, whatever the subscription.
   'provider_aoc_expired',
   'provider_review_overdue',
+  // A compromise's outside deadlines: incident work.
+  'incident_notice_overdue',
 ];
 
 /**

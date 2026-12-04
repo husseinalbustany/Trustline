@@ -117,6 +117,8 @@ export const CHANNELS: Record<NotificationKind, { channel: Channel; to: string; 
   // The PCI inventory (docs/specs/pci-inventory.md): in Trustline for now; email later.
   inventory_crypto_expiring: { channel: 'in_app', to: 'the key’s or certificate’s owner and those who keep the inventory', why: 'in Trustline for now (PCI inventory, decision 3)' },
   inventory_crypto_expired: { channel: 'in_app', to: 'the key’s or certificate’s owner and those who keep the inventory', why: 'in Trustline for now (PCI inventory, decision 3)' },
+  // External notifications (incident-notifications.md, decision 6): a deadline outside the organization, missed.
+  incident_notice_overdue: { channel: 'immediate', to: 'the incident’s assignee and those who triage for the whole organization' },
   actions_overdue_digest: { channel: 'weekly', to: 'those who manage actions over the units' },
   // Training.
   training_assigned: { channel: 'daily_digest', to: 'the person', why: 'listed as courses due when within 7 days' },

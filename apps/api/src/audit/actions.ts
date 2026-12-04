@@ -136,6 +136,9 @@ export const AUDIT_ACTIONS = {
   role_deleted: code('accounts', 'role', ['code']),
   // The showcase hospital's made-up records were all loaded (seed-showcase.ts): written last.
   showcase_seeded: code('trustline', 'tenant', []),
+  // One starter risk, document or course brought in (docs/specs/starter-content.md): which, and the record it made.
+  // The list of what is loaded already is read from these entries.
+  starter_item_loaded: code('organization', 'tenant', ['kind', 'code', 'recordId', 'reference']),
   administrator_created_by_platform: code('accounts', 'user', ['platformAdminId', 'platformAdminName'], { by: 'platform', legacy: ['platformAdminEmail'] }),
   built_in_roles_changed_by_system: migration('accounts', 'tenant', ['roles', 'permissions', 'permissionsAdded', 'permissionsRemoved', 'rolesAdded', 'reworded']),
   // External reviewers (docs/specs/audit-trail.md, step 6).
@@ -194,6 +197,12 @@ export const AUDIT_ACTIONS = {
   // A report marked as a duplicate of the incident kept, and that undone,
   // each with its reason (docs/specs/incident-duplicates.md, 3).
   incident_marked_duplicate: code('incidents', 'incident', ['from', 'keptId', 'keptReference', 'reason']),
+  // External notifications (docs/specs/incident-notifications.md, decision 8): never a note's text.
+  incident_notices_suggested: code('incidents', 'incident', ['suspectedAt', 'notices']),
+  incident_notice_clock_set: code('incidents', 'incident', ['from', 'to', 'moved']),
+  incident_notice_added: code('incidents', 'incident', ['noticeId', 'recipientType', 'dueAt']),
+  incident_notice_updated: code('incidents', 'incident', ['noticeId', 'changed', 'status', 'dueAt', 'sentAt', 'method']),
+  incident_notice_defaults_set: code('organization', 'tenant', ['defaults']),
   incident_duplicate_undone: code('incidents', 'incident', ['to', 'keptId', 'keptReference', 'reason']),
   // On the incident kept (quality review 9, B1): a report joined to it and
   // separated again, each with its reason; and the need for a second
