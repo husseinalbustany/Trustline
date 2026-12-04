@@ -785,7 +785,7 @@ export const fr: AuditWording = {
       action_text_corrected: { versionId: "Cycle antérieur" },
     },
     values: {
-      onboarding: "Vérification préalable en cours",
+      onboarding: "En cours de référencement",
       ended: "Terminé",
       handles: "Stocke, traite ou transmet des données de compte",
       could_affect: "Peut affecter la sécurité des données de compte",

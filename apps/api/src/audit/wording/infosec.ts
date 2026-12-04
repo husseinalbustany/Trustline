@@ -47,7 +47,7 @@ export const infosec: ProfileOverrides<AuditWording> = {
     },
   },
   fr: {
-    actions: { incident_sentinel_released: 'Levée de la mention d’incident majeur après son retrait' },
+    actions: { incident_sentinel_released: 'Obligation liée à l’incident majeur levée après le retrait de la qualification' },
     details: {
       fields: {
         sentinel: fr.major,
