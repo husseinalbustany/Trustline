@@ -76,7 +76,9 @@ describe('compliance calendar', () => {
     today = dayOf(new Date(), tenant.timeZone);
     quality = await bench.createStaff(h, 'quality', { role: 'quality_officer', orgUnitId: null });
     performer = await bench.createStaff(h, 'performer', { role: 'reporter', orgUnitId: null });
-    reviewer = await bench.createStaff(h, 'reviewer', { role: 'reporter', orgUnitId: null });
+    // A reviewer holds compliance.manage for the whole organization (12.4.2.1; quality review 10).
+    await bench.createRole(h, `creviewer_${run}`, ['compliance.manage']);
+    reviewer = await bench.createStaff(h, 'reviewer', { role: `creviewer_${run}`, orgUnitId: null });
     third = await bench.createStaff(h, 'third', { role: 'reporter', orgUnitId: null });
     reporter = await bench.createStaff(h, 'reporter', { role: 'reporter', orgUnitId: null });
     otherQuality = await bench.createStaff(other, 'oq', { role: 'quality_officer', orgUnitId: null });
@@ -158,13 +160,16 @@ describe('compliance calendar', () => {
     await as(reviewer).get(`/compliance/checks/${c.id}`).expect(200);
     // Their successors: people of their own, so that no other test finds them holding a check.
     const nextPerformer = await bench.createStaff(h, 'nextperformer', { role: 'reporter', orgUnitId: null });
-    const nextReviewer = await bench.createStaff(h, 'nextreviewer', { role: 'reporter', orgUnitId: null });
+    const nextReviewer = await bench.createStaff(h, 'nextreviewer', { role: `creviewer_${run}`, orgUnitId: null });
     c = (await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, performerId: nextPerformer.id, reviewerId: nextReviewer.id }).expect(200)).body;
-    // Neither reads it, records it nor signs it any more (I2).
+    // The performer neither reads it nor records it any more (I2). The
+    // reviewer, a compliance manager (quality review 10), still reads every
+    // check, but signs this one no more.
     await as(performer).get(`/compliance/checks/${c.id}`).expect(404);
-    await as(reviewer).get(`/compliance/checks/${c.id}`).expect(404);
     await as(performer).post(`/compliance/occurrences/${c.occurrences[0].id}/perform`).send({ result: 'done' }).expect(404);
-    await as(reviewer).post(`/compliance/occurrences/${c.occurrences[0].id}/sign`).send({ password, performedAt: new Date().toISOString() }).expect(404);
+    await as(nextPerformer).post(`/compliance/occurrences/${c.occurrences[0].id}/perform`).send({ result: 'done' }).expect(200);
+    const performedAt = await seen(nextReviewer, c.id, c.occurrences[0].id);
+    expect((await as(reviewer).post(`/compliance/occurrences/${c.occurrences[0].id}/sign`).send({ password, performedAt }).expect(403)).body.code).toBe('not_reviewer');
     expect(((await as(performer).get('/compliance/checks?mine=true').expect(200)).body.items as { id: string }[]).map((i) => i.id)).not.toContain(c.id);
     // The new ones do.
     await as(nextPerformer).get(`/compliance/checks/${c.id}`).expect(200);
@@ -172,14 +177,38 @@ describe('compliance calendar', () => {
   });
 
   it('never lets whoever recorded the result sign it, even once named reviewer', async () => {
-    let c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    // A compliance manager performs it, then is named its reviewer (someone who may review).
+    const dual = await bench.createStaff(h, 'dual', { role: `creviewer_${run}`, orgUnitId: null });
+    let c = (await as(quality).post('/compliance/checks').send(body({ performerId: dual.id })).expect(201)).body as Check;
     const occ = c.occurrences[0];
-    await as(performer).post(`/compliance/occurrences/${occ.id}/perform`).send({ result: 'done' }).expect(200);
+    await as(dual).post(`/compliance/occurrences/${occ.id}/perform`).send({ result: 'done' }).expect(200);
     // The people change: the one who performed it is now the reviewer.
-    c = (await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, performerId: third.id, reviewerId: performer.id }).expect(200)).body;
-    expect((await as(performer).post(`/compliance/occurrences/${occ.id}/sign`).send({ password, performedAt: await seen(performer, c.id, occ.id) }).expect(403)).body.code).toBe('same_person');
+    c = (await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, performerId: third.id, reviewerId: dual.id }).expect(200)).body;
+    expect((await as(dual).post(`/compliance/occurrences/${occ.id}/sign`).send({ password, performedAt: await seen(dual, c.id, occ.id) }).expect(403)).body.code).toBe('same_person');
     // And the database refuses a reviewer who is the performer.
     expect((await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, reviewerId: third.id }).expect(400)).body.code).toBe('reviewer_is_performer');
+  });
+
+  it('names as reviewer only who holds compliance.manage for the whole organization (12.4.2.1)', async () => {
+    // Staff without it: refused on create and on a change of reviewer.
+    expect((await as(quality).post('/compliance/checks').send(body({ reviewerId: third.id })).expect(400)).body).toEqual({ code: 'reviewer_not_compliance_manager' });
+    // Over one unit only: not the organization's compliance manager either.
+    const unit = await bench.createUnit(h, 'department', 'DR', null);
+    const unitManager = await bench.createStaff(h, 'unitmanager', { role: `creviewer_${run}`, orgUnitId: unit });
+    expect((await as(quality).post('/compliance/checks').send(body({ reviewerId: unitManager.id })).expect(400)).body.code).toBe('reviewer_not_compliance_manager');
+    let c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
+    expect((await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, reviewerId: third.id }).expect(400)).body.code).toBe('reviewer_not_compliance_manager');
+    // The quality officer (Information security officer) holds it: may review.
+    c = (await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, reviewerId: quality.id }).expect(200)).body;
+    // A change of performer alone does not ask again about the reviewer already named.
+    await as(quality).patch(`/compliance/checks/${c.id}`).send({ revision: c.revision, performerId: third.id }).expect(200);
+    // The reviewer picker (for=compliance_reviewer) offers exactly those the route takes.
+    const offered = ((await as(quality).get('/people?for=compliance_reviewer').expect(200)).body as { items: { id: string }[] }).items.map((p) => p.id);
+    expect(offered).toEqual(expect.arrayContaining([quality.id, reviewer.id]));
+    for (const no of [performer.id, third.id, reporter.id, unitManager.id, otherQuality.id]) expect(offered).not.toContain(no);
+    await http().get('/people?for=compliance_reviewer').expect(401);
+    expect((await as(reporter).get('/people?for=compliance_reviewer').expect(403)).body).toEqual({ code: 'missing_permission', permission: 'compliance.manage' });
+    expect((await as(unitManager).get('/people?for=compliance_reviewer').expect(403)).body.permission).toBe('compliance.manage');
   });
 
   it('reminds the performer before the due day and after it, the managers once overdue, and the reviewer once performed, each once', async () => {

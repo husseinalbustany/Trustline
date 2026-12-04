@@ -24,8 +24,10 @@ Needs `compliance.manage` (403 otherwise).
 { items: { code: string; title: Localized; description: Localized; requirements: string[]; frequencyMonths: number }[] }
 ```
 
-An information-security client gets ten items (`operational_review`,
-`scope_confirmation`, …); a hospital gets none. Use one to pre-fill the
+An information-security client gets fifteen items (`operational_review`,
+`scope_confirmation`, …, and from quality review 10 `segmentation_test`,
+`penetration_tests`, `awareness_review`, `charter_review`,
+`ir_team_training`); a hospital gets none. Use one to pre-fill the
 "New check" form, then send its `starterCode`.
 
 ### `GET /compliance/checks?status=&state=&mine=&q=&page=`
@@ -89,6 +91,7 @@ Answers 201 with the check, which has one open occurrence due on
 | Answer | When |
 |---|---|
 | 400 `reviewer_is_performer` | The performer and reviewer are the same person. |
+| 400 `reviewer_not_compliance_manager` | The reviewer named (on create, or when changed) does not hold `compliance.manage` for the whole organization (12.4.2.1; quality review 10). Wording: `compliance.errors.reviewer_not_compliance_manager`. Pick reviewers from `GET /people?for=compliance_reviewer`, which lists only those who qualify; performers stay on `for=compliance`. |
 | 400 `unknown_person` | The performer or reviewer is not an active member of staff. |
 | 400 `unknown_starter` | No such starter check for this client. |
 | 400 `language_mismatch` | Text in a language the client does not use. |

@@ -472,7 +472,7 @@ How it works:
 
   | Who | Within |
   |---|---|
-  | Acquirer | 24 hours |
+  | Acquirer | 4 hours (it must be told immediately: an outer limit, not a target) |
   | Visa | 72 hours |
   | Mastercard | 24 hours |
   | American Express | 72 hours |

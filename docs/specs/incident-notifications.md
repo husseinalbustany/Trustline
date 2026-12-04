@@ -48,11 +48,15 @@ kept in email.
 
    | Name | Type | Hours |
    |---|---|---|
-   | Acquirer | `acquirer` | 24 |
+   | Acquirer | `acquirer` | 4 |
    | Visa | `card_brand` | 72 |
    | Mastercard | `card_brand` | 24 |
    | American Express | `card_brand` | 72 |
    | Data protection authority | `data_protection_authority` | 72 |
+
+   The acquirer is to be told immediately: 4 hours is an outer limit, not a
+   target (quality review 10, gap 4). Set each deadline from the acquirer
+   agreement and the brands' current rules.
 
    Bank customers are added per incident, each with its contract's deadline.
 5. **Who:**

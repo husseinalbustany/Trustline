@@ -15,13 +15,14 @@ export type NoticeDefault = { recipientType: RecipientType; name: string; hours:
 
 /**
  * The defaults a client has until it sets its own (spec, decision 4; from
- * the research file's notification duties): the acquirer at once (24 h),
- * Visa 3 days, Mastercard 24 hours, American Express 72 hours, a data
+ * the research file's notification duties): the acquirer at once, so 4
+ * hours (quality review 10, gap 4: "immediately" in the acquirer's terms;
+ * a longer default would become the internal target), Visa 3 days, Mastercard 24 hours, American Express 72 hours, a data
  * protection authority 72 hours (GDPR, Article 33). Customer banks are per
  * contract, so added per incident.
  */
 export const STARTING_DEFAULTS: NoticeDefault[] = [
-  { recipientType: 'acquirer', name: 'Acquirer', hours: 24 },
+  { recipientType: 'acquirer', name: 'Acquirer', hours: 4 },
   { recipientType: 'card_brand', name: 'Visa', hours: 72 },
   { recipientType: 'card_brand', name: 'Mastercard', hours: 24 },
   { recipientType: 'card_brand', name: 'American Express', hours: 72 },
