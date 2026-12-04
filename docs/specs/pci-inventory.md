@@ -54,7 +54,8 @@ configuration database or a discovery tool.
    - `inventory_crypto_expired`: from the end date.
 
    They go to the owner and those who keep the inventory, in Trustline
-   (email later).
+   and by email at once (quality review 10, item 5): owners of keys and
+   certificates rarely sign in.
 4. **Module and permissions:**
    - A new module, `inventory`. `inventory.view` reads it;
      `inventory.manage` keeps it. Both are for the whole organization.

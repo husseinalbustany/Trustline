@@ -162,6 +162,30 @@ export const fr: Wording = {
       subject: 'Incident {reference} : une notification externe est en retard',
       body: 'Une notification externe exigée par l’incident {reference} (réseau de cartes, acquéreur, banque cliente ou autorité) a dépassé son échéance et n’est pas enregistrée comme envoyée. Ouvrez l’incident dans Trustline pour l’enregistrer.',
     },
+    control_check_due: {
+      subject: "Contrôle périodique {reference} : à réaliser pour le {day}",
+      body: "Le contrôle périodique {reference} est à réaliser pour le {day} et ne l’a pas encore été. Vous recevez ce message parce que vous le réalisez. Ouvrez-le dans Trustline pour en enregistrer le résultat.",
+    },
+    control_check_overdue: {
+      subject: "Le contrôle périodique {reference} est en retard",
+      body: "Le contrôle périodique {reference} était à réaliser pour le {day} et ne l’a pas été. Un contrôle manqué est un constat lors de l’évaluation. Vous recevez ce message parce que vous le réalisez ou gérez la conformité.",
+    },
+    control_check_review_due: {
+      subject: "Contrôle périodique {reference} : en attente de votre signature",
+      body: "Le contrôle périodique {reference} a été réalisé et attend votre revue et votre signature. Tant qu’il n’est pas signé, il ne fait pas preuve.",
+    },
+    control_check_review_overdue: {
+      subject: "Contrôle périodique {reference} : toujours pas signé",
+      body: "Le contrôle périodique {reference} a été réalisé le {day} et attend depuis plus de {count} jours la signature de son réviseur. Tant qu’il n’est pas signé, il ne fait pas preuve. Vous recevez ce message parce que vous le révisez ou gérez la conformité.",
+    },
+    inventory_crypto_expiring: {
+      subject: "La clé ou le certificat {reference} atteint sa date de fin le {day}",
+      body: "La clé ou le certificat {reference} de l’inventaire PCI atteint sa date de fin (expiration ou cryptopériode) le {day}. Renouvelez-le ou remplacez-le d’ici là, et enregistrez la nouvelle date de fin dans Trustline. Vous recevez ce message parce que vous en êtes responsable ou tenez l’inventaire.",
+    },
+    inventory_crypto_expired: {
+      subject: "La clé ou le certificat {reference} a atteint sa date de fin",
+      body: "La clé ou le certificat {reference} de l’inventaire PCI a atteint sa date de fin (expiration ou cryptopériode) le {day} et est toujours enregistré comme en service. Remplacez-le ou retirez-le, et enregistrez-le dans Trustline. Vous recevez ce message parce que vous en êtes responsable ou tenez l’inventaire.",
+    },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
   invitation: {

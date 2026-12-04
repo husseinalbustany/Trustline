@@ -1080,6 +1080,7 @@
       "control_check_due": "الفحص الرقابي {reference}: موعده {date}.",
       "control_check_overdue": "الفحص الرقابي {reference}: كان موعده {date} ولم يُنفَّذ بعد.",
       "control_check_review_due": "الفحص الرقابي {reference}: نُفِّذ وينتظر مراجعتك وتوقيعك.",
+      "control_check_review_overdue": "الفحص الرقابي {reference}: نُفِّذ منذ أكثر من أسبوع ولم يوقِّعه مراجِعه بعد.",
       "inventory_crypto_expiring": "يبلغ المفتاح أو الشهادة {reference} تاريخ انتهائه (انتهاء الصلاحية أو فترة التشفير) خلال 30 يومًا.",
       "inventory_crypto_expired": "بلغ المفتاح أو الشهادة {reference} تاريخ انتهائه (انتهاء الصلاحية أو فترة التشفير) ولا يزال قيد الاستخدام.",
       "incident_notice_overdue": "الحادث {reference}: تأخّر إخطار خارجي مطلوب."

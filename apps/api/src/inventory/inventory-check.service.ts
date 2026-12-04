@@ -35,8 +35,8 @@ const kindOf = (error: unknown) => {
  * - `expiring`: the end date within 30 days;
  * - `expired`: from the end date.
  *
- * To the owner and those who keep the inventory, in Trustline (email
- * later). Only for clients with the module. Started by `main.ts`; tests
+ * To the owner and those who keep the inventory, in Trustline and by
+ * email (quality review 10, item 5; channels.ts). Only for clients with the module. Started by `main.ts`; tests
  * call `run()` with a moment and their own clients.
  */
 @Injectable()

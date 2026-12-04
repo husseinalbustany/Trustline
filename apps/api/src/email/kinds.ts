@@ -77,6 +77,17 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // A card brand, acquirer, bank or authority not told in time
   // (incident-notifications.md): the same day.
   incident_notice_overdue: 'always',
+  // The compliance calendar's reminders, and a performed check left
+  // unsigned (quality review 10, item 7): a missed or unsigned quarter of
+  // 12.4.2 is a finding. Each once per occurrence.
+  control_check_due: 'always',
+  control_check_overdue: 'always',
+  control_check_review_due: 'always',
+  control_check_review_overdue: 'always',
+  // A key or certificate near or past its end date (quality review 10,
+  // item 5): to its owner, who rarely signs in. Once per end date.
+  inventory_crypto_expiring: 'always',
+  inventory_crypto_expired: 'always',
 };
 
 export type ImmediateKind =
@@ -106,7 +117,13 @@ export type ImmediateKind =
   | 'action_not_effective'
   | 'provider_aoc_expired'
   | 'provider_review_overdue'
-  | 'incident_notice_overdue';
+  | 'incident_notice_overdue'
+  | 'control_check_due'
+  | 'control_check_overdue'
+  | 'control_check_review_due'
+  | 'control_check_review_overdue'
+  | 'inventory_crypto_expiring'
+  | 'inventory_crypto_expired';
 
 export const IMMEDIATE_KINDS = Object.keys(IMMEDIATE) as ImmediateKind[];
 
@@ -170,6 +187,16 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   'provider_review_overdue',
   // A compromise's outside deadlines: incident work.
   'incident_notice_overdue',
+  // The compliance calendar and the inventory's keys and certificates
+  // (quality review 10, items 5 and 7): security work, as providers, since
+  // a missed quarter or an expired certificate is a finding whatever the
+  // subscription.
+  'control_check_due',
+  'control_check_overdue',
+  'control_check_review_due',
+  'control_check_review_overdue',
+  'inventory_crypto_expiring',
+  'inventory_crypto_expired',
 ];
 
 /**

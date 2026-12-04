@@ -1080,6 +1080,7 @@
       "control_check_due": "Le contrôle périodique {reference} est à réaliser pour le {date}.",
       "control_check_overdue": "Le contrôle périodique {reference} était à réaliser pour le {date} et ne l’a pas été.",
       "control_check_review_due": "Le contrôle périodique {reference} a été réalisé et attend votre revue et votre signature.",
+      "control_check_review_overdue": "Le contrôle périodique {reference} a été réalisé il y a plus d’une semaine et n’est toujours pas signé par son réviseur.",
       "inventory_crypto_expiring": "La clé ou le certificat {reference} atteint sa date de fin (expiration ou cryptopériode) dans les 30 jours.",
       "inventory_crypto_expired": "La clé ou le certificat {reference} a atteint sa date de fin (expiration ou cryptopériode) et est toujours en service.",
       "incident_notice_overdue": "Incident {reference} : une notification externe est en retard."

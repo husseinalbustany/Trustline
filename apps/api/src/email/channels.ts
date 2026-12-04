@@ -110,13 +110,16 @@ export const CHANNELS: Record<NotificationKind, { channel: Channel; to: string; 
   provider_aoc_expired: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
   provider_review_due: { channel: 'daily_digest', to: 'the provider’s owner and those who manage providers', why: 'listed as providers due within 30 days' },
   provider_review_overdue: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
-  // The compliance calendar (docs/specs/compliance-calendar.md): in Trustline for now; email later.
-  control_check_due: { channel: 'in_app', to: 'the check’s performer', why: 'in Trustline for now (compliance calendar, decision 6)' },
-  control_check_overdue: { channel: 'in_app', to: 'the check’s performer and those who manage compliance', why: 'in Trustline for now (compliance calendar, decision 6)' },
-  control_check_review_due: { channel: 'in_app', to: 'the check’s reviewer', why: 'in Trustline for now (compliance calendar, decision 6)' },
-  // The PCI inventory (docs/specs/pci-inventory.md): in Trustline for now; email later.
-  inventory_crypto_expiring: { channel: 'in_app', to: 'the key’s or certificate’s owner and those who keep the inventory', why: 'in Trustline for now (PCI inventory, decision 3)' },
-  inventory_crypto_expired: { channel: 'in_app', to: 'the key’s or certificate’s owner and those who keep the inventory', why: 'in Trustline for now (PCI inventory, decision 3)' },
+  // The compliance calendar (docs/specs/compliance-calendar.md) and the PCI
+  // inventory's keys and certificates (pci-inventory.md), by email at once
+  // (quality review 10, items 5 and 7): each is sent once per occurrence or
+  // end date, and those who keep them rarely sign in.
+  control_check_due: { channel: 'immediate', to: 'the check’s performer' },
+  control_check_overdue: { channel: 'immediate', to: 'the check’s performer and those who manage compliance' },
+  control_check_review_due: { channel: 'immediate', to: 'the check’s reviewer' },
+  control_check_review_overdue: { channel: 'immediate', to: 'the check’s reviewer and those who manage compliance' },
+  inventory_crypto_expiring: { channel: 'immediate', to: 'the key’s or certificate’s owner and those who keep the inventory' },
+  inventory_crypto_expired: { channel: 'immediate', to: 'the key’s or certificate’s owner and those who keep the inventory' },
   // External notifications (incident-notifications.md, decision 6): a deadline outside the organization, missed.
   incident_notice_overdue: { channel: 'immediate', to: 'the incident’s assignee and those who triage for the whole organization' },
   actions_overdue_digest: { channel: 'weekly', to: 'those who manage actions over the units' },
