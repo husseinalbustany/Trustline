@@ -40,9 +40,14 @@ const defaultsSchema = z.strictObject({
 export class IncidentNoticesController {
   constructor(private readonly notices: IncidentNotices) {}
 
+  /**
+   * The log, for whoever sees the incident in full (`seenInFull`), its
+   * assignee included, as the PDF and the overdue reminder have it
+   * (security review 36, L4): no permission of its own, so the service's
+   * rule is the one rule. Anyone else, 404.
+   */
   @Get(':id/notices')
   list(@Param('id') id: string, @Req() req: AuthedRequest) {
-    requirePermission(req, 'incidents.view');
     return this.notices.get(req.auth, parseId(id));
   }
 
