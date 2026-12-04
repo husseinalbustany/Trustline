@@ -271,6 +271,9 @@ export function NotificationsView({
       : n.kind.startsWith("control_check_") && n.data?.checkId
       ? // A control check's occurrence: the check's page.
         `/${lang}/compliance/checks/${n.data.checkId}`
+      : n.kind.startsWith("inventory_crypto_") && n.data?.cryptoId
+      ? // A key or certificate near or past its end date: its page.
+        `/${lang}/inventory/crypto/${n.data.cryptoId}`
       : n.kind.startsWith("provider_") && n.data?.providerId
       ? // A third-party provider's AOC or review: its page (its owner may read it).
         `/${lang}/providers/${n.data.providerId}`

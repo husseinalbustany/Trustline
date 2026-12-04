@@ -30,6 +30,7 @@ import {
   MessageSquare,
   BookOpen,
   Grid2x2Check,
+  Server,
 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ModuleKey as ModuleOrCore } from "./modules";
@@ -43,6 +44,7 @@ export type ModuleKey =
   | "training"
   | "providers"
   | "compliance"
+  | "inventory"
   | "reports"
   | "organization"
   | "users"
@@ -75,7 +77,7 @@ export type NavItemKey = "dashboard" | "assistant" | "committees" | ModuleKey | 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "compliance" | "organization" | "users" | "audit" | "dataExport" | "starter" | "settings"
+  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "compliance" | "inventory" | "organization" | "users" | "audit" | "dataExport" | "starter" | "settings"
 >;
 
 /**
@@ -229,6 +231,14 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
         module: "providers",
         // Whole-organization rights only: the register says so to anyone else.
         permissions: ["providers.view", "providers.manage"],
+      },
+      {
+        key: "inventory",
+        href: "/inventory",
+        icon: Server,
+        module: "inventory",
+        // Whole-organization rights only: the registers say so to anyone else.
+        permissions: ["inventory.view", "inventory.manage"],
       },
       {
         key: "risksHeatMap",

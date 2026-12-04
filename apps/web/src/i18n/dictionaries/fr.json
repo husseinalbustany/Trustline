@@ -114,7 +114,8 @@
       "committees": "Comités",
       "providers": "Prestataires tiers",
       "compliance": "Calendrier de conformité",
-      "starter": "Contenu de départ"
+      "starter": "Contenu de départ",
+      "inventory": "Inventaire PCI"
     }
   },
   "dashboard": {
@@ -8364,6 +8365,176 @@
         "rejected": "Non inscrit au registre"
       },
       "provider": {}
+    }
+  },
+  "inventory": {
+    "title": "Inventaire PCI",
+    "description": "Les composants système dans le périmètre, et les clés et certificats qui protègent les données de compte, tenus à jour pour l’évaluateur (PCI DSS 12.5.1, 12.3.3, 4.2.1.1).",
+    "tabs": {
+      "label": "Registres de l’inventaire",
+      "components": "Composants système",
+      "crypto": "Clés et certificats"
+    },
+    "noAccess": "L’inventaire est réservé à ceux qui peuvent le consulter pour tout l’établissement. Demandez-le à votre administrateur si nécessaire.",
+    "loading": "Chargement de l’inventaire…",
+    "loadError": "L’inventaire n’a pas pu être chargé.",
+    "loadErrorOne": "Cet élément n’a pas pu être chargé.",
+    "notFound": "Cet élément n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+    "loadingComponents": "Chargement des composants…",
+    "none": "–",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré.",
+    "edit": "Modifier les détails",
+    "filters": {
+      "search": "Nom ou référence",
+      "clear": "Effacer les filtres",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "kind": "Type",
+      "allKinds": "Tous les types",
+      "scope": "Périmètre",
+      "allScopes": "Tous les périmètres",
+      "state": "Date de fin",
+      "anyState": "Toutes",
+      "expiring": "Se termine dans les 30 jours",
+      "expired": "Date de fin dépassée"
+    },
+    "status": {
+      "active": "En service",
+      "retired": "Retiré"
+    },
+    "col": {
+      "reference": "Référence",
+      "name": "Nom",
+      "kind": "Type",
+      "scope": "Périmètre",
+      "location": "Emplacement",
+      "owner": "Responsable",
+      "status": "Statut",
+      "algorithm": "Algorithme",
+      "component": "Composant",
+      "endsOn": "Fin le",
+      "state": "Rappel"
+    },
+    "componentKind": {
+      "server": "Serveur",
+      "database": "Base de données",
+      "network_device": "Équipement réseau",
+      "application": "Application",
+      "cloud_service": "Service cloud",
+      "workstation": "Poste de travail",
+      "payment_terminal": "Terminal de paiement",
+      "other": "Autre"
+    },
+    "scope": {
+      "cde": "Environnement des données de titulaires",
+      "connected": "Connecté à celui-ci",
+      "security_impacting": "Influe sur sa sécurité",
+      "out_of_scope": "Hors périmètre"
+    },
+    "scopeHelp": {
+      "cde": "Stocke, traite ou transmet des données de compte.",
+      "connected": "Connecté à l’environnement des données de titulaires, ou pourrait l’affecter.",
+      "security_impacting": "Lui fournit des services de sécurité, par exemple l’authentification, la journalisation ou les pare-feux.",
+      "out_of_scope": "Gardé dans l’inventaire pour consigner pourquoi il est hors périmètre."
+    },
+    "cryptoKind": {
+      "certificate": "Certificat",
+      "key": "Clé"
+    },
+    "pill": {
+      "retired": "Retiré",
+      "expiring": "Se termine le {date}",
+      "expired": "Terminé le {date}, toujours en service",
+      "endsOn": "Valide jusqu’au {date}",
+      "noEnd": "Sans date de fin"
+    },
+    "components": {
+      "title": "Composants système",
+      "description": "Chaque composant système dans le périmètre, avec sa fonction ou son usage (12.5.1). Les composants retirés restent comme historique.",
+      "add": "Ajouter un composant",
+      "added": "Composant ajouté.",
+      "addTitle": "Ajouter un composant système",
+      "editTitle": "Modifier le composant",
+      "empty": "Aucun composant système dans l’inventaire pour l’instant.",
+      "emptyFiltered": "Aucun composant ne correspond à ces filtres.",
+      "back": "Retour aux composants système",
+      "noKeys": "Aucune clé ni aucun certificat ne sert ce composant."
+    },
+    "crypto": {
+      "title": "Clés et certificats",
+      "description": "Les clés et certificats en service, la date de fin la plus proche d’abord. Des rappels partent vers le responsable 30 jours avant la date de fin, puis à partir de celle-ci.",
+      "add": "Ajouter une clé ou un certificat",
+      "added": "Clé ou certificat ajouté.",
+      "addTitle": "Ajouter une clé ou un certificat",
+      "editTitle": "Modifier la clé ou le certificat",
+      "empty": "Aucune clé ni aucun certificat dans l’inventaire pour l’instant.",
+      "emptyFiltered": "Aucune clé ni aucun certificat ne correspond à ces filtres.",
+      "back": "Retour aux clés et certificats",
+      "noSecrets": "Seulement ce qui l’identifie. N’entrez jamais de matériel de clé, de clé privée ni de fichier de certificat.",
+      "endsShort": "fin le {date}",
+      "endsLine": "Se termine le {date}"
+    },
+    "fields": {
+      "name": "Nom",
+      "componentPurpose": "Fonction ou usage",
+      "componentPurposeHelp": "Ce qu’il fait, en une ou deux phrases (12.5.1).",
+      "kind": "Type",
+      "choose": "Choisir…",
+      "owner": "Responsable",
+      "ownerHelp": "Qui tient à jour la fiche de ce composant.",
+      "scope": "Périmètre",
+      "location": "Emplacement",
+      "locationHelp": "Une ligne, par exemple un centre de données, une baie ou une région cloud.",
+      "cryptoKind": "Type",
+      "cryptoPurpose": "Usage",
+      "cryptoPurposeHelp": "Ce qu’il protège, par exemple le TLS de la page de paiement.",
+      "algorithm": "Algorithme et force",
+      "algorithmHelp": "Par exemple RSA-2048, AES-256 ou une suite de chiffrement TLS.",
+      "issuer": "Émetteur",
+      "issuerHelp": "L’autorité de certification qui l’a émis.",
+      "endsOnCertificate": "Expire le",
+      "endsOnKey": "Fin de la cryptopériode le",
+      "endsOnHelp": "Des rappels partent 30 jours avant, puis à partir de ce jour tant qu’il est en service.",
+      "cryptoOwnerHelp": "Qui le renouvelle ou le remplace. Les rappels lui sont envoyés, ainsi qu’à ceux qui tiennent l’inventaire.",
+      "component": "Composant système servi",
+      "componentHelp": "Composants en service uniquement.",
+      "noComponent": "Aucun",
+      "createdAt": "Ajouté le",
+      "updatedAt": "Dernière modification",
+      "retired": "Retrait"
+    },
+    "sections": {
+      "details": "Détails",
+      "keys": "Clés et certificats qui le servent"
+    },
+    "retire": {
+      "button": "Retirer",
+      "done": "Retiré.",
+      "reason": "Motif",
+      "reasonHelp": "Par exemple : mis hors service, remplacé, révoqué ou détruit.",
+      "fact": "{date} : {reason}",
+      "componentTitle": "Retirer {name}",
+      "componentBody": "Il reste dans l’inventaire comme historique. Les clés et certificats qui le servent gardent leur lien.",
+      "cryptoTitle": "Retirer {name}",
+      "cryptoBody": "À utiliser quand il est remplacé, révoqué ou détruit. Il reste dans l’inventaire comme historique, et plus aucun rappel n’est envoyé."
+    },
+    "errors": {
+      "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "signedOut": "Votre session a expiré. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+      "notFound": "Cet élément n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas la permission de faire cela. Demandez-la à votre administrateur si nécessaire.",
+      "read_only_access": "Votre accès est en lecture seule : vous ne pouvez pas modifier l’inventaire.",
+      "module_not_enabled": "Votre établissement n’a pas le module inventaire PCI.",
+      "language_mismatch": "Écrivez le texte uniquement dans les langues de l’établissement.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
+      "unknown_person": "Le responsable doit être un membre actif du personnel. Choisissez quelqu’un d’autre.",
+      "unknown_component": "Ce composant système n’est pas dans l’inventaire. Rechargez la page et choisissez de nouveau.",
+      "component_retired": "Ce composant système est retiré. Choisissez-en un en service, ou aucun.",
+      "stale_item": "Cet élément a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
+      "item_retired": "Cet élément est déjà retiré : il ne peut plus être modifié."
     }
   }
 }

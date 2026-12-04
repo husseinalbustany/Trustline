@@ -71,6 +71,8 @@ export type Notification = {
     /** With a control check's: the check, and its occurrence. */
     checkId?: string;
     occurrenceId?: string;
+    /** With a key or certificate's end date: which. */
+    cryptoId?: string;
     day?: string;
     month?: string;
     version?: number;
