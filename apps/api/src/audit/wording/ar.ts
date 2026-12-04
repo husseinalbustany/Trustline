@@ -724,7 +724,6 @@ export const ar: AuditWording = {
       reviewerId: "المراجِع",
       frequencyMonths: "التكرار (بالأشهر)",
       requirements: "المتطلبات",
-      result: "النتيجة",
       occurrenceId: "الدورة",
       nextDueOn: "الموعد التالي",
       evidenceReference: "مكان حفظ الدليل",

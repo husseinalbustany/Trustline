@@ -724,7 +724,6 @@ export const fr: AuditWording = {
       reviewerId: "Vérificateur",
       frequencyMonths: "Périodicité (mois)",
       requirements: "Exigences",
-      result: "Résultat",
       occurrenceId: "Occurrence",
       nextDueOn: "Prochaine échéance",
       evidenceReference: "Lieu de conservation de la preuve",
