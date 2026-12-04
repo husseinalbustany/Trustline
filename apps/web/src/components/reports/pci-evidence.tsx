@@ -9,6 +9,7 @@ import { Panel } from "@/components/ui/panel";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { api, codeOf } from "@/lib/api";
+import { checkPath } from "@/lib/compliance";
 import { dayFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { documentPath } from "@/lib/policies";
@@ -34,10 +35,10 @@ type Evidence = {
   requirements: { number: string; items: { ref: string; records: EvidenceRecord[] }[] }[];
 };
 
-/** A check has no page of its own yet. */
-const pathOf: Record<Kind, ((lang: string, id: string) => string) | null> = {
+/** Where each kind of record is opened. */
+const pathOf: Record<Kind, (lang: string, id: string) => string> = {
   document: documentPath,
-  check: null,
+  check: checkPath,
   course: coursePath,
   risk: riskPath,
   provider: providerPath,
@@ -152,23 +153,15 @@ export function PciEvidence({ lang, t, matrix }: { lang: string; t: EvidenceText
                     ) : (
                       <ul className="flex flex-col gap-2">
                         {item.records.map((r) => {
-                          const path = pathOf[r.kind];
-                          const reference = (
-                            <bdi dir="ltr" className="whitespace-nowrap">
-                              {r.reference}
-                            </bdi>
-                          );
                           return (
                             <li key={`${r.kind}-${r.id}`} className="flex flex-col gap-0.5 text-sm">
                               <span className="flex flex-wrap items-baseline gap-x-2">
                                 <span className="text-meta text-muted">{t.kind[r.kind]}</span>
-                                {path ? (
-                                  <Link href={path(lang, r.id)} className="font-medium text-accent-text hover:underline">
-                                    {reference}
-                                  </Link>
-                                ) : (
-                                  <span className="font-medium">{reference}</span>
-                                )}
+                                <Link href={pathOf[r.kind](lang, r.id)} className="font-medium text-accent-text hover:underline">
+                                  <bdi dir="ltr" className="whitespace-nowrap">
+                                    {r.reference}
+                                  </bdi>
+                                </Link>
                                 <bdi>{inLang(r.title)}</bdi>
                               </span>
                               <span className="text-meta text-muted">{state(r)}</span>

@@ -1012,6 +1012,7 @@ export const en: AuditWording = {
       audit: "Audit trail",
       auditDownload: "Audit trail download",
       reports: "Reports",
+      pciEvidence: "PCI DSS evidence",
       risk: "Risk",
       risks: "Risk register",
       users: "Users",

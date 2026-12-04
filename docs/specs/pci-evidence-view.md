@@ -50,10 +50,14 @@ says a requirement is met.
    parents: a document naming 12.10.7 is under 12.10.7, not also under
    12.10 and 12.
 6. **Each record** shows its kind, its reference as a link to the record
-   (a check has no page of its own yet, so no link), its title, and its
+   (a check opens its page in the compliance calendar), its title, and its
    state in its own module's words: a draft document is shown as a draft,
    a proposed risk as proposed, an ended check as ended. Nothing is
    filtered out for being unfinished: the assessor should see that too.
+7. **An external reviewer's reading of the view is recorded** like every
+   other record they open (`external_reviewer_viewed`,
+   docs/specs/audit-trail.md), and the audit trail names the screen
+   "PCI DSS evidence". Nobody else's reading is recorded.
 7. **Appendix requirements** (A1 to A3) are not shown in this version.
 
 ## API

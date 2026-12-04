@@ -1,7 +1,8 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { tenants } from '../src/database/schema.js';
+import { and, eq, sql } from 'drizzle-orm';
+import { screenOf } from '../src/audit/details.js';
+import { auditLog, tenants, users } from '../src/database/schema.js';
 import { byNumber, requirementOf } from '../src/evidence/pci-evidence.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -126,6 +127,31 @@ describe('PCI DSS evidence view', () => {
         .expect(201)
     ).body as { id: string };
     expect(item(await view(officer), '1.2.7')!.records.map((r) => r.id)).toEqual([typed.id]);
+  });
+
+  it('records an external reviewer reading it, and nobody else', async () => {
+    const read = () =>
+      bench.owner.db
+        .select({ changes: auditLog.changes })
+        .from(auditLog)
+        .where(and(eq(auditLog.tenantId, h.id), eq(auditLog.action, 'external_reviewer_viewed'), sql`${auditLog.changes} ->> 'route' like '%pci-evidence%'`));
+    await view(officer);
+    await view(reviewer); // holds the role, and is staff
+    expect(await read()).toEqual([]);
+    // The same person as an assessor with dated access.
+    const now = dayOf(new Date(), 'UTC');
+    await bench.owner.db
+      .update(users)
+      .set({ kind: 'external_reviewer', accessFrom: new Date(`${shiftDay(now, -1)}T00:00:00Z`), accessUntil: new Date(`${shiftDay(now, 7)}T00:00:00Z`) })
+      .where(eq(users.id, reviewer.id));
+    try {
+      await view(reviewer);
+      const rows = await read();
+      expect(rows).toHaveLength(1);
+      expect(screenOf((rows[0].changes as { route: string }).route)).toBe('pciEvidence');
+    } finally {
+      await bench.owner.db.update(users).set({ kind: 'staff', accessFrom: null, accessUntil: null }).where(eq(users.id, reviewer.id));
+    }
   });
 
   it('shows each reader only the kinds of record they read in full', async () => {
