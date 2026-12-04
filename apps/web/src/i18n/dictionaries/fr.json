@@ -994,7 +994,8 @@
       "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard.",
       "control_check_due": "Le contrôle {reference} est à réaliser pour le {date}.",
       "control_check_overdue": "Le contrôle {reference} était à réaliser pour le {date} et ne l’a pas été.",
-      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature."
+      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature.",
+      "incident_notice_overdue": "Une notification externe exigée par {reference} est en retard."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -3897,7 +3898,12 @@
       "control_check_updated": "Contrôle périodique modifié",
       "control_check_ended": "Contrôle périodique arrêté",
       "control_check_performed": "Contrôle périodique réalisé",
-      "control_check_signed": "Contrôle périodique revu et signé"
+      "control_check_signed": "Contrôle périodique revu et signé",
+      "incident_notices_suggested": "Notifications externes proposées",
+      "incident_notice_clock_set": "Moment du soupçon modifié",
+      "incident_notice_added": "Ajout d’une notification externe",
+      "incident_notice_updated": "Modification d’une notification externe",
+      "incident_notice_defaults_set": "Modification des notifications externes par défaut"
     },
     "areas": {
       "sign_in": "Connexion",

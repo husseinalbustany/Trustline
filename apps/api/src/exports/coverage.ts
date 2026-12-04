@@ -229,6 +229,11 @@ export const COVERAGE: Record<string, Coverage> = {
   providers: exported('providers/providers'),
   provider_responsibilities: exported('providers/responsibilities'),
   provider_reviews: exported('providers/reviews'),
+
+  // External notifications of incidents (docs/specs/incident-notifications.md, decision 8).
+  incident_notice_clocks: exported('incidents/notice_clocks'),
+  incident_notices: exported('incidents/notices'),
+  incident_notice_defaults: exported('settings/incident_notice_defaults'),
   provider_reminders: excluded('When each provider reminder was sent, to send it once: the notifications themselves are exported.'),
 
   // The compliance calendar (docs/specs/compliance-calendar.md).

@@ -2,6 +2,7 @@ import '../src/env.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { attachments, auditLog, riskReviews, tenants } from '../src/database/schema.js';
+import { AttachmentRegistry } from '../src/attachments/registry.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -85,6 +86,10 @@ describe('evidence file attachments', () => {
 
   afterAll(async () => {
     await bench?.close();
+  });
+
+  it('has every record type registered by its module when the application starts', () => {
+    expect(bench.app.get(AttachmentRegistry).registered().sort()).toEqual(['action', 'document', 'incident', 'investigation', 'provider_review', 'risk_review']);
   });
 
   it('takes a file on a record for those who may add to it, hashed and audited', async () => {
