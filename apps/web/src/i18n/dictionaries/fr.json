@@ -990,7 +990,10 @@
       "provider_aoc_expiring": "L’attestation de conformité du prestataire {reference} expire dans les 30 jours.",
       "provider_aoc_expired": "L’attestation de conformité du prestataire {reference} a expiré.",
       "provider_review_due": "La revue annuelle du prestataire {reference} arrive à échéance dans les 30 jours.",
-      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard."
+      "provider_review_overdue": "La revue annuelle du prestataire {reference} est en retard.",
+      "control_check_due": "Le contrôle {reference} est à réaliser pour le {date}.",
+      "control_check_overdue": "Le contrôle {reference} était à réaliser pour le {date} et ne l’a pas été.",
+      "control_check_review_due": "Le contrôle {reference} a été réalisé et attend votre vérification et votre signature."
     },
     "descriptionGeneral": "Ce qui s’est passé et vous concerne. Une notification ne nomme personne.",
     "emptyGeneral": "Vous n’avez encore aucune notification. Dès qu’il se passe quelque chose qui vous concerne, cela apparaît ici.",
@@ -1163,7 +1166,8 @@
     "risks": "Gestion des risques",
     "training": "Formation et sensibilisation",
     "ai_assistant": "Assistant IA",
-    "providers": "Prestataires tiers"
+    "providers": "Prestataires tiers",
+    "compliance": "Calendrier de conformité"
   },
   "subscription": {
     "pastDue": "Le paiement de l’abonnement de votre établissement est en retard. Tout continue de fonctionner. Pour le régulariser, contactez Trustline.",
@@ -2274,7 +2278,9 @@
       "committees.view": "Consulter tous les comités, leurs réunions, procès-verbaux et actions",
       "committees.manage": "Préparer les réunions et procès-verbaux de tous les comités",
       "providers.view": "Consulter le registre des prestataires tiers",
-      "providers.manage": "Tenir le registre des prestataires tiers"
+      "providers.manage": "Tenir le registre des prestataires tiers",
+      "compliance.view": "Consulter le calendrier de conformité : contrôles périodiques et leurs validations",
+      "compliance.manage": "Tenir le calendrier de conformité"
     },
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
@@ -3885,7 +3891,12 @@
       "provider_updated": "Modification d’un prestataire tiers",
       "provider_ended": "Fin de la relation avec un prestataire tiers",
       "provider_responsibilities_set": "Modification de la matrice des responsabilités",
-      "provider_reviewed": "Revue d’un prestataire tiers"
+      "provider_reviewed": "Revue d’un prestataire tiers",
+      "control_check_created": "Contrôle périodique ajouté",
+      "control_check_updated": "Contrôle périodique modifié",
+      "control_check_ended": "Contrôle périodique arrêté",
+      "control_check_performed": "Contrôle périodique réalisé",
+      "control_check_signed": "Contrôle périodique revu et signé"
     },
     "areas": {
       "sign_in": "Connexion",
@@ -3901,7 +3912,8 @@
       "actions": "Actions",
       "training": "Formation",
       "investigations": "Enquêtes",
-      "providers": "Prestataires tiers"
+      "providers": "Prestataires tiers",
+      "compliance": "Calendrier de conformité"
     },
     "entities": {
       "user": "Personne",

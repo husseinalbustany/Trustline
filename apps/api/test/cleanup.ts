@@ -33,6 +33,9 @@ import {
   committeeMinuteItems,
   committeeItemRecords,
   providerReminders,
+  controlCheckReminders,
+  controlCheckOccurrences,
+  controlChecks,
   providerResponsibilities,
   providerReviews,
   providers,
@@ -340,6 +343,10 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         // A committee's proposed action names the action made of it.
         // The records minute items discussed name items, incidents, investigations and risks.
         committeeItemRecords,
+        // The compliance calendar, before the people it names.
+        controlCheckReminders,
+        controlCheckOccurrences,
+        controlChecks,
         // Providers, before the people they name.
         providerReminders,
         providerResponsibilities,

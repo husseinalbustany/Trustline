@@ -36,6 +36,7 @@ export const AUDIT_AREAS = [
   'training',
   'investigations',
   'providers',
+  'compliance',
 ] as const;
 export type AuditArea = (typeof AUDIT_AREAS)[number];
 
@@ -68,14 +69,15 @@ export type AuditEntityType =
   | 'training_session'
   | 'committee_meeting'
   | 'investigation'
-  | 'provider';
+  | 'provider'
+  | 'control_check';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
  * is not shown in the viewer, as the module's routes answer as if they did
  * not exist. It stays in the chain, and in the chain file as a seal only.
  */
-export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training' | 'investigations' | 'providers';
+export type AuditModule = 'core' | 'incidents' | 'policies' | 'risks' | 'training' | 'investigations' | 'providers' | 'compliance';
 
 type ActionInfo = {
   area: AuditArea;
@@ -503,6 +505,12 @@ export const AUDIT_ACTIONS = {
   provider_ended: code('providers', 'provider', ['endedOn']),
   provider_responsibilities_set: code('providers', 'provider', ['responsibilities']),
   provider_reviewed: code('providers', 'provider', ['reviewId', 'reviewedOn', 'outcome', 'aocExpiresOn', 'nextReviewOn']),
+  // The compliance calendar (docs/specs/compliance-calendar.md).
+  control_check_created: code('compliance', 'control_check', ['reference', 'frequencyMonths', 'performerId', 'reviewerId', 'nextDueOn', 'requirements', 'starterCode']),
+  control_check_updated: code('compliance', 'control_check', ['changed', 'frequencyMonths', 'performerId', 'reviewerId', 'nextDueOn', 'requirements']),
+  control_check_ended: code('compliance', 'control_check', ['reason']),
+  control_check_performed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'evidenceReference']),
+  control_check_signed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'signatureId', 'nextDueOn']),
   committee_minutes_sent: code('reports', 'committee_meeting', ['reference', 'contentHash', 'chairId']),
   committee_minutes_returned: code('reports', 'committee_meeting', ['reference', 'reasonGiven']),
   committee_minutes_signed: code('reports', 'committee_meeting', ['reference', 'contentHash', 'signatureId', 'actionIds']),
@@ -553,6 +561,7 @@ const AREA_MODULE: Record<AuditArea, AuditModule> = {
   training: 'training',
   investigations: 'investigations',
   providers: 'providers',
+  compliance: 'compliance',
 };
 
 /** The module an action's entries belong to. */

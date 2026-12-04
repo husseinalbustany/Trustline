@@ -110,6 +110,10 @@ export const CHANNELS: Record<NotificationKind, { channel: Channel; to: string; 
   provider_aoc_expired: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
   provider_review_due: { channel: 'daily_digest', to: 'the provider’s owner and those who manage providers', why: 'listed as providers due within 30 days' },
   provider_review_overdue: { channel: 'immediate', to: 'the provider’s owner and those who manage providers' },
+  // The compliance calendar (docs/specs/compliance-calendar.md): in Trustline for now; email later.
+  control_check_due: { channel: 'in_app', to: 'the check’s performer', why: 'in Trustline for now (compliance calendar, decision 6)' },
+  control_check_overdue: { channel: 'in_app', to: 'the check’s performer and those who manage compliance', why: 'in Trustline for now (compliance calendar, decision 6)' },
+  control_check_review_due: { channel: 'in_app', to: 'the check’s reviewer', why: 'in Trustline for now (compliance calendar, decision 6)' },
   actions_overdue_digest: { channel: 'weekly', to: 'those who manage actions over the units' },
   // Training.
   training_assigned: { channel: 'daily_digest', to: 'the person', why: 'listed as courses due when within 7 days' },

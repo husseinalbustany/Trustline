@@ -990,7 +990,10 @@
       "provider_aoc_expiring": "The Attestation of Compliance of provider {reference} expires within 30 days.",
       "provider_aoc_expired": "The Attestation of Compliance of provider {reference} has expired.",
       "provider_review_due": "The yearly review of provider {reference} is due within 30 days.",
-      "provider_review_overdue": "The yearly review of provider {reference} is overdue."
+      "provider_review_overdue": "The yearly review of provider {reference} is overdue.",
+      "control_check_due": "Control check {reference} is due on {date}.",
+      "control_check_overdue": "Control check {reference} was due on {date} and has not been performed.",
+      "control_check_review_due": "Control check {reference} has been performed and is waiting for your review and signature."
     },
     "descriptionGeneral": "What has happened that concerns you. A notification names no one.",
     "emptyGeneral": "You have no notifications yet. When something happens that concerns you, it appears here.",
@@ -1163,7 +1166,8 @@
     "risks": "Risk management",
     "training": "Training and awareness",
     "ai_assistant": "AI assistant",
-    "providers": "Third-party providers"
+    "providers": "Third-party providers",
+    "compliance": "Compliance calendar"
   },
   "subscription": {
     "pastDue": "Your organization's subscription payment is overdue. Everything keeps working. To settle it, contact Trustline.",
@@ -2274,7 +2278,9 @@
       "committees.view": "Read every committee, its meetings, minutes and actions",
       "committees.manage": "Prepare the meetings and minutes of every committee",
       "providers.view": "See the register of third-party service providers",
-      "providers.manage": "Keep the register of third-party service providers"
+      "providers.manage": "Keep the register of third-party service providers",
+      "compliance.view": "See the compliance calendar: recurring control checks and their sign-offs",
+      "compliance.manage": "Keep the compliance calendar"
     },
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
@@ -3885,7 +3891,12 @@
       "provider_updated": "Third-party provider changed",
       "provider_ended": "Relationship with a third-party provider ended",
       "provider_responsibilities_set": "Responsibility matrix changed",
-      "provider_reviewed": "Third-party provider reviewed"
+      "provider_reviewed": "Third-party provider reviewed",
+      "control_check_created": "Control check added",
+      "control_check_updated": "Control check changed",
+      "control_check_ended": "Control check ended",
+      "control_check_performed": "Control check performed",
+      "control_check_signed": "Control check reviewed and signed"
     },
     "areas": {
       "sign_in": "Sign-in",
@@ -3901,7 +3912,8 @@
       "actions": "Actions",
       "training": "Training",
       "investigations": "Investigations",
-      "providers": "Third-party providers"
+      "providers": "Third-party providers",
+      "compliance": "Compliance calendar"
     },
     "entities": {
       "user": "Person",
