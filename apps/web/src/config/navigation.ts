@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   Handshake,
   Gauge,
   FileUp,
@@ -40,6 +41,7 @@ export type ModuleKey =
   | "risks"
   | "training"
   | "providers"
+  | "compliance"
   | "reports"
   | "organization"
   | "users"
@@ -71,7 +73,7 @@ export type NavItemKey = "dashboard" | "assistant" | "committees" | ModuleKey | 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "organization" | "users" | "audit" | "dataExport" | "settings"
+  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "compliance" | "organization" | "users" | "audit" | "dataExport" | "settings"
 >;
 
 /**
@@ -210,6 +212,13 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
         // Owners may hold no permission: the register answers with what
         // each reader may read, an empty list included.
         module: "risks",
+      },
+      {
+        key: "compliance",
+        href: "/compliance",
+        icon: CalendarCheck,
+        module: "compliance",
+        // Performers and reviewers hold no permission: the list answers with their own checks.
       },
       {
         key: "providers",

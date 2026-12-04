@@ -112,7 +112,8 @@
       "trainingImports": "Imports de formation",
       "trainingCompliance": "Conformité de la formation",
       "committees": "Comités",
-      "providers": "Prestataires tiers"
+      "providers": "Prestataires tiers",
+      "compliance": "Calendrier de conformité"
     }
   },
   "dashboard": {
@@ -3984,7 +3985,7 @@
     "filters": {
       "title": "Filtres",
       "reference": "Référence ou numéro",
-      "referenceHelp": "La référence d’un incident ou le numéro d’un document, tel qu’écrit : ⁦INC‑2026‑00042⁩.",
+      "referenceHelp": "La référence d’un dossier ou le numéro d’un document, tel qu’écrit : ⁦INC‑2026‑00042⁩ pour un incident ; les références INV, RSK, ACT, CMT et TPP sont trouvées aussi.",
       "recordType": "Type de dossier",
       "anyRecord": "Tous",
       "action": "Événement",
@@ -7972,6 +7973,142 @@
       "review_in_future": "Une revue s’enregistre une fois faite : choisissez aujourd’hui ou un jour antérieur.",
       "aoc_date_required": "Indiquez la date de la nouvelle AOC en plus de son expiration.",
       "already_active": "Un prestataire actif ne peut pas revenir au statut « En cours de référencement »."
+    }
+  },
+  "compliance": {
+    "title": "Calendrier de conformité",
+    "description": "Les contrôles récurrents : qui réalise chacun, qui le revoit de façon indépendante, et quand il est dû (PCI DSS 12.4.2 et autres).",
+    "loading": "Chargement des contrôles…",
+    "loadError": "Les contrôles n’ont pas pu être chargés.",
+    "loadErrorOne": "Ce contrôle n’a pas pu être chargé.",
+    "notFound": "Ce contrôle n’existe pas, ou vous ne pouvez pas l’ouvrir.",
+    "back": "Retour au calendrier",
+    "empty": "Aucun contrôle pour l’instant.",
+    "emptyMine": "Aucun contrôle à réaliser ou à revoir par vous.",
+    "emptyFiltered": "Aucun contrôle ne correspond à ces filtres.",
+    "add": "Nouveau contrôle",
+    "filters": {
+      "all": "Tous",
+      "overdue": "En retard",
+      "due": "Dus sous 14 jours",
+      "awaiting_review": "En attente de revue",
+      "mine": "Les miens",
+      "ended": "Terminés",
+      "label": "Afficher",
+      "search": "Référence ou titre"
+    },
+    "col": {
+      "reference": "Référence",
+      "title": "Contrôle",
+      "requirements": "Exigences",
+      "every": "Tous les",
+      "people": "Réalisateur · réviseur",
+      "next": "Prochaine échéance"
+    },
+    "every": "{months} mois",
+    "everyOne": "Chaque mois",
+    "everyMany": "Tous les {months} mois",
+    "state": {
+      "overdue": "En retard",
+      "due": "Dû le {date}",
+      "awaiting_review": "En attente de revue",
+      "ended": "Terminé",
+      "signed": "Signé",
+      "open": "À réaliser",
+      "performed": "Réalisé"
+    },
+    "people": "Réalisé par {performer} · revu par {reviewer}, de façon indépendante",
+    "fields": {
+      "title": "Titre",
+      "description": "Ce qui est contrôlé, et comment",
+      "requirements": "Exigences qu’il démontre",
+      "requirementsHelp": "Séparées par des virgules, par exemple 12.4.2, A3.2.1. Au plus 20.",
+      "frequency": "Tous les combien de mois",
+      "performer": "Réalisé par",
+      "reviewer": "Revu par",
+      "reviewerHelp": "Une autre personne que le réalisateur : elle revoit et signe chaque résultat.",
+      "firstDueOn": "Première échéance le",
+      "nextDueOn": "Prochaine échéance le",
+      "nextDueOnHelp": "Déplace l’occurrence en cours, tant qu’elle n’est pas réalisée."
+    },
+    "new": {
+      "title": "Nouveau contrôle",
+      "starter": "Partir d’un contrôle suggéré",
+      "blank": "Un contrôle vierge",
+      "starterHelp": "Suggéré selon le référentiel de votre établissement. Son texte peut être modifié avant l’enregistrement.",
+      "created": "Contrôle ajouté."
+    },
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré.",
+    "edit": "Modifier le contrôle",
+    "end": {
+      "button": "Mettre fin au contrôle",
+      "body": "Aucune nouvelle occurrence n’est prévue ensuite. Une occurrence ouverte peut encore être réalisée et signée.",
+      "reason": "Pourquoi il prend fin",
+      "ended": "Contrôle terminé.",
+      "fact": "Terminé le {date} : {reason}"
+    },
+    "current": {
+      "title": "Occurrence en cours",
+      "none": "Rien n’est dû : le contrôle est terminé.",
+      "due": "Dû le {date}",
+      "waitPerformer": "En attente du résultat par {name}.",
+      "waitReviewer": "En attente de la revue et de la signature de {name}."
+    },
+    "perform": {
+      "button": "Enregistrer le résultat",
+      "again": "Modifier le résultat",
+      "title": "Enregistrer le résultat de {reference}",
+      "intro": "Il peut être modifié jusqu’à la signature du réviseur.",
+      "result": "Résultat",
+      "note": "Ce qui a été constaté",
+      "evidence": "Où la preuve est conservée",
+      "evidenceHelp": "Par exemple un numéro de ticket ou un dossier. Jamais de numéro de carte.",
+      "recorded": "Résultat enregistré. Le réviseur est prévenu."
+    },
+    "results": {
+      "done": "Fait",
+      "done_with_issues": "Fait, avec des écarts",
+      "not_done": "Non fait"
+    },
+    "sign": {
+      "button": "Revoir et signer",
+      "title": "Revoir et signer {reference}",
+      "intro": "Votre signature atteste que vous avez revu ce résultat de façon indépendante. Elle est définitive : l’occurrence suivante est alors prévue.",
+      "note": "Note de revue",
+      "password": "Votre mot de passe",
+      "signed": "Signé. L’occurrence suivante est prévue."
+    },
+    "history": {
+      "title": "Historique",
+      "none": "Aucune occurrence signée pour l’instant.",
+      "performed": "Réalisé par {name}, le {date}",
+      "signed": "Signé par {name}, le {date}",
+      "evidence": "Preuve : {reference}",
+      "fingerprint": "Empreinte de la signature"
+    },
+    "errors": {
+      "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+      "invalid": "Un élément de ce formulaire ne peut pas être accepté. Vérifiez-le puis réessayez.",
+      "signedOut": "Votre session a expiré. Reconnectez-vous ; ce que vous avez saisi ici n’est pas conservé.",
+      "notFound": "Ce contrôle n’existe plus, ou vous ne pouvez pas l’ouvrir.",
+      "missing_permission": "Vous n’avez pas la permission de faire cela. Demandez-la à votre administrateur si nécessaire.",
+      "reviewer_is_performer": "Le réviseur doit être une autre personne que le réalisateur.",
+      "unknown_person": "Le réalisateur et le réviseur doivent être des membres actifs du personnel.",
+      "unknown_starter": "Ce contrôle suggéré n’est pas proposé à votre établissement. Partez d’un contrôle vierge.",
+      "language_mismatch": "Écrivez le texte uniquement dans les langues de l’établissement.",
+      "card_number_detected": "Ceci ressemble à un numéro de carte : rien n’a été enregistré. N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
+      "stale_check": "Ce contrôle a été modifié par quelqu’un d’autre entre-temps. Il a été relu : vérifiez, puis enregistrez de nouveau.",
+      "check_ended": "Ce contrôle est terminé : il ne peut plus être modifié.",
+      "occurrence_performed": "L’occurrence en cours a été réalisée : son échéance ne peut plus bouger.",
+      "not_performer": "Seul le réalisateur du contrôle en enregistre le résultat.",
+      "occurrence_signed": "Cette occurrence est signée : elle est définitive.",
+      "not_reviewer": "Seul le réviseur du contrôle le signe.",
+      "same_person": "Vous avez enregistré ce résultat : vous ne pouvez pas aussi le signer. Une autre personne doit le revoir.",
+      "not_performed": "Le résultat n’a pas encore été enregistré.",
+      "wrong_password": "Ce mot de passe est incorrect. Rien n’a été signé.",
+      "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard."
     }
   }
 }
