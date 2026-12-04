@@ -69,7 +69,7 @@ says a requirement is met.
    docs/specs/audit-trail.md), and the audit trail names the screen
    "PCI DSS evidence". Nobody else's reading is recorded.
 8. **Appendix requirements** (A1 to A3) are not shown in this version.
-10. **Incidents under 12.10.1** (quality review 10, gap 9). 12.10.1 is
+9. **Incidents under 12.10.1** (quality review 10, gap 9). 12.10.1 is
    examined through past incidents: was the plan followed, and who outside
    was told. Listed there, with no tag needed:
    - every **major incident** (the sentinel flag);
@@ -86,7 +86,7 @@ says a requirement is met.
    it. Incidents by category under 12.10.7 (card data found where it should
    not be) wait for categories with a fixed meaning: a client may rename
    or replace its categories.
-9. **A very long list is said to be cut short.** At most 2,000 records of
+10. **A very long list is said to be cut short.** At most 2,000 records of
    each kind are read; past that the answer carries `truncated` and the
    page says some are missing, so that a requirement is not taken to be
    empty when it is not.
