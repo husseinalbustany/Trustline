@@ -329,7 +329,12 @@ describe('compliance calendar', () => {
     expect(about(stale, 'control_check_review_due').map((m) => m.userId)).toEqual([reviewer.id]);
     // Late for its signature: the reviewer and those who manage compliance for the whole organization, never the performer; once.
     const late = about(stale, 'control_check_review_overdue');
-    expect(new Set(late.map((m) => m.userId))).toEqual(new Set([reviewer.id, quality.id, h.adminId]));
+    // Those who manage compliance for the whole organization are exactly whom the reviewer picker lists.
+    const managers = ((await as(quality).get('/people?for=compliance_reviewer').expect(200)).body as { items: { id: string }[] }).items.map((p) => p.id);
+    expect(managers).toEqual(expect.arrayContaining([reviewer.id, quality.id, h.adminId]));
+    expect(managers).not.toContain(performer.id);
+    expect(new Set(late.map((m) => m.userId))).toEqual(new Set([reviewer.id, ...managers]));
+    expect(late).toHaveLength(new Set([reviewer.id, ...managers]).size);
     expect(late.every((m) => m.category === 'immediate')).toBe(true);
     expect(late[0].data).toMatchObject({ reference: stale.reference, performedOn: shiftDay(today, -8), days: 7 });
     expect(about(fresh, 'control_check_review_overdue')).toEqual([]);

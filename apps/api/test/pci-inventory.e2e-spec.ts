@@ -244,7 +244,7 @@ describe('PCI inventory', () => {
         where o.tenant_id = ${sec.id} and q.user_id = ${owner.id} and q.category = 'immediate'`)
     ).rows;
     const expired = sent.find((m) => m.subject === `Key or certificate ${past.reference} has reached its end date`)!;
-    expect(expired.text_body).toContain('/en/notifications');
+    expect(expired.text_body).toContain(`/en/inventory/crypto/${past.id}`);
     expect(sent.some((m) => m.subject.startsWith(`Key or certificate ${soon.reference} reaches its end date on `))).toBe(true);
   });
 

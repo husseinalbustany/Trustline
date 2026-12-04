@@ -994,11 +994,12 @@ export class EmailWorker implements OnModuleDestroy {
       return { category: 'immediate', kind, reference, day, count, href: link(`/compliance/checks/${checkId}`) };
     }
     if (kind === 'inventory_crypto_expiring' || kind === 'inventory_crypto_expired') {
-      // A key or certificate: the notifications page until the inventory has one.
+      // A key or certificate: its own page in the inventory.
       const reference = short(data.reference);
       const day = typeof data.endsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.endsOn) ? data.endsOn : null;
+      const cryptoId = typeof data.cryptoId === 'string' && /^[0-9a-f-]{36}$/.test(data.cryptoId) ? data.cryptoId : null;
       if (!reference || !day) return null;
-      return { category: 'immediate', kind, reference, day, href: link('/notifications') };
+      return { category: 'immediate', kind, reference, day, href: link(cryptoId ? `/inventory/crypto/${cryptoId}` : '/notifications') };
     }
     if (kind === 'investigation_step_assigned') {
       const reference = short(data.reference);
