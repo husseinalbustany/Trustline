@@ -280,7 +280,7 @@ describe('compliance calendar', () => {
     await as(performer).post(`/compliance/occurrences/${occ.id}/perform`).send({ result: 'done_with_issues', note: { en: 'Two rules without an owner.' } }).expect(200);
     const sign = async (status: number) => {
       const performedAt = await seen(reviewer, c.id, occ.id);
-      return (await as(reviewer).post(`/compliance/occurrences/${occ.id}/sign`).send({ password, performedAt }).expect(status)).body as { code?: string; missing?: string[] };
+      return (await as(reviewer).post(`/compliance/occurrences/${occ.id}/sign`).send({ password, performedAt, attachmentIds: [] }).expect(status)).body as { code?: string; missing?: string[] };
     };
     // Neither yet.
     let refused = await sign(409);
