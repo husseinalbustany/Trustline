@@ -4,7 +4,8 @@ For whoever sets Trustline up for the company, and for its security
 officer afterwards: a fintech under PCI DSS, working in English, with under
 100 staff. Sections 1 to 4 are the setting up; sections 5 to 13 are what
 the security officer loads and keeps; section 14 is the rule for all staff;
-sections 15 and 16 are checklists. It follows
+section 15 is a checklist before going live, section 16 is what stays
+outside Trustline, and section 17 is a checklist for the first month. It follows
 `docs/pilot-setup-guide.md`, which explains every screen in detail; this
 guide says only what is different for the information-security profile and
 what to choose. Where a step says "as in the pilot guide", the section
@@ -75,7 +76,7 @@ As in the pilot guide, section 1, with these choices on **Add client**:
 | Field | Choose |
 |---|---|
 | **Industry profile** | **Information security (PCI DSS)**. It can be changed only until the client has its first incident, so check it before saving. |
-| **Accreditation standard** | **PCI DSS v4.0** (or leave it empty; it is for information only). |
+| **Accreditation standard** | **PCI DSS v4.0.1** (or leave it empty; it is for information only). |
 | **Languages** | English only, and English as the default. |
 | **Time zone** | The company's. Every deadline follows it; check **Time there now**. |
 | **Sign-in method** | **Email and password**, unless single sign-on is ready. |
@@ -292,6 +293,17 @@ PCI DSS expects the security policy to be reviewed every 12 months and the
 scope procedure every 6. Trustline's reminders follow the review period you
 enter, so enter those numbers and not the document type's default.
 
+**Publish a new version of the Information Security Policy every year, even
+if little has changed.** PCI DSS 12.6.3 expects staff to acknowledge the
+policy at least once every 12 months. In Trustline an acknowledgement
+belongs to a version: staff are asked once per published version, and a
+yearly review that ends in "no change" does not ask them again. So at each
+yearly review, publish a new version (a new review date and a line in the
+change history is enough); everyone in its audience is then asked to
+acknowledge it, and the record shows the year's acknowledgements. Do the
+same for the Acceptable Use policy. A setting to ask again every so many
+months without a new version is planned.
+
 ## 6. Risks to load first
 
 Go to **Administration › Starter content** and tick the starter risks that
@@ -370,17 +382,36 @@ exactly that.
 A **control check** has a title, the PCI DSS requirements it is evidence
 for, how often it recurs, the day it is next due, and two named people:
 
-- the **performer**, who does the work and records the result;
+- the **performer**, who does the check and records the result;
 - the **reviewer**, who looks at the result and signs it with their
   password.
 
-The two are never the same person, and Trustline refuses it if you try.
-Whoever recorded a result can never sign it either, even if the names on
-the check were changed in between. That is the independence 12.4.2.1 asks
-for, and it is why the calendar is worth more than a spreadsheet.
+Choose these two people with care, because PCI DSS asks for two different
+things and Trustline can enforce only part of them:
+
+- **12.4.2: the check is done by someone other than the people who do the
+  task.** A quarterly review of whether logs are reviewed daily must not be
+  performed by the person who reviews the logs. So the **performer** is
+  someone independent of the team that owns the task: the internal
+  reviewer of section 3.2, or a colleague from another team. **Trustline
+  does not know who owns each task, so it cannot check this for you.** It
+  is yours to get right, and the assessor will ask.
+- **12.4.2.1: the result is signed off by the people responsible for the
+  PCI DSS compliance programme.** So the **reviewer** is the PCI compliance
+  manager or the security officer. Trustline requires it: the reviewer
+  must be someone who keeps the compliance calendar for the whole
+  organization (the Information security officer or the Administrator
+  role), and anyone else is refused.
+
+What Trustline does enforce in every case: the reviewer is never the
+performer, and whoever recorded a result can never sign it, even if the
+names on the check were changed in between. A signed result can never be
+changed. That is why the calendar is worth more than a spreadsheet, but it
+is not on its own the independence the standard asks for: the choice of
+performer is.
 
 To set it up: **New control check**, then **Start from a suggested check**.
-Ten are suggested:
+The suggestions include:
 
 | Check | Requirement | Every |
 |---|---|---|
@@ -395,8 +426,38 @@ Ten are suggested:
 | Internal and external vulnerability scans confirmed | 11.3.1, 11.3.2 | 3 months |
 | User accounts and access privileges reviewed | 7.2.4 | 6 months |
 
-For each, choose the performer, the reviewer and the first due day. Then,
-each cycle:
+**Split the quarterly review into five checks.** The first suggestion
+covers five different tasks under one result, and an assessor wants a
+result for each. Do not use it as it is. Add five checks, each every 3
+months and each with the requirement `12.4.2` (add `12.4.2.1` as well),
+each with a performer who does not do that task:
+
+1. Daily log reviews are being done
+2. Configuration reviews of network security controls are being done
+3. Configuration standards are applied to new systems
+4. Security alerts are being responded to
+5. Change-management processes are being followed
+
+**What the calendar cannot express:**
+
+- **Anything more often than monthly.** The shortest frequency is one
+  month. Weekly and daily activities (the weekly check for changes to
+  payment pages, 11.6.1; daily log review, 10.4.1) stay in the tools that
+  do them; the quarterly checks above are how you show they happen.
+- **A check "upon significant change".** The scope must also be confirmed
+  after a significant change (12.5.2), and the calendar runs on time only.
+  Record such a review as the next occurrence's result if it is close, or
+  note it in the scope document, until an extra occurrence can be added.
+- **Files.** A result points to where the evidence is kept; it cannot hold
+  the file yet (section 11).
+- **A fix for what was not done.** 12.4.2.1 also asks for the remediation
+  of any task found not being performed. Trustline does not yet insist on
+  it: when a result is "not done" or "done with issues", write what will be
+  done in the note and **create an action** (in **Actions**) with an owner
+  and a due date, before the reviewer signs.
+
+For each check, choose the performer, the reviewer and the first due day.
+Then, each cycle:
 
 1. The performer is reminded 14 days before the due day. They open the
    check and **Record the result**: done, done with issues, or not done;
@@ -430,7 +491,10 @@ holds all four:
 2. **Due diligence** before you engaged them: the day it was completed and
    a note.
 3. **Their compliance, checked at least once a year:** whether they have
-   an Attestation of Compliance (AOC) and the day it expires. Each year,
+   an Attestation of Compliance (AOC), its date, and the day it lapses.
+   An AOC has no expiry date printed on it: by the card brands' convention
+   it is good for 12 months from its date, so Trustline proposes that day
+   and you can change it. Each year,
    **Record a review** with its outcome (compliant, not compliant, or no
    evidence) and the new AOC's dates.
 4. **The responsibility matrix:** for each of the twelve PCI DSS
@@ -444,8 +508,8 @@ being assessed is **onboarding**; make it **active** once due diligence is
 done.
 
 Reminders go to the owner and to whoever keeps the register: 30 days
-before an AOC expires and on the day it does, and 30 days before the yearly
-review is due and the day after it was. An expired AOC is the most common
+before an AOC's 12 months run out and on the day they do, and 30 days before the yearly
+review is due and the day after it was. A lapsed AOC is the most common
 finding in this area, which is why the "expired" and "overdue" ones are
 emailed at once.
 
@@ -472,11 +536,15 @@ How it works:
 
   | Who | Within |
   |---|---|
-  | Acquirer | 24 hours |
+  | Acquirer | 4 hours |
   | Visa | 72 hours |
   | Mastercard | 24 hours |
   | American Express | 72 hours |
   | Data protection authority | 72 hours |
+
+  The acquirer must be told **immediately**: 4 hours is the latest the
+  log will wait before calling it overdue, not a target. In practice the
+  acquirer is phoned as soon as the suspicion is formed.
 
   These are starting figures from our research, not legal advice. **Set
   your own list** in **Administration › Settings**, tab **External
@@ -622,12 +690,13 @@ in. It is also the answer to "why did Trustline refuse my report?".
 > - Do not name customers or colleagues in a report either. Describe the
 >   situation, not the person.
 
-For administrators: the check covers incident reports, incident comments
-and actions, including reports sent without signing in, and the text typed
-into the provider register, the compliance calendar and the external
-notifications log. It does not cover document text, risk text or training
-content, nor the inside of a PDF, image or Office file, so the rule itself,
-not the check, is what protects those. If a card number does get into Trustline,
+For administrators: the check covers text typed anywhere in Trustline:
+incident reports (including those sent without signing in), comments and
+actions, documents and their drafts, risks, training content, the provider
+register, the compliance calendar and the external notifications log, as
+well as imported CSV files and file names. What it **cannot** read is the
+inside of a PDF, an image or an Office file, so for those the rule itself,
+not the check, is the protection. If a card number does get into Trustline,
 treat it as an incident in the category "Card data found outside the
 cardholder data environment" and tell whoever operates the Trustline
 server: text in a signed or audited record cannot be edited away from the
@@ -660,7 +729,46 @@ Day-to-day use is as in the pilot guide, section 12, reading "major
 incident" for "sentinel event" and "Information security officer" for
 "Quality officer".
 
-## 16. The first month
+## 16. What stays outside Trustline
+
+Trustline records that things were done and who checked. These it does not
+do, and the company must still do them and be able to show them:
+
+- **The on-call rota and paging**, day and night (12.10.3).
+- **Phishing simulations**, and the other ways awareness is kept up:
+  posters, emails, briefings (12.6.3 asks for more than one method).
+- **Screening before hire** (12.7.1), kept in HR.
+- **Daily log review**, in the log-monitoring system (10.4.1).
+- **Vulnerability scans and penetration tests.** The scanning vendor and
+  the testers produce the reports; Trustline holds the check that says they
+  were done and where the report is.
+- **Customer contracts and your own responsibility matrix** for the banks
+  you serve (12.9.1, 12.9.2).
+- **Writing every policy and course.** The starter items arrive as outlines
+  and empty drafts.
+- **The targeted risk analyses themselves**, kept as documents until there
+  is a form for them.
+- **Evidence files and the systems inventory**, until their screens arrive
+  (sections 11 and 12).
+- **Getting the notification deadlines** from the acquirer agreement and
+  from each bank contract (section 10).
+
+Three things to settle with the QSA and write down:
+
+- **That Trustline is out of scope.** It holds no card data (section 14).
+  Confirm it with the QSA and record it in the scope document.
+- **Whether Trustline's own hosting belongs on your list of providers**
+  (12.8.1).
+- **What to do if card data is ever found in Trustline** (12.10.7). Text in
+  a signed or audited record cannot be removed from the screens; it needs
+  whoever operates the server, and a written procedure for that is still
+  to come.
+
+And one thing only you can arrange: **two people holding Information
+security officer**, or the first major incident cannot be closed
+(section 3.1).
+
+## 17. The first month
 
 For the security officer. Nothing here needs anyone from Trustline.
 
@@ -683,8 +791,10 @@ For the security officer. Nothing here needs anyone from Trustline.
 **Week 3: the calendar**
 
 - [ ] The suggested control checks that apply are on the compliance
-      calendar, each with a performer, a different reviewer, and a first
-      due day that matches when it was last really done.
+      calendar, with the quarterly review as five separate checks. Each
+      has a performer who does not do the task checked, the PCI compliance
+      manager or security officer as reviewer, and a first due day that
+      matches when it was last really done.
 - [ ] One check has been performed and signed, so both people have seen
       how it works.
 - [ ] The "first month" documents (section 5) are in draft with owners.
@@ -703,3 +813,6 @@ For the security officer. Nothing here needs anyone from Trustline.
 - [ ] Decide where evidence files and the systems inventory are kept until
       their screens arrive (sections 11 and 12), and write that place into
       the scope procedure.
+- [ ] Put the yearly new version of the Information Security Policy in the
+      diary (section 5), so that staff acknowledge it every 12 months.
+- [ ] Go through section 16 with the QSA.
