@@ -1,9 +1,39 @@
 # Trustline on Azure (App Service + PostgreSQL Flexible Server)
 
 Untested against a live subscription. The template (`main.bicep`) and the
-scripts were written from the Azure documentation and have not been
-compiled with Bicep or run. Validate first with `az deployment group
-what-if` (step 4).
+scripts were written from the Azure documentation. Validate first with
+`az deployment group what-if` (step 4).
+
+**Checked without Azure (4 Dec 2026, Bicep CLI 0.49.2):**
+- `bicep build main.bicep`, `bicep build-params main.bicepparam` and
+  `bicep lint` on both: no errors, no warnings.
+- `bash -n` on both scripts.
+- The API image's migration command (`node dist/database/migrate.js`,
+  built as the Dockerfile builds it) applied every migration, 0000 to 0134,
+  to an empty PostgreSQL 16 database. It ran as an owner that is not a
+  superuser, with CREATEROLE and the ADMIN option on the two API roles, as
+  the server's administrator login has on a new server. A second run
+  changed nothing.
+
+**Only checkable with the owner's Azure account:**
+- `what-if`. It resolves `az.getSecret` in `main.bicepparam`, checks the
+  names against what exists, and checks the SKUs, regions and quotas, the
+  private endpoints and DNS, and the PostgreSQL server parameters
+  (`pgaudit`, logging).
+- The first deployment:
+  - the role assignments (registry pull, Key Vault secret reads);
+  - the Key Vault references in app settings resolving under each
+    identity;
+  - the sidecar containers starting;
+  - the PDF renderer receiving no app settings
+    (`inheritAppSettingsAndConnectionStrings: false`; check the
+    container's environment);
+  - the API's health check.
+- The jobs (`run-job.sh migrate`, `db-audit`) against the managed server.
+  The admin login creates `trustline_app` and `trustline_platform` there,
+  which gives it the ADMIN option migration 0028 needs.
+- The domain, certificate and address chain (steps 6 and 8), and the
+  backups and log retention.
 
 ## Layout
 
