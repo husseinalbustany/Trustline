@@ -39,6 +39,10 @@ export type Occurrence = {
   signature: { id: string; signedAt: string; contentHash: string } | null;
   mayPerform: boolean;
   maySign: boolean;
+  /** Written before a result not done or done with issues is signed (12.4.2.1). */
+  remediationNote: Localized | null;
+  /** The result was not done, or done with issues: a note and an action are needed before signing. */
+  needsRemediation: boolean;
 };
 
 export type Check = CheckListItem & {

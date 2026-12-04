@@ -29,6 +29,8 @@ export function IncidentActions({
   revision,
   staff,
   onAdded,
+  path,
+  title,
 }: {
   lang: string;
   t: ActionsText;
@@ -39,7 +41,11 @@ export function IncidentActions({
   staff: Person[];
   /** The incident changed with its new action: read it again. */
   onAdded: () => void;
+  /** Another record's actions, served the same way (a control check's occurrence): its API path. */
+  path?: string;
+  title?: string;
 }) {
+  const at = path ?? `/incidents/${incidentId}/actions`;
   const session = useSession();
   const [data, setData] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<"hidden" | "failed" | null>(null);
@@ -52,7 +58,7 @@ export function IncidentActions({
 
   useEffect(() => {
     let current = true;
-    api<Loaded>(`/incidents/${incidentId}/actions`)
+    api<Loaded>(at)
       .then((next) => {
         if (!current) return;
         setData(next);
@@ -63,14 +69,14 @@ export function IncidentActions({
     return () => {
       current = false;
     };
-  }, [incidentId, round]);
+  }, [at, round]);
 
   if (problem === "hidden") return null;
   const mayAdd = !!data?.mayAdd && !isReviewer(session);
 
   return (
     <Panel
-      title={t.panel.title}
+      title={title ?? t.panel.title}
       actions={
         mayAdd && (
           <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
@@ -132,7 +138,7 @@ export function IncidentActions({
           };
           try {
             // No unit: the department handling the incident, else where it happened.
-            await api(`/incidents/${incidentId}/actions`, { method: "POST", body: { revision, ...actionInput(form) } });
+            await api(at, { method: "POST", body: { revision, ...actionInput(form) } });
             again();
           } catch (err) {
             // The incident moved on meanwhile: read it again, so the next try can pass.

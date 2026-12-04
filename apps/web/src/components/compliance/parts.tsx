@@ -3,7 +3,7 @@
 import type { Dictionary } from "@/i18n/dictionaries";
 import { useSubscriptionRefusal } from "@/components/shell/subscription";
 import { Pill } from "@/components/ui/pill";
-import { codeOf, statusOf } from "@/lib/api";
+import { codeOf, detailsOf, statusOf } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
 import type { CheckListItem } from "@/lib/compliance";
 
@@ -27,6 +27,14 @@ export function useComplianceRefusal(t: ComplianceText) {
     const code = codeOf(err);
     const e = t.errors as Record<string, string>;
     if (code === "password_locked") return t.errors.locked;
+    if (code === "remediation_required") {
+      // Names what is still missing, in the API's order.
+      const missing = (detailsOf(err).missing as string[] | undefined) ?? [];
+      const named = missing.flatMap((m) => (m === "note" || m === "action" ? [t.remediation.missing[m]] : []));
+      return named.length ? `${t.errors.remediation_required} ${fill(t.remediation.missingList, { items: named.join(t.listSeparator) })}` : t.errors.remediation_required;
+    }
+    // At signing, the reviewer lost the responsibility since being named.
+    if (code === "reviewer_not_compliance_manager" && statusOf(err) === 403) return t.errors.reviewer_no_longer_manager;
     if (code && Object.hasOwn(e, code)) return e[code];
     const status = statusOf(err);
     if (status === 401) return t.errors.signedOut;

@@ -18,6 +18,9 @@ import type { AttachmentList } from "@/lib/attachments";
 import { checkResults, compliancePath, type Check, type Occurrence } from "@/lib/compliance";
 import { dateTimeFormat, dayFormat, durationFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
+import { IncidentActions } from "@/components/actions/incident-actions";
+import { LocalizedField } from "@/components/ui/localized-field";
+import type { ActionsText } from "@/lib/actions";
 import { CheckDialog } from "./check-dialog";
 import { CheckState, useComplianceRefusal, type ComplianceText } from "./parts";
 
@@ -29,7 +32,7 @@ const resultTone = { done: "good", done_with_issues: "warn", not_done: "danger" 
  * "Record the result" for its performer or "Review and sign" for its
  * reviewer (with their password), and the signed history.
  */
-export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
+export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: ActionsText }) {
   const { id } = useParams<{ id: string }>();
   const session = useSession();
   const explain = useComplianceRefusal(t);
@@ -40,7 +43,7 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
   const [loaded, setLoaded] = useState<Check | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
-  const [open, setOpen] = useState<"edit" | "end" | { perform: Occurrence } | { sign: Occurrence } | null>(null);
+  const [open, setOpen] = useState<"edit" | "end" | "remediation" | { perform: Occurrence } | { sign: Occurrence } | null>(null);
   // The files the reviewer is shown in the sign dialog: the signature covers exactly these (security review 38).
   const [seen, setSeen] = useState<{ key: string; ids: string[] } | null>(null);
   const signingId = open && typeof open === "object" && "sign" in open ? open.sign.id : null;
@@ -185,10 +188,46 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
                 </div>
                 {/* Its evidence files: added by the performer or a compliance manager until it is signed. */}
                 <AttachmentsPanel lang={lang} recordType="control_check_occurrence" recordId={current.id} bare />
+                {current.result && current.needsRemediation && (
+                  <section aria-label={t.remediation.title} className="mt-2 flex flex-col gap-2 rounded-control border border-line p-3">
+                    <h4 className="text-meta font-medium text-muted">{t.remediation.title}</h4>
+                    <p className="text-meta text-muted">{t.remediation.intro}</p>
+                    {inLang(current.remediationNote) ? (
+                      <p dir="auto" className="break-words whitespace-pre-line">
+                        {inLang(current.remediationNote)}
+                      </p>
+                    ) : (
+                      <p className="text-muted">{t.remediation.noNote}</p>
+                    )}
+                    {(current.mayPerform || c.you.manages) && (
+                      <p>
+                        <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setOpen("remediation")}>
+                          {current.remediationNote ? t.remediation.edit : t.remediation.write}
+                        </Button>
+                      </p>
+                    )}
+                  </section>
+                )}
               </>
             )}
           </div>
         </Panel>
+
+        {/* The actions raised from a result not done or done with issues (12.4.2.1): at least one before signing. */}
+        {current?.result && current.needsRemediation && (
+          <div className="lg:order-last lg:col-span-1">
+            <IncidentActions
+              lang={lang}
+              t={a}
+              incidentId={current.id}
+              path={`/compliance/occurrences/${current.id}/actions`}
+              title={t.remediation.actions}
+              revision={1}
+              staff={[]}
+              onAdded={() => setRound((r) => r + 1)}
+            />
+          </div>
+        )}
 
         <Panel title={t.history.title}>
           {history.length === 0 ? (
@@ -289,6 +328,37 @@ export function CheckPage({ lang, t }: { lang: string; t: ComplianceText }) {
           <input type="password" name="password" required autoComplete="current-password" dir="ltr" className={`${inputClass} sm:max-w-72`} />
         </Field>
       </FormDialog>
+
+      {current && (
+        <FormDialog
+          open={open === "remediation"}
+          onClose={() => setOpen(null)}
+          title={t.remediation.title}
+          intro={t.remediation.intro}
+          confirm={t.save}
+          busyLabel={t.saving}
+          wide
+          explain={explain}
+          done={t.remediation.saved}
+          onSubmit={async (data) => {
+            await api(`/compliance/occurrences/${current.id}/remediation`, { method: "POST", body: { note: localizedIn(data.note) ?? {} } });
+            setOpen(null);
+            setRound((r) => r + 1);
+          }}
+        >
+          <CardNotice text={cardNotice} />
+          <LocalizedField
+            label={t.remediation.note}
+            name="note"
+            locales={session.tenant.locales}
+            required={session.tenant.defaultLocale}
+            multiline
+            maxLength={4000}
+            value={current.remediationNote}
+            help={t.remediation.noteHelp}
+          />
+        </FormDialog>
+      )}
 
       <FormDialog
         open={open === "end"}
