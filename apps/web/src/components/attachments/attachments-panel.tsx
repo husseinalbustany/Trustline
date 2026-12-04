@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { CardNotice } from "@/components/ui/card-notice";
-import { ConfirmDialog } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { useToast } from "@/components/ui/toast";
@@ -79,7 +79,8 @@ export function AttachmentsPanel({
   const session = useSession();
   const toast = useToast();
   // The words of a shared part, given once by the app's frame.
-  const t = useUiWords()?.attachments as AttachmentsText;
+  const ui = useUiWords();
+  const t = ui?.attachments as AttachmentsText;
   const inLang = (x: Localized | null | undefined) =>
     pick(x, lang, session.tenant.defaultLocale);
   const n = numberFormat(lang);
@@ -100,6 +101,8 @@ export function AttachmentsPanel({
   const [removing, setRemoving] = useState<Attachment | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const hintId = useId();
+  // In a row (bare): what may be attached is said in a small dialog, not in the row.
+  const [asking, setAsking] = useState(false);
   const key = `${recordType}:${recordId}:${round}`;
   const infosec = session.tenant.industryProfile === "infosec";
   const [copied, copy] = useCopy();
@@ -231,8 +234,9 @@ export function AttachmentsPanel({
         variant="secondary"
         size="sm"
         busy={busy}
-        aria-describedby={hintId}
-        onClick={() => picker.current?.click()}
+        aria-describedby={bare ? undefined : hintId}
+        aria-haspopup={bare ? "dialog" : undefined}
+        onClick={() => (bare ? setAsking(true) : picker.current?.click())}
       >
         <Upload className="size-4" aria-hidden />
         {busy ? t.adding : t.add}
@@ -240,8 +244,8 @@ export function AttachmentsPanel({
     </>
   );
   const body = (
-    <div className="flex flex-col gap-3 p-4">
-      {adding && (
+    <div className={`flex flex-col gap-3 ${bare ? "p-3" : "p-4"}`}>
+      {adding && !bare && (
         <>
           <p id={hintId} className="text-meta text-muted">
             {t.addHelp}
@@ -425,6 +429,32 @@ export function AttachmentsPanel({
         </div>
         {body}
         {remove}
+        <Dialog
+          open={asking}
+          onClose={() => setAsking(false)}
+          title={t.add}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setAsking(false)}>
+                {ui?.cancel}
+              </Button>
+              <Button
+                onClick={() => {
+                  setAsking(false);
+                  picker.current?.click();
+                }}
+              >
+                <Upload className="size-4" aria-hidden />
+                {t.chooseFile}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-sm">{t.addHelp}</p>
+            <CardNotice text={infosec ? t.cardNotice : null} />
+          </div>
+        </Dialog>
       </section>
     );
   }
