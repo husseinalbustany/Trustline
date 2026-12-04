@@ -167,6 +167,19 @@ describe('PCI inventory', () => {
         'inventory_crypto_retired',
       ]),
     );
+    // No free text in the audit (security review 36, M1): that a reason was given, that the algorithm changed.
+    const entries = await bench.owner.db
+      .select({ action: auditLog.action, changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.tenantId, sec.id), inArray(auditLog.entityId, [c.id, k.id])));
+    const of = (action: string) => entries.find((e) => e.action === action)!.changes as Record<string, unknown>;
+    expect(of('inventory_crypto_retired')).toEqual({ reasonGiven: true });
+    expect(of('inventory_component_retired')).toEqual({ reasonGiven: true });
+    expect(of('inventory_crypto_updated').changed).toEqual(expect.arrayContaining(['algorithm', 'endsOn']));
+    expect(of('inventory_crypto_updated')).not.toHaveProperty('algorithm');
+    expect(of('inventory_crypto_created')).not.toHaveProperty('algorithm');
+    const written = JSON.stringify(entries.map((e) => e.changes));
+    for (const text of ['Replaced by the renewed certificate.', 'Decommissioned.', 'ECDSA P-256', 'RSA-2048']) expect(written).not.toContain(text);
     // The application may not delete either.
     await expect(
       bench.owner.db.transaction(async (tx) => {
@@ -213,6 +226,41 @@ describe('PCI inventory', () => {
       code: 'card_number_detected',
     });
     expect((await as(officer).post('/inventory/crypto').send(crypto({ issuer: 'CA 4111111111111111' })).expect(400)).body).toEqual({ code: 'card_number_detected' });
+  });
+
+  it('refuses key material in any of its text, for every client (400 secret_detected)', async () => {
+    const pem = '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\n-----END PRIVATE KEY-----';
+    const base64 = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj';
+    const hex = '603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4';
+    const ssh = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG';
+    const refused = async (url: string, payload: Record<string, unknown>, who = officer) =>
+      expect((await as(who).post(url).send(payload).expect(400)).body).toEqual({ code: 'secret_detected' });
+    await refused('/inventory/crypto', crypto({ purpose: { en: `Key for the gateway: ${pem}` } }));
+    await refused('/inventory/crypto', crypto({ algorithm: hex }));
+    await refused('/inventory/crypto', crypto({ algorithm: `AES-256 ${hex.toUpperCase()}` }));
+    await refused('/inventory/crypto', crypto({ issuer: base64 }));
+    await refused('/inventory/crypto', crypto({ name: { en: ssh } }));
+    await refused('/inventory/components', component({ location: `Vault ${base64}` }));
+    await refused('/inventory/components', component({ purpose: { en: ssh.replace('ssh-ed25519', 'ssh-rsa') } }));
+    // In a change and a retire reason too.
+    const k = (await as(officer).post('/inventory/crypto').send(crypto()).expect(201)).body as Item;
+    expect((await as(officer).patch(`/inventory/crypto/${k.id}`).send({ revision: k.revision, purpose: { en: pem } }).expect(400)).body).toEqual({ code: 'secret_detected' });
+    expect((await as(officer).post(`/inventory/crypto/${k.id}/retire`).send({ revision: k.revision, reason: { en: `Rotated, old key ${hex}` } }).expect(400)).body).toEqual({
+      code: 'secret_detected',
+    });
+    // For a hospital as well: it is no card guard.
+    await refused('/inventory/crypto', crypto({ ownerId: hospitalOfficer.id, algorithm: hex }), hospitalOfficer);
+    // What identifies a key still passes: a cipher suite, a fingerprint written grouped.
+    const fine = (await as(officer)
+      .post('/inventory/crypto')
+      .send(
+        crypto({
+          algorithm: 'TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256',
+          purpose: { en: 'SHA-256 fingerprint 3A:7F:1C:9B:22:E4:0D:5A:88:61:F2:3C:AB:90:4E:17:6D:C3:58:0F:91:2B:EA:74:3D:66:18:C5:0B:F9:27:4A' },
+        }),
+      )
+      .expect(201)).body as Item;
+    expect(fine.reference).toMatch(/^KEY-/);
   });
 
   it('lets an information-security client’s external reviewer read it, never keep it; not a hospital’s', async () => {

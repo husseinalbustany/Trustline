@@ -12,7 +12,7 @@
       "mild": "A minor event: no data exposed, no effect on customers, and services kept running. For example a lost laptop that was encrypted, or a misconfiguration found and fixed.",
       "moderate": "A contained event with a limited effect on the confidentiality, integrity or availability of information, or a policy violation with no data exposed. No cardholder data is involved.",
       "severe": "A confirmed intrusion or account compromise outside the cardholder data environment; a card number found where other people could read it; a critical security control down for more than a few hours; or a personal data breach that will probably have to be notified.",
-      "death": "A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a payment brand, an acquirer or a customer."
+      "death": "A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a card brand, an acquirer or a customer."
     },
     "form": {
       "harmLevel": "Severity",

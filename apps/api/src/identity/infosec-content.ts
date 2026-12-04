@@ -122,9 +122,9 @@ export const INFOSEC_SEVERITY_HELP: Record<HarmLevel, Name> = {
     'Une intrusion ou une compromission de compte avérée hors de l’environnement des données de titulaires de carte, un numéro de carte trouvé là où d’autres personnes pouvaient le lire, un contrôle de sécurité critique en panne plus de quelques heures, ou une violation de données personnelles qui devra probablement être notifiée.',
   ),
   death: t(
-    'A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a payment brand, an acquirer or a customer.',
-    'اختراق مشتبه به أو مؤكد لبيانات حاملي البطاقات أو لبيانات المصادقة الحساسة، أو لنظام داخل بيئة بيانات حاملي البطاقات أو متصل بها، أو أي حدث تبدأ معه مهلة إخطار إحدى شركات بطاقات الدفع أو المصرف المحصِّل أو أحد العملاء.',
-    'Une compromission suspectée ou avérée de données de titulaires de carte ou de données d’authentification sensibles, ou d’un système situé dans l’environnement des données de titulaires de carte ou relié à lui, ou tout événement qui fait courir un délai de notification à une marque de paiement, à un acquéreur ou à un client.',
+    'A suspected or confirmed compromise of cardholder data or sensitive authentication data, or of a system in or connected to the cardholder data environment; or any event that starts a deadline for notifying a card brand, an acquirer or a customer.',
+    'اختراق مشتبه به أو مؤكد لبيانات حاملي البطاقات أو لبيانات المصادقة الحساسة، أو لنظام داخل بيئة بيانات حاملي البطاقات أو متصل بها، أو أي حدث تبدأ معه مهلة إخطار إحدى شبكات البطاقات أو المصرف المحصِّل أو أحد العملاء.',
+    'Une compromission suspectée ou avérée de données de titulaires de carte ou de données d’authentification sensibles, ou d’un système situé dans l’environnement des données de titulaires de carte ou relié à lui, ou tout événement qui fait courir un délai de notification à un réseau de cartes, à un acquéreur ou à un client.',
   ),
 };
 
@@ -251,7 +251,7 @@ export const INFOSEC_IMPACT: DefaultLevel[] = [
     level: 4,
     label: t('Major', 'كبير', 'Majeur'),
     descriptor: t(
-      'A personal data breach that must be notified, card numbers exposed outside the cardholder data environment, an escalation by a bank customer, or a Non-Compliant result, or Compliant with a legal exception, on the AOC.',
+      'A personal data breach that must be notified, card numbers exposed outside the cardholder data environment, an escalation by a customer bank, or a Non-Compliant result, or Compliant with a legal exception, on the AOC.',
       'خرق بيانات شخصية يلزم الإخطار به، أو انكشاف أرقام بطاقات خارج بيئة بيانات حاملي البطاقات، أو تصعيد من مصرف من عملائنا، أو نتيجة "غير ممتثل" أو "ممتثل مع استثناء قانوني" في شهادة الامتثال.',
       'Une violation de données personnelles à notifier, des numéros de carte exposés hors de l’environnement des données de titulaires de carte, une escalade par une banque cliente, ou un statut non conforme, ou conforme avec exception légale, dans l’AOC.',
     ),
@@ -260,9 +260,9 @@ export const INFOSEC_IMPACT: DefaultLevel[] = [
     level: 5,
     label: t('Severe', 'شديد', 'Très grave'),
     descriptor: t(
-      'A confirmed compromise of account data, a forensic investigation, payment brand fines, the loss of PCI DSS compliance, or a bank contract ended.',
-      'اختراق مؤكد لبيانات الحسابات، أو تحقيق جنائي رقمي، أو غرامات من شركات بطاقات الدفع، أو فقدان الامتثال لمعيار PCI DSS، أو إنهاء عقد مع مصرف.',
-      'Une compromission avérée de données de compte, une enquête forensique, des pénalités des marques de paiement, la perte de la conformité PCI DSS, ou la résiliation d’un contrat bancaire.',
+      'A confirmed compromise of account data, a forensic investigation, card brand fines, the loss of PCI DSS compliance, or a bank contract ended.',
+      'اختراق مؤكد لبيانات الحسابات، أو تحقيق جنائي رقمي، أو غرامات من شبكات البطاقات، أو فقدان الامتثال لمعيار PCI DSS، أو إنهاء عقد مع مصرف.',
+      'Une compromission avérée de données de compte, une enquête forensique, des pénalités des réseaux de cartes, la perte de la conformité PCI DSS, ou la résiliation d’un contrat bancaire.',
     ),
   },
 ];
@@ -281,7 +281,7 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
     name: t('Data confidentiality and integrity', 'سرية البيانات وسلامتها', 'Confidentialité et intégrité des données'),
     descriptors: [
       t('No data exposed or altered.', 'لم تنكشف أي بيانات ولم تُغيَّر.', 'Aucune donnée exposée ni modifiée.'),
-      t('Internal data exposed inside the organization only.', 'انكشاف بيانات داخلية داخل المنشأة فقط.', 'Des données internes exposées, au sein de l’organisation seulement.'),
+      t('Internal data exposed inside the organization only.', 'انكشاف بيانات داخلية داخل المنشأة فقط.', 'Des données internes exposées, au sein de l’établissement seulement.'),
       t('Limited personal data exposed.', 'انكشاف محدود لبيانات شخصية.', 'Des données personnelles exposées de façon limitée.'),
       t(
         'A personal data breach that must be notified, or card numbers exposed outside the cardholder data environment.',
@@ -299,7 +299,7 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
       t('A service briefly degraded.', 'تراجع قصير في إحدى الخدمات.', 'Un service brièvement dégradé.'),
       t('A customer service level missed.', 'إخلال بمستوى خدمة متفق عليه مع عميل.', 'Un niveau de service client non tenu.'),
       t(
-        'An outage long enough for a bank customer to escalate.',
+        'An outage long enough for a customer bank to escalate.',
         'انقطاع يطول حتى يصعّده مصرف من عملائنا.',
         'Une interruption assez longue pour qu’une banque cliente fasse remonter le problème.',
       ),
@@ -327,9 +327,9 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
         'Un statut non conforme, ou conforme avec exception légale, dans l’AOC, ou une obligation de notifier une autorité.',
       ),
       t(
-        'The loss of PCI DSS compliance, a forensic investigation, or payment brand fines.',
-        'فقدان الامتثال لمعيار PCI DSS، أو تحقيق جنائي رقمي، أو غرامات من شركات بطاقات الدفع.',
-        'La perte de la conformité PCI DSS, une enquête forensique, ou des pénalités des marques de paiement.',
+        'The loss of PCI DSS compliance, a forensic investigation, or card brand fines.',
+        'فقدان الامتثال لمعيار PCI DSS، أو تحقيق جنائي رقمي، أو غرامات من شبكات البطاقات.',
+        'La perte de la conformité PCI DSS, une enquête forensique, ou des pénalités des réseaux de cartes.',
       ),
     ],
   },
@@ -340,8 +340,8 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
       t('No customer affected.', 'لم يتأثر أي عميل.', 'Aucun client touché.'),
       t('A customer notices, and no commitment is missed.', 'يلاحظه أحد العملاء من غير إخلال بأي التزام.', 'Un client s’en aperçoit, sans qu’aucun engagement soit manqué.'),
       t('A commitment to a customer missed.', 'إخلال بالتزام تجاه أحد العملاء.', 'Un engagement envers un client non tenu.'),
-      t('A bank customer escalates.', 'تصعيد من مصرف من عملائنا.', 'Une banque cliente fait remonter le problème.'),
-      t('A bank customer ends its contract.', 'إنهاء مصرف من عملائنا لعقده.', 'Une banque cliente résilie son contrat.'),
+      t('A customer bank escalates.', 'تصعيد من مصرف من عملائنا.', 'Une banque cliente fait remonter le problème.'),
+      t('A customer bank ends its contract.', 'إنهاء مصرف من عملائنا لعقده.', 'Une banque cliente résilie son contrat.'),
     ],
   },
   {
@@ -387,14 +387,14 @@ export const INFOSEC_IMPACT_DOMAINS: DefaultDomain[] = [
         'Soulevé par la direction d’un client, ou commenté dans le secteur.',
       ),
       t(
-        'Press coverage, or bank customers losing confidence.',
+        'Press coverage, or customer banks losing confidence.',
         'تغطية صحفية، أو تراجع ثقة المصارف من عملائنا.',
         'Couverture par la presse, ou perte de confiance de banques clientes.',
       ),
       t(
-        'Lasting loss of the trust of banks, payment brands and the public.',
-        'فقدان دائم لثقة المصارف وشركات بطاقات الدفع والجمهور.',
-        'Perte durable de la confiance des banques, des marques de paiement et du public.',
+        'Lasting loss of the trust of banks, card brands and the public.',
+        'فقدان دائم لثقة المصارف وشبكات البطاقات والجمهور.',
+        'Perte durable de la confiance des banques, des réseaux de cartes et du public.',
       ),
     ],
   },
@@ -578,7 +578,7 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
   {
     key: 'insider_exfiltration',
     categoryCode: 'people',
-    title: t('An insider takes data out of the organization', 'تسريب بيانات إلى خارج المنشأة على يد أحد العاملين فيها', 'Une personne en interne fait sortir des données de l’organisation'),
+    title: t('An insider takes data out of the organization', 'تسريب بيانات إلى خارج المنشأة على يد أحد العاملين فيها', 'Une personne en interne fait sortir des données de l’établissement'),
     controls: t(
       'Screening before hiring, least privilege, and logging.',
       'التحقق من خلفية الموظفين قبل التعيين، ومبدأ أقل الصلاحيات، وتسجيل الأحداث.',
@@ -620,9 +620,9 @@ export const INFOSEC_STARTER_RISKS: StarterRisk[] = [
     key: 'missed_notification',
     categoryCode: 'compliance',
     title: t(
-      'A payment brand, acquirer or customer notification deadline is missed',
-      'تفويت مهلة إخطار إحدى شركات بطاقات الدفع أو المصرف المحصِّل أو أحد العملاء',
-      'Un délai de notification à une marque de paiement, à un acquéreur ou à un client est dépassé',
+      'A card brand, acquirer or customer notification deadline is missed',
+      'تفويت مهلة إخطار إحدى شبكات البطاقات أو المصرف المحصِّل أو أحد العملاء',
+      'Un délai de notification à un réseau de cartes, à un acquéreur ou à un client est dépassé',
     ),
     controls: t(
       'An incident response plan with its contact list, tested every year.',
@@ -809,7 +809,7 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
     t(
       'Also reviewed when the organization changes.',
       'مراجعة إضافية عند تغيّر الهيكل التنظيمي.',
-      'Revue supplémentaire lorsque l’organisation change.',
+      'Revue supplémentaire lorsque l’établissement change.',
     ),
   ),
   doc(
@@ -1241,7 +1241,7 @@ export const INFOSEC_STARTER_COURSES: StarterCourse[] = [
     description: t(
       'Each person’s part in the incident response plan, practiced on a scenario. How often is set by the organization’s own risk analysis; 12 months is usual.',
       'دور كل شخص في خطة الاستجابة للحوادث، مع التدرّب عليه في سيناريو. تحدّد المنشأة وتيرته في تحليل المخاطر الخاص بها، والمعتاد 12 شهرًا.',
-      'Le rôle de chacun dans le plan de réponse aux incidents, mis en pratique sur un scénario. La fréquence est fixée par l’analyse de risques de l’organisation, 12 mois étant l’usage.',
+      'Le rôle de chacun dans le plan de réponse aux incidents, mis en pratique sur un scénario. La fréquence est fixée par l’analyse de risques de l’établissement, 12 mois étant l’usage.',
     ),
     audience: ['incident_team', 'on_call', 'ciso', 'legal', 'communications', 'executive_sponsor'],
     due: 'on_appointment',

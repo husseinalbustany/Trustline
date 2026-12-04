@@ -72,6 +72,11 @@ export class ComplianceController {
   sign(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const occurrenceId = parseId(id);
     const input = parse(signSchema, body);
-    return this.compliance.sign(req.auth, occurrenceId, { password: input.password, reviewNote: input.reviewNote ?? null }, req.ip ?? null);
+    return this.compliance.sign(
+      req.auth,
+      occurrenceId,
+      { password: input.password, performedAt: new Date(input.performedAt), reviewNote: input.reviewNote ?? null },
+      req.ip ?? null,
+    );
   }
 }

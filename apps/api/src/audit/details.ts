@@ -55,6 +55,7 @@ export function screenOf(route: string): keyof AuditWording['details']['screens'
   if (/\/policies(\/|$)/.test(route)) return 'documents';
   if (/\/audit\/(exports|checkpoints)(\/|$)/.test(route)) return 'auditDownload';
   if (/\/audit(\/|$)/.test(route)) return 'audit';
+  if (/\/pci-evidence(\/|$)/.test(route)) return 'pciEvidence';
   if (/\/reports(\/|$)/.test(route)) return 'reports';
   if (/\/risks\/:id(\/|$)/.test(route)) return 'risk';
   if (/\/risks(\/|$)/.test(route)) return 'risks';

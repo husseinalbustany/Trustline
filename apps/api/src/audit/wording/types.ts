@@ -72,6 +72,7 @@ export type AuditWording = {
       | 'audit'
       | 'auditDownload'
       | 'reports'
+      | 'pciEvidence'
       | 'risk'
       | 'risks'
       | 'users'

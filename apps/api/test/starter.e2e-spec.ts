@@ -1,6 +1,6 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { auditLog, documents, risks, trainingCourses } from '../src/database/schema.js';
 import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RISKS } from '../src/identity/infosec-content.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -125,10 +125,42 @@ describe('starter content', () => {
 
   it('makes one record when two people load the same item at once', async () => {
     const key = INFOSEC_STARTER_RISKS[5].key;
-    const [a, b] = await Promise.all([as(officer).post('/starter/risks').send({ keys: [key] }).expect(200), as(riskOnly).post('/starter/risks').send({ keys: [key] }).expect(200)]);
-    const results = [a.body as Result, b.body as Result];
-    expect(results.flatMap((r) => r.loaded)).toHaveLength(1);
-    expect(results.flatMap((r) => r.skipped)).toEqual([{ key, reason: 'already_loaded' }]);
+    const both = await Promise.all([as(officer).post('/starter/risks').send({ keys: [key] }), as(riskOnly).post('/starter/risks').send({ keys: [key] })]);
+    // One loads it. The other either ran after it (200, skipped) or met it
+    // running (409 `load_in_progress`, refused at once: security review 36, L5).
+    const done = both.filter((r) => r.status === 200).map((r) => r.body as Result);
+    const refused = both.filter((r) => r.status === 409);
+    expect(done.length + refused.length).toBe(2);
+    for (const r of refused) expect(r.body).toEqual({ code: 'load_in_progress' });
+    expect(done.flatMap((r) => r.loaded)).toHaveLength(1);
+    expect(done.flatMap((r) => r.skipped)).toEqual(done.length === 2 ? [{ key, reason: 'already_loaded' }] : []);
+    const made = await bench.owner.db.select({ id: risks.id }).from(risks).where(eq(risks.id, done.flatMap((r) => r.loaded)[0].id));
+    expect(made).toHaveLength(1);
+  });
+
+  it('refuses a load at once while another runs (409 load_in_progress), never waiting for it', async () => {
+    const key = INFOSEC_STARTER_RISKS[6].key;
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held!: () => void;
+    const holding = new Promise<void>((resolve) => (held = resolve));
+    // Another load, as far as the lock goes: the same client's lock, held.
+    const other = bench.owner.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`starter:${h.id}`}, 0))`);
+      held();
+      await released;
+    });
+    await holding;
+    const started = Date.now();
+    try {
+      expect((await as(officer).post('/starter/risks').send({ keys: [key] }).expect(409)).body).toEqual({ code: 'load_in_progress' });
+      expect(Date.now() - started).toBeLessThan(4_000);
+    } finally {
+      release();
+      await other;
+    }
+    // Once the other is done, it loads.
+    expect(((await as(officer).post('/starter/risks').send({ keys: [key] }).expect(200)).body as Result).loaded).toHaveLength(1);
   });
 
   it('loads documents as drafts of the chosen unit, with the review period and an outline', async () => {

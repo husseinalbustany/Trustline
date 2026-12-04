@@ -12,7 +12,7 @@
       "mild": "Un événement mineur, sans donnée exposée, sans effet pour les clients et sans interruption de service. Par exemple un ordinateur portable chiffré perdu, ou une erreur de configuration trouvée et corrigée.",
       "moderate": "Un événement maîtrisé, à l’effet limité sur la confidentialité, l’intégrité ou la disponibilité de l’information, ou une violation d’une politique sans donnée exposée. Aucune donnée de titulaire de carte n’est concernée.",
       "severe": "Une intrusion ou une compromission de compte avérée hors de l’environnement des données de titulaires de carte (CDE), un numéro de carte trouvé là où d’autres personnes pouvaient le lire, un contrôle de sécurité critique en panne plus de quelques heures, ou une violation de données personnelles qui devra probablement être notifiée.",
-      "death": "Une compromission suspectée ou avérée de données de titulaires de carte ou de données d’authentification sensibles, ou d’un système situé dans l’environnement des données de titulaires de carte (CDE) ou relié à lui, ou tout événement qui fait courir un délai de notification à une marque de paiement, à un acquéreur ou à un client."
+      "death": "Une compromission suspectée ou avérée de données de titulaires de carte ou de données d’authentification sensibles, ou d’un système situé dans l’environnement des données de titulaires de carte (CDE) ou relié à lui, ou tout événement qui fait courir un délai de notification à un réseau de cartes, à un acquéreur ou à un client."
     },
     "form": {
       "harmLevel": "Gravité",
