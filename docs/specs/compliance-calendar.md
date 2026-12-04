@@ -36,7 +36,10 @@ performer".
    - The reviewer is responsible for PCI DSS compliance (12.4.2.1): they
      hold `compliance.manage` for the whole organization, checked when the
      reviewer is named or changed (400 `reviewer_not_compliance_manager`;
-     quality review 10). The picker for them is `GET
+     quality review 10), and again when they sign (403
+     `reviewer_not_compliance_manager`; security review 38, item 5). A
+     review waiting for a reviewer who no longer holds it goes to those who
+     do, who may name another. The picker for them is `GET
      /people?for=compliance_reviewer`.
    - Whoever recorded an occurrence's result never signs its review (403
      `same_person`), even if they are also named reviewer after a change of
@@ -46,7 +49,11 @@ performer".
      note, and a reference to where the evidence is kept. Attachments are
      a separate gap (item 1).
    - **reviewed and signed** by the check's reviewer, who re-types their
-     password, as for documents. An optional review note is kept.
+     password, as for documents. An optional review note is kept. The
+     signature covers the evidence files kept on the occurrence (id and
+     SHA-256): the reviewer sends the ids they saw (`attachmentIds`), and
+     409 `occurrence_changed` answers a list that differs; a file added or
+     removed during a signing waits for it (security review 38, item 1).
 
    Until it is signed, the performer may record the result again.
 4. **Signed is final:**

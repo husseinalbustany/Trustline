@@ -70,6 +70,9 @@ export const signSchema = z.strictObject({
   // When the result the reviewer read was recorded, as the check gave it:
   // the signature binds to that version (security review 36, L1).
   performedAt: z.iso.datetime({ offset: true }),
+  // The evidence files the reviewer saw on it, by id, none if none: the
+  // signature covers them (security review 38, item 1).
+  attachmentIds: z.array(z.uuid()).max(200),
   reviewNote: optionalLocalizedText(4000),
 });
 
