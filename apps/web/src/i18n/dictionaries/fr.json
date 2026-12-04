@@ -6742,7 +6742,66 @@
       "job": "Fonction",
       "allJobs": "Toutes les fonctions"
     },
-    "cardNotice": "N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte."
+    "cardNotice": "N’entrez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
+    "attachments": {
+      "title": "Pièces justificatives",
+      "titleCount": "Pièces justificatives ({count})",
+      "add": "Joindre un fichier",
+      "adding": "Envoi…",
+      "addHelp": "PDF, PNG, JPEG, Word, Excel ou PowerPoint (sans macros), texte, CSV ou journal ; jusqu’à 20 Mo. Les fichiers sont téléchargés, jamais ouverts dans la page.",
+      "cardNotice": "Ne joignez jamais de fichier contenant des numéros de carte ou d’autres données de titulaires de carte.",
+      "added": "{name} joint.",
+      "loading": "Chargement des fichiers…",
+      "loadError": "Les fichiers n’ont pas pu être chargés.",
+      "retry": "Réessayer",
+      "none": "Aucun fichier joint.",
+      "someone": "Quelqu’un",
+      "meta": "{size} · {name}, {date}",
+      "sizeKb": "{size} Ko",
+      "sizeMb": "{size} Mo",
+      "download": "Télécharger",
+      "downloadOf": "Télécharger {name}",
+      "remove": "Retirer",
+      "removeOf": "Retirer {name}",
+      "removing": "Retrait…",
+      "removeTitle": "Retirer {name}",
+      "removeBody": "Le fichier est supprimé définitivement. Son nom, qui l’a ajouté et son empreinte restent listés, avec qui l’a retiré et pourquoi.",
+      "removeReason": "Pourquoi le retirer",
+      "removeReasonHelp": "Par exemple : le mauvais fichier, ou un fichier contenant des données à ne pas conserver.",
+      "removed": "Fichier retiré.",
+      "removedPill": "Retiré",
+      "removedBy": "Retiré par {name}, {date} :",
+      "purpose": {
+        "evidence": "Preuve",
+        "completion_evidence": "Preuve de réalisation",
+        "supporting": "Fichier d’appui"
+      },
+      "scan": {
+        "not_scanned": "Non analysé contre les logiciels malveillants",
+        "pending": "Analyse en cours",
+        "clean": "Aucune menace détectée",
+        "infected": "Logiciel malveillant détecté : supprimé",
+        "scan_failed": "Analyse impossible"
+      },
+      "errors": {
+        "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+        "invalid": "Ce fichier ne peut pas être accepté : vérifiez son nom et réessayez.",
+        "signedOut": "Votre session a expiré. Reconnectez-vous, puis joignez de nouveau le fichier.",
+        "notFound": "Ce fichier, ou son dossier, ne vous est plus accessible.",
+        "missing_permission": "Vous voyez les fichiers de ce dossier, mais ne pouvez pas en ajouter ni en retirer.",
+        "card_number_detected": "Ce fichier n’a pas été joint : son nom ou son texte semble contenir un numéro de carte. Ne joignez jamais de numéro de carte ni d’autre donnée de titulaire de carte.",
+        "purpose_not_allowed": "Ce dossier n’accepte pas ce type de fichier.",
+        "record_closed": "Ce dossier est clos : ses fichiers ne peuvent plus changer.",
+        "too_many_files": "Ce dossier a atteint le nombre maximal de fichiers. Retirez-en un d’abord.",
+        "scan_pending": "Ce fichier est encore en cours d’analyse. Réessayez dans une minute.",
+        "file_infected": "Un logiciel malveillant a été détecté dans ce fichier : il a été supprimé et ne peut pas être téléchargé.",
+        "scan_failed": "Ce fichier n’a pas pu être analysé : il ne peut pas être téléchargé, seulement retiré.",
+        "file_too_large": "Ce fichier dépasse {max} Mo. Joignez-en un plus petit, ou découpez-le.",
+        "file_type_not_allowed": "Ce type de fichier n’est pas accepté. Joignez un PDF, une image, un fichier Office sans macros, ou un fichier texte, CSV ou journal.",
+        "uploads_busy": "Beaucoup de fichiers sont envoyés en ce moment. Réessayez dans {seconds} secondes.",
+        "attachment_corrupt": "Ce fichier ne correspond plus à son empreinte et ne peut pas être téléchargé. Prévenez votre administrateur."
+      }
+    }
   },
   "actions": {
     "title": "Actions",

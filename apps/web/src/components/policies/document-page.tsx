@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
 import { Printer } from "lucide-react";
 import Link from "next/link";
 import { auditPathFor } from "@/lib/audit";
@@ -424,6 +425,11 @@ function DocumentView({
             </Panel>
           )}
         </div>
+      </div>
+
+      {/* Supporting files (the approval minutes, a vendor's letter): for those who manage the document. */}
+      <div className="mt-6 print:hidden">
+        <AttachmentsPanel lang={lang} recordType="document" recordId={doc.id} purpose="supporting" />
       </div>
 
       {history && (

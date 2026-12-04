@@ -54,7 +54,7 @@ export async function api<T>(
  * gives it. A refusal throws an `ApiError`, as `api` does, so the page can
  * say why nothing was downloaded.
  */
-export async function download(path: string): Promise<void> {
+export async function download(path: string, fallbackName?: string): Promise<void> {
   const res = await fetch(`/api/v1${path}`, { credentials: "same-origin" });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -67,8 +67,16 @@ export async function download(path: string): Promise<void> {
     );
   }
   const disposition = res.headers.get("Content-Disposition") ?? "";
-  const name =
-    /filename="([^"]+)"/.exec(disposition)?.[1] ?? "export.csv";
+  // `filename*=UTF-8''…` (an attachment's own name, any language) before the plain form.
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  let name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName ?? "export.csv";
+  if (encoded) {
+    try {
+      name = decodeURIComponent(encoded);
+    } catch {
+      // A name that does not decode keeps the plain one.
+    }
+  }
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;
@@ -106,4 +114,30 @@ export function limitOf(
   return (limit === "users" || limit === "sites") && typeof max === "number"
     ? { limit, max }
     : null;
+}
+
+/**
+ * Sends a file as the raw body (attachments: the API takes only JSON or
+ * octet-stream, never a form, so another site cannot post one). Its name goes
+ * in `X-File-Name`, percent-encoded. A refusal throws an `ApiError`.
+ */
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  const res = await fetch(`/api/v1${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) },
+    body: file,
+    credentials: "same-origin",
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const wait = Number(res.headers.get("Retry-After"));
+    throw new ApiError(
+      res.status,
+      data.code,
+      typeof data.permission === "string" ? data.permission : undefined,
+      Number.isFinite(wait) && wait > 0 ? wait : undefined,
+      data && typeof data === "object" ? data : {},
+    );
+  }
+  return res.json();
 }
