@@ -6958,7 +6958,8 @@
       "sha256": "SHA-256",
       "copyHash": "نسخ",
       "copyHashOf": "نسخ بصمة SHA-256 للملف {name}",
-      "copied": "نُسخ"
+      "copied": "نُسخ",
+      "chooseFile": "اختيار ملف"
     }
   },
   "actions": {

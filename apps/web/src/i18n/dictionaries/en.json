@@ -6958,7 +6958,8 @@
       "sha256": "SHA-256",
       "copyHash": "Copy",
       "copyHashOf": "Copy the SHA-256 of {name}",
-      "copied": "Copied"
+      "copied": "Copied",
+      "chooseFile": "Choose a file"
     }
   },
   "actions": {
