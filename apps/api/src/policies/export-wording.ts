@@ -109,6 +109,7 @@ export const ACKNOWLEDGEMENT_HEADINGS: Words<
   | 'number'
   | 'version'
   | 'versionStatus'
+  | 'round'
   | 'person'
   | 'email'
   | 'employeeNumber'
@@ -127,6 +128,7 @@ export const ACKNOWLEDGEMENT_HEADINGS: Words<
     number: 'Document number',
     version: 'Version',
     versionStatus: 'Status of the version',
+    round: 'Round of acknowledgement',
     person: 'Person',
     email: 'Email',
     employeeNumber: 'Employee number',
@@ -145,6 +147,7 @@ export const ACKNOWLEDGEMENT_HEADINGS: Words<
     number: 'رقم الوثيقة',
     version: 'الإصدار',
     versionStatus: 'حالة الإصدار',
+    round: 'جولة الإقرار',
     person: 'الشخص',
     email: 'البريد الإلكتروني',
     employeeNumber: 'الرقم الوظيفي',
@@ -163,6 +166,7 @@ export const ACKNOWLEDGEMENT_HEADINGS: Words<
     number: 'Numéro du document',
     version: 'Version',
     versionStatus: 'Statut de la version',
+    round: 'Cycle de prise de connaissance',
     person: 'Personne',
     email: 'Courriel',
     employeeNumber: 'Matricule',

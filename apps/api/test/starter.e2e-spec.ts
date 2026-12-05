@@ -182,6 +182,23 @@ describe('starter content', () => {
     expect((await list(officer)).documents!.filter((d) => d.loaded).map((d) => d.key)).toEqual(['6', '18a']);
   });
 
+  it('loads the two documents every member of staff acknowledges each year with that already set (PCI DSS 12.6.3)', async () => {
+    const done = (await as(officer).post('/starter/documents').send({ keys: ['1', '4', '2'], unitId: d1 }).expect(200)).body as Result;
+    expect(done.loaded.map((l) => l.key)).toEqual(['1', '4', '2']);
+    const asked: Record<string, { reacknowledgeMonths: number | null; acknowledgementRequired: boolean }> = {};
+    for (const l of done.loaded) {
+      const detail = (await as(officer).get(`/policies/documents/${l.id}`).expect(200)).body as { reacknowledgeMonths: number | null; inProgress: { id: string } };
+      const version = (await as(officer).get(`/policies/documents/${l.id}/versions/${detail.inProgress.id}`).expect(200)).body as { acknowledgementRequired: boolean };
+      asked[l.key] = { reacknowledgeMonths: detail.reacknowledgeMonths, acknowledgementRequired: version.acknowledgementRequired };
+    }
+    expect(asked).toEqual({
+      '1': { reacknowledgeMonths: 12, acknowledgementRequired: true },
+      '4': { reacknowledgeMonths: 12, acknowledgementRequired: true },
+      // Any other: as before, asked once if at all.
+      '2': { reacknowledgeMonths: null, acknowledgementRequired: false },
+    });
+  });
+
   it('loads courses as drafts, and skips one whose code the client already uses', async () => {
     const privacy = INFOSEC_STARTER_COURSES.find((c) => c.code === 'privacy')!;
     const phishing = INFOSEC_STARTER_COURSES.find((c) => c.code === 'phishing')!;

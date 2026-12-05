@@ -452,7 +452,7 @@ export const AUDIT_ACTIONS = {
   // The risk register as a CSV file (risk management, step 8): the risks
   // module's, as the register is.
   risks_exported: code('exports', 'tenant', ['filters', 'locale', 'rows'], { module: 'risks' }),
-  acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'locale', 'rows']),
+  acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'acknowledgementRound', 'locale', 'rows']),
   imports_exported: code('exports', 'tenant', ['locale', 'rows']),
   overdue_acknowledgements_exported: code('exports', 'tenant', ['locale', 'rows']),
   // The PCI DSS evidence view taken out as a file (docs/specs/pci-evidence-view.md, decision 11).

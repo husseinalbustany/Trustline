@@ -3029,6 +3029,8 @@
       "pending": "Not yet",
       "overdue": "Overdue",
       "completion": "{percent} have acknowledged version {version}.",
+      "completionRound": "Round {round} of version {version}: {percent} have acknowledged so far. Everyone was asked again when this round opened, so the share starts again from zero.",
+      "peopleRound": "By person, round {round}",
       "byUnit": "By unit",
       "round": "Round {round} of acknowledgement: the figures below are those of this round.",
       "earlierRounds": "Earlier rounds",
@@ -4265,7 +4267,7 @@
       },
       "policies.acknowledged": {
         "name": "Acknowledgement completion",
-        "help": "At the end of the month, of the acknowledgements due on documents in force, the share given."
+        "help": "At the end of the month, of the acknowledgements due on documents in force, the share given. Where staff are asked to acknowledge a document again every so many months, it counts the current round: the share starts again when a round opens."
       },
       "risks.past_review": {
         "name": "Risks past their review date",

@@ -264,9 +264,10 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
             ))}
           </dl>
           <p className="text-sm">
-            {fill(k.completion, {
+            {fill(figures.round > 1 ? k.completionRound : k.completion, {
               percent: percentOf(lang, figures.percent) ?? "–",
               version: numbers.format(figures.version),
+              round: numbers.format(figures.round),
             })}
           </p>
 
@@ -342,7 +343,13 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
             )}
           </Panel>
 
-          <Panel title={k.people}>
+          <Panel
+            title={
+              figures.round > 1
+                ? fill(k.peopleRound, { round: numbers.format(figures.round) })
+                : k.people
+            }
+          >
             <div
               role="group"
               aria-label={k.filterLabel}
