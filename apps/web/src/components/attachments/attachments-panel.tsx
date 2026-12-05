@@ -60,6 +60,7 @@ export function AttachmentsPanel({
   purpose = "evidence",
   title,
   bare = false,
+  readOnly = false,
   onChanged,
 }: {
   lang: string;
@@ -73,6 +74,8 @@ export function AttachmentsPanel({
    * at all when it has no file and none may be added.
    */
   bare?: boolean;
+  /** Listed only, nothing added or removed here: in a dialog that signs over these very files. */
+  readOnly?: boolean;
   /** A file added or removed: the record's timeline may say so. */
   onChanged?: () => void;
 }) {
@@ -205,7 +208,7 @@ export function AttachmentsPanel({
   const mine = (data?.items ?? []).filter((a) => a.purpose === purpose);
   const live = mine.filter((a) => !a.removed);
   const gone = mine.filter((a) => a.removed);
-  const adding = !!data?.canAdd && data.purposes.includes(purpose);
+  const adding = !readOnly && !!data?.canAdd && data.purposes.includes(purpose);
 
   const heading =
     title ??
@@ -370,7 +373,7 @@ export function AttachmentsPanel({
                       {t.download}
                     </Button>
                   )}
-                  {a.canRemove && (
+                  {a.canRemove && !readOnly && (
                     <Button
                       variant="quiet"
                       size="sm"

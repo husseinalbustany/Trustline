@@ -320,7 +320,7 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
         }}
       >
         {signing && <OccurrenceFacts t={t} o={signing} inLang={inLang} when={when} />}
-        {signing && <AttachmentsPanel key={`${signing.id}-${round}`} lang={lang} recordType="control_check_occurrence" recordId={signing.id} bare />}
+        {signing && <AttachmentsPanel key={`${signing.id}-${round}`} lang={lang} recordType="control_check_occurrence" recordId={signing.id} bare readOnly />}
         <Field label={t.sign.note} optional>
           <textarea name="reviewNote" rows={2} maxLength={2000} dir="auto" className={areaClass} />
         </Field>
