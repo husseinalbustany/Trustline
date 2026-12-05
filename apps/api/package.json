@@ -19,6 +19,7 @@
     "db:migrate": "tsx src/database/migrate.ts",
     "db:seed": "tsx src/database/seed.ts && node scripts/seed-showcase.mjs",
     "platform:create-admin": "tsx src/platform/create-admin.ts",
+    "platform:redact-audit-entry": "tsx src/platform/redact-audit-entry.ts",
     "platform:delete-client": "tsx src/platform/delete-client.ts"
   },
   "dependencies": {

@@ -1156,6 +1156,37 @@ checkpoint at or after it.
   cannot sign in until single sign-on is built, which must then decide how
   they do.
 
+### The redaction register (security review 38, item 2)
+
+When card data or similar must be removed from an entry
+(`docs/deployments/card-data-purge.md`, 5.3), the operator runs the
+`redact-audit-entry` job (`src/platform/redact-audit-entry.ts`,
+`run-job.sh … redact-audit-entry`). In one transaction, under the chain
+check's lock for the client, it:
+
+- refuses an entry that is not as sealed, or as its last recorded
+  redaction left it;
+- replaces one field of `changes` with a marker;
+- inserts a row in `audit_redactions`: the client, the entry's number and
+  id, the field's path, the hash of the value removed, the body hash
+  before and after, who ordered it, the reason, and when;
+- writes `audit_redaction` in `platform_audit_log`.
+
+`audit_redactions` is insert-only, for the owner role too (triggers refuse
+update, delete and truncate). The app role can only read it, under the
+tenant policy; the platform role cannot touch it. A client's deletion
+removes it with the rest.
+
+The check accepts a body hash that differs from the seal only when the
+client's redactions of that entry lead, one after another, from the
+sealed `body_hash` to the hash found now. It reports the entry in
+`redactedSeqs`, reads on, and records how many in
+`audit_chain_verifications.redacted`. Any other difference is still
+`content_changed`.
+
+Not yet: the chain file and the hand check with the published keys do not
+apply the register, and the status screen does not show the count.
+
 ### Not built yet
 
 - The web screens (the viewer, the status notice, the external reviewer

@@ -7,6 +7,7 @@
 #   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> migrate
 #   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> db-audit
 #   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> create-admin <email> "<name>"
+#   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> redact-audit-entry <clientId> <seq> <field.path> "<marker>" "<ordered by>" "<reason>"
 #
 # migrate: applies the migrations and creates or updates the two login
 # roles with the passwords in their URLs. Run before every API update.
@@ -15,6 +16,11 @@
 # create-admin: the first admin of the admin portal; its password is asked
 # here and given to the container in a private file (an ACI secure value),
 # never on a command line.
+# redact-audit-entry: masks one field of one audit entry and records it in
+# the redaction register, with Trustline's own audit_redaction entry, in one
+# transaction (docs/deployments/card-data-purge.md, 5.3). The entry must be
+# as sealed; the chain check then reports it as redacted. Never pass the
+# value being removed: only where it is.
 # Needs: az. Untested against a live subscription.
 set -euo pipefail
 rg=${1:?}; prefix=${2:?}; suffix=${3:?}; tag=${4:?}; task=${5:?}
@@ -39,6 +45,12 @@ case "$task" in
     script=dist/platform/create-admin.js
     secure=$(printf '      - name: PLATFORM_ADMIN_EMAIL\n        value: %s\n      - name: PLATFORM_ADMIN_NAME\n        value: "%s"\n      - name: PLATFORM_ADMIN_PASSWORD\n        secureValue: "%s"\n' "$email" "$admin_name" "$pw")
     unset pw ;;
+  redact-audit-entry)
+    r_tenant=${6:?clientId}; r_seq=${7:?seq}; r_field=${8:?field}; r_marker=${9:?marker}; r_by=${10:?orderedBy}; r_reason=${11:?reason}
+    # Written into a YAML file below: no double quote, backslash or line break.
+    case "$r_tenant$r_seq$r_field$r_marker$r_by$r_reason" in *'"'*|*'\\'*|*$'\n'*) echo "Quotes, backslashes and line breaks are not accepted here." >&2; exit 2 ;; esac
+    script=dist/platform/redact-audit-entry.js
+    secure=$(printf '      - name: REDACT_TENANT_ID\n        value: "%s"\n      - name: REDACT_SEQ\n        value: "%s"\n      - name: REDACT_FIELD\n        value: "%s"\n      - name: REDACT_MARKER\n        value: "%s"\n      - name: REDACT_ORDERED_BY\n        value: "%s"\n      - name: REDACT_REASON\n        value: "%s"\n' "$r_tenant" "$r_seq" "$r_field" "$r_marker" "$r_by" "$r_reason") ;;
   *) echo "unknown task: $task" >&2; exit 2 ;;
 esac
 

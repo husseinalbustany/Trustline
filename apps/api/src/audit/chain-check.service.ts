@@ -62,6 +62,30 @@ export type ChainCheck = {
   firstBadEntryId: string | null;
   /** Whether the checkpoint made on success is signed. */
   signed: boolean;
+  /**
+   * The entries found masked exactly as the redaction register records
+   * (`audit_redactions`): reported, and read on past, not a break.
+   */
+  redactedSeqs: number[];
+};
+
+/** A redaction of one entry, as the register records it, in the order made. */
+type Redaction = { originalBodyHash: string; redactedBodyHash: string };
+
+/**
+ * Whether an entry whose body no longer matches its seal was masked as the
+ * register records, and only so: the first redaction starts from the seal's
+ * body hash, each next one from the one before, and the last ends at the
+ * body as it is now. Anything else, before or after, is tampering.
+ */
+export const redactedAsRecorded = (list: Redaction[] | undefined, sealedBodyHash: string, bodyHash: string) => {
+  if (!list || list.length === 0) return false;
+  let from = sealedBodyHash;
+  for (const r of list) {
+    if (r.originalBodyHash !== from) return false;
+    from = r.redactedBodyHash;
+  }
+  return from === bodyHash;
 };
 
 const ERROR_CODE = /^(?:[0-9A-Z]{5}|E[A-Z_]{2,30})$/;
@@ -396,6 +420,7 @@ export class AuditChainCheck implements OnModuleDestroy {
       .from(auditChainCheckpoints)
       .orderBy(asc(auditChainCheckpoints.seq), asc(auditChainCheckpoints.at));
     let fromSeq = 1;
+    const redactedSeqs: number[] = [];
     try {
       // The checkpoints this API can trust: signed under a key it knows.
       const trusted: { seq: number; hash: string; at: Date }[] = [];
@@ -425,6 +450,17 @@ export class AuditChainCheck implements OnModuleDestroy {
         while (before + 1 < trusted.length && trusted[before + 1].seq < seq) before++;
         return trusted[before] && trusted[before].seq < seq ? trusted[before] : undefined;
       };
+
+      // The client's recorded redactions, by entry, in the order made.
+      const { rows: registered } = await tx.execute<{ seq: string; original_body_hash: string; redacted_body_hash: string }>(sql`
+        select seq::text as seq, original_body_hash, redacted_body_hash from audit_redactions
+        where tenant_id = ${tenantId}::uuid and seq >= ${fromSeq} order by seq, redacted_at, id`);
+      const redactions = new Map<number, Redaction[]>();
+      for (const r of registered) {
+        const list = redactions.get(Number(r.seq)) ?? [];
+        list.push({ originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash });
+        redactions.set(Number(r.seq), list);
+      }
 
       let expected = fromSeq;
       let prev: string | null = fromSeq === 1 ? GENESIS_HASH : null;
@@ -462,7 +498,13 @@ export class AuditChainCheck implements OnModuleDestroy {
             seq,
             row.ip_commitment,
           );
-          if (sha256(body) !== row.body_hash) throw new Broken('content_changed', seq, row.id);
+          const bodyHash = sha256(body);
+          if (bodyHash !== row.body_hash) {
+            // Masked by Trustline's operators on the client's order, as the
+            // register says: reported, and read on past (security review 38).
+            if (!redactedAsRecorded(redactions.get(seq), row.body_hash, bodyHash)) throw new Broken('content_changed', seq, row.id);
+            redactedSeqs.push(seq);
+          }
           if (prev !== null && row.prev_hash !== prev) throw new Broken('content_changed', seq, row.id);
           if (linkHash(seq, row.prev_hash, row.body_hash) !== row.hash) {
             throw new Broken('content_changed', seq, row.id);
@@ -507,6 +549,7 @@ export class AuditChainCheck implements OnModuleDestroy {
         kind: error.kind,
         firstBadSeq: error.seq,
         firstBadEntryId: error.entryId,
+        redactedSeqs,
       };
     }
     return {
@@ -519,6 +562,7 @@ export class AuditChainCheck implements OnModuleDestroy {
       kind: null,
       firstBadSeq: null,
       firstBadEntryId: null,
+      redactedSeqs,
       head: { seq: headSeq, hash: headHash },
     };
   }
@@ -561,6 +605,7 @@ export class AuditChainCheck implements OnModuleDestroy {
       firstBadEntryId: check.firstBadEntryId,
       checkpointId,
       confirmed: check.result === 'passed' || confirmed,
+      redacted: check.redactedSeqs.length,
     });
     if (check.result === 'passed') {
       // The head, outside the database (security review 12, M2): the

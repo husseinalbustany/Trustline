@@ -304,6 +304,13 @@ export const COVERAGE: Record<string, Coverage> = {
     keep: { hash: CHAIN, key_id: 'Which of Trustline’s published keys signed the checkpoint.' },
   }),
   audit_chain_verifications: exported('audit/audit_chain_verifications'),
+  audit_redactions: exported('audit/audit_redactions', {
+    keep: {
+      original_value_hash: 'The fingerprint of the masked value, to show later what was removed: never the value.',
+      original_body_hash: CHAIN,
+      redacted_body_hash: CHAIN,
+    },
+  }),
 
   // Excluded.
   audit_chain_heads: excluded('The chain’s last link, rebuilt from audit/audit_chain.'),
