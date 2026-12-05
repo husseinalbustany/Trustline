@@ -467,7 +467,12 @@ last checkpoint, it leaves entries no automatic check reads again.
   published keys, do not know about redactions: a redacted entry shows as
   not matching its `body_hash` there. Give the assessor the register rows
   (they are in the client's export, `audit/audit_redactions`) alongside
-  it;
+  it, with the redaction public keys published at `/api/v1/audit/keys`
+  under `redactionKeys` (each with its id and whether it is retired);
+- **the Docker Compose deployment has no way to run the job yet** (known
+  gap): `run-job.sh … redact-audit-entry` is for Azure only. On a Compose
+  deployment, do not mask an audit entry until a runner exists; contain
+  the entry (step 1) and record it in the purge record;
 - Trustline's own log, `platform_audit_log`, is not chained. A number
   there is masked as an ordinary row (5.1) and listed in the purge record.
 

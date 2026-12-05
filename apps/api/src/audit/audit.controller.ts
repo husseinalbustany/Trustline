@@ -15,6 +15,7 @@ import { ForModule } from '../subscriptions/module.decorator.js';
 import { SUPPORTED_LOCALES, type Locale } from '../i18n/locales.js';
 import { CSV_CONTENT_TYPE } from '../policies/csv.js';
 import { AuditKeys } from './audit-keys.js';
+import { RedactionKeys } from './redaction-keys.js';
 import { ExportKeys } from '../exports/export-keys.js';
 import { checkpointsQuery, chainQuery, entriesExportQuery, entriesQuery } from './input.js';
 import { readCursor, sealedBeforeIn, TrailService } from './trail.service.js';
@@ -256,6 +257,7 @@ export class AuditKeysController {
   constructor(
     private readonly keys: AuditKeys,
     private readonly exportKeys: ExportKeys,
+    private readonly redactionKeys: RedactionKeys,
   ) {}
 
   /**
@@ -263,9 +265,12 @@ export class AuditKeysController {
    * `exportKeys`: the keys of full data exports' manifests
    * (docs/specs/data-export.md), kept apart so that neither key's
    * signature is taken for the other's.
+   * `redactionKeys`: the keys that check rows of the redaction register
+   * (security review 41, M1), apart again, each with its id and whether it
+   * is retired.
    */
   @Get()
   list() {
-    return { keys: this.keys.published, exportKeys: this.exportKeys.published };
+    return { keys: this.keys.published, exportKeys: this.exportKeys.published, redactionKeys: this.redactionKeys.published };
   }
 }
