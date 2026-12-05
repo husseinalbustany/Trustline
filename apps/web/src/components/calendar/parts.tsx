@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Check,
   BookOpen,
   ClipboardCheck,
   FileSignature,
@@ -71,10 +72,11 @@ export function ItemChip({ item, lang, t }: { item: CalendarItem; lang: string; 
       title={item.reference ? `${item.reference} ${item.title}` : item.title}
       className={`flex min-w-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-5 hover:underline ${KIND_LOOK[item.kind].className} ${
         overdue ? "ring-2 ring-danger ring-inset" : ""
-      } ${item.state === "done" ? "opacity-70 line-through" : ""}`}
+      } ${item.state === "done" ? "opacity-60" : ""}`}
     >
       <KindIcon kind={item.kind} />
       <span className="sr-only">{t.kinds[item.kind]}: </span>
+      {item.state === "done" && <Check className="size-3.5 shrink-0" aria-label={t.states.done} />}
       {item.time && (
         <bdi dir="ltr" className="shrink-0 tabular-nums">
           {item.time}
@@ -83,7 +85,7 @@ export function ItemChip({ item, lang, t }: { item: CalendarItem; lang: string; 
       <span className="min-w-0 flex-1 truncate">
         {item.reference && <bdi dir="ltr">{item.reference}</bdi>}
         {item.reference && " "}
-        {item.title}
+        <bdi>{item.title}</bdi>
       </span>
       {overdue && <span className="sr-only">, {t.overdue}</span>}
     </Link>
@@ -115,7 +117,7 @@ export function ItemRow({
     <li>
       <Link
         href={`/${lang}${item.path}`}
-        className={`group flex items-center gap-3 rounded-panel border bg-panel px-3 py-3 hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus ${
+        className={`group flex items-center gap-3 rounded-panel border bg-panel px-3 py-3 hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus ${item.state === "done" ? "opacity-70" : ""} ${
           overdue ? "border-danger ring-1 ring-danger" : "border-line"
         }`}
       >
@@ -127,14 +129,14 @@ export function ItemRow({
             {t.kinds[item.kind]}
             {withDate && ` · ${withDate}`}
           </span>
-          <span className={`text-sm ${item.state === "done" ? "text-muted line-through" : ""}`}>
+          <span className={`text-sm ${item.state === "done" ? "text-muted" : ""}`}>
             {item.reference && (
               <bdi dir="ltr" className="font-medium">
                 {item.reference}
               </bdi>
             )}
             {item.reference && " "}
-            {item.title}
+            <bdi>{item.title}</bdi>
             {item.time && (
               <>
                 {" · "}

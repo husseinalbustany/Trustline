@@ -168,7 +168,6 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
   const utc = (options: Intl.DateTimeFormatOptions) => dateTimeFormat(lang, "UTC", options);
   const longDay = utc({ weekday: "long", day: "numeric", month: "long" });
   const monthTitle = utc({ month: "long", year: "numeric" });
-  const shortRange = utc({ day: "numeric", month: "short", year: "numeric" });
   const shortDay = utc({ day: "numeric", month: "long" });
   const weekdayShort = utc({ weekday: "short" });
   const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -176,8 +175,8 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
     view === "month"
       ? monthTitle.format(asDate(anchor))
       : view === "week"
-        ? shortRange.formatRange(asDate(range.from), asDate(range.to))
-        : shortRange.formatRange(asDate(anchor), asDate(addDays(anchor, 29)));
+        ? shortDay.formatRange(asDate(range.from), asDate(range.to))
+        : shortDay.formatRange(asDate(anchor), asDate(addDays(anchor, 29)));
 
   const weekend = useMemo(() => {
     try {
@@ -188,12 +187,13 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
     }
   }, [lang]);
 
+  const listWords = new Intl.ListFormat(lang, { style: "short", type: "unit" });
   const dayLabel = (day: string) => {
     const list = days.get(day) ?? [];
     const late = list.filter((i) => i.state === "overdue").length;
     const parts = [longDay.format(asDate(day)), list.length ? fill(plural(t.itemsCount, list.length), { count: numbers.format(list.length) }) : t.noItems];
     if (late) parts.push(fill(plural(t.overdueCount, late), { count: numbers.format(late) }));
-    return parts.join(", ");
+    return listWords.format(parts);
   };
 
   // Keyboard on the grid: arrows move the focused day (mirrored in Arabic),
@@ -258,15 +258,17 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
       >
         {t.today}
       </button>
+      <div className="flex min-w-0 items-center gap-2">
       <button type="button" onClick={() => go({ date: step(view, anchor, -1) })} aria-label={t.previous} title={t.previous} className="inline-flex size-10 items-center justify-center rounded-control border border-line-strong bg-panel hover:bg-hover">
         <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
       </button>
-      <h2 className="min-w-0 px-1 text-lg font-semibold sm:min-w-44 sm:text-center" aria-live="polite">
+      <h2 className="min-w-0 px-1 text-base font-semibold sm:min-w-44 sm:text-center sm:text-lg" aria-live="polite">
         {period}
       </h2>
       <button type="button" onClick={() => go({ date: step(view, anchor, 1) })} aria-label={t.next} title={t.next} className="inline-flex size-10 items-center justify-center rounded-control border border-line-strong bg-panel hover:bg-hover">
         <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden />
       </button>
+      </div>
       <div role="group" aria-label={t.viewLabel} className="inline-flex overflow-hidden rounded-control border border-line-strong">
         {VIEWS.map((v) => (
           <button key={v} type="button" aria-pressed={v === view} onClick={() => go({ view: v })} className={`${segment(v === view)} border-line-strong not-first:border-s`}>
@@ -319,7 +321,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
                 <span className="text-xs text-muted">{t.summary[w]}</span>
                 <span className="hidden text-sm font-medium sm:block">{cardHelp[w]}</span>
               </span>
-              <span className={`text-2xl font-semibold tabular-nums ${late ? "text-danger" : ""}`}>{loaded ? numbers.format(counts[w]) : "–"}</span>
+              <span className={`text-2xl font-semibold tabular-nums ${late && counts.overdue > 0 ? "text-danger" : ""}`}>{loaded ? numbers.format(counts[w]) : "–"}</span>
             </button>
           );
         })}
@@ -327,7 +329,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
 
       {/* The legend is the kind filter; then whose dates. */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div role="group" aria-label={t.kindsLabel} className="flex min-w-0 flex-wrap items-center gap-2">
+        <div role="group" aria-label={t.kindsLabel} className="-mx-1 flex min-w-0 max-w-full items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
           {CALENDAR_KINDS.map((kind) => {
             const on = types.includes(kind);
             return (
@@ -336,7 +338,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleKind(kind)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium ${
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap ${
                   on ? `${KIND_LOOK[kind].className} border-transparent` : "border-line bg-panel text-muted"
                 }`}
               >
@@ -346,7 +348,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
             );
           })}
           {filtered && (
-            <button type="button" onClick={resetFilters} className="inline-flex h-8 items-center gap-1.5 px-2 text-xs font-medium text-accent-text hover:underline">
+            <button type="button" onClick={resetFilters} className="inline-flex h-8 shrink-0 items-center gap-1.5 px-2 whitespace-nowrap text-xs font-medium text-accent-text hover:underline">
               <RotateCcw className="size-3.5" aria-hidden />
               {t.resetFilters}
             </button>
@@ -523,7 +525,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
         {groups.map((g) => (
           <section key={g.key} aria-label={g.heading} className="rounded-panel border border-line bg-panel">
             <h3
-              className={`sticky top-0 z-10 rounded-t-panel border-b border-line bg-sunken px-4 py-2 text-sm font-semibold ${g.late ? "text-danger" : ""}`}
+              className={`sticky top-14 z-10 rounded-t-panel border-b border-line bg-sunken px-4 py-2 text-sm font-semibold ${g.late ? "text-danger" : ""}`}
             >
               {g.late ? <OverdueMark t={t} /> : g.heading}
             </h3>
