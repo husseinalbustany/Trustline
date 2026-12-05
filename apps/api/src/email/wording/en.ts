@@ -186,6 +186,12 @@ export const en: Wording = {
     },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
+  passwordResetSelf: {
+    subject: "Reset your Trustline password",
+    body: "Someone asked to reset the password of your Trustline account at {organization}. If it was you, set a new password with this link. If it was not, ignore this email: your password stays as it is.",
+    open: "Set a new password",
+    expires: "The link can be used once, within {count} minutes. Do not give it to anyone. Setting a new password signs you out everywhere you are signed in.",
+  },
   invitation: {
     subject: "You have been given access to Trustline",
     body: "{organization} has given you access to Trustline. Set your password with this link to sign in for the first time.",

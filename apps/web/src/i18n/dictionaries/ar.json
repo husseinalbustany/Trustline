@@ -3768,6 +3768,7 @@
       "sign_in_failed": "محاولة تسجيل دخول فاشلة",
       "sign_out": "تسجيل الخروج",
       "password_set": "تعيين كلمة المرور",
+      "password_reset_requested": "طلب كلمة مرور جديدة (نسيت كلمة المرور)",
       "password_confirmation_failed": "فشل التحقق من كلمة المرور أو رمز التوقيع",
       "signing_pin_set": "تعيين رمز التوقيع أو تغييره",
       "signing_pin_reset": "إعادة تعيين رمز التوقيع",

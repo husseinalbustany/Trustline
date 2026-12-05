@@ -188,6 +188,12 @@ export const fr: Wording = {
     },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
+  passwordResetSelf: {
+    subject: "Réinitialiser votre mot de passe Trustline",
+    body: "Quelqu’un a demandé la réinitialisation du mot de passe de votre compte Trustline chez {organization}. Si c’est vous, définissez un nouveau mot de passe avec ce lien. Sinon, ignorez ce courriel : votre mot de passe reste le même.",
+    open: "Définir un nouveau mot de passe",
+    expires: "Le lien ne peut servir qu’une fois, dans les {count} minutes. Ne le donnez à personne. Définir un nouveau mot de passe vous déconnecte partout où vous êtes connecté.",
+  },
   invitation: {
     subject: "Votre accès à Trustline",
     body: "{organization} vous a donné accès à Trustline. Définissez votre mot de passe avec ce lien pour vous connecter la première fois.",

@@ -15,6 +15,7 @@ import {
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { identifier } from '../i18n/text.js';
+import { tooManyRequests } from '../incidents/public-limits.js';
 import { sessionCookieOptions } from '../security/cookies.js';
 import {
   AuthService,
@@ -50,6 +51,8 @@ const loginSchema = z.object({
 });
 
 const inviteSchema = z.object({ org, token: z.string().min(1).max(200) });
+
+const forgotSchema = z.strictObject({ org, email: identifier(320) });
 
 const codeSchema = z.strictObject({
   org,
@@ -146,6 +149,28 @@ export class AuthController {
   ) {
     await this.auth.logout(req.auth);
     res.clearCookie(SESSION_COOKIE, sessionCookieOptions);
+  }
+
+  /**
+   * "Forgot password" (A2): 202 `{ ok: true }` whatever the organization and
+   * the address, so that the answer never tells whether either exists; a
+   * link is emailed after the answer, to an account that may have one
+   * (AuthService.forgotPassword). 429 `too_many_requests` past
+   * FORGOT_PASSWORD_PER_IP_PER_HOUR from one address; 503 `link_not_sent`
+   * where no email can be sent at all.
+   */
+  @Post('password/forgot')
+  @HttpCode(202)
+  async forgotPassword(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const wait = this.auth.forgotByAddress.hit(this.auth.forgotKey(req.ip));
+    if (wait > 0) throw tooManyRequests(res, wait);
+    const parsed = forgotSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    this.auth.assertCanSendLinks();
+    const made = await this.auth.forgotPassword({ ...parsed.data, ip: req.ip ?? null });
+    // Sent after the answer: how long it takes never tells anything.
+    res.on('finish', () => void this.auth.dispatch(made));
+    return { ok: true };
   }
 
   /** Tells the set-password page who the link is for. */
