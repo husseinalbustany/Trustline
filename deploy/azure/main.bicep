@@ -439,6 +439,7 @@ var apiSecrets = [
   'export-signing-key'
   'export-storage-key'
   'signing-pin-pepper'
+  'two-factor-key'
   'email-link-secret'
   'smtp-password'
   'storage-account-key'
@@ -565,6 +566,7 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'EXPORT_STORAGE_KEY', value: secret(vault.name, 'export-storage-key') }
         { name: 'EXPORT_STORAGE_DIR', value: '/var/lib/trustline/exports' }
         { name: 'SIGNING_PIN_PEPPER', value: secret(vault.name, 'signing-pin-pepper') }
+        { name: 'TWO_FACTOR_KEY', value: secret(vault.name, 'two-factor-key') }
         { name: 'EMAIL_LINK_SECRET', value: secret(vault.name, 'email-link-secret') }
         { name: 'SMTP_HOST', value: smtpHost }
         { name: 'SMTP_PORT', value: string(smtpPort) }

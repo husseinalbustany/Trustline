@@ -122,6 +122,10 @@ export const AUDIT_ACTIONS = {
   signing_pin_set: code('sign_in', 'user', ['action']),
   signing_pin_reset: code('sign_in', 'user', []),
   signing_pin_locked: code('sign_in', 'user', ['failures', 'deviceUserId']),
+  two_factor_enrolled: code('sign_in', 'user', ['during']),
+  two_factor_reset: code('sign_in', 'user', ['reasonGiven']),
+  two_factor_recovery_code_used: code('sign_in', 'user', ['codesLeft']),
+  two_factor_recovery_codes_renewed: code('sign_in', 'user', []),
 
   // Accounts and roles.
   user_created: code('accounts', 'user', []),
