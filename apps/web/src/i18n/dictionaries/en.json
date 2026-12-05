@@ -115,7 +115,8 @@
       "providers": "Third-party providers",
       "compliance": "Compliance calendar",
       "starter": "Starter content",
-      "inventory": "PCI inventory"
+      "inventory": "PCI inventory",
+      "calendar": "Calendar"
     }
   },
   "dashboard": {
@@ -227,7 +228,14 @@
     "viewTriage": "Triage them, oldest first",
     "sentinelUntrackedHelp": "Sentinel events in your reach whose investigation is missing or not yet approved. Past their deadline: {past}.",
     "overdueInvestigationsHelp": "Investigations under way past their due date or their sentinel deadline.",
-    "investigationsLoadError": "Could not load the investigation figures. Reload the page."
+    "investigationsLoadError": "Could not load the investigation figures. Reload the page.",
+    "calendarCard": {
+      "title": "Next 14 days",
+      "help": "Your dates, by kind.",
+      "empty": "Nothing of yours is due in the next 14 days.",
+      "open": "Open the calendar",
+      "loadError": "Your dates could not be loaded."
+    }
   },
   "reportIncident": {
     "title": "Report an incident",
@@ -8803,5 +8811,92 @@
       "making": "Making the PDF…",
       "error": "The file could not be made. Try again."
     }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "description": "Every upcoming and overdue date you can see, across modules. Open an item to work on it.",
+    "today": "Today",
+    "previous": "Previous",
+    "next": "Next",
+    "viewLabel": "View",
+    "views": {
+      "month": "Month",
+      "week": "Week",
+      "list": "List"
+    },
+    "scope": {
+      "label": "Whose dates",
+      "mine": "Mine",
+      "all": "Everything I can see"
+    },
+    "kindsLabel": "Show kinds",
+    "resetFilters": "Reset filters",
+    "kinds": {
+      "control_check": "Control checks",
+      "policy_review": "Document reviews",
+      "policy_acknowledgement": "Acknowledgements",
+      "action": "Actions",
+      "provider_review": "Provider reviews",
+      "provider_aoc": "Provider AOC expiry",
+      "inventory_expiry": "Key and certificate expiry",
+      "committee_meeting": "Committee meetings",
+      "training_session": "Training sessions",
+      "training_due": "Training due",
+      "investigation_deadline": "Investigation deadlines",
+      "risk_review": "Risk reviews"
+    },
+    "overdue": "Overdue",
+    "states": {
+      "due": "Due",
+      "done": "Done",
+      "scheduled": "Scheduled",
+      "overdue": "Overdue"
+    },
+    "summary": {
+      "label": "This period at a glance",
+      "overdue": "Overdue",
+      "week": "Due this week",
+      "mine": "Mine",
+      "showOnly": "Show only these",
+      "showing": "Showing only: {what}.",
+      "showAll": "Show all",
+      "overdueHelp": "Needs attention now",
+      "mineHelp": "Where you have a role"
+    },
+    "more": {
+      "one": "One more",
+      "two": "Two more",
+      "few": "{count} more",
+      "many": "{count} more",
+      "other": "{count} more"
+    },
+    "itemsCount": {
+      "one": "one item",
+      "two": "two items",
+      "few": "{count} items",
+      "many": "{count} items",
+      "other": "{count} items"
+    },
+    "overdueCount": {
+      "one": "one overdue",
+      "two": "two overdue",
+      "few": "{count} overdue",
+      "many": "{count} overdue",
+      "other": "{count} overdue"
+    },
+    "noItems": "no items",
+    "grid": "Calendar for {period}",
+    "keyboardHelp": "Arrow keys move between days, Enter opens a day, T goes to today, Page Up and Page Down change the month.",
+    "empty": "Nothing due in this period.",
+    "emptyNext": "Look at the next period",
+    "emptyFiltered": "Nothing matches these filters in this period.",
+    "loading": "Loading the calendar…",
+    "loadError": "The calendar could not be loaded.",
+    "truncated": "This period holds more than 1,000 items: only the first 1,000 are shown. Narrow the kinds or choose a shorter view.",
+    "open": "Open",
+    "listOverdue": "Overdue",
+    "listToday": "Today",
+    "dayEmpty": "Nothing on this day.",
+    "close": "Close"
   }
 }

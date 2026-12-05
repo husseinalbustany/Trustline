@@ -365,3 +365,28 @@ html {
     --line: #999999;
   }
 }
+
+/*
+ * The calendar's month, printed for a committee meeting: landscape, the
+ * grid alone across the page, every cell the same height, chips readable
+ * without colour (their icons and rings carry the kind and "Overdue").
+ */
+@media print {
+  @page calendar {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  .calendar-grid {
+    page: calendar;
+    break-inside: avoid;
+    border-color: #999999;
+  }
+  .calendar-cell {
+    height: 30mm;
+    overflow: hidden;
+  }
+  .calendar-cell a {
+    background: transparent;
+    color: #000000;
+  }
+}
