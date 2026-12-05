@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
-import { api } from "@/lib/api";
+import { api, codeOf } from "@/lib/api";
 import { pick, type Localized } from "@/lib/localized";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
@@ -19,6 +19,8 @@ type Info = {
   defaultLocale: string;
   /** A link from "Forgot your password?" rather than an invitation. */
   purpose?: "invitation" | "password_reset";
+  /** The account has two-factor sign-in on: the reset also needs a code. */
+  secondFactor?: boolean;
 };
 
 const MIN_LENGTH = 12;
@@ -66,6 +68,7 @@ export function InviteForm({
     const form = e.currentTarget;
     const data = new FormData(form);
     const password = String(data.get("password"));
+    const code = String(data.get("code") ?? "").trim();
     if (password.length < MIN_LENGTH) return setError(t.invite.tooShort);
     if (password !== data.get("confirm")) return setError(t.invite.mismatch);
     setBusy(true);
@@ -73,7 +76,7 @@ export function InviteForm({
     try {
       await api("/auth/invite/accept", {
         method: "POST",
-        body: { ...link, password },
+        body: { ...link, password, ...(info?.secondFactor ? { code } : {}) },
       });
       form.reset();
       // A reset ends every session: straight to signing in, with the address and a word on what happened.
@@ -85,8 +88,14 @@ export function InviteForm({
         return;
       }
       setState("done");
-    } catch {
-      setError(t.invite.error);
+    } catch (err) {
+      // A wrong code leaves the link usable: the person may try again.
+      const code = codeOf(err);
+      setError(
+        code === "two_factor_code_required" || code === "two_factor_failed"
+          ? t.twoFactor.errors[code]
+          : t.invite.error,
+      );
     }
     setBusy(false);
   }
@@ -155,6 +164,23 @@ export function InviteForm({
             className={inputClass}
           />
         </Field>
+        {info?.secondFactor && (
+          // The app's six digits, or a recovery code (xxxx-xxxx-xxxx).
+          <Field
+            label={t.twoFactor.setup.code}
+            help={t.twoFactor.errors.two_factor_code_required}
+          >
+            <input
+              name="code"
+              required
+              autoComplete="one-time-code"
+              spellCheck={false}
+              maxLength={20}
+              dir="ltr"
+              className={inputClass}
+            />
+          </Field>
+        )}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
