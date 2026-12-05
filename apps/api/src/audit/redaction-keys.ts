@@ -17,6 +17,13 @@ export const REDACTION_RETIRED_KEYS_VARIABLE = 'AUDIT_REDACTION_RETIRED_KEY_IDS'
 export type RedactionCheck = 'valid' | 'invalid' | 'unknown' | 'unsigned';
 
 /**
+ * A redaction key as published at `/audit/keys`, under `redactionKeys`,
+ * apart from the checkpoints' keys. `publicKey` is null for a key id retired
+ * without its public key: rows under it are refused.
+ */
+export type PublishedRedactionKey = { keyId: string; algorithm: 'Ed25519'; publicKey: string | null; retired: boolean };
+
+/**
  * Trustline's keys for the redaction register (Ed25519), from the
  * environment, apart from the checkpoints' `AuditKeys`: a row is checked
  * only against `AUDIT_REDACTION_PUBLIC_KEYS` (and the job's own key), and a
@@ -59,6 +66,20 @@ export class RedactionKeys {
       if (id.trim()) this.retired.add(id.trim());
     }
     this.signer = signer;
+  }
+
+  /** What anyone may read: each key that checks rows, and each retired id. */
+  get published(): PublishedRedactionKey[] {
+    const keys: PublishedRedactionKey[] = [...this.verifiers].map(([keyId, key]) => ({
+      keyId,
+      algorithm: 'Ed25519',
+      publicKey: key.export({ type: 'spki', format: 'der' }).toString('base64'),
+      retired: this.retired.has(keyId),
+    }));
+    for (const keyId of this.retired) {
+      if (!this.verifiers.has(keyId)) keys.push({ keyId, algorithm: 'Ed25519', publicKey: null, retired: true });
+    }
+    return keys;
   }
 
   /** Signs a register row; null when there is no key, or it is retired. */

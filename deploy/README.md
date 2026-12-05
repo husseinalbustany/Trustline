@@ -235,7 +235,10 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
     `secrets/`, and never to whoever holds the checkpoints' key alone.
   - To rotate: make a new pair, add its public key, keep the old one. To
     retire a key, add its id to `AUDIT_REDACTION_RETIRED_KEY_IDS` and keep
-    its public key: its rows still hold.
+    its public key: its rows still hold. Each key's id is shown at
+    `/api/v1/audit/keys`, under `redactionKeys`.
+  - Known gap: Compose has no runner for the redaction job yet
+    (`card-data-purge.md`, 5.3).
 - [ ] **`TRUST_PROXY_HOPS`** is `1` with Caddy alone, or `2` with a load
   balancer in front that adds its entry. Confirm with the 61-request
   check.

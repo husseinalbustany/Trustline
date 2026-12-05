@@ -1213,7 +1213,10 @@ but the owner's URL. The API checks rows with `AUDIT_REDACTION_PUBLIC_KEYS`
 (`RedactionKeys`, `src/audit/redaction-keys.ts`), a list that never checks
 a checkpoint. A key replaced stays in the list and still checks its rows;
 a key listed in `AUDIT_REDACTION_RETIRED_KEY_IDS` checks its rows and signs
-nothing new. A row under a key not in the list is a break.
+nothing new. A row under a key not in the list is a break. The keys are
+published at `/audit/keys` under `redactionKeys`, apart from `keys`
+(checkpoints) and `exportKeys`: `{ keyId, algorithm, publicKey, retired }`,
+with `publicKey` null for an id retired without its key.
 
 **The trail's own entry is required (review 41, S1).** Every signed row
 read must have exactly one sealed `audit_entry_redacted` entry later in the
