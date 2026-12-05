@@ -121,3 +121,20 @@ this branch. To show "two-factor: on/off" there, ask me.
 Vault, encrypts the secrets at rest (AES-256-GCM). Without it, two-factor
 is unavailable (`503 { code: 'two_factor_unavailable' }`), and those who
 must use it cannot sign in. Configure it before deploying.
+
+## Details settled while building (same day)
+
+- The reset also answers `403 { code: 'cannot_manage_higher_access' }`
+  when the person holds more than the caller may grant, as the other user
+  routes do.
+- `POST /auth/two-factor/recovery-codes`: `401 { code: 'wrong_password' }`
+  for a wrong password, as enrolment does. The `code` must be from the
+  authenticator app (6 digits); a recovery code cannot make new ones.
+- `POST /auth/login/two-factor/enrol/confirm`: `code` must be 6 digits
+  (`400` otherwise).
+- The confirm in settings allows 5 wrong codes, then the waiting secret is
+  voided (`409 no_enrolment` after that: start again). A shown secret also
+  lapses after 15 minutes.
+- Local work: with `TWO_FACTOR_ENFORCEMENT=off` (ignored in production),
+  administrators are not made to enrol, so the existing screens keep
+  working until yours land. People who turned it on still get the step.
