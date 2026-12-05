@@ -1936,6 +1936,73 @@
         "no_enrolment": "Rien n’attend de confirmation, ou le délai est dépassé. Recommencez l’activation de la validation en deux étapes.",
         "own_two_factor": "Vous ne pouvez pas réinitialiser votre propre validation en deux étapes. Demandez à un autre administrateur.",
         "two_factor_unavailable": "La validation en deux étapes n’est pas disponible pour le moment. Réessayez plus tard ou contactez le support Trustline."
+      },
+      "copy": "Copier",
+      "copied": "Copié",
+      "setup": {
+        "title": "Configurer la connexion en deux étapes",
+        "stepApp": "Ouvrez une application d’authentification sur votre téléphone, comme Microsoft Authenticator ou Google Authenticator.",
+        "stepScan": "Ajoutez-y un compte en scannant ce code, ou en saisissant la clé ci-dessous.",
+        "stepCode": "Saisissez le code à six chiffres que l’application affiche alors.",
+        "qrLabel": "Code QR pour ajouter Trustline à une application d’authentification",
+        "manual": "Ou saisissez cette clé :",
+        "code": "Code de l’application",
+        "confirm": "Activer",
+        "preparing": "Préparation…"
+      },
+      "recovery": {
+        "title": "Enregistrez vos codes de récupération",
+        "intro": "Si vous perdez votre téléphone, chacun de ces codes vous connecte une fois à la place de l’application. Gardez-les en lieu sûr, à l’écart de votre téléphone. Ils ne seront plus affichés.",
+        "fileHeading": "{app} : codes de récupération pour la connexion en deux étapes. Chacun fonctionne une fois.",
+        "fileName": "codes-de-recuperation.txt",
+        "copy": "Copier les codes",
+        "download": "Télécharger",
+        "saved": "J’ai enregistré ces codes en lieu sûr"
+      },
+      "login": {
+        "title": "Saisissez le code de votre application",
+        "help": "Ouvrez votre application d’authentification et saisissez le code à six chiffres affiché pour Trustline.",
+        "code": "Code",
+        "recoveryTitle": "Utiliser un code de récupération",
+        "recoveryHelp": "Saisissez l’un des codes de récupération enregistrés lors de la configuration. Chacun fonctionne une fois.",
+        "recoveryCode": "Code de récupération",
+        "recoveryInvalid": "Un code de récupération ressemble à abcd-efgh-ijkl.",
+        "useRecovery": "Utiliser plutôt un code de récupération",
+        "useApp": "Utiliser plutôt le code de l’application",
+        "continue": "Continuer",
+        "fewLeftTitle": "Peu de codes de récupération restants",
+        "noneLeft": "Vous avez utilisé votre dernier code de récupération. Créez-en de nouveaux maintenant dans Mes préférences.",
+        "oneLeft": "Il vous reste un code de récupération. Créez-en de nouveaux dans Mes préférences.",
+        "twoLeft": "Il vous reste deux codes de récupération. Créez-en de nouveaux dans Mes préférences.",
+        "fewLeft": "Il vous reste {count} codes de récupération. Créez-en de nouveaux dans Mes préférences.",
+        "enrolIntro": "Votre rôle demande une seconde étape à la connexion. Configurez-la une fois maintenant ; ensuite, vous saisirez un code de votre téléphone à chaque connexion."
+      },
+      "settings": {
+        "title": "Connexion en deux étapes",
+        "loading": "Chargement…",
+        "loadError": "Votre connexion en deux étapes n’a pas pu être chargée.",
+        "error": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+        "wrongPassword": "Ce mot de passe n’est pas le bon.",
+        "codeInvalid": "Le code comporte six chiffres.",
+        "on": "Activée",
+        "off": "Désactivée",
+        "since": "Depuis le {date}",
+        "noCodesLeft": "Plus aucun code de récupération. Créez-en de nouveaux.",
+        "oneCodeLeft": "Il reste un code de récupération.",
+        "twoCodesLeft": "Il reste deux codes de récupération.",
+        "codesLeft": "Il reste {count} codes de récupération.",
+        "noTurnOff": "Elle ne peut pas être désactivée ici. Si vous perdez votre téléphone et vos codes de récupération, demandez à un administrateur de la réinitialiser.",
+        "renew": "Créer de nouveaux codes de récupération",
+        "renewIntro": "Saisissez votre mot de passe et un code de votre application. Vos anciens codes de récupération cessent de fonctionner.",
+        "renewSubmit": "Créer les codes",
+        "requiredHelp": "Votre rôle l’exige : il vous sera demandé de la configurer à votre prochaine connexion. Vous pouvez le faire maintenant.",
+        "optionalHelp": "Un code de votre téléphone à chaque connexion, en plus du mot de passe, protège votre compte même si votre mot de passe est découvert.",
+        "turnOn": "Activer la connexion en deux étapes",
+        "enrolIntro": "Saisissez votre mot de passe pour commencer.",
+        "password": "Mot de passe",
+        "cancel": "Annuler",
+        "next": "Suivant",
+        "done": "Terminé"
       }
     }
   },
@@ -2567,6 +2634,27 @@
         "regulator": "Autorité de contrôle",
         "data_protection_authority": "Autorité de protection des données",
         "other": "Autre"
+      }
+    },
+    "twoFactor": {
+      "title": "Connexion en deux étapes",
+      "help": "Si cette personne a perdu son téléphone et ses codes de récupération, réinitialisez sa connexion en deux étapes. Ses sessions prennent fin ; à sa prochaine connexion, elle la configure de nouveau si son rôle l’exige.",
+      "reset": "Réinitialiser la connexion en deux étapes",
+      "resetting": "Réinitialisation…",
+      "confirmTitle": "Réinitialiser la connexion en deux étapes de cette personne ?",
+      "confirmBody": "Son authentificateur et ses codes de récupération sont supprimés et toutes ses sessions prennent fin. Vérifiez d’abord qui le demande : c’est ainsi qu’un compte est usurpé.",
+      "reason": "Motif",
+      "reasonHelp": "Par exemple : téléphone perdu, vérifié en personne.",
+      "done": "Connexion en deux étapes réinitialisée.",
+      "errors": {
+        "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
+        "notFound": "Cette personne ne fait pas partie de celles que vous gérez.",
+        "missing_permission": "Vous n’avez pas la permission de faire cela.",
+        "own_two_factor": "Vous ne pouvez pas réinitialiser votre propre connexion en deux étapes. Demandez à un autre administrateur.",
+        "two_factor_not_enabled": "La connexion en deux étapes n’est pas activée pour cette personne : rien à réinitialiser.",
+        "cannot_manage_higher_access": "Cette personne dispose de plus d’accès que vous ne pouvez en accorder : vous ne pouvez pas la réinitialiser.",
+        "language_mismatch": "Écrivez le motif uniquement dans les langues de l’établissement.",
+        "two_factor_unavailable": "La connexion en deux étapes n’est pas disponible pour le moment. Réessayez plus tard."
       }
     }
   },
