@@ -989,6 +989,7 @@
         "other": "Accès d’évaluateur externe modifié : {name}."
       },
       "audit_chain_head": "Journal d’audit : la vérification de la semaine est réussie jusqu’à l’entrée {seq}. Son sceau vous a été envoyé par e-⁠mail ; conservez ce message.",
+      "audit_entry_redacted": "À la demande de votre organisation, Trustline a masqué un champ de l’entrée {seq} du journal d’audit (des données à ne pas conserver). Le journal l’enregistre dans une entrée à part, et ses vérifications restent valables.",
       "ai_provider_changed": "Trustline a changé qui traite les demandes d’IA pour : {features}. Voyez où elles sont traitées désormais.",
       "ai_allowance_warning": "IA, {feature} : {used} utilisés sur les {allowance} du mois. L’allocation repart le {resetsOn}.",
       "ai_allowance_reached": "IA, {feature} : l’allocation du mois ({allowance}) est épuisée ; l’IA est suspendue jusqu’au {resetsOn}. La rédaction à la main reste possible.",

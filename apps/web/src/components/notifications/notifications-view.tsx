@@ -71,6 +71,7 @@ const ownPlace = new Set([
   "review_approval_turned_off",
   auditChainBroken,
   "audit_chain_head",
+  "audit_entry_redacted",
   "policies_import_granted",
   "external_access_changed",
   "ai_provider_changed",
@@ -323,7 +324,7 @@ export function NotificationsView({
                       can(session, "users.manage")
                     ? `/${lang}/admin/users/${n.person.id}`
                     : // About the audit trail: to it, for whoever may read it.
-                      (n.kind === auditChainBroken || n.kind === "audit_chain_head") &&
+                      (n.kind === auditChainBroken || n.kind === "audit_chain_head" || n.kind === "audit_entry_redacted") &&
                         session.scope?.["audit.view"] === "all"
                       ? `/${lang}/admin/audit`
                       : n.kind === "external_access_changed" &&

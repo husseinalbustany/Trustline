@@ -88,6 +88,7 @@ export class ActionAccess {
       type: action.sourceType,
       id: sourceIdOf(action),
       reference: record.reference,
+      path: record.path ?? null,
       allWeaker: await this.allWeaker(tx, action.sourceType, sourceIdOf(action)),
     };
   }

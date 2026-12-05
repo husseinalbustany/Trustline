@@ -9,6 +9,7 @@ import { pick, type Localized } from "@/lib/localized";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { loadPage } from "@/lib/navigate";
+import { handOffEmail } from "@/lib/email-handoff";
 import { AuthCard } from "./auth-card";
 
 type Info = {
@@ -77,7 +78,9 @@ export function InviteForm({
       form.reset();
       // A reset ends every session: straight to signing in, with the address and a word on what happened.
       if (info?.purpose === "password_reset" && link) {
-        const q = new URLSearchParams({ org: link.org, email: info.email, reset: "1" });
+        // The address goes along out of the URL (security review 40, M1).
+        handOffEmail(info.email);
+        const q = new URLSearchParams({ org: link.org, changed: "1" });
         loadPage(`/${lang}/login?${q}`);
         return;
       }

@@ -1,6 +1,6 @@
 import { ActionsService } from '../actions/actions.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { controlCheckOccurrences, controlChecks, users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
@@ -56,6 +56,19 @@ export class ComplianceService {
 
   private reads = (auth: AuthContext) => covers(auth, 'compliance.view', null) || covers(auth, 'compliance.manage', null);
   private manages = (auth: AuthContext) => covers(auth, 'compliance.manage', null);
+
+  /**
+   * For another module's query (the actions tracker, A5): whether the caller
+   * reads the check of the occurrence `occurrenceId` names, as this module's
+   * own routes say: compliance readers and managers for the whole
+   * organization, the check's performer and its reviewer. A condition, so
+   * that the tables stay this module's.
+   */
+  readsOccurrence(auth: AuthContext, occurrenceId: AnyColumn | SQL): SQL {
+    if (this.reads(auth)) return sql`true`;
+    return sql`exists (select from ${controlCheckOccurrences} join ${controlChecks} on ${controlChecks.id} = ${controlCheckOccurrences.checkId}
+      where ${controlCheckOccurrences.id} = ${occurrenceId} and (${controlChecks.performerId} = ${auth.user.id}::uuid or ${controlChecks.reviewerId} = ${auth.user.id}::uuid))`;
+  }
 
   private assertText(auth: AuthContext, required: (Localized | undefined)[], optional: (Localized | null | undefined)[]) {
     if (required.some((t) => t !== undefined && !fitsLanguages(t, auth.tenant)) || optional.some((t) => t && !fitsLanguages(t, auth.tenant, { required: false }))) {

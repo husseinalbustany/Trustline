@@ -13,6 +13,7 @@ import { Field, inputClass } from "@/components/ui/field";
 import { api, codeOf, statusOf } from "@/lib/api";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
+import { handOffEmail, takeHandedEmail } from "@/lib/email-handoff";
 import { AuthCard } from "./auth-card";
 import { loadPage, returnPath } from "@/lib/navigate";
 import { signedOutReasonIn } from "@/lib/signing";
@@ -42,7 +43,7 @@ export function LoginForm({
   // Back from setting a new password through a reset link.
   const changed = useSyncExternalStore(
     noChange,
-    () => new URLSearchParams(window.location.search).get("reset") === "1",
+    () => new URLSearchParams(window.location.search).get("changed") === "1",
     () => false,
   );
   const notice = reason ? t.login.signedOut[reason] : changed ? t.login.passwordChanged : null;
@@ -71,7 +72,7 @@ export function LoginForm({
       orgInput.current.value = value;
     }
     // The address is given back after a reset, or from the forgot-password page.
-    const email = new URLSearchParams(window.location.search).get("email");
+    const email = takeHandedEmail();
     if (email && emailInput.current && !emailInput.current.value) emailInput.current.value = email;
   }, []);
 
@@ -266,12 +267,10 @@ export function LoginForm({
           href={`/${lang}/forgot-password`}
           onClick={(e) => {
             // What is already typed goes along, so it need not be typed again.
-            const q = new URLSearchParams();
+            // The organization in the address; the email never (security review 40, M1).
             const org = orgInput.current?.value.trim();
-            const email = emailInput.current?.value.trim();
-            if (org) q.set("org", org);
-            if (email) q.set("email", email);
-            if (q.size) e.currentTarget.href = `/${lang}/forgot-password?${q}`;
+            handOffEmail(emailInput.current?.value.trim());
+            if (org) e.currentTarget.href = `/${lang}/forgot-password?${new URLSearchParams({ org })}`;
           }}
           className="text-center text-sm text-accent-text hover:underline"
         >

@@ -833,5 +833,26 @@ describe('the audit trail', () => {
       }
       expect(momentIn(new Date(), 'UTC')).toBeTruthy();
     });
+
+    it('clears them too when the run’s moment is later than the database’s clock, and says the cut-off it used', async () => {
+      const h = await bench.createHospital('addresses-ahead');
+      await bench.owner.db.execute(sql`
+        insert into audit_log (tenant_id, actor_id, action, entity_type, entity_id, changes, ip_address, occurred_at)
+        values (${h.id}, ${h.adminId}, 'sign_in', 'user', ${h.adminId}, '{"client":"web"}', '192.0.2.11', now() - interval '3 years')`);
+      // The API's clock two minutes ahead of the database's (checkpoints
+      // allow five, audit_chain_checkpoints_not_ahead): refused before
+      // (23514), nothing cleared.
+      const ahead = new Date(Date.now() + 2 * 60_000);
+      expect(await check.run(ahead, [h.id])).toMatchObject({ failed: 0 });
+      const rows = await bench.owner.db.select({ ip: auditLog.ipAddress, at: auditLog.occurredAt }).from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.action, 'sign_in')));
+      expect(rows.filter((r) => r.at.getTime() < Date.now() - 365 * 86_400_000)).toEqual([{ ip: null, at: expect.any(Date) }]);
+      const [cleared] = await bench.owner.db.select({ changes: auditLog.changes }).from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.action, 'audit_addresses_cleared')));
+      const before = new Date((cleared.changes as { before: string }).before).getTime();
+      const twoYears = new Date();
+      twoYears.setUTCFullYear(twoYears.getUTCFullYear() - 2);
+      // The database's two years, not the run's: never later than now, two years back.
+      expect(before).toBeLessThanOrEqual(twoYears.getTime() + 1000);
+      expect(before).toBeGreaterThan(twoYears.getTime() - 60_000);
+    });
   });
 });

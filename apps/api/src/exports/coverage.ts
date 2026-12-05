@@ -306,7 +306,7 @@ export const COVERAGE: Record<string, Coverage> = {
   audit_chain_verifications: exported('audit/audit_chain_verifications'),
   audit_redactions: exported('audit/audit_redactions', {
     keep: {
-      original_value_hash: 'The fingerprint of the masked value, to show later what was removed: never the value.',
+      key_id: 'Which of Trustline’s published keys signed the redaction.',
       original_body_hash: CHAIN,
       redacted_body_hash: CHAIN,
     },

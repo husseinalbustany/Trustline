@@ -55,6 +55,7 @@ export const CHANNELS: Record<NotificationKind, { channel: Channel; to: string; 
   signing_pin_changed: { channel: 'immediate', to: 'the person' },
   signing_pin_locked: { channel: 'immediate', to: 'the person' },
   audit_chain_broken: { channel: 'in_app', to: 'those who may see the audit trail', why: 'also in Trustline’s log and the status screen at once' },
+  audit_entry_redacted: { channel: 'in_app', to: 'those who may see the audit trail', why: 'also in the trail itself, as its own entry' },
   audit_chain_head: { channel: 'immediate', to: 'administrators' },
   external_access_changed: { channel: 'in_app', to: 'administrators', why: 'a settings change, audited' },
   data_export_changed: { channel: 'immediate', to: 'holders of data.export' },

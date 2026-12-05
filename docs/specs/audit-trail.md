@@ -1156,7 +1156,7 @@ checkpoint at or after it.
   cannot sign in until single sign-on is built, which must then decide how
   they do.
 
-### The redaction register (security review 38, item 2)
+### The redaction register (security reviews 38 and 39)
 
 When card data or similar must be removed from an entry
 (`docs/deployments/card-data-purge.md`, 5.3), the operator runs the
@@ -1164,25 +1164,61 @@ When card data or similar must be removed from an entry
 `run-job.sh … redact-audit-entry`). In one transaction, under the chain
 check's lock for the client, it:
 
-- refuses an entry that is not as sealed, or as its last recorded
+- refuses an entry that is not as sealed, or as its last signed
   redaction left it;
-- replaces one field of `changes` with a marker;
+- refuses a marker, "ordered by", reason or operator that holds a card
+  number however typed (`src/security/card-numbers.ts`), and a marker with
+  a run of six digits or more;
+- replaces one field of `changes` with the marker;
 - inserts a row in `audit_redactions`: the client, the entry's number and
-  id, the field's path, the hash of the value removed, the body hash
-  before and after, who ordered it, the reason, and when;
-- writes `audit_redaction` in `platform_audit_log`.
+  id, the field's path, the marker, the body hash before and after, who at
+  the client ordered it, the reason, who at Trustline ran the job, and
+  when. No hash of the removed value alone is kept (review 39, M2);
+- signs that row with Trustline's audit key (`AUDIT_SIGNING_KEY`, the
+  checkpoints' keyring, `AuditKeys.signRedaction`), every column but the
+  id; without the key it refuses;
+- writes `audit_entry_redacted` in the client's own trail (sealed as any
+  entry: the entry's number, the field, who ordered it and why) and
+  `audit_redaction` in `platform_audit_log`.
 
-`audit_redactions` is insert-only, for the owner role too (triggers refuse
-update, delete and truncate). The app role can only read it, under the
-tenant policy; the platform role cannot touch it. A client's deletion
-removes it with the rest.
+**Who can write it.** The app role can only read it, under the tenant
+policy; the platform role cannot touch it. Triggers refuse update, delete
+and truncate to everyone, but for the owner role they are a guard against
+accidents only: the owner gets round them with
+`session_replication_role = replica` or `disable trigger`, as a client's
+deletion does. What holds against the owner is the signature (review 39,
+C1).
 
-The check accepts a body hash that differs from the seal only when the
-client's redactions of that entry lead, one after another, from the
-sealed `body_hash` to the hash found now. It reports the entry in
-`redactedSeqs`, reads on, and records how many in
-`audit_chain_verifications.redacted`. Any other difference is still
+**The check** accepts a body hash that differs from the seal only when:
+
+- every register row for that entry is signed by a key Trustline
+  publishes and the signature holds (a row that is unsigned, signed with an
+  unknown or retired key, or whose words were changed is itself a break,
+  `content_changed`, at its entry);
+- the rows are of that very entry (`entry_id`), and lead one from another,
+  by their hashes, from the sealed `body_hash` to the hash found now (no
+  two rows from the same hash);
+- each masked field now holds its marker.
+
+It then reports the entry in `redactedSeqs`, reads on, records how many in
+`audit_chain_verifications.redacted`, and tells the holders of
+`audit.view` and `settings.manage` the first time a check reads each
+redaction (`audit_entry_redacted` notice). Any other difference is still
 `content_changed`.
+
+**What the hashes still reveal (review 39, decision 2).** A redacted
+entry's `body_hash`, its `hash`, every later link and every signed
+checkpoint are computed over the entry as it was. Whoever can read the
+rest of the entry (the trail, the export, the chain file) knows every part
+of the body but the masked value, so these hashes confirm a guessed value.
+For a field that held only a card number, or whose other text is known
+elsewhere (often the next entry, after the person removed it), guessing
+the number is quick. They cannot be changed: re-sealing cannot be told
+apart from tampering. The residual risk is accepted on the record, the
+assessor is told for each masked entry (card-data-purge.md, 5.3), and the
+next chain version (`trustline-audit-entry-v2`) commits to `changes` with
+a random salt per entry, or per JSON leaf under a Merkle root, so that a
+redaction destroys the salt and the hashes reveal nothing.
 
 Not yet: the chain file and the hand check with the published keys do not
 apply the register, and the status screen does not show the count.
