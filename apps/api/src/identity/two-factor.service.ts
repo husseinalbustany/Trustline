@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, count, eq, gt, isNull } from 'drizzle-orm';
+import { and, count, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { twoFactorChallenges, twoFactorRecoveryCodes, userTwoFactor } from '../database/schema.js';
 import type { Localized } from '../i18n/locales.js';
@@ -66,6 +66,15 @@ export class TwoFactorService {
       .from(twoFactorRecoveryCodes)
       .where(and(eq(twoFactorRecoveryCodes.userId, userId), isNull(twoFactorRecoveryCodes.usedAt), isNull(twoFactorRecoveryCodes.voidedAt)));
     return { enabled: !!row?.enabledAt, enrolledAt: row?.enabledAt ?? null, recoveryCodesLeft: row?.enabledAt ? left : 0 };
+  }
+
+  /** Who has two-factor on: everyone of the client, or one person. Ids only. */
+  async enabledAmong(tx: Transaction, userId?: string) {
+    const rows = await tx
+      .select({ userId: userTwoFactor.userId })
+      .from(userTwoFactor)
+      .where(and(isNotNull(userTwoFactor.enabledAt), userId ? eq(userTwoFactor.userId, userId) : undefined));
+    return new Set(rows.map((r) => r.userId));
   }
 
   /** A pending sign-in: the challenge for the client to keep. One live per person. */

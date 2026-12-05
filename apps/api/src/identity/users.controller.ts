@@ -219,8 +219,11 @@ export class UsersController {
       .leftJoin(grantUnit, eq(grantUnit.id, roleAssignments.orgUnitId))
       .where(userId ? eq(roleAssignments.userId, userId) : undefined)
       .orderBy(asc(roles.code), asc(grantUnit.code));
+    // Whether each has two-factor sign-in on (docs/specs/two-factor.md); nothing of the secret.
+    const enabled = await this.twoFactor.enabledAmong(tx, userId);
     return list.map((user) => ({
       ...user,
+      twoFactorEnabled: enabled.has(user.id),
       roles: grants
         .filter((g) => g.userId === user.id)
         .map((g) => ({

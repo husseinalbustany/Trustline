@@ -74,6 +74,24 @@ export function base32(data: Buffer) {
   return out;
 }
 
+/** The reverse of `base32`, for a secret read back. */
+export function fromBase32(text: string) {
+  let bits = 0;
+  let value = 0;
+  const out: number[] = [];
+  for (const char of text.toUpperCase().replace(/[\s=]/g, '')) {
+    const index = BASE32.indexOf(char);
+    if (index < 0) throw new Error('not base32');
+    value = ((value << 5) | index) & 0xffff;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
 /** The code of one step (RFC 4226 dynamic truncation). */
 export function codeAt(secret: Buffer, step: number) {
   const counter = Buffer.alloc(8);

@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
-import { auditLog, twoFactorRecoveryCodes, users, userTwoFactor } from '../src/database/schema.js';
+import { auditLog, emailOutbox, twoFactorRecoveryCodes, users, userTwoFactor } from '../src/database/schema.js';
 import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
 import { codeAt, STEP_SECONDS, stepAt } from '../src/security/totp.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -323,6 +323,54 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
       const step = await passwordStep(a, person).expect(200);
       await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: recoveryCodes[1] }).expect(401);
       await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: renewed.body.recoveryCodes[0] }).expect(200);
+    });
+  });
+
+  describe('the user list', () => {
+    it('says who has two-factor on, and nothing of the secret', async () => {
+      await freshStep();
+      const on = await staff(a);
+      const off = await staff(a);
+      await enrol(on);
+      const list = await http().get('/users').set('Cookie', a.cookie).expect(200);
+      const find = (id: string) => list.body.find((u: { id: string }) => u.id === id);
+      expect(find(on.id).twoFactorEnabled).toBe(true);
+      expect(find(off.id).twoFactorEnabled).toBe(false);
+      expect(JSON.stringify(list.body)).not.toMatch(/secret|recovery/i);
+      const one = await http().get(`/users/${on.id}`).set('Cookie', a.cookie).expect(200);
+      expect(one.body.twoFactorEnabled).toBe(true);
+    });
+  });
+
+  describe('forgot password', () => {
+    it('sets a new password but still asks for the code at the next sign-in', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret } = await enrol(person);
+      await http().post('/auth/password/forgot').send({ org: a.slug, email: person.email }).expect(202);
+      let token: string | undefined;
+      await expect
+        .poll(async () => {
+          const [mail] = await bench.owner.db
+            .select({ text: emailOutbox.textBody })
+            .from(emailOutbox)
+            .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, person.email)))
+            .orderBy(desc(emailOutbox.createdAt))
+            .limit(1);
+          token = mail && /token=([A-Za-z0-9_-]+)/.exec(mail.text ?? '')?.[1];
+          return token;
+        }, { timeout: 5_000 })
+        .toBeDefined();
+      const fresh = `tf-new-${run}-password`;
+      // Setting the password signs nobody in.
+      const accepted = await http().post('/auth/invite/accept').send({ org: a.slug, token, password: fresh }).expect(204);
+      expect(accepted.get('Set-Cookie')).toBeUndefined();
+      const next = await http().post('/auth/login').send({ org: a.slug, email: person.email, password: fresh }).expect(200);
+      expect(next.body.code).toBe('two_factor_required');
+      expect(next.get('Set-Cookie')).toBeUndefined();
+      const [row] = await bench.owner.db.select({ enabledAt: userTwoFactor.enabledAt }).from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(row.enabledAt).not.toBeNull();
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: next.body.challenge, code: code(secret) }).expect(200);
     });
   });
 

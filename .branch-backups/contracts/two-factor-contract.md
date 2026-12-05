@@ -138,3 +138,15 @@ must use it cannot sign in. Configure it before deploying.
 - Local work: with `TWO_FACTOR_ENFORCEMENT=off` (ignored in production),
   administrators are not made to enrol, so the existing screens keep
   working until yours land. People who turned it on still get the step.
+
+## Added for the screens (coordinator, 5 Dec, 17:10 Beirut)
+
+- `GET /users`, `GET /users/:id` (and the user returned by create and
+  update) now carry `twoFactorEnabled: boolean`. Nothing else of it.
+- Forgot password does not get around two-factor: setting a new password
+  opens no session, and the next sign-in asks for the code as before
+  (tested).
+- `pnpm db:seed` works with enforcement on: the demo seeds sign their
+  people in through the real flow, enrolling those who must, and print
+  each enrolled account's `otpauth://` URI once at the end, as the run's
+  password is printed, to add to an authenticator app.

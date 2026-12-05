@@ -1,6 +1,7 @@
 import {
   base32,
   codeAt,
+  fromBase32,
   looksLikeRecoveryCode,
   matchStep,
   newRecoveryCode,
@@ -27,6 +28,11 @@ describe('TOTP', () => {
   it('encodes base32 as RFC 4648 does', () => {
     expect(base32(Buffer.from('foobar'))).toBe('MZXW6YTBOI');
     expect(base32(rfcSecret)).toBe('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+    expect(fromBase32('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ').equals(rfcSecret)).toBe(true);
+    for (const n of [1, 5, 10, 20, 32]) {
+      const bytes = Buffer.from(Array.from({ length: n }, (_, i) => (i * 37 + n) & 255));
+      expect(fromBase32(base32(bytes)).equals(bytes)).toBe(true);
+    }
   });
 
   it('accepts one step early or late, never two, and never a step already used', () => {

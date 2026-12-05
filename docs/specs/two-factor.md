@@ -80,6 +80,16 @@ No secret, code or reason text is ever recorded.
 | `sign_in` | `secondFactor`: `totp` or `recovery_code` |
 | `sign_in_failed` | `reason: wrong_two_factor_code` |
 
+## Around it
+
+- **Forgot password** (A2) sets a new password and opens no session; the
+  next sign-in asks for the code as before. Two-factor is not touched.
+- **The user list** says who has it on (`twoFactorEnabled`), nothing more.
+- **Demonstration seeds** sign their people in through the real flow, and
+  enrol those who must, as a person would, over the API
+  (`src/database/seed-sign-in.ts`). The secrets of the run are printed once
+  at the end, as its password is. There is no way to skip the step.
+
 ## Known limits
 
 - **First sign-in enrolment trusts the password.** Someone who has an
