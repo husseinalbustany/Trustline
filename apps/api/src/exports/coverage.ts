@@ -318,6 +318,9 @@ export const COVERAGE: Record<string, Coverage> = {
   sessions: excluded('Sign-in sessions: hashes of secrets, of no use outside Trustline.'),
   user_tokens: excluded('Invitation and password links: hashes of secrets, of no use outside Trustline.'),
   sign_in_codes: excluded('One-time sign-in codes of external reviewers: hashes of secrets, of no use outside Trustline.'),
+  user_two_factor: excluded('Two-factor sign-in secrets, encrypted with a key of the deployment: of no use outside Trustline, and never handed out.'),
+  two_factor_recovery_codes: excluded('Two-factor recovery codes: hashes of secrets, of no use outside Trustline.'),
+  two_factor_challenges: excluded('Pending two-factor sign-ins: hashes of secrets, kept ten minutes.'),
   email_queue: excluded('Emails waiting or sent, with delivery errors, kept for support only (email.md, section 7). What each person was told is in notifications/.'),
   email_outbox: excluded('Copies of emails and addresses, kept 30 days for support only (email.md, section 7).'),
 };

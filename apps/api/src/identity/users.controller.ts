@@ -39,6 +39,7 @@ import { ProvisioningService, type RoleGrant } from './provisioning.service.js';
 import { covers, mayGrant } from './scope.js';
 import { ResetLinks } from './reset-links.service.js';
 import { SecurityNotices } from './security-notices.service.js';
+import { TwoFactorService } from './two-factor.service.js';
 import {
   requirePermission,
   SessionGuard,
@@ -133,6 +134,9 @@ const PLAIN_FIELDS = [
   'phone',
 ] as const;
 
+// Why someone's two-factor was reset: kept on their record, per language.
+const twoFactorResetSchema = z.strictObject({ reason: localizedText(1000) });
+
 @Controller('users')
 @UseGuards(SessionGuard)
 @ForModule('core')
@@ -144,6 +148,7 @@ export class UsersController {
     private readonly notices: SecurityNotices,
     private readonly jobRoles: JobRolesService,
     private readonly resetLinks: ResetLinks,
+    private readonly twoFactor: TwoFactorService,
   ) {}
 
   /** The job roles a person holds now (docs/specs/training.md, "Job roles"). */
@@ -214,8 +219,11 @@ export class UsersController {
       .leftJoin(grantUnit, eq(grantUnit.id, roleAssignments.orgUnitId))
       .where(userId ? eq(roleAssignments.userId, userId) : undefined)
       .orderBy(asc(roles.code), asc(grantUnit.code));
+    // Whether each has two-factor sign-in on (docs/specs/two-factor.md); nothing of the secret.
+    const enabled = await this.twoFactor.enabledAmong(tx, userId);
     return list.map((user) => ({
       ...user,
+      twoFactorEnabled: enabled.has(user.id),
       roles: grants
         .filter((g) => g.userId === user.id)
         .map((g) => ({
@@ -718,6 +726,43 @@ export class UsersController {
       await this.revokeSessions(tx, userId);
       await this.provisioning.audit(tx, tenant.id, actor.id, 'signing_pin_reset', 'user', userId, null);
       await this.notices.tell(tx, tenant.id, userId, { kind: 'signing_pin_changed', action: 'reset' });
+    });
+  }
+
+  /**
+   * Resets someone's two-factor sign-in (docs/specs/two-factor.md), when
+   * they have lost their authenticator and their recovery codes: by another
+   * administrator who may manage them, never by the person themselves, with
+   * a reason. Their recovery codes are voided and every session of theirs
+   * ends; at their next sign-in they set it up again if their roles require
+   * it. Audited, the reason kept on their record, not in the audit entry.
+   */
+  @Post(':id/two-factor/reset')
+  @HttpCode(204)
+  @OpenWhileSuspended()
+  resetTwoFactor(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    requirePermission(req, 'users.manage');
+    const userId = this.parseId(id);
+    const parsed = twoFactorResetSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    const { tenant, user: actor } = req.auth;
+    if (!fitsLanguages(parsed.data.reason, tenant)) {
+      throw new BadRequestException({ code: 'language_mismatch' });
+    }
+    return this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const [existing] = await tx
+        .select({ id: users.id, orgUnitId: users.orgUnitId })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update');
+      if (!existing) throw new NotFoundException();
+      await this.assertCanManage(tx, req, existing);
+      if (existing.id === actor.id) throw new ForbiddenException({ code: 'own_two_factor' });
+      if (!(await this.twoFactor.reset(tx, userId, actor.id, parsed.data.reason))) {
+        throw new ConflictException({ code: 'two_factor_not_enabled' });
+      }
+      await this.revokeSessions(tx, userId);
+      await this.provisioning.audit(tx, tenant.id, actor.id, 'two_factor_reset', 'user', userId, { reasonGiven: true });
     });
   }
 

@@ -1928,6 +1928,18 @@
       "notSent": "Les liens de mot de passe ne peuvent pas être envoyés pour le moment. Adressez-vous à votre administrateur.",
       "invalid": "Vérifiez l’identifiant de l’organisation et l’adresse e-⁠mail, puis réessayez.",
       "error": "La demande n’a pas pu être envoyée. Réessayez."
+    },
+    "twoFactor": {
+      "errors": {
+        "two_factor_failed": "Ce code est erroné, déjà utilisé ou expiré, ou le compte est bloqué. Vérifiez le code dans votre application d’authentification, ou reconnectez-vous.",
+        "two_factor_wrong_code": "Ce code est erroné ou déjà utilisé. Attendez le code suivant dans votre application d’authentification et réessayez.",
+        "two_factor_enabled": "La validation en deux étapes est déjà activée pour votre compte.",
+        "two_factor_not_enabled": "La validation en deux étapes n’est pas activée pour ce compte.",
+        "no_enrolment": "Rien n’attend de confirmation, ou le délai est dépassé. Recommencez l’activation de la validation en deux étapes.",
+        "own_two_factor": "Vous ne pouvez pas réinitialiser votre propre validation en deux étapes. Demandez à un autre administrateur.",
+        "two_factor_unavailable": "La validation en deux étapes n’est pas disponible pour le moment. Réessayez plus tard ou contactez le support Trustline.",
+        "two_factor_code_required": "Saisissez le code de votre application d’authentification, ou un code de secours, pour définir un nouveau mot de passe."
+      }
     }
   },
   "admin": {
@@ -3805,6 +3817,10 @@
       "signing_pin_set": "Définition ou modification du code de signature",
       "signing_pin_reset": "Réinitialisation du code de signature",
       "signing_pin_locked": "Blocage de la signature par code",
+      "two_factor_enrolled": "Validation en deux étapes activée",
+      "two_factor_reset": "Validation en deux étapes réinitialisée par un administrateur",
+      "two_factor_recovery_code_used": "Code de secours utilisé pour se connecter",
+      "two_factor_recovery_codes_renewed": "Nouveaux codes de secours créés",
       "user_created": "Ajout d’un utilisateur",
       "user_updated": "Modification des informations d’un utilisateur",
       "user_roles_changed": "Modification des rôles d’un utilisateur",

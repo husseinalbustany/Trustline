@@ -1,0 +1,505 @@
+import '../src/env.js';
+import { randomBytes } from 'node:crypto';
+import { and, desc, eq } from 'drizzle-orm';
+import { auditLog, emailOutbox, twoFactorRecoveryCodes, users, userTwoFactor } from '../src/database/schema.js';
+import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
+import { codeAt, STEP_SECONDS, stepAt } from '../src/security/totp.js';
+import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
+
+/**
+ * Two-factor sign-in (docs/specs/two-factor.md): enrolment, the two-step
+ * sign-in, replay, the lock, recovery codes, and the reset by another
+ * administrator, across two hospitals.
+ */
+// A test may wait for the next 30-second step to begin (freshStep), up to 9 s.
+describe('two-factor sign-in', { timeout: 30_000 }, () => {
+  const run = randomBytes(4).toString('hex');
+  const password = `hospital-pass-${run}`;
+  let bench: TestBench;
+  let a: Hospital;
+  let b: Hospital;
+  const http = () => bench.http();
+
+  const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  function fromBase32(text: string) {
+    let bits = 0;
+    let value = 0;
+    const out: number[] = [];
+    for (const char of text) {
+      value = (value << 5) | BASE32.indexOf(char);
+      bits += 5;
+      if (bits >= 8) {
+        out.push((value >>> (bits - 8)) & 255);
+        bits -= 8;
+      }
+    }
+    return Buffer.from(out);
+  }
+
+  /** The code of the step now, or `offset` steps from it. */
+  const code = (secret: Buffer, offset = 0) => codeAt(secret, stepAt(new Date()) + offset);
+
+  /**
+   * Waits, when the current 30-second step is about to end, for the next to
+   * begin: a test that uses several steps then has them all in the window.
+   */
+  async function freshStep() {
+    const into = (Date.now() / 1000) % STEP_SECONDS;
+    if (into > STEP_SECONDS - 8) await new Promise((r) => setTimeout(r, (STEP_SECONDS - into + 0.5) * 1000));
+  }
+
+  /** Enrols someone from their settings; their secret and recovery codes. */
+  async function enrol(person: Staff) {
+    const started = await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password }).expect(200);
+    const secret = fromBase32(started.body.secret);
+    const confirmed = await http()
+      .post('/auth/two-factor/confirm')
+      .set('Cookie', person.cookie)
+      .send({ code: code(secret, -1) })
+      .expect(200);
+    return { secret, recoveryCodes: confirmed.body.recoveryCodes as string[], otpauthUri: started.body.otpauthUri as string };
+  }
+
+  const passwordStep = (hospital: Hospital, person: { email: string }) =>
+    http().post('/auth/login').send({ org: hospital.slug, email: person.email, password });
+
+  const lastAudit = async (tenantId: string, action: string, entityId: string) => {
+    const [row] = await bench.owner.db
+      .select({ actorId: auditLog.actorId, changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.tenantId, tenantId), eq(auditLog.action, action), eq(auditLog.entityId, entityId)))
+      .orderBy(desc(auditLog.occurredAt))
+      .limit(1);
+    return row;
+  };
+
+  const auditOf = (tenantId: string, entityId: string) =>
+    bench.owner.db
+      .select({ action: auditLog.action, changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.tenantId, tenantId), eq(auditLog.entityId, entityId)));
+
+  let n = 0;
+  const staff = (hospital: Hospital, role = 'tf_plain') => bench.createStaff(hospital, `p${++n}`, { role, orgUnitId: null });
+
+  beforeAll(async () => {
+    bench = await testBench('tf', run);
+    a = await bench.createHospital('a');
+    b = await bench.createHospital('b');
+    for (const h of [a, b]) {
+      await bench.createRole(h, 'tf_plain', ['reports.view']);
+      await bench.createRole(h, 'tf_manager', ['users.manage', 'reports.view']);
+    }
+  });
+
+  afterAll(async () => {
+    await bench?.close();
+  });
+
+  afterEach(() => {
+    process.env.TWO_FACTOR_ENFORCEMENT = 'off';
+  });
+
+  describe('state and enrolment from settings', () => {
+    it('needs a session', async () => {
+      await http().get('/auth/two-factor').expect(401);
+      await http().post('/auth/two-factor/enrol').send({ password }).expect(401);
+      await http().post('/auth/two-factor/confirm').send({ code: '123456' }).expect(401);
+      await http().post('/auth/two-factor/recovery-codes').send({ password, code: '123456' }).expect(401);
+    });
+
+    it('is optional for staff without administrative permissions, required for those with', async () => {
+      const plain = await staff(a);
+      const manager = await staff(a, 'tf_manager');
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      const mine = await http().get('/auth/two-factor').set('Cookie', plain.cookie).expect(200);
+      expect(mine.body).toEqual({ enabled: false, enrolledAt: null, recoveryCodesLeft: 0, required: false });
+      const theirs = await http().get('/auth/two-factor').set('Cookie', manager.cookie).expect(200);
+      expect(theirs.body.required).toBe(true);
+      // Without two-factor, someone optional signs in with the password alone.
+      const res = await passwordStep(a, plain).expect(200);
+      expect(bench.cookieOf(res)).toContain('=');
+    });
+
+    it('refuses bad input, a wrong password and a wrong code', async () => {
+      const person = await staff(a);
+      await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({}).expect(400);
+      await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password, extra: 1 }).expect(400);
+      const wrong = await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password: 'not-it' }).expect(401);
+      expect(wrong.body.code).toBe('wrong_password');
+      await http().post('/auth/two-factor/confirm').set('Cookie', person.cookie).send({ code: 'abc' }).expect(400);
+      const none = await http().post('/auth/two-factor/confirm').set('Cookie', person.cookie).send({ code: '123456' }).expect(409);
+      expect(none.body.code).toBe('no_enrolment');
+      const started = await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password }).expect(200);
+      const secret = fromBase32(started.body.secret);
+      const right = code(secret);
+      const bad = await http()
+        .post('/auth/two-factor/confirm')
+        .set('Cookie', person.cookie)
+        .send({ code: right === '000000' ? '111111' : '000000' })
+        .expect(400);
+      expect(bad.body.code).toBe('two_factor_wrong_code');
+    });
+
+    it('turns on with the first code, gives ten recovery codes once, and keeps no secret readable', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret, recoveryCodes, otpauthUri } = await enrol(person);
+      expect(otpauthUri).toMatch(/^otpauth:\/\/totp\/Trustline:/);
+      expect(recoveryCodes).toHaveLength(10);
+      expect(new Set(recoveryCodes).size).toBe(10);
+      const state = await http().get('/auth/two-factor').set('Cookie', person.cookie).expect(200);
+      expect(state.body).toMatchObject({ enabled: true, recoveryCodesLeft: 10 });
+      const again = await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password }).expect(409);
+      expect(again.body.code).toBe('two_factor_enabled');
+
+      // At rest: the secret encrypted, the codes hashed.
+      const [row] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(row.secretEncrypted).toMatch(/^v1\./);
+      expect(row.secretEncrypted).not.toContain(new URL(otpauthUri).searchParams.get('secret')!);
+      const stored = await bench.owner.db
+        .select({ codeHash: twoFactorRecoveryCodes.codeHash })
+        .from(twoFactorRecoveryCodes)
+        .where(eq(twoFactorRecoveryCodes.userId, person.id));
+      expect(stored).toHaveLength(10);
+      for (const c of recoveryCodes) expect(stored.map((s) => s.codeHash)).not.toContain(c);
+
+      // Audited, without the secret or a code.
+      const entry = await lastAudit(a.id, 'two_factor_enrolled', person.id);
+      expect(entry.changes).toEqual({ during: 'settings' });
+      const trail = JSON.stringify(await auditOf(a.id, person.id));
+      expect(trail).not.toContain(secret.toString('hex'));
+      expect(trail).not.toContain(new URL(otpauthUri).searchParams.get('secret')!);
+      for (const c of recoveryCodes) expect(trail).not.toContain(c);
+    });
+  });
+
+  describe('signing in with two-factor', () => {
+    it('asks for a code after the password, opens the session on a right one, and refuses a replay', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret } = await enrol(person); // uses step -1
+      const first = await passwordStep(a, person).expect(200);
+      expect(first.body.code).toBe('two_factor_required');
+      expect(first.get('Set-Cookie')).toBeUndefined();
+      const used = code(secret);
+      const ok = await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: used }).expect(200);
+      expect(bench.cookieOf(ok)).toContain('=');
+      expect((await lastAudit(a.id, 'sign_in', person.id)).changes).toMatchObject({ secondFactor: 'totp' });
+      // The challenge is used up, and the same code refused on a new one.
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: used }).expect(401);
+      const second = await passwordStep(a, person).expect(200);
+      const replay = await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: second.body.challenge, code: used }).expect(401);
+      expect(replay.body.code).toBe('two_factor_failed');
+      // An earlier step than the last one used is refused too.
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: second.body.challenge, code: code(secret, -1) }).expect(401);
+      // The next step is still accepted (one step of drift).
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: second.body.challenge, code: code(secret, 1) }).expect(200);
+    });
+
+    it('refuses bad input, and a challenge in another hospital', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret } = await enrol(person);
+      const first = await passwordStep(a, person).expect(200);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge }).expect(400);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: '12;--' }).expect(400);
+      await http()
+        .post('/auth/login/two-factor')
+        .send({ org: a.slug, challenge: first.body.challenge, code: code(secret), extra: true })
+        .expect(400);
+      // Hospital A's challenge, given to hospital B: not found there.
+      await http().post('/auth/login/two-factor').send({ org: b.slug, challenge: first.body.challenge, code: code(secret) }).expect(401);
+      // And still good in A: B's refusal touched nothing of A's.
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: code(secret) }).expect(200);
+    });
+
+    it('takes a recovery code once, and says how many are left', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { recoveryCodes } = await enrol(person);
+      const first = await passwordStep(a, person).expect(200);
+      const typed = recoveryCodes[0].toUpperCase().replace(/-/g, ' ');
+      const ok = await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: typed }).expect(200);
+      expect(ok.body.recoveryCodesLeft).toBe(9);
+      expect((await lastAudit(a.id, 'sign_in', person.id)).changes).toMatchObject({ secondFactor: 'recovery_code' });
+      const used = await lastAudit(a.id, 'two_factor_recovery_code_used', person.id);
+      expect(used.changes).toEqual({ codesLeft: 9 });
+      const second = await passwordStep(a, person).expect(200);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: second.body.challenge, code: recoveryCodes[0] }).expect(401);
+      // Another person's code is not theirs.
+      const other = await staff(a);
+      const { recoveryCodes: otherCodes } = await enrol(other);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: second.body.challenge, code: otherCodes[0] }).expect(401);
+      expect(JSON.stringify(await auditOf(a.id, person.id))).not.toContain(recoveryCodes[0]);
+    });
+
+    it('locks the account after repeated wrong codes, as wrong passwords do', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret } = await enrol(person);
+      const right = code(secret);
+      const wrong = right === '000000' ? '111111' : '000000';
+      const first = await passwordStep(a, person).expect(200);
+      for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {
+        await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: wrong }).expect(401);
+      }
+      const [row] = await bench.owner.db.select({ lockedUntil: users.lockedUntil }).from(users).where(eq(users.id, person.id));
+      expect(row.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+      const failed = await lastAudit(a.id, 'sign_in_failed', person.id);
+      expect(failed.changes).toMatchObject({ reason: 'wrong_two_factor_code' });
+      // The challenge is used up, and the password alone is refused while locked.
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: right }).expect(401);
+      await passwordStep(a, person).expect(401);
+    });
+
+    it('does not count a right password back to no failures before the code', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret } = await enrol(person);
+      const wrong = code(secret) === '000000' ? '111111' : '000000';
+      // Wrong codes on successive challenges, each after the right password.
+      for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {
+        const step = await passwordStep(a, person).expect(200);
+        await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: wrong }).expect(401);
+      }
+      await passwordStep(a, person).expect(401);
+    });
+  });
+
+  describe('enrolment required at sign-in', () => {
+    it('makes an administrator set up two-factor before any session, then asks for it each time', async () => {
+      await freshStep();
+      const manager = await staff(a, 'tf_manager');
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      const first = await passwordStep(a, manager).expect(200);
+      expect(first.body.code).toBe('two_factor_enrolment_required');
+      expect(first.get('Set-Cookie')).toBeUndefined();
+      // Not a challenge for a code: there is no secret yet.
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: first.body.challenge, code: '123456' }).expect(401);
+      const again = await passwordStep(a, manager).expect(200);
+      const challenge = again.body.challenge as string;
+      await http().post('/auth/login/two-factor/enrol').send({ org: a.slug }).expect(400);
+      await http().post('/auth/login/two-factor/enrol').send({ org: b.slug, challenge }).expect(401);
+      const started = await http().post('/auth/login/two-factor/enrol').send({ org: a.slug, challenge }).expect(200);
+      const secret = fromBase32(started.body.secret);
+      await http().post('/auth/login/two-factor/enrol/confirm').send({ org: a.slug, challenge, code: 'abcdef' }).expect(400);
+      const wrong = code(secret, -1) === '000000' ? '111111' : '000000';
+      await http().post('/auth/login/two-factor/enrol/confirm').send({ org: a.slug, challenge, code: wrong }).expect(401);
+      const done = await http()
+        .post('/auth/login/two-factor/enrol/confirm')
+        .send({ org: a.slug, challenge, code: code(secret, -1) })
+        .expect(200);
+      expect(done.body.recoveryCodes).toHaveLength(10);
+      expect(bench.cookieOf(done)).toContain('=');
+      expect((await lastAudit(a.id, 'two_factor_enrolled', manager.id)).changes).toEqual({ during: 'sign_in' });
+      const next = await passwordStep(a, manager).expect(200);
+      expect(next.body.code).toBe('two_factor_required');
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: next.body.challenge, code: code(secret) }).expect(200);
+    });
+  });
+
+  describe('new recovery codes', () => {
+    it('needs the password and a code from the authenticator, and voids the old ones', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const unenrolled = await staff(a);
+      const notOn = await http()
+        .post('/auth/two-factor/recovery-codes')
+        .set('Cookie', unenrolled.cookie)
+        .send({ password, code: '123456' })
+        .expect(409);
+      expect(notOn.body.code).toBe('two_factor_not_enabled');
+      const { secret, recoveryCodes } = await enrol(person);
+      await http().post('/auth/two-factor/recovery-codes').set('Cookie', person.cookie).send({ password }).expect(400);
+      await http().post('/auth/two-factor/recovery-codes').set('Cookie', person.cookie).send({ password: 'nope', code: code(secret) }).expect(401);
+      const renewed = await http()
+        .post('/auth/two-factor/recovery-codes')
+        .set('Cookie', person.cookie)
+        .send({ password, code: code(secret) })
+        .expect(200);
+      expect(renewed.body.recoveryCodes).toHaveLength(10);
+      expect(await lastAudit(a.id, 'two_factor_recovery_codes_renewed', person.id)).toBeDefined();
+      const step = await passwordStep(a, person).expect(200);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: recoveryCodes[1] }).expect(401);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: renewed.body.recoveryCodes[0] }).expect(200);
+    });
+  });
+
+  describe('the user list', () => {
+    it('says who has two-factor on, and nothing of the secret', async () => {
+      await freshStep();
+      const on = await staff(a);
+      const off = await staff(a);
+      await enrol(on);
+      const list = await http().get('/users').set('Cookie', a.cookie).expect(200);
+      const find = (id: string) => list.body.find((u: { id: string }) => u.id === id);
+      expect(find(on.id).twoFactorEnabled).toBe(true);
+      expect(find(off.id).twoFactorEnabled).toBe(false);
+      expect(JSON.stringify(list.body)).not.toMatch(/secret|recovery/i);
+      const one = await http().get(`/users/${on.id}`).set('Cookie', a.cookie).expect(200);
+      expect(one.body.twoFactorEnabled).toBe(true);
+    });
+  });
+
+  describe('forgot password (security review 40)', () => {
+    const tokenFor = async (email: string) => {
+      let token: string | undefined;
+      await expect
+        .poll(async () => {
+          const [mail] = await bench.owner.db
+            .select({ text: emailOutbox.textBody })
+            .from(emailOutbox)
+            .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, email)))
+            .orderBy(desc(emailOutbox.createdAt))
+            .limit(1);
+          token = mail ? /token=([A-Za-z0-9_-]+)/.exec(mail.text ?? '')?.[1] : undefined;
+          return token;
+        }, { timeout: 5_000 })
+        .toBeDefined();
+      return token!;
+    };
+    const forgot = (email: string) => http().post('/auth/password/forgot').send({ org: a.slug, email }).expect(202);
+    const accept = (body: Record<string, unknown>) => http().post('/auth/invite/accept').send({ org: a.slug, ...body });
+
+    it('sends no link to someone who must use two-factor and has not set it up, and records why', async () => {
+      const manager = await staff(a, 'tf_manager');
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      const res = await forgot(manager.email);
+      expect(res.body).toEqual({ ok: true });
+      await new Promise((r) => setTimeout(r, 500));
+      const mails = await bench.owner.db
+        .select({ id: emailOutbox.id })
+        .from(emailOutbox)
+        .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, manager.email)));
+      expect(mails).toHaveLength(0);
+      const entry = await lastAudit(a.id, 'password_reset_requested', manager.id);
+      expect(entry.changes).toEqual({ sent: false, reason: 'two_factor_not_enrolled' });
+    });
+
+    it('asks for a code to set the password, keeps the link on a missing or wrong one, and leaves two-factor as it was', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret, recoveryCodes } = await enrol(person); // step -1
+      const [before] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      await forgot(person.email);
+      const token = await tokenFor(person.email);
+      const checked = await http().post('/auth/invite/check').send({ org: a.slug, token }).expect(200);
+      expect(checked.body.secondFactor).toBe(true);
+      const fresh = `tf-new-${run}-password`;
+      const missing = await accept({ token, password: fresh }).expect(401);
+      expect(missing.body.code).toBe('two_factor_code_required');
+      const wrongCode = code(secret) === '000000' ? '111111' : '000000';
+      const wrong = await accept({ token, password: fresh, code: wrongCode }).expect(401);
+      expect(wrong.body.code).toBe('two_factor_failed');
+      expect((await lastAudit(a.id, 'sign_in_failed', person.id)).changes).toMatchObject({ reason: 'wrong_two_factor_code' });
+      // The old password still works: nothing was set.
+      const pending = await passwordStep(a, person).expect(200);
+      expect(pending.body.code).toBe('two_factor_required');
+      // With the code, set; the person is not signed in.
+      const done = await accept({ token, password: fresh, code: code(secret) }).expect(204);
+      expect(done.get('Set-Cookie')).toBeUndefined();
+      // The sign-in that was waiting for its code is ended with the old password (M3).
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: pending.body.challenge, code: code(secret, 1) }).expect(401);
+      // Two-factor untouched (decision 2): same secret, same codes, still asked.
+      const [after] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(after.secretEncrypted).toBe(before.secretEncrypted);
+      expect(after.enabledAt).toEqual(before.enabledAt);
+      const codes = await bench.owner.db
+        .select({ usedAt: twoFactorRecoveryCodes.usedAt, voidedAt: twoFactorRecoveryCodes.voidedAt })
+        .from(twoFactorRecoveryCodes)
+        .where(eq(twoFactorRecoveryCodes.userId, person.id));
+      expect(codes.filter((c) => !c.usedAt && !c.voidedAt)).toHaveLength(10);
+      const next = await http().post('/auth/login').send({ org: a.slug, email: person.email, password: fresh }).expect(200);
+      expect(next.body.code).toBe('two_factor_required');
+      expect(next.get('Set-Cookie')).toBeUndefined();
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: next.body.challenge, code: recoveryCodes[0] }).expect(200);
+    });
+
+    it('takes a recovery code in place of the app code', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { recoveryCodes } = await enrol(person);
+      await forgot(person.email);
+      const token = await tokenFor(person.email);
+      await accept({ token, password: `tf-other-${run}-password`, code: recoveryCodes[2] }).expect(204);
+      expect((await lastAudit(a.id, 'two_factor_recovery_code_used', person.id)).changes).toEqual({ codesLeft: 9 });
+    });
+
+    it('asks nothing more of someone without two-factor', async () => {
+      const person = await staff(a);
+      await forgot(person.email);
+      const token = await tokenFor(person.email);
+      const checked = await http().post('/auth/invite/check').send({ org: a.slug, token }).expect(200);
+      expect(checked.body.secondFactor).toBe(false);
+      await accept({ token, password: `tf-plain-${run}-password` }).expect(204);
+    });
+  });
+
+  describe('reset by another administrator', () => {
+    const reason = { en: 'Lost phone, identity checked in person' };
+
+    it('needs a session and users.manage', async () => {
+      const person = await staff(a);
+      await http().post(`/users/${person.id}/two-factor/reset`).send({ reason }).expect(401);
+      const plain = await staff(a);
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', plain.cookie).send({ reason }).expect(403);
+    });
+
+    it('answers 404 for someone of another hospital, or no one', async () => {
+      await freshStep();
+      const person = await staff(a);
+      await enrol(person);
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', b.cookie).send({ reason }).expect(404);
+      await http().post('/users/not-an-id/two-factor/reset').set('Cookie', a.cookie).send({ reason }).expect(404);
+      const [row] = await bench.owner.db.select({ enabledAt: userTwoFactor.enabledAt }).from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(row.enabledAt).not.toBeNull();
+    });
+
+    it('refuses bad input, a reason in a language the client does not use, and someone not enrolled', async () => {
+      const person = await staff(a);
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', a.cookie).send({}).expect(400);
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', a.cookie).send({ reason: 'text' }).expect(400);
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', a.cookie).send({ reason, extra: 1 }).expect(400);
+      const mismatch = await http()
+        .post(`/users/${person.id}/two-factor/reset`)
+        .set('Cookie', a.cookie)
+        .send({ reason: { fr: 'Téléphone perdu' } })
+        .expect(400);
+      expect(mismatch.body.code).toBe('language_mismatch');
+      const notOn = await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', a.cookie).send({ reason }).expect(409);
+      expect(notOn.body.code).toBe('two_factor_not_enabled');
+    });
+
+    it('is never by the person themselves', async () => {
+      await freshStep();
+      const manager = await staff(a, 'tf_manager');
+      await enrol(manager);
+      const own = await http().post(`/users/${manager.id}/two-factor/reset`).set('Cookie', manager.cookie).send({ reason }).expect(403);
+      expect(own.body.code).toBe('own_two_factor');
+    });
+
+    it('turns it off, voids the codes, ends the sessions, and records who and why', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { recoveryCodes } = await enrol(person);
+      const manager = await staff(a, 'tf_manager');
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', manager.cookie).send({ reason }).expect(204);
+      await http().get('/auth/me').set('Cookie', person.cookie).expect(401);
+      const [row] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(row).toMatchObject({ secretEncrypted: null, enabledAt: null, resetBy: manager.id, resetReason: reason });
+      const entry = await lastAudit(a.id, 'two_factor_reset', person.id);
+      expect(entry).toEqual({ actorId: manager.id, changes: { reasonGiven: true } });
+      expect(JSON.stringify(entry)).not.toContain('phone');
+      // Optional for them: the password alone again, and the old codes are gone.
+      const res = await passwordStep(a, person).expect(200);
+      expect(bench.cookieOf(res)).toContain('=');
+      const codes = await bench.owner.db
+        .select({ voidedAt: twoFactorRecoveryCodes.voidedAt })
+        .from(twoFactorRecoveryCodes)
+        .where(eq(twoFactorRecoveryCodes.userId, person.id));
+      expect(codes.every((c) => c.voidedAt !== null)).toBe(true);
+      expect(recoveryCodes).toHaveLength(10);
+    });
+  });
+});

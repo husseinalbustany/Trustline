@@ -8900,3 +8900,90 @@ export const attachments = pgTable(
     tenantIsolation(),
   ],
 );
+
+// Two-factor sign-in (docs/specs/two-factor.md): each person's TOTP secret,
+// encrypted at rest with TWO_FACTOR_KEY (AES-256-GCM), never readable in a
+// copy of the database alone. One row per person, kept after a reset (with
+// who reset it, when and why).
+export const userTwoFactor = pgTable(
+  'user_two_factor',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    // The secret in use; null until enrolled, and after a reset.
+    secretEncrypted: text(),
+    enabledAt: timestamp({ withTimezone: true }),
+    // The highest 30-second step accepted: a code of that step or earlier
+    // is never accepted again (no replay).
+    lastUsedStep: bigint({ mode: 'number' }).notNull().default(0),
+    // A secret shown and waiting for its first code; replaced by a new one.
+    pendingSecretEncrypted: text(),
+    pendingCreatedAt: timestamp({ withTimezone: true }),
+    pendingAttempts: integer().notNull().default(0),
+    resetAt: timestamp({ withTimezone: true }),
+    resetBy: uuid(),
+    resetReason: jsonb().$type<Localized>(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'user_two_factor_pkey', columns: [t.tenantId, t.userId] }),
+    foreignKey({ name: 'user_two_factor_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }).onDelete('cascade'),
+    foreignKey({ name: 'user_two_factor_reset_by_fk', columns: [t.tenantId, t.resetBy], foreignColumns: [users.tenantId, users.id] }),
+    check('user_two_factor_enabled', sql`(${t.enabledAt} is null) = (${t.secretEncrypted} is null)`),
+    check('user_two_factor_pending', sql`(${t.pendingSecretEncrypted} is null) = (${t.pendingCreatedAt} is null)`),
+    check('user_two_factor_never_self_reset', sql`${t.resetBy} is null or ${t.resetBy} <> ${t.userId}`),
+    tenantIsolation(),
+  ],
+);
+
+// The ten recovery codes, each hashed (HMAC with TWO_FACTOR_KEY), used once;
+// voided when new ones are made or two-factor is reset.
+export const twoFactorRecoveryCodes = pgTable(
+  'two_factor_recovery_codes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    codeHash: text().notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    voidedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'two_factor_recovery_codes_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }).onDelete('cascade'),
+    unique('two_factor_recovery_codes_hash_key').on(t.tenantId, t.codeHash),
+    index('two_factor_recovery_codes_user_idx').on(t.tenantId, t.userId),
+    tenantIsolation(),
+  ],
+);
+
+// The pending sign-in between the password and the second factor: a
+// challenge the client keeps (stored hashed), 10 minutes, 5 tries, once.
+// `enrol`: the person must set up two-factor before a session is opened.
+export const twoFactorChallenges = pgTable(
+  'two_factor_challenges',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    challengeHash: text().notNull().unique(),
+    purpose: text().notNull(),
+    client: text().notNull().default('web'),
+    attempts: integer().notNull().default(0),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'two_factor_challenges_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }).onDelete('cascade'),
+    check('two_factor_challenges_purpose', sql`${t.purpose} in ('verify', 'enrol')`),
+    check('two_factor_challenges_client', sql`${t.client} in ('web', 'mobile')`),
+    tenantIsolation(),
+  ],
+);
