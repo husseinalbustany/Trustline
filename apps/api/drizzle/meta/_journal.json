@@ -988,6 +988,13 @@
       "when": 1796484584514,
       "tag": "0140_reacknowledge",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1796485339534,
+      "tag": "0141_password_changed_notice",
+      "breakpoints": true
     }
   ]
 }
