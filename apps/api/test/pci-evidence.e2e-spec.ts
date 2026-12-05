@@ -1,5 +1,9 @@
 import '../src/env.js';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { and, eq, sql } from 'drizzle-orm';
 import { screenOf } from '../src/audit/details.js';
 import { auditLog, tenants, users } from '../src/database/schema.js';
@@ -65,6 +69,21 @@ describe('PCI DSS evidence view', () => {
   });
 
   afterAll(() => bench?.close());
+
+  const fetchFile = (who: { cookie: string }, url: string) =>
+    as(who)
+      .get(url)
+      .buffer(true)
+      .parse((r, done) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => done(null, Buffer.concat(chunks)));
+      });
+  const exportsOf = (actorId: string) =>
+    bench.owner.db
+      .select({ changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.tenantId, h.id), eq(auditLog.actorId, actorId), eq(auditLog.action, 'pci_evidence_exported')));
 
   it('reads a requirement from a reference line, and orders numbers as the standard does', () => {
     expect(requirementOf('PCI DSS 12.10.7')).toBe('12.10.7');
@@ -264,6 +283,68 @@ describe('PCI DSS evidence view', () => {
     expect(bare.hidden).toContain('incident');
     expect(item(bare, '12.10.1')!.records).toEqual([]);
   });
+
+  it('exports the view as CSV and PDF: the same records as the page, with whose they are, the day, the reader and the note; audited', async () => {
+    const url = '/pci-evidence/export';
+    await http().get(`${url}?format=csv`).expect(401);
+    await as(reporter).get(`${url}?format=csv`).expect(403);
+    await as(officer).get(url).expect(400);
+    await as(officer).get(`${url}?format=xlsx`).expect(400);
+    expect((await as(officer).get(`${url}?format=csv&locale=ar`).expect(400)).body).toMatchObject({ code: 'language_mismatch' });
+    expect((await as(hospitalOfficer).get(`${url}?format=csv`).expect(404)).body).toEqual({ code: 'not_available' });
+
+    const shown = (await view(officer)).requirements.flatMap((r) => r.items).flatMap((i) => i.records);
+    const res = await fetchFile(officer, `${url}?format=csv`).expect(200);
+    expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['content-disposition']).toMatch(/^attachment; filename="pci-dss-evidence-\d{4}-\d{2}-\d{2}-en\.csv"$/);
+    const file = (res.body as Buffer).toString('utf8');
+    const lines = file.replace(/^\ufeff/, '').split('\r\n');
+    expect(lines[0]).toBe('"PCI DSS evidence"');
+    expect(lines[1]).toBe(`"Organization","Hospital main"`);
+    expect(lines[2]).toMatch(/^"Date","\d{4}-\d{2}-\d{2}"$/);
+    expect(lines[3]).toBe(`"Exported by","${officer.name}"`);
+    expect(lines[4]).toContain('it does not say that a requirement is met');
+    // The providers module is off since the test before last: the file says which kind is left out, as the page does.
+    expect(file).toContain('Not shown: providers');
+    expect(file).toContain('"Requirement","Number","Kind","Reference","Title","State"');
+    for (const r of shown) expect(file).toContain(`"${r.reference}"`);
+    expect(shown.length).toBeGreaterThan(4);
+    expect(file).toContain('"Draft, not published yet"');
+    expect(file).toContain('"12.10.7"');
+    expect(file).toMatch(/"1\. [^"]+","1","","","","Nothing recorded yet"/);
+    expect(file).not.toContain(reporter.id);
+    const [csvAudit] = await exportsOf(officer.id);
+    expect(csvAudit.changes).toEqual({ format: 'csv', locale: 'en', rows: shown.length, sha256: res.headers['x-content-sha256'] });
+
+    // A reader of reports alone: the requirements, and not one record.
+    const bare = ((await fetchFile(reportsOnly, `${url}?format=csv`).expect(200)).body as Buffer).toString('utf8');
+    for (const r of shown) expect(bare).not.toContain(`"${r.reference}"`);
+    expect(bare).toContain('Not shown: ');
+
+    // The PDF, through the renderer.
+    const dir = await mkdtemp(join(tmpdir(), 'pcievi-'));
+    try {
+      const pdf = await fetchFile(officer, `${url}?format=pdf&locale=en`).expect(200);
+      expect(pdf.headers['content-type']).toBe('application/pdf');
+      expect(pdf.headers['content-disposition']).toMatch(/-en\.pdf"$/);
+      const path = join(dir, 'evidence.pdf');
+      await writeFile(path, pdf.body as Buffer);
+      const words = execFileSync('pdftotext', ['-raw', path, '-'], { encoding: 'utf8' }).replace(/[\u2066-\u2069\u202a-\u202e\u200e\u200f]/g, '').replace(/\s+/g, ' ');
+      for (const expected of ['PCI DSS evidence', 'Hospital main', 'Exported by', officer.name, 'it does not say that a requirement is met', '12. ', 'Nothing recorded yet', 'Draft, not published yet', ...shown.map((r) => r.reference)]) {
+        expect(words).toContain(expected);
+      }
+      const audits = await exportsOf(officer.id);
+      expect(audits.map((a) => (a.changes as { format: string }).format).sort()).toEqual(['csv', 'pdf']);
+      expect(audits.find((a) => (a.changes as { format: string }).format === 'pdf')!.changes).toMatchObject({ locale: 'en', rows: shown.length, pages: expect.any(Number), sha256: pdf.headers['x-content-sha256'] });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+
+    // The assessor's copy is theirs to take, and is recorded like anyone's.
+    await fetchFile(reviewer, `${url}?format=csv`).expect(200);
+    expect(await exportsOf(reviewer.id)).toHaveLength(1);
+  }, 120_000);
 
   it('keeps each client to its own', async () => {
     const theirs = await view(otherOfficer);

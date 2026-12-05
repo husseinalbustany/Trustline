@@ -86,6 +86,24 @@ says a requirement is met.
    it. Incidents by category under 12.10.7 (card data found where it should
    not be) wait for categories with a fixed meaning: a client may rename
    or replace its categories.
+11. **The view as a file** (`GET /pci-evidence/export?format=csv|pdf`,
+    with `locale`, one of the client's languages). An assessor builds a
+    working-paper file, so the view can be taken out:
+    - the file is made from the view itself, for the same reader, by the
+      same rules: it holds what that reader is shown and nothing more, and
+      says which kinds are left out and whether the list is cut short;
+    - it opens with the client's name, the client's day, who took it out,
+      and the page's own sentence: it lists records, it does not say that a
+      requirement is met;
+    - the CSV has one line per record (a part with none has a line saying
+      so); the PDF, printed by the renderer documents use, has a table per
+      requirement;
+    - every export is audited (`pci_evidence_exported`: format, language,
+      number of records, pages, the file's SHA-256), the external
+      reviewer's included; the hash is also in the answer
+      (`X-Content-SHA256`);
+    - another profile gets 404 `not_available`; a language the client does
+      not use, 400 `language_mismatch`.
 10. **A very long list is said to be cut short.** At most 2,000 records of
    each kind are read; past that the answer carries `truncated` and the
    page says some are missing, so that a requirement is not taken to be
@@ -117,5 +135,4 @@ whole organization.
   requirements they answer.
 - Incidents under 12.10.7 by category.
 - Requirement tags on incidents, investigations and actions.
-- A print or export of the view for the assessor's file.
 - The appendix requirements.

@@ -170,6 +170,7 @@ export const en: AuditWording = {
     acknowledgements_exported: 'Version acknowledgements exported',
     imports_exported: 'Import register exported',
     overdue_acknowledgements_exported: 'Overdue acknowledgements exported',
+    pci_evidence_exported: 'PCI DSS evidence exported',
     person_acknowledgements_exported: 'Acknowledgement record exported',
 
     subscription_changed: 'Subscription changed',

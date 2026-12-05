@@ -8645,6 +8645,12 @@
       "major": "Major incident",
       "notices": "External notifications: sent {sent}, waiting {pending}, not required {notRequired}",
       "overdue": "Overdue: {n}"
+    },
+    "export": {
+      "csv": "Download CSV",
+      "pdf": "Download PDF",
+      "making": "Making the PDF…",
+      "error": "The file could not be made. Try again."
     }
   }
 }

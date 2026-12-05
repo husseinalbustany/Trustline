@@ -170,6 +170,7 @@ export const fr: AuditWording = {
     acknowledgements_exported: 'Exportation des prises de connaissance d’une version',
     imports_exported: 'Exportation du registre des importations',
     overdue_acknowledgements_exported: 'Exportation des prises de connaissance en retard',
+    pci_evidence_exported: 'Export des preuves PCI DSS',
     person_acknowledgements_exported: 'Exportation du relevé des prises de connaissance d’une personne',
 
     subscription_changed: 'Modification de l’abonnement',

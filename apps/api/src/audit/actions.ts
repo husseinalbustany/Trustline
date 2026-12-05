@@ -450,6 +450,8 @@ export const AUDIT_ACTIONS = {
   acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'locale', 'rows']),
   imports_exported: code('exports', 'tenant', ['locale', 'rows']),
   overdue_acknowledgements_exported: code('exports', 'tenant', ['locale', 'rows']),
+  // The PCI DSS evidence view taken out as a file (docs/specs/pci-evidence-view.md, decision 11).
+  pci_evidence_exported: code('exports', 'tenant', ['format', 'locale', 'rows', 'pages', 'sha256'], { module: 'core' }),
   person_acknowledgements_exported: code('exports', 'user', ['locale', 'rows']),
 
   // Written by Trustline's staff, from the admin portal.

@@ -170,6 +170,7 @@ export const ar: AuditWording = {
     acknowledgements_exported: 'تصدير إقرارات إصدار',
     imports_exported: 'تصدير سجل الاستيراد',
     overdue_acknowledgements_exported: 'تصدير الإقرارات المتأخرة',
+    pci_evidence_exported: 'تصدير أدلة PCI DSS',
     person_acknowledgements_exported: 'تصدير سجل الإقرار بالاطلاع لشخص',
 
     subscription_changed: 'تعديل الاشتراك',
