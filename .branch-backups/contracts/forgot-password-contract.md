@@ -17,9 +17,12 @@ Branch `karim/forgot-password`. No migration. The route is under
 - The answer never tells whether the email will go out. Show the same
   confirmation for every 202, and keep the form's address on screen so
   the person can see what they typed.
-- One account receives at most 3 links an hour. Further requests still
-  answer 202 and send nothing.
-- Each new link voids the one before.
+- Security review 40: the 202 comes before any lookup, and the email
+  follows within a few seconds. Nothing on the screen may wait for it.
+- One account receives at most 3 links an hour, and one organization at
+  most 30. Further requests still answer 202 and send nothing.
+- Each new link voids the person's earlier self-service links. A link an
+  administrator made for them stays usable (security review 40, C1).
 - Nothing is sent to:
   - an external reviewer: they reset through whoever granted their access;
   - an account that is disabled, or invited but never activated;
@@ -42,8 +45,13 @@ The email links to the existing set-password page, as for invitations:
 - `POST /auth/invite/accept` `{ org, token, password }` is unchanged: 204,
   then 404 if used again.
 - Setting the password ends **every** session of the person. Afterwards,
-  send them to the sign-in page with the address filled in and the
-  message: "Your password has been changed. Sign in with your new password."
+  send them to the sign-in page with the message "Your password has been
+  changed. Sign in with your new password. We have also emailed you about
+  this." Do not put the address in the URL (security review 40, M1).
+- Every reset link, not a first password, now also sends the person a
+  notification, `password_changed`, in the app and by an email they cannot
+  switch off (security review 40, S2). Its wording is in the dictionaries
+  under the notification kinds.
 - It does not sign them in. Where two-factor sign-in is on (Hadi,
   `hadi/two-factor`), sign-in still asks for the code after a reset.
 

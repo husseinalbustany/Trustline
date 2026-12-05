@@ -1,8 +1,9 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
-import { auditLog, emailOutbox, userTokens } from '../src/database/schema.js';
-import { AuthService, FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR, FORGOT_PASSWORD_PER_IP_PER_HOUR } from '../src/identity/auth.service.js';
+import { auditLog, emailOutbox, notifications, userTokens } from '../src/database/schema.js';
+import { EmailWorker } from '../src/email/email-worker.service.js';
+import { AuthService, FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR, FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR, FORGOT_PASSWORD_PER_IP_PER_HOUR } from '../src/identity/auth.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -14,7 +15,9 @@ describe('forgot password', () => {
   let nurse: Staff;
   let auth: AuthService;
   const http = () => bench.http();
+  // The work is done after the answer (security review 40, M2): wait for it.
   const forgot = (body: Record<string, unknown>) => http().post('/auth/password/forgot').send(body);
+  const settled = () => auth.forgotSettled();
   const mails = (to: string) =>
     bench.owner.db
       .select({ subject: emailOutbox.subject, text: emailOutbox.textBody })
@@ -75,6 +78,11 @@ describe('forgot password', () => {
     const fresh = `forgot-new-${run}-ok`;
     await http().post('/auth/invite/accept').send({ org: h.slug, token, password: fresh }).expect(204);
     await http().get('/auth/me').set('Cookie', nurse.cookie).expect(401);
+    // Told, in the app and by an email they cannot switch off (security review 40, S2).
+    const told = await bench.owner.db.select({ kind: notifications.kind }).from(notifications).where(and(eq(notifications.tenantId, h.id), eq(notifications.userId, nurse.id)));
+    expect(told.map((n) => n.kind as string)).toContain('password_changed');
+    await bench.app.get(EmailWorker, { strict: false }).run(new Date(), [h.id]);
+    expect((await mails(nurse.email)).map((m) => m.subject)).toContain('Your Trustline password was changed');
     await http().post('/auth/invite/accept').send({ org: h.slug, token, password: `again-${run}-ok` }).expect(404);
     const res = await http().post('/auth/login').send({ org: h.slug, email: nurse.email, password: fresh }).expect(200);
     nurse = { ...nurse, cookie: bench.cookieOf(res) };
@@ -90,13 +98,15 @@ describe('forgot password', () => {
     const person = await bench.createStaff(h, 'often', { role: 'reporter', orgUnitId: null });
     for (let i = 0; i < FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR + 2; i += 1) {
       expect((await forgot({ org: h.slug, email: person.email }).expect(202)).body).toEqual({ ok: true });
+      await settled();
     }
     const made = await links(person.id);
     expect(made).toHaveLength(FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR);
     expect(made.filter((l) => l.usedAt === null)).toHaveLength(1);
     const asked = await audits('password_reset_requested', person.id);
     expect(asked.filter((a) => (a.changes as { sent: boolean }).sent)).toHaveLength(FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR);
-    expect(asked.filter((a) => !(a.changes as { sent: boolean }).sent)).toHaveLength(2);
+    // The refusals: audited once an hour per account, not once each (security review 40, S1).
+    expect(asked.filter((a) => !(a.changes as { sent: boolean }).sent).map((a) => a.changes)).toEqual([{ sent: false, reason: 'account_limit' }]);
     await expect.poll(async () => (await mails(person.email)).length, { timeout: 5_000 }).toBe(FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR);
   });
 
@@ -123,6 +133,7 @@ describe('forgot password', () => {
 
     for (const who of [granted.reviewer, leaver]) {
       expect((await forgot({ org: h.slug, email: who.email }).expect(202)).body).toEqual({ ok: true });
+      await settled();
       expect(await links(who.id)).toEqual([]);
       expect(await audits('password_reset_requested', who.id)).toEqual([]);
     }
@@ -130,6 +141,61 @@ describe('forgot password', () => {
     await new Promise((done) => setTimeout(done, 300));
     expect(await mails(granted.reviewer.email)).toEqual([]);
     expect(await mails(leaver.email)).toEqual([]);
+  });
+
+  it('security review 40, C1: a link the person asks for leaves one an administrator sent usable', async () => {
+    const person = await bench.createStaff(h, 'adminlink', { role: 'reporter', orgUnitId: null });
+    // A new-password link an administrator made for them.
+    const adminToken = ((await http().post(`/users/${person.id}/invite`).set('Cookie', h.cookie).expect(201)).body as { token: string }).token;
+    expect(adminToken).toBeDefined();
+    await forgot({ org: h.slug, email: person.email }).expect(202);
+    await settled();
+    await expect.poll(async () => (await mails(person.email)).length, { timeout: 5_000 }).toBe(1);
+    // Both usable: the administrator's is not voided by the person's request.
+    await http().post('/auth/invite/check').send({ org: h.slug, token: adminToken }).expect(200);
+    const selfToken = tokenIn((await mails(person.email))[0].text)!;
+    await http().post('/auth/invite/check').send({ org: h.slug, token: selfToken }).expect(200);
+    // A second request voids the person's first link, still not the administrator's.
+    await forgot({ org: h.slug, email: person.email }).expect(202);
+    await settled();
+    await http().post('/auth/invite/check').send({ org: h.slug, token: selfToken }).expect(404);
+    await http().post('/auth/invite/check').send({ org: h.slug, token: adminToken }).expect(200);
+  });
+
+  it('security review 40, S1: a link whose email was not sent does not count against the person; a client is sent at most its hourly ceiling', async () => {
+    const other = await bench.createHospital('ceiling');
+    const person = await bench.createStaff(other, 'person', { role: 'reporter', orgUnitId: null });
+    const filler = await bench.createStaff(other, 'filler', { role: 'reporter', orgUnitId: null });
+    // Three links whose email could not be sent: voided as they were made.
+    const now = new Date();
+    await bench.owner.db.insert(userTokens).values(
+      [1, 2, 3].map((i) => ({ tenantId: other.id, userId: person.id, purpose: 'password_reset_self', tokenHash: `unsent-${run}-${i}`, createdAt: now, expiresAt: now, usedAt: now })),
+    );
+    await forgot({ org: other.slug, email: person.email }).expect(202);
+    await settled();
+    expect((await bench.owner.db.select({ id: userTokens.id }).from(userTokens).where(and(eq(userTokens.userId, person.id), eq(userTokens.purpose, 'password_reset_self')))).length).toBe(4);
+    // The client's ceiling reached by others' links: nothing more is sent, the answer is the same, and it is audited once.
+    await bench.owner.db.insert(userTokens).values(
+      Array.from({ length: FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR }, (_, i) => ({
+        tenantId: other.id,
+        userId: filler.id,
+        purpose: 'password_reset_self',
+        tokenHash: `filler-${run}-${i}`,
+        expiresAt: new Date(Date.now() + 30 * 60_000),
+        usedAt: now,
+      })),
+    );
+    const second = await bench.createStaff(other, 'second', { role: 'reporter', orgUnitId: null });
+    for (let i = 0; i < 2; i += 1) {
+      expect((await forgot({ org: other.slug, email: second.email }).expect(202)).body).toEqual({ ok: true });
+      await settled();
+    }
+    expect(await links(second.id)).toEqual([]);
+    const refused = await bench.owner.db
+      .select({ changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.tenantId, other.id), eq(auditLog.action, 'password_reset_requested'), eq(auditLog.entityId, second.id)));
+    expect(refused.map((r) => r.changes)).toEqual([{ sent: false, reason: 'organization_limit' }]);
   });
 
   it(`refuses one network address past ${FORGOT_PASSWORD_PER_IP_PER_HOUR} requests an hour (429), whatever it asks for`, async () => {

@@ -59,6 +59,10 @@ export const en: Wording = {
       subject: 'Your signing PIN was reset',
       body: 'An administrator reset the signing PIN of your account in Trustline, and you were signed out. Sign in again to set a new one.',
     },
+    password_changed: {
+      subject: 'Your Trustline password was changed',
+      body: 'The password of your Trustline account was just changed with a password link, and every session you had was signed out. If it was you, there is nothing to do. If it was not, tell your administrator at once: someone else may have used the link.',
+    },
     signing_pin_locked: {
       subject: 'Signing with your PIN is locked',
       body: 'After too many wrong signing PINs, signing with your PIN in Trustline is locked, and the session they were entered in was signed out. Ask your administrator to reset your PIN; if it was not you, say so.',

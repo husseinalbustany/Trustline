@@ -6,6 +6,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -56,6 +57,12 @@ export const SIGNING_PIN_FRESH_MS = 10 * 60_000;
 export const FORGOT_PASSWORD_LINK_MINUTES = 30;
 /** "Forgot password" links one account is sent in an hour, at most (A2). */
 export const FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR = 3;
+/**
+ * "Forgot password" links one client's people are sent in an hour, at most
+ * (security review 40, S1): past it, nothing more is sent, and the answer
+ * is the same, so it tells nothing about the client.
+ */
+export const FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR = 30;
 /**
  * "Forgot password" requests one network address may make in an hour (A2):
  * enough for a ward sharing one address, too few to go through a list.
@@ -232,24 +239,54 @@ export class AuthService {
   /** "Forgot password" requests one address may make in an hour, whatever it asks for (A2). */
   readonly forgotByAddress = new RateLimiter(FORGOT_PASSWORD_PER_IP_PER_HOUR, 3_600_000);
 
+  private readonly logger = new Logger(AuthService.name);
+  /** A `sent: false` audit entry per account, at most one an hour (security review 40, S1). */
+  private readonly forgotRefusalAudited = new RateLimiter(1, 3_600_000);
+  /** The requests answered and still being worked, for `forgotSettled`. */
+  private readonly forgotPending = new Set<Promise<void>>();
+
+  /**
+   * "Forgot password" (A2), after the request has been answered (security
+   * review 40, M2): nothing is looked up before the 202, so how long it
+   * took tells nothing, and nothing here can turn into an error only a real
+   * account gets. Started with `setImmediate`, not on the response's
+   * `finish`, so a dropped connection still sends (S1). Never throws.
+   */
+  forgotLater(input: { org: string; email: string; ip: string | null }) {
+    const work = new Promise<void>((done) => {
+      setImmediate(() => {
+        this.forgotPassword(input)
+          .catch((error: unknown) => this.logger.error(`Forgot password failed: ${error instanceof Error ? error.name : 'unknown error'}`))
+          .finally(done);
+      });
+    });
+    this.forgotPending.add(work);
+    void work.finally(() => this.forgotPending.delete(work));
+  }
+
+  /** Waits for every request answered so far to have been worked: for tests. */
+  async forgotSettled() {
+    while (this.forgotPending.size > 0) await Promise.all(this.forgotPending);
+  }
+
   /**
    * "Forgot password" (A2): a single-use link to set a new password, valid
    * FORGOT_PASSWORD_LINK_MINUTES, emailed to an active member of staff who
    * signs in with a password, of a client that signs in with passwords.
    * Nobody else gets anything: not an external reviewer, not an account
-   * invited or disabled, not one without a password. The answer is the
-   * same whatever happens, and the email goes out after it (`dispatch`), so
-   * that neither tells whether the address exists. One address gets at
-   * most FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR links an hour, counted in the
-   * database; the rest are recorded, not sent. The link is redeemed as any
-   * other (`acceptInvite`), which ends every session; it signs nobody in,
-   * so a second factor, where there is one, is still asked at sign-in.
-   *
-   * Returns the email to send, if any, for `dispatch`.
+   * invited or disabled, not one without a password. Run after the answer
+   * (`forgotLater`). One account gets at most
+   * FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR links an hour, one client
+   * FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR, counted in the database; a link
+   * whose email could not be sent does not count (S1). The rest are
+   * audited once an hour per account, not sent. The link is redeemed as
+   * any other (`acceptInvite`), which ends every session and signs nobody
+   * in, so a second factor, where there is one, is still asked at sign-in.
+   * Returns whether an email was handed over.
    */
   async forgotPassword(input: { org: string; email: string; ip: string | null }) {
     const tenant = await this.findTenant(input.org, true, 'core');
-    if (!tenant) return null;
+    if (!tenant) return false;
     const made = await this.tenantDb.withTenant(tenant.id, async (tx) => {
       // Locked, so that requests at once are counted one by one.
       const [user] = await tx
@@ -258,24 +295,31 @@ export class AuthService {
         .where(eq(users.email, input.email.trim().toLowerCase()))
         .for('update');
       if (!user || user.kind !== 'staff' || user.status !== 'active' || !user.hasPassword) return null;
-      const [{ recent }] = await tx
-        .select({ recent: count() })
-        .from(userTokens)
-        .where(and(eq(userTokens.userId, user.id), eq(userTokens.purpose, 'password_reset_self'), gt(userTokens.createdAt, new Date(Date.now() - 3_600_000))));
-      const sent = recent < FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR;
-      await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent }, input.ip);
-      if (!sent) return null;
+      // Links sent in the last hour: a link voided because its email could
+      // not be sent expired as it was made (ResetLinks), and is not one.
+      const sentSince = and(
+        eq(userTokens.purpose, 'password_reset_self'),
+        gt(userTokens.createdAt, new Date(Date.now() - 3_600_000)),
+        gt(userTokens.expiresAt, userTokens.createdAt),
+      );
+      const [{ mine }] = await tx.select({ mine: count() }).from(userTokens).where(and(eq(userTokens.userId, user.id), sentSince));
+      const [{ client }] = await tx.select({ client: count() }).from(userTokens).where(sentSince);
+      const reason = mine >= FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR ? 'account_limit' : client >= FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR ? 'organization_limit' : null;
+      if (reason) {
+        // Once an hour per account, so that requests cannot grow the
+        // client's sealed audit trail without end (S1).
+        if (this.forgotRefusalAudited.hit(user.id) === 0) {
+          await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent: false, reason }, input.ip);
+        }
+        return null;
+      }
+      await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent: true }, input.ip);
       const link = await this.provisioning.createInvite(tx, tenant.id, user.id, 'password_reset_self', FORGOT_PASSWORD_LINK_MINUTES);
       const queueId = await this.resetLinks.queue(tx, tenant.id, user.id);
       return { user, link: { token: link.token, queueId, minutes: FORGOT_PASSWORD_LINK_MINUTES } };
     });
-    return made && { tenant, ...made };
-  }
-
-  /** Sends what `forgotPassword` made, once the request has been answered. Never throws. */
-  dispatch(made: Awaited<ReturnType<AuthService['forgotPassword']>>) {
-    if (!made) return Promise.resolve(false);
-    return this.resetLinks.sendSelfReset(made.tenant, made.user, made.link);
+    if (!made) return false;
+    return this.resetLinks.sendSelfReset(tenant, made.user, made.link);
   }
 
   /** Whether sending is possible at all here: refused the same for every address (503 `link_not_sent`). */
@@ -1070,6 +1114,12 @@ export class AuthService {
       // (security review 23, M1). An emailed one went to the person.
       if (row.invite.purpose === 'password_reset') {
         await tx.execute(sql`select public.assistant_forget_person(${tenant.id}::uuid, ${row.user.id}::uuid)`);
+      }
+      // Told, in the app and by an email they cannot switch off, when a
+      // password they had was changed through a link (security review 40,
+      // S2): if someone else used it, the person learns of it.
+      if (row.invite.purpose !== 'invitation') {
+        await this.notices.tell(tx, tenant.id, row.user.id, { kind: 'password_changed' });
       }
       // A new password ends every session that used the old one.
       await tx

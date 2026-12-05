@@ -161,7 +161,12 @@ export class ResetLinks {
         })
         .where(eq(emailQueue.id, link.queueId));
       if (failed) {
-        await tx.update(userTokens).set({ usedAt: new Date() }).where(eq(userTokens.tokenHash, hashToken(link.token)));
+        // Voided; one the person asked for also expires as it was made, so
+        // that it is not counted as sent (security review 40, S1).
+        await tx
+          .update(userTokens)
+          .set({ usedAt: new Date(), ...(category === 'password_reset_self' && { expiresAt: sql`${userTokens.createdAt}` }) })
+          .where(eq(userTokens.tokenHash, hashToken(link.token)));
       }
     });
     return !failed;

@@ -142,11 +142,11 @@ export class ProvisioningService {
   }
 
   /** Ends every unused set-password link of a user. */
-  async voidInvites(tx: Transaction, userId: string) {
+  async voidInvites(tx: Transaction, userId: string, purpose?: string) {
     await tx
       .update(userTokens)
       .set({ usedAt: new Date() })
-      .where(and(eq(userTokens.userId, userId), isNull(userTokens.usedAt)));
+      .where(and(eq(userTokens.userId, userId), isNull(userTokens.usedAt), purpose ? eq(userTokens.purpose, purpose) : undefined));
   }
 
   /**
@@ -829,7 +829,9 @@ export class ProvisioningService {
     // How long it can be used: INVITE_HOURS unless said.
     minutes = INVITE_HOURS * 60,
   ) {
-    await this.voidInvites(tx, userId);
+    // A link the person asked for themselves voids only their earlier ones,
+    // never one an administrator sent (security review 40, C1).
+    await this.voidInvites(tx, userId, purpose === 'password_reset_self' ? purpose : undefined);
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + minutes * 60_000);
     await tx.insert(userTokens).values({
