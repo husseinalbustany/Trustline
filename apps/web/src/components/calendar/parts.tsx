@@ -1,10 +1,10 @@
 import {
   ArrowRight,
   BookOpen,
-  CalendarClock,
   ClipboardCheck,
   FileSignature,
   FileText,
+  Gauge,
   GraduationCap,
   Handshake,
   KeyRound,
@@ -39,7 +39,8 @@ export const KIND_LOOK: Record<CalendarKind, { Icon: LucideIcon; className: stri
   training_session: { Icon: GraduationCap, className: "bg-good-soft text-good" },
   training_due: { Icon: BookOpen, className: "bg-good-soft text-good" },
   investigation_deadline: { Icon: Search, className: "bg-warn-soft text-warn" },
-  risk_review: { Icon: CalendarClock, className: "bg-info-soft text-info" },
+  // The risk band ramp's mild step: risks own it, and no other kind uses it.
+  risk_review: { Icon: Gauge, className: "bg-band-2 text-band-2-fg" },
 };
 
 export function KindIcon({ kind, className = "size-3.5" }: { kind: CalendarKind; className?: string }) {
