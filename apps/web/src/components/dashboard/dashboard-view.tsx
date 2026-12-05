@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
 import { ActionTasks } from "./action-tasks";
+import { CalendarCard } from "./calendar-card";
 import { RiskTasks } from "./risk-tasks";
 import { IncidentPills } from "@/components/incidents/pills";
 import type { IncidentsText } from "@/components/incidents/types";
@@ -63,10 +64,13 @@ export function DashboardView({
   lang,
   t,
   i,
+  c,
 }: {
   lang: Locale;
   t: Dictionary["dashboard"];
   i: IncidentsText;
+  /** The calendar's words, for the "Next 14 days" card. */
+  c: Dictionary["calendar"];
 }) {
   const session = useSession();
   const ui = useUiWords();
@@ -654,6 +658,11 @@ export function DashboardView({
           )}
         </section>
       )}
+
+      {/* The reader's own dates in the next two weeks, from the calendar. */}
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+        <CalendarCard lang={lang} t={t.calendarCard} kinds={c} />
+      </div>
 
       {/* 2. My work, beside recent incidents. */}
       {(showRecent || showTasks) && (

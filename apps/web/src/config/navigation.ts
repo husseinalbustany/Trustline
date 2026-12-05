@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  CalendarDays,
   Handshake,
   Gauge,
   FileUp,
@@ -72,7 +73,7 @@ export type SubItemKey =
   | "trainingImports"
   | "trainingCompliance";
 
-export type NavItemKey = "dashboard" | "assistant" | "committees" | ModuleKey | SubItemKey;
+export type NavItemKey = "dashboard" | "calendar" | "assistant" | "committees" | ModuleKey | SubItemKey;
 
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
@@ -118,6 +119,8 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
     icon: LayoutDashboard,
     items: [
       { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+      // For every member of staff: the API shows each reader only what they may read.
+      { key: "calendar", href: "/calendar", icon: CalendarDays },
       {
         key: "assistant",
         href: "/assistant",

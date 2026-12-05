@@ -115,7 +115,8 @@
       "providers": "Prestataires tiers",
       "compliance": "Calendrier de conformité",
       "starter": "Contenu de départ",
-      "inventory": "Inventaire PCI"
+      "inventory": "Inventaire PCI",
+      "calendar": "Calendrier"
     }
   },
   "dashboard": {
@@ -227,7 +228,14 @@
     "viewTriage": "Les trier, du plus ancien au plus récent",
     "sentinelUntrackedHelp": "Événements sentinelles de votre périmètre sans enquête, ou dont l’enquête n’est pas encore approuvée. Date limite passée : {past}.",
     "overdueInvestigationsHelp": "Enquêtes en cours dont l’échéance ou la date limite de l’événement sentinelle est passée.",
-    "investigationsLoadError": "Impossible de charger les chiffres des enquêtes. Rechargez la page."
+    "investigationsLoadError": "Impossible de charger les chiffres des enquêtes. Rechargez la page.",
+    "calendarCard": {
+      "title": "Les 14 prochains jours",
+      "help": "Vos échéances, par type.",
+      "empty": "Rien ne vous attend dans les 14 prochains jours.",
+      "open": "Ouvrir le calendrier",
+      "loadError": "Vos échéances n’ont pas pu être chargées."
+    }
   },
   "reportIncident": {
     "title": "Déclarer un incident",
@@ -8803,5 +8811,92 @@
       "making": "Préparation du PDF…",
       "error": "Le fichier n’a pas pu être créé. Réessayez."
     }
+  },
+  "calendar": {
+    "title": "Calendrier",
+    "description": "Toutes les échéances à venir et en retard que vous pouvez voir, dans tous les modules. Ouvrez un élément pour y travailler.",
+    "today": "Aujourd’hui",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "viewLabel": "Affichage",
+    "views": {
+      "month": "Mois",
+      "week": "Semaine",
+      "list": "Liste"
+    },
+    "scope": {
+      "label": "Quelles échéances",
+      "mine": "Les miennes",
+      "all": "Tout ce que je peux voir"
+    },
+    "kindsLabel": "Types affichés",
+    "resetFilters": "Réinitialiser les filtres",
+    "kinds": {
+      "control_check": "Contrôles",
+      "policy_review": "Révisions de documents",
+      "policy_acknowledgement": "Prises de connaissance",
+      "action": "Actions",
+      "provider_review": "Revues des prestataires",
+      "provider_aoc": "Expiration des AOC des prestataires",
+      "inventory_expiry": "Expiration des clés et certificats",
+      "committee_meeting": "Réunions de comité",
+      "training_session": "Sessions de formation",
+      "training_due": "Formations à suivre",
+      "investigation_deadline": "Échéances d’enquête",
+      "risk_review": "Revues des risques"
+    },
+    "overdue": "En retard",
+    "states": {
+      "due": "À échéance",
+      "done": "Fait",
+      "scheduled": "Planifié",
+      "overdue": "En retard"
+    },
+    "summary": {
+      "label": "Cette période en bref",
+      "overdue": "En retard",
+      "week": "À échéance cette semaine",
+      "mine": "Les miennes",
+      "showOnly": "N’afficher que celles-ci",
+      "showing": "Seulement : {what}.",
+      "showAll": "Tout afficher",
+      "overdueHelp": "À traiter maintenant",
+      "mineHelp": "Là où vous avez un rôle"
+    },
+    "more": {
+      "one": "Un de plus",
+      "two": "Deux de plus",
+      "few": "{count} de plus",
+      "many": "{count} de plus",
+      "other": "{count} de plus"
+    },
+    "itemsCount": {
+      "one": "un élément",
+      "two": "deux éléments",
+      "few": "{count} éléments",
+      "many": "{count} éléments",
+      "other": "{count} éléments"
+    },
+    "overdueCount": {
+      "one": "un en retard",
+      "two": "deux en retard",
+      "few": "{count} en retard",
+      "many": "{count} en retard",
+      "other": "{count} en retard"
+    },
+    "noItems": "aucun élément",
+    "grid": "Calendrier de {period}",
+    "keyboardHelp": "Les flèches passent d’un jour à l’autre, Entrée ouvre un jour, T revient à aujourd’hui, Page précédente et Page suivante changent de mois.",
+    "empty": "Rien à échéance sur cette période.",
+    "emptyNext": "Voir la période suivante",
+    "emptyFiltered": "Rien ne correspond à ces filtres sur cette période.",
+    "loading": "Chargement du calendrier…",
+    "loadError": "Le calendrier n’a pas pu être chargé.",
+    "truncated": "Cette période compte plus de 1 000 éléments : seuls les 1 000 premiers sont affichés. Réduisez les types ou choisissez un affichage plus court.",
+    "open": "Ouvrir",
+    "listOverdue": "En retard",
+    "listToday": "Aujourd’hui",
+    "dayEmpty": "Rien ce jour-là.",
+    "close": "Fermer"
   }
 }
