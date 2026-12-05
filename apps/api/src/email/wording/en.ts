@@ -59,6 +59,10 @@ export const en: Wording = {
       subject: 'Your signing PIN was reset',
       body: 'An administrator reset the signing PIN of your account in Trustline, and you were signed out. Sign in again to set a new one.',
     },
+    two_factor_reset: {
+      subject: 'Your two-factor sign-in was reset',
+      body: 'An administrator reset the two-factor sign-in of your Trustline account: your authenticator app and recovery codes no longer work, and every session you had was signed out. If you asked for it, set it up again at your next sign-in. If you did not, tell your administrator at once.',
+    },
     password_changed: {
       subject: 'Your Trustline password was changed',
       body: 'The password of your Trustline account was just changed with a password link, and every session you had was signed out. If it was you, there is nothing to do. If it was not, tell your administrator at once: someone else may have used the link.',

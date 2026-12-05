@@ -51,7 +51,8 @@ Nobody turns off their own. Another administrator who may manage the
 person (`users.manage` over them, and holding at least what they hold)
 resets it, with a reason in the client's languages. The secret is removed,
 the recovery codes voided, any pending sign-in ended, and every session of
-theirs ends. The table refuses a reset recorded as by the person
+theirs ends. They are told, in Trustline and by an email they cannot
+switch off (`two_factor_reset` notice), without the reason or who reset it. The table refuses a reset recorded as by the person
 themselves (`user_two_factor_never_self_reset`).
 
 ## At rest
@@ -108,4 +109,3 @@ No secret, code or reason text is ever recorded.
   the person cannot then sign in without asking for a reset, which shows
   it. Enrolling administrators promptly after this ships closes the gap.
 - Sessions open when this ships continue until they end (8 hours at most).
-- The person is not yet told in Trustline when their two-factor is reset.

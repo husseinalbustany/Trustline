@@ -8,7 +8,9 @@ export type SigningPinNotice =
   | { kind: 'signing_pin_changed'; action: 'set' | 'changed' | 'reset' }
   | { kind: 'signing_pin_locked' }
   // Their password changed through a link (security review 40, S2).
-  | { kind: 'password_changed' };
+  | { kind: 'password_changed' }
+  // An administrator reset their two-factor sign-in (docs/specs/two-factor.md).
+  | { kind: 'two_factor_reset' };
 
 /**
  * Security notices to a person about their own signing PIN (business
