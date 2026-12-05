@@ -278,6 +278,8 @@ export class StarterService {
       ownerId: auth.user.id,
       ownerUnitId: unitId,
       reviewMonths: source.reviewMonths,
+      // The two every member of staff acknowledges, and again each year.
+      ...(source.reacknowledgeMonths && { reacknowledgeMonths: source.reacknowledgeMonths, acknowledgementRequired: true }),
       references: source.requirements.map((r) => `PCI DSS ${r}`),
     });
     const doc = (await this.documents.create(auth, input)) as { id: string; number: string; inProgress: { id: string } | null };

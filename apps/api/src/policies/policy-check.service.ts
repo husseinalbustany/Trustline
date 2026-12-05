@@ -306,6 +306,8 @@ export class PolicyCheck implements OnModuleDestroy {
       notified: number;
     }>)[] = [
       () => this.publishScheduled(client.id, today, now, unsigned),
+      // Before the reminders, which then go by the round just opened.
+      () => this.reopenAcknowledgements(client.id, today, now),
       () => this.remindReviews(client.id, today),
       () => this.remindAcknowledgements(client.id, today, now),
       () => this.reportOverdueSteps(client.id, now),
@@ -317,6 +319,7 @@ export class PolicyCheck implements OnModuleDestroy {
         const result = await step();
         claimed = result.claimed;
         done.published += result.published ?? 0;
+        done.assigned += result.assigned ?? 0;
         done.notified += result.notified;
       }
     }
@@ -528,6 +531,65 @@ export class PolicyCheck implements OnModuleDestroy {
       where 'policies.manage' = any(r.permissions)
         and (ra.org_unit_id is null or ra.org_unit_id in (select id from up))`);
     return rows.map((r) => r.id);
+  }
+
+  /**
+   * Opens the next round of acknowledgement for up to BATCH active
+   * documents set to be acknowledged again every so many months, whose
+   * published version asks for acknowledgement and whose round has run its
+   * months: counted from the day the round opened, and for the first round
+   * from the day the version took effect. A document another process holds
+   * is passed over; one done is no longer due, so the step ends.
+   */
+  private reopenAcknowledgements(tenantId: string, today: string, now: Date) {
+    return this.inClient(tenantId, async (tx) => {
+      const due = await tx
+        .select({
+          id: documents.id,
+          number: documents.number,
+          ownerId: documents.ownerId,
+          ownerUnitId: documents.ownerUnitId,
+          status: documents.status,
+          confidentiality: documents.confidentiality,
+          reacknowledgeMonths: sql<number>`${documents.reacknowledgeMonths}`,
+          versionId: documentVersions.id,
+          version: documentVersions.version,
+          acknowledgeWithinDays: documentVersions.acknowledgeWithinDays,
+        })
+        .from(documents)
+        .innerJoin(
+          documentVersions,
+          and(
+            eq(documentVersions.id, documents.publishedVersionId),
+            eq(documentVersions.acknowledgementRequired, true),
+          ),
+        )
+        .where(
+          and(
+            eq(documents.status, 'active'),
+            sql`${documents.reacknowledgeMonths} is not null`,
+            sql`(coalesce(${documents.acknowledgementRoundOn}, ${documentVersions.effectiveOn}) + make_interval(months => ${documents.reacknowledgeMonths}))::date <= ${today}::date`,
+          ),
+        )
+        .orderBy(asc(documents.id))
+        .limit(BATCH)
+        .for('update', { of: documents, skipLocked: true });
+      let assigned = 0;
+      let notified = 0;
+      for (const doc of due) {
+        const opened = await this.publisher.reopenAcknowledgements(
+          tx,
+          tenantId,
+          doc,
+          { id: doc.versionId, version: doc.version, acknowledgeWithinDays: doc.acknowledgeWithinDays },
+          today,
+          now,
+        );
+        assigned += opened.asked;
+        notified += opened.notified;
+      }
+      return { claimed: due.length, assigned, notified };
+    });
   }
 
   /**

@@ -1753,6 +1753,14 @@ export const documents = pgTable(
     // Days on the client's calendar.
     nextReviewOn: date({ mode: 'string' }),
     lastReviewedOn: date({ mode: 'string' }),
+    // Staff are asked to acknowledge the published version again every so
+    // many months (docs/specs/reacknowledgement.md); null: never again.
+    reacknowledgeMonths: integer(),
+    // Which round of acknowledgement the published version is in (1 from
+    // its publication), and the client's day that round opened (null: the
+    // day the version took effect). Both start again with each version.
+    acknowledgementRound: integer().notNull().default(1),
+    acknowledgementRoundOn: date({ mode: 'string' }),
     // The language whose text of this document stands (business decision
     // 5): one of the client's, or null for the organization's setting.
     authoritativeLocale: text(),
@@ -1794,6 +1802,7 @@ export const documents = pgTable(
   (t) => [
     unique('documents_tenant_id_id_key').on(t.tenantId, t.id),
     unique('documents_tenant_id_number_key').on(t.tenantId, t.number),
+    check('documents_reacknowledge_months', sql`${t.reacknowledgeMonths} is null or ${t.reacknowledgeMonths} between 1 and 60`),
     // An imported number is kept as given, in its own capitals; two numbers
     // that differ only by them would be the same number to a reader.
     uniqueIndex('documents_number_any_case_key').on(
@@ -2530,6 +2539,38 @@ export const documentAcknowledgements = pgTable(
     index('document_acknowledgements_user_idx')
       .on(t.tenantId, t.userId)
       .where(sql`${t.acknowledgedAt} is null`),
+    tenantIsolation(),
+  ],
+);
+
+// The rounds of acknowledgement that are over (docs/specs/reacknowledgement.md):
+// every acknowledgement asked in an earlier round of a version, as it stood
+// when the round closed, with its signature. Written only by the database's
+// own `document_acknowledgements_close_round()`; the application reads it.
+export const documentAcknowledgementRounds = pgTable(
+  'document_acknowledgement_rounds',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    versionId: uuid().notNull(),
+    userId: uuid().notNull(),
+    round: integer().notNull(),
+    assignedAt: timestamp({ withTimezone: true }).notNull(),
+    dueOn: date({ mode: 'string' }).notNull(),
+    acknowledgedAt: timestamp({ withTimezone: true }),
+    signatureId: uuid(),
+    closedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'document_acknowledgement_rounds_version_fk', columns: [t.tenantId, t.versionId], foreignColumns: [documentVersions.tenantId, documentVersions.id] }),
+    foreignKey({ name: 'document_acknowledgement_rounds_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'document_acknowledgement_rounds_signature_fk', columns: [t.tenantId, t.signatureId], foreignColumns: [signatures.tenantId, signatures.id] }),
+    unique('document_acknowledgement_rounds_once_key').on(t.tenantId, t.versionId, t.userId, t.round),
+    check('document_acknowledgement_rounds_round', sql`${t.round} >= 1`),
+    check('document_acknowledgement_rounds_signed', sql`(${t.acknowledgedAt} is null) = (${t.signatureId} is null)`),
+    index('document_acknowledgement_rounds_version_idx').on(t.tenantId, t.versionId, t.round),
     tenantIsolation(),
   ],
 );

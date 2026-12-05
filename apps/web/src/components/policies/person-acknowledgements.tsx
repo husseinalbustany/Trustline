@@ -182,6 +182,8 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                     <span className="flex flex-wrap gap-1.5">
                       {item.state === "acknowledged" ? (
                         <Pill tone="good">{p.state.acknowledged}</Pill>
+                      ) : item.roundClosedOn ? (
+                        <Pill tone="neutral">{p.state.missed}</Pill>
                       ) : item.state === "overdue" ? (
                         <Pill tone="danger">{p.state.overdue}</Pill>
                       ) : (
@@ -211,6 +213,9 @@ export function PersonAcknowledgementsView({ lang, t }: PoliciesProps) {
                           date: moment.format(new Date(item.acknowledgedAt)),
                         })}
                       </span>
+                    )}
+                    {item.roundClosedOn && (
+                      <span>{fill(p.roundClosed, { date: day(item.roundClosedOn) ?? "" })}</span>
                     )}
                   </p>
                 </li>

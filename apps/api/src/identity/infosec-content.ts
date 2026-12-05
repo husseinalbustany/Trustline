@@ -729,6 +729,11 @@ export type StarterDocument = {
   /** Who reads and acknowledges it. */
   audience: InfosecGroup[];
   reviewMonths: number;
+  /**
+   * Staff acknowledge it on publication and again every so many months
+   * (PCI DSS 12.6.3: at least once every 12 months).
+   */
+  reacknowledgeMonths?: number;
   /** When else it is reviewed, besides the cycle. */
   reviewAlso?: Name;
   /** PCI DSS v4.0.1 requirements it answers. */
@@ -781,7 +786,9 @@ const playbook = (letter: string, title: Name, requirements: string[]): StarterD
  * write: placeholders the client may bring in as drafts, none created on
  * its own. Review cycles are the standard's minimum where it sets one.
  */
-export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
+const YEARLY_ACKNOWLEDGEMENT = new Set(['1', '4']);
+
+export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = ([
   doc('1', 'policy', t('Information Security Policy', 'سياسة أمن المعلومات', 'Politique de sécurité de l’information'), ['ciso'], ['all_staff'], 12, [
     '12.1.1',
     '12.1.2',
@@ -1150,7 +1157,7 @@ export const INFOSEC_STARTER_DOCUMENTS: StarterDocument[] = [
       'Les revues elles-mêmes ont lieu tous les 3 mois.',
     ),
   ),
-];
+] as StarterDocument[]).map((d) => (YEARLY_ACKNOWLEDGEMENT.has(d.number) ? { ...d, reacknowledgeMonths: 12 } : d));
 
 // ---------------------------------------------------------------------------
 // Training

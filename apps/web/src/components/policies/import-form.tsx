@@ -633,6 +633,7 @@ function ImportForm({ lang, t, ready }: PoliciesProps & { ready: Ready }) {
             onWholeChange={setWhole}
             acknowledgement={{ required: ackRequired, onChange: setAckRequired }}
             reviewMonthsHelp={m.reviewMonthsHelp}
+            reacknowledge={false}
           />
           <Panel title={m.original}>
             <div className="flex flex-col gap-4 p-4">

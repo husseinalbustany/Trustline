@@ -2715,6 +2715,8 @@
       "rolesOnly": "أصحاب هذه الأدوار فقط",
       "confidentialityLabel": "من يستطيع قراءتها",
       "reviewPeriod": "دورة المراجعة",
+      "reacknowledge": "تجديد الإقرار",
+      "reacknowledgeEvery": "كل {months}",
       "lastReviewedOn": "آخر مراجعة",
       "keywords": "الكلمات المفتاحية",
       "references": "المراجع",
@@ -2973,6 +2975,8 @@
       "reviewMonthsHelp": "اتركها فارغة لاستخدام دورة النوع ({months}).",
       "reviewMonthsHelpNoType": "اتركها فارغة لاستخدام دورة النوع.",
       "reviewMonthsMax": "{months} كحد أقصى، وهو الحد الذي حددته منشأتك.",
+      "reacknowledgeMonths": "طلب الإقرار من جديد كل (أشهر)",
+      "reacknowledgeMonthsHelp": "اتركه فارغاً ليُطلب الإقرار مرة واحدة فقط عند نشر الإصدار. من 1 إلى 60، للإصدارات التي تتطلب الإقرار: يُطلب الإقرار من جديد من جميع المعنيين بعد مرور هذه المدة على سريان الإصدار، ثم بعد مرورها على كل طلب. وتُحفظ الإقرارات السابقة.",
       "reason": "لماذا تتغيّر دورة المراجعة؟",
       "reasonHelp": "مطلوب عند تغيير دورة المراجعة، ويُحفظ في سجل الوثيقة.",
       "keywords": "الكلمات المفتاحية",
@@ -3025,6 +3029,10 @@
       "overdue": "متأخرون",
       "completion": "نسبة من أقرّوا بالاطلاع على الإصدار {version}: {percent}.",
       "byUnit": "حسب الجهة",
+      "round": "جولة الإقرار رقم {round}: الأرقام أدناه خاصة بهذه الجولة.",
+      "earlierRounds": "الجولات السابقة",
+      "earlierRound": "الجولة {round}",
+      "earlierRoundDates": "من {from} إلى {to}",
       "noUnit": "دون جهة في حسابهم",
       "unitFigures": "{acknowledged} من {targeted} · {percent}",
       "unitOverdue": "المتأخرون: {count}",
@@ -3562,9 +3570,11 @@
       "state": {
         "acknowledged": "تم الإقرار",
         "pending": "بانتظار الإقرار",
-        "overdue": "تجاوز الموعد"
+        "overdue": "تجاوز الموعد",
+        "missed": "لم يُقرّ في تلك الجولة"
       },
       "late": "بعد الموعد",
+      "roundClosed": "انتهت الجولة في {date}: طُلب الإقرار من جديد",
       "asked": "تاريخ الطلب: {date}",
       "due": "الموعد النهائي: {date}",
       "acknowledgedAt": "تاريخ الإقرار: {date}"

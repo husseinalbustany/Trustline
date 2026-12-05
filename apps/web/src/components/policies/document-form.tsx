@@ -339,6 +339,11 @@ export function readDocumentBody(
     references: list("references", /\n/),
   };
   if (months) body.reviewMonths = Number(months);
+  // Empty: asked once only, when a version is published.
+  if (data.has("reacknowledgeMonths")) {
+    const again = String(data.get("reacknowledgeMonths")).trim();
+    body.reacknowledgeMonths = again ? Number(again) : null;
+  }
   // Only where the form asks it (editing a document): "" follows the organization.
   if (data.has("authoritativeLocale")) {
     body.authoritativeLocale = String(data.get("authoritativeLocale")) || null;
@@ -365,6 +370,7 @@ export function DocumentFields({
   periodChanged = false,
   onPeriodChange,
   reviewMonthsHelp,
+  reacknowledge = true,
   ownerError = null,
   titleDefault = null,
   typeFixed = false,
@@ -381,6 +387,8 @@ export function DocumentFields({
   onPeriodChange?: (changed: boolean) => void;
   /** Said under the review period instead of the usual help. */
   reviewMonthsHelp?: string;
+  /** False where "acknowledge again every so many months" is not asked (an import). */
+  reacknowledge?: boolean;
   /** Why the owner chosen was refused, said at the owner field. */
   ownerError?: string | null;
   /** A title to start from: a draft's, when it becomes a document. */
@@ -700,6 +708,22 @@ export function DocumentFields({
                 />
               </Field>
             </div>
+            {reacknowledge && (
+              <div className="max-w-xl">
+                <Field label={f.reacknowledgeMonths} help={f.reacknowledgeMonthsHelp}>
+                  <input
+                    name="reacknowledgeMonths"
+                    type="number"
+                    min={1}
+                    max={60}
+                    inputMode="numeric"
+                    dir="ltr"
+                    defaultValue={doc?.reacknowledgeMonths ? String(doc.reacknowledgeMonths) : ""}
+                    className={`${inputClass} max-w-56`}
+                  />
+                </Field>
+              </div>
+            )}
             {periodChanged && (
               <Field label={f.reason} help={f.reasonHelp}>
                 <textarea

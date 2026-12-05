@@ -80,6 +80,10 @@ export const en: ExportWording = {
     document_acknowledgements: {
       version_id: 'Document and version', user_id: 'Person', assigned_at: 'Asked', due_on: 'Due', acknowledged_at: 'Acknowledged',
     },
+    document_acknowledgement_rounds: {
+      version_id: 'Document and version', user_id: 'Person', round: 'Round', assigned_at: 'Asked', due_on: 'Due', acknowledged_at: 'Acknowledged',
+      closed_at: 'Round closed',
+    },
     document_reviews: {
       document_id: 'Document', due_on: 'Due', outcome: 'Outcome', reviewed_by: 'Reviewed by', reviewed_at: 'Reviewed',
       next_review_on: 'Next review', comment: 'Comment',
