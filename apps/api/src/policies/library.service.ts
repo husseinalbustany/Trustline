@@ -882,8 +882,8 @@ export class LibraryService {
           round: past.round,
           asked: count(),
           acknowledged: count(past.acknowledgedAt),
-          openedAt: sql<string>`min(${past.assignedAt})`.mapWith(past.assignedAt),
-          closedAt: sql<string>`max(${past.closedAt})`.mapWith(past.closedAt),
+          openedAt: sql<Date>`min(${past.assignedAt})`.mapWith(past.assignedAt),
+          closedAt: sql<Date>`max(${past.closedAt})`.mapWith(past.closedAt),
         })
         .from(past)
         .where(eq(past.versionId, version.id))
@@ -896,7 +896,15 @@ export class LibraryService {
         acknowledgementRequired: version.acknowledgementRequired,
         // The figures below are those of this round.
         round: (earlierRounds[0]?.round ?? 0) + 1,
-        earlierRounds: earlierRounds.map((r) => ({ ...r, percent: percent(r.acknowledged, r.asked) })),
+        earlierRounds: earlierRounds.map((r) => ({
+          round: r.round,
+          asked: r.asked,
+          acknowledged: r.acknowledged,
+          percent: percent(r.acknowledged, r.asked),
+          // The client's days it ran from and to.
+          openedOn: dayOf(r.openedAt, auth.tenant.timeZone),
+          closedOn: dayOf(r.closedAt, auth.tenant.timeZone),
+        })),
         targeted: totals.total,
         acknowledged: totals.acknowledged,
         pending: totals.total - totals.acknowledged,
@@ -1360,11 +1368,40 @@ export class LibraryService {
     userId: string,
     page: { limit: number; offset: number },
   ) {
-    const where = eq(documentAcknowledgements.userId, userId);
-    const [{ total }] = await tx
-      .select({ total: count() })
-      .from(documentAcknowledgements)
-      .where(where);
+    // Everything the person was asked: the round each version is in, and
+    // the rounds that are over (docs/specs/reacknowledgement.md), each
+    // with what they did in it.
+    const live = documentAcknowledgements;
+    const past = documentAcknowledgementRounds;
+    const asked = tx
+      .select({
+        id: live.id,
+        versionId: live.versionId,
+        assignedAt: live.assignedAt,
+        dueOn: live.dueOn,
+        acknowledgedAt: live.acknowledgedAt,
+        signatureId: live.signatureId,
+        // Null: the round still open, or the only one.
+        closedAt: sql<Date | null>`null::timestamptz`.mapWith(past.closedAt).as('closed_at'),
+      })
+      .from(live)
+      .where(eq(live.userId, userId))
+      .unionAll(
+        tx
+          .select({
+            id: past.id,
+            versionId: past.versionId,
+            assignedAt: past.assignedAt,
+            dueOn: past.dueOn,
+            acknowledgedAt: past.acknowledgedAt,
+            signatureId: past.signatureId,
+            closedAt: sql<Date | null>`${past.closedAt}`.mapWith(past.closedAt).as('closed_at'),
+          })
+          .from(past)
+          .where(eq(past.userId, userId)),
+      )
+      .as('asked');
+    const [{ total }] = await tx.select({ total: count() }).from(asked);
     const canOpen = visible(viewer, this.engine);
     const rows = await tx
       .select({
@@ -1379,22 +1416,22 @@ export class LibraryService {
         versionId: documentVersions.id,
         version: documentVersions.version,
         versionStatus: documentVersions.status,
-        assignedAt: documentAcknowledgements.assignedAt,
-        dueOn: documentAcknowledgements.dueOn,
-        acknowledgedAt: documentAcknowledgements.acknowledgedAt,
+        assignedAt: asked.assignedAt,
+        dueOn: asked.dueOn,
+        acknowledgedAt: asked.acknowledgedAt,
+        closedAt: asked.closedAt,
         contentHash: signatures.contentHash,
       })
-      .from(documentAcknowledgements)
+      .from(asked)
       .innerJoin(
         documentVersions,
-        eq(documentVersions.id, documentAcknowledgements.versionId),
+        eq(documentVersions.id, asked.versionId),
       )
       .innerJoin(documents, eq(documents.id, documentVersions.documentId))
-      .leftJoin(signatures, eq(signatures.id, documentAcknowledgements.signatureId))
-      .where(where)
+      .leftJoin(signatures, eq(signatures.id, asked.signatureId))
       .orderBy(
-        desc(documentAcknowledgements.assignedAt),
-        asc(documentAcknowledgements.id),
+        desc(asked.assignedAt),
+        asc(asked.id),
       )
       .limit(page.limit)
       .offset(page.offset);
@@ -1428,6 +1465,9 @@ export class LibraryService {
           : 'pending') as 'acknowledged' | 'overdue' | 'pending',
       // Acknowledged after the day it was due, or not and the day passed.
       late: acknowledgedOn ? acknowledgedOn > r.dueOn : r.dueOn < today,
+      // The client's day the round ended, of a round that is over: staff
+      // were then asked again (null: the round still open, or the only one).
+      roundClosedOn: r.closedAt ? dayOf(r.closedAt, timeZone) : null,
     };
   }
 

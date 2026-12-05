@@ -95,6 +95,11 @@ export type PolicyDocument = {
   keywords: string[];
   references: string[];
   reviewMonths: number;
+  /** Staff are asked to acknowledge again every so many months; null: never. */
+  reacknowledgeMonths: number | null;
+  /** The round of acknowledgement the published version is in, and the day it opened. */
+  acknowledgementRound: number;
+  acknowledgementRoundOn: string | null;
   /** Days on the client's calendar, "2026-11-27". */
   nextReviewOn: string | null;
   lastReviewedOn: string | null;
@@ -502,6 +507,17 @@ export type AcknowledgementFigures = {
   version: number;
   status: VersionStatus;
   acknowledgementRequired: boolean;
+  /** The round the figures are of, and the rounds that are over, latest first. */
+  round: number;
+  earlierRounds: {
+    round: number;
+    asked: number;
+    acknowledged: number;
+    percent: number | null;
+    /** The client's days it ran from and to. */
+    openedOn: string;
+    closedOn: string;
+  }[];
   targeted: number;
   acknowledged: number;
   pending: number;
@@ -558,6 +574,7 @@ export type ChangeField =
   | "audience"
   | "confidentiality"
   | "reviewMonths"
+  | "reacknowledgeMonths"
   | "nextReviewOn"
   | "keywords"
   | "references";
@@ -919,6 +936,8 @@ export type PersonAcknowledgements = {
     state: "acknowledged" | "pending" | "overdue" | (string & {});
     /** Acknowledged after the due day, or not and the day has passed. */
     late: boolean;
+    /** Of a round that is over: the day it ended and staff were asked again. */
+    roundClosedOn: string | null;
   }[];
   total: number;
 };

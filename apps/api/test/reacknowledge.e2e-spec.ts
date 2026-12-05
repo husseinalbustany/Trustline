@@ -1,0 +1,308 @@
+import '../src/env.js';
+import { randomBytes } from 'node:crypto';
+import { and, eq, sql } from 'drizzle-orm';
+import {
+  auditLog,
+  documentAcknowledgementRounds,
+  documentAcknowledgements,
+  documents,
+  notifications,
+  users,
+} from '../src/database/schema.js';
+import { TenantDb } from '../src/database/tenant-db.service.js';
+import { INFOSEC_STARTER_DOCUMENTS } from '../src/identity/infosec-content.js';
+import { addMonths, dayOf, shiftDay, startOfDay } from '../src/i18n/time-zones.js';
+import { PolicyCheck } from '../src/policies/policy-check.service.js';
+import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
+
+const DAY = 86_400_000;
+const ZONE = 'Asia/Riyadh';
+
+/**
+ * Asking staff to acknowledge a document again every so many months
+ * (docs/specs/reacknowledgement.md; PCI DSS 12.6.3): the setting, the daily
+ * check that opens the next round, and the rounds kept.
+ */
+describe('policies: acknowledging again every so many months', () => {
+  const run = randomBytes(4).toString('hex');
+  let bench: TestBench;
+  let check: PolicyCheck;
+  let tenantDb: TenantDb;
+  const http = () => bench.http();
+  const password = `hospital-pass-${run}`;
+
+  let c: Hospital;
+  let other: Hospital;
+  let dept: string;
+  let writer: Staff;
+  let quality: Staff;
+  let approver: Staff;
+  let reader: Staff;
+  let idle: Staff;
+  let types: Record<string, string>;
+  let categories: Record<string, string>;
+
+  const get = (cookie: string, url: string) => http().get(`/policies${url}`).set('Cookie', cookie);
+  const post = (cookie: string, url: string, body: unknown = {}) =>
+    http().post(`/policies${url}`).set('Cookie', cookie).send(body as object);
+  const patch = (cookie: string, url: string, body: unknown) =>
+    http().patch(`/policies${url}`).set('Cookie', cookie).send(body as object);
+  const runCheck = (now: Date) => check.run(now, [c.id]);
+  /** Noon, the client's time, so many days from today. */
+  const noonOn = (day: string) => new Date(startOfDay(day, ZONE).getTime() + DAY / 2);
+
+  async function staff(name: string, role: string | string[], homeUnit: string | null) {
+    const person = await bench.createStaff(c, name, [role].flat().map((r) => ({ role: r, orgUnitId: null })));
+    if (homeUnit) await bench.owner.db.update(users).set({ orgUnitId: homeUnit }).where(eq(users.id, person.id));
+    return person;
+  }
+
+  const base = () => ({
+    typeId: types.procedure,
+    categoryId: categories.SAF,
+    title: { en: `Doc ${randomBytes(3).toString('hex')}` },
+    ownerId: writer.id,
+    ownerUnitId: dept,
+  });
+
+  /** A document published today, by the usual route. */
+  async function published(extra: Record<string, unknown>) {
+    const doc = (await post(writer.cookie, '/documents', { ...base(), ...extra }).expect(201)).body;
+    let version = (await get(writer.cookie, `/documents/${doc.id}/versions/${doc.inProgress.id}`).expect(200)).body;
+    version = (
+      await patch(writer.cookie, `/documents/${doc.id}/versions/${version.id}`, {
+        content: { en: { purpose: 'Why.', scope: 'Who.', responsibilities: 'Whose.', steps: '1. First.' } },
+        revision: version.revision,
+      }).expect(200)
+    ).body;
+    for (const [who, action] of [
+      [writer, 'submit'],
+      [quality, 'approve'],
+      [approver, 'approve'],
+      [writer, 'publish'],
+    ] as const) {
+      version = (
+        await post(who.cookie, `/documents/${doc.id}/versions/${version.id}/${action}`, {
+          revision: version.revision,
+          ...(action === 'approve' && { password }),
+        }).expect(200)
+      ).body;
+    }
+    return { doc, version };
+  }
+
+  const live = (versionId: string) =>
+    bench.owner.db
+      .select()
+      .from(documentAcknowledgements)
+      .where(eq(documentAcknowledgements.versionId, versionId));
+  const kept = (versionId: string) =>
+    bench.owner.db
+      .select()
+      .from(documentAcknowledgementRounds)
+      .where(eq(documentAcknowledgementRounds.versionId, versionId))
+      .orderBy(documentAcknowledgementRounds.round);
+  const sentTo = async (userId: string, documentId: string) =>
+    (
+      await bench.owner.db
+        .select({ kind: notifications.kind })
+        .from(notifications)
+        .where(and(eq(notifications.userId, userId), eq(notifications.documentId, documentId)))
+        .orderBy(notifications.createdAt)
+    ).map((n) => n.kind);
+  const audits = (documentId: string, action: string) =>
+    bench.owner.db
+      .select({ actorId: auditLog.actorId, changes: auditLog.changes })
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, documentId), eq(auditLog.action, action)))
+      .orderBy(auditLog.occurredAt);
+
+  beforeAll(async () => {
+    bench = await testBench('reack', run);
+    check = bench.app.get(PolicyCheck, { strict: false });
+    tenantDb = bench.app.get(TenantDb, { strict: false });
+    c = await bench.createHospital('c', { timeZone: ZONE });
+    other = await bench.createHospital('o', { timeZone: ZONE });
+    const facility = await bench.createUnit(c, 'facility', 'F', null);
+    dept = await bench.createUnit(c, 'department', 'D', facility);
+    await bench.createRole(c, 'writer', ['policies.view', 'policies.manage']);
+    writer = await staff('writer', 'writer', dept);
+    quality = await staff('quality', 'quality_officer', null);
+    approver = await staff('approver', ['administrator', 'approving_authority'], null);
+    reader = await staff('reader', 'reporter', dept);
+    idle = await staff('idle', 'reporter', dept);
+    types = Object.fromEntries(
+      (await get(c.cookie, '/types').expect(200)).body.map((t: { code: string; id: string }) => [t.code, t.id]),
+    );
+    categories = Object.fromEntries(
+      (await get(c.cookie, '/categories').expect(200)).body.map((t: { code: string; id: string }) => [t.code, t.id]),
+    );
+  }, 120_000);
+
+  afterAll(async () => {
+    await check.stop();
+    await bench.close();
+  });
+
+  it('is a setting of the document: off unless set, one to sixty months, changed by its manager, in its history', async () => {
+    for (const months of [0, 61, 1.5, 'twelve']) {
+      await post(writer.cookie, '/documents', { ...base(), reacknowledgeMonths: months }).expect(400);
+    }
+    const plain = (await post(writer.cookie, '/documents', base()).expect(201)).body;
+    expect(plain).toMatchObject({ reacknowledgeMonths: null, acknowledgementRound: 1, acknowledgementRoundOn: null });
+    const set = (await post(writer.cookie, '/documents', { ...base(), reacknowledgeMonths: 12 }).expect(201)).body;
+    expect(set.reacknowledgeMonths).toBe(12);
+    expect((await audits(set.id, 'document_created'))[0].changes).toMatchObject({ reacknowledgeMonths: 12 });
+
+    // A reader cannot change it; its manager can, and can turn it off.
+    await patch(reader.cookie, `/documents/${plain.id}`, { reacknowledgeMonths: 6, revision: plain.revision }).expect(403);
+    await patch(writer.cookie, `/documents/${plain.id}`, { reacknowledgeMonths: 0, revision: plain.revision }).expect(400);
+    const on = (await patch(writer.cookie, `/documents/${plain.id}`, { reacknowledgeMonths: 6, revision: plain.revision }).expect(200)).body;
+    expect(on.reacknowledgeMonths).toBe(6);
+    const off = (await patch(writer.cookie, `/documents/${plain.id}`, { reacknowledgeMonths: null, revision: on.revision }).expect(200)).body;
+    expect(off.reacknowledgeMonths).toBeNull();
+    expect((await audits(plain.id, 'document_updated')).map((a) => a.changes)).toEqual([
+      { reacknowledgeMonths: { from: null, to: 6 } },
+      { reacknowledgeMonths: { from: 6, to: null } },
+    ]);
+    const history = (await get(writer.cookie, `/documents/${plain.id}/changes`).expect(200)).body;
+    expect(JSON.stringify(history)).toContain('reacknowledgeMonths');
+  }, 60_000);
+
+  it('asks everyone again when the months have run, keeps the round that ended with its signatures, and says so once', async () => {
+    const today = dayOf(new Date(), ZONE);
+    const asking = { acknowledgementRequired: true, audience: { orgUnitIds: [dept], roleIds: [] } };
+    const { doc, version } = await published({ ...asking, reacknowledgeMonths: 6 });
+    // Neither of these is asked again: one has no such setting, the other asks for no acknowledgement.
+    const never = await published(asking);
+    const unasked = await published({ reacknowledgeMonths: 6 });
+    await post(reader.cookie, `/documents/${doc.id}/versions/${version.id}/acknowledge`, { password }).expect(200);
+    await post(reader.cookie, `/documents/${never.doc.id}/versions/${never.version.id}/acknowledge`, { password }).expect(200);
+    const first = await live(version.id);
+    const given = first.find((a) => a.userId === reader.id)!;
+    expect(given.signatureId).toBeTruthy();
+    expect(first.map((a) => a.userId)).toContain(idle.id);
+
+    // The day before the six months are up: nothing.
+    const dueDay = addMonths(today, 6);
+    await runCheck(noonOn(shiftDay(dueDay, -1)));
+    expect(await kept(version.id)).toEqual([]);
+    expect((await live(version.id)).find((a) => a.userId === reader.id)!.acknowledgedAt).toEqual(given.acknowledgedAt);
+
+    // On the day, two processes at once: one round opened.
+    await Promise.all([runCheck(noonOn(dueDay)), runCheck(noonOn(dueDay))]);
+    const second = await live(version.id);
+    expect(second.map((a) => a.userId).sort()).toEqual(first.map((a) => a.userId).sort());
+    for (const a of second) expect(a).toMatchObject({ acknowledgedAt: null, signatureId: null, dueOn: shiftDay(dueDay, 14) });
+    const past = await kept(version.id);
+    expect(past).toHaveLength(first.length);
+    expect(past.find((a) => a.userId === reader.id)).toMatchObject({
+      round: 1,
+      assignedAt: given.assignedAt,
+      dueOn: given.dueOn,
+      acknowledgedAt: given.acknowledgedAt,
+      signatureId: given.signatureId,
+    });
+    expect(past.find((a) => a.userId === idle.id)).toMatchObject({ round: 1, acknowledgedAt: null, signatureId: null });
+    const [row] = await bench.owner.db.select().from(documents).where(eq(documents.id, doc.id));
+    expect(row).toMatchObject({ acknowledgementRound: 2, acknowledgementRoundOn: dueDay });
+    const opened = await audits(doc.id, 'document_reacknowledgement_opened');
+    expect(opened).toEqual([
+      {
+        actorId: null,
+        changes: {
+          versionId: version.id,
+          version: version.version,
+          acknowledgementRound: 2,
+          reacknowledgeMonths: 6,
+          acknowledgementsAsked: first.length,
+          dueOn: shiftDay(dueDay, 14),
+        },
+      },
+    ]);
+    expect((await sentTo(reader.id, doc.id)).filter((k) => k === 'acknowledgement_assigned')).toHaveLength(1);
+    // The other two: as they were.
+    expect(await kept(never.version.id)).toEqual([]);
+    expect(await kept(unasked.version.id)).toEqual([]);
+    expect((await live(never.version.id)).find((a) => a.userId === reader.id)!.acknowledgedAt).toBeTruthy();
+
+    // What the manager sees: this round's figures, and the one that ended.
+    const figures = (await get(writer.cookie, `/documents/${doc.id}/versions/${version.id}/acknowledgements`).expect(200)).body;
+    expect(figures).toMatchObject({ round: 2, acknowledged: 0, targeted: first.length });
+    expect(figures.earlierRounds).toEqual([
+      expect.objectContaining({ round: 1, asked: first.length, acknowledged: 1 }),
+    ]);
+    expect((await get(writer.cookie, `/documents/${never.doc.id}/versions/${never.version.id}/acknowledgements`).expect(200)).body).toMatchObject({ round: 1, earlierRounds: [] });
+
+    // The reader is asked as on the first day, and acknowledges again; the usual reminders reach the one who does not.
+    const again = (await get(reader.cookie, `/documents/${doc.id}`).expect(200)).body;
+    expect(again.myAcknowledgement).toMatchObject({ versionId: version.id, acknowledgedAt: null });
+    await post(reader.cookie, `/documents/${doc.id}/versions/${version.id}/acknowledge`, { password }).expect(200);
+    await runCheck(noonOn(shiftDay(dueDay, 8)));
+    await runCheck(noonOn(shiftDay(dueDay, 16)));
+    const reminders = (await sentTo(idle.id, doc.id)).filter((k) => k !== 'document_published');
+    expect(reminders).toEqual(expect.arrayContaining(['acknowledgement_assigned', 'acknowledgement_due', 'acknowledgement_overdue']));
+    expect(await kept(version.id)).toHaveLength(first.length);
+
+    // Six months after the second round opened, the third; both earlier ones kept.
+    await runCheck(noonOn(addMonths(dueDay, 6)));
+    const rounds = await kept(version.id);
+    expect(rounds.map((r) => r.round).sort((a, b) => a - b)).toEqual([...first.map(() => 1), ...first.map(() => 2)]);
+    expect(rounds.filter((r) => r.userId === reader.id).every((r) => r.signatureId)).toBe(true);
+    expect((await get(writer.cookie, `/documents/${doc.id}/versions/${version.id}/acknowledgements`).expect(200)).body).toMatchObject({ round: 3 });
+
+    // The person's own record: what they did in each round, the two that ended and the one open.
+    const record = (await get(writer.cookie, `/people/${reader.id}/acknowledgements`).expect(200)).body;
+    const mine = record.items.filter((i: { version: { id: string } | null }) => i.version?.id === version.id);
+    expect(mine.map((i: { state: string; roundClosedOn: string | null }) => [i.state, i.roundClosedOn])).toEqual([
+      ['pending', null],
+      // Closed at the database's own clock: today, whatever day the check was told it was.
+      ['acknowledged', today],
+      ['acknowledged', today],
+    ]);
+    const idleRecord = (await get(writer.cookie, `/people/${idle.id}/acknowledgements`).expect(200)).body;
+    expect(idleRecord.items.filter((i: { version: { id: string } | null }) => i.version?.id === version.id)).toHaveLength(3);
+    expect(idleRecord.total).toBe(idleRecord.items.length);
+  }, 120_000);
+
+  it('lets the application neither write the rounds kept nor close a round that is not due to it', async () => {
+    const { doc, version } = await published({ acknowledgementRequired: true, audience: { orgUnitIds: [dept], roleIds: [] } });
+    const close = (tenantId: string) =>
+      tenantDb.withTenant(tenantId, (tx) => tx.execute(sql`select document_acknowledgements_close_round(${version.id}::uuid)`));
+    // Not set to be acknowledged again; and never another client's.
+    await expect(close(c.id)).rejects.toThrow();
+    await bench.owner.db.update(documents).set({ reacknowledgeMonths: 12 }).where(eq(documents.id, doc.id));
+    await expect(close(other.id)).rejects.toThrow();
+    expect(await live(version.id)).not.toHaveLength(0);
+    expect(await kept(version.id)).toEqual([]);
+    const [asked] = await live(version.id);
+    await expect(
+      tenantDb.withTenant(c.id, (tx) =>
+        tx.insert(documentAcknowledgementRounds).values({
+          tenantId: c.id,
+          versionId: version.id,
+          userId: asked.userId,
+          round: 1,
+          assignedAt: new Date(),
+          dueOn: asked.dueOn,
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      tenantDb.withTenant(c.id, (tx) => tx.delete(documentAcknowledgements).where(eq(documentAcknowledgements.versionId, version.id))),
+    ).rejects.toThrow();
+    // The other client sees none of this one's rounds.
+    await tenantDb.withTenant(c.id, (tx) => tx.execute(sql`select document_acknowledgements_close_round(${version.id}::uuid)`));
+    expect(await kept(version.id)).not.toHaveLength(0);
+    expect(await tenantDb.withTenant(other.id, (tx) => tx.select().from(documentAcknowledgementRounds))).toEqual([]);
+    expect(await tenantDb.withTenant(c.id, (tx) => tx.select().from(documentAcknowledgementRounds).where(eq(documentAcknowledgementRounds.versionId, version.id)))).not.toHaveLength(0);
+  }, 60_000);
+
+  it('sets the two starter documents every member of staff acknowledges to once a year', () => {
+    const yearly = INFOSEC_STARTER_DOCUMENTS.filter((d) => d.reacknowledgeMonths);
+    expect(yearly.map((d) => [d.number, d.title.en, d.reacknowledgeMonths])).toEqual([
+      ['1', 'Information Security Policy', 12],
+      ['4', 'Acceptable Use of End-User Technologies', 12],
+    ]);
+  });
+});

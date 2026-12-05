@@ -54,7 +54,7 @@ GRANT SELECT ON "document_acknowledgement_rounds" TO trustline_app;--> statement
 --    number of the round it closed; the caller then opens the next one on
 --    the document, in the same transaction.
 CREATE OR REPLACE FUNCTION "document_acknowledgements_close_round"("p_version" uuid) RETURNS integer
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   v_tenant uuid := nullif(current_setting('app.tenant_id', true), '')::uuid;
   v_round integer;

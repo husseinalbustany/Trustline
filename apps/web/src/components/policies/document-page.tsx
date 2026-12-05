@@ -600,6 +600,7 @@ function DetailChanges({
     audience: d.appliesTo,
     confidentiality: d.confidentialityLabel,
     reviewMonths: d.reviewPeriod,
+    reacknowledgeMonths: d.reacknowledge,
     nextReviewOn: d.nextReviewOn,
     keywords: d.keywords,
     references: d.references,
@@ -636,6 +637,10 @@ function DetailChanges({
           : String(value);
       case "reviewMonths":
         return typeof value === "number" ? months(value, "month") : String(value);
+      case "reacknowledgeMonths":
+        return typeof value === "number"
+          ? fill(d.reacknowledgeEvery, { months: months(value, "month") })
+          : String(value);
       case "nextReviewOn":
         return day(String(value)) ?? String(value);
       case "keywords":
@@ -799,6 +804,12 @@ function Details({ lang, t, doc }: PoliciesProps & { doc: PolicyDocument }) {
     d.reviewPeriod,
     durationFormat(lang)(doc.reviewMonths, "month"),
   ]);
+  if (doc.reacknowledgeMonths) {
+    rows.push([
+      d.reacknowledge,
+      fill(d.reacknowledgeEvery, { months: durationFormat(lang)(doc.reacknowledgeMonths, "month") }),
+    ]);
+  }
   if (doc.lastReviewedOn) {
     rows.push([d.lastReviewedOn, day(doc.lastReviewedOn) ?? ""]);
   }

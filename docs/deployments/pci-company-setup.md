@@ -293,16 +293,17 @@ PCI DSS expects the security policy to be reviewed every 12 months and the
 scope procedure every 6. Trustline's reminders follow the review period you
 enter, so enter those numbers and not the document type's default.
 
-**Publish a new version of the Information Security Policy every year, even
-if little has changed.** PCI DSS 12.6.3 expects staff to acknowledge the
-policy at least once every 12 months. In Trustline an acknowledgement
-belongs to a version: staff are asked once per published version, and a
-yearly review that ends in "no change" does not ask them again. So at each
-yearly review, publish a new version (a new review date and a line in the
-change history is enough); everyone in its audience is then asked to
-acknowledge it, and the record shows the year's acknowledgements. Do the
-same for the Acceptable Use policy. A setting to ask again every so many
-months without a new version is planned.
+**Ask staff to acknowledge the Information Security Policy again every
+year.** PCI DSS 12.6.3 expects staff to acknowledge the policy at least once
+every 12 months. On the document's form, under **More**, the field **Ask
+staff to acknowledge again every (months)** does this without a new version:
+with 12, everyone the policy applies to is asked again twelve months after
+the version took effect, then every twelve months, with the usual reminders.
+Each round is kept: the version's acknowledgement page lists the earlier
+rounds, and a person's record shows what they did in each. The starter
+Information Security Policy and Acceptable Use policy arrive with 12 already
+set and acknowledgement required; check both when you publish them. The
+setting only acts on a version published with **acknowledgement required**.
 
 ## 6. Risks to load first
 
@@ -813,6 +814,6 @@ For the security officer. Nothing here needs anyone from Trustline.
 - [ ] Decide where evidence files and the systems inventory are kept until
       their screens arrive (sections 11 and 12), and write that place into
       the scope procedure.
-- [ ] Put the yearly new version of the Information Security Policy in the
-      diary (section 5), so that staff acknowledge it every 12 months.
+- [ ] Check that the Information Security Policy and the Acceptable Use
+      policy ask for acknowledgement again every 12 months (section 5).
 - [ ] Go through section 16 with the QSA.

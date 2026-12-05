@@ -2696,6 +2696,8 @@
       "rolesOnly": "Seulement les personnes ayant ces rôles",
       "confidentialityLabel": "Qui peut le lire",
       "reviewPeriod": "Périodicité de révision",
+      "reacknowledge": "Nouvelle prise de connaissance",
+      "reacknowledgeEvery": "Tous les {months}",
       "lastReviewedOn": "Dernière révision",
       "keywords": "Mots-clés",
       "references": "Références",
@@ -2954,6 +2956,8 @@
       "reviewMonthsHelp": "Laissez vide pour reprendre celle du type ({months}).",
       "reviewMonthsHelpNoType": "Laissez vide pour reprendre celle du type.",
       "reviewMonthsMax": "Au plus {months}, le maximum fixé par votre établissement.",
+      "reacknowledgeMonths": "Redemander la prise de connaissance tous les (mois)",
+      "reacknowledgeMonthsHelp": "Laissez vide pour ne la demander qu’une fois, à la publication d’une version. De 1 à 60, pour les versions qui demandent une prise de connaissance : elle est redemandée à toutes les personnes concernées après ce délai à compter de l’entrée en vigueur de la version, puis après chaque nouvelle demande. Les prises de connaissance déjà données sont conservées.",
       "reason": "Pourquoi la périodicité de révision change-t-elle ?",
       "reasonHelp": "Obligatoire quand la périodicité change. Le motif est conservé dans l’historique du document.",
       "keywords": "Mots-clés",
@@ -3006,6 +3010,10 @@
       "overdue": "En retard",
       "completion": "Part des personnes ayant confirmé pour la version {version} : {percent}.",
       "byUnit": "Par entité",
+      "round": "Cycle de prise de connaissance n° {round} : les chiffres ci-dessous sont ceux de ce cycle.",
+      "earlierRounds": "Cycles précédents",
+      "earlierRound": "Cycle {round}",
+      "earlierRoundDates": "Du {from} au {to}",
       "noUnit": "Sans entité sur leur compte",
       "unitFigures": "{acknowledged} sur {targeted} · {percent}",
       "unitOverdue": "En retard : {count}",
@@ -3543,9 +3551,11 @@
       "state": {
         "acknowledged": "Confirmée",
         "pending": "À confirmer",
-        "overdue": "En retard"
+        "overdue": "En retard",
+        "missed": "Non confirmée lors de ce cycle"
       },
       "late": "Hors délai",
+      "roundClosed": "Cycle clos le {date} : redemandée",
       "asked": "Demandée le {date}",
       "due": "Au plus tard le {date}",
       "acknowledgedAt": "Confirmée le {date}"

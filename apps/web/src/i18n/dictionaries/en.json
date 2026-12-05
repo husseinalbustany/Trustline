@@ -2696,6 +2696,8 @@
       "rolesOnly": "Only people with these roles",
       "confidentialityLabel": "Who can read it",
       "reviewPeriod": "Review period",
+      "reacknowledge": "Acknowledged again",
+      "reacknowledgeEvery": "Every {months}",
       "lastReviewedOn": "Last reviewed",
       "keywords": "Keywords",
       "references": "References",
@@ -2954,6 +2956,8 @@
       "reviewMonthsHelp": "Leave empty to use the period of the type ({months}).",
       "reviewMonthsHelpNoType": "Leave empty to use the period of the type.",
       "reviewMonthsMax": "At most {months}, your organization's maximum.",
+      "reacknowledgeMonths": "Ask staff to acknowledge again every (months)",
+      "reacknowledgeMonthsHelp": "Leave empty to ask once only, when a version is published. From 1 to 60, for versions that ask for acknowledgement: everyone it applies to is asked again that long after the version takes effect, then that long after each time. The acknowledgements already given are kept.",
       "reason": "Why does the review period change?",
       "reasonHelp": "Required when the review period changes. It is kept in the document's history.",
       "keywords": "Keywords",
@@ -3006,6 +3010,10 @@
       "overdue": "Overdue",
       "completion": "{percent} have acknowledged version {version}.",
       "byUnit": "By unit",
+      "round": "Round {round} of acknowledgement: the figures below are those of this round.",
+      "earlierRounds": "Earlier rounds",
+      "earlierRound": "Round {round}",
+      "earlierRoundDates": "{from} to {to}",
       "noUnit": "No unit on their account",
       "unitFigures": "{acknowledged} of {targeted} · {percent}",
       "unitOverdue": "Overdue: {count}",
@@ -3543,9 +3551,11 @@
       "state": {
         "acknowledged": "Acknowledged",
         "pending": "To acknowledge",
-        "overdue": "Overdue"
+        "overdue": "Overdue",
+        "missed": "Not acknowledged in that round"
       },
       "late": "Late",
+      "roundClosed": "Round ended {date}: asked again",
       "asked": "Asked on {date}",
       "due": "Due by {date}",
       "acknowledgedAt": "Acknowledged on {date}"

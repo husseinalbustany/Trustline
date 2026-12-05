@@ -236,6 +236,11 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
           {!figures.acknowledgementRequired && (
             <p className="text-sm text-muted">{k.notRequired}</p>
           )}
+          {figures.round > 1 && (
+            <p className="text-sm text-muted">
+              {fill(k.round, { round: numbers.format(figures.round) })}
+            </p>
+          )}
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {(
               [
@@ -264,6 +269,36 @@ export function Acknowledgements({ lang, t }: PoliciesProps) {
               version: numbers.format(figures.version),
             })}
           </p>
+
+          {figures.earlierRounds.length > 0 && (
+            <Panel title={k.earlierRounds}>
+              <ul>
+                {figures.earlierRounds.map((r) => (
+                  <li
+                    key={r.round}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-3 text-sm last:border-b-0"
+                  >
+                    <span className="font-medium">
+                      {fill(k.earlierRound, { round: numbers.format(r.round) })}
+                      <span className="ms-2 font-normal text-muted">
+                        {fill(k.earlierRoundDates, {
+                          from: day(r.openedOn) ?? "",
+                          to: day(r.closedOn) ?? "",
+                        })}
+                      </span>
+                    </span>
+                    <span className="tabular-nums">
+                      {fill(k.unitFigures, {
+                        acknowledged: numbers.format(r.acknowledged),
+                        targeted: numbers.format(r.asked),
+                        percent: percentOf(lang, r.percent) ?? "–",
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
 
           <Panel title={k.byUnit}>
             {figures.byUnit.length === 0 ? (
