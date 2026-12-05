@@ -25,6 +25,15 @@
   one statement, round columns protected by a trigger).
 - Reviews: security 39-43, language 23-24 (all decided, in reviews/).
 
+Also built at the owner's request (late 5 Dec): one Calendar page (/calendar)
+with all 12 dated kinds through each module's own read rule (security 44
+applied), month/week/list, summary cards, kind filters, day panel, keyboard,
+print, and a 'Next 14 days' dashboard card. Open: at 1280 px with the day panel
+open, the month chips are very narrow (consider hiding the panel until a day
+is clicked, or a wider breakpoint); language and quality review of the
+calendar; committee meetings have no time field; `pnpm db:seed` still needs
+TWO_FACTOR_ENFORCEMENT=off per Maya (check Hadi's seed-sign-in).
+
 First jobs next session:
 1. Redaction before production (security 43): S2 upgrade script for existing
    vaults; S3 export Activity Log + Key Vault AuditEvent for the purge
