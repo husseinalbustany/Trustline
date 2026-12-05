@@ -995,6 +995,13 @@
       "when": 1796485339534,
       "tag": "0141_password_changed_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796485383102,
+      "tag": "0142_reacknowledge_security_42",
+      "breakpoints": true
     }
   ]
 }
