@@ -57,6 +57,24 @@ const codeSchema = z.strictObject({
   code: z.string().regex(/^\d{6}$/),
 });
 
+// The second factor: six digits from the authenticator, or a recovery code
+// (`xxxx-xxxx-xxxx`, case, spaces and hyphens ignored).
+const secondFactorCode = z.string().trim().min(6).max(20).regex(/^[A-Za-z0-9 -]+$/);
+
+const twoFactorSchema = z.strictObject({
+  org,
+  challenge: z.string().min(1).max(200),
+  code: secondFactorCode,
+});
+
+const enrolStartSchema = z.strictObject({ org, challenge: z.string().min(1).max(200) });
+
+const enrolConfirmSchema = z.strictObject({
+  org,
+  challenge: z.string().min(1).max(200),
+  code: z.string().regex(/^\d{6}$/),
+});
+
 const acceptSchema = inviteSchema.extend({
   password: z.string().min(MIN_PASSWORD_LENGTH).max(1024),
 });
@@ -78,6 +96,16 @@ export class AuthController {
 
     const result = await this.auth.login({ ...parsed.data, ip: req.ip ?? null });
     if (!result) throw new UnauthorizedException();
+    // Two-factor (docs/specs/two-factor.md): a code from the authenticator
+    // is asked next, at `POST /auth/login/two-factor`; or, for someone whose
+    // roles require it and who has not set it up, the setting up, at
+    // `POST /auth/login/two-factor/enrol`. No session yet either way.
+    if ('twoFactor' in result) {
+      return {
+        code: result.twoFactor === 'verify' ? 'two_factor_required' : 'two_factor_enrolment_required',
+        challenge: result.challenge,
+      };
+    }
     // An external reviewer: a one-time code was sent by email, to be given
     // with this challenge to `POST /auth/login/code`.
     if ('challenge' in result) return { code: 'one_time_code_sent', challenge: result.challenge };
@@ -97,6 +125,55 @@ export class AuthController {
     const result = await this.auth.loginWithCode({ ...parsed.data, ip: req.ip ?? null });
     if (!result) throw new UnauthorizedException();
     return this.signedIn(res, result.token, result.client);
+  }
+
+  /**
+   * The second step of a two-factor sign-in: a code from the authenticator
+   * or a recovery code. 401 `two_factor_failed` for anything wrong.
+   */
+  @Post('login/two-factor')
+  @HttpCode(200)
+  async loginWithTwoFactor(
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const parsed = twoFactorSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    const result = await this.auth.loginWithTwoFactor({ ...parsed.data, ip: req.ip ?? null });
+    if (!result) throw new UnauthorizedException({ code: 'two_factor_failed' });
+    const signedIn = this.signedIn(res, result.token, result.client);
+    return result.recoveryCodesLeft === null ? signedIn : { ...signedIn, recoveryCodesLeft: result.recoveryCodesLeft };
+  }
+
+  /**
+   * Setting up two-factor during sign-in: the secret, shown once, as text
+   * and as the URI for a QR code. A new call replaces it. 401 for anything
+   * wrong.
+   */
+  @Post('login/two-factor/enrol')
+  @HttpCode(200)
+  async startLoginEnrolment(@Body() body: unknown) {
+    const parsed = enrolStartSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    const result = await this.auth.startLoginEnrolment(parsed.data);
+    if (!result) throw new UnauthorizedException({ code: 'two_factor_failed' });
+    return result;
+  }
+
+  /** Its first code: the session, and the ten recovery codes, shown once. */
+  @Post('login/two-factor/enrol/confirm')
+  @HttpCode(200)
+  async confirmLoginEnrolment(
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const parsed = enrolConfirmSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    const result = await this.auth.confirmLoginEnrolment({ ...parsed.data, ip: req.ip ?? null });
+    if (!result) throw new UnauthorizedException({ code: 'two_factor_failed' });
+    return { ...this.signedIn(res, result.token, result.client), recoveryCodes: result.recoveryCodes };
   }
 
   private signedIn(res: Response, token: string, client: 'web' | 'mobile') {
@@ -213,3 +290,53 @@ export class SigningPinController {
   }
 }
 
+
+const passwordSchema = z.strictObject({ password: z.string().min(1).max(1024) });
+const confirmSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
+const renewSchema = z.strictObject({ password: z.string().min(1).max(1024), code: z.string().regex(/^\d{6}$/) });
+
+/**
+ * The person's own two-factor sign-in (docs/specs/two-factor.md): its
+ * state; turning it on, after the password; new recovery codes, after the
+ * password and a code. Never turned off here: only another administrator
+ * resets it (`POST /users/:id/two-factor/reset`). Staff only.
+ */
+@Controller('auth/two-factor')
+@UseGuards(SessionGuard)
+@ForModule('core')
+export class TwoFactorController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Get()
+  @OpenWhileSuspended()
+  status(@Req() req: AuthedRequest) {
+    return this.auth.twoFactorStatus(req.auth);
+  }
+
+  @Post('enrol')
+  @HttpCode(200)
+  @OpenWhileSuspended()
+  enrol(@Body() body: unknown, @Req() req: AuthedRequest) {
+    const parsed = passwordSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.auth.startOwnEnrolment(req.auth, parsed.data.password, req.ip ?? null);
+  }
+
+  @Post('confirm')
+  @HttpCode(200)
+  @OpenWhileSuspended()
+  confirm(@Body() body: unknown, @Req() req: AuthedRequest) {
+    const parsed = confirmSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.auth.confirmOwnEnrolment(req.auth, parsed.data.code, req.ip ?? null);
+  }
+
+  @Post('recovery-codes')
+  @HttpCode(200)
+  @OpenWhileSuspended()
+  recoveryCodes(@Body() body: unknown, @Req() req: AuthedRequest) {
+    const parsed = renewSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.auth.renewRecoveryCodes(req.auth, parsed.data.password, parsed.data.code, req.ip ?? null);
+  }
+}

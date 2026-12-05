@@ -207,6 +207,7 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 | `DATABASE_URL` (owner) | **not on the API**; read by the one-off jobs only, from the **admin vault** | `database-url-owner` |
 | `AUDIT_SIGNING_KEY`, `EXPORT_SIGNING_KEY`, `EXPORT_STORAGE_KEY` | Key Vault reference | `audit-signing-key`, `export-signing-key`, `export-storage-key` |
 | `SIGNING_PIN_PEPPER`, `EMAIL_LINK_SECRET` | Key Vault reference | `signing-pin-pepper`, `email-link-secret` |
+| `TWO_FACTOR_KEY` | Key Vault reference | `two-factor-key` (changing it voids every two-factor enrolment) |
 | `SMTP_PASSWORD` | Key Vault reference | `smtp-password` (empty until the mail service is known) |
 | `PDF_RENDERER_URL`, `PDF_RENDER_PORT` | plain | template (the sidecar on `127.0.0.1:3002`) |
 | exports mount key | Key Vault reference | `storage-account-key` (written by the template) |
