@@ -65,8 +65,9 @@ export class CheckActionsService implements OnModuleInit {
     return row ?? null;
   }
 
-  private recordOf(o: { id: string; reference: string; performerId: string }): SourceRecord {
-    return { id: o.id, reference: o.reference, orgUnitId: null, ownerId: o.performerId, serious: false };
+  private recordOf(o: { id: string; checkId: string; reference: string; performerId: string }): SourceRecord {
+    // Its actions open the check's page (A5).
+    return { id: o.id, reference: o.reference, orgUnitId: null, ownerId: o.performerId, serious: false, path: `/compliance/checks/${o.checkId}` };
   }
 
   private reads(auth: AuthContext, o: { performerId: string; reviewerId: string }) {

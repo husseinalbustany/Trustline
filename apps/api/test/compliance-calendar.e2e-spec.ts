@@ -315,6 +315,31 @@ describe('compliance calendar', () => {
     expect(audit.changes).toMatchObject({ occurrenceId: occ.id });
   });
 
+  it('A5: lists a check\'s actions in the tracker for whoever reads the check, by the compliance module\'s rule, and links them back to the check', async () => {
+    const c = (await as(quality).post('/compliance/checks').send(body({ title: { en: `Tracker ${run}` } })).expect(201)).body as Check;
+    const occ = c.occurrences[0];
+    await as(performer).post(`/compliance/occurrences/${occ.id}/perform`).send({ result: 'done_with_issues', note: { en: 'One rule without an owner.' } }).expect(200);
+    // Owned by someone else, so the performer reads it as the check's performer, not as its owner.
+    const action = (
+      await as(performer)
+        .post(`/compliance/occurrences/${occ.id}/actions`)
+        .send({ revision: 1, title: { en: `Name an owner ${run}` }, ownerId: quality.id, dueOn: shiftDay(today, 20), strength: 'intermediate' })
+        .expect(201)
+    ).body as { id: string };
+    type Listed = { id: string; source: { type: string; id: string; path: string | null } | null };
+    const listed = async (who: { cookie: string }) =>
+      ((await as(who).get(`/actions?source=control_check&q=${encodeURIComponent(`Name an owner ${run}`)}&pageSize=200`).expect(200)).body.items as Listed[]).find((i) => i.id === action.id);
+    const path = `/compliance/checks/${c.id}`;
+    // The performer (no compliance permission) and the reviewer (a compliance manager) read it, with the check's page.
+    expect((await listed(performer))?.source).toEqual({ type: 'control_check', id: occ.id, reference: c.reference, path });
+    expect((await listed(reviewer))?.source).toMatchObject({ path });
+    // Someone with nothing to do with the check, and another hospital, do not.
+    expect(await listed(reporter)).toBeUndefined();
+    expect(await listed(otherQuality)).toBeUndefined();
+    // The action's own page links to the check too.
+    expect((await as(performer).get(`/actions/${action.id}`).expect(200)).body.source).toMatchObject({ type: 'control_check', id: occ.id, path });
+  });
+
   it('shows a check to its people and to readers only, and stays within one hospital', async () => {
     const c = (await as(quality).post('/compliance/checks').send(body()).expect(201)).body as Check;
     await as(performer).get(`/compliance/checks/${c.id}`).expect(200);

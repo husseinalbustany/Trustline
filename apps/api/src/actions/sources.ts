@@ -33,6 +33,12 @@ export type SourceRecord = {
   ownerId: string | null;
   /** Whether notifications about its actions are marked serious. */
   serious: boolean;
+  /**
+   * Its page in the web app, without the language, when the source's type
+   * and id do not say it: a control check occurrence opens its check
+   * (`/compliance/checks/<check id>`). Given to the screens as `source.path`.
+   */
+  path?: string;
 };
 
 /**

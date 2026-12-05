@@ -34,7 +34,8 @@ export type ActionListItem = {
   id: string;
   reference: string;
   sourceType: ActionSource;
-  source: { type: ActionSource; id: string; reference: string } | null;
+  /** `path`: the source's own page, when its type and id do not say it (a control check). */
+  source: { type: ActionSource; id: string; reference: string; path?: string | null } | null;
   title: Localized;
   ownerId: string;
   orgUnitId: string | null;
@@ -101,7 +102,7 @@ export type MyActionCounts = { open: number; overdue: number; dueSoon: number };
 
 export type ActionDetail = Omit<ActionListItem, "source"> &
   Names & {
-    source: { type: ActionSource; id: string; reference: string; allWeaker: boolean } | null;
+    source: { type: ActionSource; id: string; reference: string; path?: string | null; allWeaker: boolean } | null;
     description: Localized | null;
     completedAt: string | null;
     completedBy: string | null;
@@ -139,8 +140,11 @@ export type ActionBase = "/actions";
 export const actionPath = (lang: string, id: string) => `/${lang}/actions/${id}`;
 
 /** The page of the record an action came from; null when it has none of its own here. */
-export function sourcePath(lang: string, source: { type: ActionSource; id: string } | null): string | null {
+export function sourcePath(lang: string, source: { type: ActionSource; id: string; path?: string | null } | null): string | null {
   switch (source?.type) {
+    case "control_check":
+      // An occurrence opens its check's page, as the API names it.
+      return source.path ? `/${lang}${source.path}` : null;
     case "risk":
       return `/${lang}/risks/${source.id}`;
     case "assessment":

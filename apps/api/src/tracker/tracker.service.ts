@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { actionPdfHtml, type PrintedAction } from '../actions/action-pdf.js';
 import { PdfRenderer } from '../policies/pdf/renderer.js';
+import { ComplianceService } from '../compliance/compliance.service.js';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { ActionAccess, reachesOf, type Readable } from '../actions/access.service.js';
@@ -77,6 +78,7 @@ export class ActionTrackerService implements OnModuleInit {
     private readonly provisioning: ProvisioningService,
     private readonly investigations: InvestigationsService,
     private readonly renderer: PdfRenderer,
+    private readonly compliance: ComplianceService,
   ) {}
 
   /** The actions module's own source: a standalone action, managed over its unit. */
@@ -119,13 +121,9 @@ export class ActionTrackerService implements OnModuleInit {
       parts.push(sql`(${actions.sourceType} = 'incident' and exists (select from ${incidents} where ${incidents.id} = ${actions.incidentId} and ${seenInFull(auth)}))`);
     }
     // A control check occurrence's remediation: for whoever reads the check,
-    // as the compliance module's rule says (compliance readers and managers
-    // for the whole organization, its performer and its reviewer).
+    // as the compliance module says (A5: its rule, never its tables).
     if (sources.includes('control_check')) {
-      if (covers(auth, 'compliance.view', null) || covers(auth, 'compliance.manage', null)) parts.push(sql`${actions.sourceType} = 'control_check'`);
-      else
-        parts.push(sql`(${actions.sourceType} = 'control_check' and exists (select from control_check_occurrences o join control_checks c on c.id = o.check_id
-          where o.id = ${actions.controlCheckOccurrenceId} and (c.performer_id = ${auth.user.id}::uuid or c.reviewer_id = ${auth.user.id}::uuid)))`);
+      parts.push(sql`(${actions.sourceType} = 'control_check' and ${this.compliance.readsOccurrence(auth, actions.controlCheckOccurrenceId)})`);
     }
     // A committee's actions: for those who read the committee, its members
     // and chairs included, as the committees module's own rule says.
@@ -189,7 +187,7 @@ export class ActionTrackerService implements OnModuleInit {
 
   /** Each action's source, by type and id: its reference, as the list shows it. */
   private async sourcesOf(tx: Transaction, rows: ActionRow[]) {
-    const out = new Map<string, { type: ActionSourceType; id: string; reference: string } | null>();
+    const out = new Map<string, { type: ActionSourceType; id: string; reference: string; path: string | null } | null>();
     const byType = new Map<ActionSourceType, ActionRow[]>();
     for (const r of rows) byType.set(r.sourceType, [...(byType.get(r.sourceType) ?? []), r]);
     for (const [type, list] of byType) {
@@ -198,17 +196,20 @@ export class ActionTrackerService implements OnModuleInit {
         continue;
       }
       const rules = this.engine.rulesOf(type);
-      const seen = new Map<string, string>();
+      const seen = new Map<string, { reference: string; path: string | null }>();
       for (const r of list) {
         const id = sourceIdOf(r);
-        if (!seen.has(id)) seen.set(id, (await rules.record(tx, id))?.reference ?? '');
-        out.set(r.id, { type, id, reference: seen.get(id)! });
+        if (!seen.has(id)) {
+          const record = await rules.record(tx, id);
+          seen.set(id, { reference: record?.reference ?? '', path: record?.path ?? null });
+        }
+        out.set(r.id, { type, id, ...seen.get(id)! });
       }
     }
     return out;
   }
 
-  private item(a: ActionRow, source: { type: ActionSourceType; id: string; reference: string } | null | undefined, today: string) {
+  private item(a: ActionRow, source: { type: ActionSourceType; id: string; reference: string; path: string | null } | null | undefined, today: string) {
     return {
       id: a.id,
       reference: a.reference,
