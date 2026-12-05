@@ -1,11 +1,10 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
-import { covers } from '../identity/scope.js';
-import type { AuthContext } from '../identity/auth.service.js';
 import { requireEverywhere, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse, parseId } from '../training/input.js';
 import { createSchema, endSchema, listQuery, responsibilitiesSchema, reviewSchema, updateSchema } from './input.js';
 import { ProvidersService } from './providers.service.js';
+import { readsRegister } from './visibility.js';
 
 /**
  * The third-party service provider register
@@ -15,8 +14,6 @@ import { ProvidersService } from './providers.service.js';
  * organization; another client's provider is 404.
  */
 /** Whether this person reads the whole register: `providers.view` or `providers.manage`, for the whole organization. */
-/** Who reads the register: also the calendar's rule for providers (calendar contract). */
-export const readsRegister = (auth: AuthContext) => covers(auth, 'providers.view', null) || covers(auth, 'providers.manage', null);
 
 @Controller('providers')
 @UseGuards(SessionGuard)

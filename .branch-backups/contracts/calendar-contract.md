@@ -23,7 +23,7 @@ type CalendarItem = {
   kind: CalendarKind;
   id: string;          // the record's id (or occurrence id)
   date: string;        // YYYY-MM-DD, client time zone
-  time?: string;       // HH:mm when the item has a time (meetings, sessions)
+  time?: string;       // HH:mm, client time zone: training sessions only
   title: string;       // already picked for `locale` (pick())
   reference?: string;  // e.g. CHK-2026-0004, POL-12, ACT-…
   state: 'due' | 'overdue' | 'done' | 'scheduled';
@@ -42,7 +42,8 @@ PCI evidence view and the actions tracker use; never a weaker rule):
 - `action`: action due dates
 - `provider_review`: supplier review date; `provider_aoc`: AOC expiry
 - `inventory_expiry`: key and certificate expiry
-- `committee_meeting`: meeting date and time
+- `committee_meeting`: meeting date only; a meeting has no time of day yet
+  (security review 44, decision 2: a later schema change)
 - `training_session`: session date and time; `training_due`: the caller's
   own assignment due date
 - `investigation_deadline`: investigation due dates

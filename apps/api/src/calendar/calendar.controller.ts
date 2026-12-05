@@ -5,7 +5,10 @@ import { SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { CALENDAR_KINDS, CALENDAR_MAX_DAYS, CalendarService, daysBetween, type CalendarKind } from './calendar.service.js';
 
-const day = z.iso.date();
+const day = z.iso.date().refine((d) => {
+  const year = Number(d.slice(0, 4));
+  return year >= 1900 && year <= 2200;
+});
 const calendarQuery = z.strictObject({
   from: day,
   to: day,

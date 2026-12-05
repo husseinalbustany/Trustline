@@ -34,6 +34,7 @@ describe('Calendar', () => {
   let cryptoId: string;
   let actionId: string;
   let checkId: string;
+  let riskId: string;
 
   beforeAll(async () => {
     bench = await testBench('calendar', run);
@@ -96,6 +97,9 @@ describe('Calendar', () => {
     await as(officer).get(`/calendar?${range()}&types=action,birthday`).expect(400);
     await as(officer).get(`/calendar?${range()}&scope=everyone`).expect(400);
     await as(officer).get(`/calendar?${range()}&colour=red`).expect(400);
+    // A year a calendar never asks for (security review 44, C1).
+    await as(officer).get('/calendar?from=0000-01-01&to=0000-01-31').expect(400);
+    await as(officer).get('/calendar?from=2201-01-01&to=2201-01-31').expect(400);
   });
 
   it('answers the contract shape, sorted by date, and marks past dates overdue', async () => {
@@ -142,10 +146,91 @@ describe('Calendar', () => {
     expect(a.items).toEqual([]);
   });
 
+  it("shows a risk's review to its readers, and its owner's as theirs; nothing to a reader without the right", async () => {
+    const settings = (await as(officer).get('/risks/settings').expect(200)).body as { categories: { id: string }[] };
+    const risk = (
+      await as(officer)
+        .post('/risks')
+        .send({
+          orgUnitId: unit,
+          categoryId: settings.categories[0].id,
+          title: { en: `Keys kept in a shared folder ${run}` },
+          cause: { en: 'A shared folder.' },
+          event: { en: 'A key is copied.' },
+          consequence: { en: 'Card data is read.' },
+          ownerId: secondOfficer.id,
+          inherent: { likelihood: 4, impact: 4 },
+          current: { likelihood: 4, impact: 4 },
+          target: { likelihood: 1, impact: 3 },
+        })
+        .expect(201)
+    ).body as { id: string; revision: number };
+    riskId = risk.id;
+    const page = (await as(officer).get(`/risks/${risk.id}`).expect(200)).body as { status: string; nextReviewOn: string };
+    expect(page.status).toBe('open');
+    const all = (await calendar(officer, '&scope=all')).items.filter((i) => i.kind === 'risk_review');
+    expect(all).toEqual([expect.objectContaining({ id: risk.id, date: page.nextReviewOn, state: 'due', mine: false, path: `/risks/${risk.id}` })]);
+    expect((await calendar(officer)).items.filter((i) => i.kind === 'risk_review')).toEqual([]);
+    expect((await calendar(secondOfficer)).items.filter((i) => i.kind === 'risk_review')).toEqual([expect.objectContaining({ id: risk.id, mine: true })]);
+    expect((await calendar(reporter, '&scope=all')).items.filter((i) => i.kind === 'risk_review')).toEqual([]);
+    // An action of the risk, the second officer's, for the test without the actions module.
+    await as(officer)
+      .post(`/risks/${risk.id}/actions`)
+      .send({ revision: risk.revision, title: { en: `Move the keys ${run}` }, ownerId: secondOfficer.id, dueOn: shiftDay(today, 12), strength: 'stronger' })
+      .expect(201);
+  });
+
+  it("shows the caller's own training due, never another person's", async () => {
+    const course = (
+      await as(officer)
+        .post('/training/courses')
+        .send({ code: `SEC-${run.toUpperCase()}`, name: { en: `Secure handling ${run}` }, delivery: 'classroom', ownerId: officer.id, ownerUnitId: null, durationMinutes: 60, renewalMonths: 12, locales: ['en'] })
+        .expect(201)
+    ).body;
+    const draft = (await http().put(`/training/courses/${course.id}/versions/draft`).set('Cookie', officer.cookie).send({ content: [{ heading: null, text: { en: 'Keys.' } }], revision: course.revision }).expect(200)).body;
+    await as(officer).post(`/training/courses/${course.id}/versions/draft/publish`).send({ retrainingNeeded: false, password: `hospital-pass-${run}`, revision: draft.revision }).expect(200);
+    await as(officer).post('/training/assignments').send({ courseId: course.id, userIds: [reporter.id], dueOn: shiftDay(today, 14), reason: 'New starter' }).expect(201);
+    const theirs = (await calendar(reporter)).items.filter((i) => i.kind === 'training_due');
+    expect(theirs).toEqual([expect.objectContaining({ date: shiftDay(today, 14), state: 'due', mine: true, path: `/training/courses/${course.id}`, title: `Secure handling ${run}` })]);
+    expect((await calendar(reporter, '&scope=all')).items.filter((i) => i.kind === 'training_due')).toEqual(theirs);
+    // The officer manages training, and still sees only their own.
+    expect((await calendar(officer, '&scope=all')).items.filter((i) => i.kind === 'training_due')).toEqual([]);
+  });
+
+  it('shows no key or certificate to its owner without the inventory right', async () => {
+    const owned = (
+      await as(officer)
+        .post('/inventory/crypto')
+        .send({ name: { en: `Reporter's certificate ${run}` }, kind: 'certificate', algorithm: 'RSA-2048', issuer: 'Example Test CA', ownerId: reporter.id, endsOn: shiftDay(today, 11) })
+        .expect(201)
+    ).body as { id: string };
+    expect(ids(await calendar(officer, '&scope=all'))).toContain(owned.id);
+    for (const scope of ['', '&scope=all']) expect((await calendar(reporter, scope)).items.filter((i) => i.kind === 'inventory_expiry')).toEqual([]);
+  });
+
   it("leaves out a module the client doesn't subscribe to", async () => {
     await bench.withoutModules(h, ['providers', 'inventory']);
     const a = await calendar(officer, '&scope=all');
     expect(a.items.filter((i) => ['provider_review', 'provider_aoc', 'inventory_expiry'].includes(i.kind))).toEqual([]);
     expect(ids(a)).toContain(actionId);
+  });
+
+  it("shows only the caller's own actions without the actions module, as the tracker does", async () => {
+    const title = `Move the keys ${run}`;
+    const theirs = (a: Answer) => a.items.filter((i) => i.kind === 'action' && i.title === title);
+    // With the module, the risk's reader sees its action in all.
+    expect(theirs(await calendar(officer, '&scope=all'))).toHaveLength(1);
+    await bench.withoutModules(h, ['actions']);
+    expect(theirs(await calendar(officer, '&scope=all'))).toEqual([]);
+    // Exactly what the tracker's own "mine" list shows them.
+    for (const who of [officer, secondOfficer]) {
+      const tracker = (await as(who).get('/actions?view=mine').expect(200)).body as { items: { id: string }[] };
+      const shown = (await calendar(who, '&scope=all')).items.filter((i) => i.kind === 'action').map((i) => i.id);
+      expect(shown.every((id) => tracker.items.some((t) => t.id === id))).toBe(true);
+      expect(tracker.items.some((t) => t.id === actionId)).toBe(shown.includes(actionId));
+    }
+    for (const scope of ['', '&scope=all']) expect(theirs(await calendar(secondOfficer, scope))).toEqual([expect.objectContaining({ mine: true })]);
+    // And the risk's review stays, the risks module being on.
+    expect(ids(await calendar(officer, '&scope=all'))).toContain(riskId);
   });
 });
