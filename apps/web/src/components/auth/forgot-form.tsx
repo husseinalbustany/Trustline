@@ -7,6 +7,7 @@ import { Field, inputClass } from "@/components/ui/field";
 import { api, codeOf, statusOf } from "@/lib/api";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
+import { handOffEmail, takeHandedEmail } from "@/lib/email-handoff";
 import { AuthCard } from "./auth-card";
 
 const ORG_KEY = "trustline.org";
@@ -36,7 +37,7 @@ export function ForgotForm({ lang, appName, t }: { lang: Locale; appName: string
     } catch {}
     const org = params.get("org") ?? remembered;
     if (org && orgInput.current && !orgInput.current.value) orgInput.current.value = org;
-    const email = params.get("email");
+    const email = takeHandedEmail();
     if (email && emailInput.current && !emailInput.current.value) emailInput.current.value = email;
   }, []);
 
@@ -65,13 +66,8 @@ export function ForgotForm({ lang, appName, t }: { lang: Locale; appName: string
     setBusy(false);
   }
 
-  const loginHref = (org?: string, email?: string) => {
-    const q = new URLSearchParams();
-    if (org) q.set("org", org);
-    if (email) q.set("email", email);
-    const s = q.toString();
-    return `/${lang}/login${s ? `?${s}` : ""}`;
-  };
+  // The organization in the address; the email never (security review 40, M1).
+  const loginHref = (org?: string) => `/${lang}/login${org ? `?${new URLSearchParams({ org })}` : ""}`;
 
   if (sent) {
     return (
@@ -87,7 +83,8 @@ export function ForgotForm({ lang, appName, t }: { lang: Locale; appName: string
         </p>
         <div className="flex flex-col gap-2">
           <Link
-            href={loginHref(sent.org, sent.email)}
+            href={loginHref(sent.org)}
+            onClick={() => handOffEmail(sent.email)}
             className="inline-flex h-10 items-center justify-center rounded-md bg-accent px-3 text-sm font-medium text-accent-fg hover:bg-accent-hover"
           >
             {f.back}
