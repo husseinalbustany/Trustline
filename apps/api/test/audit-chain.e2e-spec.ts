@@ -9,12 +9,14 @@ import {
   auditChainHeads,
   auditChainVerifications,
   auditLog,
+  auditRedactions,
   notifications,
   platformAuditLog,
   tenants,
 } from '../src/database/schema.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { requireEnv } from '../src/env.js';
+import { redactAuditEntry } from '../src/platform/redact-audit-entry.js';
 import { momentIn, startOfDay } from '../src/i18n/time-zones.js';
 import { daytimeZone, testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -497,6 +499,189 @@ describe('the audit chain', () => {
         before: [{ roleId: a.roles.reporter, orgUnitId: null }],
         roles: [{ roleId: a.roles.quality_officer, orgUnitId: null }],
       });
+    });
+  });
+
+  describe('a field masked on the client’s order (the redaction register)', () => {
+    const MARKER = '[card data removed, INC-TEST]';
+    /** An entry written as the owner role (a free-text field a person filled in), sealed at commit as any other. */
+    const entry = async (h: Hospital, changes: unknown) => {
+      const { rows } = await bench.owner.db.execute<{ id: string }>(sql`
+        insert into audit_log (tenant_id, action, entity_type, entity_id, changes)
+        values (${h.id}, 'risk_control_updated', 'risk', ${h.adminId}, ${JSON.stringify(changes)}::jsonb) returning id::text as id`);
+      const [seal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, rows[0].id));
+      return { id: rows[0].id, seq: seal.seq };
+    };
+    const written = { description: { en: 'Paid with the card written here', fr: 'Payé avec la carte écrite ici' }, kind: 'Ward 3' };
+    const redact = (h: Hospital, seq: number, fieldPath: string[]) =>
+      redactAuditEntry(bench.owner.db, { tenantId: h.id, seq, fieldPath, marker: MARKER, orderedBy: 'Head of quality, by email', reason: `Card data written in a note (${run})` });
+    const registerOf = (tenantId: string) =>
+      bench.owner.db.select().from(auditRedactions).where(eq(auditRedactions.tenantId, tenantId)).orderBy(asc(auditRedactions.redactedAt));
+
+    it('masks the field, records it, and the checks report it as redacted and read on past it, daily and in full', async () => {
+      const h = await fresh('redacted');
+      // A checkpoint before the entry: the daily check reads it.
+      const first = (await check.verify(h.id, { full: true }))!;
+      expect(first).toMatchObject({ result: 'passed', redactedSeqs: [] });
+      const x = await entry(h, written);
+      const y = await entry(h, { kind: 'Ward 4' });
+      const [seal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, x.id));
+
+      const done = await redact(h, x.seq, ['description', 'en']);
+      expect(done).toMatchObject({ seq: x.seq, entryId: x.id, fieldPath: ['description', 'en'], originalBodyHash: seal.bodyHash });
+      const [masked] = await bench.owner.db.select({ changes: auditLog.changes }).from(auditLog).where(eq(auditLog.id, x.id));
+      expect(masked.changes).toEqual({ ...written, description: { ...written.description, en: MARKER } });
+      // The seal, the links and the checkpoints are untouched.
+      const [after] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, x.id));
+      expect(after).toEqual(seal);
+      // The register: the hash of the value, never the value.
+      const register = await registerOf(h.id);
+      expect(register).toEqual([
+        expect.objectContaining({
+          id: done.id,
+          seq: x.seq,
+          entryId: x.id,
+          fieldPath: ['description', 'en'],
+          originalValueHash: sha256(JSON.stringify(written.description.en)),
+          originalBodyHash: seal.bodyHash,
+          redactedBodyHash: done.redactedBodyHash,
+          orderedBy: 'Head of quality, by email',
+        }),
+      ]);
+      expect(JSON.stringify(register)).not.toContain(written.description.en);
+      // Trustline's own log, without the value.
+      const logged = await bench.owner.db
+        .select()
+        .from(platformAuditLog)
+        .where(and(eq(platformAuditLog.targetTenantId, h.id), eq(platformAuditLog.action, 'audit_redaction')));
+      expect(logged).toEqual([expect.objectContaining({ adminId: null, details: expect.objectContaining({ redactionId: done.id, seq: x.seq, fieldPath: ['description', 'en'] }) })]);
+      expect(JSON.stringify(logged)).not.toContain(written.description.en);
+
+      // Daily, from the checkpoint: passed, past the entry, a new checkpoint signed.
+      const daily = (await check.verify(h.id))!;
+      expect(daily).toMatchObject({ result: 'passed', full: false, fromSeq: first.toSeq, toSeq: y.seq, redactedSeqs: [x.seq], signed: true });
+      // In full: the same.
+      const full = (await check.verify(h.id, { full: true }))!;
+      expect(full).toMatchObject({ result: 'passed', full: true, fromSeq: 1, toSeq: y.seq, redactedSeqs: [x.seq] });
+      const runs = await bench.owner.db
+        .select({ redacted: auditChainVerifications.redacted, result: auditChainVerifications.result })
+        .from(auditChainVerifications)
+        .where(eq(auditChainVerifications.tenantId, h.id))
+        .orderBy(asc(auditChainVerifications.runAt));
+      expect(runs).toEqual([
+        { redacted: 0, result: 'passed' },
+        { redacted: 1, result: 'passed' },
+        { redacted: 1, result: 'passed' },
+      ]);
+
+      // A second field of the same entry: chained to the first redaction.
+      const again = await redact(h, x.seq, ['description', 'fr']);
+      expect(again.originalBodyHash).toBe(done.redactedBodyHash);
+      expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x.seq] });
+      // Masked twice: refused, nothing written.
+      await expect(redact(h, x.seq, ['description', 'fr'])).rejects.toThrow(/masked already/);
+      // A field that is not there: refused.
+      await expect(redact(h, x.seq, ['description', 'ar'])).rejects.toThrow(/has no field/);
+      expect(await registerOf(h.id)).toHaveLength(2);
+    });
+
+    it('still finds the entry changed again after its redaction', async () => {
+      const h = await fresh('redacted-again');
+      const x = await entry(h, written);
+      await redact(h, x.seq, ['description', 'en']);
+      await bench.owner.db
+        .update(auditLog)
+        .set({ changes: { ...written, description: { ...written.description, en: MARKER }, kind: 'Ward 9' } })
+        .where(eq(auditLog.id, x.id));
+      expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x.seq, firstBadEntryId: x.id });
+    });
+
+    it('still finds an entry after the redacted one changed', async () => {
+      const h = await fresh('redacted-later');
+      const x = await entry(h, written);
+      const y = await entry(h, { kind: 'Ward 4' });
+      await redact(h, x.seq, ['description', 'en']);
+      await bench.owner.db.update(auditLog).set({ changes: { kind: 'Ward 5' } }).where(eq(auditLog.id, y.id));
+      expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: y.seq, firstBadEntryId: y.id });
+    });
+
+    it('still finds an entry before the redacted one changed', async () => {
+      const h = await fresh('redacted-earlier');
+      const [signIn] = await bench.owner.db.select().from(auditLog).where(and(eq(auditLog.tenantId, h.id), eq(auditLog.action, 'sign_in')));
+      const [signInSeal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, signIn.id));
+      const x = await entry(h, written);
+      await redact(h, x.seq, ['description', 'en']);
+      await bench.owner.db.update(auditLog).set({ action: 'sign_out' }).where(eq(auditLog.id, signIn.id));
+      expect(await check.verify(h.id, { full: true })).toMatchObject({ kind: 'content_changed', firstBadSeq: signInSeal.seq });
+    });
+
+    it('refuses to mask an entry changed otherwise: tampering is never laundered', async () => {
+      const h = await fresh('redact-tampered');
+      const x = await entry(h, written);
+      await bench.owner.db.update(auditLog).set({ changes: { ...written, kind: 'Ward 9' } }).where(eq(auditLog.id, x.id));
+      await expect(redact(h, x.seq, ['description', 'en'])).rejects.toThrow(/not as sealed/);
+      expect(await registerOf(h.id)).toEqual([]);
+      const [still] = await bench.owner.db.select({ changes: auditLog.changes }).from(auditLog).where(eq(auditLog.id, x.id));
+      expect(still.changes).toEqual({ ...written, kind: 'Ward 9' });
+      expect(await check.verify(h.id, { full: true })).toMatchObject({ kind: 'content_changed', firstBadSeq: x.seq });
+    });
+
+    it('refuses a path or marker it should not take', async () => {
+      const h = await fresh('redact-input');
+      const x = await entry(h, written);
+      await expect(redact(h, x.seq, ['description', "en'; drop table audit_log; --"])).rejects.toThrow(/path of 1 to 10 keys/);
+      await expect(redact(h, x.seq, [])).rejects.toThrow(/path of 1 to 10 keys/);
+      await expect(
+        redactAuditEntry(bench.owner.db, { tenantId: h.id, seq: x.seq, fieldPath: ['description', 'en'], marker: 'card 4000000000000002', orderedBy: 'x', reason: 'y' }),
+      ).rejects.toThrow(/no run of six digits/);
+      await expect(redact(h, 999_999, ['description', 'en'])).rejects.toThrow(/no entry 999999/);
+      expect(await registerOf(h.id)).toEqual([]);
+    });
+
+    it('is written by the owner’s job only: never by the application or the admin portal, and never changed', async () => {
+      const h = await fresh('redact-roles');
+      const x = await entry(h, written);
+      const done = await redact(h, x.seq, ['description', 'en']);
+      const app = createDatabase(requireEnv('APP_DATABASE_URL'));
+      const platform = createDatabase(requireEnv('PLATFORM_DATABASE_URL'));
+      const tenantDb = new TenantDb(app.db);
+      const denied = { cause: { code: '42501' } };
+      try {
+        const row = {
+          tenantId: h.id,
+          seq: x.seq,
+          entryId: x.id,
+          fieldPath: ['kind'],
+          originalValueHash: GENESIS_HASH,
+          originalBodyHash: GENESIS_HASH,
+          redactedBodyHash: GENESIS_HASH,
+          orderedBy: 'nobody',
+          reason: 'none',
+        };
+        type Tx = Parameters<Parameters<TenantDb['withTenant']>[1]>[0];
+        for (const attempt of [
+          (tx: Tx) => tx.insert(auditRedactions).values(row),
+          (tx: Tx) => tx.update(auditRedactions).set({ reason: 'changed' }),
+          (tx: Tx) => tx.delete(auditRedactions),
+          (tx: Tx) => tx.execute(sql`truncate audit_redactions`),
+        ]) {
+          await expect(tenantDb.withTenant(h.id, attempt)).rejects.toMatchObject(denied);
+        }
+        // The application reads its own client's register, for the check; not another's.
+        expect(await tenantDb.withTenant(h.id, (tx) => tx.select({ id: auditRedactions.id }).from(auditRedactions))).toEqual([{ id: done.id }]);
+        expect(await tenantDb.withTenant(a.id, (tx) => tx.select({ id: auditRedactions.id }).from(auditRedactions).where(eq(auditRedactions.tenantId, h.id)))).toEqual([]);
+        await expect(platform.db.select().from(auditRedactions)).rejects.toMatchObject(denied);
+        await expect(platform.db.insert(auditRedactions).values(row)).rejects.toMatchObject(denied);
+        // Not even the owner changes or removes a row.
+        const refused = { cause: { code: '23514' } };
+        await expect(bench.owner.db.update(auditRedactions).set({ reason: 'changed' }).where(eq(auditRedactions.id, done.id))).rejects.toMatchObject(refused);
+        await expect(bench.owner.db.delete(auditRedactions).where(eq(auditRedactions.id, done.id))).rejects.toMatchObject(refused);
+        await expect(bench.owner.db.execute(sql`truncate audit_redactions`)).rejects.toMatchObject(refused);
+        expect(await registerOf(h.id)).toHaveLength(1);
+      } finally {
+        await app.pool.end();
+        await platform.pool.end();
+      }
     });
   });
 });

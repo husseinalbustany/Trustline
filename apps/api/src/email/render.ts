@@ -91,6 +91,12 @@ export type MailContent =
       hours: number;
     }
   | {
+      /** A link to set a new password the person asked for themselves ("forgot password"). */
+      category: 'password_reset_self';
+      href: string;
+      minutes: number;
+    }
+  | {
       category: 'weekly_digest';
       topic: 'training';
       /** People's training overdue or expired past the escalation days. */
@@ -276,8 +282,23 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
       code: content.code ?? '',
     };
     subject = say(text.subject, values);
-    body.push({ kind: 'text', text: say(text.body, values) });
+    // A number of days in the language's plural form (language review 23,
+    // item 9): only the number is isolated, the word reads in the sentence.
+    const days =
+      content.count === undefined
+        ? ''
+        : say(w.days[new Intl.PluralRules(envelope.locale).select(content.count)], { count: content.count });
+    body.push({ kind: 'text', text: fill(say(text.body, values), { days }) });
     body.push({ kind: 'link', text: w.open, href: content.href });
+  } else if (content.category === 'password_reset_self') {
+    const t = w.passwordResetSelf;
+    subject = t.subject;
+    body.push({ kind: 'text', text: say(t.body, { organization: oneLine(envelope.organization) }) });
+    body.push({ kind: 'link', text: t.open, href: content.href });
+    body.push({ kind: 'text', text: say(t.expires, { count: content.minutes }) });
+    return finish(subject, body, [
+      { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
+    ]);
   } else if (content.category === 'password_reset' || content.category === 'invitation') {
     const t = content.category === 'invitation' ? w.invitation : w.passwordReset;
     subject = t.subject;

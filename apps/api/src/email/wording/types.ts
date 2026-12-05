@@ -6,7 +6,8 @@
  *
  * Placeholders, in braces: {reference} an incident's reference, {number} a
  * document's number, {version} a version number, {organization} the
- * organization's own name, {count}, {overdue} and {people} counts, {day} a
+ * organization's own name, {count}, {overdue} and {people} counts, {days} a
+ * number of days in its plural form (from `days`), {day} a
  * day, {hash} the seal of the audit chain's head (decision 5 of the audit
  * trail), {code} a one-time sign-in code. Nothing else is ever put into
  * these texts.
@@ -25,6 +26,13 @@ export type Wording = {
   colon: string;
   /** Said after a reference whose deadline has passed. */
   overdue: string;
+  /**
+   * A number of days, in each plural form of the language (Intl.PluralRules
+   * categories), for the one sentence that names a duration instead of a
+   * "label: number" count: {count} the number. Put into a text as {days}
+   * (language review 23, item 9).
+   */
+  days: { zero: string; one: string; two: string; few: string; many: string; other: string };
   immediate: {
     incident_reported: { subject: string; body: string };
     incident_handed_over: { subject: string; body: string };
@@ -75,7 +83,7 @@ export type Wording = {
     control_check_due: { subject: string; body: string };
     control_check_overdue: { subject: string; body: string };
     control_check_review_due: { subject: string; body: string };
-    /** {reference} the check's, {day} the day it was performed, {count} the days allowed for the signature. */
+    /** {reference} the check's, {day} the day it was performed, {days} the days allowed for the signature. */
     control_check_review_overdue: { subject: string; body: string };
     /** {reference} the key's or certificate's, {day} its end date. */
     inventory_crypto_expiring: { subject: string; body: string };
@@ -104,6 +112,8 @@ export type Wording = {
   signInCode: { subject: string; body: string; expires: string; footer: string };
   /** A link to set a new password, asked for by an administrator; {count} hours. */
   passwordReset: { subject: string; body: string; open: string; expires: string };
+  /** A new-password link the person asked for ("forgot password"): {organization}, {count} minutes. */
+  passwordResetSelf: { subject: string; body: string; open: string; expires: string };
   /** A first sign-in link from a staff import: {organization} that added the person, {count} hours. */
   invitation: { subject: string; body: string; open: string; expires: string };
   weekly: {

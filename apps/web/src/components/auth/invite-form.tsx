@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { pick, type Localized } from "@/lib/localized";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
+import { loadPage } from "@/lib/navigate";
 import { AuthCard } from "./auth-card";
 
 type Info = {
@@ -15,6 +16,8 @@ type Info = {
   email: string;
   organization: Localized;
   defaultLocale: string;
+  /** A link from "Forgot your password?" rather than an invitation. */
+  purpose?: "invitation" | "password_reset";
 };
 
 const MIN_LENGTH = 12;
@@ -72,6 +75,12 @@ export function InviteForm({
         body: { ...link, password },
       });
       form.reset();
+      // A reset ends every session: straight to signing in, with the address and a word on what happened.
+      if (info?.purpose === "password_reset" && link) {
+        const q = new URLSearchParams({ org: link.org, email: info.email, reset: "1" });
+        loadPage(`/${lang}/login?${q}`);
+        return;
+      }
       setState("done");
     } catch {
       setError(t.invite.error);
@@ -92,6 +101,9 @@ export function InviteForm({
     return (
       <AuthCard eyebrow={appName} theme={t.theme} title={t.invite.invalidTitle}>
         <p className="text-sm text-muted">{t.invite.invalid}</p>
+        <Link href={`/${lang}/forgot-password`} className="text-sm text-accent-text hover:underline">
+          {t.invite.newLink}
+        </Link>
       </AuthCard>
     );
   }
@@ -110,7 +122,7 @@ export function InviteForm({
   }
 
   return (
-    <AuthCard eyebrow={appName} theme={t.theme} title={t.invite.title}>
+    <AuthCard eyebrow={appName} theme={t.theme} title={info?.purpose === "password_reset" ? t.invite.resetTitle : t.invite.title}>
       <p className="text-sm text-muted">
         {pick(info?.name, lang, info?.defaultLocale)}
         {" · "}

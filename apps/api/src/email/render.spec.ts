@@ -173,4 +173,31 @@ describe('rendering an email', () => {
       renderMail({ category: 'weekly_digest', overdue: 0, people: 0, stepsOverdue: 2, href: `${BASE}/fr/dashboard` }, envelope('fr')).text,
     ).toContain('Étapes d’approbation en retard\u00a0: 2');
   });
+
+  it('names the days of an unsigned control check in the plural form of each language (language review 23, item 9)', () => {
+    const late = (count: number, locale: 'en' | 'ar' | 'fr') =>
+      renderMail(
+        {
+          category: 'immediate',
+          kind: 'control_check_review_overdue',
+          reference: 'CHK-0001',
+          day: '2026-11-20',
+          count,
+          href: `${BASE}/${locale}/compliance/checks/00000000-0000-4000-8000-000000000001`,
+        },
+        envelope(locale),
+      ).text;
+    // Only the number is isolated in Arabic; the word reads in the sentence.
+    const ar = (n: number, word: string) => `منذ أكثر من \u2066${n}\u2069 ${word}.`;
+    expect(late(1, 'ar')).toContain(ar(1, 'يوم'));
+    expect(late(2, 'ar')).toContain(ar(2, 'يومين'));
+    expect(late(7, 'ar')).toContain(ar(7, 'أيام'));
+    expect(late(10, 'ar')).toContain(ar(10, 'أيام'));
+    expect(late(11, 'ar')).toContain(ar(11, 'يومًا'));
+    expect(late(30, 'ar')).toContain(ar(30, 'يومًا'));
+    expect(late(7, 'en')).toContain('more than 7 days for');
+    expect(late(1, 'en')).toContain('more than 1 day for');
+    expect(late(7, 'fr')).toContain('depuis plus de 7 jours la signature');
+    expect(late(7, 'en')).not.toContain('{days}');
+  });
 });

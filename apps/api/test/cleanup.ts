@@ -56,6 +56,7 @@ import {
   auditChainHeads,
   auditChainVerifications,
   auditLog,
+  auditRedactions,
   documentAcknowledgements,
   documentDesigns,
   draftingMessages,
@@ -248,6 +249,12 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
             inArray(platformAuditLog.adminId, admins),
           ),
         );
+      // The redaction register refuses deletion (insert-only); a whole test
+      // client goes as a client's deletion takes it (delete-client.ts), its
+      // triggers set aside for this one statement.
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.delete(auditRedactions).where(inArray(auditRedactions.tenantId, ids));
+      await tx.execute(sql`set local session_replication_role = origin`);
       // A document and its published version point at each other.
       await tx
         .update(documents)

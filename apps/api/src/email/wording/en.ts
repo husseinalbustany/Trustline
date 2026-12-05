@@ -6,6 +6,14 @@ export const en: Wording = {
   open: 'Open in Trustline',
   colon: ': ',
   overdue: 'overdue',
+  days: {
+    zero: '{count} days',
+    one: '{count} day',
+    two: '{count} days',
+    few: '{count} days',
+    many: '{count} days',
+    other: '{count} days',
+  },
   immediate: {
     incident_reported: {
       subject: 'Serious incident reported: {reference}',
@@ -170,11 +178,11 @@ export const en: Wording = {
     },
     control_check_review_due: {
       subject: "Control check {reference}: waiting for your signature",
-      body: "Control check {reference} has been performed and is waiting for your review and signature. Until it is signed it is not evidence.",
+      body: "Control check {reference} has been performed and is waiting for your review and signature. Until it is signed it is not evidence. You receive this because you review it.",
     },
     control_check_review_overdue: {
       subject: "Control check {reference}: still not signed",
-      body: "Control check {reference} was performed on {day} and has waited more than {count} days for its reviewer's signature. Until it is signed it is not evidence. You receive this because you review it or manage compliance.",
+      body: "Control check {reference} was performed on {day} and has waited more than {days} for its reviewer's signature. Until it is signed it is not evidence. You receive this because you review it or manage compliance.",
     },
     inventory_crypto_expiring: {
       subject: "Key or certificate {reference} reaches its end date on {day}",
@@ -182,10 +190,16 @@ export const en: Wording = {
     },
     inventory_crypto_expired: {
       subject: "Key or certificate {reference} has reached its end date",
-      body: "Key or certificate {reference} in the PCI inventory reached its end date (expiry or crypto-period) on {day} and is still recorded as in use. Replace or retire it, and record it in Trustline. You receive this because you own it or keep the inventory.",
+      body: "Key or certificate {reference} in the PCI inventory reached its end date (expiry or crypto-period) on {day} and is still recorded as in use. Replace or retire it, and record that in Trustline. You receive this because you own it or keep the inventory.",
     },
   },
   bands: { low: 'Low', medium: 'Medium', high: 'High', extreme: 'Extreme' },
+  passwordResetSelf: {
+    subject: "Reset your Trustline password",
+    body: "Someone asked to reset the password of your Trustline account at {organization}. If it was you, set a new password with this link. If it was not, ignore this email: your password stays as it is.",
+    open: "Set a new password",
+    expires: "The link can be used once, within {count} minutes. Do not give it to anyone. Setting a new password signs you out everywhere you are signed in.",
+  },
   invitation: {
     subject: "You have been given access to Trustline",
     body: "{organization} has given you access to Trustline. Set your password with this link to sign in for the first time.",

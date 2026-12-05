@@ -6,6 +6,7 @@ export const fr: AuditWording = {
     sign_in_failed: 'Échec de connexion',
     sign_out: 'Déconnexion',
     password_set: 'Définition du mot de passe',
+    password_reset_requested: 'Nouveau mot de passe demandé (mot de passe oublié)',
     password_confirmation_failed: 'Échec de la vérification du mot de passe ou du code de signature',
     signing_pin_set: 'Définition ou modification du code de signature',
     signing_pin_reset: 'Réinitialisation du code de signature',
@@ -174,6 +175,7 @@ export const fr: AuditWording = {
     acknowledgements_exported: 'Exportation des prises de connaissance d’une version',
     imports_exported: 'Exportation du registre des importations',
     overdue_acknowledgements_exported: 'Exportation des prises de connaissance en retard',
+    pci_evidence_exported: 'Export des preuves PCI DSS',
     person_acknowledgements_exported: 'Exportation du relevé des prises de connaissance d’une personne',
 
     subscription_changed: 'Modification de l’abonnement',
@@ -866,6 +868,7 @@ export const fr: AuditWording = {
       merged: "Fusionné avec un autre risque",
       treated: "Traité jusqu’à revenir dans la tolérance",
       password_reset_by_email: "Nouveau mot de passe, par un lien envoyé à la personne par courriel",
+      password_reset_self: "Nouveau mot de passe, demandé par la personne (mot de passe oublié)",
       done: "Effectuée",
       refused: "Refusée",
       password: "Mot de passe",

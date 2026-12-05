@@ -6,6 +6,7 @@ export const en: AuditWording = {
     sign_in_failed: 'Failed sign-in',
     sign_out: 'Sign-out',
     password_set: 'Password set',
+    password_reset_requested: 'New password asked for (forgot password)',
     password_confirmation_failed: 'Password or PIN check failed',
     signing_pin_set: 'Signing PIN set or changed',
     signing_pin_reset: 'Signing PIN reset',
@@ -174,6 +175,7 @@ export const en: AuditWording = {
     acknowledgements_exported: 'Version acknowledgements exported',
     imports_exported: 'Import register exported',
     overdue_acknowledgements_exported: 'Overdue acknowledgements exported',
+    pci_evidence_exported: 'PCI DSS evidence exported',
     person_acknowledgements_exported: 'Acknowledgement record exported',
 
     subscription_changed: 'Subscription changed',
@@ -866,6 +868,7 @@ export const en: AuditWording = {
       merged: "Merged into another risk",
       treated: "Treated to within tolerance",
       password_reset_by_email: "New password, by a link emailed to the person",
+      password_reset_self: "New password, asked for by the person (forgot password)",
       done: "Done",
       refused: "Refused",
       password: "Password",

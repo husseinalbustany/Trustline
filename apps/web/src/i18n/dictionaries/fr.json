@@ -1873,7 +1873,6 @@
       "failed": "L’établissement, l’e-⁠mail ou le mot de passe est incorrect, ou le compte est verrouillé. Vérifiez-les, ou patientez 15 minutes avant de réessayer. Si cela persiste, l’accès de votre établissement à Trustline a peut-être pris fin : adressez-vous à votre administrateur.",
       "invalid": "L’identifiant de l’établissement ou l’e-⁠mail contient un caractère qui ne peut pas en faire partie, peut-être à cause d’un copier-coller. Saisissez-les de nouveau, puis connectez-vous.",
       "error": "Connexion impossible. Réessayez.",
-      "forgot": "Mot de passe oublié ? Demandez un lien de réinitialisation à votre administrateur.",
       "signedOut": {
         "ended": "Vous avez été déconnecté. Reconnectez-vous pour continuer.",
         "pinLocked": "Après trop de codes de signature erronés, vous avez été déconnecté et la signature par votre code est bloquée. Reconnectez-vous ; pour signer, demandez à votre administrateur de réinitialiser votre code."
@@ -1885,7 +1884,9 @@
       "codeWrong": "Ce code est erroné, déjà utilisé ou expiré. Vérifiez-le, ou reconnectez-vous pour en recevoir un nouveau.",
       "codeInvalid": "Le code comporte six chiffres.",
       "codeNotSent": "Le code n’a pas pu être envoyé par e-⁠mail. Réessayez dans quelques minutes, ou demandez à la personne qui vous a ouvert l’accès.",
-      "restart": "Se reconnecter"
+      "restart": "Se reconnecter",
+      "forgotLink": "Mot de passe oublié ?",
+      "passwordChanged": "Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe."
     },
     "invite": {
       "title": "Définir votre mot de passe",
@@ -1900,7 +1901,9 @@
       "mismatch": "Les deux mots de passe ne sont pas identiques.",
       "error": "Impossible de définir le mot de passe. Le lien a peut-être expiré. Demandez-en un nouveau à votre administrateur.",
       "doneTitle": "Mot de passe défini",
-      "done": "Vous pouvez maintenant vous connecter avec votre e-⁠mail et votre nouveau mot de passe."
+      "done": "Vous pouvez maintenant vous connecter avec votre e-⁠mail et votre nouveau mot de passe.",
+      "resetTitle": "Définir un nouveau mot de passe",
+      "newLink": "Demander un nouveau lien par e-⁠mail"
     },
     "theme": {
       "label": "Thème",
@@ -1908,6 +1911,21 @@
       "light": "Clair",
       "dark": "Sombre",
       "current": "{label} : {choice}"
+    },
+    "forgot": {
+      "title": "Réinitialiser votre mot de passe",
+      "intro": "Indiquez l’identifiant de votre organisation et l’adresse e-⁠mail avec laquelle vous vous connectez. Si ce compte peut réinitialiser son mot de passe, nous lui envoyons un lien par e-⁠mail.",
+      "submit": "M’envoyer un lien",
+      "sending": "Envoi…",
+      "sentTitle": "Consultez votre boîte de réception",
+      "sent": "Si un compte avec cette adresse peut réinitialiser son mot de passe, un lien est en route. Il fonctionne une fois, dans les 30 minutes. Consultez votre boîte de réception.",
+      "sentTo": "Adresse indiquée :",
+      "again": "Utiliser une autre adresse",
+      "back": "Retour à la connexion",
+      "tooMany": "Trop de demandes depuis ce réseau. Réessayez plus tard.",
+      "notSent": "Les liens de mot de passe ne peuvent pas être envoyés pour le moment. Adressez-vous à votre administrateur.",
+      "invalid": "Vérifiez l’identifiant de l’organisation et l’adresse e-⁠mail, puis réessayez.",
+      "error": "La demande n’a pas pu être envoyée. Réessayez."
     },
     "twoFactor": {
       "errors": {
@@ -3779,6 +3797,7 @@
       "sign_in_failed": "Échec de connexion",
       "sign_out": "Déconnexion",
       "password_set": "Définition du mot de passe",
+      "password_reset_requested": "Nouveau mot de passe demandé (mot de passe oublié)",
       "password_confirmation_failed": "Échec de la vérification du mot de passe ou du code de signature",
       "signing_pin_set": "Définition ou modification du code de signature",
       "signing_pin_reset": "Réinitialisation du code de signature",
@@ -8336,23 +8355,23 @@
       "locked": "Trop de mots de passe erronés : la signature est bloquée un moment. Réessayez plus tard.",
       "remediation_required": "Un résultat « non fait » ou « fait, avec des écarts » n’est signé qu’une fois sa remédiation rédigée et au moins une action ouverte à partir de lui.",
       "occurrence_changed": "Le résultat a été enregistré de nouveau, ou ses fichiers de preuve ont changé, pendant votre vérification. Relisez-le, puis signez.",
-      "reviewer_not_compliance_manager": "Le vérificateur doit être responsable de la conformité PCI DSS : une personne qui tient le calendrier de conformité pour toute l’organisation. Choisissez une autre personne, ou donnez-lui d’abord cette autorisation.",
-      "reviewer_no_longer_manager": "Vous n’êtes plus responsable de la conformité PCI DSS : vous ne pouvez donc pas signer cette revue. Demandez à un responsable de la conformité de désigner un autre vérificateur."
+      "reviewer_not_compliance_manager": "Le réviseur doit être responsable de la conformité PCI DSS : une personne qui tient le calendrier de conformité pour tout l’établissement. Choisissez une autre personne, ou donnez-lui d’abord l’autorisation de gérer le calendrier de conformité.",
+      "reviewer_no_longer_manager": "Vous n’êtes plus responsable de la conformité PCI DSS : vous ne pouvez donc pas signer cette revue. Demandez à un responsable de la conformité de désigner un autre réviseur."
     },
     "remediation": {
       "title": "Remédiation",
-      "intro": "Un résultat non fait ou fait avec des problèmes n’est signé qu’une fois écrit ici ce qui est fait pour y remédier, et au moins une action lancée (PCI DSS 12.4.2.1).",
+      "intro": "Un résultat « Non fait » ou « Fait, avec des écarts » n’est signé qu’une fois rédigé ici ce qui est fait pour y remédier, et au moins une action ouverte à partir de lui (PCI DSS 12.4.2.1).",
       "noNote": "Aucune remédiation écrite pour l’instant.",
       "write": "Écrire la remédiation",
       "edit": "Modifier la remédiation",
       "note": "Ce qui est fait pour y remédier",
-      "noteHelp": "La cause, ce qui a été corrigé et ce qui évite que cela se reproduise. Cela fait partie de ce que signe le vérificateur.",
+      "noteHelp": "La cause, ce qui a été corrigé et ce qui évite que cela se reproduise. Cela fait partie de ce que signe le réviseur.",
       "saved": "Remédiation enregistrée.",
       "actions": "Actions de remédiation",
       "missingList": "Il manque encore : {items}.",
       "missing": {
         "note": "la remédiation",
-        "action": "une action"
+        "action": "au moins une action"
       }
     }
   },
@@ -8658,8 +8677,14 @@
     },
     "incident": {
       "major": "Incident majeur",
-      "notices": "Notifications externes : envoyées {sent}, à envoyer {pending}, non requises {notRequired}",
+      "notices": "Notifications externes : envoyées : {sent}, à envoyer : {pending}, non requises : {notRequired}",
       "overdue": "En retard : {n}"
+    },
+    "export": {
+      "csv": "Télécharger le CSV",
+      "pdf": "Télécharger le PDF",
+      "making": "Préparation du PDF…",
+      "error": "Le fichier n’a pas pu être créé. Réessayez."
     }
   }
 }

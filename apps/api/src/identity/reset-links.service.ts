@@ -92,17 +92,36 @@ export class ResetLinks {
     return this.deliver(tenant, user, link, 'invitation');
   }
 
+  /**
+   * Sends a link the person asked for themselves ("forgot password"), once
+   * its transaction has committed. Called after the request has been
+   * answered, so that whether an email goes out never shows in how long the
+   * answer took; never throws. Returns whether it was handed over; when it
+   * was not, the link is voided, as for `send`.
+   */
+  sendSelfReset(
+    tenant: Pick<typeof tenants.$inferSelect, 'id' | 'slug' | 'name' | 'defaultLocale' | 'locales'>,
+    user: Pick<typeof users.$inferSelect, 'id' | 'email' | 'preferredLocale'>,
+    link: { token: string; queueId: string; minutes: number },
+  ) {
+    return this.deliver(tenant, user, link, 'password_reset_self').catch(() => {
+      this.logger.error(`Password link not recorded as sent for client ${tenant.id}`);
+      return false;
+    });
+  }
+
   private async deliver(
     tenant: Pick<typeof tenants.$inferSelect, 'id' | 'slug' | 'name' | 'defaultLocale' | 'locales'>,
     user: Pick<typeof users.$inferSelect, 'id' | 'email' | 'preferredLocale'>,
-    link: { token: string; queueId: string },
-    category: 'password_reset' | 'invitation',
+    link: { token: string; queueId: string; minutes?: number },
+    category: 'password_reset' | 'invitation' | 'password_reset_self',
   ) {
     const locale = localeFor(user.preferredLocale, tenant);
     const fragment = new URLSearchParams({ org: tenant.slug, token: link.token }).toString();
+    // In the fragment: never sent to a server, so never in a log.
+    const href = `${this.config.webBaseUrl}/${locale}/invite#${fragment}`;
     const rendered = renderMail(
-      // In the fragment: never sent to a server, so never in a log.
-      { category, href: `${this.config.webBaseUrl}/${locale}/invite#${fragment}`, hours: INVITE_HOURS },
+      category === 'password_reset_self' ? { category, href, minutes: link.minutes ?? 30 } : { category, href, hours: INVITE_HOURS },
       {
         locale,
         organization: pickText(tenant.name, locale, tenant.defaultLocale),

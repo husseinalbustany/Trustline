@@ -118,6 +118,9 @@ export const AUDIT_ACTIONS = {
   sign_in_failed: code('sign_in', 'user', ['locked', 'reason']),
   sign_out: code('sign_in', 'user', ['client']),
   password_set: code('sign_in', 'user', ['purpose']),
+  // "Forgot password" (A2): a link asked for, sent or not (`sent`: false when
+  // the address had asked too often).
+  password_reset_requested: code('sign_in', 'user', ['sent']),
   password_confirmation_failed: code('sign_in', 'user', ['locked', 'purpose', 'pin', 'pinFailures', 'pinLocked', 'deviceUserId']),
   signing_pin_set: code('sign_in', 'user', ['action']),
   signing_pin_reset: code('sign_in', 'user', []),
@@ -454,6 +457,8 @@ export const AUDIT_ACTIONS = {
   acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'locale', 'rows']),
   imports_exported: code('exports', 'tenant', ['locale', 'rows']),
   overdue_acknowledgements_exported: code('exports', 'tenant', ['locale', 'rows']),
+  // The PCI DSS evidence view taken out as a file (docs/specs/pci-evidence-view.md, decision 11).
+  pci_evidence_exported: code('exports', 'tenant', ['format', 'locale', 'rows', 'pages', 'sha256'], { module: 'core' }),
   person_acknowledgements_exported: code('exports', 'user', ['locale', 'rows']),
 
   // Written by Trustline's staff, from the admin portal.

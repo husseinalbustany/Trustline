@@ -9,7 +9,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database, Transaction } from '../database/client.js';
 import { DATABASE } from '../database/database.constants.js';
@@ -42,6 +42,8 @@ import { SecurityNotices } from './security-notices.service.js';
 import { accessOpen } from './external-access.service.js';
 import { SignInCodes } from './sign-in-codes.service.js';
 import { TwoFactorService, twoFactorRequired } from './two-factor.service.js';
+import { ResetLinks } from './reset-links.service.js';
+import { clientKey, RateLimiter } from '../security/rate-limiter.js';
 import { dayOf, shiftDay, startOfDay } from '../i18n/time-zones.js';
 
 export const MAX_FAILED_ATTEMPTS = 5;
@@ -50,6 +52,16 @@ export const MAX_FAILED_ATTEMPTS = 5;
 const SIGNING_PIN = /^\d{6,12}$/;
 /** Setting a signing PIN needs a sign-in this recent, for this session. */
 export const SIGNING_PIN_FRESH_MS = 10 * 60_000;
+
+/** How long a "forgot password" link can be used (A2). */
+export const FORGOT_PASSWORD_LINK_MINUTES = 30;
+/** "Forgot password" links one account is sent in an hour, at most (A2). */
+export const FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR = 3;
+/**
+ * "Forgot password" requests one network address may make in an hour (A2):
+ * enough for a ward sharing one address, too few to go through a list.
+ */
+export const FORGOT_PASSWORD_PER_IP_PER_HOUR = 20;
 
 /** Wrong signing PINs, from the last right one, that lock PIN signing. */
 export const SIGNING_PIN_MAX_FAILURES = 10;
@@ -216,7 +228,67 @@ export class AuthService {
     private readonly notices: SecurityNotices,
     private readonly codes: SignInCodes,
     private readonly twoFactor: TwoFactorService,
+    private readonly resetLinks: ResetLinks,
   ) {}
+
+  /** "Forgot password" requests one address may make in an hour, whatever it asks for (A2). */
+  readonly forgotByAddress = new RateLimiter(FORGOT_PASSWORD_PER_IP_PER_HOUR, 3_600_000);
+
+  /**
+   * "Forgot password" (A2): a single-use link to set a new password, valid
+   * FORGOT_PASSWORD_LINK_MINUTES, emailed to an active member of staff who
+   * signs in with a password, of a client that signs in with passwords.
+   * Nobody else gets anything: not an external reviewer, not an account
+   * invited or disabled, not one without a password. The answer is the
+   * same whatever happens, and the email goes out after it (`dispatch`), so
+   * that neither tells whether the address exists. One address gets at
+   * most FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR links an hour, counted in the
+   * database; the rest are recorded, not sent. The link is redeemed as any
+   * other (`acceptInvite`), which ends every session; it signs nobody in,
+   * so a second factor, where there is one, is still asked at sign-in.
+   *
+   * Returns the email to send, if any, for `dispatch`.
+   */
+  async forgotPassword(input: { org: string; email: string; ip: string | null }) {
+    const tenant = await this.findTenant(input.org, true, 'core');
+    if (!tenant) return null;
+    const made = await this.tenantDb.withTenant(tenant.id, async (tx) => {
+      // Locked, so that requests at once are counted one by one.
+      const [user] = await tx
+        .select({ id: users.id, email: users.email, preferredLocale: users.preferredLocale, kind: users.kind, status: users.status, hasPassword: sql<boolean>`${users.passwordHash} is not null` })
+        .from(users)
+        .where(eq(users.email, input.email.trim().toLowerCase()))
+        .for('update');
+      if (!user || user.kind !== 'staff' || user.status !== 'active' || !user.hasPassword) return null;
+      const [{ recent }] = await tx
+        .select({ recent: count() })
+        .from(userTokens)
+        .where(and(eq(userTokens.userId, user.id), eq(userTokens.purpose, 'password_reset_self'), gt(userTokens.createdAt, new Date(Date.now() - 3_600_000))));
+      const sent = recent < FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR;
+      await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent }, input.ip);
+      if (!sent) return null;
+      const link = await this.provisioning.createInvite(tx, tenant.id, user.id, 'password_reset_self', FORGOT_PASSWORD_LINK_MINUTES);
+      const queueId = await this.resetLinks.queue(tx, tenant.id, user.id);
+      return { user, link: { token: link.token, queueId, minutes: FORGOT_PASSWORD_LINK_MINUTES } };
+    });
+    return made && { tenant, ...made };
+  }
+
+  /** Sends what `forgotPassword` made, once the request has been answered. Never throws. */
+  dispatch(made: Awaited<ReturnType<AuthService['forgotPassword']>>) {
+    if (!made) return Promise.resolve(false);
+    return this.resetLinks.sendSelfReset(made.tenant, made.user, made.link);
+  }
+
+  /** Whether sending is possible at all here: refused the same for every address (503 `link_not_sent`). */
+  assertCanSendLinks() {
+    this.resetLinks.assertCanSend();
+  }
+
+  /** The address a "forgot password" request counts against. */
+  forgotKey(ip: string | undefined) {
+    return clientKey(ip);
+  }
 
   private async burnTime(password: string) {
     this.dummyHash ??= hashPassword(randomBytes(16).toString('hex'));
@@ -1117,6 +1189,8 @@ export class AuthService {
       const row = await this.findInvite(tx, tenant.id, token);
       if (!row) return null;
       return {
+        // What the set-password page says: a first password, or a new one.
+        purpose: row.invite.purpose === 'invitation' ? ('invitation' as const) : ('password_reset' as const),
         name: row.user.name,
         email: row.user.email,
         organization: tenant.name,

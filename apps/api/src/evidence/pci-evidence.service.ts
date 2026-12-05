@@ -1,4 +1,5 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, sql } from 'drizzle-orm';
 import { INFOSEC_STARTER_CHECKS } from '../compliance/starters.js';
 import type { Transaction } from '../database/client.js';
@@ -7,12 +8,17 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
 import type { Permission } from '../identity/permissions.js';
+import { ProvisioningService } from '../identity/provisioning.service.js';
 import { covers } from '../identity/scope.js';
 import { seenInFull } from '../incidents/visibility.js';
 import { riskViewerOf, visible } from '../risks/visibility.js';
 import { coursePublished, courseReadable } from '../training/visibility.js';
-import type { Localized } from '../i18n/locales.js';
+import type { Locale, Localized } from '../i18n/locales.js';
+import { dayOf } from '../i18n/time-zones.js';
+import { CSV_CONTENT_TYPE } from '../policies/csv.js';
+import { PdfRenderer } from '../policies/pdf/renderer.js';
 import type { ModuleCode } from '../subscriptions/modules.js';
+import { evidenceCsv, evidencePdfHtml } from './pci-evidence-export.js';
 
 export const EVIDENCE_KINDS = ['document', 'check', 'course', 'risk', 'provider', 'incident'] as const;
 
@@ -69,7 +75,7 @@ const KNOWN = [
   ),
 ];
 
-type Record_ = {
+export type EvidenceRecord = {
   kind: EvidenceKind;
   id: string;
   reference: string;
@@ -96,7 +102,36 @@ export const EVIDENCE_LIMITS = { most: 2000 };
  */
 @Injectable()
 export class PciEvidenceService {
-  constructor(private readonly tenantDb: TenantDb) {}
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly provisioning: ProvisioningService,
+    private readonly renderer: PdfRenderer,
+  ) {}
+
+  /**
+   * `GET /pci-evidence/export`: the view as a file, CSV or PDF, in one of
+   * the client's languages. It is made from `view()` itself, so the file
+   * holds what its reader is shown on the page and nothing else. Audited
+   * for everyone (`pci_evidence_exported`): what leaves Trustline is
+   * recorded, an external reviewer's copy included.
+   */
+  async export(auth: AuthContext, input: { format: 'csv' | 'pdf'; locale?: Locale }, ip: string | null) {
+    const locale = input.locale ?? (auth.tenant.defaultLocale as Locale);
+    if (!auth.tenant.locales.includes(locale)) throw new BadRequestException({ code: 'language_mismatch', field: 'locale' });
+    const view = await this.view(auth);
+    if (!view.available) throw new NotFoundException({ code: 'not_available' });
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const options = { locale, defaultLocale: auth.tenant.defaultLocale, organization: auth.tenant.name as Localized, today, reader: auth.user.name as Localized };
+    const body =
+      input.format === 'csv' ? Buffer.from(evidenceCsv(view, options), 'utf8') : await this.renderer.render(evidencePdfHtml(view, { ...options, fontFaces: this.renderer.fontFaces }));
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    const rows = view.requirements.reduce((n, r) => n + r.items.reduce((m, i) => m + i.records.length, 0), 0);
+    const pages = input.format === 'pdf' ? (body.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length : null;
+    await this.tenantDb.withTenant(auth.tenant.id, (tx) =>
+      this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'pci_evidence_exported', 'tenant', auth.tenant.id, { format: input.format, locale, rows, ...(pages === null ? {} : { pages }), sha256 }, ip),
+    );
+    return { body, sha256, contentType: input.format === 'csv' ? CSV_CONTENT_TYPE : 'application/pdf', fileName: `pci-dss-evidence-${today}-${locale}.${input.format}` };
+  }
 
   private reads(auth: AuthContext, kind: EvidenceKind) {
     const { module, permissions } = RULES[kind];
@@ -112,14 +147,14 @@ export class PciEvidenceService {
     const hidden = EVIDENCE_KINDS.filter((k) => !shown.includes(k));
     const { found, truncated } = await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.records(tx, auth, shown), { accessMode: 'read only' });
 
-    const byRef = new Map<string, Record_[]>();
+    const byRef = new Map<string, EvidenceRecord[]>();
     for (const number of [...PRINCIPAL_REQUIREMENTS, ...KNOWN, INCIDENT_REQUIREMENT]) byRef.set(number, []);
     for (const { requirement, record } of found) {
       if (!byRef.has(requirement)) byRef.set(requirement, []);
       const list = byRef.get(requirement)!;
       if (!list.some((r) => r.kind === record.kind && r.id === record.id)) list.push(record);
     }
-    const order = (r: Record_) => EVIDENCE_KINDS.indexOf(r.kind);
+    const order = (r: EvidenceRecord) => EVIDENCE_KINDS.indexOf(r.kind);
     return {
       available: true,
       hidden,
@@ -142,7 +177,7 @@ export class PciEvidenceService {
    * not yet published is its managers'.
    */
   private async records(tx: Transaction, auth: AuthContext, kinds: EvidenceKind[]) {
-    const out: { requirement: string; record: Record_ }[] = [];
+    const out: { requirement: string; record: EvidenceRecord }[] = [];
     const most = EVIDENCE_LIMITS.most;
     let truncated = false;
     /** One more than the most is asked for: its presence says the list is cut short. */
@@ -150,7 +185,7 @@ export class PciEvidenceService {
       if (rows.length > most) truncated = true;
       return rows.slice(0, most);
     };
-    const add = (lines: string[], record: Record_) => {
+    const add = (lines: string[], record: EvidenceRecord) => {
       for (const requirement of new Set(lines.map(requirementOf).filter((r): r is string => r !== null))) out.push({ requirement, record });
     };
     if (kinds.includes('document')) {

@@ -8,6 +8,14 @@ export const fr: Wording = {
   open: 'Ouvrir dans Trustline',
   colon: ' : ',
   overdue: 'en retard',
+  days: {
+    zero: '{count} jour',
+    one: '{count} jour',
+    two: '{count} jours',
+    few: '{count} jours',
+    many: '{count} jours',
+    other: '{count} jours',
+  },
   immediate: {
     incident_reported: {
       subject: 'Incident grave déclaré : {reference}',
@@ -172,11 +180,11 @@ export const fr: Wording = {
     },
     control_check_review_due: {
       subject: "Contrôle périodique {reference} : en attente de votre signature",
-      body: "Le contrôle périodique {reference} a été réalisé et attend votre revue et votre signature. Tant qu’il n’est pas signé, il ne fait pas preuve.",
+      body: "Le contrôle périodique {reference} a été réalisé et attend votre revue et votre signature. Tant qu’il n’est pas signé, il ne fait pas preuve. Vous recevez ce message parce que vous le révisez.",
     },
     control_check_review_overdue: {
       subject: "Contrôle périodique {reference} : toujours pas signé",
-      body: "Le contrôle périodique {reference} a été réalisé le {day} et attend depuis plus de {count} jours la signature de son réviseur. Tant qu’il n’est pas signé, il ne fait pas preuve. Vous recevez ce message parce que vous le révisez ou gérez la conformité.",
+      body: "Le contrôle périodique {reference} a été réalisé le {day} et attend depuis plus de {days} la signature de son réviseur. Tant qu’il n’est pas signé, il ne fait pas preuve. Vous recevez ce message parce que vous le révisez ou gérez la conformité.",
     },
     inventory_crypto_expiring: {
       subject: "La clé ou le certificat {reference} atteint sa date de fin le {day}",
@@ -184,10 +192,16 @@ export const fr: Wording = {
     },
     inventory_crypto_expired: {
       subject: "La clé ou le certificat {reference} a atteint sa date de fin",
-      body: "La clé ou le certificat {reference} de l’inventaire PCI a atteint sa date de fin (expiration ou cryptopériode) le {day} et est toujours enregistré comme en service. Remplacez-le ou retirez-le, et enregistrez-le dans Trustline. Vous recevez ce message parce que vous en êtes responsable ou tenez l’inventaire.",
+      body: "La clé ou le certificat {reference} de l’inventaire PCI a atteint sa date de fin (expiration ou cryptopériode) le {day} et est toujours enregistré comme en service. Remplacez-le ou retirez-le, et indiquez-le dans Trustline. Vous recevez ce message parce que vous en êtes responsable ou tenez l’inventaire.",
     },
   },
   bands: { low: 'Faible', medium: 'Moyen', high: 'Élevé', extreme: 'Extrême' },
+  passwordResetSelf: {
+    subject: "Réinitialiser votre mot de passe Trustline",
+    body: "Quelqu’un a demandé la réinitialisation du mot de passe de votre compte Trustline chez {organization}. Si c’est vous, définissez un nouveau mot de passe avec ce lien. Sinon, ignorez ce courriel : votre mot de passe reste le même.",
+    open: "Définir un nouveau mot de passe",
+    expires: "Le lien ne peut servir qu’une fois, dans les {count} minutes. Ne le donnez à personne. Définir un nouveau mot de passe vous déconnecte partout où vous êtes connecté.",
+  },
   invitation: {
     subject: "Votre accès à Trustline",
     body: "{organization} vous a donné accès à Trustline. Définissez votre mot de passe avec ce lien pour vous connecter la première fois.",
