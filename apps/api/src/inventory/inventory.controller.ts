@@ -1,4 +1,5 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import type { AuthContext } from '../identity/auth.service.js';
 import { covers } from '../identity/scope.js';
 import { requireEverywhere, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
@@ -18,8 +19,10 @@ import { InventoryService } from './inventory.service.js';
  * Reading the inventory: `inventory.view`, or `inventory.manage` (who keeps
  * it reads it), for the whole organization.
  */
+export const readsInventory = (auth: AuthContext) => covers(auth, 'inventory.view', null) || covers(auth, 'inventory.manage', null);
+
 function requireReader(req: AuthedRequest) {
-  if (!covers(req.auth, 'inventory.view', null) && !covers(req.auth, 'inventory.manage', null)) {
+  if (!readsInventory(req.auth)) {
     throw new ForbiddenException({ code: 'missing_permission', permission: 'inventory.view' });
   }
 }

@@ -102,7 +102,11 @@ export class ActionTrackerService implements OnModuleInit {
       .map(([type]) => type);
   }
 
-  /** What the caller reads, as a condition on `actions`. */
+  /** What the caller reads, as a condition on `actions`: also the calendar's rule (calendar contract). */
+  reachOf(tx: Transaction, auth: AuthContext) {
+    return this.reach(tx, auth);
+  }
+
   private async reach(tx: Transaction, auth: AuthContext): Promise<SQL> {
     const sources = this.sourcesOn(auth);
     if (sources.length === 0) return sql`false`;
