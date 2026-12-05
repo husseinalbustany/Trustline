@@ -153,5 +153,5 @@ export const EXPORTED_COLUMNS: Record<string, readonly string[]> = {
   audit_chain: ['tenant_id', 'seq', 'entry_id', 'prev_hash', 'body_hash', 'hash', 'ip_commitment', 'sealed_at', 'sealed_late'],
   audit_chain_checkpoints: ['id', 'tenant_id', 'seq', 'hash', 'at', 'key_id', 'signature'],
   audit_chain_verifications: ['id', 'tenant_id', 'run_at', 'from_seq', 'to_seq', 'full', 'result', 'kind', 'first_bad_seq', 'first_bad_entry_id', 'checkpoint_id', 'confirmed', 'redacted'],
-  audit_redactions: ['id', 'tenant_id', 'seq', 'entry_id', 'field_path', 'original_value_hash', 'original_body_hash', 'redacted_body_hash', 'ordered_by', 'reason', 'redacted_at'],
+  audit_redactions: ['id', 'tenant_id', 'seq', 'entry_id', 'field_path', 'original_body_hash', 'redacted_body_hash', 'ordered_by', 'reason', 'redacted_at', 'marker', 'operator', 'key_id', 'signature'],
 };

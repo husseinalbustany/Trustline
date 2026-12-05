@@ -484,6 +484,9 @@ export const AUDIT_ACTIONS = {
   external_reviewer_viewed: code('audit', null, ['route', 'recordType', 'recordId', 'params', 'query']),
   // Addresses of sign-ins older than two years cleared (decision 7).
   audit_addresses_cleared: code('audit', 'tenant', ['before', 'count']),
+  // A field of an entry masked by Trustline's operator on the organization's
+  // order (security review 39, M1): which entry and field, never the value.
+  audit_entry_redacted: code('audit', 'tenant', ['redactionId', 'seq', 'fieldPath', 'orderedBy', 'reason']),
 
   // Reports and measures (docs/specs/reports-and-measures.md).
   // A month's figures taken: one entry per client, module and month.

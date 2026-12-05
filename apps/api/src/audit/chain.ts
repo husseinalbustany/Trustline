@@ -53,5 +53,39 @@ export const ipCommitmentOf = (salt: string | null, address: string) =>
   sha256(`${salt ?? ''}${address}`);
 
 /** What a checkpoint signs. */
+/**
+ * What Trustline's audit key signs for a row of the redaction register
+ * (security review 39, M1): every column but the id, so that no part of
+ * the row can be written or changed by the owner role without the key.
+ */
+export type RedactionSigned = {
+  tenantId: string;
+  seq: number;
+  entryId: string;
+  fieldPath: string[];
+  marker: string;
+  originalBodyHash: string;
+  redactedBodyHash: string;
+  orderedBy: string;
+  reason: string;
+  operator: string;
+  redactedAt: Date;
+};
+export const redactionMessage = (r: RedactionSigned) =>
+  [
+    'trustline-audit-redaction-v1',
+    r.tenantId,
+    String(r.seq),
+    r.entryId,
+    JSON.stringify(r.fieldPath),
+    JSON.stringify(r.marker),
+    r.originalBodyHash,
+    r.redactedBodyHash,
+    JSON.stringify(r.orderedBy),
+    JSON.stringify(r.reason),
+    JSON.stringify(r.operator),
+    r.redactedAt.toISOString(),
+  ].join('\n');
+
 export const checkpointMessage = (cp: { tenantId: string; seq: number; hash: string; at: Date }) =>
   `trustline-audit-checkpoint-v1\n${cp.tenantId}\n${cp.seq}\n${cp.hash}\n${cp.at.toISOString()}`;

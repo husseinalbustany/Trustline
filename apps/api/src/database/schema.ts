@@ -618,8 +618,6 @@ export const auditRedactions = pgTable(
     entryId: uuid().notNull(),
     // Where in the entry's `changes` the value was masked, key by key.
     fieldPath: text().array().notNull(),
-    // The hash of the masked value as it was (its JSON text), never the value.
-    originalValueHash: text().notNull(),
     // The entry's body hash before this masking (the seal's `body_hash`, or the
     // previous redaction's result) and after it.
     originalBodyHash: text().notNull(),
@@ -628,10 +626,20 @@ export const auditRedactions = pgTable(
     orderedBy: text().notNull(),
     reason: text().notNull(),
     redactedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // What the value became, and who at Trustline ran the job (security
+    // review 39, C2 and S3). Null only on rows written before that review.
+    marker: text(),
+    operator: text(),
+    // Signed by the job with Trustline's audit key (security review 39, M1):
+    // the check accepts only a row whose signature holds, so that a row the
+    // owner role inserts cannot pass a change off as a redaction.
+    keyId: text(),
+    signature: text(),
   },
   (t) => [
     index('audit_redactions_tenant_seq_idx').on(t.tenantId, t.seq),
-    check('audit_redactions_hashes', sql`${t.originalValueHash} ~ '^[0-9a-f]{64}$' and ${t.originalBodyHash} ~ '^[0-9a-f]{64}$' and ${t.redactedBodyHash} ~ '^[0-9a-f]{64}$'`),
+    check('audit_redactions_hashes', sql`${t.originalBodyHash} ~ '^[0-9a-f]{64}$' and ${t.redactedBodyHash} ~ '^[0-9a-f]{64}$'`),
+    check('audit_redactions_signed_whole', sql`(${t.keyId} is null) = (${t.signature} is null)`),
     check('audit_redactions_path', sql`cardinality(${t.fieldPath}) between 1 and 10`),
     check('audit_redactions_words', sql`length(${t.orderedBy}) between 1 and 300 and length(${t.reason}) between 1 and 2000`),
     tenantIsolation(),
@@ -1243,6 +1251,11 @@ export const notificationKind = pgEnum('notification_kind', [
   // to the holders of `audit.view` and `settings.manage`, at once. About
   // the organization.
   'audit_chain_broken',
+  // A check read, for the first time, a field of an entry masked by
+  // Trustline's operator on the organization's order (security review 39,
+  // M1): to the holders of `audit.view` and `settings.manage`. About the
+  // organization.
+  'audit_entry_redacted',
   // Someone was given `policies.import` (business decision on security
   // review 11): to the other Quality officers and Administrators.
   // `data.personId` names them. About no document.
@@ -1534,7 +1547,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired', 'control_check_review_overdue'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'audit_entry_redacted', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired', 'control_check_review_overdue'))`,
     ),
     tenantIsolation(),
   ],

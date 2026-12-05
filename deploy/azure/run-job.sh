@@ -34,23 +34,33 @@ location=$(az group show -n "$rg" --query location -o tsv)
 name="${prefix}-job-$(date +%s)"
 secrets="DATABASE_URL=${admin_vault}/database-url-owner;APP_DATABASE_URL=${vault}/database-url-app;PLATFORM_DATABASE_URL=${vault}/database-url-platform"
 secure=""
+# Values go into a YAML file as single-quoted strings: no escapes at all,
+# a quote written twice (security review 39, S1). A line break is refused,
+# here and not in a subshell, so that the script stops.
+single_line() {
+  for v in "$@"; do case "$v" in *$'\n'*|*$'\r'*) echo "Line breaks are not accepted here." >&2; exit 2 ;; esac; done
+}
+yq() { printf "'%s'" "${1//\'/\'\'}"; }
 case "$task" in
   migrate) script=dist/database/migrate.js ;;
   db-audit) script=dist/database/owner-audit.js ;;
   create-admin)
     email=${6:?email}; admin_name=${7:?name}
     read -r -s -p "Password for $email (12+ characters): " pw; echo
-    # Written into a YAML file below: no double quote, backslash or line break.
-    case "$pw$admin_name$email" in *'"'*|*'\\'*) echo "Quotes and backslashes are not accepted here." >&2; exit 2 ;; esac
+    single_line "$email" "$admin_name" "$pw"
     script=dist/platform/create-admin.js
-    secure=$(printf '      - name: PLATFORM_ADMIN_EMAIL\n        value: %s\n      - name: PLATFORM_ADMIN_NAME\n        value: "%s"\n      - name: PLATFORM_ADMIN_PASSWORD\n        secureValue: "%s"\n' "$email" "$admin_name" "$pw")
+    secure=$(printf '      - name: PLATFORM_ADMIN_EMAIL\n        value: %s\n      - name: PLATFORM_ADMIN_NAME\n        value: %s\n      - name: PLATFORM_ADMIN_PASSWORD\n        secureValue: %s\n' "$(yq "$email")" "$(yq "$admin_name")" "$(yq "$pw")")
     unset pw ;;
   redact-audit-entry)
     r_tenant=${6:?clientId}; r_seq=${7:?seq}; r_field=${8:?field}; r_marker=${9:?marker}; r_by=${10:?orderedBy}; r_reason=${11:?reason}
-    # Written into a YAML file below: no double quote, backslash or line break.
-    case "$r_tenant$r_seq$r_field$r_marker$r_by$r_reason" in *'"'*|*'\\'*|*$'\n'*) echo "Quotes, backslashes and line breaks are not accepted here." >&2; exit 2 ;; esac
+    # Who at Trustline runs it (security review 39, S3).
+    r_operator=$(az account show --query user.name -o tsv)
+    single_line "$r_tenant" "$r_seq" "$r_field" "$r_marker" "$r_by" "$r_reason" "$r_operator"
     script=dist/platform/redact-audit-entry.js
-    secure=$(printf '      - name: REDACT_TENANT_ID\n        value: "%s"\n      - name: REDACT_SEQ\n        value: "%s"\n      - name: REDACT_FIELD\n        value: "%s"\n      - name: REDACT_MARKER\n        value: "%s"\n      - name: REDACT_ORDERED_BY\n        value: "%s"\n      - name: REDACT_REASON\n        value: "%s"\n' "$r_tenant" "$r_seq" "$r_field" "$r_marker" "$r_by" "$r_reason") ;;
+    # The row is signed with the checkpoints' key (security review 39, M1).
+    secrets="${secrets};AUDIT_SIGNING_KEY=${vault}/audit-signing-key"
+    secure=$(printf '      - name: REDACT_TENANT_ID\n        value: %s\n      - name: REDACT_SEQ\n        value: %s\n      - name: REDACT_FIELD\n        value: %s\n      - name: REDACT_MARKER\n        value: %s\n      - name: REDACT_ORDERED_BY\n        value: %s\n      - name: REDACT_REASON\n        value: %s\n      - name: REDACT_OPERATOR\n        value: %s\n' \
+      "$(yq "$r_tenant")" "$(yq "$r_seq")" "$(yq "$r_field")" "$(yq "$r_marker")" "$(yq "$r_by")" "$(yq "$r_reason")" "$(yq "$r_operator")") ;;
   *) echo "unknown task: $task" >&2; exit 2 ;;
 esac
 

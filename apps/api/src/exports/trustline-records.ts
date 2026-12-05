@@ -77,8 +77,8 @@ export const TRUSTLINE_RECORD_DETAILS: Record<string, (d: Details) => unknown> =
   client_deletion_requested: keys('deletionId', 'reason', 'writtenInstruction'),
   client_deletion_approved: keys('deletionId'),
   client_deletion_cancelled: keys('deletionId'),
-  // A field of an audit entry masked on the client's order: never the value (only its hash).
-  audit_redaction: keys('redactionId', 'seq', 'entryId', 'fieldPath', 'originalValueHash', 'originalBodyHash', 'redactedBodyHash', 'orderedBy', 'reason'),
+  // A field of an audit entry masked on the client's order: never the value, nor any hash of it alone (security review 39, M2).
+  audit_redaction: keys('redactionId', 'seq', 'entryId', 'fieldPath', 'originalBodyHash', 'redactedBodyHash', 'orderedBy', 'reason', 'operator', 'keyId'),
 };
 
 /** One of Trustline's records about the client, as the archive holds it. */

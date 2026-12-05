@@ -358,17 +358,25 @@ still a break. The seal, the links and the checkpoints are never touched.
 
 The register can be written only by the owner role, which only the
 operator jobs use. The running API can read it (for the check) but cannot
-write it, and no one, the owner included, can change or remove a row.
-Each row keeps:
+write it. Triggers refuse changing or removing a row, but the owner can get
+round them: what protects a row is that the job **signs** it with
+Trustline's audit key (the checkpoints' key, from Key Vault, which the
+owner's database URL does not give). The check takes only rows whose
+signature holds; any other row is itself reported as a break. Each row
+keeps:
 
 - the client and the entry's number in the chain;
-- the path of the field that was masked;
-- the hash of the value removed (never the value) and the entry's body
-  hash before and after;
-- who at the client ordered it, the reason, and when.
+- the path of the field that was masked, and the marker put there;
+- the entry's body hash before and after (never the value, nor a hash of
+  the value alone);
+- who at the client ordered it, the reason, who at Trustline ran the job,
+  and when.
 
-The job also writes `audit_redaction` in Trustline's own log, without the
-value. The client sees that entry in its export.
+The job also writes `audit_entry_redacted` in the client's own trail
+(which entry, which field, who ordered it and why), and `audit_redaction`
+in Trustline's own log, never the value. The first check that reads the
+redaction tells the client's holders of `audit.view` and
+`settings.manage`.
 
 **The order:**
 
@@ -402,8 +410,11 @@ value. The client sees that entry in its export.
      "<who at the client ordered it, and how>" "<reason, with the incident reference>"
    ```
 
-   The marker may not contain a run of six digits or more. Quotes,
-   backslashes and line breaks are refused. The job prints the register
+   The values are written as they are, quotes and backslashes included;
+   line breaks are refused. The marker may not contain a run of six digits
+   or more, and no value may hold a card number however typed. The job
+   records who at Trustline ran it (your Azure sign-in) and needs the
+   audit signing key, which `run-job.sh` gives it from Key Vault. The job prints the register
    row's id and the body hash before and after. It refuses a field that is
    missing or already masked.
 5. Confirm with the checks. There is no check on demand: the nightly
@@ -420,6 +431,28 @@ value. The client sees that entry in its export.
    `redacted` counts the masked entries it read. A `failed` result is a
    break: report it as tampering.
 6. Write the register rows' ids in the purge record (step 9, point 7).
+
+**What the chain's hashes still reveal (security review 39, decision
+2).** The masked value is gone from the entry, but the entry's
+`body_hash`, its `hash`, the later links and the signed checkpoints were
+computed over the entry as it was. Whoever can read the rest of the entry
+(the trail, the export, the chain file) can confirm a guessed card number
+against them. If the field held only the number, or the rest of its text is
+known elsewhere (often the next entry, after the person removed it), the
+number can be found quickly. These hashes cannot be changed. So, for each
+masked entry:
+
+- record in the purge record whether the rest of the field is known
+  elsewhere, and if so say that the chain's hashes of that entry can
+  confirm a guessed card number;
+- tell the assessor, who decides whether it is in scope (it is likely not
+  "stored PAN" under 3.5.1.1, as it is not a hash protecting the number,
+  but it is recoverable and they must see it);
+- keep `audit.view` and exports limited, as step 1 says. Never claim the
+  hashes reveal nothing.
+
+The next chain version is to commit to each entry's content with a random
+salt that a redaction destroys, which closes this.
 
 **Never** touch `audit_chain`, `audit_chain_heads` or
 `audit_chain_checkpoints`. Never mask an entry by `update` as the owner:
@@ -542,9 +575,11 @@ reference. It contains no card data. It says:
    signature was not changed."
 7. The audit trail: whether any entry held the number; if so, each entry
    masked under 5.3, by its number in the chain and field, with the
-   redaction register row's id, who at the client ordered it, and the
-   first full chain check after it that passed with the entry counted as
-   redacted.
+   redaction register row's id, who at the client ordered it, the first
+   full chain check after it that passed with the entry counted as
+   redacted, and whether the rest of the field is known elsewhere (the
+   hashes then confirm a guessed number, 5.3) and when the assessor was
+   told.
 8. Backups: each kind, and the date after which none holds the number.
 9. Who was told, and when (step 10).
 10. What will stop it happening again.

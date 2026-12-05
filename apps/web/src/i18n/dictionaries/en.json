@@ -989,6 +989,7 @@
         "other": "External reviewer access changed: {name}."
       },
       "audit_chain_head": "The audit trail passed this week's check up to entry {seq}. Its seal has been emailed to you: keep that email.",
+      "audit_entry_redacted": "On your organization's order, Trustline masked a field of audit trail entry {seq} (data that must not be kept). The trail records it as its own entry, and its checks still hold.",
       "ai_provider_changed": "Trustline changed who processes AI requests for: {features}. See where they are processed now.",
       "ai_allowance_warning": "AI, {feature}: {used} of this month's {allowance} used. It starts again on {resetsOn}.",
       "ai_allowance_reached": "AI, {feature}: this month's allowance of {allowance} is used up. It is paused until {resetsOn}; you can still write by hand.",

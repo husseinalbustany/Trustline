@@ -16,7 +16,8 @@ import {
 } from '../src/database/schema.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { requireEnv } from '../src/env.js';
-import { redactAuditEntry } from '../src/platform/redact-audit-entry.js';
+import { AuditKeys } from '../src/audit/audit-keys.js';
+import { bodyHashNow, parseSeq, redactAuditEntry } from '../src/platform/redact-audit-entry.js';
 import { momentIn, startOfDay } from '../src/i18n/time-zones.js';
 import { daytimeZone, testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -514,7 +515,8 @@ describe('the audit chain', () => {
     };
     const written = { description: { en: 'Paid with the card written here', fr: 'Payé avec la carte écrite ici' }, kind: 'Ward 3' };
     const redact = (h: Hospital, seq: number, fieldPath: string[]) =>
-      redactAuditEntry(bench.owner.db, { tenantId: h.id, seq, fieldPath, marker: MARKER, orderedBy: 'Head of quality, by email', reason: `Card data written in a note (${run})` });
+      redactAuditEntry(bench.owner.db, { tenantId: h.id, seq, fieldPath, marker: MARKER, orderedBy: 'Head of quality, by email', reason: `Card data written in a note (${run})`, operator: 'operator@example.test' }, keys());
+    const keys = () => bench.app.get(AuditKeys);
     const registerOf = (tenantId: string) =>
       bench.owner.db.select().from(auditRedactions).where(eq(auditRedactions.tenantId, tenantId)).orderBy(asc(auditRedactions.redactedAt));
 
@@ -542,7 +544,10 @@ describe('the audit chain', () => {
           seq: x.seq,
           entryId: x.id,
           fieldPath: ['description', 'en'],
-          originalValueHash: sha256(JSON.stringify(written.description.en)),
+          marker: MARKER,
+          operator: 'operator@example.test',
+          keyId: keys().signer!.keyId,
+          signature: expect.any(String),
           originalBodyHash: seal.bodyHash,
           redactedBodyHash: done.redactedBodyHash,
           orderedBy: 'Head of quality, by email',
@@ -556,13 +561,28 @@ describe('the audit chain', () => {
         .where(and(eq(platformAuditLog.targetTenantId, h.id), eq(platformAuditLog.action, 'audit_redaction')));
       expect(logged).toEqual([expect.objectContaining({ adminId: null, details: expect.objectContaining({ redactionId: done.id, seq: x.seq, fieldPath: ['description', 'en'] }) })]);
       expect(JSON.stringify(logged)).not.toContain(written.description.en);
+      expect(logged[0].details).toMatchObject({ operator: 'operator@example.test', keyId: keys().signer!.keyId });
+      expect(logged[0].details).not.toHaveProperty('originalValueHash');
+      // The client's own trail says it, sealed as any entry (security review 39, M1).
+      const [told] = await bench.owner.db
+        .select({ id: auditLog.id, changes: auditLog.changes })
+        .from(auditLog)
+        .where(and(eq(auditLog.tenantId, h.id), eq(auditLog.action, 'audit_entry_redacted')));
+      expect(told.changes).toEqual({ redactionId: done.id, seq: x.seq, fieldPath: 'description.en', orderedBy: 'Head of quality, by email', reason: `Card data written in a note (${run})` });
+      expect(await bench.owner.db.select({ seq: auditChain.seq }).from(auditChain).where(eq(auditChain.entryId, told.id))).toHaveLength(1);
 
       // Daily, from the checkpoint: passed, past the entry, a new checkpoint signed.
       const daily = (await check.verify(h.id))!;
-      expect(daily).toMatchObject({ result: 'passed', full: false, fromSeq: first.toSeq, toSeq: y.seq, redactedSeqs: [x.seq], signed: true });
+      expect(daily).toMatchObject({ result: 'passed', full: false, fromSeq: first.toSeq, toSeq: y.seq + 1, redactedSeqs: [x.seq], signed: true });
       // In full: the same.
       const full = (await check.verify(h.id, { full: true }))!;
-      expect(full).toMatchObject({ result: 'passed', full: true, fromSeq: 1, toSeq: y.seq, redactedSeqs: [x.seq] });
+      expect(full).toMatchObject({ result: 'passed', full: true, fromSeq: 1, toSeq: y.seq + 1, redactedSeqs: [x.seq] });
+      // Those who may see the trail are told, once per redaction, not on every check.
+      const notices = await bench.owner.db
+        .select({ data: notifications.data })
+        .from(notifications)
+        .where(and(eq(notifications.userId, h.adminId), eq(notifications.kind, 'audit_entry_redacted')));
+      expect(notices).toEqual([{ data: { redactionId: done.id, seq: x.seq, fieldPath: 'description.en', serious: false } }]);
       const runs = await bench.owner.db
         .select({ redacted: auditChainVerifications.redacted, result: auditChainVerifications.result })
         .from(auditChainVerifications)
@@ -626,14 +646,61 @@ describe('the audit chain', () => {
       expect(await check.verify(h.id, { full: true })).toMatchObject({ kind: 'content_changed', firstBadSeq: x.seq });
     });
 
+    it('takes no register row the job did not sign: a change passed off as a redaction is a break (security review 39, M1)', async () => {
+      // As the reviewer did: the owner changes an entry, then records it in the register with the right hashes.
+      const forge = async (h: Hospital, sign: (row: Record<string, unknown>) => { keyId: string | null; signature: string | null }) => {
+        const x = await entry(h, written);
+        const [seal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, x.id));
+        await bench.owner.db.update(auditLog).set({ action: 'sign_in', changes: {} }).where(eq(auditLog.id, x.id));
+        const now = await bodyHashNow(bench.owner.db, h.id, x.seq);
+        const row = {
+          tenantId: h.id, seq: x.seq, entryId: x.id, fieldPath: ['description'], marker: MARKER,
+          originalBodyHash: seal.bodyHash, redactedBodyHash: now.now, orderedBy: 'x', reason: 'x', operator: 'x',
+          redactedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
+        };
+        await bench.owner.db.insert(auditRedactions).values({ ...row, ...sign(row) });
+        return x;
+      };
+      // Unsigned.
+      const h1 = await fresh('forged-unsigned');
+      const x1 = await forge(h1, () => ({ keyId: null, signature: null }));
+      expect(await check.verify(h1.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x1.seq });
+      // A signature that is not the key's.
+      const h2 = await fresh('forged-signature');
+      const x2 = await forge(h2, () => ({ keyId: keys().signer!.keyId, signature: Buffer.alloc(64, 7).toString('base64') }));
+      expect(await check.verify(h2.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x2.seq });
+      // A signed row whose words the owner changed afterwards, round the triggers.
+      const h3 = await fresh('forged-words');
+      const x3 = await entry(h3, written);
+      await redact(h3, x3.seq, ['description', 'en']);
+      expect(await check.verify(h3.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x3.seq] });
+      await bench.owner.db.transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`);
+        await tx.update(auditRedactions).set({ orderedBy: 'someone else' }).where(eq(auditRedactions.tenantId, h3.id));
+      });
+      expect(await check.verify(h3.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x3.seq });
+      // And the job does not build on a row it did not sign.
+      await expect(redact(h1, x1.seq, ['description'])).rejects.toThrow(/not as sealed/);
+    });
+
     it('refuses a path or marker it should not take', async () => {
       const h = await fresh('redact-input');
       const x = await entry(h, written);
       await expect(redact(h, x.seq, ['description', "en'; drop table audit_log; --"])).rejects.toThrow(/path of 1 to 10 keys/);
       await expect(redact(h, x.seq, [])).rejects.toThrow(/path of 1 to 10 keys/);
       await expect(
-        redactAuditEntry(bench.owner.db, { tenantId: h.id, seq: x.seq, fieldPath: ['description', 'en'], marker: 'card 4000000000000002', orderedBy: 'x', reason: 'y' }),
+        redactAuditEntry(bench.owner.db, { tenantId: h.id, seq: x.seq, fieldPath: ['description', 'en'], marker: 'card 4000000000000002', orderedBy: 'x', reason: 'y', operator: 'o' }, keys()),
       ).rejects.toThrow(/no run of six digits/);
+      // A card number however typed, in any of the words (security review 39, S2).
+      const words = { tenantId: h.id, seq: x.seq, fieldPath: ['description', 'en'], marker: MARKER, orderedBy: 'x', reason: 'y', operator: 'o' };
+      await expect(redactAuditEntry(bench.owner.db, { ...words, marker: '[removed 4111 1111 1111 1111]' }, keys())).rejects.toThrow(/marker looks like it holds a card number/);
+      await expect(redactAuditEntry(bench.owner.db, { ...words, reason: 'The note held 4111-1111-1111-1111' }, keys())).rejects.toThrow(/reason looks like it holds a card number/);
+      await expect(redactAuditEntry(bench.owner.db, { ...words, orderedBy: 'Card 4111 1111 1111 1111 owner' }, keys())).rejects.toThrow(/who ordered it looks like/);
+      // Without the signing key, nothing is made.
+      await expect(redactAuditEntry(bench.owner.db, words, { signer: null } as AuditKeys)).rejects.toThrow(/AUDIT_SIGNING_KEY/);
+      // The entry's number, in digits only (C2).
+      for (const bad of ['0x10', '1e1', '0', '-3', ' 4', '4.0', '']) expect(() => parseSeq(bad)).toThrow(/in digits/);
+      expect(parseSeq('42')).toBe(42);
       await expect(redact(h, 999_999, ['description', 'en'])).rejects.toThrow(/no entry 999999/);
       expect(await registerOf(h.id)).toEqual([]);
     });
@@ -652,7 +719,6 @@ describe('the audit chain', () => {
           seq: x.seq,
           entryId: x.id,
           fieldPath: ['kind'],
-          originalValueHash: GENESIS_HASH,
           originalBodyHash: GENESIS_HASH,
           redactedBodyHash: GENESIS_HASH,
           orderedBy: 'nobody',
@@ -672,7 +738,8 @@ describe('the audit chain', () => {
         expect(await tenantDb.withTenant(a.id, (tx) => tx.select({ id: auditRedactions.id }).from(auditRedactions).where(eq(auditRedactions.tenantId, h.id)))).toEqual([]);
         await expect(platform.db.select().from(auditRedactions)).rejects.toMatchObject(denied);
         await expect(platform.db.insert(auditRedactions).values(row)).rejects.toMatchObject(denied);
-        // Not even the owner changes or removes a row.
+        // The owner is refused too: a guard against accidents (replica mode
+        // gets round it); the signature is what holds (security review 39, C1).
         const refused = { cause: { code: '23514' } };
         await expect(bench.owner.db.update(auditRedactions).set({ reason: 'changed' }).where(eq(auditRedactions.id, done.id))).rejects.toMatchObject(refused);
         await expect(bench.owner.db.delete(auditRedactions).where(eq(auditRedactions.id, done.id))).rejects.toMatchObject(refused);

@@ -7,7 +7,7 @@ import {
   verify,
   type KeyObject,
 } from 'node:crypto';
-import { checkpointMessage } from './chain.js';
+import { checkpointMessage, redactionMessage, type RedactionSigned } from './chain.js';
 
 /** The variable holding Trustline's private key for checkpoints. */
 export const SIGNING_KEY_VARIABLE = 'AUDIT_SIGNING_KEY';
@@ -111,10 +111,24 @@ export class AuditKeys {
 
   /** Signs a checkpoint, or says it cannot (no key). */
   sign(cp: Parameters<typeof checkpointMessage>[0]) {
+    return this.signText(checkpointMessage(cp));
+  }
+
+  /** Signs a row of the redaction register, the same way (security review 39, M1). */
+  signRedaction(r: RedactionSigned) {
+    return this.signText(redactionMessage(r));
+  }
+
+  /** Whether a register row's signature holds: as `check`, for a checkpoint. */
+  checkRedaction(r: RedactionSigned & { keyId: string | null; signature: string | null }) {
+    return this.checkText(redactionMessage(r), r.keyId, r.signature);
+  }
+
+  private signText(message: string) {
     if (!this.signer) return { keyId: null, signature: null };
     return {
       keyId: this.signer.keyId,
-      signature: sign(null, Buffer.from(checkpointMessage(cp), 'utf8'), this.signer.key).toString('base64'),
+      signature: sign(null, Buffer.from(message, 'utf8'), this.signer.key).toString('base64'),
     };
   }
 
@@ -126,11 +140,15 @@ export class AuditKeys {
   check(
     cp: Parameters<typeof checkpointMessage>[0] & { keyId: string | null; signature: string | null },
   ): 'valid' | 'invalid' | 'retired' | 'unknown' | 'unsigned' {
-    if (!cp.keyId || !cp.signature) return 'unsigned';
-    const key = this.verifiers.get(cp.keyId);
-    if (!key) return this.retired.has(cp.keyId) ? 'retired' : 'unknown';
+    return this.checkText(checkpointMessage(cp), cp.keyId, cp.signature);
+  }
+
+  private checkText(message: string, keyId: string | null, signature: string | null): 'valid' | 'invalid' | 'retired' | 'unknown' | 'unsigned' {
+    if (!keyId || !signature) return 'unsigned';
+    const key = this.verifiers.get(keyId);
+    if (!key) return this.retired.has(keyId) ? 'retired' : 'unknown';
     try {
-      return verify(null, Buffer.from(checkpointMessage(cp), 'utf8'), key, Buffer.from(cp.signature, 'base64'))
+      return verify(null, Buffer.from(message, 'utf8'), key, Buffer.from(signature, 'base64'))
         ? 'valid'
         : 'invalid';
     } catch {
