@@ -19,6 +19,7 @@ import { ExternalAccessService } from '../identity/external-access.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { AuditKeys } from './audit-keys.js';
 import { RedactionKeys } from './redaction-keys.js';
+import { markerHolds, pathHolds } from './redaction-rules.js';
 import {
   bodyOf,
   GENESIS_HASH,
@@ -512,6 +513,9 @@ export class AuditChainCheck implements OnModuleDestroy {
         const redactedAt = new Date(`${r.redacted_at.slice(0, 23)}Z`);
         const holds =
           r.marker !== null &&
+          // Within the job's rules, the fixed marker included (security review 43, S1).
+          markerHolds(r.marker) &&
+          pathHolds(r.field_path) &&
           r.operator !== null &&
           // Signed to the millisecond: a row with more is not as signed.
           r.redacted_at.endsWith('000Z') &&

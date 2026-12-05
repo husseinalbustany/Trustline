@@ -504,7 +504,7 @@ describe('the audit chain', () => {
   });
 
   describe('a field masked on the client’s order (the redaction register)', () => {
-    const MARKER = '[card data removed, INC-TEST]';
+    const MARKER = '[card data removed, INC-2026-00042]';
     /** An entry written as the owner role (a free-text field a person filled in), sealed at commit as any other. */
     const entry = async (h: Hospital, changes: unknown) => {
       const { rows } = await bench.owner.db.execute<{ id: string }>(sql`
@@ -735,6 +735,37 @@ describe('the audit chain', () => {
       expect(await check.verify(h3.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x3.seq });
     });
 
+    it('holds every signed row to the job’s rules, and never masks the trail’s record of a redaction (security review 43, S1 and C2)', async () => {
+      // A row the redaction key signed, with a marker the job would refuse: forged.
+      const h1 = await fresh('redaction-off-rules');
+      const x1 = await entry(h1, written);
+      const [seal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, x1.id));
+      await bench.owner.db.execute(sql`
+        update audit_log set changes = jsonb_set(changes, '{description,en}', to_jsonb('Something else entirely'::text), false) where id = ${x1.id}`);
+      const now = await bodyHashNow(bench.owner.db, h1.id, x1.seq);
+      const row = {
+        tenantId: h1.id, seq: x1.seq, entryId: x1.id, fieldPath: ['description', 'en'], marker: 'Something else entirely',
+        originalBodyHash: seal.bodyHash, redactedBodyHash: now.now, orderedBy: 'x', reason: 'x', operator: 'x',
+        redactedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
+      };
+      expect(keys().check({ ...row, ...keys().sign(row)! })).toBe('valid');
+      await bench.owner.db.insert(auditRedactions).values({ ...row, ...keys().sign(row)! });
+      expect(await check.verify(h1.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x1.seq });
+
+      // The trail's own entry of a redaction is never masked.
+      const h2 = await fresh('redaction-record');
+      const x2 = await entry(h2, written);
+      const done = await redact(h2, x2.seq, ['description', 'en']);
+      const [told] = await bench.owner.db
+        .select({ seq: auditChain.seq })
+        .from(auditChain)
+        .innerJoin(auditLog, eq(auditLog.id, auditChain.entryId))
+        .where(and(eq(auditLog.tenantId, h2.id), eq(auditLog.action, 'audit_entry_redacted')));
+      expect(told.seq).toBeGreaterThan(done.seq);
+      await expect(redact(h2, told.seq, ['reason'])).rejects.toThrow(/records a redaction/);
+      expect(await check.verify(h2.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x2.seq] });
+    });
+
     it('refuses a path or marker it should not take', async () => {
       const h = await fresh('redact-input');
       const x = await entry(h, written);
@@ -743,10 +774,11 @@ describe('the audit chain', () => {
       await expect(redact(h, x.seq, ['description', '-1'])).rejects.toThrow(/path of 1 to 10 keys/);
       await expect(
         redactAuditEntry(bench.owner.db, { tenantId: h.id, seq: x.seq, fieldPath: ['description', 'en'], marker: 'card 4000000000000002', orderedBy: 'x', reason: 'y', operator: 'o' }, keys()),
-      ).rejects.toThrow(/no run of six digits/);
+      ).rejects.toThrow(/no other text/);
       // A card number however typed, in any of the words (security review 39, S2).
       const words = { tenantId: h.id, seq: x.seq, fieldPath: ['description', 'en'], marker: MARKER, orderedBy: 'x', reason: 'y', operator: 'o' };
-      await expect(redactAuditEntry(bench.owner.db, { ...words, marker: '[removed 4111 1111 1111 1111]' }, keys())).rejects.toThrow(/marker looks like it holds a card number/);
+      await expect(redactAuditEntry(bench.owner.db, { ...words, marker: '[card data removed, 4111 1111 1111 1111]' }, keys())).rejects.toThrow(/no other text/);
+      await expect(redactAuditEntry(bench.owner.db, { ...words, marker: '[card data removed, INC-2026-123456]' }, keys())).rejects.toThrow(/no other text/);
       await expect(redactAuditEntry(bench.owner.db, { ...words, reason: 'The note held 4111-1111-1111-1111' }, keys())).rejects.toThrow(/reason looks like it holds a card number/);
       await expect(redactAuditEntry(bench.owner.db, { ...words, orderedBy: 'Card 4111 1111 1111 1111 owner' }, keys())).rejects.toThrow(/who ordered it looks like/);
       // Without the signing key, nothing is made.

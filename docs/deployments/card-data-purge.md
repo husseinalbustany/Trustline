@@ -411,8 +411,11 @@ redaction tells the client's holders of `audit.view` and
    ```
 
    The values are written as they are, quotes and backslashes included;
-   line breaks are refused. The marker may not contain a run of six digits
-   or more, and no value may hold a card number however typed. The job
+   line breaks are refused. The marker is exactly `[card data removed]` or
+   `[card data removed, INC-2026-00042]` (the incident's reference), nothing
+   else; the chain check refuses any other (security review 43, S1). No
+   value may hold a card number however typed. An entry that records a
+   redaction (`audit_entry_redacted`) is never masked. The job
    records who at Trustline ran it (your Azure sign-in) and the container
    group it ran in, and runs as its own identity, which reads only the
    owner's URL and the redaction key. Keep the Azure Activity Log at least
@@ -460,6 +463,21 @@ salt that a redaction destroys, which closes this.
 `audit_chain_checkpoints`. Never mask an entry by `update` as the owner:
 the check reports that as tampering, and since checks start after the
 last checkpoint, it leaves entries no automatic check reads again.
+
+**Not to be used in production yet** (security review 43, decision 5).
+Section 5.3 stays off until these, planned for the next session, are done:
+
+- **S2, upgrade:** a one-time script, and a README step, that adds
+  `audit-redaction-key` and `audit-redaction-public-key` to an existing
+  Azure app vault (`bootstrap.sh` makes them only for a new one);
+- **S3, log retention:** export the Activity Log and Key Vault `AuditEvent`
+  diagnostics to Log Analytics or immutable storage for as long as purge
+  records are kept (the Activity Log alone keeps 90 days);
+- **S4, cut-off:** a cut-off per retired redaction key, anchored to a
+  trusted checkpoint, so that retiring a key answers its compromise;
+- **PIM / just-in-time access** for `<prefix>-redact-id` and for resource
+  group Contributor, with alerts on any container group using that
+  identity and on each `SecretGet` of `audit-redaction-key` (S1).
 
 **What the register does not cover yet:**
 

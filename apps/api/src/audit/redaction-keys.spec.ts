@@ -1,7 +1,8 @@
 import { createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { AuditKeys, keyIdOf } from './audit-keys.js';
 import type { RedactionSigned } from './chain.js';
-import { RedactionKeys } from './redaction-keys.js';
+import { RedactionKeys, redactionKeysBootProblem } from './redaction-keys.js';
+import { markerHolds, pathHolds } from './redaction-rules.js';
 
 /**
  * The redaction register's own keys (security review 41, M1): apart from
@@ -19,7 +20,7 @@ describe('the redaction keys', () => {
     seq: 12,
     entryId: '00000000-0000-4000-8000-000000000002',
     fieldPath: ['description', 'en'],
-    marker: '[card data removed, INC-TEST]',
+    marker: '[card data removed, INC-2026-00042]',
     originalBodyHash: 'a'.repeat(64),
     redactedBodyHash: 'b'.repeat(64),
     orderedBy: 'Head of quality',
@@ -79,5 +80,26 @@ describe('the redaction keys', () => {
       { keyId: secondId, algorithm: 'Ed25519', publicKey: null, retired: true },
     ]);
     expect(new RedactionKeys({}).published).toEqual([]);
+  });
+
+  it('stops the API in production for a malformed list or the private key in its process (security review 43, S2)', () => {
+    const good = new RedactionKeys({ AUDIT_REDACTION_PUBLIC_KEYS: pem(first.publicKey, 'public') });
+    expect(redactionKeysBootProblem(good, { NODE_ENV: 'production' })).toBeNull();
+    const malformed = new RedactionKeys({ AUDIT_REDACTION_PUBLIC_KEYS: 'not a key' });
+    expect(malformed.problems).toHaveLength(1);
+    expect(redactionKeysBootProblem(malformed, { NODE_ENV: 'production' })).toMatch(/not an Ed25519 public key/);
+    expect(redactionKeysBootProblem(malformed, { NODE_ENV: 'development' })).toBeNull();
+    expect(redactionKeysBootProblem(good, { NODE_ENV: 'production', AUDIT_REDACTION_KEY: pem(first.privateKey, 'private') })).toMatch(/must not be set for the API/);
+    expect(redactionKeysBootProblem(good, { NODE_ENV: 'production', AUDIT_REDACTION_KEY_FILE: '/run/secrets/x' })).toMatch(/must not be set for the API/);
+  });
+
+  it('takes one marker and plain paths only', () => {
+    expect(markerHolds('[card data removed]')).toBe(true);
+    expect(markerHolds('[card data removed, INC-2026-00042]')).toBe(true);
+    for (const bad of ['[card data removed, INC-2026-000420]', '[removed]', '[card data removed] and more', 'card data removed', '[card data removed, see 4111 1111 1111 1111]']) {
+      expect(markerHolds(bad)).toBe(false);
+    }
+    expect(pathHolds(['description', 'en'])).toBe(true);
+    for (const bad of [[], ['-1'], ['a b'], Array.from({ length: 11 }, () => 'k')]) expect(pathHolds(bad)).toBe(false);
   });
 });
