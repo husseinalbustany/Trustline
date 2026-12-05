@@ -172,6 +172,7 @@ export class AuditController {
         kind: auditChainVerifications.kind,
         firstBadSeq: auditChainVerifications.firstBadSeq,
         firstBadEntryId: auditChainVerifications.firstBadEntryId,
+        redacted: auditChainVerifications.redacted,
         keyId: auditChainCheckpoints.keyId,
         signature: auditChainCheckpoints.signature,
         cpSeq: auditChainCheckpoints.seq,
@@ -203,6 +204,9 @@ export class AuditController {
               kind: row.kind,
               firstBadSeq: row.firstBadSeq,
               firstBadEntryId: row.firstBadEntryId,
+              // Entries read past with a field masked under the redaction
+              // procedure (migration 0138).
+              redacted: row.redacted,
               // Signed only when the signature holds under a key this API
               // knows (security review 12, L5).
               signed:

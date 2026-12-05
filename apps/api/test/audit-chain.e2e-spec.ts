@@ -376,7 +376,7 @@ describe('the audit chain', () => {
       const body = (await status(h.cookie).expect(200)).body;
       expect(body).toMatchObject({
         head: { seq: head.seq, at: expect.any(String) },
-        lastCheck: { result: 'passed', full: true, fromSeq: 1, toSeq: head.seq, kind: null, signed: true },
+        lastCheck: { result: 'passed', full: true, fromSeq: 1, toSeq: head.seq, kind: null, signed: true, redacted: 0 },
         broken: null,
       });
       // The Quality officer may read it too.
@@ -573,6 +573,8 @@ describe('the audit chain', () => {
         { redacted: 1, result: 'passed' },
         { redacted: 1, result: 'passed' },
       ]);
+      // The status says how many, on the last check.
+      expect((await status(h.cookie).expect(200)).body.lastCheck).toMatchObject({ result: 'passed', redacted: 1 });
 
       // A second field of the same entry: chained to the first redaction.
       const again = await redact(h, x.seq, ['description', 'fr']);

@@ -26,7 +26,13 @@ import {
   type AuditQuery,
   type AuditStatus,
 } from "@/lib/audit";
-import { dateTimeFormat, dayFormat, fill, numberFormat } from "@/lib/format";
+import {
+  dateTimeFormat,
+  dayFormat,
+  fill,
+  numberFormat,
+  pluralFormat,
+} from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { Words } from "@/components/policies/sentence";
 import type { AuditText } from "./types";
@@ -325,6 +331,7 @@ function ChainStatus({ lang, t }: { lang: string; t: AuditText }) {
   const s = t.status;
   const numbers = numberFormat(lang);
   const day = dayFormat(lang);
+  const plural = pluralFormat(lang);
   const moment = dateTimeFormat(lang, session.tenant.timeZone);
   const breaks = t.breaks as Record<string, string>;
 
@@ -396,6 +403,13 @@ function ChainStatus({ lang, t }: { lang: string; t: AuditText }) {
               {fill(s.sealedBefore, {
                 count: numbers.format(status.sealedBefore),
                 date: day(status.sealedOn) ?? "",
+              })}
+            </p>
+          )}
+          {check && check.redacted > 0 && (
+            <p className="text-muted">
+              {fill(plural(s.redacted, check.redacted), {
+                count: numbers.format(check.redacted),
               })}
             </p>
           )}

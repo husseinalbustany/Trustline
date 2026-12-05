@@ -268,3 +268,17 @@ export function dayFormat(lang: string) {
     return Number.isNaN(date.getTime()) ? null : days.format(date);
   };
 }
+
+/**
+ * The dictionary's form of a sentence for a count, chosen by the reader's
+ * language's plural rules: English uses "one" and "other", Arabic also
+ * "two", "few" (3 to 10) and "many" (11 to 99). Every dictionary writes
+ * the five forms, so no screen asks which language it is in.
+ */
+export const pluralFormat = (lang: string) => {
+  const rules = new Intl.PluralRules(lang);
+  return (
+    forms: Record<"one" | "two" | "few" | "many" | "other", string>,
+    count: number,
+  ) => forms[rules.select(count) as keyof typeof forms] ?? forms.other;
+};

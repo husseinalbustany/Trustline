@@ -114,6 +114,8 @@ export type AuditStatus = {
     kind: AuditBreakKind | null;
     firstBadSeq: number | null;
     firstBadEntryId: string | null;
+    /** Entries read past with a field masked under the redaction procedure. */
+    redacted: number;
     /** The checkpoint's signature holds. */
     signed: boolean;
   } | null;
