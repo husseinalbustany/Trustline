@@ -989,7 +989,7 @@
         "other": "Accès d’évaluateur externe modifié : {name}."
       },
       "audit_chain_head": "Journal d’audit : la vérification de la semaine est réussie jusqu’à l’entrée {seq}. Son sceau vous a été envoyé par e-⁠mail ; conservez ce message.",
-      "audit_entry_redacted": "À la demande de votre organisation, Trustline a masqué un champ de l’entrée {seq} du journal d’audit (des données à ne pas conserver). Le journal l’enregistre dans une entrée à part, et ses vérifications restent valables.",
+      "audit_entry_redacted": "À la demande de votre établissement, Trustline a masqué un champ de l’entrée {seq} du journal d’audit, car il contenait des données à ne pas conserver. Ce masquage est enregistré dans une entrée à part, et le journal reste conforme à ses vérifications.",
       "ai_provider_changed": "Trustline a changé qui traite les demandes d’IA pour : {features}. Voyez où elles sont traitées désormais.",
       "ai_allowance_warning": "IA, {feature} : {used} utilisés sur les {allowance} du mois. L’allocation repart le {resetsOn}.",
       "ai_allowance_reached": "IA, {feature} : l’allocation du mois ({allowance}) est épuisée ; l’IA est suspendue jusqu’au {resetsOn}. La rédaction à la main reste possible.",
@@ -1915,17 +1915,17 @@
     },
     "forgot": {
       "title": "Réinitialiser votre mot de passe",
-      "intro": "Indiquez l’identifiant de votre organisation et l’adresse e-⁠mail avec laquelle vous vous connectez. Si ce compte peut réinitialiser son mot de passe, nous lui envoyons un lien par e-⁠mail.",
+      "intro": "Indiquez l’identifiant de votre établissement et l’adresse e-⁠mail avec laquelle vous vous connectez. Si ce compte peut réinitialiser son mot de passe, nous lui enverrons un lien par e-⁠mail.",
       "submit": "M’envoyer un lien",
-      "sending": "Envoi…",
+      "sending": "Envoi en cours…",
       "sentTitle": "Consultez votre boîte de réception",
-      "sent": "Si un compte avec cette adresse peut réinitialiser son mot de passe, un lien est en route. Il fonctionne une fois, dans les 30 minutes. Consultez votre boîte de réception.",
-      "sentTo": "Adresse indiquée :",
+      "sent": "Si un compte avec cette adresse peut réinitialiser son mot de passe, un lien lui a été envoyé. Il fonctionne une fois, dans les 30 minutes.",
+      "sentTo": "Adresse saisie :",
       "again": "Utiliser une autre adresse",
       "back": "Retour à la connexion",
       "tooMany": "Trop de demandes depuis ce réseau. Réessayez plus tard.",
       "notSent": "Les liens de mot de passe ne peuvent pas être envoyés pour le moment. Adressez-vous à votre administrateur.",
-      "invalid": "Vérifiez l’identifiant de l’organisation et l’adresse e-⁠mail, puis réessayez.",
+      "invalid": "Vérifiez l’identifiant de l’établissement et l’adresse e-⁠mail, puis réessayez.",
       "error": "La demande n’a pas pu être envoyée. Réessayez."
     }
   },
@@ -2716,7 +2716,13 @@
       "confidentialityLabel": "Qui peut le lire",
       "reviewPeriod": "Périodicité de révision",
       "reacknowledge": "Nouvelle prise de connaissance",
-      "reacknowledgeEvery": "Tous les {months}",
+      "reacknowledgeEvery": {
+        "one": "Tous les mois",
+        "two": "Tous les deux mois",
+        "few": "Tous les {count} mois",
+        "many": "Tous les {count} mois",
+        "other": "Tous les {count} mois"
+      },
       "lastReviewedOn": "Dernière révision",
       "keywords": "Mots-clés",
       "references": "Références",
@@ -4117,7 +4123,7 @@
       "anonymous": "Anonyme"
     },
     "title": "Journal d’audit",
-    "description": "Chaque connexion, modification et exportation, telle qu’elle a été enregistrée. Les entrées ne peuvent être ni modifiées ni supprimées. Dans les rares cas où un champ doit être masqué selon la procédure de caviardage, ce masquage est lui-même enregistré et affiché ici.",
+    "description": "Chaque connexion, modification et exportation, telle qu’elle a été enregistrée. Les entrées ne peuvent être ni modifiées ni supprimées. Dans les rares cas où un champ doit être masqué selon la procédure de masquage, ce masquage est lui-même enregistré et affiché ici.",
     "loading": "Chargement du journal d’audit…",
     "loadError": "Impossible de charger le journal d’audit. Rechargez la page.",
     "noAccess": "Le journal d’audit est réservé aux personnes qui détiennent « Consulter le journal d’audit » pour tout l’établissement.",
@@ -4147,11 +4153,11 @@
       },
       "checked": "Entrées 1 à {head}. Vérifié chaque jour ; dernière vérification {at}, {result}.",
       "redacted": {
-        "one": "Un champ a été masqué dans une entrée, selon la procédure de caviardage.",
-        "two": "Un champ a été masqué dans deux entrées, selon la procédure de caviardage.",
-        "few": "Un champ a été masqué dans {count} entrées, selon la procédure de caviardage.",
-        "many": "Un champ a été masqué dans {count} d’entrées, selon la procédure de caviardage.",
-        "other": "Un champ a été masqué dans {count} entrées, selon la procédure de caviardage."
+        "one": "Une entrée comporte un champ masqué selon la procédure de masquage.",
+        "two": "Deux entrées comportent un champ masqué selon la procédure de masquage.",
+        "few": "{count} entrées comportent un champ masqué selon la procédure de masquage.",
+        "many": "{count} d’entrées comportent un champ masqué selon la procédure de masquage.",
+        "other": "{count} entrées comportent un champ masqué selon la procédure de masquage."
       }
     },
     "filters": {
@@ -8623,7 +8629,7 @@
     "how": "Un document, une formation ou un risque apparaît lorsque ses références contiennent une ligne telle que « PCI DSS 12.10.7 ». Un contrôle périodique apparaît selon ses exigences, et un prestataire selon sa matrice de responsabilités. Vous voyez les enregistrements que vous pourriez ouvrir vous-même : un risque encore proposé et une formation pas encore publiée n’apparaissent que pour les personnes qui les gèrent. Un brouillon est présenté comme brouillon. Un incident majeur, et tout incident doté d’un journal de notifications externes, apparaît sous l’exigence 12.10.1 pour les personnes qui voient tous les incidents en entier ; il est désigné par sa catégorie et n’indique jamais qui l’a signalé.",
     "loading": "Chargement des preuves",
     "loadError": "Les preuves n’ont pas pu être chargées.",
-    "noAccess": "Cette page est réservée aux personnes qui consultent les rapports ou la piste d’audit pour tout l’établissement.",
+    "noAccess": "Cette page est réservée aux personnes qui consultent les rapports ou le journal d’audit pour tout l’établissement.",
     "notAvailable": "Cette vue est destinée aux établissements soumis à PCI DSS.",
     "hiddenTitle": "Certains types d’enregistrements ne vous sont pas présentés",
     "hiddenText": "Non présentés : {kinds}. Soit vous ne les consultez pas tous à l’échelle de l’établissement, soit ils ne font pas partie de l’abonnement. Une exigence peut avoir des enregistrements de ces types qui ne figurent pas ici.",

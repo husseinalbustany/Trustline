@@ -989,7 +989,7 @@
         "other": "External reviewer access changed: {name}."
       },
       "audit_chain_head": "The audit trail passed this week's check up to entry {seq}. Its seal has been emailed to you: keep that email.",
-      "audit_entry_redacted": "On your organization's order, Trustline masked a field of audit trail entry {seq} (data that must not be kept). The trail records it as its own entry, and its checks still hold.",
+      "audit_entry_redacted": "At your organization's request, Trustline masked a field in audit trail entry {seq} because it held data that must not be kept. The masking is recorded as a separate entry, and the trail still passes its checks.",
       "ai_provider_changed": "Trustline changed who processes AI requests for: {features}. See where they are processed now.",
       "ai_allowance_warning": "AI, {feature}: {used} of this month's {allowance} used. It starts again on {resetsOn}.",
       "ai_allowance_reached": "AI, {feature}: this month's allowance of {allowance} is used up. It is paused until {resetsOn}; you can still write by hand.",
@@ -1915,12 +1915,12 @@
     },
     "forgot": {
       "title": "Reset your password",
-      "intro": "Give your organization ID and the email address you sign in with. If the account may reset its password, we email it a link.",
+      "intro": "Enter your organization ID and the email address you sign in with. If that account can reset its password, we will email it a link.",
       "submit": "Email me a link",
       "sending": "Sending…",
       "sentTitle": "Check your inbox",
-      "sent": "If an account with this address may reset its password, a link is on its way. It works once, within 30 minutes. Check your inbox.",
-      "sentTo": "Address given:",
+      "sent": "If an account with this address can reset its password, we have sent it a link. The link works once, within 30 minutes.",
+      "sentTo": "Address you entered:",
       "again": "Use another address",
       "back": "Back to sign in",
       "tooMany": "Too many requests from this network. Try again later.",
@@ -2715,8 +2715,14 @@
       "rolesOnly": "Only people with these roles",
       "confidentialityLabel": "Who can read it",
       "reviewPeriod": "Review period",
-      "reacknowledge": "Acknowledged again",
-      "reacknowledgeEvery": "Every {months}",
+      "reacknowledge": "Acknowledge again",
+      "reacknowledgeEvery": {
+        "one": "Every month",
+        "two": "Every two months",
+        "few": "Every {count} months",
+        "many": "Every {count} months",
+        "other": "Every {count} months"
+      },
       "lastReviewedOn": "Last reviewed",
       "keywords": "Keywords",
       "references": "References",
@@ -2976,7 +2982,7 @@
       "reviewMonthsHelpNoType": "Leave empty to use the period of the type.",
       "reviewMonthsMax": "At most {months}, your organization's maximum.",
       "reacknowledgeMonths": "Ask staff to acknowledge again every (months)",
-      "reacknowledgeMonthsHelp": "Leave empty to ask once only, when a version is published. From 1 to 60, for versions that ask for acknowledgement: everyone it applies to is asked again that long after the version takes effect, then that long after each time. The acknowledgements already given are kept.",
+      "reacknowledgeMonthsHelp": "Leave empty to ask only once, when a version is published. Or enter 1 to 60: for versions that need acknowledgement, everyone they apply to is asked again that many months after the version takes effect, and again each time that period passes. Earlier acknowledgements are kept.",
       "reason": "Why does the review period change?",
       "reasonHelp": "Required when the review period changes. It is kept in the document's history.",
       "keywords": "Keywords",
@@ -3029,7 +3035,7 @@
       "overdue": "Overdue",
       "completion": "{percent} have acknowledged version {version}.",
       "byUnit": "By unit",
-      "round": "Round {round} of acknowledgement: the figures below are those of this round.",
+      "round": "Acknowledgement round {round}. The figures below are for this round only.",
       "earlierRounds": "Earlier rounds",
       "earlierRound": "Round {round}",
       "earlierRoundDates": "{from} to {to}",
@@ -4117,7 +4123,7 @@
       "anonymous": "Anonymous"
     },
     "title": "Audit trail",
-    "description": "Every sign-in, change and export, as it was recorded. Entries can't be changed or deleted. In the rare case a field must be masked under the redaction procedure, the masking is itself recorded and shown here.",
+    "description": "Every sign-in, change and export, as it was recorded. Entries cannot be changed or deleted. In the rare case a field must be masked under the masking procedure, the masking is itself recorded and shown here.",
     "loading": "Loading the audit trail…",
     "loadError": "Could not load the audit trail. Reload the page.",
     "noAccess": "The audit trail is for those who hold “View the audit trail” for the whole organization.",
@@ -4147,11 +4153,11 @@
       },
       "checked": "Entries 1 to {head}. Checked every day; last check {at}, {result}.",
       "redacted": {
-        "one": "One entry had a field masked under the redaction procedure.",
-        "two": "Two entries had a field masked under the redaction procedure.",
-        "few": "{count} entries had a field masked under the redaction procedure.",
-        "many": "{count} entries had a field masked under the redaction procedure.",
-        "other": "{count} entries had a field masked under the redaction procedure."
+        "one": "One entry had a field masked under the masking procedure.",
+        "two": "Two entries had a field masked under the masking procedure.",
+        "few": "{count} entries had a field masked under the masking procedure.",
+        "many": "{count} entries had a field masked under the masking procedure.",
+        "other": "{count} entries had a field masked under the masking procedure."
       }
     },
     "filters": {
