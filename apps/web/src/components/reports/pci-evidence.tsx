@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { api, codeOf } from "@/lib/api";
+import { api, codeOf, download } from "@/lib/api";
 import { checkPath } from "@/lib/compliance";
 import { dayFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
@@ -70,6 +71,8 @@ export function PciEvidence({
   const [answer, setAnswer] = useState<{ round: number; data: Evidence } | null>(null);
   const [failed, setFailed] = useState<{ round: number; code?: string } | null>(null);
   const [onlyWith, setOnlyWith] = useState(false);
+  const [saving, setSaving] = useState<"csv" | "pdf" | null>(null);
+  const [saveError, setSaveError] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -82,7 +85,37 @@ export function PciEvidence({
     };
   }, [round]);
 
-  const header = <PageHeader title={t.title} description={t.description} />;
+  // The file is written in a language the client uses: the page's own when it is one of them.
+  const fileLocale = session.tenant.locales.includes(lang) ? lang : session.tenant.defaultLocale;
+  const save = (format: "csv" | "pdf") => {
+    setSaving(format);
+    setSaveError(false);
+    download(`/pci-evidence/export?format=${format}&locale=${fileLocale}`).then(
+      () => setSaving(null),
+      () => {
+        setSaving(null);
+        setSaveError(true);
+      },
+    );
+  };
+  const header = (
+    <PageHeader
+      title={t.title}
+      description={t.description}
+      actions={
+        answer?.data.available ? (
+          <>
+            <Button variant="secondary" disabled={saving !== null} onClick={() => save("csv")}>
+              {t.export.csv}
+            </Button>
+            <Button variant="secondary" disabled={saving !== null} onClick={() => save("pdf")}>
+              {saving === "pdf" ? t.export.making : t.export.pdf}
+            </Button>
+          </>
+        ) : undefined
+      }
+    />
+  );
   if (failed?.round === round) {
     return (
       <>
@@ -136,6 +169,7 @@ export function PciEvidence({
     <>
       {header}
       <div className="mt-5 flex flex-col gap-4">
+        {saveError && <Banner tone="danger">{t.export.error}</Banner>}
         <p className="max-w-3xl text-sm text-muted">{t.how}</p>
         {data.hidden.length > 0 && (
           <Banner tone="info" title={t.hiddenTitle}>

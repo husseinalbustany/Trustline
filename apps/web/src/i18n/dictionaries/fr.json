@@ -8645,6 +8645,12 @@
       "major": "Incident majeur",
       "notices": "Notifications externes : envoyées : {sent}, à envoyer : {pending}, non requises : {notRequired}",
       "overdue": "En retard : {n}"
+    },
+    "export": {
+      "csv": "Télécharger le CSV",
+      "pdf": "Télécharger le PDF",
+      "making": "Préparation du PDF…",
+      "error": "Le fichier n’a pas pu être créé. Réessayez."
     }
   }
 }
