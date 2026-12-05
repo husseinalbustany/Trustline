@@ -698,6 +698,9 @@ describe('the audit chain', () => {
       await expect(redactAuditEntry(bench.owner.db, { ...words, orderedBy: 'Card 4111 1111 1111 1111 owner' }, keys())).rejects.toThrow(/who ordered it looks like/);
       // Without the signing key, nothing is made.
       await expect(redactAuditEntry(bench.owner.db, words, { signer: null } as AuditKeys)).rejects.toThrow(/AUDIT_SIGNING_KEY/);
+      // Nor with a retired key.
+      const retiredSigner = { signer: keys().signer, retired: new Set([keys().signer!.keyId]) } as unknown as AuditKeys;
+      await expect(redactAuditEntry(bench.owner.db, words, retiredSigner)).rejects.toThrow(/retired key/);
       // The entry's number, in digits only (C2).
       for (const bad of ['0x10', '1e1', '0', '-3', ' 4', '4.0', '']) expect(() => parseSeq(bad)).toThrow(/in digits/);
       expect(parseSeq('42')).toBe(42);

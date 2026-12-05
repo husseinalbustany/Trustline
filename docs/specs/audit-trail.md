@@ -1191,10 +1191,11 @@ C1).
 
 **The check** accepts a body hash that differs from the seal only when:
 
-- every register row for that entry is signed by a key Trustline
-  publishes and the signature holds (a row that is unsigned, signed with an
-  unknown or retired key, or whose words were changed is itself a break,
-  `content_changed`, at its entry);
+- every register row for that entry is signed by a key whose public key
+  the API holds (the current one or one in `AUDIT_PREVIOUS_PUBLIC_KEYS`,
+  retired or not) and the signature holds. A row that is unsigned, signed
+  with an unknown key, or whose words were changed is itself a break,
+  `content_changed`, at its entry;
 - the rows are of that very entry (`entry_id`), and lead one from another,
   by their hashes, from the sealed `body_hash` to the hash found now (no
   two rows from the same hash);
@@ -1205,6 +1206,15 @@ It then reports the entry in `redactedSeqs`, reads on, records how many in
 `audit.view` and `settings.manage` the first time a check reads each
 redaction (`audit_entry_redacted` notice). Any other difference is still
 `content_changed`.
+
+**Rotating or retiring the key.** A key that signed redactions keeps its
+public key in `AUDIT_PREVIOUS_PUBLIC_KEYS` for as long as the register
+holds its rows, whether or not its id is also in `AUDIT_RETIRED_KEY_IDS`:
+it then still checks them, and rotation breaks no redaction. A retired key
+signs no new row (the job refuses). A key id listed as retired **without**
+its public key cannot check anything, so its rows are refused: accepting
+them unchecked, as a retired checkpoint is passed over, would let anyone
+with the owner role forge a redaction under that id (review 39, M1).
 
 **What the hashes still reveal (review 39, decision 2).** A redacted
 entry's `body_hash`, its `hash`, every later link and every signed

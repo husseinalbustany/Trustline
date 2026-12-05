@@ -119,6 +119,7 @@ export async function bodyHashNow(tx: Pick<Database, 'execute'>, tenantId: strin
 export async function redactAuditEntry(db: Database, input: Redaction, keys: AuditKeys = new AuditKeys()) {
   checkRedaction(input);
   if (!keys.signer) throw new Error('AUDIT_SIGNING_KEY is not set: a redaction is signed with it, or not made');
+  if (keys.retired.has(keys.signer.keyId)) throw new Error('AUDIT_SIGNING_KEY is a retired key: a redaction is signed with the current key, or not made');
   return db.transaction(async (tx) => {
     // The chain check's lock for this client: no check reads the entry halfway.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`trustline.audit-chain.${input.tenantId}`}, 0))`);

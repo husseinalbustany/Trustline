@@ -116,10 +116,20 @@ export class AuditKeys {
 
   /** Signs a row of the redaction register, the same way (security review 39, M1). */
   signRedaction(r: RedactionSigned) {
+    // A retired key signs nothing new, though it still checks what it
+    // signed before.
+    if (this.signer && this.retired.has(this.signer.keyId)) return { keyId: null, signature: null };
     return this.signText(redactionMessage(r));
   }
 
-  /** Whether a register row's signature holds: as `check`, for a checkpoint. */
+  /**
+   * Whether a register row's signature holds: as `check`, for a checkpoint.
+   * A key replaced or retired still checks the rows it signed, as long as
+   * its public key is kept (`AUDIT_PREVIOUS_PUBLIC_KEYS`): rotating the key
+   * breaks no redaction. Only a key this API cannot check a signature with
+   * is refused: unknown, or retired with its public key dropped (`retired`
+   * here), since its rows could then be forged under its id.
+   */
   checkRedaction(r: RedactionSigned & { keyId: string | null; signature: string | null }) {
     return this.checkText(redactionMessage(r), r.keyId, r.signature);
   }
