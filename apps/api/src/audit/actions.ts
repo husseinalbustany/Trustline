@@ -120,7 +120,7 @@ export const AUDIT_ACTIONS = {
   password_set: code('sign_in', 'user', ['purpose']),
   // "Forgot password" (A2): a link asked for, sent or not (`sent`: false when
   // the address had asked too often).
-  password_reset_requested: code('sign_in', 'user', ['sent']),
+  password_reset_requested: code('sign_in', 'user', ['sent', 'reason']),
   password_confirmation_failed: code('sign_in', 'user', ['locked', 'purpose', 'pin', 'pinFailures', 'pinLocked', 'deviceUserId']),
   signing_pin_set: code('sign_in', 'user', ['action']),
   signing_pin_reset: code('sign_in', 'user', []),

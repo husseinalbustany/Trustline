@@ -14,4 +14,5 @@ export const TIMING_FILES = [
   'test/incident-reopen-and-pause.e2e-spec.ts',
   'test/incident-safeguards.e2e-spec.ts',
   'test/modules-and-subscriptions.e2e-spec.ts',
+  'test/forgot-password-timing.e2e-spec.ts',
 ];

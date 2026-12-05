@@ -153,8 +153,9 @@ export class AuthController {
 
   /**
    * "Forgot password" (A2): 202 `{ ok: true }` whatever the organization and
-   * the address, so that the answer never tells whether either exists; a
-   * link is emailed after the answer, to an account that may have one
+   * the address, so that the answer never tells whether either exists. All
+   * the work, the lookups included, is done after the answer (security
+   * review 40, M2): a link is emailed to an account that may have one
    * (AuthService.forgotPassword). 429 `too_many_requests` past
    * FORGOT_PASSWORD_PER_IP_PER_HOUR from one address; 503 `link_not_sent`
    * where no email can be sent at all.
@@ -167,9 +168,8 @@ export class AuthController {
     const parsed = forgotSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     this.auth.assertCanSendLinks();
-    const made = await this.auth.forgotPassword({ ...parsed.data, ip: req.ip ?? null });
-    // Sent after the answer: how long it takes never tells anything.
-    res.on('finish', () => void this.auth.dispatch(made));
+    // Nothing is looked up before the answer (security review 40, M2).
+    this.auth.forgotLater({ ...parsed.data, ip: req.ip ?? null });
     return { ok: true };
   }
 
