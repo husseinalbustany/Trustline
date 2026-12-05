@@ -69,8 +69,8 @@ export function ItemChip({ item, lang, t }: { item: CalendarItem; lang: string; 
   return (
     <Link
       href={`/${lang}${item.path}`}
-      title={item.reference ? `${item.reference} ${item.title}` : item.title}
-      className={`flex min-w-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-5 hover:underline ${KIND_LOOK[item.kind].className} ${
+      title={[item.reference, item.title, item.time, overdue ? t.overdue : item.state === "done" ? t.states.done : null].filter(Boolean).join(" · ")}
+      className={`flex w-full min-w-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-5 hover:underline focus-visible:outline-2 focus-visible:outline-focus ${KIND_LOOK[item.kind].className} ${
         overdue ? "ring-2 ring-danger ring-inset" : ""
       } ${item.state === "done" ? "opacity-60" : ""}`}
     >
@@ -82,12 +82,21 @@ export function ItemChip({ item, lang, t }: { item: CalendarItem; lang: string; 
           {item.time}
         </bdi>
       )}
-      <span className="min-w-0 flex-1 truncate">
-        {item.reference && <bdi dir="ltr">{item.reference}</bdi>}
-        {item.reference && " "}
-        <bdi>{item.title}</bdi>
+      {/* The title only: a Latin reference cut short reads wrong in Arabic. It is in the tooltip and read out. */}
+      {item.reference && (
+        <span className="sr-only">
+          <bdi dir="ltr">{item.reference}</bdi>{" "}
+        </span>
+      )}
+      <span className="min-w-0 flex-1 truncate" dir="auto">
+        {item.title}
       </span>
-      {overdue && <span className="sr-only">, {t.overdue}</span>}
+      {overdue && (
+        <span className="shrink-0 text-danger">
+          <TriangleAlert className="size-3.5" aria-hidden />
+          <span className="sr-only">{t.overdue}</span>
+        </span>
+      )}
     </Link>
   );
 }
@@ -127,15 +136,15 @@ export function ItemRow({
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={`text-xs font-semibold ${look.className.split(" ").find((c) => c.startsWith("text-"))}`}>
             {t.kinds[item.kind]}
+            {item.reference && (
+              <>
+                {" · "}
+                <bdi dir="ltr">{item.reference}</bdi>
+              </>
+            )}
             {withDate && ` · ${withDate}`}
           </span>
           <span className={`text-sm ${item.state === "done" ? "text-muted" : ""}`}>
-            {item.reference && (
-              <bdi dir="ltr" className="font-medium">
-                {item.reference}
-              </bdi>
-            )}
-            {item.reference && " "}
             <bdi>{item.title}</bdi>
             {item.time && (
               <>

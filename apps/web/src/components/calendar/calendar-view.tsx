@@ -460,7 +460,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
                     setOpenDay(day);
                   }}
                   className={`calendar-cell flex min-w-0 cursor-pointer flex-col gap-1 border-line p-1.5 not-first:border-s focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
-                    view === "week" ? "min-h-64" : "h-28 sm:h-32"
+                    view === "week" ? "min-h-64" : "h-36 overflow-hidden"
                   } ${weekend.includes(weekdayOf(day)) ? "bg-sunken/50" : ""} ${day === focused ? "outline-2 -outline-offset-2 outline-accent" : ""}`}
                 >
                   <span
