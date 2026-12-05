@@ -18,6 +18,7 @@ import { AccessService } from '../identity/access.service.js';
 import { ExternalAccessService } from '../identity/external-access.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { AuditKeys } from './audit-keys.js';
+import { RedactionKeys } from './redaction-keys.js';
 import {
   bodyOf,
   GENESIS_HASH,
@@ -203,6 +204,7 @@ export class AuditChainCheck implements OnModuleDestroy {
     @Inject(DATABASE) private readonly db: Database,
     private readonly tenantDb: TenantDb,
     private readonly keys: AuditKeys,
+    private readonly redactionKeys: RedactionKeys,
     private readonly access: AccessService,
     private readonly mail: MailQueue,
     private readonly provisioning: ProvisioningService,
@@ -487,20 +489,24 @@ export class AuditChainCheck implements OnModuleDestroy {
       };
 
       // The client's recorded redactions, by entry. Only a row whose
-      // signature holds counts; any other is itself a break at its entry
-      // (security review 39, M1).
+      // signature holds, under a redaction key (never a checkpoint's),
+      // counts; any other is itself a break at its entry (security reviews
+      // 39 and 41, M1). All of them: an entry of the trail read today may
+      // name a redaction of an older entry.
       const { rows: registered } = await tx.execute<{
-        seq: string; entry_id: string; field_path: string[]; marker: string | null; original_body_hash: string;
+        id: string; seq: string; entry_id: string; field_path: string[]; marker: string | null; original_body_hash: string;
         redacted_body_hash: string; ordered_by: string; reason: string; operator: string | null; redacted_at: string;
         key_id: string | null; signature: string | null;
       }>(sql`
-        select seq::text as seq, entry_id::text as entry_id, field_path, marker, original_body_hash, redacted_body_hash,
+        select id::text as id, seq::text as seq, entry_id::text as entry_id, field_path, marker, original_body_hash, redacted_body_hash,
                ordered_by, reason, operator,
                to_char(redacted_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as redacted_at, key_id, signature
         from audit_redactions
-        where tenant_id = ${tenantId}::uuid and seq >= ${fromSeq} order by seq, id`);
+        where tenant_id = ${tenantId}::uuid order by seq, id`);
       const redactions = new Map<number, Redaction[]>();
       const forged = new Set<number>();
+      /** The valid rows, by id: what each `audit_entry_redacted` entry must name (S1). */
+      const validRows = new Map<string, { seq: number; fieldPath: string }>();
       for (const r of registered) {
         const seq = Number(r.seq);
         const redactedAt = new Date(`${r.redacted_at.slice(0, 23)}Z`);
@@ -509,20 +515,25 @@ export class AuditChainCheck implements OnModuleDestroy {
           r.operator !== null &&
           // Signed to the millisecond: a row with more is not as signed.
           r.redacted_at.endsWith('000Z') &&
-          this.keys.checkRedaction({
+          this.redactionKeys.check({
             tenantId, seq, entryId: r.entry_id, fieldPath: r.field_path, marker: r.marker,
             originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash,
             orderedBy: r.ordered_by, reason: r.reason, operator: r.operator, redactedAt,
             keyId: r.key_id, signature: r.signature,
           }) === 'valid';
         if (!holds) {
-          forged.add(seq);
+          if (seq >= fromSeq) forged.add(seq);
           continue;
         }
+        validRows.set(r.id, { seq, fieldPath: r.field_path.join('.') });
+        if (seq < fromSeq) continue;
         const list = redactions.get(seq) ?? [];
         list.push({ entryId: r.entry_id, fieldPath: r.field_path, marker: r.marker!, originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash });
         redactions.set(seq, list);
       }
+
+      // The trail's own entries of a redaction, read on the way (S1).
+      const told = new Map<string, { at: number; seq: unknown; fieldPath: unknown }[]>();
 
       let expected = fromSeq;
       let prev: string | null = fromSeq === 1 ? GENESIS_HASH : null;
@@ -563,7 +574,9 @@ export class AuditChainCheck implements OnModuleDestroy {
             row.ip_commitment,
           );
           const bodyHash = sha256(body);
-          if (bodyHash !== row.body_hash) {
+          // An entry with signed redactions is as the last one left it, never
+          // back as sealed: a redaction undone is a change too (review 41, C1).
+          if (bodyHash !== row.body_hash || redactions.has(seq)) {
             // Masked by Trustline's operators on the client's order, as the
             // register says: reported, and read on past (security review 38).
             if (!redactedAsRecorded(redactions.get(seq), row.body_hash, bodyHash, { id: row.id, changes: row.changes })) throw new Broken('content_changed', seq, row.id);
@@ -579,6 +592,16 @@ export class AuditChainCheck implements OnModuleDestroy {
           if (cp && Number(row.occurred_ms) < cp.at.getTime() - SLACK_MS) {
             throw new Broken('backdated', seq, row.id);
           }
+          if (row.action === 'audit_entry_redacted') {
+            let said: { redactionId?: unknown; seq?: unknown; fieldPath?: unknown } = {};
+            try {
+              said = row.changes === null ? {} : (JSON.parse(row.changes) as typeof said);
+            } catch {
+              throw new Broken('content_changed', seq, row.id);
+            }
+            const id = typeof said.redactionId === 'string' ? said.redactionId : '';
+            told.set(id, [...(told.get(id) ?? []), { at: seq, seq: said.seq, fieldPath: said.fieldPath }]);
+          }
           prev = row.hash;
           expected = seq + 1;
         }
@@ -586,6 +609,22 @@ export class AuditChainCheck implements OnModuleDestroy {
         await this.afterBatch?.();
       }
       if (expected !== headSeq + 1) throw new Broken('gap', expected);
+      // Each signed redaction read has exactly one entry in the trail, later
+      // than the entry it masked, saying the same; and each such entry names
+      // a signed redaction (security review 41, S1).
+      for (const [id, row] of validRows) {
+        if (row.seq < fromSeq) continue;
+        const entries = told.get(id) ?? [];
+        if (entries.length !== 1 || entries[0].at <= row.seq || entries[0].seq !== row.seq || entries[0].fieldPath !== row.fieldPath) {
+          throw new Broken('content_changed', row.seq);
+        }
+      }
+      for (const [id, entries] of told) {
+        const row = validRows.get(id);
+        for (const e of entries) {
+          if (!row || e.at <= row.seq || e.seq !== row.seq || e.fieldPath !== row.fieldPath) throw new Broken('content_changed', e.at);
+        }
+      }
       if (headSeq > 0 && prev !== headHash) throw new Broken('content_changed', headSeq);
       // Seals past the head: written round the sealing function.
       const { rows: past } = await tx.execute<{ seq: string }>(

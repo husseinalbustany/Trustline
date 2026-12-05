@@ -146,6 +146,14 @@ resource jobIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
   name: '${prefix}-job-id'
   location: location
 }
+// The redaction job's own identity (security review 41, M1): the owner's URL
+// and the redaction register's private key, nothing else. Never the
+// checkpoints' key: one identity with both could rewrite the trail and
+// re-sign it.
+resource redactIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${prefix}-redact-id'
+  location: location
+}
 
 // ---- Network -------------------------------------------------------------------
 
@@ -418,14 +426,14 @@ var roles = {
 // The loop and the names use what is known before the deployment starts
 // (the identities' ids); the principal ids, known only once the identities
 // exist, are read inside (Bicep BCP178/BCP120). The names are as before.
-var pullerIds = [webIdentity.id, apiIdentity.id, jobIdentity.id]
+var pullerIds = [webIdentity.id, apiIdentity.id, jobIdentity.id, redactIdentity.id]
 resource registryPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
   for (pullerId, i) in pullerIds: {
     scope: registry
     name: guid(registry.id, pullerId, roles.acrPull)
     properties: {
       roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
-      principalId: [webIdentity.properties.principalId, apiIdentity.properties.principalId, jobIdentity.properties.principalId][i]
+      principalId: [webIdentity.properties.principalId, apiIdentity.properties.principalId, jobIdentity.properties.principalId, redactIdentity.properties.principalId][i]
       principalType: 'ServicePrincipal'
     }
   }
@@ -436,6 +444,7 @@ var apiSecrets = [
   'database-url-app'
   'database-url-platform'
   'audit-signing-key'
+  'audit-redaction-public-key'
   'export-signing-key'
   'export-storage-key'
   'signing-pin-pepper'
@@ -491,6 +500,35 @@ resource jobSecretRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
     }
   }
 ]
+
+// The redaction job reads the owner's URL and the redaction key, each by
+// name, and nothing else (security review 41, M1).
+resource ownerUrlRef 'Microsoft.KeyVault/vaults/secrets@2023-07-01' existing = {
+  parent: adminVault
+  name: 'database-url-owner'
+}
+resource redactOwnerRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: ownerUrlRef
+  name: guid(adminVault.id, 'database-url-owner', redactIdentity.id, roles.keyVaultSecretsUser)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
+    principalId: redactIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+resource redactionKeyRef 'Microsoft.KeyVault/vaults/secrets@2023-07-01' existing = {
+  parent: vault
+  name: 'audit-redaction-key'
+}
+resource redactKeyRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: redactionKeyRef
+  name: guid(vault.id, 'audit-redaction-key', redactIdentity.id, roles.keyVaultSecretsUser)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
+    principalId: redactIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
 
 // ---- Apps ------------------------------------------------------------------------
 
@@ -561,6 +599,8 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'APP_DATABASE_URL', value: secret(vault.name, 'database-url-app') }
         { name: 'PLATFORM_DATABASE_URL', value: secret(vault.name, 'database-url-platform') }
         { name: 'AUDIT_SIGNING_KEY', value: secret(vault.name, 'audit-signing-key') }
+        // Checks redaction rows only; the private key is the redaction job's.
+        { name: 'AUDIT_REDACTION_PUBLIC_KEYS', value: secret(vault.name, 'audit-redaction-public-key') }
         { name: 'EXPORT_SIGNING_KEY', value: secret(vault.name, 'export-signing-key') }
         { name: 'EXPORT_STORAGE_KEY', value: secret(vault.name, 'export-storage-key') }
         { name: 'EXPORT_STORAGE_DIR', value: '/var/lib/trustline/exports' }
@@ -698,3 +738,4 @@ output apiHostName string = api.properties.defaultHostName
 output webHostName string = web.properties.defaultHostName
 output jobsSubnetId string = '${vnet.id}/subnets/jobs'
 output jobIdentityId string = jobIdentity.id
+output redactIdentityId string = redactIdentity.id

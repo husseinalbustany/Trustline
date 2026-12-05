@@ -26,6 +26,11 @@ const auditKey = generateKeyPairSync('ed25519')
 const exportKey = generateKeyPairSync('ed25519')
   .privateKey.export({ type: 'pkcs8', format: 'der' })
   .toString('base64');
+// The redaction register's own key (security review 41, M1): the job signs
+// with it; the API checks with its public key only.
+const redactionPair = generateKeyPairSync('ed25519');
+const redactionKey = redactionPair.privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64');
+const redactionPublicKey = redactionPair.publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
 const storageKey = randomBytes(32).toString('base64');
 // Where the run's archives are kept: a directory of its own, named, as a
 // deployment names its storage (security review 20, L3).
@@ -53,6 +58,8 @@ export default defineConfig({
       SIGNING_PIN_PEPPER: 'test-only-pepper-for-signing-pins-0000000000',
       AUDIT_SIGNING_KEY: auditKey,
       AUDIT_PREVIOUS_PUBLIC_KEYS: '',
+      AUDIT_REDACTION_KEY: redactionKey,
+      AUDIT_REDACTION_PUBLIC_KEYS: redactionPublicKey,
       EXPORT_SIGNING_KEY: exportKey,
       EXPORT_PREVIOUS_PUBLIC_KEYS: '',
       EXPORT_STORAGE_KEY: storageKey,

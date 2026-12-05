@@ -1174,9 +1174,9 @@ check's lock for the client, it:
   id, the field's path, the marker, the body hash before and after, who at
   the client ordered it, the reason, who at Trustline ran the job, and
   when. No hash of the removed value alone is kept (review 39, M2);
-- signs that row with Trustline's audit key (`AUDIT_SIGNING_KEY`, the
-  checkpoints' keyring, `AuditKeys.signRedaction`), every column but the
-  id; without the key it refuses;
+- signs that row with the register's own key (`AUDIT_REDACTION_KEY`,
+  `RedactionKeys.sign`), every column but the id; without the key, or with
+  a retired one, it refuses;
 - writes `audit_entry_redacted` in the client's own trail (sealed as any
   entry: the entry's number, the field, who ordered it and why) and
   `audit_redaction` in `platform_audit_log`.
@@ -1191,9 +1191,8 @@ C1).
 
 **The check** accepts a body hash that differs from the seal only when:
 
-- every register row for that entry is signed by a key whose public key
-  the API holds (the current one or one in `AUDIT_PREVIOUS_PUBLIC_KEYS`,
-  retired or not) and the signature holds. A row that is unsigned, signed
+- every register row for that entry is signed by a redaction key in
+  `AUDIT_REDACTION_PUBLIC_KEYS` (retired or not) and the signature holds. A row that is unsigned, signed
   with an unknown key, or whose words were changed is itself a break,
   `content_changed`, at its entry;
 - the rows are of that very entry (`entry_id`), and lead one from another,
@@ -1207,14 +1206,23 @@ It then reports the entry in `redactedSeqs`, reads on, records how many in
 redaction (`audit_entry_redacted` notice). Any other difference is still
 `content_changed`.
 
-**Rotating or retiring the key.** A key that signed redactions keeps its
-public key in `AUDIT_PREVIOUS_PUBLIC_KEYS` for as long as the register
-holds its rows, whether or not its id is also in `AUDIT_RETIRED_KEY_IDS`:
-it then still checks them, and rotation breaks no redaction. A retired key
-signs no new row (the job refuses). A key id listed as retired **without**
-its public key cannot check anything, so its rows are refused: accepting
-them unchecked, as a retired checkpoint is passed over, would let anyone
-with the owner role forge a redaction under that id (review 39, M1).
+**The register's own key (review 41, M1).** Rows are signed with
+`AUDIT_REDACTION_KEY`, never the checkpoints' key, held only by the
+redaction job's identity (`<prefix>-redact-id`), which reads nothing else
+but the owner's URL. The API checks rows with `AUDIT_REDACTION_PUBLIC_KEYS`
+(`RedactionKeys`, `src/audit/redaction-keys.ts`), a list that never checks
+a checkpoint. A key replaced stays in the list and still checks its rows;
+a key listed in `AUDIT_REDACTION_RETIRED_KEY_IDS` checks its rows and signs
+nothing new. A row under a key not in the list is a break.
+
+**The trail's own entry is required (review 41, S1).** Every signed row
+read must have exactly one sealed `audit_entry_redacted` entry later in the
+chain with the same redaction id, entry number and field, and every such
+entry must name a signed row; otherwise the check reports
+`content_changed`. An entry with signed rows must be as the last one left
+it: a masked value put back is a break too (C1). The job checks every
+earlier row of the entry before building on it, refuses a path key that
+starts with `-`, and records the container group it ran in (C3).
 
 **What the hashes still reveal (review 39, decision 2).** A redacted
 entry's `body_hash`, its `hash`, every later link and every signed

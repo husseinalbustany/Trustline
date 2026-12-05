@@ -16,7 +16,7 @@ import {
 } from '../src/database/schema.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { requireEnv } from '../src/env.js';
-import { AuditKeys } from '../src/audit/audit-keys.js';
+import { RedactionKeys } from '../src/audit/redaction-keys.js';
 import { bodyHashNow, parseSeq, redactAuditEntry } from '../src/platform/redact-audit-entry.js';
 import { momentIn, startOfDay } from '../src/i18n/time-zones.js';
 import { daytimeZone, testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -516,7 +516,7 @@ describe('the audit chain', () => {
     const written = { description: { en: 'Paid with the card written here', fr: 'Payé avec la carte écrite ici' }, kind: 'Ward 3' };
     const redact = (h: Hospital, seq: number, fieldPath: string[]) =>
       redactAuditEntry(bench.owner.db, { tenantId: h.id, seq, fieldPath, marker: MARKER, orderedBy: 'Head of quality, by email', reason: `Card data written in a note (${run})`, operator: 'operator@example.test' }, keys());
-    const keys = () => bench.app.get(AuditKeys);
+    const keys = () => bench.app.get(RedactionKeys);
     const registerOf = (tenantId: string) =>
       bench.owner.db.select().from(auditRedactions).where(eq(auditRedactions.tenantId, tenantId)).orderBy(asc(auditRedactions.redactedAt));
 
@@ -679,8 +679,42 @@ describe('the audit chain', () => {
         await tx.update(auditRedactions).set({ orderedBy: 'someone else' }).where(eq(auditRedactions.tenantId, h3.id));
       });
       expect(await check.verify(h3.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x3.seq });
-      // And the job does not build on a row it did not sign.
-      await expect(redact(h1, x1.seq, ['description'])).rejects.toThrow(/not as sealed/);
+      // And the job does not build on a row it did not sign (security review 41, C2).
+      await expect(redact(h1, x1.seq, ['description'])).rejects.toThrow(/register row Trustline did not sign/);
+    });
+
+    it('ties every signed redaction to its own entry in the trail, both ways, and sees one undone (security review 41, S1 and C1)', async () => {
+      // A row signed with the redaction key, inserted round the job: no entry in the trail says it.
+      const h1 = await fresh('redaction-untold');
+      const x1 = await entry(h1, written);
+      const [seal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, x1.id));
+      await bench.owner.db.execute(sql`
+        update audit_log set changes = jsonb_set(changes, '{description,en}', to_jsonb(${MARKER}::text), false) where id = ${x1.id}`);
+      const now = await bodyHashNow(bench.owner.db, h1.id, x1.seq);
+      const row = {
+        tenantId: h1.id, seq: x1.seq, entryId: x1.id, fieldPath: ['description', 'en'], marker: MARKER,
+        originalBodyHash: seal.bodyHash, redactedBodyHash: now.now, orderedBy: 'x', reason: 'x', operator: 'x',
+        redactedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
+      };
+      await bench.owner.db.insert(auditRedactions).values({ ...row, ...keys().sign(row)! });
+      expect(await check.verify(h1.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x1.seq });
+
+      // An entry of the trail naming a redaction that is not there.
+      const h2 = await fresh('redaction-ghost');
+      const { rows } = await bench.owner.db.execute<{ id: string }>(sql`
+        insert into audit_log (tenant_id, action, entity_type, entity_id, changes)
+        values (${h2.id}, 'audit_entry_redacted', 'tenant', ${h2.id}, ${JSON.stringify({ redactionId: h2.id, seq: 1, fieldPath: 'x', orderedBy: 'x', reason: 'x' })}::jsonb)
+        returning id::text as id`);
+      const [ghost] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, rows[0].id));
+      expect(await check.verify(h2.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: ghost.seq });
+
+      // The masked value put back: the body matches its seal again, and still a break.
+      const h3 = await fresh('redaction-undone');
+      const x3 = await entry(h3, written);
+      await redact(h3, x3.seq, ['description', 'en']);
+      expect(await check.verify(h3.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x3.seq] });
+      await bench.owner.db.update(auditLog).set({ changes: written }).where(eq(auditLog.id, x3.id));
+      expect(await check.verify(h3.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x3.seq });
     });
 
     it('refuses a path or marker it should not take', async () => {
@@ -688,6 +722,7 @@ describe('the audit chain', () => {
       const x = await entry(h, written);
       await expect(redact(h, x.seq, ['description', "en'; drop table audit_log; --"])).rejects.toThrow(/path of 1 to 10 keys/);
       await expect(redact(h, x.seq, [])).rejects.toThrow(/path of 1 to 10 keys/);
+      await expect(redact(h, x.seq, ['description', '-1'])).rejects.toThrow(/path of 1 to 10 keys/);
       await expect(
         redactAuditEntry(bench.owner.db, { tenantId: h.id, seq: x.seq, fieldPath: ['description', 'en'], marker: 'card 4000000000000002', orderedBy: 'x', reason: 'y', operator: 'o' }, keys()),
       ).rejects.toThrow(/no run of six digits/);
@@ -697,9 +732,9 @@ describe('the audit chain', () => {
       await expect(redactAuditEntry(bench.owner.db, { ...words, reason: 'The note held 4111-1111-1111-1111' }, keys())).rejects.toThrow(/reason looks like it holds a card number/);
       await expect(redactAuditEntry(bench.owner.db, { ...words, orderedBy: 'Card 4111 1111 1111 1111 owner' }, keys())).rejects.toThrow(/who ordered it looks like/);
       // Without the signing key, nothing is made.
-      await expect(redactAuditEntry(bench.owner.db, words, { signer: null } as AuditKeys)).rejects.toThrow(/AUDIT_SIGNING_KEY/);
+      await expect(redactAuditEntry(bench.owner.db, words, { signer: null } as RedactionKeys)).rejects.toThrow(/AUDIT_REDACTION_KEY/);
       // Nor with a retired key.
-      const retiredSigner = { signer: keys().signer, retired: new Set([keys().signer!.keyId]) } as unknown as AuditKeys;
+      const retiredSigner = { signer: keys().signer, retired: new Set([keys().signer!.keyId]) } as unknown as RedactionKeys;
       await expect(redactAuditEntry(bench.owner.db, words, retiredSigner)).rejects.toThrow(/retired key/);
       // The entry's number, in digits only (C2).
       for (const bad of ['0x10', '1e1', '0', '-3', ' 4', '4.0', '']) expect(() => parseSeq(bad)).toThrow(/in digits/);

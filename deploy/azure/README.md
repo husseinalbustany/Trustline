@@ -76,8 +76,10 @@ One-off jobs (migrations, owner audit, first admin): Azure Container Instances i
 | `<prefix>-web-id` (web app) | pull `trustline-web` | read any vault |
 | `<prefix>-api-id` (API + PDF sidecar image pulls) | pull images; read **its own secrets, each by name**, in the app vault | read the admin vault, list or read other secrets |
 | `<prefix>-job-id` (one-off jobs) | pull `trustline-api`; read the admin vault, and the two role URLs in the app vault | anything else |
+| `<prefix>-redact-id` (`run-job.sh … redact-audit-entry` only) | pull `trustline-api`; read `database-url-owner` in the admin vault and `audit-redaction-key` in the app vault, each by name | read `audit-signing-key` or any other secret (security review 41, M1: one identity holding the owner's URL and the checkpoints' key could rewrite the trail and re-sign it) |
 
 - **The app vault** (`<prefix>-kv-<suffix>`) holds the API's secrets.
+- **The redaction register's key** is its own: `audit-redaction-key` (private, read by `<prefix>-redact-id` only) signs register rows; `audit-redaction-public-key` (read by the API as `AUDIT_REDACTION_PUBLIC_KEYS`) checks them and never a checkpoint. To rotate: put the new private key, add its public key to the list (comma-separated) and keep the old one; list a retired key's id in `AUDIT_REDACTION_RETIRED_KEY_IDS`: it still checks its rows and signs nothing new.
 - **The admin vault** (`<prefix>-kva-<suffix>`) holds the owner's database
   URL and the administrator's password. People: only those who deploy.
 - **No secret passes through an operator's command line.** `bootstrap.sh`
@@ -206,6 +208,7 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 | `APP_DATABASE_URL`, `PLATFORM_DATABASE_URL` | Key Vault reference | `database-url-app`, `database-url-platform` |
 | `DATABASE_URL` (owner) | **not on the API**; read by the one-off jobs only, from the **admin vault** | `database-url-owner` |
 | `AUDIT_SIGNING_KEY`, `EXPORT_SIGNING_KEY`, `EXPORT_STORAGE_KEY` | Key Vault reference | `audit-signing-key`, `export-signing-key`, `export-storage-key` |
+| `AUDIT_REDACTION_PUBLIC_KEYS` | Key Vault reference | `audit-redaction-public-key`: public keys only, comma-separated; the private `audit-redaction-key` is never given to the API |
 | `SIGNING_PIN_PEPPER`, `EMAIL_LINK_SECRET` | Key Vault reference | `signing-pin-pepper`, `email-link-secret` |
 | `SMTP_PASSWORD` | Key Vault reference | `smtp-password` (empty until the mail service is known) |
 | `PDF_RENDERER_URL`, `PDF_RENDER_PORT` | plain | template (the sidecar on `127.0.0.1:3002`) |

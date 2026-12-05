@@ -7,7 +7,7 @@ import {
   verify,
   type KeyObject,
 } from 'node:crypto';
-import { checkpointMessage, redactionMessage, type RedactionSigned } from './chain.js';
+import { checkpointMessage } from './chain.js';
 
 /** The variable holding Trustline's private key for checkpoints. */
 export const SIGNING_KEY_VARIABLE = 'AUDIT_SIGNING_KEY';
@@ -112,26 +112,6 @@ export class AuditKeys {
   /** Signs a checkpoint, or says it cannot (no key). */
   sign(cp: Parameters<typeof checkpointMessage>[0]) {
     return this.signText(checkpointMessage(cp));
-  }
-
-  /** Signs a row of the redaction register, the same way (security review 39, M1). */
-  signRedaction(r: RedactionSigned) {
-    // A retired key signs nothing new, though it still checks what it
-    // signed before.
-    if (this.signer && this.retired.has(this.signer.keyId)) return { keyId: null, signature: null };
-    return this.signText(redactionMessage(r));
-  }
-
-  /**
-   * Whether a register row's signature holds: as `check`, for a checkpoint.
-   * A key replaced or retired still checks the rows it signed, as long as
-   * its public key is kept (`AUDIT_PREVIOUS_PUBLIC_KEYS`): rotating the key
-   * breaks no redaction. Only a key this API cannot check a signature with
-   * is refused: unknown, or retired with its public key dropped (`retired`
-   * here), since its rows could then be forged under its id.
-   */
-  checkRedaction(r: RedactionSigned & { keyId: string | null; signature: string | null }) {
-    return this.checkText(redactionMessage(r), r.keyId, r.signature);
   }
 
   private signText(message: string) {
