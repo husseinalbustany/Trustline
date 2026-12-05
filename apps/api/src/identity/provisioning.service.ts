@@ -824,11 +824,14 @@ export class ProvisioningService {
     userId: string,
     // `password_reset_by_email`: sent to the person themselves, not handed
     // to the administrator who asked (security review 22, M3).
-    purpose: 'invitation' | 'password_reset' | 'password_reset_by_email',
+    // `password_reset_self`: asked for by the person, "forgot password".
+    purpose: 'invitation' | 'password_reset' | 'password_reset_by_email' | 'password_reset_self',
+    // How long it can be used: INVITE_HOURS unless said.
+    minutes = INVITE_HOURS * 60,
   ) {
     await this.voidInvites(tx, userId);
     const token = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(Date.now() + INVITE_HOURS * 3_600_000);
+    const expiresAt = new Date(Date.now() + minutes * 60_000);
     await tx.insert(userTokens).values({
       tenantId,
       userId,

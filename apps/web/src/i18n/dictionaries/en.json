@@ -3768,6 +3768,7 @@
       "sign_in_failed": "Failed sign-in",
       "sign_out": "Sign-out",
       "password_set": "Password set",
+      "password_reset_requested": "New password asked for (forgot password)",
       "password_confirmation_failed": "Password or PIN check failed",
       "signing_pin_set": "Signing PIN set or changed",
       "signing_pin_reset": "Signing PIN reset",

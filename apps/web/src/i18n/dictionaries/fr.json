@@ -3768,6 +3768,7 @@
       "sign_in_failed": "Échec de connexion",
       "sign_out": "Déconnexion",
       "password_set": "Définition du mot de passe",
+      "password_reset_requested": "Nouveau mot de passe demandé (mot de passe oublié)",
       "password_confirmation_failed": "Échec de la vérification du mot de passe ou du code de signature",
       "signing_pin_set": "Définition ou modification du code de signature",
       "signing_pin_reset": "Réinitialisation du code de signature",

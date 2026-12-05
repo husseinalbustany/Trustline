@@ -118,6 +118,9 @@ export const AUDIT_ACTIONS = {
   sign_in_failed: code('sign_in', 'user', ['locked', 'reason']),
   sign_out: code('sign_in', 'user', ['client']),
   password_set: code('sign_in', 'user', ['purpose']),
+  // "Forgot password" (A2): a link asked for, sent or not (`sent`: false when
+  // the address had asked too often).
+  password_reset_requested: code('sign_in', 'user', ['sent']),
   password_confirmation_failed: code('sign_in', 'user', ['locked', 'purpose', 'pin', 'pinFailures', 'pinLocked', 'deviceUserId']),
   signing_pin_set: code('sign_in', 'user', ['action']),
   signing_pin_reset: code('sign_in', 'user', []),
