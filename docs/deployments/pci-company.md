@@ -53,6 +53,30 @@ Proposed order, estimates in team hours (run in parallel):
 Not planned: 24/7 on-call paging (12.10.3) stays in the company's existing
 paging tool; Trustline records who is on the response team.
 
+## Status, 5 December 2026
+
+Added since 4 December, all reviewed (security 39-43, language 23-24):
+
+- Two-factor sign-in (authenticator app and recovery codes) is required for
+  administrators, compliance managers and audit readers (8.4.2). Only another
+  administrator can reset it, with a reason, and the person is told.
+- Staff can reset a forgotten password by email. Accounts that must use
+  two-factor need their code to do so; those not yet enrolled are sent to an
+  administrator.
+- The evidence view can be downloaded as CSV or PDF for the assessor.
+- Policies can ask everyone to acknowledge again every N months (12.6.3). The
+  Information Security and Acceptable Use policies start at 12 months.
+- The audit redaction register exists (signed, tied to the trail, visible to
+  the organization). It is **not to be used in production** until the items in
+  card-data-purge.md section 5.3 are done (key upgrade step, log retention,
+  key cut-off, just-in-time access) and the runbook has been rehearsed.
+
+Still open before the first assessment: the redaction items above and the
+rehearsal; the company's own items in pci-company-setup.md section 16; the
+owner's hosting decisions. Recommendation for the company's Azure: use
+Privileged Identity Management (just-in-time access) for resource group
+Contributor and the redaction identity.
+
 ## Status, 4 December 2026
 
 All six gaps above are built with screens and reviewed (security reviews

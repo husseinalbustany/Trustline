@@ -1,4 +1,50 @@
-# Where to resume (written 4 December 2026, 21:10 Beirut)
+# Where to resume (written 5 December 2026, 19:15 Beirut)
+
+## 5 December session (A1-A5, B1-B3): all merged; migrations to 0144
+- A1 two-factor sign-in (0143, 0144): TOTP + 10 recovery codes; required for
+  users.manage, roles.manage, settings.manage, compliance.manage, audit.view;
+  enrolment at sign-in and in My preferences; reset only by another admin with
+  a reason, and the person is told (in-app + compulsory email). Secrets
+  AES-256-GCM under TWO_FACTOR_KEY (Key Vault wired). TWO_FACTOR_ENFORCEMENT=off
+  only outside production. Seeds enrol demo admins for real (print otpauth URIs).
+- A2 forgot password (0141): same 202 for everyone, work done after the reply
+  (timing test in TIMING_FILES); 3 links/h per account, 30/h per hospital,
+  20/h per network address; link 30 min, single use; "password changed"
+  notice; no email reset for anyone who must use 2FA but hasn't enrolled;
+  2FA accounts must give a code on the set-password page; no addresses in URLs.
+- A3 language reviews 23 and 24 applied. A4 browser checks done (sign dialog
+  files now read-only). A5 tracker uses ComplianceService.readsOccurrence;
+  control-check actions link back to /compliance/checks/<id>.
+- B1 audit redaction register (0138, 0139): signed rows under a dedicated
+  redaction key (own Azure identity redact-id), each tied to a sealed
+  audit_entry_redacted entry, fixed marker "[card data removed, INC-YYYY-NNNNN]",
+  client notified, count on the audit status screen. Redaction keys at
+  /audit/keys (redactionKeys). Runbook 5.3 says NOT FOR PRODUCTION YET.
+- B2 PCI evidence export CSV/PDF (audited). B3 re-acknowledge every N months
+  (0140, 0142): rounds table, close function is the only gate (due check,
+  one statement, round columns protected by a trigger).
+- Reviews: security 39-43, language 23-24 (all decided, in reviews/).
+
+First jobs next session:
+1. Redaction before production (security 43): S2 upgrade script for existing
+   vaults; S3 export Activity Log + Key Vault AuditEvent for the purge
+   retention period; S4 cut-off per retired key; PIM/just-in-time for
+   redact-id and RG Contributor with alerts; C1 daily-window count; Compose
+   runner for the job. Then a rehearsal of card-data-purge.md.
+2. Browser check still missing: the 2FA code field on the set-password page
+   (built and API-tested, not seen on screen); fresh screenshots of the PCI
+   export and re-acknowledgement screens if not taken at close.
+3. Security review of the 2FA screens + reset notice as a whole (A1 was
+   reviewed through security 40 only); quality review of A1-B3.
+4. Backlog: SECURITY DEFINER functions owned by a non-superuser (security 42
+   C1); chain file/hand check apply the register; quality-10 "should" items
+   (plan-test checklist, off-cycle checks, provider matrix, inventory in the
+   evidence view); presentation update.
+5. Owner items unchanged: automatic evidence connectors (saved); Azure
+   deployment inputs; demo server (InterServer 4 Slices recommended, waiting
+   for order + DNS + SSH key).
+
+## Previous resume note (4 December 2026, 21:10 Beirut)
 
 ## Current goal: Trustline for the owner's own fintech company (PCI DSS)
 Docs: docs/deployments/pci-company.md, pci-company-setup.md (officer's guide,
