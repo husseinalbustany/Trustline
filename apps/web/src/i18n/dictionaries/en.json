@@ -1873,7 +1873,6 @@
       "failed": "The organization, email or password is wrong, or the account is locked. Check them, or wait 15 minutes and try again. If it still fails, your organization's access to Trustline may have ended: ask your administrator.",
       "invalid": "The organization ID or the email contains a character that cannot be part of it, perhaps from pasting. Type both again, then sign in.",
       "error": "Could not sign in. Try again.",
-      "forgot": "Forgot your password? Ask your administrator for a reset link.",
       "signedOut": {
         "ended": "You were signed out. Sign in again to carry on.",
         "pinLocked": "After too many wrong signing PINs, you were signed out and signing with your PIN is locked. Sign in again; to sign, ask your administrator to reset your PIN."
@@ -1885,7 +1884,9 @@
       "codeWrong": "This code is wrong, already used or expired. Check it, or sign in again to get a new one.",
       "codeInvalid": "The code is six digits.",
       "codeNotSent": "The code could not be emailed. Try again in a few minutes, or ask the person who gave you access.",
-      "restart": "Sign in again"
+      "restart": "Sign in again",
+      "forgotLink": "Forgot your password?",
+      "passwordChanged": "Your password has been changed. Sign in with your new password."
     },
     "invite": {
       "title": "Set your password",
@@ -1900,7 +1901,9 @@
       "mismatch": "The two passwords do not match.",
       "error": "Could not set the password. The link may have expired. Ask your administrator for a new one.",
       "doneTitle": "Password set",
-      "done": "You can now sign in with your email and new password."
+      "done": "You can now sign in with your email and new password.",
+      "resetTitle": "Set a new password",
+      "newLink": "Ask for a new link by email"
     },
     "theme": {
       "label": "Theme",
@@ -1908,6 +1911,21 @@
       "light": "Light",
       "dark": "Dark",
       "current": "{label}: {choice}"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Give your organization ID and the email address you sign in with. If the account may reset its password, we email it a link.",
+      "submit": "Email me a link",
+      "sending": "Sending…",
+      "sentTitle": "Check your inbox",
+      "sent": "If an account with this address may reset its password, a link is on its way. It works once, within 30 minutes. Check your inbox.",
+      "sentTo": "Address given:",
+      "again": "Use another address",
+      "back": "Back to sign in",
+      "tooMany": "Too many requests from this network. Try again later.",
+      "notSent": "Password links cannot be sent right now. Ask your administrator.",
+      "invalid": "Check the organization ID and the email address, then try again.",
+      "error": "The request could not be sent. Try again."
     }
   },
   "admin": {

@@ -39,7 +39,14 @@ export function LoginForm({
     () => signedOutReasonIn(window.location.search),
     () => null,
   );
-  const notice = reason ? t.login.signedOut[reason] : null;
+  // Back from setting a new password through a reset link.
+  const changed = useSyncExternalStore(
+    noChange,
+    () => new URLSearchParams(window.location.search).get("reset") === "1",
+    () => false,
+  );
+  const notice = reason ? t.login.signedOut[reason] : changed ? t.login.passwordChanged : null;
+  const emailInput = useRef<HTMLInputElement>(null);
   const orgInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
@@ -63,6 +70,9 @@ export function LoginForm({
     if (value && orgInput.current && !orgInput.current.value) {
       orgInput.current.value = value;
     }
+    // The address is given back after a reset, or from the forgot-password page.
+    const email = new URLSearchParams(window.location.search).get("email");
+    if (email && emailInput.current && !emailInput.current.value) emailInput.current.value = email;
   }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -206,7 +216,7 @@ export function LoginForm({
         {notice && (
           <p
             role="status"
-            className="rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm"
+            className={`rounded-md border px-3 py-2 text-sm ${reason ? "border-warn bg-warn-soft" : "border-good bg-good-soft"}`}
           >
             {notice}
           </p>
@@ -235,6 +245,7 @@ export function LoginForm({
             autoComplete="username"
             required
             dir="ltr"
+            ref={emailInput}
             className={inputClass}
           />
         </Field>
@@ -251,7 +262,21 @@ export function LoginForm({
         <Button type="submit" disabled={busy} className="h-10">
           {t.login.submit}
         </Button>
-        <p className="text-meta text-muted">{t.login.forgot}</p>
+        <a
+          href={`/${lang}/forgot-password`}
+          onClick={(e) => {
+            // What is already typed goes along, so it need not be typed again.
+            const q = new URLSearchParams();
+            const org = orgInput.current?.value.trim();
+            const email = emailInput.current?.value.trim();
+            if (org) q.set("org", org);
+            if (email) q.set("email", email);
+            if (q.size) e.currentTarget.href = `/${lang}/forgot-password?${q}`;
+          }}
+          className="text-center text-sm text-accent-text hover:underline"
+        >
+          {t.login.forgotLink}
+        </a>
       </form>
     </AuthCard>
   );

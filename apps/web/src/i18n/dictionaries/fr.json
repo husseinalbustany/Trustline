@@ -1873,7 +1873,6 @@
       "failed": "L’établissement, l’e-⁠mail ou le mot de passe est incorrect, ou le compte est verrouillé. Vérifiez-les, ou patientez 15 minutes avant de réessayer. Si cela persiste, l’accès de votre établissement à Trustline a peut-être pris fin : adressez-vous à votre administrateur.",
       "invalid": "L’identifiant de l’établissement ou l’e-⁠mail contient un caractère qui ne peut pas en faire partie, peut-être à cause d’un copier-coller. Saisissez-les de nouveau, puis connectez-vous.",
       "error": "Connexion impossible. Réessayez.",
-      "forgot": "Mot de passe oublié ? Demandez un lien de réinitialisation à votre administrateur.",
       "signedOut": {
         "ended": "Vous avez été déconnecté. Reconnectez-vous pour continuer.",
         "pinLocked": "Après trop de codes de signature erronés, vous avez été déconnecté et la signature par votre code est bloquée. Reconnectez-vous ; pour signer, demandez à votre administrateur de réinitialiser votre code."
@@ -1885,7 +1884,9 @@
       "codeWrong": "Ce code est erroné, déjà utilisé ou expiré. Vérifiez-le, ou reconnectez-vous pour en recevoir un nouveau.",
       "codeInvalid": "Le code comporte six chiffres.",
       "codeNotSent": "Le code n’a pas pu être envoyé par e-⁠mail. Réessayez dans quelques minutes, ou demandez à la personne qui vous a ouvert l’accès.",
-      "restart": "Se reconnecter"
+      "restart": "Se reconnecter",
+      "forgotLink": "Mot de passe oublié ?",
+      "passwordChanged": "Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe."
     },
     "invite": {
       "title": "Définir votre mot de passe",
@@ -1900,7 +1901,9 @@
       "mismatch": "Les deux mots de passe ne sont pas identiques.",
       "error": "Impossible de définir le mot de passe. Le lien a peut-être expiré. Demandez-en un nouveau à votre administrateur.",
       "doneTitle": "Mot de passe défini",
-      "done": "Vous pouvez maintenant vous connecter avec votre e-⁠mail et votre nouveau mot de passe."
+      "done": "Vous pouvez maintenant vous connecter avec votre e-⁠mail et votre nouveau mot de passe.",
+      "resetTitle": "Définir un nouveau mot de passe",
+      "newLink": "Demander un nouveau lien par e-⁠mail"
     },
     "theme": {
       "label": "Thème",
@@ -1908,6 +1911,21 @@
       "light": "Clair",
       "dark": "Sombre",
       "current": "{label} : {choice}"
+    },
+    "forgot": {
+      "title": "Réinitialiser votre mot de passe",
+      "intro": "Indiquez l’identifiant de votre organisation et l’adresse e-⁠mail avec laquelle vous vous connectez. Si ce compte peut réinitialiser son mot de passe, nous lui envoyons un lien par e-⁠mail.",
+      "submit": "M’envoyer un lien",
+      "sending": "Envoi…",
+      "sentTitle": "Consultez votre boîte de réception",
+      "sent": "Si un compte avec cette adresse peut réinitialiser son mot de passe, un lien est en route. Il fonctionne une fois, dans les 30 minutes. Consultez votre boîte de réception.",
+      "sentTo": "Adresse indiquée :",
+      "again": "Utiliser une autre adresse",
+      "back": "Retour à la connexion",
+      "tooMany": "Trop de demandes depuis ce réseau. Réessayez plus tard.",
+      "notSent": "Les liens de mot de passe ne peuvent pas être envoyés pour le moment. Adressez-vous à votre administrateur.",
+      "invalid": "Vérifiez l’identifiant de l’organisation et l’adresse e-⁠mail, puis réessayez.",
+      "error": "La demande n’a pas pu être envoyée. Réessayez."
     }
   },
   "admin": {
