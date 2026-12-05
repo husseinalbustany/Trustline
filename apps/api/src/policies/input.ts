@@ -110,6 +110,10 @@ const metadata = {
   reviewMonths: z.number().int().min(1).max(120),
 };
 
+// Asking staff to acknowledge the published version again every so many
+// months (docs/specs/reacknowledgement.md): null is never again.
+const reacknowledgeMonths = z.number().int().min(1).max(60).nullable();
+
 export const createSchema = z.strictObject({
   typeId: z.uuid(),
   categoryId: z.uuid(),
@@ -120,6 +124,7 @@ export const createSchema = z.strictObject({
   references: metadata.references.default([]),
   // From the type unless given.
   reviewMonths: metadata.reviewMonths.optional(),
+  reacknowledgeMonths: reacknowledgeMonths.default(null),
   acknowledgementRequired: z.boolean().default(false),
   acknowledgeWithinDays: z.number().int().min(1).max(365).default(14),
 });
@@ -140,6 +145,7 @@ export const updateSchema = z
     keywords: metadata.keywords.optional(),
     references: metadata.references.optional(),
     reviewMonths: metadata.reviewMonths.optional(),
+    reacknowledgeMonths: reacknowledgeMonths.optional(),
     // The language whose text of this document stands (business decision
     // 5): one of the client's, or null for the organization's setting.
     authoritativeLocale: localeSchema.nullable().optional(),

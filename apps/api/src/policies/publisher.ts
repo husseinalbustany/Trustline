@@ -149,6 +149,9 @@ export class Publisher {
         lastReviewedOn: effectiveOn,
         reviewNoticeRank: null,
         reviewNoticeFor: null,
+        // A new version starts its rounds of acknowledgement again.
+        acknowledgementRound: 1,
+        acknowledgementRoundOn: null,
         revision: sql`${documents.revision} + 1`,
         updatedAt: now,
       })
@@ -200,6 +203,51 @@ export class Publisher {
       },
     );
     return { nextReviewOn, asked, notified };
+  }
+
+  /**
+   * Opens the next round of acknowledgement of a document's published
+   * version (docs/specs/reacknowledgement.md): the round that is ending is
+   * put away whole, with its signatures, by the database's own function
+   * (the application may not delete an acknowledgement), then everyone in
+   * the audience is asked again and told, as on the day of publication.
+   * The document's row is locked by the caller, in this transaction.
+   */
+  async reopenAcknowledgements(
+    tx: Transaction,
+    tenantId: string,
+    document: NotifiedDocument & { reacknowledgeMonths: number },
+    version: { id: string; version: number; acknowledgeWithinDays: number },
+    today: string,
+    now: Date,
+  ) {
+    const { rows } = await tx.execute<{ closed: number }>(
+      sql`select document_acknowledgements_close_round(${version.id}::uuid) as closed`,
+    );
+    const round = rows[0].closed + 1;
+    await tx
+      .update(documents)
+      .set({ acknowledgementRound: round, acknowledgementRoundOn: today })
+      .where(eq(documents.id, document.id));
+    const dueOn = shiftDay(today, version.acknowledgeWithinDays);
+    const added = await this.assignAcknowledgements(tx, tenantId, document.id, version.id, dueOn, now);
+    const notified = await this.notifier.send(tx, tenantId, document, null, [
+      {
+        kind: 'acknowledgement_assigned',
+        data: { version: version.version, versionId: version.id, dueOn },
+        to: added,
+        about: 'published',
+      },
+    ]);
+    await this.provisioning.audit(tx, tenantId, null, 'document_reacknowledgement_opened', 'document', document.id, {
+      versionId: version.id,
+      version: version.version,
+      acknowledgementRound: round,
+      reacknowledgeMonths: document.reacknowledgeMonths,
+      acknowledgementsAsked: added.length,
+      dueOn,
+    });
+    return { round, asked: added.length, notified };
   }
 
   /**

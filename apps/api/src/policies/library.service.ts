@@ -24,6 +24,7 @@ import type { Transaction } from '../database/client.js';
 import {
   approvalRuns,
   approvalRunSteps,
+  documentAcknowledgementRounds,
   documentAcknowledgements,
   documentCategories,
   documentImportBatches,
@@ -873,11 +874,29 @@ export class LibraryService {
         )
         .limit(input.pageSize)
         .offset((input.page - 1) * input.pageSize);
+      // The rounds that are over (docs/specs/reacknowledgement.md): everyone
+      // asked in each, whether still with the client or not, as it closed.
+      const past = documentAcknowledgementRounds;
+      const earlierRounds = await tx
+        .select({
+          round: past.round,
+          asked: count(),
+          acknowledged: count(past.acknowledgedAt),
+          openedAt: sql<string>`min(${past.assignedAt})`.mapWith(past.assignedAt),
+          closedAt: sql<string>`max(${past.closedAt})`.mapWith(past.closedAt),
+        })
+        .from(past)
+        .where(eq(past.versionId, version.id))
+        .groupBy(past.round)
+        .orderBy(desc(past.round));
       return {
         versionId: version.id,
         version: version.version,
         status: version.status,
         acknowledgementRequired: version.acknowledgementRequired,
+        // The figures below are those of this round.
+        round: (earlierRounds[0]?.round ?? 0) + 1,
+        earlierRounds: earlierRounds.map((r) => ({ ...r, percent: percent(r.acknowledged, r.asked) })),
         targeted: totals.total,
         acknowledged: totals.acknowledged,
         pending: totals.total - totals.acknowledged,

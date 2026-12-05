@@ -222,8 +222,8 @@ export const AUDIT_ACTIONS = {
   public_reporting_limit_reached: code('incidents', 'tenant', ['limit', 'perMinutes']),
 
   // Documents.
-  document_created: code('documents', 'document', ['number', 'typeId', 'categoryId', 'ownerId', 'ownerUnitId', 'confidentiality', 'audience', 'versionId', 'source', 'aiDraftSessionId']),
-  document_updated: code('documents', 'document', ['reason', 'categoryId', 'title', 'ownerId', 'ownerUnitId', 'confidentiality', 'keywords', 'references', 'reviewMonths', 'authoritativeLocale', 'audience', 'authoritative', 'versionsInProgress', 'nextReviewOn', 'confirmationDueFrom']),
+  document_created: code('documents', 'document', ['number', 'typeId', 'categoryId', 'ownerId', 'ownerUnitId', 'confidentiality', 'audience', 'versionId', 'reacknowledgeMonths', 'source', 'aiDraftSessionId']),
+  document_updated: code('documents', 'document', ['reason', 'categoryId', 'title', 'ownerId', 'ownerUnitId', 'confidentiality', 'keywords', 'references', 'reviewMonths', 'reacknowledgeMonths', 'authoritativeLocale', 'audience', 'authoritative', 'versionsInProgress', 'nextReviewOn', 'confirmationDueFrom']),
   document_version_created: code('documents', 'document', ['versionId', 'version', 'copiedFromVersionId', 'contributors']),
   document_version_edited: code('documents', 'document', ['versionId', 'version', 'sections', 'changeSummary', 'acknowledgementRequired', 'acknowledgeWithinDays', 'contentHash']),
   document_submitted: code('documents', 'document', ['versionId', 'version', 'status', 'runId', 'routeId', 'contentHash']),
@@ -232,6 +232,8 @@ export const AUDIT_ACTIONS = {
   document_recalled: code('documents', 'document', ['versionId', 'version', 'runId', 'status']),
   document_version_withdrawn: code('documents', 'document', ['versionId', 'version', 'status', 'runId', 'reason']),
   document_publish_scheduled: code('documents', 'document', ['versionId', 'version', 'effectiveOn']),
+  // The next round of acknowledgement opened by the daily check (docs/specs/reacknowledgement.md).
+  document_reacknowledgement_opened: code('documents', 'document', ['versionId', 'version', 'acknowledgementRound', 'reacknowledgeMonths', 'acknowledgementsAsked', 'dueOn']),
   document_published: code('documents', 'document', ['versionId', 'version', 'effectiveOn', 'supersededVersionId', 'nextReviewOn', 'acknowledgementsAsked', 'byScheduledCheck']),
   // A version made into a PDF (docs/specs/document-pdf.md): one or two languages.
   document_pdf_made: code('documents', 'document', ['versionId', 'version', 'languages', 'locale', 'pages', 'sha256']),

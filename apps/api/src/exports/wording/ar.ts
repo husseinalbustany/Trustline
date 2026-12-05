@@ -80,6 +80,10 @@ export const ar: ExportWording = {
     document_acknowledgements: {
       version_id: 'الوثيقة والإصدار', user_id: 'الشخص', assigned_at: 'تاريخ الطلب', due_on: 'تاريخ الاستحقاق', acknowledged_at: 'تاريخ الإقرار',
     },
+    document_acknowledgement_rounds: {
+      version_id: 'الوثيقة والإصدار', user_id: 'الشخص', round: 'الجولة', assigned_at: 'تاريخ الطلب', due_on: 'تاريخ الاستحقاق', acknowledged_at: 'تاريخ الإقرار',
+      closed_at: 'تاريخ إغلاق الجولة',
+    },
     document_reviews: {
       document_id: 'الوثيقة', due_on: 'تاريخ الاستحقاق', outcome: 'النتيجة', reviewed_by: 'المراجِع', reviewed_at: 'تاريخ المراجعة',
       next_review_on: 'المراجعة القادمة', comment: 'التعليق',

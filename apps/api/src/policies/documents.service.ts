@@ -213,6 +213,7 @@ const HISTORY_FIELDS = [
   'confidentiality',
   'reviewMonths',
   'nextReviewOn',
+  'reacknowledgeMonths',
   'keywords',
   'references',
 ] as const;
@@ -409,6 +410,11 @@ export class DocumentsService {
       keywords: doc.keywords,
       references: doc.references,
       reviewMonths: doc.reviewMonths,
+      // Asked again every so many months (null: never), the round the
+      // published version is in, and the day that round opened.
+      reacknowledgeMonths: doc.reacknowledgeMonths,
+      acknowledgementRound: doc.acknowledgementRound,
+      acknowledgementRoundOn: doc.acknowledgementRoundOn,
       nextReviewOn: doc.nextReviewOn,
       // The day "confirm no change" opens for it, by the same rule as
       // `moves` and the route (null with no review date).
@@ -753,6 +759,7 @@ export class DocumentsService {
         confidentiality: 'confidentiality',
         reviewMonths: 'reviewMonths',
         nextReviewOn: 'nextReviewOn',
+        reacknowledgeMonths: 'reacknowledgeMonths',
         keywords: 'keywords',
         references: 'references',
       } as const;
@@ -1366,6 +1373,7 @@ export class DocumentsService {
           keywords: input.keywords,
           references: input.references,
           reviewMonths: input.reviewMonths ?? type.defaultReviewMonths,
+          reacknowledgeMonths: input.reacknowledgeMonths,
           createdBy: user.id,
           ...(draft && { source: 'ai_drafted' as const, aiDraftSessionId: draft.sessionId }),
         })
@@ -1417,6 +1425,7 @@ export class DocumentsService {
           confidentiality: input.confidentiality,
           audience: input.audience,
           versionId: version.id,
+          ...(input.reacknowledgeMonths && { reacknowledgeMonths: input.reacknowledgeMonths }),
           ...(draft && { source: 'ai_drafted', aiDraftSessionId: draft.sessionId }),
         },
       );
@@ -1533,6 +1542,7 @@ export class DocumentsService {
         'keywords',
         'references',
         'reviewMonths',
+        'reacknowledgeMonths',
         'authoritativeLocale',
       ] as const;
       for (const field of fields) {

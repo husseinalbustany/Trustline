@@ -120,6 +120,7 @@ export const COVERAGE: Record<string, Coverage> = {
   document_categories: exported('documents/categories', { keep: { code: CODES } }),
   document_audiences: exported('documents/audiences'),
   document_acknowledgements: exported('documents/acknowledgements'),
+  document_acknowledgement_rounds: exported('documents/acknowledgement_rounds'),
   document_reviews: exported('documents/reviews'),
   document_review_rounds: exported('documents/review_rounds'),
   document_review_approvals: exported('documents/review_approvals'),
@@ -376,6 +377,9 @@ export const CSV_FILES: Record<string, CsvFile> = {
   }),
   document_acknowledgements: cols({
     version_id: 'version', user_id: 'user', assigned_at: 'moment', due_on: 'day', acknowledged_at: 'moment',
+  }),
+  document_acknowledgement_rounds: cols({
+    version_id: 'version', user_id: 'user', round: 'number', assigned_at: 'moment', due_on: 'day', acknowledged_at: 'moment', closed_at: 'moment',
   }),
   document_reviews: cols({
     document_id: 'document', due_on: 'day', outcome: 'code', reviewed_by: 'user', reviewed_at: 'moment', next_review_on: 'day',
