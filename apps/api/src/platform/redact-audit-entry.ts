@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { AuditKeys } from '../audit/audit-keys.js';
+import { RedactionKeys } from '../audit/redaction-keys.js';
 import { bodyOf, sha256 } from '../audit/chain.js';
 import { createDatabase, type Database } from '../database/client.js';
 import { requireEnv } from '../env.js';
@@ -19,8 +19,8 @@ import { containsCardNumber } from '../security/card-numbers.js';
  * - The register keeps the body hash before and after, the marker, who at
  *   the client ordered it and why, and who at Trustline ran the job; never
  *   the value nor any hash of it alone (security review 39, M2). The row is
- *   signed with Trustline's audit key (`AUDIT_SIGNING_KEY`, the
- *   checkpoints' keyring): the check accepts no row whose signature does
+ *   signed with the register's own key (`AUDIT_REDACTION_KEY`, never the
+ *   checkpoints' key; security review 41, M1): the check accepts no row whose signature does
  *   not hold (M1). Without the key, the job refuses.
  * - The client's own trail says it (`audit_entry_redacted`, sealed as any
  *   entry), and so does Trustline's log (`audit_redaction`), without the
@@ -42,11 +42,14 @@ export type Redaction = {
   reason: string;
   /** Who at Trustline ran it (security review 39, S3). */
   operator: string;
+  /** The container group it ran in, from Azure's record (security review 41, C3). */
+  containerGroup?: string;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** A key of the path: a JSON key or an array index, nothing that could be read as SQL or as a path of its own. */
-const KEY = /^[A-Za-z0-9_-]{1,100}$/;
+// No leading '-': PostgreSQL reads `-1` as the last element, the check would not (security review 41, C2).
+const KEY = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/;
 
 export function checkRedaction(input: Redaction) {
   if (!UUID.test(input.tenantId)) throw new Error('The client must be given by its id');
@@ -116,19 +119,41 @@ export async function bodyHashNow(tx: Pick<Database, 'execute'>, tenantId: strin
   return { entryId: row.entry_id, sealed: row.body_hash, now: sha256(body) };
 }
 
-export async function redactAuditEntry(db: Database, input: Redaction, keys: AuditKeys = new AuditKeys()) {
+export async function redactAuditEntry(db: Database, input: Redaction, keys: RedactionKeys = new RedactionKeys()) {
   checkRedaction(input);
-  if (!keys.signer) throw new Error('AUDIT_SIGNING_KEY is not set: a redaction is signed with it, or not made');
+  // The register's own key, never the checkpoints' (security review 41, M1).
+  if (!keys.signer) throw new Error('AUDIT_REDACTION_KEY is not set: a redaction is signed with it, or not made');
+  if (keys.retired.has(keys.signer.keyId)) throw new Error('AUDIT_REDACTION_KEY is a retired key: a redaction is signed with the current key, or not made');
   return db.transaction(async (tx) => {
     // The chain check's lock for this client: no check reads the entry halfway.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`trustline.audit-chain.${input.tenantId}`}, 0))`);
     const before = await bodyHashNow(tx, input.tenantId, input.seq);
-    // As sealed, or as the last signed redaction left it: nothing else.
-    const { rows: last } = await tx.execute<{ redacted_body_hash: string }>(sql`
-      select redacted_body_hash from audit_redactions
-      where tenant_id = ${input.tenantId}::uuid and seq = ${input.seq} and signature is not null
-      order by redacted_at desc, id desc limit 1`);
-    const expected = last[0]?.redacted_body_hash ?? before.sealed;
+    // As sealed, or as the last redaction left it, every earlier row of the
+    // entry checked with the redaction keys (security review 41, C2).
+    const { rows: earlier } = await tx.execute<{
+      entry_id: string; field_path: string[]; marker: string | null; original_body_hash: string; redacted_body_hash: string;
+      ordered_by: string; reason: string; operator: string | null; redacted_at: string; key_id: string | null; signature: string | null;
+    }>(sql`
+      select entry_id::text as entry_id, field_path, marker, original_body_hash, redacted_body_hash, ordered_by, reason, operator,
+             to_char(redacted_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as redacted_at, key_id, signature
+      from audit_redactions where tenant_id = ${input.tenantId}::uuid and seq = ${input.seq}`);
+    const next = new Map<string, string>();
+    for (const r of earlier) {
+      const holds =
+        r.marker !== null && r.operator !== null && r.redacted_at.endsWith('000Z') &&
+        keys.check({
+          tenantId: input.tenantId, seq: input.seq, entryId: r.entry_id, fieldPath: r.field_path, marker: r.marker,
+          originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash, orderedBy: r.ordered_by,
+          reason: r.reason, operator: r.operator, redactedAt: new Date(`${r.redacted_at.slice(0, 23)}Z`),
+          keyId: r.key_id, signature: r.signature,
+        }) === 'valid';
+      if (!holds || next.has(r.original_body_hash)) {
+        throw new Error(`Entry ${input.seq} has a register row Trustline did not sign. Nothing was masked; report it as tampering.`);
+      }
+      next.set(r.original_body_hash, r.redacted_body_hash);
+    }
+    let expected = before.sealed;
+    for (let i = 0; i < earlier.length && next.has(expected); i++) expected = next.get(expected)!;
     if (before.now !== expected) {
       throw new Error(`Entry ${input.seq} is not as sealed or as last redacted: it was changed otherwise. Nothing was masked; report it as tampering.`);
     }
@@ -159,7 +184,9 @@ export async function redactAuditEntry(db: Database, input: Redaction, keys: Aud
       operator: input.operator,
       redactedAt: new Date(clock[0].at),
     };
-    const { keyId, signature } = keys.signRedaction(record);
+    const signed = keys.sign(record);
+    if (!signed) throw new Error('AUDIT_REDACTION_KEY cannot sign');
+    const { keyId, signature } = signed;
     const { rows: made } = await tx.execute<{ id: string }>(sql`
       insert into audit_redactions (tenant_id, seq, entry_id, field_path, marker, original_body_hash, redacted_body_hash,
                                     ordered_by, reason, operator, redacted_at, key_id, signature)
@@ -186,6 +213,7 @@ export async function redactAuditEntry(db: Database, input: Redaction, keys: Aud
       orderedBy: record.orderedBy,
       reason: record.reason,
       operator: record.operator,
+      containerGroup: input.containerGroup ?? null,
       keyId,
     };
     await tx.execute(sql`
@@ -204,6 +232,7 @@ if (import.meta.main) {
     orderedBy: requireEnv('REDACT_ORDERED_BY'),
     reason: requireEnv('REDACT_REASON'),
     operator: requireEnv('REDACT_OPERATOR'),
+    containerGroup: process.env.REDACT_CONTAINER_GROUP,
   };
   const { pool, db } = createDatabase(requireEnv('DATABASE_URL'));
   try {

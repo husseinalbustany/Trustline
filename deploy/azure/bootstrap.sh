@@ -55,6 +55,12 @@ printf '%s' "postgres://trustline:${owner_pw}@${pg_host}:5432/trustline?sslmode=
 printf '%s' "postgres://trustline_app:${app_pw}@${pg_host}:5432/trustline?sslmode=verify-full" | put "$vault" database-url-app
 printf '%s' "postgres://trustline_platform:${platform_pw}@${pg_host}:5432/trustline?sslmode=verify-full" | put "$vault" database-url-platform
 ed25519 | put "$vault" audit-signing-key
+# The redaction register's own key (security review 41, M1): the private
+# key for the redaction job's identity only, the public one for the API.
+ed25519 > "$work/redaction.b64"
+put "$vault" audit-redaction-key < "$work/redaction.b64"
+openssl base64 -d -A < "$work/redaction.b64" | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A | put "$vault" audit-redaction-public-key
+shred -u "$work/redaction.b64" 2>/dev/null || rm -f "$work/redaction.b64"
 ed25519 | put "$vault" export-signing-key
 openssl rand -base64 32 | tr -d '\n' | put "$vault" export-storage-key
 rand 48 | put "$vault" signing-pin-pepper

@@ -27,8 +27,12 @@ rg=${1:?}; prefix=${2:?}; suffix=${3:?}; tag=${4:?}; task=${5:?}
 vault="https://${prefix}-kv-${suffix}.vault.azure.net/secrets"
 admin_vault="https://${prefix}-kva-${suffix}.vault.azure.net/secrets"
 registry="${prefix}acr${suffix}.azurecr.io"
-identity=$(az identity show -g "$rg" -n "${prefix}-job-id" --query id -o tsv)
-client_id=$(az identity show -g "$rg" -n "${prefix}-job-id" --query clientId -o tsv)
+# The redaction job runs as its own identity (security review 41, M1);
+# every other job as the jobs' identity.
+job_identity="${prefix}-job-id"
+[ "$task" = redact-audit-entry ] && job_identity="${prefix}-redact-id"
+identity=$(az identity show -g "$rg" -n "$job_identity" --query id -o tsv)
+client_id=$(az identity show -g "$rg" -n "$job_identity" --query clientId -o tsv)
 subnet=$(az network vnet subnet show -g "$rg" --vnet-name "${prefix}-vnet" -n jobs --query id -o tsv)
 location=$(az group show -n "$rg" --query location -o tsv)
 name="${prefix}-job-$(date +%s)"
@@ -38,7 +42,8 @@ secure=""
 # a quote written twice (security review 39, S1). A line break is refused,
 # here and not in a subshell, so that the script stops.
 single_line() {
-  for v in "$@"; do case "$v" in *$'\n'*|*$'\r'*) echo "Line breaks are not accepted here." >&2; exit 2 ;; esac; done
+  # And U+0085, U+2028, U+2029, which YAML also reads as line breaks (security review 41, C2).
+  for v in "$@"; do case "$v" in *$'\n'*|*$'\r'*|*$'\xc2\x85'*|*$'\xe2\x80\xa8'*|*$'\xe2\x80\xa9'*) echo "Line breaks are not accepted here." >&2; exit 2 ;; esac; done
 }
 yq() { printf "'%s'" "${1//\'/\'\'}"; }
 case "$task" in
@@ -58,9 +63,10 @@ case "$task" in
     single_line "$r_tenant" "$r_seq" "$r_field" "$r_marker" "$r_by" "$r_reason" "$r_operator"
     script=dist/platform/redact-audit-entry.js
     # The row is signed with the checkpoints' key (security review 39, M1).
-    secrets="${secrets};AUDIT_SIGNING_KEY=${vault}/audit-signing-key"
-    secure=$(printf '      - name: REDACT_TENANT_ID\n        value: %s\n      - name: REDACT_SEQ\n        value: %s\n      - name: REDACT_FIELD\n        value: %s\n      - name: REDACT_MARKER\n        value: %s\n      - name: REDACT_ORDERED_BY\n        value: %s\n      - name: REDACT_REASON\n        value: %s\n      - name: REDACT_OPERATOR\n        value: %s\n' \
-      "$(yq "$r_tenant")" "$(yq "$r_seq")" "$(yq "$r_field")" "$(yq "$r_marker")" "$(yq "$r_by")" "$(yq "$r_reason")" "$(yq "$r_operator")") ;;
+    # Only the owner's URL and the redaction key: this identity reads nothing else.
+    secrets="DATABASE_URL=${admin_vault}/database-url-owner;AUDIT_REDACTION_KEY=${vault}/audit-redaction-key"
+    secure=$(printf '      - name: REDACT_TENANT_ID\n        value: %s\n      - name: REDACT_SEQ\n        value: %s\n      - name: REDACT_FIELD\n        value: %s\n      - name: REDACT_MARKER\n        value: %s\n      - name: REDACT_ORDERED_BY\n        value: %s\n      - name: REDACT_REASON\n        value: %s\n      - name: REDACT_OPERATOR\n        value: %s\n      - name: REDACT_CONTAINER_GROUP\n        value: %s\n' \
+      "$(yq "$r_tenant")" "$(yq "$r_seq")" "$(yq "$r_field")" "$(yq "$r_marker")" "$(yq "$r_by")" "$(yq "$r_reason")" "$(yq "$r_operator")" "$(yq "$name")") ;;
   *) echo "unknown task: $task" >&2; exit 2 ;;
 esac
 

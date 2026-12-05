@@ -1174,9 +1174,9 @@ check's lock for the client, it:
   id, the field's path, the marker, the body hash before and after, who at
   the client ordered it, the reason, who at Trustline ran the job, and
   when. No hash of the removed value alone is kept (review 39, M2);
-- signs that row with Trustline's audit key (`AUDIT_SIGNING_KEY`, the
-  checkpoints' keyring, `AuditKeys.signRedaction`), every column but the
-  id; without the key it refuses;
+- signs that row with the register's own key (`AUDIT_REDACTION_KEY`,
+  `RedactionKeys.sign`), every column but the id; without the key, or with
+  a retired one, it refuses;
 - writes `audit_entry_redacted` in the client's own trail (sealed as any
   entry: the entry's number, the field, who ordered it and why) and
   `audit_redaction` in `platform_audit_log`.
@@ -1191,10 +1191,10 @@ C1).
 
 **The check** accepts a body hash that differs from the seal only when:
 
-- every register row for that entry is signed by a key Trustline
-  publishes and the signature holds (a row that is unsigned, signed with an
-  unknown or retired key, or whose words were changed is itself a break,
-  `content_changed`, at its entry);
+- every register row for that entry is signed by a redaction key in
+  `AUDIT_REDACTION_PUBLIC_KEYS` (retired or not) and the signature holds. A row that is unsigned, signed
+  with an unknown key, or whose words were changed is itself a break,
+  `content_changed`, at its entry;
 - the rows are of that very entry (`entry_id`), and lead one from another,
   by their hashes, from the sealed `body_hash` to the hash found now (no
   two rows from the same hash);
@@ -1205,6 +1205,24 @@ It then reports the entry in `redactedSeqs`, reads on, records how many in
 `audit.view` and `settings.manage` the first time a check reads each
 redaction (`audit_entry_redacted` notice). Any other difference is still
 `content_changed`.
+
+**The register's own key (review 41, M1).** Rows are signed with
+`AUDIT_REDACTION_KEY`, never the checkpoints' key, held only by the
+redaction job's identity (`<prefix>-redact-id`), which reads nothing else
+but the owner's URL. The API checks rows with `AUDIT_REDACTION_PUBLIC_KEYS`
+(`RedactionKeys`, `src/audit/redaction-keys.ts`), a list that never checks
+a checkpoint. A key replaced stays in the list and still checks its rows;
+a key listed in `AUDIT_REDACTION_RETIRED_KEY_IDS` checks its rows and signs
+nothing new. A row under a key not in the list is a break.
+
+**The trail's own entry is required (review 41, S1).** Every signed row
+read must have exactly one sealed `audit_entry_redacted` entry later in the
+chain with the same redaction id, entry number and field, and every such
+entry must name a signed row; otherwise the check reports
+`content_changed`. An entry with signed rows must be as the last one left
+it: a masked value put back is a break too (C1). The job checks every
+earlier row of the entry before building on it, refuses a path key that
+starts with `-`, and records the container group it ran in (C3).
 
 **What the hashes still reveal (review 39, decision 2).** A redacted
 entry's `body_hash`, its `hash`, every later link and every signed

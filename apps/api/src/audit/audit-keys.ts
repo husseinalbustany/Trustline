@@ -7,7 +7,7 @@ import {
   verify,
   type KeyObject,
 } from 'node:crypto';
-import { checkpointMessage, redactionMessage, type RedactionSigned } from './chain.js';
+import { checkpointMessage } from './chain.js';
 
 /** The variable holding Trustline's private key for checkpoints. */
 export const SIGNING_KEY_VARIABLE = 'AUDIT_SIGNING_KEY';
@@ -112,16 +112,6 @@ export class AuditKeys {
   /** Signs a checkpoint, or says it cannot (no key). */
   sign(cp: Parameters<typeof checkpointMessage>[0]) {
     return this.signText(checkpointMessage(cp));
-  }
-
-  /** Signs a row of the redaction register, the same way (security review 39, M1). */
-  signRedaction(r: RedactionSigned) {
-    return this.signText(redactionMessage(r));
-  }
-
-  /** Whether a register row's signature holds: as `check`, for a checkpoint. */
-  checkRedaction(r: RedactionSigned & { keyId: string | null; signature: string | null }) {
-    return this.checkText(redactionMessage(r), r.keyId, r.signature);
   }
 
   private signText(message: string) {

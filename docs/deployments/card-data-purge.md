@@ -360,8 +360,8 @@ The register can be written only by the owner role, which only the
 operator jobs use. The running API can read it (for the check) but cannot
 write it. Triggers refuse changing or removing a row, but the owner can get
 round them: what protects a row is that the job **signs** it with
-Trustline's audit key (the checkpoints' key, from Key Vault, which the
-owner's database URL does not give). The check takes only rows whose
+the redaction register's own key (`audit-redaction-key`, read only by
+the redaction job's identity, never the checkpoints' key). The check takes only rows whose
 signature holds; any other row is itself reported as a break. Each row
 keeps:
 
@@ -413,8 +413,10 @@ redaction tells the client's holders of `audit.view` and
    The values are written as they are, quotes and backslashes included;
    line breaks are refused. The marker may not contain a run of six digits
    or more, and no value may hold a card number however typed. The job
-   records who at Trustline ran it (your Azure sign-in) and needs the
-   audit signing key, which `run-job.sh` gives it from Key Vault. The job prints the register
+   records who at Trustline ran it (your Azure sign-in) and the container
+   group it ran in, and runs as its own identity, which reads only the
+   owner's URL and the redaction key. Keep the Azure Activity Log at least
+   as long as purge records. The job prints the register
    row's id and the body hash before and after. It refuses a field that is
    missing or already masked.
 5. Confirm with the checks. There is no check on demand: the nightly
