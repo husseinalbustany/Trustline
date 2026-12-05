@@ -975,6 +975,7 @@
       },
       "document_owner_assigned_confirm": "You are now the owner of {reference}: confirm by {confirmBy} that what was imported matches the approved original. Its periodic review and its re-issue are yours.",
       "signing_pin_locked": "Signing with your PIN is locked after too many wrong PINs, and the session they were typed in was signed out. Ask your administrator to reset it. If it was not you, say so.",
+      "password_changed": "Your password was changed with a password link, and every session you had was signed out. If it was not you, tell your administrator at once.",
       "review_approval_turned_off": "Documents of the type “{type}”: a “no change” review no longer needs the Approving authority's signature, as the setting was turned off.",
       "audit_chain_broken": {
         "seq": "The daily check found that the audit trail no longer matches its seals from entry {seq} ({kind}). Contact Trustline so the cause can be found.",
@@ -1927,6 +1928,85 @@
       "notSent": "Password links cannot be sent right now. Ask your administrator.",
       "invalid": "Check the organization ID and the email address, then try again.",
       "error": "The request could not be sent. Try again."
+    },
+    "twoFactor": {
+      "errors": {
+        "two_factor_failed": "This code is wrong, already used or expired, or the account is locked. Check the code in your authenticator app, or sign in again.",
+        "two_factor_wrong_code": "This code is wrong or already used. Wait for the next code in your authenticator app and try again.",
+        "two_factor_enabled": "Two-factor sign-in is already on for your account.",
+        "two_factor_not_enabled": "Two-factor sign-in is not on for this account.",
+        "no_enrolment": "Nothing is waiting to be confirmed, or it took too long. Start setting up two-factor sign-in again.",
+        "own_two_factor": "You cannot reset your own two-factor sign-in. Ask another administrator.",
+        "two_factor_unavailable": "Two-factor sign-in is not available right now. Try again later, or contact Trustline support.",
+        "two_factor_code_required": "Enter the code from your authenticator app, or a recovery code, to set a new password."
+      },
+      "copy": "Copy",
+      "copied": "Copied",
+      "setup": {
+        "title": "Set up two-factor sign-in",
+        "stepApp": "Open an authenticator app on your phone, such as Microsoft Authenticator or Google Authenticator.",
+        "stepScan": "Add an account in it by scanning this code, or by typing the key below.",
+        "stepCode": "Enter the six-digit code the app then shows.",
+        "qrLabel": "QR code to add Trustline to an authenticator app",
+        "manual": "Or type this key:",
+        "code": "Code from the app",
+        "confirm": "Turn on",
+        "preparing": "Preparing…"
+      },
+      "recovery": {
+        "title": "Save your recovery codes",
+        "intro": "If you lose your phone, each of these codes signs you in once instead of the app. Keep them somewhere safe, apart from your phone. They are not shown again.",
+        "fileHeading": "{app}: recovery codes for two-factor sign-in. Each works once.",
+        "fileName": "recovery-codes.txt",
+        "copy": "Copy the codes",
+        "download": "Download",
+        "saved": "I have saved these codes somewhere safe"
+      },
+      "login": {
+        "title": "Enter the code from your app",
+        "help": "Open your authenticator app and enter the six-digit code it shows for Trustline.",
+        "code": "Code",
+        "recoveryTitle": "Use a recovery code",
+        "recoveryHelp": "Enter one of the recovery codes you saved when you set up two-factor sign-in. Each works once.",
+        "recoveryCode": "Recovery code",
+        "recoveryInvalid": "A recovery code looks like abcd-efgh-ijkl.",
+        "useRecovery": "Use a recovery code instead",
+        "useApp": "Use the code from the app instead",
+        "continue": "Continue",
+        "fewLeftTitle": "Few recovery codes left",
+        "noneLeft": "You have used your last recovery code. Make new ones under My preferences now.",
+        "oneLeft": "You have one recovery code left. Make new ones under My preferences.",
+        "twoLeft": "You have two recovery codes left. Make new ones under My preferences.",
+        "fewLeft": "You have {count} recovery codes left. Make new ones under My preferences.",
+        "enrolIntro": "Your role needs a second step at sign-in. Set it up once now; afterwards you enter a code from your phone each time you sign in."
+      },
+      "settings": {
+        "title": "Two-factor sign-in",
+        "loading": "Loading…",
+        "loadError": "Your two-factor sign-in could not be loaded.",
+        "error": "Something went wrong and nothing was changed. Try again.",
+        "wrongPassword": "That password is not right.",
+        "codeInvalid": "The code is six digits.",
+        "on": "On",
+        "off": "Off",
+        "since": "Since {date}",
+        "noCodesLeft": "No recovery code left. Make new ones.",
+        "oneCodeLeft": "One recovery code left.",
+        "twoCodesLeft": "Two recovery codes left.",
+        "codesLeft": "{count} recovery codes left.",
+        "noTurnOff": "It cannot be turned off here. If you lose your phone and your recovery codes, ask an administrator to reset it.",
+        "renew": "Make new recovery codes",
+        "renewIntro": "Enter your password and a code from your app. Your old recovery codes stop working.",
+        "renewSubmit": "Make new codes",
+        "requiredHelp": "Your role needs it: you will be asked to set it up at your next sign-in. You can do it now.",
+        "optionalHelp": "A code from your phone at each sign-in, as well as your password, keeps your account safe even if your password is found out.",
+        "turnOn": "Turn on two-factor sign-in",
+        "enrolIntro": "Enter your password to begin.",
+        "password": "Password",
+        "cancel": "Cancel",
+        "next": "Next",
+        "done": "Done"
+      }
     }
   },
   "admin": {
@@ -2558,6 +2638,27 @@
         "data_protection_authority": "Data protection authority",
         "other": "Other"
       }
+    },
+    "twoFactor": {
+      "title": "Two-factor sign-in",
+      "help": "If this person has lost their phone and their recovery codes, reset their two-factor sign-in. Their sessions end; at their next sign-in they set it up again if their role needs it.",
+      "reset": "Reset two-factor sign-in",
+      "resetting": "Resetting…",
+      "confirmTitle": "Reset this person's two-factor sign-in?",
+      "confirmBody": "Their authenticator and recovery codes are removed and they are signed out everywhere. Check who is asking first: this is how an account is taken over.",
+      "reason": "Why",
+      "reasonHelp": "For example: lost phone, confirmed in person.",
+      "done": "Two-factor sign-in reset.",
+      "errors": {
+        "generic": "Something went wrong and nothing was changed. Try again.",
+        "notFound": "This person is not one you manage.",
+        "missing_permission": "You do not have permission to do this.",
+        "own_two_factor": "You cannot reset your own two-factor sign-in. Ask another administrator.",
+        "two_factor_not_enabled": "Two-factor sign-in is not on for this person: there is nothing to reset.",
+        "cannot_manage_higher_access": "This person holds more access than you may grant, so you cannot reset it.",
+        "language_mismatch": "Write the reason in the organization's languages only.",
+        "two_factor_unavailable": "Two-factor sign-in is not available right now. Try again later."
+      }
     }
   },
   "policies": {
@@ -3034,6 +3135,8 @@
       "pending": "Not yet",
       "overdue": "Overdue",
       "completion": "{percent} have acknowledged version {version}.",
+      "completionRound": "Round {round} of version {version}: {percent} have acknowledged so far. Everyone was asked again when this round opened, so the share starts again from zero.",
+      "peopleRound": "By person, round {round}",
       "byUnit": "By unit",
       "round": "Acknowledgement round {round}. The figures below are for this round only.",
       "earlierRounds": "Earlier rounds",
@@ -3808,6 +3911,10 @@
       "signing_pin_set": "Signing PIN set or changed",
       "signing_pin_reset": "Signing PIN reset",
       "signing_pin_locked": "Signing PIN locked",
+      "two_factor_enrolled": "Two-factor sign-in set up",
+      "two_factor_reset": "Two-factor sign-in reset by an administrator",
+      "two_factor_recovery_code_used": "Recovery code used to sign in",
+      "two_factor_recovery_codes_renewed": "New recovery codes made",
       "user_created": "User added",
       "user_updated": "User's details changed",
       "user_roles_changed": "User's roles changed",
@@ -4270,7 +4377,7 @@
       },
       "policies.acknowledged": {
         "name": "Acknowledgement completion",
-        "help": "At the end of the month, of the acknowledgements due on documents in force, the share given."
+        "help": "At the end of the month, of the acknowledgements due on documents in force, the share given. Where staff are asked to acknowledge a document again every so many months, it counts the current round: the share starts again when a round opens."
       },
       "risks.past_review": {
         "name": "Risks past their review date",

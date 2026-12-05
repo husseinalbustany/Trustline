@@ -9,6 +9,7 @@ import { addMonths, dayOf, shiftDay } from '../i18n/time-zones.js';
 import type { Localized } from '../i18n/locales.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { createDatabase } from './client.js';
+import { seedSignIn } from './seed-sign-in.js';
 import { auditLog, roles, tenants, users } from './schema.js';
 import { TenantDb } from './tenant-db.service.js';
 
@@ -129,7 +130,8 @@ async function build(tenant: typeof tenants.$inferSelect, password: string, db: 
       const cookieOut = res.headers.getSetCookie?.()[0]?.split(';')[0];
       return (cookieOut ? { body: parsed, cookie: cookieOut } : parsed) as never;
     };
-    const login = async (email: string) => (await call<{ cookie: string }>('POST', '/auth/login', { org: tenant.slug, email, password })).cookie;
+    // Through the real sign-in, two-factor enrolment included (seed-sign-in.ts).
+    const { login, printEnrolled } = seedSignIn(call, tenant.slug, password);
     const today = dayOf(new Date(), tenant.timeZone);
 
     // The first administrator, as the portal makes one, then everyone else
@@ -197,6 +199,7 @@ async function build(tenant: typeof tenants.$inferSelect, password: string, db: 
     await training(call, { rami, rima, youssef, sara, tarek, walid }, unit, today, password);
     // Written last: the mark that every record is there.
     await tenantDb.withTenant(tenant.id, (tx) => provisioning.audit(tx, tenant.id, null, 'showcase_seeded', 'tenant', tenant.id, {}));
+    printEnrolled();
   } finally {
     await app.close();
   }

@@ -44,6 +44,8 @@ export type Wording = {
     review_approval_requested: { subject: string; body: string };
     signing_pin_set: { subject: string; body: string };
     signing_pin_changed: { subject: string; body: string };
+    /** The person's password changed through a link (security review 40, S2). */
+    password_changed: { subject: string; body: string };
     signing_pin_reset: { subject: string; body: string };
     signing_pin_locked: { subject: string; body: string };
     /** A full data export (docs/specs/data-export.md): names nobody. */

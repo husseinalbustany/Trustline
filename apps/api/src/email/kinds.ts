@@ -29,6 +29,9 @@ export const IMMEDIATE: Partial<Record<NotificationKind, 'always' | 'serious' | 
   // review 11): so that a change they did not make is seen.
   signing_pin_changed: 'always',
   signing_pin_locked: 'always',
+  // Their password changed through a link (security review 40, S2): so that
+  // a change they did not make is seen.
+  password_changed: 'always',
   // The week's head of the audit chain, to the Administrators (decision 5
   // of the audit trail): a copy of it outside Trustline's hands.
   audit_chain_head: 'always',
@@ -100,6 +103,7 @@ export type ImmediateKind =
   | 'review_approval_requested'
   | 'signing_pin_changed'
   | 'signing_pin_locked'
+  | 'password_changed'
   | 'audit_chain_head'
   | 'data_export_changed'
   | 'contract_ending'
@@ -162,6 +166,7 @@ export const SAFETY_WHILE_SUSPENDED: NotificationKind[] = [
   // About the person's own signing PIN: never held back.
   'signing_pin_changed',
   'signing_pin_locked',
+  'password_changed',
   // Evidence of the audit trail: never held back.
   'audit_chain_head',
   // Exporting stays open while suspended (data export, decision 6).
@@ -239,6 +244,7 @@ export const COMPULSORY_FOR_ASSIGNEES: NotificationKind[] = [
 export const COMPULSORY_FOR_EVERYONE: NotificationKind[] = [
   'signing_pin_changed',
   'signing_pin_locked',
+  'password_changed',
   'audit_chain_head',
   // To those who may export or manage the settings only: a full export of
   // everything is not to be missed.

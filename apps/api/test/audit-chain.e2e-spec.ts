@@ -685,6 +685,22 @@ describe('the audit chain', () => {
       await expect(redact(h1, x1.seq, ['description'])).rejects.toThrow(/register row Trustline did not sign/);
     });
 
+    it('publishes the redaction keys at /audit/keys, apart from the checkpoints’ and the exports’ keys', async () => {
+      const body = (await http().get('/audit/keys').expect(200)).body as {
+        keys: { keyId: string }[];
+        exportKeys: { keyId: string }[];
+        redactionKeys: { keyId: string; algorithm: string; publicKey: string | null; retired: boolean }[];
+      };
+      const id = keys().signer!.keyId;
+      expect(body.redactionKeys).toEqual([{ keyId: id, algorithm: 'Ed25519', publicKey: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/), retired: false }]);
+      // The same public key checks a row: what a verifier outside Trustline would use.
+      const published = createPublicKey({ key: Buffer.from(body.redactionKeys[0].publicKey!, 'base64'), format: 'der', type: 'spki' });
+      expect(new RedactionKeys({ AUDIT_REDACTION_PUBLIC_KEYS: published.export({ type: 'spki', format: 'pem' }).toString() }).verifiers.has(id)).toBe(true);
+      // Never among the other lists, nor theirs among it.
+      expect([...body.keys, ...body.exportKeys].map((k) => k.keyId)).not.toContain(id);
+      expect(body.redactionKeys.map((k) => k.keyId)).not.toEqual(expect.arrayContaining(body.keys.map((k) => k.keyId)));
+    });
+
     it('ties every signed redaction to its own entry in the trail, both ways, and sees one undone (security review 41, S1 and C1)', async () => {
       // A row signed with the redaction key, inserted round the job: no entry in the trail says it.
       const h1 = await fresh('redaction-untold');

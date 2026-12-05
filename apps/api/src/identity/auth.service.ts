@@ -6,6 +6,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -41,6 +42,7 @@ import { buildScope, covers, type Scope } from './scope.js';
 import { SecurityNotices } from './security-notices.service.js';
 import { accessOpen } from './external-access.service.js';
 import { SignInCodes } from './sign-in-codes.service.js';
+import { TwoFactorService, twoFactorRequired } from './two-factor.service.js';
 import { ResetLinks } from './reset-links.service.js';
 import { clientKey, RateLimiter } from '../security/rate-limiter.js';
 import { dayOf, shiftDay, startOfDay } from '../i18n/time-zones.js';
@@ -56,6 +58,12 @@ export const SIGNING_PIN_FRESH_MS = 10 * 60_000;
 export const FORGOT_PASSWORD_LINK_MINUTES = 30;
 /** "Forgot password" links one account is sent in an hour, at most (A2). */
 export const FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR = 3;
+/**
+ * "Forgot password" links one client's people are sent in an hour, at most
+ * (security review 40, S1): past it, nothing more is sent, and the answer
+ * is the same, so it tells nothing about the client.
+ */
+export const FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR = 30;
 /**
  * "Forgot password" requests one network address may make in an hour (A2):
  * enough for a ward sharing one address, too few to go through a list.
@@ -226,30 +234,61 @@ export class AuthService {
     private readonly entitlements: EntitlementsService,
     private readonly notices: SecurityNotices,
     private readonly codes: SignInCodes,
+    private readonly twoFactor: TwoFactorService,
     private readonly resetLinks: ResetLinks,
   ) {}
 
   /** "Forgot password" requests one address may make in an hour, whatever it asks for (A2). */
   readonly forgotByAddress = new RateLimiter(FORGOT_PASSWORD_PER_IP_PER_HOUR, 3_600_000);
 
+  private readonly logger = new Logger(AuthService.name);
+  /** A `sent: false` audit entry per account, at most one an hour (security review 40, S1). */
+  private readonly forgotRefusalAudited = new RateLimiter(1, 3_600_000);
+  /** The requests answered and still being worked, for `forgotSettled`. */
+  private readonly forgotPending = new Set<Promise<void>>();
+
+  /**
+   * "Forgot password" (A2), after the request has been answered (security
+   * review 40, M2): nothing is looked up before the 202, so how long it
+   * took tells nothing, and nothing here can turn into an error only a real
+   * account gets. Started with `setImmediate`, not on the response's
+   * `finish`, so a dropped connection still sends (S1). Never throws.
+   */
+  forgotLater(input: { org: string; email: string; ip: string | null }) {
+    const work = new Promise<void>((done) => {
+      setImmediate(() => {
+        this.forgotPassword(input)
+          .catch((error: unknown) => this.logger.error(`Forgot password failed: ${error instanceof Error ? error.name : 'unknown error'}`))
+          .finally(done);
+      });
+    });
+    this.forgotPending.add(work);
+    void work.finally(() => this.forgotPending.delete(work));
+  }
+
+  /** Waits for every request answered so far to have been worked: for tests. */
+  async forgotSettled() {
+    while (this.forgotPending.size > 0) await Promise.all(this.forgotPending);
+  }
+
   /**
    * "Forgot password" (A2): a single-use link to set a new password, valid
    * FORGOT_PASSWORD_LINK_MINUTES, emailed to an active member of staff who
    * signs in with a password, of a client that signs in with passwords.
    * Nobody else gets anything: not an external reviewer, not an account
-   * invited or disabled, not one without a password. The answer is the
-   * same whatever happens, and the email goes out after it (`dispatch`), so
-   * that neither tells whether the address exists. One address gets at
-   * most FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR links an hour, counted in the
-   * database; the rest are recorded, not sent. The link is redeemed as any
-   * other (`acceptInvite`), which ends every session; it signs nobody in,
-   * so a second factor, where there is one, is still asked at sign-in.
-   *
-   * Returns the email to send, if any, for `dispatch`.
+   * invited or disabled, not one without a password. Run after the answer
+   * (`forgotLater`). One account gets at most
+   * FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR links an hour, one client
+   * FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR, counted in the database; a link
+   * whose email could not be sent does not count (S1). The rest are
+   * audited once an hour per account, not sent. The link is redeemed as
+   * any other (`acceptInvite`), which ends every session and signs nobody
+   * in, so a second factor, where there is one, is still asked at sign-in.
+   * Returns whether an email was handed over.
    */
   async forgotPassword(input: { org: string; email: string; ip: string | null }) {
     const tenant = await this.findTenant(input.org, true, 'core');
-    if (!tenant) return null;
+    if (!tenant) return false;
     const made = await this.tenantDb.withTenant(tenant.id, async (tx) => {
       // Locked, so that requests at once are counted one by one.
       const [user] = await tx
@@ -258,24 +297,41 @@ export class AuthService {
         .where(eq(users.email, input.email.trim().toLowerCase()))
         .for('update');
       if (!user || user.kind !== 'staff' || user.status !== 'active' || !user.hasPassword) return null;
-      const [{ recent }] = await tx
-        .select({ recent: count() })
-        .from(userTokens)
-        .where(and(eq(userTokens.userId, user.id), eq(userTokens.purpose, 'password_reset_self'), gt(userTokens.createdAt, new Date(Date.now() - 3_600_000))));
-      const sent = recent < FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR;
-      await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent }, input.ip);
-      if (!sent) return null;
+      // Someone who must use two-factor and has not set it up gets no link:
+      // the mailbox alone would then give a new password and the enrolment
+      // of anyone's authenticator (security review 40, M3, decision 4). An
+      // administrator handles it. Same answer; recorded.
+      if (await this.mustEnrolFirst(tx, user.id)) {
+        if (this.forgotRefusalAudited.hit(user.id) === 0) {
+          await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent: false, reason: 'two_factor_not_enrolled' }, input.ip);
+        }
+        return null;
+      }
+      // Links sent in the last hour: a link voided because its email could
+      // not be sent expired as it was made (ResetLinks), and is not one.
+      const sentSince = and(
+        eq(userTokens.purpose, 'password_reset_self'),
+        gt(userTokens.createdAt, new Date(Date.now() - 3_600_000)),
+        gt(userTokens.expiresAt, userTokens.createdAt),
+      );
+      const [{ mine }] = await tx.select({ mine: count() }).from(userTokens).where(and(eq(userTokens.userId, user.id), sentSince));
+      const [{ client }] = await tx.select({ client: count() }).from(userTokens).where(sentSince);
+      const reason = mine >= FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR ? 'account_limit' : client >= FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR ? 'organization_limit' : null;
+      if (reason) {
+        // Once an hour per account, so that requests cannot grow the
+        // client's sealed audit trail without end (S1).
+        if (this.forgotRefusalAudited.hit(user.id) === 0) {
+          await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent: false, reason }, input.ip);
+        }
+        return null;
+      }
+      await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent: true }, input.ip);
       const link = await this.provisioning.createInvite(tx, tenant.id, user.id, 'password_reset_self', FORGOT_PASSWORD_LINK_MINUTES);
       const queueId = await this.resetLinks.queue(tx, tenant.id, user.id);
       return { user, link: { token: link.token, queueId, minutes: FORGOT_PASSWORD_LINK_MINUTES } };
     });
-    return made && { tenant, ...made };
-  }
-
-  /** Sends what `forgotPassword` made, once the request has been answered. Never throws. */
-  dispatch(made: Awaited<ReturnType<AuthService['forgotPassword']>>) {
-    if (!made) return Promise.resolve(false);
-    return this.resetLinks.sendSelfReset(made.tenant, made.user, made.link);
+    if (!made) return false;
+    return this.resetLinks.sendSelfReset(tenant, made.user, made.link);
   }
 
   /** Whether sending is possible at all here: refused the same for every address (503 `link_not_sent`). */
@@ -368,7 +424,7 @@ export class AuthService {
     password: string;
     client: 'web' | 'mobile';
     ip: string | null;
-  }): Promise<{ token: string } | { challenge: string } | null> {
+  }): Promise<{ token: string } | { challenge: string } | { twoFactor: 'verify' | 'enrol'; challenge: string } | null> {
     const tenant = await this.findTenant(input.org, true, 'core', { exitWindow: true });
     if (!tenant) {
       await this.burnTime(input.password);
@@ -464,9 +520,19 @@ export class AuthService {
         }
         return { issued, user: fresh };
       }
+      // Two-factor (docs/specs/two-factor.md): for anyone who turned it on,
+      // and anyone whose roles require it, who must set it up first. The
+      // failures are not counted back yet: only an opened session does that.
+      const access = await this.accessOf(tx, fresh.id, fresh.kind);
+      const { enabled } = await this.twoFactor.stateOf(tx, fresh.id);
+      if (enabled || twoFactorRequired(fresh.kind, access.permissions)) {
+        const purpose = enabled ? ('verify' as const) : ('enrol' as const);
+        return { twoFactor: purpose, challenge: await this.twoFactor.issueChallenge(tx, tenant.id, fresh.id, purpose, input.client) };
+      }
       return { token: await this.openSession(tx, tenant, fresh, input.client, input.ip, null) };
     });
     if (!outcome) return null;
+    if ('twoFactor' in outcome && outcome.twoFactor) return { twoFactor: outcome.twoFactor, challenge: outcome.challenge! };
     if (!('issued' in outcome) || !outcome.issued) return { token: outcome.token! };
     await this.codes.send(tenant, outcome.user, outcome.issued);
     return { challenge: outcome.issued.challenge };
@@ -520,6 +586,163 @@ export class AuthService {
     });
   }
 
+  /** A wrong second factor counts as a wrong password does, toward the same lock. */
+  private async countFailure(tx: Transaction, tenantId: string, userId: string, locked: boolean, ip: string | null) {
+    if (!locked) {
+      await tx
+        .update(users)
+        .set({
+          failedAttempts: sql`case when ${users.failedAttempts} + 1 >= ${MAX_FAILED_ATTEMPTS} then 0 else ${users.failedAttempts} + 1 end`,
+          lockedUntil: sql`case when ${users.failedAttempts} + 1 >= ${MAX_FAILED_ATTEMPTS} then now() + make_interval(mins => ${LOCK_MINUTES}) else ${users.lockedUntil} end`,
+        })
+        .where(eq(users.id, userId));
+    }
+    await this.provisioning.audit(tx, tenantId, userId, 'sign_in_failed', 'user', userId, {
+      locked,
+      reason: 'wrong_two_factor_code',
+    }, ip);
+  }
+
+  /** The person a pending sign-in is for, under a row lock, and whether they are locked. */
+  private async challengedUser(tx: Transaction, userId: string) {
+    const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
+    return { user, locked: !!user?.lockedUntil && user.lockedUntil > new Date() };
+  }
+
+  /**
+   * The second step of a two-factor sign-in (docs/specs/two-factor.md): the
+   * challenge and a code from the authenticator, or a recovery code. A
+   * session token, or null for anything wrong. A wrong code uses a try of
+   * the challenge and counts toward the person's lock; locked, even the
+   * right one is refused.
+   */
+  async loginWithTwoFactor(input: { org: string; challenge: string; code: string; ip: string | null }) {
+    const tenant = await this.findTenant(input.org, true, 'core', { exitWindow: true });
+    if (!tenant) return null;
+    return this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const challenge = await this.twoFactor.findChallenge(tx, input.challenge, 'verify');
+      if (!challenge) return null;
+      const { user, locked } = await this.challengedUser(tx, challenge.userId);
+      const passed = locked ? null : await this.twoFactor.verify(tx, tenant.id, challenge.userId, input.code);
+      if (!passed) {
+        await this.twoFactor.challengeFailed(tx, challenge);
+        await this.countFailure(tx, tenant.id, challenge.userId, locked, input.ip);
+        return null;
+      }
+      if (!user || user.status !== 'active' || user.kind !== 'staff') return null;
+      await this.twoFactor.useChallenge(tx, challenge.id);
+      if (passed.method === 'recovery_code') {
+        await this.provisioning.audit(tx, tenant.id, user.id, 'two_factor_recovery_code_used', 'user', user.id, {
+          codesLeft: passed.recoveryCodesLeft,
+        }, input.ip);
+      }
+      return {
+        token: await this.openSession(tx, tenant, user, challenge.client, input.ip, passed.method),
+        client: challenge.client,
+        recoveryCodesLeft: passed.method === 'recovery_code' ? passed.recoveryCodesLeft : null,
+      };
+    });
+  }
+
+  /**
+   * Setting up two-factor during sign-in, for someone whose roles require
+   * it: a new secret, shown once. Null when the challenge is not a live one
+   * for enrolment. Nothing is audited until the first code confirms it.
+   */
+  async startLoginEnrolment(input: { org: string; challenge: string }) {
+    const tenant = await this.findTenant(input.org, true, 'core', { exitWindow: true });
+    if (!tenant) return null;
+    return this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const challenge = await this.twoFactor.findChallenge(tx, input.challenge, 'enrol');
+      if (!challenge) return null;
+      const { user, locked } = await this.challengedUser(tx, challenge.userId);
+      if (!user || locked || user.status !== 'active') return null;
+      const { enabled } = await this.twoFactor.stateOf(tx, user.id);
+      if (enabled) return null;
+      return this.twoFactor.startEnrolment(tx, tenant.id, user.id, user.email);
+    });
+  }
+
+  /**
+   * The first code of the secret shown during sign-in: two-factor is on, the
+   * session opens, and the ten recovery codes are returned, once. Null for
+   * anything wrong, counted as a wrong code at sign-in is.
+   */
+  async confirmLoginEnrolment(input: { org: string; challenge: string; code: string; ip: string | null }) {
+    const tenant = await this.findTenant(input.org, true, 'core', { exitWindow: true });
+    if (!tenant) return null;
+    return this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const challenge = await this.twoFactor.findChallenge(tx, input.challenge, 'enrol');
+      if (!challenge) return null;
+      const { user, locked } = await this.challengedUser(tx, challenge.userId);
+      const confirmed = locked ? null : await this.twoFactor.confirmEnrolment(tx, tenant.id, challenge.userId, input.code);
+      if (!confirmed || confirmed.outcome !== 'ok') {
+        await this.twoFactor.challengeFailed(tx, challenge);
+        await this.countFailure(tx, tenant.id, challenge.userId, locked, input.ip);
+        return null;
+      }
+      if (!user || user.status !== 'active' || user.kind !== 'staff') return null;
+      await this.twoFactor.useChallenge(tx, challenge.id);
+      await this.provisioning.audit(tx, tenant.id, user.id, 'two_factor_enrolled', 'user', user.id, { during: 'sign_in' }, input.ip);
+      return {
+        token: await this.openSession(tx, tenant, user, challenge.client, input.ip, 'totp'),
+        client: challenge.client,
+        recoveryCodes: confirmed.recoveryCodes,
+      };
+    });
+  }
+
+  /** The person's own two-factor state, and whether their roles require it. */
+  async twoFactorStatus(auth: AuthContext) {
+    const state = await this.tenantDb.withTenant(auth.tenant.id, (tx) => this.twoFactor.stateOf(tx, auth.user.id));
+    return { ...state, required: twoFactorRequired(auth.user.kind, auth.permissions) };
+  }
+
+  /** Turning two-factor on from the person's settings, after their password: a new secret, shown once. */
+  async startOwnEnrolment(auth: AuthContext, password: string, ip: string | null) {
+    await this.confirmPassword(auth, password, 'two_factor_enrol', ip);
+    return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const { enabled } = await this.twoFactor.stateOf(tx, auth.user.id);
+      if (enabled) throw new ConflictException({ code: 'two_factor_enabled' });
+      return this.twoFactor.startEnrolment(tx, auth.tenant.id, auth.user.id, auth.user.email);
+    });
+  }
+
+  /** The first code of the secret shown in settings: on, with ten recovery codes returned once. */
+  async confirmOwnEnrolment(auth: AuthContext, code: string, ip: string | null) {
+    const result = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const confirmed = await this.twoFactor.confirmEnrolment(tx, auth.tenant.id, auth.user.id, code);
+      if (confirmed.outcome === 'ok') {
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_enrolled', 'user', auth.user.id, { during: 'settings' }, ip);
+      }
+      return confirmed;
+    });
+    // Thrown after the transaction, so the wrong try stays counted.
+    if (result.outcome === 'enabled') throw new ConflictException({ code: 'two_factor_enabled' });
+    if (result.outcome === 'none') throw new ConflictException({ code: 'no_enrolment' });
+    if (result.outcome === 'wrong') throw new BadRequestException({ code: 'two_factor_wrong_code' });
+    return { recoveryCodes: result.recoveryCodes };
+  }
+
+  /** New recovery codes, the old voided: after the password and a code from the authenticator. */
+  async renewRecoveryCodes(auth: AuthContext, password: string, code: string, ip: string | null) {
+    await this.confirmPassword(auth, password, 'two_factor_recovery_codes', ip);
+    const result = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
+      const { enabled } = await this.twoFactor.stateOf(tx, auth.user.id);
+      if (!enabled) return 'not_enabled' as const;
+      // Only a code from the authenticator: a recovery code cannot make more.
+      if (!/^\d{6}$/.test(code)) return 'wrong' as const;
+      const passed = await this.twoFactor.verify(tx, auth.tenant.id, auth.user.id, code);
+      if (!passed) return 'wrong' as const;
+      const recoveryCodes = await this.twoFactor.newRecoveryCodes(tx, auth.tenant.id, auth.user.id);
+      await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_recovery_codes_renewed', 'user', auth.user.id, null, ip);
+      return { recoveryCodes };
+    });
+    if (result === 'not_enabled') throw new ConflictException({ code: 'two_factor_not_enabled' });
+    if (result === 'wrong') throw new BadRequestException({ code: 'two_factor_wrong_code' });
+    return result;
+  }
+
   /**
    * Opens a session, in the sign-in's transaction: recorded, the failures
    * counted back to none. An external reviewer's ends with their last day,
@@ -531,7 +754,7 @@ export class AuthService {
     user: typeof users.$inferSelect,
     client: 'web' | 'mobile',
     ip: string | null,
-    secondFactor: 'email_code' | null,
+    secondFactor: 'email_code' | 'totp' | 'recovery_code' | null,
   ) {
     // The tenant id travels in the token so the session can be looked up
     // under that tenant's row-level security.
@@ -1012,6 +1235,22 @@ export class AuthService {
     return row;
   }
 
+  /** Whether someone's roles require two-factor and they have not set it up. */
+  private async mustEnrolFirst(tx: Transaction, userId: string) {
+    const { permissions } = await this.accessOf(tx, userId, 'staff');
+    if (!twoFactorRequired('staff', permissions)) return false;
+    return !(await this.twoFactor.stateOf(tx, userId)).enabled;
+  }
+
+  /**
+   * Whether a link asks for a code from the person's authenticator as well
+   * (security review 40, decision 3): a link they asked for by email, for an
+   * account with two-factor on. The mailbox alone does not set a password.
+   */
+  private async linkNeedsSecondFactor(tx: Transaction, row: { invite: { purpose: string }; user: { id: string } }) {
+    return row.invite.purpose === 'password_reset_self' && (await this.twoFactor.stateOf(tx, row.user.id)).enabled;
+  }
+
   /** Who a set-password link is for, or null if it cannot be used. */
   async checkInvite(org: string, token: string) {
     const tenant = await this.findTenant(org, true, 'core');
@@ -1027,12 +1266,20 @@ export class AuthService {
         organization: tenant.name,
         defaultLocale: tenant.defaultLocale,
         industryProfile: tenant.industryProfile,
+        // Ask for a code from the authenticator, or a recovery code, too.
+        secondFactor: await this.linkNeedsSecondFactor(tx, row),
       };
     });
   }
 
-  /** Sets the password from a one-time link. False if the link is not valid. */
-  async acceptInvite(org: string, token: string, password: string) {
+  /**
+   * Sets the password from a one-time link. False if the link is not valid.
+   * A link the person asked for, on an account with two-factor on, also
+   * takes a code (`two_factor_code_required` without one; a wrong one is
+   * `two_factor_failed`, counted toward the lock, and leaves the link
+   * usable). Two-factor itself is never changed here (decision 2).
+   */
+  async acceptInvite(org: string, token: string, password: string, code?: string): Promise<boolean | 'two_factor_code_required' | 'two_factor_failed'> {
     const tenant = await this.findTenant(org, true, 'core');
     // Check the link before the slow hash, so a bad one costs nothing, and
     // take the same time whether or not the organization exists.
@@ -1047,6 +1294,20 @@ export class AuthService {
     return this.tenantDb.withTenant(tenant.id, async (tx) => {
       const row = await this.findInvite(tx, tenant.id, token);
       if (!row) return false;
+      if (await this.linkNeedsSecondFactor(tx, row)) {
+        const { locked } = await this.challengedUser(tx, row.user.id);
+        if (!code) return 'two_factor_code_required' as const;
+        const passed = locked ? null : await this.twoFactor.verify(tx, tenant.id, row.user.id, code);
+        if (!passed) {
+          await this.countFailure(tx, tenant.id, row.user.id, locked, null);
+          return 'two_factor_failed' as const;
+        }
+        if (passed.method === 'recovery_code') {
+          await this.provisioning.audit(tx, tenant.id, row.user.id, 'two_factor_recovery_code_used', 'user', row.user.id, {
+            codesLeft: passed.recoveryCodesLeft,
+          });
+        }
+      }
       // Claim the link in one statement: of two requests at once, one wins.
       const claimed = await tx
         .update(userTokens)
@@ -1071,7 +1332,15 @@ export class AuthService {
       if (row.invite.purpose === 'password_reset') {
         await tx.execute(sql`select public.assistant_forget_person(${tenant.id}::uuid, ${row.user.id}::uuid)`);
       }
-      // A new password ends every session that used the old one.
+      // Told, in the app and by an email they cannot switch off, when a
+      // password they had was changed through a link (security review 40,
+      // S2): if someone else used it, the person learns of it.
+      if (row.invite.purpose !== 'invitation') {
+        await this.notices.tell(tx, tenant.id, row.user.id, { kind: 'password_changed' });
+      }
+      // A new password ends every session that used the old one, and any
+      // sign-in waiting for its second step (security review 40, M3).
+      await this.twoFactor.endChallenges(tx, row.user.id);
       await tx
         .update(sessions)
         .set({ revokedAt: new Date() })

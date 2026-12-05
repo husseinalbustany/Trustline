@@ -11,10 +11,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { api, codeOf, statusOf } from "@/lib/api";
+import { fill, numberFormat } from "@/lib/format";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { handOffEmail, takeHandedEmail } from "@/lib/email-handoff";
 import { AuthCard } from "./auth-card";
+import { RecoveryCodes, SetupSecret, twoFactorRefusal } from "./two-factor-parts";
 import { loadPage, returnPath } from "@/lib/navigate";
 import { signedOutReasonIn } from "@/lib/signing";
 
@@ -58,6 +60,13 @@ export function LoginForm({
     null,
   );
   const [restartOrg, setRestartOrg] = useState<string | undefined>(undefined);
+  // Two-factor sign-in: the code from an authenticator app (or a recovery code),
+  // or, for those who must use it and have not yet, setting it up.
+  const [second, setSecond] = useState<{ org: string; challenge: string; recovery: boolean } | null>(null);
+  const [enrol, setEnrol] = useState<{ org: string; challenge: string; secret: string | null; uri: string | null } | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  const tf = t.twoFactor;
 
   // Prefill the organization from the link the hospital shares (?org=), or
   // from the last sign-in on this browser.
@@ -107,6 +116,16 @@ export function LoginForm({
         setBusy(false);
         return;
       }
+      if (answer?.code === "two_factor_required" && answer.challenge) {
+        setSecond({ org, challenge: answer.challenge, recovery: false });
+        setBusy(false);
+        return;
+      }
+      if (answer?.code === "two_factor_enrolment_required" && answer.challenge) {
+        await startEnrol(org, answer.challenge);
+        setBusy(false);
+        return;
+      }
       enter();
       return;
     } catch (err) {
@@ -138,6 +157,69 @@ export function LoginForm({
       ),
     );
 
+  /** Asks for a new secret to set up: a new call voids the one before. */
+  async function startEnrol(org: string, challenge: string) {
+    setEnrol({ org, challenge, secret: null, uri: null });
+    try {
+      const made = await api<{ secret: string; otpauthUri: string }>("/auth/login/two-factor/enrol", { method: "POST", body: { org, challenge } });
+      setEnrol({ org, challenge, secret: made.secret, uri: made.otpauthUri });
+    } catch (err) {
+      setError(twoFactorRefusal(tf, err, t.login.error));
+    }
+  }
+
+  const backToPassword = (org: string) => {
+    setRestartOrg(org);
+    setSecond(null);
+    setEnrol(null);
+    setError(null);
+  };
+
+  async function sendSecond(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!second) return;
+    const form = e.currentTarget;
+    const code = String(new FormData(form).get("code") ?? "").trim();
+    form.reset();
+    if (!second.recovery && !/^\d{6}$/.test(code)) return setError(t.login.codeInvalid);
+    setBusy(true);
+    setError(null);
+    try {
+      const done = await api<{ recoveryCodesLeft?: number } | undefined>("/auth/login/two-factor", { method: "POST", body: { org: second.org, challenge: second.challenge, code } });
+      setSecond(null);
+      // A recovery code was used, and few are left: said before going on.
+      if (typeof done?.recoveryCodesLeft === "number" && done.recoveryCodesLeft <= 3) {
+        setLeft(done.recoveryCodesLeft);
+        setBusy(false);
+        return;
+      }
+      enter();
+      return;
+    } catch (err) {
+      setError(statusOf(err) === 400 ? (second.recovery ? tf.login.recoveryInvalid : t.login.codeInvalid) : twoFactorRefusal(tf, err, t.login.error));
+    }
+    setBusy(false);
+  }
+
+  async function confirmEnrol(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!enrol) return;
+    const form = e.currentTarget;
+    const code = String(new FormData(form).get("code") ?? "").trim();
+    form.reset();
+    if (!/^\d{6}$/.test(code)) return setError(t.login.codeInvalid);
+    setBusy(true);
+    setError(null);
+    try {
+      const done = await api<{ recoveryCodes: string[] }>("/auth/login/two-factor/enrol/confirm", { method: "POST", body: { org: enrol.org, challenge: enrol.challenge, code } });
+      setEnrol(null);
+      setCodes(done.recoveryCodes);
+    } catch (err) {
+      setError(twoFactorRefusal(tf, err, t.login.error));
+    }
+    setBusy(false);
+  }
+
   async function sendCode(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!challenge) return;
@@ -165,6 +247,95 @@ export function LoginForm({
       );
     }
     setBusy(false);
+  }
+
+  const alert = error && (
+    <p role="alert" id={errorId} className="rounded-control border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">
+      {error}
+    </p>
+  );
+  const codeField = (label: string, recovery: boolean) => (
+    <Field label={label} invalid={!!error} describedBy={error ? errorId : undefined}>
+      {recovery ? (
+        <input name="code" required maxLength={20} autoComplete="off" autoCapitalize="none" spellCheck={false} dir="ltr" className={inputClass} />
+      ) : (
+        <input name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" dir="ltr" className={inputClass} />
+      )}
+    </Field>
+  );
+
+  if (codes) {
+    return (
+      <AuthCard eyebrow={appName} theme={t.theme} title={tf.recovery.title}>
+        <RecoveryCodes t={tf} codes={codes} appName={appName} doneLabel={tf.login.continue} onDone={() => { setCodes(null); enter(); }} />
+      </AuthCard>
+    );
+  }
+
+  if (left !== null) {
+    return (
+      <AuthCard eyebrow={appName} theme={t.theme} title={tf.login.fewLeftTitle}>
+        <p role="status" className="text-sm">
+          {[tf.login.noneLeft, tf.login.oneLeft, tf.login.twoLeft][left] ?? fill(tf.login.fewLeft, { count: numberFormat(lang).format(left) })}
+        </p>
+        <Button onClick={enter} className="h-10">
+          {tf.login.continue}
+        </Button>
+      </AuthCard>
+    );
+  }
+
+  if (enrol) {
+    return (
+      <AuthCard eyebrow={appName} theme={t.theme} title={tf.setup.title}>
+        <form key="enrol" onSubmit={confirmEnrol} className="flex flex-col gap-5">
+          <p className="text-sm text-muted">{tf.login.enrolIntro}</p>
+          {alert}
+          {enrol.secret && enrol.uri ? (
+            <>
+              <SetupSecret t={tf} uri={enrol.uri} secret={enrol.secret} />
+              {codeField(tf.setup.code, false)}
+              <Button type="submit" disabled={busy} className="h-10">
+                {tf.setup.confirm}
+              </Button>
+            </>
+          ) : (
+            !error && <p className="text-sm text-muted">{tf.setup.preparing}</p>
+          )}
+          <button type="button" onClick={() => backToPassword(enrol.org)} className="text-sm text-accent-text hover:underline">
+            {t.login.restart}
+          </button>
+        </form>
+      </AuthCard>
+    );
+  }
+
+  if (second) {
+    return (
+      <AuthCard eyebrow={appName} theme={t.theme} title={second.recovery ? tf.login.recoveryTitle : tf.login.title}>
+        <form key={second.recovery ? "recovery" : "totp"} onSubmit={sendSecond} className="flex flex-col gap-5">
+          <p className="text-sm text-muted">{second.recovery ? tf.login.recoveryHelp : tf.login.help}</p>
+          {alert}
+          {codeField(second.recovery ? tf.login.recoveryCode : tf.login.code, second.recovery)}
+          <Button type="submit" disabled={busy} className="h-10">
+            {t.login.codeSubmit}
+          </Button>
+          <button
+            type="button"
+            onClick={() => {
+              setSecond({ ...second, recovery: !second.recovery });
+              setError(null);
+            }}
+            className="text-sm text-accent-text hover:underline"
+          >
+            {second.recovery ? tf.login.useApp : tf.login.useRecovery}
+          </button>
+          <button type="button" onClick={() => backToPassword(second.org)} className="text-sm text-accent-text hover:underline">
+            {t.login.restart}
+          </button>
+        </form>
+      </AuthCard>
+    );
   }
 
   if (challenge) {

@@ -1,0 +1,293 @@
+import { randomBytes } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import { and, count, eq, gt, isNotNull, isNull } from 'drizzle-orm';
+import type { Transaction } from '../database/client.js';
+import { twoFactorChallenges, twoFactorRecoveryCodes, userTwoFactor } from '../database/schema.js';
+import type { Localized } from '../i18n/locales.js';
+import {
+  matchStep,
+  newRecoveryCode,
+  newSecret,
+  openSecret,
+  otpauthUri,
+  RECOVERY_CODES,
+  recoveryCodeHash,
+  sealSecret,
+  twoFactorAvailable,
+  unavailable,
+} from '../security/totp.js';
+import { hashToken } from './provisioning.service.js';
+
+/**
+ * Who must use two-factor sign-in (docs/specs/two-factor.md): staff who hold
+ * any of these anywhere. They can change who has access, how the client is
+ * set up, or read everything that was done.
+ */
+export const TWO_FACTOR_PERMISSIONS = ['users.manage', 'roles.manage', 'settings.manage', 'compliance.manage', 'audit.view'];
+
+/**
+ * Outside production, `TWO_FACTOR_ENFORCEMENT=off` stops requiring it (for
+ * local work and the tests of everything else); in production it is always
+ * required. Anyone who has turned it on uses it either way.
+ */
+const enforced = () => process.env.NODE_ENV === 'production' || process.env.TWO_FACTOR_ENFORCEMENT !== 'off';
+
+export const twoFactorRequired = (kind: string, permissions: string[]) =>
+  enforced() && kind === 'staff' && permissions.some((p) => TWO_FACTOR_PERMISSIONS.includes(p));
+
+/** How long the pending sign-in lasts, and how many wrong codes it takes. */
+export const CHALLENGE_MINUTES = 10;
+export const CHALLENGE_TRIES = 5;
+/** Wrong first codes that void a secret shown for enrolment. */
+export const ENROL_TRIES = 5;
+/** How long a shown secret waits for its first code. */
+export const ENROL_MINUTES = 15;
+
+export const ISSUER = 'Trustline';
+
+type Purpose = 'verify' | 'enrol';
+
+/**
+ * The second factor (docs/specs/two-factor.md): each person's TOTP secret,
+ * their recovery codes, and the pending sign-in between password and code.
+ * Every method works in the caller's transaction, which is already under
+ * the client's row-level security; auditing is the caller's.
+ */
+@Injectable()
+export class TwoFactorService {
+  /** The person's state: enabled, since when, and recovery codes left. */
+  async stateOf(tx: Transaction, userId: string) {
+    const [row] = await tx
+      .select({ enabledAt: userTwoFactor.enabledAt })
+      .from(userTwoFactor)
+      .where(eq(userTwoFactor.userId, userId));
+    const [{ left }] = await tx
+      .select({ left: count() })
+      .from(twoFactorRecoveryCodes)
+      .where(and(eq(twoFactorRecoveryCodes.userId, userId), isNull(twoFactorRecoveryCodes.usedAt), isNull(twoFactorRecoveryCodes.voidedAt)));
+    return { enabled: !!row?.enabledAt, enrolledAt: row?.enabledAt ?? null, recoveryCodesLeft: row?.enabledAt ? left : 0 };
+  }
+
+  /** Who has two-factor on: everyone of the client, or one person. Ids only. */
+  async enabledAmong(tx: Transaction, userId?: string) {
+    const rows = await tx
+      .select({ userId: userTwoFactor.userId })
+      .from(userTwoFactor)
+      .where(and(isNotNull(userTwoFactor.enabledAt), userId ? eq(userTwoFactor.userId, userId) : undefined));
+    return new Set(rows.map((r) => r.userId));
+  }
+
+  /** A pending sign-in: the challenge for the client to keep. One live per person. */
+  async issueChallenge(tx: Transaction, tenantId: string, userId: string, purpose: Purpose, client: 'web' | 'mobile') {
+    if (!twoFactorAvailable()) throw unavailable();
+    const challenge = randomBytes(32).toString('base64url');
+    await tx
+      .update(twoFactorChallenges)
+      .set({ usedAt: new Date() })
+      .where(and(eq(twoFactorChallenges.userId, userId), isNull(twoFactorChallenges.usedAt)));
+    await tx.insert(twoFactorChallenges).values({
+      tenantId,
+      userId,
+      challengeHash: hashToken(challenge),
+      purpose,
+      client,
+      expiresAt: new Date(Date.now() + CHALLENGE_MINUTES * 60_000),
+    });
+    return challenge;
+  }
+
+  /** A live challenge of this purpose, under a lock; null when unknown, used or expired. */
+  async findChallenge(tx: Transaction, challenge: string, purpose: Purpose) {
+    const [row] = await tx
+      .select({
+        id: twoFactorChallenges.id,
+        userId: twoFactorChallenges.userId,
+        client: twoFactorChallenges.client,
+        attempts: twoFactorChallenges.attempts,
+      })
+      .from(twoFactorChallenges)
+      .where(
+        and(
+          eq(twoFactorChallenges.challengeHash, hashToken(challenge)),
+          eq(twoFactorChallenges.purpose, purpose),
+          isNull(twoFactorChallenges.usedAt),
+          gt(twoFactorChallenges.expiresAt, new Date()),
+        ),
+      )
+      .for('update');
+    if (!row) return null;
+    return { ...row, client: row.client === 'mobile' ? ('mobile' as const) : ('web' as const) };
+  }
+
+  /** A wrong code on a challenge: one try counted; the last uses it up. */
+  async challengeFailed(tx: Transaction, challenge: { id: string; attempts: number }) {
+    const attempts = challenge.attempts + 1;
+    await tx
+      .update(twoFactorChallenges)
+      .set({ attempts, usedAt: attempts >= CHALLENGE_TRIES ? new Date() : null })
+      .where(eq(twoFactorChallenges.id, challenge.id));
+  }
+
+  /** Ends every pending sign-in of a person (a new password, a reset). */
+  async endChallenges(tx: Transaction, userId: string) {
+    await tx
+      .update(twoFactorChallenges)
+      .set({ usedAt: new Date() })
+      .where(and(eq(twoFactorChallenges.userId, userId), isNull(twoFactorChallenges.usedAt)));
+  }
+
+  async useChallenge(tx: Transaction, id: string) {
+    await tx.update(twoFactorChallenges).set({ usedAt: new Date() }).where(eq(twoFactorChallenges.id, id));
+  }
+
+  /**
+   * A new secret for the person to add to their authenticator, kept pending
+   * until its first code; one shown before is voided. 409 is the caller's
+   * when two-factor is already on. The secret is returned once, here.
+   */
+  async startEnrolment(tx: Transaction, tenantId: string, userId: string, account: string) {
+    const secret = newSecret();
+    const sealed = sealSecret(secret, tenantId, userId);
+    const now = new Date();
+    await tx
+      .insert(userTwoFactor)
+      .values({ tenantId, userId, pendingSecretEncrypted: sealed, pendingCreatedAt: now, pendingAttempts: 0, updatedAt: now })
+      .onConflictDoUpdate({
+        target: [userTwoFactor.tenantId, userTwoFactor.userId],
+        set: { pendingSecretEncrypted: sealed, pendingCreatedAt: now, pendingAttempts: 0, updatedAt: now },
+      });
+    const uri = otpauthUri(secret, ISSUER, account);
+    return { secret: new URL(uri).searchParams.get('secret')!, otpauthUri: uri };
+  }
+
+  /**
+   * The first code from a pending secret: right, it becomes the secret in
+   * use (with ten new recovery codes, returned once); wrong, a try is
+   * counted and the fifth voids it. `none` when nothing is pending.
+   */
+  async confirmEnrolment(tx: Transaction, tenantId: string, userId: string, code: string, at = new Date()) {
+    const [row] = await tx
+      .select({
+        enabledAt: userTwoFactor.enabledAt,
+        pending: userTwoFactor.pendingSecretEncrypted,
+        pendingCreatedAt: userTwoFactor.pendingCreatedAt,
+        attempts: userTwoFactor.pendingAttempts,
+      })
+      .from(userTwoFactor)
+      .where(eq(userTwoFactor.userId, userId))
+      .for('update');
+    if (row?.enabledAt) return { outcome: 'enabled' as const };
+    const fresh = !!row?.pendingCreatedAt && row.pendingCreatedAt.getTime() > at.getTime() - ENROL_MINUTES * 60_000;
+    if (!row?.pending || !fresh) return { outcome: 'none' as const };
+    const secret = openSecret(row.pending, tenantId, userId);
+    const step = matchStep(secret, code, at, 0);
+    if (step === null) {
+      const attempts = row.attempts + 1;
+      const voided = attempts >= ENROL_TRIES;
+      await tx
+        .update(userTwoFactor)
+        .set(voided ? { pendingSecretEncrypted: null, pendingCreatedAt: null, pendingAttempts: 0, updatedAt: new Date() } : { pendingAttempts: attempts, updatedAt: new Date() })
+        .where(eq(userTwoFactor.userId, userId));
+      return { outcome: 'wrong' as const };
+    }
+    await tx
+      .update(userTwoFactor)
+      .set({
+        secretEncrypted: row.pending,
+        enabledAt: new Date(),
+        lastUsedStep: step,
+        pendingSecretEncrypted: null,
+        pendingCreatedAt: null,
+        pendingAttempts: 0,
+        updatedAt: new Date(),
+      })
+      .where(eq(userTwoFactor.userId, userId));
+    const recoveryCodes = await this.newRecoveryCodes(tx, tenantId, userId);
+    return { outcome: 'ok' as const, recoveryCodes };
+  }
+
+  /**
+   * A code at sign-in: six digits from the authenticator (a step not used
+   * before), or a recovery code not used before. Which it was, or null.
+   */
+  async verify(tx: Transaction, tenantId: string, userId: string, code: string, at = new Date()) {
+    const [row] = await tx
+      .select({ secret: userTwoFactor.secretEncrypted, lastUsedStep: userTwoFactor.lastUsedStep })
+      .from(userTwoFactor)
+      .where(eq(userTwoFactor.userId, userId))
+      .for('update');
+    if (!row?.secret) return null;
+    const trimmed = code.trim();
+    if (/^\d{6}$/.test(trimmed)) {
+      const step = matchStep(openSecret(row.secret, tenantId, userId), trimmed, at, row.lastUsedStep);
+      if (step === null) return null;
+      await tx.update(userTwoFactor).set({ lastUsedStep: step, updatedAt: new Date() }).where(eq(userTwoFactor.userId, userId));
+      return { method: 'totp' as const };
+    }
+    const [used] = await tx
+      .update(twoFactorRecoveryCodes)
+      .set({ usedAt: new Date() })
+      .where(
+        and(
+          eq(twoFactorRecoveryCodes.userId, userId),
+          eq(twoFactorRecoveryCodes.codeHash, recoveryCodeHash(tenantId, trimmed)),
+          isNull(twoFactorRecoveryCodes.usedAt),
+          isNull(twoFactorRecoveryCodes.voidedAt),
+        ),
+      )
+      .returning({ id: twoFactorRecoveryCodes.id });
+    if (!used) return null;
+    const { recoveryCodesLeft } = await this.stateOf(tx, userId);
+    return { method: 'recovery_code' as const, recoveryCodesLeft };
+  }
+
+  /** Ten new recovery codes, the old ones voided. Returned once, here. */
+  async newRecoveryCodes(tx: Transaction, tenantId: string, userId: string) {
+    await tx
+      .update(twoFactorRecoveryCodes)
+      .set({ voidedAt: new Date() })
+      .where(and(eq(twoFactorRecoveryCodes.userId, userId), isNull(twoFactorRecoveryCodes.usedAt), isNull(twoFactorRecoveryCodes.voidedAt)));
+    const codes = Array.from({ length: RECOVERY_CODES }, newRecoveryCode);
+    await tx.insert(twoFactorRecoveryCodes).values(codes.map((code) => ({ tenantId, userId, codeHash: recoveryCodeHash(tenantId, code) })));
+    return codes;
+  }
+
+  /**
+   * Turns two-factor off for a person, by someone else (the table refuses
+   * the person themselves), with a reason. Their recovery codes are voided
+   * and any pending sign-in ended. False when it was not on.
+   */
+  async reset(tx: Transaction, userId: string, by: string, reason: Localized) {
+    const [row] = await tx
+      .select({ enabledAt: userTwoFactor.enabledAt })
+      .from(userTwoFactor)
+      .where(eq(userTwoFactor.userId, userId))
+      .for('update');
+    if (!row?.enabledAt) return false;
+    await tx
+      .update(userTwoFactor)
+      .set({
+        secretEncrypted: null,
+        enabledAt: null,
+        lastUsedStep: 0,
+        pendingSecretEncrypted: null,
+        pendingCreatedAt: null,
+        pendingAttempts: 0,
+        resetAt: new Date(),
+        resetBy: by,
+        resetReason: reason,
+        updatedAt: new Date(),
+      })
+      .where(eq(userTwoFactor.userId, userId));
+    await tx
+      .update(twoFactorRecoveryCodes)
+      .set({ voidedAt: new Date() })
+      .where(and(eq(twoFactorRecoveryCodes.userId, userId), isNull(twoFactorRecoveryCodes.usedAt), isNull(twoFactorRecoveryCodes.voidedAt)));
+    await tx
+      .update(twoFactorChallenges)
+      .set({ usedAt: new Date() })
+      .where(and(eq(twoFactorChallenges.userId, userId), isNull(twoFactorChallenges.usedAt)));
+    return true;
+  }
+}
+

@@ -9,6 +9,7 @@ import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { createDatabase } from './client.js';
+import { seedSignIn } from './seed-sign-in.js';
 import { auditLog, plans, roles, subscriptions, tenants, users } from './schema.js';
 import { TrainingCheck } from '../training/training-check.service.js';
 import { TenantDb } from './tenant-db.service.js';
@@ -132,7 +133,8 @@ async function build(db: Db, password: string) {
       const cookieOut = res.headers.getSetCookie?.()[0]?.split(';')[0];
       return (cookieOut ? { body: parsed, cookie: cookieOut } : parsed) as never;
     };
-    const login = async (email: string) => (await call<{ cookie: string }>('POST', '/auth/login', { org: FINTECH_SLUG, email, password })).cookie;
+    // Through the real sign-in, two-factor enrolment included (seed-sign-in.ts).
+    const { login, printEnrolled } = seedSignIn(call, FINTECH_SLUG, password);
 
     // The client, as the portal makes one: on the plan with every module,
     // with what its profile starts with.
@@ -216,6 +218,7 @@ async function build(db: Db, password: string) {
     await training(call, people, units, password, () => app.get(TrainingCheck).run(new Date(), [tenant.id]));
     // Written last: the mark that every record is there.
     await tenantDb.withTenant(tenant.id, (tx) => provisioning.audit(tx, tenant.id, null, 'showcase_seeded', 'tenant', tenant.id, {}));
+    printEnrolled();
   } finally {
     await app.close();
   }

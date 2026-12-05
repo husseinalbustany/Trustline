@@ -938,6 +938,10 @@ export class EmailWorker implements OnModuleDestroy {
         href: link('/notifications'),
       };
     }
+    if (kind === 'password_changed') {
+      // About the person only: nothing to open but their notifications.
+      return { category: 'immediate', kind, href: link('/notifications') };
+    }
     if (kind === 'contract_ending') {
       const day = typeof data.endsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.endsOn) ? data.endsOn : null;
       if (!day) return null;

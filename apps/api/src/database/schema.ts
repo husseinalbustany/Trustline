@@ -1243,6 +1243,8 @@ export const notificationKind = pgEnum('notification_kind', [
   // Signing with the person's PIN was locked after too many wrong PINs
   // (security review 11). About nothing else.
   'signing_pin_locked',
+  // The person's password changed through a link (security review 40, S2).
+  'password_changed',
   // A document type no longer asks for the Approving authority's signature
   // of a "no change" review (security review 11): to the Approving
   // authorities and the Administrators. About the type, not a document.
@@ -1547,7 +1549,7 @@ export const notifications = pgTable(
     // new kind to be committed before it is created.
     check(
       'notifications_about_one_thing',
-      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'audit_entry_redacted', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired', 'control_check_review_overdue'))`,
+      sql`num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) <= 1 and (num_nonnulls(${t.incidentId}, ${t.documentId}, ${t.riskId}, ${t.actionId}, ${t.trainingAssignmentId}, ${t.trainingSessionId}, ${t.investigationId}) = 1 or ${t.kind}::text in ('public_form_paused', 'acknowledgements_overdue_digest', 'email_turned_off', 'signing_pin_changed', 'signing_pin_locked', 'review_approval_turned_off', 'audit_chain_broken', 'audit_entry_redacted', 'policies_import_granted', 'external_access_changed', 'audit_chain_head', 'data_export_changed', 'ai_provider_changed', 'ai_allowance_warning', 'ai_allowance_reached', 'contract_ending', 'data_export_granted', 'risks_overdue_digest', 'report_pack_to_sign', 'report_pack_drafted', 'report_pack_unsent', 'training_overdue_digest', 'committee_meeting_scheduled', 'committee_meeting_tomorrow', 'committee_minutes_to_sign', 'committee_minutes_signed', 'investigations_overdue_digest', 'actions_overdue_digest', 'committee_minutes_not_sent', 'committee_minutes_signature_due', 'committee_minutes_returned', 'committee_not_met', 'provider_aoc_expiring', 'provider_aoc_expired', 'provider_review_due', 'provider_review_overdue', 'control_check_due', 'control_check_overdue', 'control_check_review_due', 'inventory_crypto_expiring', 'inventory_crypto_expired', 'control_check_review_overdue', 'password_changed'))`,
     ),
     tenantIsolation(),
   ],
@@ -8895,6 +8897,93 @@ export const attachments = pgTable(
     check('attachments_removed', sql`(${t.removedAt} is null) = (${t.removedBy} is null) and (${t.removedAt} is null) = (${t.removeReason} is null)`),
     check('attachments_remove_reason', sql`${t.removeReason} is null or length(${t.removeReason}) between 1 and 2000`),
     index('attachments_record_idx').on(t.tenantId, t.recordType, t.recordId),
+    tenantIsolation(),
+  ],
+);
+
+// Two-factor sign-in (docs/specs/two-factor.md): each person's TOTP secret,
+// encrypted at rest with TWO_FACTOR_KEY (AES-256-GCM), never readable in a
+// copy of the database alone. One row per person, kept after a reset (with
+// who reset it, when and why).
+export const userTwoFactor = pgTable(
+  'user_two_factor',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    // The secret in use; null until enrolled, and after a reset.
+    secretEncrypted: text(),
+    enabledAt: timestamp({ withTimezone: true }),
+    // The highest 30-second step accepted: a code of that step or earlier
+    // is never accepted again (no replay).
+    lastUsedStep: bigint({ mode: 'number' }).notNull().default(0),
+    // A secret shown and waiting for its first code; replaced by a new one.
+    pendingSecretEncrypted: text(),
+    pendingCreatedAt: timestamp({ withTimezone: true }),
+    pendingAttempts: integer().notNull().default(0),
+    resetAt: timestamp({ withTimezone: true }),
+    resetBy: uuid(),
+    resetReason: jsonb().$type<Localized>(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'user_two_factor_pkey', columns: [t.tenantId, t.userId] }),
+    foreignKey({ name: 'user_two_factor_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }).onDelete('cascade'),
+    foreignKey({ name: 'user_two_factor_reset_by_fk', columns: [t.tenantId, t.resetBy], foreignColumns: [users.tenantId, users.id] }),
+    check('user_two_factor_enabled', sql`(${t.enabledAt} is null) = (${t.secretEncrypted} is null)`),
+    check('user_two_factor_pending', sql`(${t.pendingSecretEncrypted} is null) = (${t.pendingCreatedAt} is null)`),
+    check('user_two_factor_never_self_reset', sql`${t.resetBy} is null or ${t.resetBy} <> ${t.userId}`),
+    tenantIsolation(),
+  ],
+);
+
+// The ten recovery codes, each hashed (HMAC with TWO_FACTOR_KEY), used once;
+// voided when new ones are made or two-factor is reset.
+export const twoFactorRecoveryCodes = pgTable(
+  'two_factor_recovery_codes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    codeHash: text().notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    voidedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'two_factor_recovery_codes_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }).onDelete('cascade'),
+    unique('two_factor_recovery_codes_hash_key').on(t.tenantId, t.codeHash),
+    index('two_factor_recovery_codes_user_idx').on(t.tenantId, t.userId),
+    tenantIsolation(),
+  ],
+);
+
+// The pending sign-in between the password and the second factor: a
+// challenge the client keeps (stored hashed), 10 minutes, 5 tries, once.
+// `enrol`: the person must set up two-factor before a session is opened.
+export const twoFactorChallenges = pgTable(
+  'two_factor_challenges',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    challengeHash: text().notNull().unique(),
+    purpose: text().notNull(),
+    client: text().notNull().default('web'),
+    attempts: integer().notNull().default(0),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: 'two_factor_challenges_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }).onDelete('cascade'),
+    check('two_factor_challenges_purpose', sql`${t.purpose} in ('verify', 'enrol')`),
+    check('two_factor_challenges_client', sql`${t.client} in ('web', 'mobile')`),
     tenantIsolation(),
   ],
 );

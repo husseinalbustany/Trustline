@@ -64,6 +64,7 @@ shred -u "$work/redaction.b64" 2>/dev/null || rm -f "$work/redaction.b64"
 ed25519 | put "$vault" export-signing-key
 openssl rand -base64 32 | tr -d '\n' | put "$vault" export-storage-key
 rand 48 | put "$vault" signing-pin-pepper
+rand 48 | put "$vault" two-factor-key
 rand 48 | put "$vault" email-link-secret
 # Replaced by hand with the mail service's password once known (README).
 printf '%s' "" | put "$vault" smtp-password

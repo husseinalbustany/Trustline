@@ -34,12 +34,21 @@ so a client had to publish a new version each year to ask again.
    (`document_acknowledgements`) holds the current round only, which is why
    every existing figure, list, measure and reminder is "of the current
    round" without change.
-6. **The application still cannot delete an acknowledgement.** The move is
-   done by one database function, `document_acknowledgements_close_round`,
-   run as the owner: it works only for the caller's own client, only on the
-   published version of an active document that has the setting and asks
-   for acknowledgement, and it copies before it clears, in the caller's
-   transaction. The application can read the rounds kept and nothing else.
+6. **The database alone closes a round and opens the next** (security
+   review 42). The application cannot delete an acknowledgement, write the
+   rounds kept, or change the round a document is in or the day it opened
+   (a trigger refuses it to every role but the owner). One function,
+   `document_acknowledgements_close_round(version, day)`, run as the owner,
+   does it all under the document's lock: only for the caller's own client,
+   only on the published version of an active document that has the setting
+   and asks for acknowledgement, only when the round has run its months by
+   the day given, and never for a day later than the client's day by the
+   database's own clock. It moves the acknowledgements in one statement
+   and sets the document to the next round. Publishing another version
+   starts the rounds again, by the same trigger.
+   The round a version is in has one source: the document's own count for
+   the published version; for a version no longer in force, the one after
+   the last it closed.
 7. **Where the rounds show.** The version's acknowledgement page says which
    round its figures are of and lists the earlier rounds (asked,
    acknowledged, share, from and to). A person's acknowledgement record and
@@ -53,10 +62,15 @@ so a client had to publish a new version each year to ask again.
 
 ## Not built
 
-- The version page's list of people, its CSV, and "who had acknowledged the
-  version in force on a given day" read the current round only: a past
-  round's people are in the person's record and the full export, not there.
+- The version page's list of people and its CSV are of the current round,
+  and say which (the CSV in a "Round of acknowledgement" column); a past
+  round's people are in each person's record and in the full export. "Who
+  had acknowledged the version in force on a given day" reads the current
+  round only.
 - No notice to the document's owner that a round opened; it is in the
   audit trail and on the acknowledgement page.
-- The measure "share of targeted people who acknowledged" drops when a round
-  opens, by design: it is of the current round.
+- The measure "acknowledgement completion" is of the current round, and its
+  help says so: the share starts again when a round opens.
+- A round's closing moment is the database's clock, and the day the next
+  opened is the day the check ran for; they differ only if a check is run
+  for a day already past.

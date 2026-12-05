@@ -120,11 +120,15 @@ export const AUDIT_ACTIONS = {
   password_set: code('sign_in', 'user', ['purpose']),
   // "Forgot password" (A2): a link asked for, sent or not (`sent`: false when
   // the address had asked too often).
-  password_reset_requested: code('sign_in', 'user', ['sent']),
+  password_reset_requested: code('sign_in', 'user', ['sent', 'reason']),
   password_confirmation_failed: code('sign_in', 'user', ['locked', 'purpose', 'pin', 'pinFailures', 'pinLocked', 'deviceUserId']),
   signing_pin_set: code('sign_in', 'user', ['action']),
   signing_pin_reset: code('sign_in', 'user', []),
   signing_pin_locked: code('sign_in', 'user', ['failures', 'deviceUserId']),
+  two_factor_enrolled: code('sign_in', 'user', ['during']),
+  two_factor_reset: code('sign_in', 'user', ['reasonGiven']),
+  two_factor_recovery_code_used: code('sign_in', 'user', ['codesLeft']),
+  two_factor_recovery_codes_renewed: code('sign_in', 'user', []),
 
   // Accounts and roles.
   user_created: code('accounts', 'user', []),
@@ -452,7 +456,7 @@ export const AUDIT_ACTIONS = {
   // The risk register as a CSV file (risk management, step 8): the risks
   // module's, as the register is.
   risks_exported: code('exports', 'tenant', ['filters', 'locale', 'rows'], { module: 'risks' }),
-  acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'locale', 'rows']),
+  acknowledgements_exported: code('exports', 'document', ['versionId', 'version', 'acknowledgementRound', 'locale', 'rows']),
   imports_exported: code('exports', 'tenant', ['locale', 'rows']),
   overdue_acknowledgements_exported: code('exports', 'tenant', ['locale', 'rows']),
   // The PCI DSS evidence view taken out as a file (docs/specs/pci-evidence-view.md, decision 11).

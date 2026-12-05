@@ -67,4 +67,17 @@ describe('the redaction keys', () => {
       process.env.AUDIT_SIGNING_KEY = saved;
     }
   });
+
+  it('publishes each key with its id and whether it is retired, and a retired id without its key', () => {
+    const secondId = keyIdOf(createPublicKey(second.privateKey));
+    const api = new RedactionKeys({
+      AUDIT_REDACTION_PUBLIC_KEYS: pem(first.publicKey, 'public'),
+      AUDIT_REDACTION_RETIRED_KEY_IDS: `${firstId},${secondId}`,
+    });
+    expect(api.published).toEqual([
+      { keyId: firstId, algorithm: 'Ed25519', publicKey: first.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), retired: true },
+      { keyId: secondId, algorithm: 'Ed25519', publicKey: null, retired: true },
+    ]);
+    expect(new RedactionKeys({}).published).toEqual([]);
+  });
 });

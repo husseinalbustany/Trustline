@@ -56,6 +56,12 @@ export default defineConfig({
       // A pepper for the tests' signing PINs only: no real PIN is ever made
       // with it (docs/specs/identity-signing-pin.md).
       SIGNING_PIN_PEPPER: 'test-only-pepper-for-signing-pins-0000000000',
+      // A key for the tests' two-factor secrets only (docs/specs/two-factor.md).
+      TWO_FACTOR_KEY: 'test-only-key-for-two-factor-secrets-00000000',
+      // Outside production, the rule that administrators must use two-factor
+      // can be turned off, so the other tests sign administrators in with a
+      // password alone. test/two-factor.e2e-spec.ts turns it back on.
+      TWO_FACTOR_ENFORCEMENT: 'off',
       AUDIT_SIGNING_KEY: auditKey,
       AUDIT_PREVIOUS_PUBLIC_KEYS: '',
       AUDIT_REDACTION_KEY: redactionKey,

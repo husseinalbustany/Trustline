@@ -6,7 +6,9 @@ import { MailQueue } from '../email/mail-queue.service.js';
 
 export type SigningPinNotice =
   | { kind: 'signing_pin_changed'; action: 'set' | 'changed' | 'reset' }
-  | { kind: 'signing_pin_locked' };
+  | { kind: 'signing_pin_locked' }
+  // Their password changed through a link (security review 40, S2).
+  | { kind: 'password_changed' };
 
 /**
  * Security notices to a person about their own signing PIN (business

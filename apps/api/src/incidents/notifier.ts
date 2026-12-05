@@ -55,6 +55,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   // About the person's own signing PIN: core.
   signing_pin_changed: 'core',
   signing_pin_locked: 'core',
+  password_changed: 'core',
   review_approval_turned_off: 'policies',
   audit_chain_broken: 'core',
   audit_entry_redacted: 'core',

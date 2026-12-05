@@ -1,5 +1,6 @@
 "use client";
 
+import { TwoFactorReset } from "./two-factor-reset";
 import { useToast } from "@/components/ui/toast";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
@@ -547,6 +548,7 @@ export function UserForm({
               </div>
             </Panel>
             <SigningPinReset t={t} userId={user.id} />
+            <TwoFactorReset lang={lang} t={t.twoFactor} userId={user.id} />
             {training && <PersonJobRoles lang={lang} t={training} userId={user.id} />}
             {training && <PersonTrainingRecords lang={lang} t={training} userId={user.id} />}
             <Panel title={f.access}>
