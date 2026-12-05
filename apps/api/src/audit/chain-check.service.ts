@@ -294,17 +294,25 @@ export class AuditChainCheck implements OnModuleDestroy {
    * any was cleared.
    */
   private forgetAddresses(tenantId: string, now: Date) {
-    const before = new Date(now.getTime());
-    before.setUTCFullYear(before.getUTCFullYear() - ADDRESS_KEEP_YEARS);
     return this.tenantDb.withTenant(tenantId, async (tx) => {
       await this.limitStatements(tx);
-      const { rows } = await tx.execute<{ cleared: number }>(
-        sql`select audit_log_forget_addresses(${before}) as cleared`,
-      );
+      // Two years before `now`, but never later than two years before the
+      // database's own time, which the function holds to: a run given a
+      // later moment than the database's clock (a clock ahead, a run
+      // started in the future by a test), or a 29 February, which
+      // JavaScript takes back to 1 March and PostgreSQL to 28 February,
+      // would otherwise be refused (23514) and clear nothing.
+      const { rows } = await tx.execute<{ cleared: number; before: string }>(sql`
+        with cut as (
+          select least(${now.toISOString()}::timestamptz, now()) - make_interval(years => ${ADDRESS_KEEP_YEARS}) as before
+        )
+        select audit_log_forget_addresses(cut.before) as cleared,
+               to_char(cut.before at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as before
+        from cut`);
       const cleared = Number(rows[0].cleared);
       if (cleared > 0) {
         await this.provisioning.audit(tx, tenantId, null, 'audit_addresses_cleared', 'tenant', tenantId, {
-          before: before.toISOString(),
+          before: rows[0].before,
           count: cleared,
         });
       }

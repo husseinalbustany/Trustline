@@ -249,7 +249,7 @@ describe('the audit chain', () => {
       expect(await check.run(one, [h.id])).toMatchObject({ checked: 0 });
       expect(await runs()).toEqual([]);
       expect(await check.run(new Date(), [h.id])).toMatchObject({ checked: 1, broken: 0 });
-      expect(await check.run(new Date(Date.now() + 60_000), [h.id])).toMatchObject({ checked: 0 });
+      expect(await check.run(new Date(Date.now() + 60_000), [h.id])).toMatchObject({ checked: 0, failed: 0 });
       expect(await runs()).toEqual([expect.objectContaining({ result: 'passed', full: true })]);
     });
 
