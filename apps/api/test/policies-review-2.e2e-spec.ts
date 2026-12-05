@@ -672,6 +672,7 @@ describe('policies after review 2', () => {
         'Document number',
         'Version',
         'Status of the version',
+        'Round of acknowledgement',
         'Person',
         'Employee number',
         'Their area',
@@ -682,11 +683,12 @@ describe('policies after review 2', () => {
         'Acknowledged at',
         'Fingerprint of what was signed',
       ]);
-      const of = (name: string) => rows.find((r) => r[3] === name)!;
+      const of = (name: string) => rows.find((r) => r[4] === name)!;
       expect(of('Person reader')).toEqual([
         doc.number,
         '1',
         'Published',
+        '1',
         'Person reader',
         '',
         'Unit WARD',
@@ -697,7 +699,7 @@ describe('policies after review 2', () => {
         expect.stringMatching(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/),
         expect.stringMatching(/^[0-9a-f]{64}$/),
       ]);
-      expect(of('Person leaver').slice(6, 12)).toEqual([
+      expect(of('Person leaver').slice(7, 13)).toEqual([
         'No longer active',
         expect.any(String),
         expect.any(String),
@@ -725,8 +727,8 @@ describe('policies after review 2', () => {
       const url = `/documents/${doc.id}/versions/${v1.id}/acknowledgements/export`;
       const numberOf = async (who: Staff) => {
         const rows = readCsv((await get(who.cookie, url).expect(200)).text);
-        expect(rows[0][4]).toBe('Employee number');
-        const cell = (name: string) => rows.find((r) => r[3] === name)![4];
+        expect(rows[0][5]).toBe('Employee number');
+        const cell = (name: string) => rows.find((r) => r[4] === name)![5];
         return { reader: cell('Person reader'), pharmacy: cell('Person phawriter'), quality: cell('Person quality') };
       };
       // The department's manager sees the document in full, and its people,
@@ -749,7 +751,7 @@ describe('policies after review 2', () => {
         (await get(writer.cookie, `/documents/${doc.id}/versions/${v1.id}/acknowledgements/export?locale=ar`).expect(200)).text,
       );
       expect(rows[0][0]).toBe('رقم الوثيقة');
-      expect(rows.find((x) => x[3] === 'Person reader')![2]).toBe('حلّ محله إصدار أحدث');
+      expect(rows.find((x) => x[4] === 'Person reader')![2]).toBe('حلّ محله إصدار أحدث');
       const screen = `/documents/${doc.id}/versions/${v1.id}/acknowledgements`;
       const plain = (await get(writer.cookie, screen).expect(200)).body;
       expect(plain.people.items.map((p: { user: { id: string } }) => p.user.id)).not.toContain(leaver.id);
