@@ -15,7 +15,8 @@ import { ProvidersService } from './providers.service.js';
  * organization; another client's provider is 404.
  */
 /** Whether this person reads the whole register: `providers.view` or `providers.manage`, for the whole organization. */
-const readsRegister = (auth: AuthContext) => covers(auth, 'providers.view', null) || covers(auth, 'providers.manage', null);
+/** Who reads the register: also the calendar's rule for providers (calendar contract). */
+export const readsRegister = (auth: AuthContext) => covers(auth, 'providers.view', null) || covers(auth, 'providers.manage', null);
 
 @Controller('providers')
 @UseGuards(SessionGuard)
