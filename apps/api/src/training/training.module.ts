@@ -45,6 +45,6 @@ import { TrainingComplianceService } from './compliance.service.js';
   ],
   // For the email digest: what is asked of a person, as "My training" shows it.
   // And for starter content (docs/specs/starter-content.md): the catalogue, to make a draft course.
-  exports: [TrainingCheck, TrainingAssignmentsService, TrainingCatalogueService],
+  exports: [TrainingCheck, TrainingAssignmentsService, TrainingCatalogueService, TrainingSessionsService],
 })
 export class TrainingModule {}

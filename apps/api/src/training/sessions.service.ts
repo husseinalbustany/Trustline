@@ -738,17 +738,31 @@ export class TrainingSessionsService {
 
   // Reading.
 
+  /**
+   * The sessions the caller has a part in (a trainer, or on its list), as a
+   * condition on `training_sessions`. For other modules (the calendar).
+   */
+  mineCondition(auth: AuthContext): SQL {
+    return or(
+      sql`exists (select from training_session_trainers t where t.session_id = ${trainingSessions.id} and t.user_id = ${auth.user.id}::uuid)`,
+      sql`exists (select from training_session_people p where p.session_id = ${trainingSessions.id} and p.user_id = ${auth.user.id}::uuid)`,
+    )!;
+  }
+
+  /**
+   * The sessions the caller sees in the list, as a condition on
+   * `training_sessions`: theirs, those they manage, and those of the units
+   * whose training they read (T5). For other modules (the calendar).
+   */
+  readerCondition(auth: AuthContext): SQL {
+    const read = sql`(${unitWithin(auth, ['training.view', 'training.manage'], trainingSessions.orgUnitId)})`;
+    return or(this.mineCondition(auth), this.managedCondition(auth), read)!;
+  }
+
   list(auth: AuthContext, query: { courseId?: string; orgUnitId?: string; status?: string; mine?: boolean; page: number; pageSize: number }) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-      const mine = or(
-        sql`exists (select from training_session_trainers t where t.session_id = ${trainingSessions.id} and t.user_id = ${auth.user.id}::uuid)`,
-        sql`exists (select from training_session_people p where p.session_id = ${trainingSessions.id} and p.user_id = ${auth.user.id}::uuid)`,
-      )!;
-      const managed = this.managedCondition(auth);
-      // And those of the units whose training the caller reads (T5).
-      const read = sql`(${unitWithin(auth, ['training.view', 'training.manage'], trainingSessions.orgUnitId)})`;
       const where = and(
-        query.mine ? mine : or(mine, managed, read),
+        query.mine ? this.mineCondition(auth) : this.readerCondition(auth),
         query.courseId ? eq(trainingSessions.courseId, query.courseId) : undefined,
         query.orgUnitId ? eq(trainingSessions.orgUnitId, query.orgUnitId) : undefined,
         query.status ? eq(trainingSessions.status, query.status as SessionRow['status']) : undefined,
