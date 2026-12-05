@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql, type AnyColumn } from 'drizzle-orm';
 import { REVIEW_OVERDUE_DAYS } from '../compliance/compliance-check.service.js';
+import { committeeFields, rolesHeld, standingOf } from '../committees/access.js';
 import { ComplianceService } from '../compliance/compliance.service.js';
 import { ApprovalEngine } from '../approvals/approval-engine.service.js';
-import { actions, controlCheckOccurrences, controlChecks, documentAcknowledgements, documents, documentVersions, inventoryCrypto, providers, risks, trainingAssignments, trainingCourses } from '../database/schema.js';
+import { actions, committeeMeetings, committees, controlCheckOccurrences, controlChecks, investigations, trainingSessions, documentAcknowledgements, documents, documentVersions, inventoryCrypto, providers, risks, trainingAssignments, trainingCourses } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { pickText, type Locale, type Localized } from '../i18n/locales.js';
@@ -12,7 +13,9 @@ import { readsInventory } from '../inventory/inventory.controller.js';
 import { fullSight, viewerOf as documentViewerOf, visible as documentVisible } from '../policies/visibility.js';
 import { readsRegister } from '../providers/providers.controller.js';
 import { riskViewerOf, visible } from '../risks/visibility.js';
-import type { ModuleCode } from '../subscriptions/modules.js';
+import type { ModuleKey } from '../subscriptions/modules.js';
+import { InvestigationsService } from '../investigations/investigations.service.js';
+import { TrainingSessionsService } from '../training/sessions.service.js';
 import { ActionTrackerService } from '../tracker/tracker.service.js';
 
 /** Every kind the calendar knows (calendar contract). */
@@ -37,7 +40,7 @@ export type CalendarKind = (typeof CALENDAR_KINDS)[number];
  * accepted in `types` and answered with nothing, until their module's own
  * read rule can be reused here.
  */
-const BUILT: Partial<Record<CalendarKind, ModuleCode>> = {
+const BUILT: Partial<Record<CalendarKind, ModuleKey>> = {
   control_check: 'compliance',
   policy_review: 'policies',
   policy_acknowledgement: 'policies',
@@ -45,6 +48,9 @@ const BUILT: Partial<Record<CalendarKind, ModuleCode>> = {
   provider_review: 'providers',
   provider_aoc: 'providers',
   inventory_expiry: 'inventory',
+  committee_meeting: 'core',
+  training_session: 'training',
+  investigation_deadline: 'investigations',
   training_due: 'training',
   risk_review: 'risks',
 };
@@ -79,6 +85,8 @@ export class CalendarService {
     private readonly compliance: ComplianceService,
     private readonly tracker: ActionTrackerService,
     private readonly approvals: ApprovalEngine,
+    private readonly sessions: TrainingSessionsService,
+    private readonly investigations: InvestigationsService,
   ) {}
 
   /** Actions are a source of every module (the tracker decides by source); the others need their module. */
@@ -86,7 +94,7 @@ export class CalendarService {
     const module = BUILT[kind];
     if (!module) return false;
     if (ask.types && !ask.types.includes(kind)) return false;
-    return kind === 'action' || (auth.tenant.modules as string[]).includes(module);
+    return kind === 'action' || module === 'core' || (auth.tenant.modules as string[]).includes(module);
   }
 
   list(auth: AuthContext, ask: Ask) {
@@ -174,6 +182,65 @@ export class CalendarService {
               items.push({ kind: 'policy_acknowledgement', id: r.id, date: r.date, title: title(r.title), reference: r.reference, state: state(r.date), mine: false, path: `/policies/${r.id}/acknowledgements` });
             }
           }
+        }
+      }
+
+      if (this.wants(auth, ask, 'committee_meeting')) {
+        // The committees module's own rule (committees/access.ts): each committee's standing.
+        // A meeting has a day, no time of day.
+        const held = await rolesHeld(tx, me);
+        const standing = new Map((await tx.select(committeeFields).from(committees)).map((c) => [c.id, standingOf(auth, c, held)]));
+        const readable = [...standing].filter(([, s]) => s.reads && (!mineOnly || s.member)).map(([id]) => id);
+        if (readable.length > 0) {
+          const rows = await tx
+            .select({ id: committeeMeetings.id, committeeId: committeeMeetings.committeeId, reference: committeeMeetings.reference, title: committees.name, date: committeeMeetings.meetingOn, status: committeeMeetings.status })
+            .from(committeeMeetings)
+            .innerJoin(committees, eq(committees.id, committeeMeetings.committeeId))
+            .where(and(inArray(committeeMeetings.committeeId, readable), ne(committeeMeetings.status, 'cancelled'), within(committeeMeetings.meetingOn)))
+            .limit(limit);
+          for (const r of rows) {
+            const done = r.status === 'awaiting_signature' || r.status === 'signed';
+            items.push({ kind: 'committee_meeting', id: r.id, date: r.date, title: title(r.title), reference: r.reference, state: done ? 'done' : 'scheduled', mine: standing.get(r.committeeId)!.member, path: `/committees/meetings/${r.id}` });
+          }
+        }
+      }
+
+      if (this.wants(auth, ask, 'training_session')) {
+        // The training module's own rule (TrainingSessionsService): the list's.
+        const zone = auth.tenant.timeZone;
+        const day = sql<string>`((${trainingSessions.startsAt} at time zone ${zone})::date)::text`;
+        const theirs = this.sessions.mineCondition(auth);
+        const rows = await tx
+          .select({
+            id: trainingSessions.id,
+            reference: trainingCourses.code,
+            title: trainingCourses.name,
+            date: day,
+            time: sql<string>`to_char(${trainingSessions.startsAt} at time zone ${zone}, 'HH24:MI')`,
+            status: trainingSessions.status,
+            mine: sql<boolean>`coalesce(${theirs}, false)`,
+          })
+          .from(trainingSessions)
+          .innerJoin(trainingCourses, eq(trainingCourses.id, trainingSessions.courseId))
+          .where(and(mineOnly ? theirs : this.sessions.readerCondition(auth), ne(trainingSessions.status, 'cancelled'), sql`${day} between ${ask.from}::text and ${ask.to}::text`))
+          .limit(limit);
+        for (const r of rows) {
+          items.push({ kind: 'training_session', id: r.id, date: r.date, time: r.time, title: title(r.title), reference: r.reference, state: r.status === 'held' ? 'done' : 'scheduled', mine: r.mine, path: `/training/sessions/${r.id}` });
+        }
+      }
+
+      if (this.wants(auth, ask, 'investigation_deadline')) {
+        // The investigations module's own rule (InvestigationsService), and its own
+        // deadline: the earlier of the due day and a sentinel event's.
+        const due = sql<string>`(least(${investigations.dueOn}, coalesce(${investigations.sentinelDueOn}, ${investigations.dueOn})))::text`;
+        const team = this.investigations.teamCondition(auth);
+        const rows = await tx
+          .select({ id: investigations.id, reference: investigations.reference, title: investigations.title, date: due, mine: sql<boolean>`coalesce(${team}, false)` })
+          .from(investigations)
+          .where(and(mineOnly ? team : this.investigations.readerCondition(auth), inArray(investigations.status, ['open', 'in_review']), sql`${due} between ${ask.from}::text and ${ask.to}::text`))
+          .limit(limit);
+        for (const r of rows) {
+          items.push({ kind: 'investigation_deadline', id: r.id, date: r.date, title: title(r.title), reference: r.reference, state: state(r.date), mine: r.mine, path: `/investigations/${r.id}` });
         }
       }
 

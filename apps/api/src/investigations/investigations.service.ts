@@ -536,9 +536,8 @@ export class InvestigationsService {
   ) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const today = dayOf(new Date(), auth.tenant.timeZone);
-      const onTeam = sql`exists (select from investigation_members m where m.investigation_id = "investigations"."id" and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
       const where = and(
-        query.mine ? onTeam : or(onTeam, this.reachCondition(auth)),
+        query.mine ? this.teamCondition(auth) : this.readerCondition(auth),
         query.status ? eq(investigations.status, query.status as Row['status']) : undefined,
         query.unitId ? eq(investigations.orgUnitId, query.unitId) : undefined,
         query.incidentId
@@ -718,8 +717,12 @@ export class InvestigationsService {
    * modules (the actions tracker reads an investigation's actions so).
    */
   readerCondition(auth: AuthContext): SQL {
-    const onTeam = sql`exists (select from investigation_members m where m.investigation_id = "investigations"."id" and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
-    return or(onTeam, this.reachCondition(auth))!;
+    return or(this.teamCondition(auth), this.reachCondition(auth))!;
+  }
+
+  /** The investigations whose team the caller is on: the module's "mine". For other modules (the calendar). */
+  teamCondition(auth: AuthContext): SQL {
+    return sql`exists (select from investigation_members m where m.investigation_id = "investigations"."id" and m.user_id = ${auth.user.id}::uuid and m.removed_at is null)`;
   }
 
   private reachCondition(auth: AuthContext): SQL {

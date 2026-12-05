@@ -121,4 +121,118 @@ describe('Calendar: policies, committees, training sessions, investigations', ()
       }
     });
   });
+
+  describe('committees', () => {
+    let chair: Staff;
+    let member: Staff;
+    let meetingId: string;
+
+    beforeAll(async () => {
+      await bench.createRole(h, `cmtchair_${run}`, ['reports.view']);
+      await bench.createRole(h, `cmtmember_${run}`, ['incidents.report']);
+      chair = await staff('chair', ['reporter', `cmtchair_${run}`], null);
+      member = await staff('member', ['reporter', `cmtmember_${run}`], null);
+      const committeeId = (
+        await as(h)
+          .post('/risks/settings/committees', { code: `quality_${run}`, name: { en: `Quality committee ${run}` }, memberRoleId: h.roles[`cmtmember_${run}`], chairRoleId: h.roles[`cmtchair_${run}`] })
+          .expect(201)
+      ).body.id;
+      meetingId = (await as(chair).post(`/committees/${committeeId}/meetings`, { meetingOn: shiftDay(today, 9) }).expect(201)).body.id;
+    });
+
+    it("shows a meeting, scheduled, to its committee's members and readers, with no time of day", async () => {
+      const theirs = of(await calendar(member), 'committee_meeting');
+      expect(theirs).toEqual([expect.objectContaining({ id: meetingId, date: shiftDay(today, 9), state: 'scheduled', mine: true, path: `/committees/meetings/${meetingId}`, title: `Quality committee ${run}` })]);
+      expect(theirs[0].time).toBeUndefined();
+      // The quality officer reads every committee: in all, not as theirs.
+      expect(of(await calendar(quality), 'committee_meeting')).toEqual([]);
+      expect(of(await calendar(quality, '&scope=all'), 'committee_meeting')).toEqual([expect.objectContaining({ id: meetingId, mine: false })]);
+    });
+
+    it('shows nothing of a meeting to a reader without standing, nor to another hospital', async () => {
+      for (const who of [outsider, reader, otherOfficer]) expect(of(await calendar(who, '&scope=all'), 'committee_meeting')).toEqual([]);
+    });
+  });
+
+  describe('training sessions', () => {
+    let trainee: Staff;
+    let sessionId: string;
+    let startsAt: Date;
+
+    beforeAll(async () => {
+      trainee = await staff('trainee', 'reporter', null);
+      const course = (
+        await as(quality)
+          .post('/training/courses', { code: `FIRE-${run.toUpperCase()}`, name: { en: `Fire safety ${run}` }, delivery: 'classroom', ownerId: quality.id, ownerUnitId: null, durationMinutes: 60, renewalMonths: 12, locales: ['en'] })
+          .expect(201)
+      ).body;
+      const draft = (
+        await http()
+          .put(`/training/courses/${course.id}/versions/draft`)
+          .set('Cookie', quality.cookie)
+          .send({ content: [{ heading: null, text: { en: 'Exits.' } }], revision: course.revision })
+          .expect(200)
+      ).body;
+      await as(quality).post(`/training/courses/${course.id}/versions/draft/publish`, { retrainingNeeded: false, password, revision: draft.revision }).expect(200);
+      startsAt = new Date(Date.now() + 3 * 86_400_000);
+      startsAt.setUTCSeconds(0, 0);
+      const session = (
+        await as(quality)
+          .post('/training/sessions', {
+            courseId: course.id,
+            orgUnitId: dept,
+            startsAt: startsAt.toISOString(),
+            endsAt: new Date(startsAt.getTime() + 3_600_000).toISOString(),
+            place: { en: 'Room 2' },
+            locale: 'en',
+            trainerIds: [quality.id],
+            capacity: 5,
+          })
+          .expect(201)
+      ).body;
+      sessionId = session.id;
+      await http().put(`/training/sessions/${session.id}/people`).set('Cookie', quality.cookie).send({ add: [trainee.id], revision: session.revision }).expect(200);
+    });
+
+    it('shows a session, scheduled, with its time on the client clock, to its trainer and the people on its list', async () => {
+      const [tenant] = await bench.owner.db.select({ timeZone: tenants.timeZone }).from(tenants).where(eq(tenants.id, h.id));
+      const local = new Intl.DateTimeFormat('en-GB', { timeZone: tenant.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(startsAt);
+      for (const who of [quality, trainee]) {
+        expect(of(await calendar(who), 'training_session')).toEqual([
+          expect.objectContaining({ id: sessionId, date: dayOf(startsAt, tenant.timeZone), time: local, state: 'scheduled', mine: true, path: `/training/sessions/${sessionId}`, title: `Fire safety ${run}` }),
+        ]);
+      }
+    });
+
+    it('shows nothing of a session to a reader without the right, nor to another hospital', async () => {
+      for (const who of [outsider, reader, otherOfficer]) expect(of(await calendar(who, '&scope=all'), 'training_session')).toEqual([]);
+    });
+  });
+
+  describe('investigations', () => {
+    let member: Staff;
+    let investigation: { id: string; dueOn: string };
+    const around = async (who: Staff, extra = '') =>
+      ((await as(who).get(`/calendar?from=${shiftDay(investigation.dueOn, -30)}&to=${shiftDay(investigation.dueOn, 30)}${extra}`).expect(200)).body as Answer).items.filter((i) => i.kind === 'investigation_deadline');
+
+    beforeAll(async () => {
+      member = await staff('teammate', 'reporter', null);
+      const incident = (
+        await as(reader)
+          .post('/incidents', { type: 'incident', categoryId: Object.values(h.categories)[0], orgUnitId: dept, occurredAt: new Date(Date.now() - 3_600_000).toISOString(), description: 'A fall near the bed.', harmLevel: 'moderate', anonymous: false })
+          .expect(201)
+      ).body;
+      investigation = (await as(quality).post('/investigations', { incidentIds: [incident.id], title: { en: `Falls near beds ${run}` }, leadId: quality.id, memberIds: [member.id] }).expect(201)).body;
+    });
+
+    it("shows an investigation's deadline to its team as theirs, and to its readers in all", async () => {
+      expect(await around(member)).toEqual([expect.objectContaining({ id: investigation.id, date: investigation.dueOn, state: 'due', mine: true, path: `/investigations/${investigation.id}`, title: `Falls near beds ${run}` })]);
+      expect(await around(quality)).toEqual([expect.objectContaining({ id: investigation.id, mine: true })]);
+    });
+
+    it('shows nothing of an investigation to a reader without the right, nor to another hospital', async () => {
+      // The reporter of the incident is not on the team and reads no investigation.
+      for (const who of [outsider, reader, otherOfficer]) expect(await around(who, '&scope=all')).toEqual([]);
+    });
+  });
 });
