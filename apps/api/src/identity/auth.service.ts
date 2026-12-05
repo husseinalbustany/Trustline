@@ -1115,6 +1115,12 @@ export class AuthService {
       if (row.invite.purpose === 'password_reset') {
         await tx.execute(sql`select public.assistant_forget_person(${tenant.id}::uuid, ${row.user.id}::uuid)`);
       }
+      // Told, in the app and by an email they cannot switch off, when a
+      // password they had was changed through a link (security review 40,
+      // S2): if someone else used it, the person learns of it.
+      if (row.invite.purpose !== 'invitation') {
+        await this.notices.tell(tx, tenant.id, row.user.id, { kind: 'password_changed' });
+      }
       // A new password ends every session that used the old one.
       await tx
         .update(sessions)

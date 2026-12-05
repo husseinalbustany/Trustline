@@ -1,7 +1,8 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
-import { auditLog, emailOutbox, userTokens } from '../src/database/schema.js';
+import { auditLog, emailOutbox, notifications, userTokens } from '../src/database/schema.js';
+import { EmailWorker } from '../src/email/email-worker.service.js';
 import { AuthService, FORGOT_PASSWORD_PER_ADDRESS_PER_HOUR, FORGOT_PASSWORD_PER_HOSPITAL_PER_HOUR, FORGOT_PASSWORD_PER_IP_PER_HOUR } from '../src/identity/auth.service.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -77,6 +78,11 @@ describe('forgot password', () => {
     const fresh = `forgot-new-${run}-ok`;
     await http().post('/auth/invite/accept').send({ org: h.slug, token, password: fresh }).expect(204);
     await http().get('/auth/me').set('Cookie', nurse.cookie).expect(401);
+    // Told, in the app and by an email they cannot switch off (security review 40, S2).
+    const told = await bench.owner.db.select({ kind: notifications.kind }).from(notifications).where(and(eq(notifications.tenantId, h.id), eq(notifications.userId, nurse.id)));
+    expect(told.map((n) => n.kind as string)).toContain('password_changed');
+    await bench.app.get(EmailWorker, { strict: false }).run(new Date(), [h.id]);
+    expect((await mails(nurse.email)).map((m) => m.subject)).toContain('Your Trustline password was changed');
     await http().post('/auth/invite/accept').send({ org: h.slug, token, password: `again-${run}-ok` }).expect(404);
     const res = await http().post('/auth/login').send({ org: h.slug, email: nurse.email, password: fresh }).expect(200);
     nurse = { ...nurse, cookie: bench.cookieOf(res) };
