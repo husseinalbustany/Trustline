@@ -945,6 +945,7 @@ export const en: AuditWording = {
       draft: "Draft",
       email_code: "one-time code by email",
       totp: "code from an authenticator app",
+      two_factor_not_enrolled: "must set up two-factor sign-in first: an administrator resets the password",
       recovery_code: "recovery code",
       wrong_two_factor_code: "wrong two-factor code",
       sign_in: "Sign-in",

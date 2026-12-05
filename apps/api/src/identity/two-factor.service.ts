@@ -128,6 +128,14 @@ export class TwoFactorService {
       .where(eq(twoFactorChallenges.id, challenge.id));
   }
 
+  /** Ends every pending sign-in of a person (a new password, a reset). */
+  async endChallenges(tx: Transaction, userId: string) {
+    await tx
+      .update(twoFactorChallenges)
+      .set({ usedAt: new Date() })
+      .where(and(eq(twoFactorChallenges.userId, userId), isNull(twoFactorChallenges.usedAt)));
+  }
+
   async useChallenge(tx: Transaction, id: string) {
     await tx.update(twoFactorChallenges).set({ usedAt: new Date() }).where(eq(twoFactorChallenges.id, id));
   }

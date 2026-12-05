@@ -342,35 +342,97 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
     });
   });
 
-  describe('forgot password', () => {
-    it('sets a new password but still asks for the code at the next sign-in', async () => {
-      await freshStep();
-      const person = await staff(a);
-      const { secret } = await enrol(person);
-      await http().post('/auth/password/forgot').send({ org: a.slug, email: person.email }).expect(202);
+  describe('forgot password (security review 40)', () => {
+    const tokenFor = async (email: string) => {
       let token: string | undefined;
       await expect
         .poll(async () => {
           const [mail] = await bench.owner.db
             .select({ text: emailOutbox.textBody })
             .from(emailOutbox)
-            .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, person.email)))
+            .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, email)))
             .orderBy(desc(emailOutbox.createdAt))
             .limit(1);
-          token = mail && /token=([A-Za-z0-9_-]+)/.exec(mail.text ?? '')?.[1];
+          token = mail ? /token=([A-Za-z0-9_-]+)/.exec(mail.text ?? '')?.[1] : undefined;
           return token;
         }, { timeout: 5_000 })
         .toBeDefined();
+      return token!;
+    };
+    const forgot = (email: string) => http().post('/auth/password/forgot').send({ org: a.slug, email }).expect(202);
+    const accept = (body: Record<string, unknown>) => http().post('/auth/invite/accept').send({ org: a.slug, ...body });
+
+    it('sends no link to someone who must use two-factor and has not set it up, and records why', async () => {
+      const manager = await staff(a, 'tf_manager');
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      const res = await forgot(manager.email);
+      expect(res.body).toEqual({ ok: true });
+      await new Promise((r) => setTimeout(r, 500));
+      const mails = await bench.owner.db
+        .select({ id: emailOutbox.id })
+        .from(emailOutbox)
+        .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, manager.email)));
+      expect(mails).toHaveLength(0);
+      const entry = await lastAudit(a.id, 'password_reset_requested', manager.id);
+      expect(entry.changes).toEqual({ sent: false, reason: 'two_factor_not_enrolled' });
+    });
+
+    it('asks for a code to set the password, keeps the link on a missing or wrong one, and leaves two-factor as it was', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret, recoveryCodes } = await enrol(person); // step -1
+      const [before] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      await forgot(person.email);
+      const token = await tokenFor(person.email);
+      const checked = await http().post('/auth/invite/check').send({ org: a.slug, token }).expect(200);
+      expect(checked.body.secondFactor).toBe(true);
       const fresh = `tf-new-${run}-password`;
-      // Setting the password signs nobody in.
-      const accepted = await http().post('/auth/invite/accept').send({ org: a.slug, token, password: fresh }).expect(204);
-      expect(accepted.get('Set-Cookie')).toBeUndefined();
+      const missing = await accept({ token, password: fresh }).expect(401);
+      expect(missing.body.code).toBe('two_factor_code_required');
+      const wrongCode = code(secret) === '000000' ? '111111' : '000000';
+      const wrong = await accept({ token, password: fresh, code: wrongCode }).expect(401);
+      expect(wrong.body.code).toBe('two_factor_failed');
+      expect((await lastAudit(a.id, 'sign_in_failed', person.id)).changes).toMatchObject({ reason: 'wrong_two_factor_code' });
+      // The old password still works: nothing was set.
+      const pending = await passwordStep(a, person).expect(200);
+      expect(pending.body.code).toBe('two_factor_required');
+      // With the code, set; the person is not signed in.
+      const done = await accept({ token, password: fresh, code: code(secret) }).expect(204);
+      expect(done.get('Set-Cookie')).toBeUndefined();
+      // The sign-in that was waiting for its code is ended with the old password (M3).
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: pending.body.challenge, code: code(secret, 1) }).expect(401);
+      // Two-factor untouched (decision 2): same secret, same codes, still asked.
+      const [after] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(after.secretEncrypted).toBe(before.secretEncrypted);
+      expect(after.enabledAt).toEqual(before.enabledAt);
+      const codes = await bench.owner.db
+        .select({ usedAt: twoFactorRecoveryCodes.usedAt, voidedAt: twoFactorRecoveryCodes.voidedAt })
+        .from(twoFactorRecoveryCodes)
+        .where(eq(twoFactorRecoveryCodes.userId, person.id));
+      expect(codes.filter((c) => !c.usedAt && !c.voidedAt)).toHaveLength(10);
       const next = await http().post('/auth/login').send({ org: a.slug, email: person.email, password: fresh }).expect(200);
       expect(next.body.code).toBe('two_factor_required');
       expect(next.get('Set-Cookie')).toBeUndefined();
-      const [row] = await bench.owner.db.select({ enabledAt: userTwoFactor.enabledAt }).from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
-      expect(row.enabledAt).not.toBeNull();
-      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: next.body.challenge, code: code(secret) }).expect(200);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: next.body.challenge, code: recoveryCodes[0] }).expect(200);
+    });
+
+    it('takes a recovery code in place of the app code', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { recoveryCodes } = await enrol(person);
+      await forgot(person.email);
+      const token = await tokenFor(person.email);
+      await accept({ token, password: `tf-other-${run}-password`, code: recoveryCodes[2] }).expect(204);
+      expect((await lastAudit(a.id, 'two_factor_recovery_code_used', person.id)).changes).toEqual({ codesLeft: 9 });
+    });
+
+    it('asks nothing more of someone without two-factor', async () => {
+      const person = await staff(a);
+      await forgot(person.email);
+      const token = await tokenFor(person.email);
+      const checked = await http().post('/auth/invite/check').send({ org: a.slug, token }).expect(200);
+      expect(checked.body.secondFactor).toBe(false);
+      await accept({ token, password: `tf-plain-${run}-password` }).expect(204);
     });
   });
 

@@ -944,6 +944,7 @@ export const ar: AuditWording = {
       draft: "مسودة",
       email_code: "رمز لمرة واحدة بالبريد الإلكتروني",
       totp: "رمز من تطبيق المصادقة",
+      two_factor_not_enrolled: "يجب إعداد التحقق بخطوتين أولاً: يعيد المسؤول تعيين كلمة المرور",
       recovery_code: "رمز استرداد",
       wrong_two_factor_code: "رمز تحقق بخطوتين غير صحيح",
       sign_in: "تسجيل الدخول",

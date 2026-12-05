@@ -260,6 +260,14 @@ export class AuthService {
         .where(eq(users.email, input.email.trim().toLowerCase()))
         .for('update');
       if (!user || user.kind !== 'staff' || user.status !== 'active' || !user.hasPassword) return null;
+      // Someone who must use two-factor and has not set it up gets no link:
+      // the mailbox alone would then give a new password and the enrolment
+      // of anyone's authenticator (security review 40, M3, decision 4). An
+      // administrator handles it. Same answer; recorded.
+      if (await this.mustEnrolFirst(tx, user.id)) {
+        await this.provisioning.audit(tx, tenant.id, null, 'password_reset_requested', 'user', user.id, { sent: false, reason: 'two_factor_not_enrolled' }, input.ip);
+        return null;
+      }
       const [{ recent }] = await tx
         .select({ recent: count() })
         .from(userTokens)
@@ -1181,6 +1189,22 @@ export class AuthService {
     return row;
   }
 
+  /** Whether someone's roles require two-factor and they have not set it up. */
+  private async mustEnrolFirst(tx: Transaction, userId: string) {
+    const { permissions } = await this.accessOf(tx, userId, 'staff');
+    if (!twoFactorRequired('staff', permissions)) return false;
+    return !(await this.twoFactor.stateOf(tx, userId)).enabled;
+  }
+
+  /**
+   * Whether a link asks for a code from the person's authenticator as well
+   * (security review 40, decision 3): a link they asked for by email, for an
+   * account with two-factor on. The mailbox alone does not set a password.
+   */
+  private async linkNeedsSecondFactor(tx: Transaction, row: { invite: { purpose: string }; user: { id: string } }) {
+    return row.invite.purpose === 'password_reset_self' && (await this.twoFactor.stateOf(tx, row.user.id)).enabled;
+  }
+
   /** Who a set-password link is for, or null if it cannot be used. */
   async checkInvite(org: string, token: string) {
     const tenant = await this.findTenant(org, true, 'core');
@@ -1196,12 +1220,20 @@ export class AuthService {
         organization: tenant.name,
         defaultLocale: tenant.defaultLocale,
         industryProfile: tenant.industryProfile,
+        // Ask for a code from the authenticator, or a recovery code, too.
+        secondFactor: await this.linkNeedsSecondFactor(tx, row),
       };
     });
   }
 
-  /** Sets the password from a one-time link. False if the link is not valid. */
-  async acceptInvite(org: string, token: string, password: string) {
+  /**
+   * Sets the password from a one-time link. False if the link is not valid.
+   * A link the person asked for, on an account with two-factor on, also
+   * takes a code (`two_factor_code_required` without one; a wrong one is
+   * `two_factor_failed`, counted toward the lock, and leaves the link
+   * usable). Two-factor itself is never changed here (decision 2).
+   */
+  async acceptInvite(org: string, token: string, password: string, code?: string): Promise<boolean | 'two_factor_code_required' | 'two_factor_failed'> {
     const tenant = await this.findTenant(org, true, 'core');
     // Check the link before the slow hash, so a bad one costs nothing, and
     // take the same time whether or not the organization exists.
@@ -1216,6 +1248,20 @@ export class AuthService {
     return this.tenantDb.withTenant(tenant.id, async (tx) => {
       const row = await this.findInvite(tx, tenant.id, token);
       if (!row) return false;
+      if (await this.linkNeedsSecondFactor(tx, row)) {
+        const { locked } = await this.challengedUser(tx, row.user.id);
+        if (!code) return 'two_factor_code_required' as const;
+        const passed = locked ? null : await this.twoFactor.verify(tx, tenant.id, row.user.id, code);
+        if (!passed) {
+          await this.countFailure(tx, tenant.id, row.user.id, locked, null);
+          return 'two_factor_failed' as const;
+        }
+        if (passed.method === 'recovery_code') {
+          await this.provisioning.audit(tx, tenant.id, row.user.id, 'two_factor_recovery_code_used', 'user', row.user.id, {
+            codesLeft: passed.recoveryCodesLeft,
+          });
+        }
+      }
       // Claim the link in one statement: of two requests at once, one wins.
       const claimed = await tx
         .update(userTokens)
@@ -1240,7 +1286,9 @@ export class AuthService {
       if (row.invite.purpose === 'password_reset') {
         await tx.execute(sql`select public.assistant_forget_person(${tenant.id}::uuid, ${row.user.id}::uuid)`);
       }
-      // A new password ends every session that used the old one.
+      // A new password ends every session that used the old one, and any
+      // sign-in waiting for its second step (security review 40, M3).
+      await this.twoFactor.endChallenges(tx, row.user.id);
       await tx
         .update(sessions)
         .set({ revokedAt: new Date() })

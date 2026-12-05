@@ -80,6 +80,8 @@ const enrolConfirmSchema = z.strictObject({
 
 const acceptSchema = inviteSchema.extend({
   password: z.string().min(MIN_PASSWORD_LENGTH).max(1024),
+  // For an emailed link on an account with two-factor on (security review 40).
+  code: secondFactorCode.optional(),
 });
 
 @Controller('auth')
@@ -270,7 +272,12 @@ export class AuthController {
     const parsed = acceptSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const { org, token, password } = parsed.data;
-    if (!(await this.auth.acceptInvite(org, token, password))) {
+    const accepted = await this.auth.acceptInvite(org, token, password, parsed.data.code);
+    // An emailed link for an account with two-factor on: a code is needed too.
+    if (accepted === 'two_factor_code_required' || accepted === 'two_factor_failed') {
+      throw new UnauthorizedException({ code: accepted });
+    }
+    if (!accepted) {
       throw new NotFoundException();
     }
   }

@@ -82,8 +82,18 @@ No secret, code or reason text is ever recorded.
 
 ## Around it
 
-- **Forgot password** (A2) sets a new password and opens no session; the
-  next sign-in asks for the code as before. Two-factor is not touched.
+- **Forgot password** (A2, security review 40) never changes or removes
+  two-factor, and opens no session: the next sign-in asks for the code.
+  - Someone who must use two-factor and has not set it up gets no link
+    (same 202, audited `sent: false, reason: two_factor_not_enrolled`): an
+    administrator resets their password. Otherwise the mailbox alone would
+    give a password and the enrolment of anyone's authenticator.
+  - For an account with two-factor on, the emailed link also takes a code
+    from the authenticator or a recovery code (`invite/check` says
+    `secondFactor: true`). Missing: 401 `two_factor_code_required`. Wrong:
+    401 `two_factor_failed`, counted toward the lock; the link stays usable.
+  - Any new password (link of any kind) ends the sign-ins waiting for their
+    second step.
 - **The user list** says who has it on (`twoFactorEnabled`), nothing more.
 - **Demonstration seeds** sign their people in through the real flow, and
   enrol those who must, as a person would, over the API

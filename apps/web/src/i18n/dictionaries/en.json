@@ -1935,7 +1935,8 @@
         "two_factor_not_enabled": "Two-factor sign-in is not on for this account.",
         "no_enrolment": "Nothing is waiting to be confirmed, or it took too long. Start setting up two-factor sign-in again.",
         "own_two_factor": "You cannot reset your own two-factor sign-in. Ask another administrator.",
-        "two_factor_unavailable": "Two-factor sign-in is not available right now. Try again later, or contact Trustline support."
+        "two_factor_unavailable": "Two-factor sign-in is not available right now. Try again later, or contact Trustline support.",
+        "two_factor_code_required": "Enter the code from your authenticator app, or a recovery code, to set a new password."
       }
     }
   },

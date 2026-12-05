@@ -150,3 +150,19 @@ must use it cannot sign in. Configure it before deploying.
   people in through the real flow, enrolling those who must, and print
   each enrolled account's `otpauth://` URI once at the end, as the run's
   password is printed, to add to an authenticator app.
+
+## Security review 40 (same day)
+
+- `POST /auth/password/forgot`: someone who must use two-factor and has
+  not set it up gets no email (same `202 { ok: true }`). An administrator
+  resets their password.
+- `POST /auth/invite/check` now also returns `secondFactor: boolean`. When
+  true (an emailed "forgot password" link, account with two-factor on),
+  show a code field: 6 digits or a recovery code.
+- `POST /auth/invite/accept` takes an optional `code`. With
+  `secondFactor` true: `401 { code: 'two_factor_code_required' }` without
+  it, `401 { code: 'two_factor_failed' }` when wrong (the link stays
+  usable; wrong codes count toward the lock). Wording key
+  `auth.twoFactor.errors.two_factor_code_required` added.
+- A new password never changes two-factor, and ends any sign-in waiting
+  for its code.

@@ -945,6 +945,7 @@ export const fr: AuditWording = {
       draft: "Brouillon",
       email_code: "code à usage unique par e-⁠mail",
       totp: "code d’une application d’authentification",
+      two_factor_not_enrolled: "doit d’abord activer la validation en deux étapes : un administrateur réinitialise le mot de passe",
       recovery_code: "code de secours",
       wrong_two_factor_code: "code de validation en deux étapes erroné",
       sign_in: "Connexion",
