@@ -4145,7 +4145,14 @@
         "failed": "failed",
         "other": "done"
       },
-      "checked": "Entries 1 to {head}. Checked every day; last check {at}, {result}."
+      "checked": "Entries 1 to {head}. Checked every day; last check {at}, {result}.",
+      "redacted": {
+        "one": "One entry had a field masked under the redaction procedure.",
+        "two": "Two entries had a field masked under the redaction procedure.",
+        "few": "{count} entries had a field masked under the redaction procedure.",
+        "many": "{count} entries had a field masked under the redaction procedure.",
+        "other": "{count} entries had a field masked under the redaction procedure."
+      }
     },
     "filters": {
       "title": "Filters",

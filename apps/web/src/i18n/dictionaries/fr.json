@@ -4145,7 +4145,14 @@
         "failed": "échouée",
         "other": "effectuée"
       },
-      "checked": "Entrées 1 à {head}. Vérifié chaque jour ; dernière vérification {at}, {result}."
+      "checked": "Entrées 1 à {head}. Vérifié chaque jour ; dernière vérification {at}, {result}.",
+      "redacted": {
+        "one": "Un champ a été masqué dans une entrée, selon la procédure de caviardage.",
+        "two": "Un champ a été masqué dans deux entrées, selon la procédure de caviardage.",
+        "few": "Un champ a été masqué dans {count} entrées, selon la procédure de caviardage.",
+        "many": "Un champ a été masqué dans {count} d’entrées, selon la procédure de caviardage.",
+        "other": "Un champ a été masqué dans {count} entrées, selon la procédure de caviardage."
+      }
     },
     "filters": {
       "title": "Filtres",
