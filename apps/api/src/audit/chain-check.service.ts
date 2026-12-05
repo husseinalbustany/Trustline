@@ -70,22 +70,49 @@ export type ChainCheck = {
 };
 
 /** A redaction of one entry, as the register records it, in the order made. */
-type Redaction = { originalBodyHash: string; redactedBodyHash: string };
+type Redaction = { entryId: string; fieldPath: string[]; marker: string; originalBodyHash: string; redactedBodyHash: string };
+
+/** The value at a path of an entry's `changes` (its text, as stored), or undefined. */
+const valueAt = (changes: string | null, path: string[]): unknown => {
+  let at: unknown = changes === null ? null : JSON.parse(changes);
+  for (const key of path) {
+    if (at === null || typeof at !== 'object') return undefined;
+    at = Array.isArray(at) ? (/^[0-9]+$/.test(key) ? at[Number(key)] : undefined) : (at as Record<string, unknown>)[key];
+  }
+  return at;
+};
 
 /**
  * Whether an entry whose body no longer matches its seal was masked as the
- * register records, and only so: the first redaction starts from the seal's
- * body hash, each next one from the one before, and the last ends at the
- * body as it is now. Anything else, before or after, is tampering.
+ * register says: its signed redactions lead, one after another, from the
+ * sealed body hash to the one found now, each of this very entry, and each
+ * masked field holds its marker (security reviews 38 and 39). The chain of
+ * redactions is followed by its hashes, not by the rows' order: no two
+ * rows may start from the same hash.
  */
-export const redactedAsRecorded = (list: Redaction[] | undefined, sealedBodyHash: string, bodyHash: string) => {
+export const redactedAsRecorded = (
+  list: Redaction[] | undefined,
+  sealedBodyHash: string,
+  bodyHash: string,
+  entry: { id: string; changes: string | null },
+) => {
   if (!list || list.length === 0) return false;
-  let from = sealedBodyHash;
+  const next = new Map<string, Redaction>();
   for (const r of list) {
-    if (r.originalBodyHash !== from) return false;
+    if (r.entryId !== entry.id || next.has(r.originalBodyHash)) return false;
+    next.set(r.originalBodyHash, r);
+  }
+  const markers = new Map<string, string>();
+  let from = sealedBodyHash;
+  for (let i = 0; i < list.length; i++) {
+    const r = next.get(from);
+    if (!r) return false;
+    markers.set(JSON.stringify(r.fieldPath), r.marker);
     from = r.redactedBodyHash;
   }
-  return from === bodyHash;
+  if (from !== bodyHash) return false;
+  for (const [path, marker] of markers) if (valueAt(entry.changes, JSON.parse(path) as string[]) !== marker) return false;
+  return true;
 };
 
 const ERROR_CODE = /^(?:[0-9A-Z]{5}|E[A-Z_]{2,30})$/;
@@ -451,15 +478,42 @@ export class AuditChainCheck implements OnModuleDestroy {
         return trusted[before] && trusted[before].seq < seq ? trusted[before] : undefined;
       };
 
-      // The client's recorded redactions, by entry, in the order made.
-      const { rows: registered } = await tx.execute<{ seq: string; original_body_hash: string; redacted_body_hash: string }>(sql`
-        select seq::text as seq, original_body_hash, redacted_body_hash from audit_redactions
-        where tenant_id = ${tenantId}::uuid and seq >= ${fromSeq} order by seq, redacted_at, id`);
+      // The client's recorded redactions, by entry. Only a row whose
+      // signature holds counts; any other is itself a break at its entry
+      // (security review 39, M1).
+      const { rows: registered } = await tx.execute<{
+        seq: string; entry_id: string; field_path: string[]; marker: string | null; original_body_hash: string;
+        redacted_body_hash: string; ordered_by: string; reason: string; operator: string | null; redacted_at: string;
+        key_id: string | null; signature: string | null;
+      }>(sql`
+        select seq::text as seq, entry_id::text as entry_id, field_path, marker, original_body_hash, redacted_body_hash,
+               ordered_by, reason, operator,
+               to_char(redacted_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as redacted_at, key_id, signature
+        from audit_redactions
+        where tenant_id = ${tenantId}::uuid and seq >= ${fromSeq} order by seq, id`);
       const redactions = new Map<number, Redaction[]>();
+      const forged = new Set<number>();
       for (const r of registered) {
-        const list = redactions.get(Number(r.seq)) ?? [];
-        list.push({ originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash });
-        redactions.set(Number(r.seq), list);
+        const seq = Number(r.seq);
+        const redactedAt = new Date(`${r.redacted_at.slice(0, 23)}Z`);
+        const holds =
+          r.marker !== null &&
+          r.operator !== null &&
+          // Signed to the millisecond: a row with more is not as signed.
+          r.redacted_at.endsWith('000Z') &&
+          this.keys.checkRedaction({
+            tenantId, seq, entryId: r.entry_id, fieldPath: r.field_path, marker: r.marker,
+            originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash,
+            orderedBy: r.ordered_by, reason: r.reason, operator: r.operator, redactedAt,
+            keyId: r.key_id, signature: r.signature,
+          }) === 'valid';
+        if (!holds) {
+          forged.add(seq);
+          continue;
+        }
+        const list = redactions.get(seq) ?? [];
+        list.push({ entryId: r.entry_id, fieldPath: r.field_path, marker: r.marker!, originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash });
+        redactions.set(seq, list);
       }
 
       let expected = fromSeq;
@@ -480,6 +534,8 @@ export class AuditChainCheck implements OnModuleDestroy {
           const seq = Number(row.seq);
           if (seq !== expected) throw new Broken('gap', expected);
           if (row.id === null) throw new Broken('missing_entry', seq, row.entry_id);
+          // A register row not signed by Trustline: written round the job.
+          if (forged.has(seq)) throw new Broken('content_changed', seq, row.id);
           // Its address, while kept, is the one committed to.
           if (row.ip_address !== null && ipCommitmentOf(row.ip_salt, row.ip_address) !== row.ip_commitment) {
             throw new Broken('content_changed', seq, row.id);
@@ -502,7 +558,7 @@ export class AuditChainCheck implements OnModuleDestroy {
           if (bodyHash !== row.body_hash) {
             // Masked by Trustline's operators on the client's order, as the
             // register says: reported, and read on past (security review 38).
-            if (!redactedAsRecorded(redactions.get(seq), row.body_hash, bodyHash)) throw new Broken('content_changed', seq, row.id);
+            if (!redactedAsRecorded(redactions.get(seq), row.body_hash, bodyHash, { id: row.id, changes: row.changes })) throw new Broken('content_changed', seq, row.id);
             redactedSeqs.push(seq);
           }
           if (prev !== null && row.prev_hash !== prev) throw new Broken('content_changed', seq, row.id);
@@ -607,6 +663,9 @@ export class AuditChainCheck implements OnModuleDestroy {
       confirmed: check.result === 'passed' || confirmed,
       redacted: check.redactedSeqs.length,
     });
+    // A redaction the checks read for the first time (security review 39,
+    // M1): told to those who may see the trail, once per redaction.
+    if (check.redactedSeqs.length > 0) await this.tellRedactions(tx, tenantId, check.redactedSeqs);
     if (check.result === 'passed') {
       // The head, outside the database (security review 12, M2): the
       // client, the number and the hash, nothing of any entry.
@@ -640,4 +699,28 @@ export class AuditChainCheck implements OnModuleDestroy {
     );
     return null;
   }
+
+  /** Tells the holders of `audit.view` and `settings.manage` of each redaction read for the first time. */
+  private async tellRedactions(tx: Transaction, tenantId: string, seqs: number[]) {
+    const { rows: fresh } = await tx.execute<{ id: string; seq: string; field_path: string[] }>(sql`
+      select r.id::text as id, r.seq::text as seq, r.field_path from audit_redactions r
+      where r.tenant_id = ${tenantId}::uuid and r.seq = any(${`{${seqs.join(',')}}`}::bigint[]) and r.signature is not null
+        and not exists (select from notifications n where n.tenant_id = r.tenant_id and n.kind = 'audit_entry_redacted' and n.data->>'redactionId' = r.id::text)
+      order by r.seq, r.id`);
+    if (fresh.length === 0) return;
+    const holders = await this.access.holders(tx, ['audit.view', 'settings.manage'], []);
+    const to = new Set([...holders.everywhere('audit.view'), ...holders.everywhere('settings.manage')]);
+    if (to.size === 0) return;
+    await tx.insert(notifications).values(
+      fresh.flatMap((r) =>
+        [...to].map((userId) => ({
+          tenantId,
+          userId,
+          kind: 'audit_entry_redacted' as const,
+          data: { redactionId: r.id, seq: Number(r.seq), fieldPath: r.field_path.join('.'), serious: false },
+        })),
+      ),
+    );
+  }
+
 }

@@ -57,6 +57,7 @@ export const NOTIFICATION_MODULE: Record<NotificationKind, ModuleKey> = {
   signing_pin_locked: 'core',
   review_approval_turned_off: 'policies',
   audit_chain_broken: 'core',
+  audit_entry_redacted: 'core',
   policies_import_granted: 'policies',
   external_access_changed: 'core',
   audit_chain_head: 'core',
