@@ -380,7 +380,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
       ) : view === "list" ? (
         listView()
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] print:block">
           <div className="flex min-w-0 flex-col gap-3">
             {gridView()}
             {loaded && items.length === 0 && empty()}
