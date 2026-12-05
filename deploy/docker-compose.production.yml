@@ -139,6 +139,11 @@ services:
       AUDIT_PREVIOUS_PUBLIC_KEYS: ${AUDIT_PREVIOUS_PUBLIC_KEYS:-}
       AUDIT_RETIRED_KEY_IDS: ${AUDIT_RETIRED_KEY_IDS:-}
       AUDIT_SIGNED_SINCE: ${AUDIT_SIGNED_SINCE:-}
+      # The redaction register's public keys and retired key ids (security
+      # review 41, M1): public, so plain settings. The private key is never
+      # given to the API.
+      AUDIT_REDACTION_PUBLIC_KEYS: ${AUDIT_REDACTION_PUBLIC_KEYS:-}
+      AUDIT_REDACTION_RETIRED_KEY_IDS: ${AUDIT_REDACTION_RETIRED_KEY_IDS:-}
       EXPORT_SIGNING_KEY_FILE: /run/secrets/export_signing_key
       EXPORT_PREVIOUS_PUBLIC_KEYS: ${EXPORT_PREVIOUS_PUBLIC_KEYS:-}
       EXPORT_STORAGE_KEY_FILE: /run/secrets/export_storage_key

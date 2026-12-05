@@ -215,6 +215,27 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
   In production the API refuses to start without valid
   `AUDIT_SIGNING_KEY`, `EXPORT_SIGNING_KEY`, `EXPORT_STORAGE_KEY` and
   `EXPORT_STORAGE_DIR`.
+- [ ] **The redaction register's key** (security review 41, M1;
+  `docs/deployments/card-data-purge.md`, 5.3). Its own Ed25519 pair,
+  never the checkpoints' key. Make it as `azure/bootstrap.sh` does, in a
+  private folder:
+
+  ```bash
+  umask 077
+  openssl genpkey -algorithm ed25519 -outform DER | openssl base64 -A > redaction.b64
+  openssl base64 -d -A < redaction.b64 | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A; echo
+  ```
+
+  - The second line prints the public key: put it in
+    `AUDIT_REDACTION_PUBLIC_KEYS` in `.env.production` (comma-separated
+    with any older one still to be checked) and restart the API.
+  - `redaction.b64` is the private key: keep it in your secret store, then
+    `shred -u redaction.b64`. It is given only to a run of the redaction
+    job, as `AUDIT_REDACTION_KEY`, never to the API, never as a file in
+    `secrets/`, and never to whoever holds the checkpoints' key alone.
+  - To rotate: make a new pair, add its public key, keep the old one. To
+    retire a key, add its id to `AUDIT_REDACTION_RETIRED_KEY_IDS` and keep
+    its public key: its rows still hold.
 - [ ] **`TRUST_PROXY_HOPS`** is `1` with Caddy alone, or `2` with a load
   balancer in front that adds its entry. Confirm with the 61-request
   check.
