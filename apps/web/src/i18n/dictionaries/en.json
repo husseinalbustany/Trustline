@@ -4117,7 +4117,7 @@
       "anonymous": "Anonymous"
     },
     "title": "Audit trail",
-    "description": "Every sign-in, change and export, as it was recorded. Nothing here can be changed or hidden.",
+    "description": "Every sign-in, change and export, as it was recorded. Entries can't be changed or deleted. In the rare case a field must be masked under the redaction procedure, the masking is itself recorded and shown here.",
     "loading": "Loading the audit trail…",
     "loadError": "Could not load the audit trail. Reload the page.",
     "noAccess": "The audit trail is for those who hold “View the audit trail” for the whole organization.",

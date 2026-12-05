@@ -4117,7 +4117,7 @@
       "anonymous": "Anonyme"
     },
     "title": "Journal d’audit",
-    "description": "Chaque connexion, modification et exportation, telle qu’elle a été enregistrée. Rien ici ne peut être modifié ni masqué.",
+    "description": "Chaque connexion, modification et exportation, telle qu’elle a été enregistrée. Les entrées ne peuvent être ni modifiées ni supprimées. Dans les rares cas où un champ doit être masqué selon la procédure de caviardage, ce masquage est lui-même enregistré et affiché ici.",
     "loading": "Chargement du journal d’audit…",
     "loadError": "Impossible de charger le journal d’audit. Rechargez la page.",
     "noAccess": "Le journal d’audit est réservé aux personnes qui détiennent « Consulter le journal d’audit » pour tout l’établissement.",
