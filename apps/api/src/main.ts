@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { API_PREFIX, listen, setupApp } from './app.setup.js';
 import { AuditKeys, SIGNING_KEY_VARIABLE } from './audit/audit-keys.js';
+import { RedactionKeys, redactionKeysBootProblem } from './audit/redaction-keys.js';
 import { ActionCheck } from './actions/action-check.service.js';
 import { AuditChainCheck } from './audit/chain-check.service.js';
 import { EmailWorker } from './email/email-worker.service.js';
@@ -37,6 +38,12 @@ async function bootstrap() {
   }
   // So too a full data export's manifest, and its archive's encryption
   // (docs/specs/data-export.md): the variables' names, never a value.
+  // The redaction register's keys (security review 43, S2): every problem
+  // logged; in production, none, and never the private key in this process.
+  const redactionKeys = app.get(RedactionKeys, { strict: false });
+  for (const problem of redactionKeys.problems) new Logger('RedactionKeys').warn(problem);
+  const redactionProblem = redactionKeysBootProblem(redactionKeys);
+  if (redactionProblem) throw new Error(redactionProblem);
   if (process.env.NODE_ENV === 'production' && !app.get(ExportKeys, { strict: false }).signer) {
     throw new Error(`${EXPORT_SIGNING_KEY_VARIABLE} must hold a valid Ed25519 private key in production`);
   }

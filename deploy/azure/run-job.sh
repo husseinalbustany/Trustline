@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Runs a one-off Trustline task in the VNet as an Azure Container Instance
-# with the jobs' identity, which reads the owner's URL and the two role URLs
-# from the vaults itself (dist/ops/with-key-vault.js): no secret passes
-# through this machine or any command line. Waits, prints its log, removes it.
+# Runs a one-off Trustline task in the VNet as an Azure Container Instance,
+# which reads its secrets from the vaults itself (dist/ops/with-key-vault.js):
+# no secret passes through this machine or any command line. Waits, prints
+# its log, removes it. Every task runs as the jobs' identity (`-job-id`: the
+# owner's URL and the two role URLs), except redact-audit-entry, which runs
+# as its own (`-redact-id`: the owner's URL and the redaction key only;
+# security review 41, M1).
 #
 #   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> migrate
 #   ./run-job.sh <rg> <prefix> <nameSuffix> <imageTag> db-audit
@@ -16,11 +19,14 @@
 # create-admin: the first admin of the admin portal; its password is asked
 # here and given to the container in a private file (an ACI secure value),
 # never on a command line.
-# redact-audit-entry: masks one field of one audit entry and records it in
-# the redaction register, with Trustline's own audit_redaction entry, in one
+# redact-audit-entry: masks one field of one audit entry with the fixed
+# marker ("[card data removed, INC-2026-00042]"), and records it, signed with
+# the redaction key, in the register, in the client's trail
+# (audit_entry_redacted) and in Trustline's own log (audit_redaction), in one
 # transaction (docs/deployments/card-data-purge.md, 5.3). The entry must be
-# as sealed; the chain check then reports it as redacted. Never pass the
-# value being removed: only where it is.
+# as sealed or as its last signed redaction left it; the chain check then
+# reports it as redacted. Who runs it (your az sign-in) and the container
+# group are recorded. Never pass the value being removed: only where it is.
 # Needs: az. Untested against a live subscription.
 set -euo pipefail
 rg=${1:?}; prefix=${2:?}; suffix=${3:?}; tag=${4:?}; task=${5:?}

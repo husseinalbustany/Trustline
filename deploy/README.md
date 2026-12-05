@@ -222,20 +222,26 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 
   ```bash
   umask 077
-  openssl genpkey -algorithm ed25519 -outform DER | openssl base64 -A > redaction.b64
-  openssl base64 -d -A < redaction.b64 | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A; echo
+  work=$(mktemp -d) && chmod 0700 "$work"
+  openssl genpkey -algorithm ed25519 -outform DER | openssl base64 -A > "$work/redaction.b64"
+  openssl base64 -d -A < "$work/redaction.b64" | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A; echo
   ```
 
   - The second line prints the public key: put it in
     `AUDIT_REDACTION_PUBLIC_KEYS` in `.env.production` (comma-separated
     with any older one still to be checked) and restart the API.
-  - `redaction.b64` is the private key: keep it in your secret store, then
-    `shred -u redaction.b64`. It is given only to a run of the redaction
+  - `"$work/redaction.b64"` is the private key: keep it in your secret
+    store, then `shred -u "$work/redaction.b64" && rmdir "$work"`. It is given only to a run of the redaction
     job, as `AUDIT_REDACTION_KEY`, never to the API, never as a file in
     `secrets/`, and never to whoever holds the checkpoints' key alone.
   - To rotate: make a new pair, add its public key, keep the old one. To
     retire a key, add its id to `AUDIT_REDACTION_RETIRED_KEY_IDS` and keep
-    its public key: its rows still hold. Each key's id is shown at
+    its public key: its rows still hold. **Never remove a redaction public
+    key while rows it signed are kept** (security review 43, decision 1): a
+    key id retired without its public key is refused, and every redaction it
+    signed becomes a break. Until a cut-off per retired key exists (review
+    43, S4), retiring a key is not a response to its compromise: a retired
+    key still checks rows signed after it was retired. Each key's id is shown at
     `/api/v1/audit/keys`, under `redactionKeys`.
   - Known gap: Compose has no runner for the redaction job yet
     (`card-data-purge.md`, 5.3).

@@ -103,3 +103,18 @@ export class RedactionKeys {
     }
   }
 }
+
+/**
+ * Why the API must not start with these keys (security review 43, S2): in
+ * production, any problem with the lists (a malformed key would turn every
+ * client's redaction into a break, silently), or the private key present in
+ * the API's own process, where it never belongs. Null when it may start.
+ */
+export function redactionKeysBootProblem(keys: RedactionKeys, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.NODE_ENV !== 'production') return null;
+  if (env[REDACTION_KEY_VARIABLE]?.trim() || env[`${REDACTION_KEY_VARIABLE}_FILE`]?.trim()) {
+    return `${REDACTION_KEY_VARIABLE} must not be set for the API: it is the redaction job's alone`;
+  }
+  if (keys.problems.length > 0) return keys.problems.join('; ');
+  return null;
+}

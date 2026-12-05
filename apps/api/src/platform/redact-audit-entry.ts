@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { RedactionKeys } from '../audit/redaction-keys.js';
+import { markerHolds, pathHolds } from '../audit/redaction-rules.js';
 import { bodyOf, sha256 } from '../audit/chain.js';
 import { createDatabase, type Database } from '../database/client.js';
 import { requireEnv } from '../env.js';
@@ -47,18 +48,15 @@ export type Redaction = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/** A key of the path: a JSON key or an array index, nothing that could be read as SQL or as a path of its own. */
-// No leading '-': PostgreSQL reads `-1` as the last element, the check would not (security review 41, C2).
-const KEY = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/;
 
 export function checkRedaction(input: Redaction) {
   if (!UUID.test(input.tenantId)) throw new Error('The client must be given by its id');
   if (!Number.isSafeInteger(input.seq) || input.seq < 1) throw new Error('The entry must be given by its number in the chain (1 or more)');
-  if (input.fieldPath.length < 1 || input.fieldPath.length > 10 || !input.fieldPath.every((k) => KEY.test(k))) {
+  if (!pathHolds(input.fieldPath)) {
     throw new Error('The field must be a path of 1 to 10 keys (letters, digits, _ or -), separated by dots');
   }
-  if (input.marker.length < 1 || input.marker.length > 200 || /[0-9]{6,}/.test(input.marker)) {
-    throw new Error('The marker must be 1 to 200 characters, with no run of six digits or more');
+  if (!markerHolds(input.marker)) {
+    throw new Error('The marker must be [card data removed] or [card data removed, INC-2026-00042]: no other text');
   }
   if (input.orderedBy.trim().length < 1 || input.orderedBy.length > 300) throw new Error('Who ordered it must be given (up to 300 characters)');
   if (input.reason.trim().length < 1 || input.reason.length > 2000) throw new Error('The reason must be given (up to 2000 characters)');
@@ -116,7 +114,7 @@ export async function bodyHashNow(tx: Pick<Database, 'execute'>, tenantId: strin
     seq,
     row.ip_commitment,
   );
-  return { entryId: row.entry_id, sealed: row.body_hash, now: sha256(body) };
+  return { entryId: row.entry_id, action: row.action!, sealed: row.body_hash, now: sha256(body) };
 }
 
 export async function redactAuditEntry(db: Database, input: Redaction, keys: RedactionKeys = new RedactionKeys()) {
@@ -128,6 +126,9 @@ export async function redactAuditEntry(db: Database, input: Redaction, keys: Red
     // The chain check's lock for this client: no check reads the entry halfway.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`trustline.audit-chain.${input.tenantId}`}, 0))`);
     const before = await bodyHashNow(tx, input.tenantId, input.seq);
+    // The trail's own record of a redaction is never masked: the check
+    // would find its redaction no longer said (security review 43, C2).
+    if (before.action === 'audit_entry_redacted') throw new Error(`Entry ${input.seq} records a redaction: it is never masked`);
     // As sealed, or as the last redaction left it, every earlier row of the
     // entry checked with the redaction keys (security review 41, C2).
     const { rows: earlier } = await tx.execute<{
