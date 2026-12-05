@@ -333,20 +333,10 @@ commit;
 Look at `audit_log.changes` only if step 4 named it. Most entries hold
 ids and field names, not wording.
 
-**Do not mask an audit entry today.** Until Trustline can record a
-redaction in a way its chain check understands ("Proposals", 1), masking
-an entry does lasting damage to the trail's tamper evidence, described
-below. If an entry holds a full card number, the order is:
-
-1. contain it (restrict who holds `audit.view` to the security officers
-   for the time being; an external reviewer's access is ended or not
-   started);
-2. tell Trustline (the supplier) the same day, so that the redaction
-   register is built and released;
-3. mask the entry with that release, which records the redaction;
-4. until then, the number stays in the entry, the assessor is told
-   (Trustline holds card data for that time: it bears on scope), and the
-   purge record says so with the dates.
+**Mask an audit entry only with the `redact-audit-entry` job, never by
+hand.** The job masks one field of one entry and records it in the
+redaction register (`audit_redactions`), in one transaction; the chain
+check then knows the entry was masked on purpose.
 
 **How the trail is protected** (`docs/specs/audit-trail.md`, "Tamper
 evidence"; `apps/api/src/audit/chain-check.service.ts`):
@@ -355,54 +345,96 @@ evidence"; `apps/api/src/audit/chain-check.service.ts`):
   entry's content, and `hash`, which links it to the entry before.
 - **Every night** Trustline checks each client's chain **from the last
   signed checkpoint to the head**, and signs a new checkpoint.
-- **Once a week** it checks the whole chain **from entry 1**, and **stops
-  at the first entry found wrong**.
+- **Once a week** it checks the whole chain **from entry 1**, and stops at
+  the first entry found wrong.
 
-**What masking an entry by hand would do** (changing `audit_log.changes`
-as the owner, leaving `audit_chain` alone):
+**What the register changes.** An entry whose content no longer matches
+its `body_hash` is a break (`content_changed`), unless the register holds
+a redaction of it that leads from the sealed `body_hash` to exactly the
+content found now. Then the entry is counted as **redacted**, the check
+**reads on past it**, and the nightly checkpoints go on being signed. Any
+other change, to that entry after its redaction or to any other entry, is
+still a break. The seal, the links and the checkpoints are never touched.
 
-- The chain's links stay whole: each `hash` is made from the entry's
-  number, the hash before it and `body_hash`, and none of those change.
-  But the entry's content no longer matches its `body_hash`.
-- **The nightly checks keep passing.** The masked entry is older than the
-  last signed checkpoint, so the nightly check never reads it again. It
-  goes on signing checkpoints as if nothing happened.
-- **The weekly full check reports the chain broken** (`content_changed`)
-  at the masked entry, tells the client's administrators, writes
-  `audit_chain_broken` in Trustline's own log, **and reads no further**.
-- **So a blind spot opens, for good.** Every entry between the masked one
-  and the last checkpoint signed before the masking is from then on read
-  by neither check: the weekly one stops before them, the nightly one
-  starts after them. If any of those entries is ever tampered with, it is
-  never found. This is certain, not a risk: it is how the two checks work.
-- A purge done to meet PCI DSS would in that way weaken the evidence PCI
-  DSS 10.3 asks for. That is why the redaction register is a precondition
-  and not an improvement.
+The register can be written only by the owner role, which only the
+operator jobs use. The running API can read it (for the check) but cannot
+write it, and no one, the owner included, can change or remove a row.
+Each row keeps:
 
-**If the security officer nevertheless orders an entry masked by hand**
-(for example a file of many numbers quoted in one entry, with the
-supplier's fix weeks away), it is their written decision, with the
-assessor informed first, and then:
+- the client and the entry's number in the chain;
+- the path of the field that was masked;
+- the hash of the value removed (never the value) and the entry's body
+  hash before and after;
+- who at the client ordered it, the reason, and when.
 
-- never touch `audit_chain`, `audit_chain_heads` or
-  `audit_chain_checkpoints`;
-- before masking, download the client's **chain file** and **checkpoints**
-  (Administration › Audit trail), and again after; together they show that
-  exactly one entry's content changed, and when. The first file contains
-  the card data: keep it encrypted only as long as the assessor needs the
-  comparison, then destroy it and record when;
-- mask by `jsonb_set` on the one key (5.1), never by rewriting the whole
-  column;
-- write in the purge record the entry's number in the chain, the number
-  of the last checkpoint signed before the masking, and the plain
-  statement that **entries between those two numbers are no longer covered
-  by the automatic checks**; until the register exists, the chain file
-  downloaded after the masking is the only means of checking them, by
-  hand, with the published keys;
-- ask the supplier to register the redaction as soon as the register
-  exists, which closes the blind spot.
+The job also writes `audit_redaction` in Trustline's own log, without the
+value. The client sees that entry in its export.
 
-The same holds for Trustline's own log, `platform_audit_log`.
+**The order:**
+
+1. Contain it (restrict who holds `audit.view` to the security officers
+   for the time being; an external reviewer's access is ended or not
+   started).
+2. Find each entry and the field that holds the number, on the copy
+   (step 3). Give the entry by its number in the chain, not by its id:
+
+   ```sql
+   select c.seq, e.action, e.occurred_at
+   from audit_log e join audit_chain c on c.entry_id = e.id
+   where e.tenant_id = '<client id>' and e.changes::text ~ '<pattern of step 4>';
+   ```
+
+   The field is the path of keys into `changes`, joined by dots, for
+   example `description.en` or `changed.description.from`. If a field
+   holds the number among other text, the whole field is replaced:
+   that is what the purge record says.
+3. Check the client's chain first (Administration › Audit trail, or the
+   last nightly result). If it is already broken, stop and treat that as
+   its own incident: the job refuses an entry that is not as sealed, so
+   tampering is never passed off as a redaction.
+4. Run the job for each field, from the operator's machine. Do not put
+   the value being removed anywhere in the command, only where it is:
+
+   ```bash
+   ./deploy/azure/run-job.sh rg-trustline trustline <suffix> <imageTag> \
+     redact-audit-entry <client id> <seq> description.en \
+     "[card data removed, INC-2026-00042]" \
+     "<who at the client ordered it, and how>" "<reason, with the incident reference>"
+   ```
+
+   The marker may not contain a run of six digits or more. Quotes,
+   backslashes and line breaks are refused. The job prints the register
+   row's id and the body hash before and after. It refuses a field that is
+   missing or already masked.
+5. Confirm with the checks. There is no check on demand: the nightly
+   check reads the entry only if it is newer than the last signed
+   checkpoint, the weekly full check always does. As the owner, on the
+   database:
+
+   ```sql
+   select run_at, full, result, kind, redacted from audit_chain_verifications
+   where tenant_id = '<client id>' order by run_at desc limit 3;
+   ```
+
+   After the next full check (`full` true), the result is `passed` and
+   `redacted` counts the masked entries it read. A `failed` result is a
+   break: report it as tampering.
+6. Write the register rows' ids in the purge record (step 9, point 7).
+
+**Never** touch `audit_chain`, `audit_chain_heads` or
+`audit_chain_checkpoints`. Never mask an entry by `update` as the owner:
+the check reports that as tampering, and since checks start after the
+last checkpoint, it leaves entries no automatic check reads again.
+
+**What the register does not cover yet:**
+
+- the chain file a client downloads, and checking it by hand with the
+  published keys, do not know about redactions: a redacted entry shows as
+  not matching its `body_hash` there. Give the assessor the register rows
+  (they are in the client's export, `audit/audit_redactions`) alongside
+  it;
+- Trustline's own log, `platform_audit_log`, is not chained. A number
+  there is masked as an ordinary row (5.1) and listed in the purge record.
 
 ### 5.4 After masking
 
@@ -508,12 +540,11 @@ reference. It contains no card data. It says:
    hash, by reference, with the sentence: "The content was changed on
    [date] by the operator to remove card data, under [incident]. The
    signature was not changed."
-7. The audit trail: whether any entry held the number; if so, what was
-   decided under 5.3 and by whom; if an entry was masked by hand, its
-   number in the chain, the number of the last checkpoint signed before
-   it, the statement about the entries in between, the day the weekly
-   check first reported it, and where the two chain files are kept (and
-   when the first was destroyed).
+7. The audit trail: whether any entry held the number; if so, each entry
+   masked under 5.3, by its number in the chain and field, with the
+   redaction register row's id, who at the client ordered it, and the
+   first full chain check after it that passed with the entry counted as
+   redacted.
 8. Backups: each kind, and the date after which none holds the number.
 9. Who was told, and when (step 10).
 10. What will stop it happening again.
@@ -562,18 +593,12 @@ facts. In order:
 
 ## Proposals: code that would make this safer
 
-None of this exists today. Listed for the team, most useful first. The
-first is a precondition for step 5.3, not an improvement.
+Listed for the team, most useful first.
 
-1. **A redaction the audit chain understands: needed before any audit
-   entry can be masked (5.3).** The chain already hashes each entry's
-   `body_hash`, so an entry's content can be withheld and the links still
-   checked. Add a small insert-only table of redacted entries (entry,
-   reason, incident, when, by whom) that the nightly check, the weekly
-   full check and the chain file honour: the entry is reported as "content
-   withheld by a recorded purge", the full check **reads on past it**, and
-   tampering anywhere else is still found. Without it, masking an entry
-   leaves a permanent range the checks never read again.
+1. **A redaction the audit chain understands. Done:** the redaction
+   register and the `redact-audit-entry` job (5.3). Still to do: the
+   client's chain file and the hand check with the published keys should
+   honour the register too.
 2. **A purge job run like the other operator jobs** (`run-job.sh … purge`):
    given a client, a record and a list of row ids from a file, it masks
    them in one transaction with the right triggers lifted and restored,

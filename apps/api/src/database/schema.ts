@@ -599,6 +599,45 @@ export const auditChainCheckpoints = pgTable(
   ],
 );
 
+// The redaction register (security review 38, item 2; card-data-purge.md
+// 5.3): each field of an audit entry masked by Trustline's operators, on
+// a client's written order, with the hashes that let the chain check tell a
+// recorded redaction from tampering. Written only by the operator job
+// (`ops/redact-audit-entry.ts`, as the owner, in the transaction that masks
+// the field); the application role only reads its client's rows, for the
+// check. Never changed or deleted (a trigger refuses both, even the owner's).
+export const auditRedactions = pgTable(
+  'audit_redactions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // The entry, by its number in the client's chain and its id.
+    seq: bigint({ mode: 'number' }).notNull(),
+    entryId: uuid().notNull(),
+    // Where in the entry's `changes` the value was masked, key by key.
+    fieldPath: text().array().notNull(),
+    // The hash of the masked value as it was (its JSON text), never the value.
+    originalValueHash: text().notNull(),
+    // The entry's body hash before this masking (the seal's `body_hash`, or the
+    // previous redaction's result) and after it.
+    originalBodyHash: text().notNull(),
+    redactedBodyHash: text().notNull(),
+    // Who at the client ordered it, and why: the purge record's words.
+    orderedBy: text().notNull(),
+    reason: text().notNull(),
+    redactedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('audit_redactions_tenant_seq_idx').on(t.tenantId, t.seq),
+    check('audit_redactions_hashes', sql`${t.originalValueHash} ~ '^[0-9a-f]{64}$' and ${t.originalBodyHash} ~ '^[0-9a-f]{64}$' and ${t.redactedBodyHash} ~ '^[0-9a-f]{64}$'`),
+    check('audit_redactions_path', sql`cardinality(${t.fieldPath}) between 1 and 10`),
+    check('audit_redactions_words', sql`length(${t.orderedBy}) between 1 and 300 and length(${t.reason}) between 1 and 2000`),
+    tenantIsolation(),
+  ],
+);
+
 export const auditChainResult = pgEnum('audit_chain_result', ['passed', 'failed']);
 export const auditChainBreak = pgEnum('audit_chain_break', [
   // An entry, or its seal, is not what was sealed.
@@ -648,6 +687,9 @@ export const auditChainVerifications = pgTable(
     // checkpoint, which the application role could have written, only
     // when the next run finds it again; every other kind at once.
     confirmed: boolean().notNull().default(true),
+    // How many entries it found masked as the redaction register records
+    // (audit_redactions): read on past, not taken for a break.
+    redacted: integer().notNull().default(0),
   },
   (t) => [
     index('audit_chain_verifications_tenant_run_idx').on(t.tenantId, t.runAt),
