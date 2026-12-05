@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNotNull, ne, sql, type AnyColumn } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql, type AnyColumn } from 'drizzle-orm';
 import { REVIEW_OVERDUE_DAYS } from '../compliance/compliance-check.service.js';
 import { ComplianceService } from '../compliance/compliance.service.js';
-import { actions, controlCheckOccurrences, controlChecks, inventoryCrypto, providers, risks, trainingAssignments, trainingCourses } from '../database/schema.js';
+import { ApprovalEngine } from '../approvals/approval-engine.service.js';
+import { actions, controlCheckOccurrences, controlChecks, documentAcknowledgements, documents, documentVersions, inventoryCrypto, providers, risks, trainingAssignments, trainingCourses } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { pickText, type Locale, type Localized } from '../i18n/locales.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { readsInventory } from '../inventory/inventory.controller.js';
+import { fullSight, viewerOf as documentViewerOf, visible as documentVisible } from '../policies/visibility.js';
 import { readsRegister } from '../providers/providers.controller.js';
 import { riskViewerOf, visible } from '../risks/visibility.js';
 import type { ModuleCode } from '../subscriptions/modules.js';
@@ -37,6 +39,8 @@ export type CalendarKind = (typeof CALENDAR_KINDS)[number];
  */
 const BUILT: Partial<Record<CalendarKind, ModuleCode>> = {
   control_check: 'compliance',
+  policy_review: 'policies',
+  policy_acknowledgement: 'policies',
   action: 'actions',
   provider_review: 'providers',
   provider_aoc: 'providers',
@@ -74,6 +78,7 @@ export class CalendarService {
     private readonly tenantDb: TenantDb,
     private readonly compliance: ComplianceService,
     private readonly tracker: ActionTrackerService,
+    private readonly approvals: ApprovalEngine,
   ) {}
 
   /** Actions are a source of every module (the tracker decides by source); the others need their module. */
@@ -117,6 +122,58 @@ export class CalendarService {
           .limit(limit);
         for (const r of toSign) {
           items.push({ kind: 'control_check', id: r.id, date: r.date, title: title(r.title), reference: r.reference, state: state(r.date), mine: r.reviewerId === me, path: `/compliance/checks/${r.checkId}` });
+        }
+      }
+
+      const policyKinds = (['policy_review', 'policy_acknowledgement'] as const).filter((k) => this.wants(auth, ask, k));
+      if (policyKinds.length > 0) {
+        // The policies module's own rule (policies/visibility.ts).
+        const viewer = await documentViewerOf(tx, auth, this.approvals);
+        if (policyKinds.includes('policy_review')) {
+          // An active document's next review: whoever sees the document; mine, its owner's.
+          const rows = await tx
+            .select({ id: documents.id, reference: documents.number, title: documents.title, date: documents.nextReviewOn, ownerId: documents.ownerId })
+            .from(documents)
+            .where(and(documentVisible(viewer, this.approvals), eq(documents.status, 'active'), isNotNull(documents.nextReviewOn), within(documents.nextReviewOn), mineOnly ? eq(documents.ownerId, me) : undefined))
+            .limit(limit);
+          for (const r of rows) {
+            items.push({ kind: 'policy_review', id: r.id, date: r.date!, title: title(r.title), reference: r.reference, state: state(r.date!), mine: r.ownerId === me, path: `/policies/${r.id}` });
+          }
+        }
+        if (policyKinds.includes('policy_acknowledgement')) {
+          // Mine: the caller's own acknowledgement still to give, of a document they see.
+          // All: also each round's due date, with the acknowledgement figures: full sight only.
+          const own = await tx
+            .select({ id: documents.id, reference: documents.number, title: documents.title, date: documentAcknowledgements.dueOn })
+            .from(documentAcknowledgements)
+            .innerJoin(documentVersions, eq(documentVersions.id, documentAcknowledgements.versionId))
+            .innerJoin(documents, eq(documents.id, documentVersions.documentId))
+            .where(and(eq(documentAcknowledgements.userId, me), isNull(documentAcknowledgements.acknowledgedAt), documentVisible(viewer, this.approvals), within(documentAcknowledgements.dueOn)))
+            .limit(limit);
+          const seen = new Map<string, CalendarItem>();
+          for (const r of own) {
+            const item: CalendarItem = { kind: 'policy_acknowledgement', id: r.id, date: r.date, title: title(r.title), reference: r.reference, state: state(r.date), mine: true, path: `/policies/${r.id}` };
+            seen.set(`${r.id}:${r.date}`, item);
+            items.push(item);
+          }
+          if (!mineOnly) {
+            const rounds = await tx
+              .selectDistinct({ id: documents.id, reference: documents.number, title: documents.title, date: documentAcknowledgements.dueOn })
+              .from(documentAcknowledgements)
+              .innerJoin(documentVersions, eq(documentVersions.id, documentAcknowledgements.versionId))
+              .innerJoin(documents, eq(documents.id, documentVersions.documentId))
+              .where(and(fullSight(viewer), isNull(documentAcknowledgements.acknowledgedAt), within(documentAcknowledgements.dueOn)))
+              .limit(limit);
+            for (const r of rounds) {
+              // One item a round: to the figures, still the caller's own if they have yet to acknowledge.
+              const mineToo = seen.get(`${r.id}:${r.date}`);
+              if (mineToo) {
+                mineToo.path = `/policies/${r.id}/acknowledgements`;
+                continue;
+              }
+              items.push({ kind: 'policy_acknowledgement', id: r.id, date: r.date, title: title(r.title), reference: r.reference, state: state(r.date), mine: false, path: `/policies/${r.id}/acknowledgements` });
+            }
+          }
         }
       }
 
