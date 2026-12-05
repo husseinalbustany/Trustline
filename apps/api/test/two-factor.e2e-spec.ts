@@ -1,7 +1,9 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
-import { auditLog, emailOutbox, twoFactorRecoveryCodes, users, userTwoFactor } from '../src/database/schema.js';
+import { auditLog, emailOutbox, notifications, twoFactorRecoveryCodes, users, userTwoFactor } from '../src/database/schema.js';
+import { EmailWorker } from '../src/email/email-worker.service.js';
+import { COMPULSORY_FOR_EVERYONE } from '../src/email/kinds.js';
 import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
 import { codeAt, STEP_SECONDS, stepAt } from '../src/security/totp.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -500,6 +502,36 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
         .where(eq(twoFactorRecoveryCodes.userId, person.id));
       expect(codes.every((c) => c.voidedAt !== null)).toBe(true);
       expect(recoveryCodes).toHaveLength(10);
+    });
+
+    it('tells the person, in the app and by an email they cannot switch off', async () => {
+      await freshStep();
+      const person = await staff(a);
+      await enrol(person);
+      const manager = await staff(a, 'tf_manager');
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', manager.cookie).send({ reason }).expect(204);
+      const told = await bench.owner.db
+        .select({ kind: notifications.kind })
+        .from(notifications)
+        .where(and(eq(notifications.tenantId, a.id), eq(notifications.userId, person.id)));
+      expect(told.map((n) => n.kind as string)).toEqual(['two_factor_reset']);
+      expect(COMPULSORY_FOR_EVERYONE).toContain('two_factor_reset');
+      await bench.app.get(EmailWorker, { strict: false }).run(new Date(), [a.id]);
+      const mails = await bench.owner.db
+        .select({ subject: emailOutbox.subject, text: emailOutbox.textBody })
+        .from(emailOutbox)
+        .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, person.email)));
+      const mail = mails.find((m) => m.subject === 'Your two-factor sign-in was reset');
+      expect(mail).toBeDefined();
+      // Nothing of the reason, nor who reset it.
+      expect(mail!.text).not.toContain('phone');
+      // Not told when a reset is refused: only the one that happened.
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', manager.cookie).send({ reason }).expect(409);
+      const after = await bench.owner.db
+        .select({ kind: notifications.kind })
+        .from(notifications)
+        .where(and(eq(notifications.tenantId, a.id), eq(notifications.userId, person.id)));
+      expect(after).toHaveLength(1);
     });
   });
 });

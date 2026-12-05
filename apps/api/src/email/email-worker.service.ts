@@ -938,7 +938,7 @@ export class EmailWorker implements OnModuleDestroy {
         href: link('/notifications'),
       };
     }
-    if (kind === 'password_changed') {
+    if (kind === 'password_changed' || kind === 'two_factor_reset') {
       // About the person only: nothing to open but their notifications.
       return { category: 'immediate', kind, href: link('/notifications') };
     }

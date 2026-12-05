@@ -61,6 +61,10 @@ export const fr: Wording = {
       subject: 'Votre code de signature a été réinitialisé',
       body: 'Un administrateur a réinitialisé le code de signature de votre compte Trustline, et vous avez été déconnecté. Reconnectez-vous pour en définir un nouveau.',
     },
+    two_factor_reset: {
+      subject: 'Votre validation en deux étapes a été réinitialisée',
+      body: 'Un administrateur a réinitialisé la validation en deux étapes de votre compte Trustline : votre application d’authentification et vos codes de secours ne fonctionnent plus, et toutes vos sessions ont été déconnectées. Si vous l’avez demandé, réactivez-la à votre prochaine connexion. Sinon, prévenez tout de suite votre administrateur.',
+    },
     password_changed: {
       subject: 'Votre mot de passe Trustline a été modifié',
       body: 'Le mot de passe de votre compte Trustline vient d’être modifié avec un lien, et toutes vos sessions ont été déconnectées. Si c’était vous, il n’y a rien à faire. Sinon, prévenez tout de suite votre administrateur : quelqu’un d’autre a peut-être utilisé le lien.',

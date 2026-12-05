@@ -763,6 +763,8 @@ export class UsersController {
       }
       await this.revokeSessions(tx, userId);
       await this.provisioning.audit(tx, tenant.id, actor.id, 'two_factor_reset', 'user', userId, { reasonGiven: true });
+      // Told, in the app and by an email they cannot switch off: a reset they did not ask for is seen.
+      await this.notices.tell(tx, tenant.id, userId, { kind: 'two_factor_reset' });
     });
   }
 
