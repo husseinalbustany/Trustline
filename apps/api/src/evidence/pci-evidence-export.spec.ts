@@ -35,7 +35,7 @@ describe('the exported PCI DSS evidence view', () => {
     const [document, check, incident] = view.requirements[0].items[1].records;
     expect(stateOf(document, 'en')).toBe('Draft, not published yet');
     expect(stateOf(check, 'en')).toBe('Active · Next due: 2027-01-31');
-    expect(stateOf(incident, 'en')).toBe('Major incident · In progress · External notifications: sent 2, waiting 1, not required 0 · Overdue: 1');
+    expect(stateOf(incident, 'en')).toBe('Major incident · In progress · External notifications: sent 2, to send 1, not required 0 · Overdue: 1');
     expect(stateOf({ kind: 'provider', id: 'p', reference: 'TPP-1', title: {}, status: 'active', responsibility: 'shared' }, 'en')).toBe('Responsible: Shared');
   });
 

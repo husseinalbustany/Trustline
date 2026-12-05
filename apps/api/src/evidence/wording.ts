@@ -16,7 +16,7 @@ export const EVIDENCE_WORDING = {
     "organization": "Organization",
     "date": "Date",
     "reader": "Exported by",
-    "scope": "Only the records this reader may open are listed.",
+    "scope": "Lists only the records that the person who exported this file can open.",
     "headings": {
       "requirement": "Requirement",
       "part": "Number",
@@ -72,7 +72,7 @@ export const EVIDENCE_WORDING = {
     },
     "incident": {
       "major": "Major incident",
-      "notices": "External notifications: sent {sent}, waiting {pending}, not required {notRequired}",
+      "notices": "External notifications: sent {sent}, to send {pending}, not required {notRequired}",
       "overdue": "Overdue: {n}"
     },
     "incidentStatus": {
@@ -110,8 +110,8 @@ export const EVIDENCE_WORDING = {
     "note": "سجلاتك مرتّبة تحت متطلب PCI DSS الذي يشير إليه كل منها. هي وسيلة للعثور عليها، ولا تعني أن المتطلب مستوفى.",
     "organization": "المنشأة",
     "date": "التاريخ",
-    "reader": "تم التصدير بواسطة",
-    "scope": "لا تُدرج إلا السجلات التي يستطيع هذا القارئ فتحها.",
+    "reader": "صدّره",
+    "scope": "لا تُدرج إلا السجلات التي يستطيع فتحها من صدّر هذا الملف.",
     "headings": {
       "requirement": "المتطلب",
       "part": "الرقم",
@@ -167,7 +167,7 @@ export const EVIDENCE_WORDING = {
     },
     "incident": {
       "major": "حادث كبير",
-      "notices": "الإخطارات الخارجية: أُرسل {sent}، بانتظار الإرسال {pending}، غير مطلوب {notRequired}",
+      "notices": "الإخطارات الخارجية: مُرسلة: {sent}، بانتظار الإرسال: {pending}، غير مطلوبة: {notRequired}",
       "overdue": "متأخر: {n}"
     },
     "incidentStatus": {
@@ -206,7 +206,7 @@ export const EVIDENCE_WORDING = {
     "organization": "Établissement",
     "date": "Date",
     "reader": "Exporté par",
-    "scope": "Seuls les enregistrements que ce lecteur peut ouvrir figurent ici.",
+    "scope": "Seuls figurent les enregistrements que la personne ayant exporté ce fichier peut ouvrir.",
     "headings": {
       "requirement": "Exigence",
       "part": "Numéro",
@@ -262,7 +262,7 @@ export const EVIDENCE_WORDING = {
     },
     "incident": {
       "major": "Incident majeur",
-      "notices": "Notifications externes : envoyées {sent}, à envoyer {pending}, non requises {notRequired}",
+      "notices": "Notifications externes : envoyées : {sent}, à envoyer : {pending}, non requises : {notRequired}",
       "overdue": "En retard : {n}"
     },
     "incidentStatus": {

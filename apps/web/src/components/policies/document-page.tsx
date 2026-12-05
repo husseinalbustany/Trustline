@@ -32,6 +32,7 @@ import {
   durationFormat,
   fill,
   numberFormat,
+  pluralFormat,
 } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import {
@@ -639,7 +640,7 @@ function DetailChanges({
         return typeof value === "number" ? months(value, "month") : String(value);
       case "reacknowledgeMonths":
         return typeof value === "number"
-          ? fill(d.reacknowledgeEvery, { months: months(value, "month") })
+          ? fill(pluralFormat(lang)(d.reacknowledgeEvery, value), { count: numberFormat(lang).format(value) })
           : String(value);
       case "nextReviewOn":
         return day(String(value)) ?? String(value);
@@ -807,7 +808,9 @@ function Details({ lang, t, doc }: PoliciesProps & { doc: PolicyDocument }) {
   if (doc.reacknowledgeMonths) {
     rows.push([
       d.reacknowledge,
-      fill(d.reacknowledgeEvery, { months: durationFormat(lang)(doc.reacknowledgeMonths, "month") }),
+      fill(pluralFormat(lang)(d.reacknowledgeEvery, doc.reacknowledgeMonths), {
+        count: numberFormat(lang).format(doc.reacknowledgeMonths),
+      }),
     ]);
   }
   if (doc.lastReviewedOn) {
