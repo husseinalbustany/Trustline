@@ -11,7 +11,8 @@ import { testBench, type Hospital, type Staff, type TestBench } from './support/
  * sign-in, replay, the lock, recovery codes, and the reset by another
  * administrator, across two hospitals.
  */
-describe('two-factor sign-in', () => {
+// A test may wait for the next 30-second step to begin (freshStep), up to 9 s.
+describe('two-factor sign-in', { timeout: 30_000 }, () => {
   const run = randomBytes(4).toString('hex');
   const password = `hospital-pass-${run}`;
   let bench: TestBench;
