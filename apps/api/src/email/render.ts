@@ -276,7 +276,13 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
       code: content.code ?? '',
     };
     subject = say(text.subject, values);
-    body.push({ kind: 'text', text: say(text.body, values) });
+    // A number of days in the language's plural form (language review 23,
+    // item 9): only the number is isolated, the word reads in the sentence.
+    const days =
+      content.count === undefined
+        ? ''
+        : say(w.days[new Intl.PluralRules(envelope.locale).select(content.count)], { count: content.count });
+    body.push({ kind: 'text', text: fill(say(text.body, values), { days }) });
     body.push({ kind: 'link', text: w.open, href: content.href });
   } else if (content.category === 'password_reset' || content.category === 'invitation') {
     const t = content.category === 'invitation' ? w.invitation : w.passwordReset;

@@ -48,9 +48,9 @@ export const INFOSEC_STARTER_CHECKS: StarterCheck[] = [
   },
   {
     code: 'ir_plan_test',
-    title: t('Incident-response plan test', 'اختبار خطة الاستجابة للحوادث', 'Test du plan de réponse aux incidents'),
+    title: t('Incident response plan test', 'اختبار خطة الاستجابة للحوادث', 'Test du plan de réponse aux incidents'),
     description: t(
-      'A tabletop exercise covering every element of the incident-response plan (12.10.1): roles, communication, containment, recovery, notification of card brands and acquirers.',
+      'A tabletop exercise covering every element of the incident response plan (12.10.1): roles, communication, containment, recovery, notification of card brands and acquirers.',
       'تمرين مكتبي يغطي كل عناصر خطة الاستجابة للحوادث (12.10.1): الأدوار، والتواصل، والاحتواء، والتعافي، وإخطار شبكات البطاقات والمصارف المحصِّلة.',
       'Un exercice sur table couvrant chaque élément du plan de réponse aux incidents (12.10.1) : rôles, communication, confinement, rétablissement, notification aux réseaux de cartes et aux acquéreurs.',
     ),
@@ -59,7 +59,7 @@ export const INFOSEC_STARTER_CHECKS: StarterCheck[] = [
   },
   {
     code: 'ir_plan_review',
-    title: t('Incident-response plan review and update', 'مراجعة خطة الاستجابة للحوادث وتحديثها', 'Revue et mise à jour du plan de réponse aux incidents'),
+    title: t('Incident response plan review and update', 'مراجعة خطة الاستجابة للحوادث وتحديثها', 'Revue et mise à jour du plan de réponse aux incidents'),
     description: t(
       'Review the plan and bring it up to date, including the lessons of incidents and of the last test.',
       'مراجعة الخطة وتحديثها، بما في ذلك الدروس المستفادة من الحوادث ومن آخر اختبار.',
@@ -139,16 +139,16 @@ export const INFOSEC_STARTER_CHECKS: StarterCheck[] = [
     code: 'segmentation_test',
     title: t('Segmentation controls tested', 'اختبار ضوابط تجزئة الشبكة', 'Test des contrôles de segmentation'),
     description: t(
-      'Penetration-test the segmentation controls that keep out-of-scope networks apart from the CDE, and confirm they are operational and effective. Every 6 months for a service provider, and after any change to the segmentation controls or methods.',
+      'Penetration-test the segmentation controls that keep out-of-scope networks apart from the cardholder data environment (CDE), and confirm they are operational and effective. Every 6 months for a service provider, and after any change to the segmentation controls or methods.',
       'إجراء اختبار اختراق لضوابط التجزئة التي تفصل الشبكات خارج النطاق عن بيئة بيانات حاملي البطاقات، والتأكد من أنها تعمل وفعّالة. كل 6 أشهر لمقدّم الخدمة، وبعد أي تغيير في ضوابط التجزئة أو أساليبها.',
-      'Tester par intrusion les contrôles de segmentation qui séparent les réseaux hors périmètre du CDE, et confirmer qu’ils sont opérationnels et efficaces. Tous les 6 mois pour un prestataire de services, et après toute modification des contrôles ou méthodes de segmentation.',
+      'Tester par intrusion les contrôles de segmentation qui séparent les réseaux hors périmètre de l’environnement des données de titulaires de carte (CDE), et confirmer qu’ils sont opérationnels et efficaces. Tous les 6 mois pour un prestataire de services, et après toute modification des contrôles ou méthodes de segmentation.',
     ),
     requirements: ['11.4.5', '11.4.6'],
     frequencyMonths: 6,
   },
   {
     code: 'penetration_tests',
-    title: t('Internal and external penetration tests', 'اختبارات الاختراق الداخلية والخارجية', 'Tests d’intrusion internes et externes'),
+    title: t('Internal and external penetration tests performed', 'اختبارات الاختراق الداخلية والخارجية', 'Tests d’intrusion internes et externes'),
     description: t(
       'Run the internal and external penetration tests to the defined methodology, by a qualified tester independent of what is tested; correct the exploitable vulnerabilities and security weaknesses found, and retest. Also after any significant change.',
       'إجراء اختبارات الاختراق الداخلية والخارجية وفق المنهجية المعتمدة، على يد مختبِر مؤهَّل مستقل عمّا يُختبَر؛ ومعالجة الثغرات القابلة للاستغلال ومواطن الضعف المكتشفة، وإعادة الاختبار. وكذلك بعد أي تغيير جوهري.',
@@ -161,9 +161,9 @@ export const INFOSEC_STARTER_CHECKS: StarterCheck[] = [
     code: 'awareness_review',
     title: t('Security awareness programme reviewed', 'مراجعة برنامج التوعية الأمنية', 'Revue du programme de sensibilisation à la sécurité'),
     description: t(
-      'Review the security awareness programme and update it for new threats and vulnerabilities that could affect the CDE, including phishing and social engineering.',
+      'Review the security awareness programme and update it for new threats and vulnerabilities that could affect the cardholder data environment (CDE), including phishing and social engineering.',
       'مراجعة برنامج التوعية الأمنية وتحديثه لمواجهة التهديدات والثغرات الجديدة التي قد تؤثر في بيئة بيانات حاملي البطاقات، بما فيها التصيّد والهندسة الاجتماعية.',
-      'Revoir le programme de sensibilisation à la sécurité et le mettre à jour face aux nouvelles menaces et vulnérabilités pouvant toucher le CDE, hameçonnage et ingénierie sociale compris.',
+      'Revoir le programme de sensibilisation à la sécurité et le mettre à jour face aux nouvelles menaces et vulnérabilités pouvant toucher l’environnement des données de titulaires de carte (CDE), hameçonnage et ingénierie sociale compris.',
     ),
     requirements: ['12.6.2'],
     frequencyMonths: 12,
@@ -184,7 +184,7 @@ export const INFOSEC_STARTER_CHECKS: StarterCheck[] = [
     title: t('Incident response team trained', 'تدريب فريق الاستجابة للحوادث', 'Formation de l’équipe de réponse aux incidents'),
     description: t(
       'Train the people responsible for responding to suspected and confirmed security incidents in their duties, at the frequency set by the targeted risk analysis (12 months by default here: change it to what the analysis sets).',
-      'تدريب المسؤولين عن الاستجابة لحوادث الأمن المشتبه بها والمؤكدة على مهامهم، بالتكرار الذي يحدده تحليل المخاطر المستهدف (12 شهرًا افتراضيًا هنا: غيّره إلى ما يحدده التحليل).',
+      'تدريب المسؤولين عن الاستجابة لحوادث الأمن المشتبه بها والمؤكدة على مهامهم، بالتكرار الذي يحدده تحليل المخاطر الموجَّه (12 شهرًا افتراضيًا هنا، ويُغيَّر إلى ما يحدده التحليل).',
       'Former les personnes chargées de répondre aux incidents de sécurité suspectés et avérés à leurs missions, à la fréquence fixée par l’analyse de risques ciblée (12 mois par défaut ici : à remplacer par celle de l’analyse).',
     ),
     requirements: ['12.10.4', '12.10.4.1'],

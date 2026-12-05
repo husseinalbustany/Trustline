@@ -281,7 +281,7 @@ export const ar: AuditWording = {
     control_check_ended: "إنهاء فحص رقابي",
     control_check_performed: "تنفيذ فحص رقابي",
     control_check_signed: "مراجعة فحص رقابي وتوقيعه",
-    control_check_remediation_set: "كتابة معالجة فحص رقابي",
+    control_check_remediation_set: "كتابة معالجة لفحص رقابي",
     inventory_component_created: "إضافة مكوّن نظام إلى الجرد",
     inventory_component_updated: "تعديل مكوّن نظام",
     inventory_component_retired: "إخراج مكوّن نظام من الخدمة",
