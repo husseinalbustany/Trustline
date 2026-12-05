@@ -124,6 +124,17 @@ const unitAndBelow = (table: typeof orgUnits | typeof documentCategories, id: st
  * (visibility.ts): the list, its search, the summary for the dashboard,
  * "awaiting me", the reviews due, and the acknowledgement figures.
  */
+/**
+ * The round of acknowledgement a version is in. Of the published version,
+ * the document's own count, which only the database moves; of a version no
+ * longer in force, the one after the last it closed.
+ */
+const roundOf = (
+  doc: { publishedVersionId: string | null; acknowledgementRound: number },
+  versionId: string,
+  lastClosed: number,
+) => (doc.publishedVersionId === versionId ? doc.acknowledgementRound : lastClosed + 1);
+
 @Injectable()
 export class LibraryService {
   constructor(
@@ -895,7 +906,7 @@ export class LibraryService {
         status: version.status,
         acknowledgementRequired: version.acknowledgementRequired,
         // The figures below are those of this round.
-        round: (earlierRounds[0]?.round ?? 0) + 1,
+        round: roundOf(doc, version.id, earlierRounds[0]?.round ?? 0),
         earlierRounds: earlierRounds.map((r) => ({
           round: r.round,
           asked: r.asked,
@@ -1003,6 +1014,13 @@ export class LibraryService {
           asc(users.id),
         )
         .limit(EXPORT_MAX_ROWS);
+      // The file is of the round the version is in: one more than the last
+      // that ended (docs/specs/reacknowledgement.md).
+      const [{ ended }] = await tx
+        .select({ ended: sql<number>`coalesce(max(${documentAcknowledgementRounds.round}), 0)`.mapWith(Number) })
+        .from(documentAcknowledgementRounds)
+        .where(eq(documentAcknowledgementRounds.versionId, version.id));
+      const round = roundOf(doc, version.id, ended);
       const words = EXPORT_VALUES[locale];
       const h = ACKNOWLEDGEMENT_HEADINGS[locale];
       const name = (text: Localized | null | undefined) =>
@@ -1012,6 +1030,7 @@ export class LibraryService {
           h.number,
           h.version,
           h.versionStatus,
+          h.round,
           h.person,
           h.employeeNumber,
           h.area,
@@ -1026,6 +1045,7 @@ export class LibraryService {
           doc.number,
           version.version,
           words[`version.${version.status}`],
+          round,
           name(r.name),
           // The employee number only for people whose accounts the caller
           // manages: full sight of a document is not sight of the staff
@@ -1059,7 +1079,7 @@ export class LibraryService {
         'acknowledgements_exported',
         'document',
         doc.id,
-        { versionId: version.id, version: version.version, locale, rows: rows.length },
+        { versionId: version.id, version: version.version, acknowledgementRound: round, locale, rows: rows.length },
       );
       return {
         body,

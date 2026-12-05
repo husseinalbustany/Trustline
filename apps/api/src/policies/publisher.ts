@@ -149,9 +149,9 @@ export class Publisher {
         lastReviewedOn: effectiveOn,
         reviewNoticeRank: null,
         reviewNoticeFor: null,
-        // A new version starts its rounds of acknowledgement again.
-        acknowledgementRound: 1,
-        acknowledgementRoundOn: null,
+        // Its rounds of acknowledgement start again: the database does
+        // that itself when the published version changes (migration of
+        // security review 42); the application may not write them.
         revision: sql`${documents.revision} + 1`,
         updatedAt: now,
       })
@@ -221,14 +221,13 @@ export class Publisher {
     today: string,
     now: Date,
   ) {
-    const { rows } = await tx.execute<{ closed: number }>(
-      sql`select document_acknowledgements_close_round(${version.id}::uuid) as closed`,
+    // The database decides (security review 42): it refuses a round that
+    // has not run its months, moves the acknowledgements in one statement
+    // and opens the next round on the document itself.
+    const { rows } = await tx.execute<{ round: number }>(
+      sql`select document_acknowledgements_close_round(${version.id}::uuid, ${today}::date) as round`,
     );
-    const round = rows[0].closed + 1;
-    await tx
-      .update(documents)
-      .set({ acknowledgementRound: round, acknowledgementRoundOn: today })
-      .where(eq(documents.id, document.id));
+    const round = rows[0].round;
     const dueOn = shiftDay(today, version.acknowledgeWithinDays);
     const added = await this.assignAcknowledgements(tx, tenantId, document.id, version.id, dueOn, now);
     const notified = await this.notifier.send(tx, tenantId, document, null, [
