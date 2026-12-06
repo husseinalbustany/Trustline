@@ -18,6 +18,7 @@ import { incidents, risks, training } from './seed-fintech-story.js';
 import { auditLog, emailQueue, emailSettings, plans, roles, sessions, subscriptions, tenants, twoFactorRecoveryCodes, users, userTwoFactor } from './schema.js';
 import { TrainingCheck } from '../training/training-check.service.js';
 import { TenantDb } from './tenant-db.service.js';
+import { withUncheckedLinks } from './unchecked-links.js';
 
 export { FINTECH_SLUG, readClientFile } from './seed-fintech-client.js';
 
@@ -249,12 +250,12 @@ async function removeClient(db: Db, tenantId: string, slug: string) {
       where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'tenants'
         and exists (select from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped)
       order by c.relname`);
-    await tx.execute(sql`set local session_replication_role = replica`);
-    for (const { name } of tables) {
-      await tx.execute(sql`delete from ${sql.raw(`public."${name.replaceAll('"', '""')}"`)} where tenant_id = ${tenantId}`);
-    }
-    await tx.execute(sql`delete from tenants where id = ${tenantId}`);
-    await tx.execute(sql`set local session_replication_role = origin`);
+    await withUncheckedLinks(tx, async () => {
+      for (const { name } of tables) {
+        await tx.execute(sql`delete from ${sql.raw(`public."${name.replaceAll('"', '""')}"`)} where tenant_id = ${tenantId}`);
+      }
+      await tx.execute(sql`delete from tenants where id = ${tenantId}`);
+    });
   });
 }
 

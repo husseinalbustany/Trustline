@@ -20,21 +20,28 @@
 #                      role); it may connect. A role that exists already
 #                      is accepted only if this owner holds it alone.
 #   --log-statements   every statement the owner makes is logged
+#   --replication-role the owner may set session_replication_role, and only
+#                      that (GRANT SET ON PARAMETER): for removing one
+#                      client's rows, whose tables point at each other
+#                      every way. It owns those tables and their triggers
+#                      already, so this gives it nothing new.
 #
 # Trustline: --createrole --extra-role trustline_app
 #            --extra-role trustline_platform --log-statements
+#            --replication-role
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 name=${1:-}
-[[ $name =~ ^[a-z][a-z0-9_]{1,30}$ ]] || { echo "usage: $0 <name> [--createrole] [--extra-role R]... [--log-statements] < password-file" >&2; exit 2; }
+[[ $name =~ ^[a-z][a-z0-9_]{1,30}$ ]] || { echo "usage: $0 <name> [--createrole] [--extra-role R]... [--log-statements] [--replication-role] < password-file" >&2; exit 2; }
 shift
-createrole=NOCREATEROLE extras=() log_all=0
+createrole=NOCREATEROLE extras=() log_all=0 replication=0
 while [ $# -gt 0 ]; do
   case $1 in
     --createrole) createrole=CREATEROLE ;;
     --extra-role) [[ ${2:-} =~ ^[a-z][a-z0-9_]{1,40}$ ]] || { echo "bad role name" >&2; exit 2; }; extras+=("$2"); shift ;;
     --log-statements) log_all=1 ;;
+    --replication-role) replication=1 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -85,6 +92,9 @@ SELECT format('GRANT %I TO %I WITH ADMIN TRUE, INHERIT FALSE, SET FALSE', :'role
 SELECT format('GRANT CONNECT ON DATABASE %I TO %I', :'name', :'role') \gexec
 SQL
   done
+  if [ "$replication" = 1 ]; then
+    echo "SELECT format('GRANT SET ON PARAMETER session_replication_role TO %I', :'name') \gexec"
+  fi
   if [ "$log_all" = 1 ]; then
     echo "SELECT format('ALTER ROLE %I SET log_statement = %L', :'name', 'all') \\gexec"
   fi

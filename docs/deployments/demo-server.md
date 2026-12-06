@@ -90,6 +90,11 @@ Trustline has its own database `trustline` and login `trustline`, made by
   holds ADMIN on them, so it can set their passwords and settings, and
   could grant itself either role. The migration step gives them their
   passwords from the secrets, as on any installation.
+- It may set `session_replication_role` (`--replication-role`: `GRANT SET
+  ON PARAMETER`, nothing else), which removing one client's rows needs:
+  the seed's `--reset` and the portal's client deletion. It owns the
+  tables and their triggers already, so this gives it nothing new. Without
+  it they refuse, removing nothing, and say what to run.
 - Every statement the owner makes is logged (`log_statement=all`), as
   Trustline's own compose does. The migration step's `ALTER ROLE … PASSWORD`
   carries the SCRAM verifier, never the password
@@ -361,7 +366,7 @@ database as the superuser:
 ```bash
 cd /opt/platform
 sudo docker compose exec -T postgres psql -U postgres -c 'DROP DATABASE trustline WITH (FORCE)'
-sudo sh -c 'bin/new-app-db.sh trustline --createrole --extra-role trustline_app --extra-role trustline_platform --log-statements < /opt/trustline/secrets/postgres_owner_password'
+sudo sh -c 'bin/new-app-db.sh trustline --createrole --extra-role trustline_app --extra-role trustline_platform --log-statements --replication-role < /opt/trustline/secrets/postgres_owner_password'
 sudo docker compose exec -T postgres pg_restore -U postgres --role=trustline -d trustline --exit-on-error --single-transaction < /var/backups/platform/<time>/trustline.dump
 ```
 

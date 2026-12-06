@@ -11,6 +11,7 @@ import { mailConfig } from '../email/config.js';
 import { SmtpSender } from '../email/sender.js';
 import { certificateFile, deliverCertificate } from './certificate-mail.js';
 import { refusalOf } from './platform-contract.controller.js';
+import { withUncheckedLinks } from '../database/unchecked-links.js';
 
 /** The certificate's format, as it says itself. */
 export const CERTIFICATE_FORMAT = { format: 'trustline-deletion-certificate', version: 1 } as const;
@@ -168,13 +169,13 @@ export async function deleteClient(
     // The client's tables point at each other every way (a document and its
     // published version): their links are not checked while they all go,
     // within this transaction only.
-    await tx.execute(sql`set local session_replication_role = replica`);
     const rowsDeleted: Record<string, number> = {};
-    for (const { name } of tables) {
-      const result = await tx.execute(sql`delete from ${sql.raw(`public.${quote(name)}`)} where tenant_id = ${tenantId}`);
-      rowsDeleted[name] = result.rowCount ?? 0;
-    }
-    await tx.execute(sql`set local session_replication_role = origin`);
+    await withUncheckedLinks(tx, async () => {
+      for (const { name } of tables) {
+        const result = await tx.execute(sql`delete from ${sql.raw(`public.${quote(name)}`)} where tenant_id = ${tenantId}`);
+        rowsDeleted[name] = result.rowCount ?? 0;
+      }
+    });
     // A stub: the identifier and status, no name.
     await tx.execute(sql`
       update tenants set status = 'deleted', name = '{}'::jsonb, access_reset_at = clock_timestamp() where id = ${tenantId}`);

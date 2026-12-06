@@ -154,7 +154,10 @@ az webapp restart -g rg-trustline -n trustline-api-<suffix>
   `trustline_app` and `trustline_platform` and gives them the passwords
   from their URLs. On Flexible Server the administrator is a member of
   `azure_pg_admin` with `CREATEROLE`, which is enough: the code needs no
-  superuser.
+  superuser. Removing a client's data (`delete-client`) also sets
+  `session_replication_role` for its one transaction; it refuses with a
+  clear message, deleting nothing, if the owner may not. Check on the
+  first deletion that Flexible Server lets `azure_pg_admin` set it.
 - **db-audit** makes pgaudit log every statement of the owner role
   (`pgaudit.log = 'all'` for that role; the server parameters in
   `main.bicep` load pgaudit, and log every connection).
