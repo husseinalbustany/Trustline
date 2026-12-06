@@ -212,4 +212,14 @@ commit for the final full API runs.
   The private key is `%USERPROFILE%\.ssh\trustline` on the owner's PC; connect with `ssh -i ~/.ssh/trustline root@<ip>`.
 - The cloud workspace cannot open SSH (port 22 blocked). Set up through the owner's PC (Remote Control) or a script pasted into Hostinger's browser terminal.
 - Plan: Docker, PostgreSQL 16 in a container (not exposed), Caddy with TLS per subdomain, ufw, key-only SSH, unattended upgrades, nightly pg_dump kept 7 days. Made-up data only.
-- Waiting for: IP address, domain name, choice of setup route.
+- DONE 6 December (set up from the owner's PC): https://trustline.clinova.me,
+  VPS 189.105.53.53, SSH as `deploy` (key only; root and passwords refused).
+  Everything is in docs/deployments/demo-server.md, scripts in deploy/demo-server/.
+  Security review of the setup applied (restore as owner, role claims refused,
+  API without internet, xrdp on loopback); left open there under "What is left".
+- Open: PCI features in the fintech demo seed (it makes no compliance checks,
+  providers, inventory, attachments, notices or requirement references; the
+  company's PCI evidence was mapped to invented records to add, nothing real
+  goes on the server); migrate.ts sends the API roles' passwords in plain text
+  to the statement-logged owner session (fix: SCRAM verifier); portal open to
+  the internet; off-site encrypted backups; mail.
