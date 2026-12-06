@@ -89,10 +89,11 @@ Trustline has its own database `trustline` and login `trustline`, made by
   could grant itself either role. The migration step gives them their
   passwords from the secrets, as on any installation.
 - Every statement the owner makes is logged (`log_statement=all`), as
-  Trustline's own compose does. That includes the migration step's
-  `ALTER ROLE … PASSWORD`, so **the two API roles' passwords are in the
-  PostgreSQL container's log**, readable by root only. Production has the
-  same flaw: see "What is left".
+  Trustline's own compose does. The migration step's `ALTER ROLE … PASSWORD`
+  carries the SCRAM verifier, never the password
+  (`apps/api/src/database/role-passwords.ts`). The first release on this
+  server still sent them in plain text; both passwords were changed once
+  the fix was installed, so the old log lines hold expired ones.
 - Nobody else may connect to `trustline` (CONNECT is taken from PUBLIC).
   No app login may connect to the `postgres` or `template1` databases.
 
@@ -292,11 +293,6 @@ In order, each step checked before the next. The scripts are in
   the server. Without them, a restore elsewhere loses the attachments,
   exports and two-factor enrolments, and the old audit signatures can no
   longer be checked.
-- **The API roles' passwords in the PostgreSQL log** (security review of
-  this setup, finding 3). The migration step sets them with a plain
-  `ALTER ROLE … PASSWORD` as the statement-logged owner, on every start.
-  The fix belongs in `apps/api/src/database/migrate.ts`: send a SCRAM
-  verifier computed in Node, not the password. It affects production too.
 - **The admin portal is open to the internet** with a password only (it has
   no second factor). Restrict `/en/platform*` and `/api/v1/platform/*` by
   address in `sites/trustline.caddy`, or reach it only through the SSH

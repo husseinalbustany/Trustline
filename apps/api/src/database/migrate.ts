@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { requireEnv } from '../env.js';
 import { createDatabase } from './client.js';
+import { loginPasswordStatements, setLoginPasswords } from './role-passwords.js';
 
 // Login roles the API uses, and the variable holding each one's connection URL.
 const ROLES = {
@@ -18,8 +19,12 @@ const ROLES = {
  *
  * Also makes sure the API's roles exist, and lets each log in with the
  * password from its connection URL so a fresh database needs no manual step.
+ * The password is sent as its SCRAM verifier, never in plain text.
  */
 export async function runMigrations() {
+  // Checked before anything changes: a URL or password that cannot be used
+  // stops the run here, not after the migrations are applied.
+  const passwords = loginPasswordStatements(ROLES);
   const { pool, db } = createDatabase(requireEnv('DATABASE_URL'));
   // One run at a time (security review 9, finding 4): a second waits here
   // until the first has finished, so that two never build or drop the same
@@ -42,16 +47,9 @@ export async function runMigrations() {
     await buildConcurrently(db);
     await migrate(db, { migrationsFolder: MIGRATIONS });
 
-    for (const [role, variable] of Object.entries(ROLES)) {
-      const url = process.env[variable];
-      if (!url) continue;
-      const { username, password } = new URL(url);
-      if (username !== role || !password) continue;
-      const { rows } = await db.execute<{ stmt: string }>(
-        sql`select format('alter role %I login password %L', ${role}::text, ${decodeURIComponent(password)}::text) as stmt`,
-      );
-      await db.execute(sql.raw(rows[0].stmt));
-    }
+    // Sent as SCRAM verifiers, never in plain text: this role's statements
+    // are logged (role-passwords.ts).
+    await setLoginPasswords((statement) => db.execute(sql.raw(statement)), passwords);
   } finally {
     await lock.query('select pg_advisory_unlock($1)', [MIGRATION_LOCK]).catch(() => undefined);
     lock.release();

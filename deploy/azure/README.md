@@ -264,6 +264,24 @@ az deployment group create -g rg-trustline -f main.bicep -p main.bicepparam -p i
 - **Where they go:** both apps' console, HTTP, platform and audit logs, and
   the database's logs (every connection, and pgaudit's record of the owner
   role), go to Log Analytics (`trustline-logs`).
+- **The API roles' passwords.** `migrate` sets the passwords of
+  `trustline_app` and `trustline_platform` on every run, and pgaudit logs
+  that statement. It now sends them as SCRAM verifiers, never in plain
+  text. **Earlier releases sent the passwords themselves**, so the
+  workspace's database rows from runs after `db-audit` may hold them. To
+  change both:
+  1. Write each new URL, with a new password of 40 letters and digits
+     (`openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 40`), into a
+     file, then
+     `az keyvault secret set --vault-name trustline-kv-<suffix> -n database-url-app --file <file>`,
+     and the same for `database-url-platform`. Delete the files.
+  2. `./run-job.sh rg-trustline trustline <suffix> $tag migrate`, which
+     sets the new passwords.
+  3. `az webapp restart -g rg-trustline -n trustline-api-<suffix>`, so the
+     API reads the new references.
+  4. Treat the old workspace rows as holding expired passwords.
+
+  The passwords must be printable ASCII; `migrate` refuses any other.
 - **Retention (PCI DSS 10.5.1):** 90 days searchable and 365 in total
   (`logInteractiveDays`, `logTotalDays`), set per table in `main.bicep`. To
   keep longer or immutably, also export to a storage account with an

@@ -193,6 +193,25 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
   disconnection, and every statement of the owner role (migrations and
   one-off tasks; see "First install", step 5). The application's roles are
   not statement-logged; their actions are in the audit trail.
+- **The API roles' passwords and these logs.** The migration step sets the
+  passwords of `trustline_app` and `trustline_platform` on every run. It
+  sends them as SCRAM verifiers (`apps/api/src/database/role-passwords.ts`),
+  so the log shows the verifier and never the password. **Releases before
+  this one sent them in plain text**, so database logs from those releases
+  (and the SIEM, if they were shipped) hold both passwords. To change them:
+  1. Write a new password into the URL in `secrets/database_url_app` and
+     `secrets/database_url_platform` by hand: letters and digits, 40
+     characters, for example from
+     `openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 40`.
+     `generate-secrets.sh` never overwrites a file.
+  2. Run `docker compose -f docker-compose.production.yml --env-file .env.production up -d --force-recreate migrate api`.
+     The migration step sets the new passwords and the API reconnects with
+     them.
+  3. Keep the new values in your secret store, and treat the old log copies
+     as holding expired passwords.
+
+  The passwords must be printable ASCII: the migration step refuses any
+  other rather than guess how PostgreSQL would normalise it.
 - **In the application:** the audit trail itself is inside the
   application (signed daily checkpoints), separate from these logs.
 
