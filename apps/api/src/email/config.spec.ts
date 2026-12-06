@@ -37,6 +37,20 @@ describe('mail configuration', () => {
     expect(lines.some((l) => /EMAIL_LINK_SECRET is not set/.test(l.message))).toBe(true);
   });
 
+  it('says what stops a client’s own mail connection from sending, whether or not the deployment has SMTP', () => {
+    expect(mailConfig({}).ownConnectionProblems).toEqual(['WEB_BASE_URL is not set', 'EMAIL_LINK_SECRET is not set']);
+    expect(mailConfig({ WEB_BASE_URL: 'http://trustline.example', EMAIL_LINK_SECRET: 'short' }).ownConnectionProblems).toEqual([
+      'WEB_BASE_URL must use https',
+      'EMAIL_LINK_SECRET is not set',
+    ]);
+    expect(mailConfig({ WEB_BASE_URL: 'https://trustline.example', EMAIL_LINK_SECRET: SECRET }).ownConnectionProblems).toEqual([]);
+    expect(mailConfig(smtpEnv()).ownConnectionProblems).toEqual([]);
+    expect(mailConfig({ MAIL_TRANSPORT: 'outbox' }).forcedOutbox).toBe(true);
+    expect(mailConfig(smtpEnv()).forcedOutbox).toBe(false);
+    expect(describeMail(mailConfig({})).some((l) => /own mail connections are not used/.test(l.message))).toBe(true);
+    expect(describeMail(mailConfig({ MAIL_TRANSPORT: 'outbox' })).some((l) => /own mail connections/.test(l.message))).toBe(false);
+  });
+
   it('sends through SMTP when it is configured, with STARTTLS required by default', () => {
     const config = mailConfig(smtpEnv());
     expect(config.problems).toEqual([]);

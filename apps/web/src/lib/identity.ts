@@ -21,6 +21,12 @@ export type Session = {
      * date and time its staff see or type is on it, wherever they are.
      */
     timeZone: string;
+    /**
+     * Its records are invented, for a demonstration: every page says they are
+     * not real compliance evidence. Set by Trustline only. Absent from an API
+     * before it: not one.
+     */
+    demonstration?: boolean;
     /** The modules switched on for this client. Core is never listed. */
     modules: ModuleCode[];
     subscription: {

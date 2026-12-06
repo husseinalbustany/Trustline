@@ -351,6 +351,7 @@ export const auditActionsByArea: Record<AuditArea, readonly string[]> = {
     "client_created_by_platform",
     "client_settings_changed_by_platform",
     "ai_settings_changed",
+    "mail_settings_changed",
     "contract_end_set",
   ],
   audit: [

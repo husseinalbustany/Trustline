@@ -33,6 +33,12 @@ export const PERMISSIONS = [
   // grant for the whole organization counts: a trail for one unit would
   // still name records and people outside it.
   'audit.view',
+  // Read the sent-email log (docs/specs/email.md, "The sent-email log"):
+  // every email Trustline sent to the client's people in the last 30 days,
+  // with its recipient's address, its subject and how it went. Only a
+  // grant for the whole organization counts: the log is everyone's. Not for
+  // external reviewers. Built-in: the Administrator (migration 0148).
+  'email.log.view',
   // Ask for a correction of a month's figures, and set the client's targets
   // and reporting baseline (docs/specs/reports-and-measures.md). For the
   // whole organization only.
@@ -162,6 +168,7 @@ export const PERMISSION_MODULE: Record<Permission, ModuleKey> = {
   'roles.manage': 'core',
   'settings.manage': 'core',
   'audit.view': 'core',
+  'email.log.view': 'core',
   'reports.manage': 'core',
   'data.export': 'core',
   'ai.medical_agreement': 'ai_assistant',

@@ -58,12 +58,28 @@ export type UpdateInput = z.infer<typeof updateSchema>;
 
 export const endSchema = z.strictObject({ reason: localizedText(1000), revision });
 
-export const performSchema = z.strictObject({
-  result: z.enum(RESULTS),
-  note: optionalLocalizedText(4000),
-  // Where the evidence is kept (a ticket, a folder, a report's number): no files here.
-  evidenceReference: line(1, 500).nullable().default(null),
-});
+export const performSchema = z
+  .strictObject({
+    result: z.enum(RESULTS),
+    note: optionalLocalizedText(4000),
+    // Where the evidence is kept (a ticket, a folder, a report's number): no files here.
+    evidenceReference: line(1, 500).nullable().default(null),
+    // Recorded later (decision 12): the day it was performed, on the
+    // client's calendar, before the client used the calendar; with why it is
+    // recorded only now, and where the original record is kept (the evidence
+    // reference). Both are asked for by the service, with their own code.
+    performedOn: day.optional(),
+    lateReason: localizedText(1000).optional(),
+  })
+  // A reason is for a check recorded later only.
+  .refine((v) => v.lateReason === undefined || v.performedOn !== undefined);
+export type PerformInput = z.infer<typeof performSchema>;
+
+/** The on-time figures of the calendar (decision 13): occurrences due between these days, both counted. */
+export const measuresQuery = z.preprocess(
+  (q) => (q && typeof q === 'object' ? Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')) : q),
+  z.strictObject({ from: day.optional(), to: day.optional() }),
+);
 
 /** What is done about a result not done or done with issues (PCI DSS 12.4.2.1). */
 export const remediationSchema = z.strictObject({ note: localizedText(4000) });

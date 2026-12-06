@@ -16,6 +16,8 @@ import {
   aiClientSettings,
   aiPlatformSettings,
   aiProviderConnections,
+  mailClientSettings,
+  mailConnections,
   aiRequests,
   aiUsageNotices,
   actionDigests,
@@ -75,6 +77,7 @@ import {
   documentSettings,
   documentTypes,
   documentVersions,
+  emailLog,
   emailOutbox,
   emailPreferences,
   emailQueue,
@@ -306,9 +309,11 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         aiUsageNotices,
         aiClientFeatures,
         aiClientSettings,
+        mailClientSettings,
         documentDesigns,
         organizationProfiles,
         subscriptions,
+        emailLog,
         emailOutbox,
         emailQueue,
         emailPreferences,
@@ -493,6 +498,9 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
       await tx
         .delete(aiProviderConnections)
         .where(sql`starts_with(${aiProviderConnections.name}, ${slugPrefix})`);
+      await tx
+        .delete(mailConnections)
+        .where(sql`starts_with(${mailConnections.name}, ${slugPrefix})`);
       await tx.delete(platformSessions).where(inArray(platformSessions.adminId, admins));
       await tx
         .delete(platformAdmins)

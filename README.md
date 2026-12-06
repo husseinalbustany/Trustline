@@ -391,6 +391,13 @@ API builds it, and the web app has each person's preferences
   30 and 120 minutes, dropped after a day. Queue and outbox are kept 30
   days. Preference changes and the organization's switch are audited, not
   each email.
+- **Per client:** Trustline staff can give a client a mail connection of its
+  own (any SMTP service, or SendGrid) and its own sender
+  (`/api/v1/platform/mail/connections`, `/api/v1/platform/tenants/:id/mail`).
+  The connection names a `MAIL_CREDENTIAL_<NAME>` variable; the credential
+  is never stored or shown, and is sent only to the host it is pinned to on
+  the server (`MAIL_CREDENTIAL_<NAME>_HOST`, SendGrid's relay by default). A connection that cannot send holds only its
+  own clients' email.
 
 The rules, the routes and what was decided are in `docs/specs/email.md`.
 

@@ -8,9 +8,11 @@
 # the place of Trustline's own, which are not started. The migration step
 # and the API reach PostgreSQL on `trustline-db`, the web app reaches Caddy
 # on `trustline-edge` (as `trustline-web`): two internal networks the
-# platform makes. Everything else is the production file's: secrets and
-# the PDF renderer with no network. Unlike production, nothing here has a
-# way out to the internet (see the API's networks).
+# platform makes. Everything else is the production file's: secrets
+# (mail_credentials and ai_credentials included) and the PDF renderer with
+# no network. The API alone has a way out (`outbound`), for one client's
+# mail service and AI provider; the host limits it to DNS and TCP 443, 465
+# and 587 (docs/deployments/demo-server.md, "The API's way out").
 services:
   postgres:
     profiles: [own-postgres]
@@ -23,9 +25,16 @@ services:
     depends_on: !override
       migrate: { condition: service_completed_successfully }
       pdf: { condition: service_healthy }
-    # No `outbound`: the demo has no mail service and AI is off, so the API
-    # has nothing to reach on the internet. Add it back with SMTP_HOST.
-    networks: !override [trustline-db, app]
+    environment:
+      # `fake` unless /opt/trustline/.env.production says AI_PROVIDERS=real
+      # (the API runs as production, so `real` calls the providers the admin
+      # portal's connections name, with the keys in secrets/ai_credentials).
+      AI_PROVIDERS: ${AI_PROVIDERS:-fake}
+    # `outbound`: SendGrid (smtp.sendgrid.net) and the Anthropic API
+    # (api.anthropic.com) for the client that has them. Mail hosts are
+    # public-only and each credential pinned to its host; the AI hosts are
+    # fixed in the adapters.
+    networks: !override [trustline-db, app, outbound]
   web:
     networks: !override
       app: {}
@@ -35,3 +44,9 @@ services:
 networks:
   trustline-db: { external: true }
   trustline-edge: { external: true }
+  # The bridge's interface gets a fixed name, so that the host's DOCKER-USER
+  # rule can limit what leaves through it (docs/deployments/demo-server.md,
+  # "The API's way out"): compose cannot limit ports itself.
+  outbound:
+    driver_opts:
+      com.docker.network.bridge.name: tl-outbound

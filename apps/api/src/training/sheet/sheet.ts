@@ -292,7 +292,7 @@ thead th { border-block-end: 0.4mm solid #000; } tr { break-inside: avoid; } .wh
           '</body></html>',
           '',
         ].join('\n');
-        const pdf = await this.renderer.render(html);
+        const pdf = await this.renderer.render(html, auth.tenant);
         pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
         body = pdf;
       }

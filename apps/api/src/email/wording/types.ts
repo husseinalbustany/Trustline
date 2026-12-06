@@ -114,6 +114,11 @@ export type Wording = {
   /** A risk's bands, as a risk email names one (language review 12). */
   bands: { low: string; medium: string; high: string; extreme: string };
   signInCode: { subject: string; body: string; expires: string; footer: string };
+  /**
+   * A test message Trustline's staff send through a client's mail service
+   * (docs/specs/email.md, "Per-client mail delivery"): {organization}.
+   */
+  connectionTest: { subject: string; body: string; footer: string };
   /** A link to set a new password, asked for by an administrator; {count} hours. */
   passwordReset: { subject: string; body: string; open: string; expires: string };
   /** A new-password link the person asked for ("forgot password"): {organization}, {count} minutes. */

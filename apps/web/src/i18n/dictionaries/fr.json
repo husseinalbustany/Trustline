@@ -23,6 +23,7 @@
     "exitTitle": "Le contrat de votre établissement a pris fin. Vous pouvez en exporter les données jusqu’au {day}.",
     "exitOnly": "Seule l’exportation des données reste ouverte.",
     "exitLink": "Aller à l’exportation des données",
+    "demonstration": "Données de démonstration : les enregistrements présentés ici sont inventés pour une démonstration et ne constituent pas de véritables preuves de conformité.",
     "toggleSection": "Ouvrir ou fermer « {section} »",
     "search": "Rechercher ou aller à…",
     "searchShortcut": "Ctrl K",
@@ -92,6 +93,7 @@
       "organization": "Organisation",
       "users": "Utilisateurs et rôles",
       "settings": "Paramètres",
+      "sentEmail": "E-⁠mails envoyés",
       "policiesAwaiting": "À traiter",
       "policiesOverdue": "Confirmations en retard",
       "policiesStepsOverdue": "Étapes d’approbation en retard",
@@ -1392,6 +1394,23 @@
         "both": "Les deux"
       }
     },
+    "demonstration": {
+      "title": "Données de démonstration",
+      "badge": "Démonstration",
+      "offHelp": "Les enregistrements de ce client sont traités comme réels. Ne le marquez que si ses enregistrements sont inventés pour une démonstration : chaque page, chaque PDF et chaque exportation de données l’indiqueront alors à toute personne qui se connecte.",
+      "onHelp": "Ses enregistrements sont marqués comme inventés pour une démonstration. Chaque page après connexion, chaque PDF et chaque exportation de données de ce client indiquent qu’ils ne constituent pas de véritables preuves de conformité.",
+      "mark": "Marquer comme données de démonstration",
+      "unmark": "Retirer la mention de démonstration",
+      "marking": "Marquage…",
+      "unmarking": "Retrait…",
+      "confirmMarkTitle": "Marquer ce client comme données de démonstration ?",
+      "confirmMarkBody": "Toute personne qui se connecte à {name} verra, sur chaque page, que ses enregistrements sont inventés et ne constituent pas de véritables preuves de conformité. Ses PDF et ses exportations de données l’indiqueront aussi. Consigné dans le journal de Trustline et dans la piste d’audit du client.",
+      "confirmUnmarkTitle": "Retirer la mention de démonstration ?",
+      "confirmUnmarkBody": "Uniquement si les enregistrements de {name} sont réels. Ses pages, ses PDF et ses exportations de données n’indiqueront plus qu’ils sont inventés. Consigné dans le journal de Trustline et dans la piste d’audit du client.",
+      "marked": "Client marqué comme données de démonstration.",
+      "unmarked": "Mention de démonstration retirée.",
+      "error": "Impossible de modifier la mention. Réessayez."
+    },
     "activity": {
       "title": "Activité récente",
       "empty": "Aucune activité pour l’instant",
@@ -1399,6 +1418,7 @@
         "client_created": "Client ajouté",
         "client_updated": "Client modifié",
         "client_administrator_created": "Administrateur créé",
+        "client_demonstration_set": "Mention de démonstration modifiée",
         "subscription_updated": "Abonnement modifié",
         "import_window_set": "Période d’importation modifiée",
         "second_approval_request_recorded": "Demande écrite d’exportation enregistrée",
@@ -1410,7 +1430,9 @@
         "exit_window_set": "Période de sortie fixée",
         "retention_set": "Date de conservation fixée",
         "contract_contact_set": "Fin de contrat fixée",
-        "ai_client_settings_updated": "Paramètres d’IA modifiés"
+        "ai_client_settings_updated": "Paramètres d’IA modifiés",
+        "mail_client_settings_updated": "Paramètres d’envoi des e-⁠mails modifiés",
+        "mail_test_sent": "Tentative d’envoi d’un e-⁠mail de test"
       }
     },
     "inviteLink": {
@@ -1435,7 +1457,8 @@
       "label": "Portail",
       "clients": "Clients",
       "plans": "Offres",
-      "ai": "IA"
+      "ai": "IA",
+      "mail": "Messagerie"
     },
     "plans": {
       "title": "Offres",
@@ -1765,6 +1788,185 @@
         "duplicates": "Déclarations semblables",
         "closure_summary": "Résumé de clôture",
         "cause_hypotheses": "Causes possibles"
+      }
+    },
+    "mail": {
+      "title": "Messagerie",
+      "description": "Le service de messagerie par lequel Trustline envoie ses e-⁠mails, et les connexions de messagerie par lesquelles un client peut envoyer à la place, depuis son propre domaine.",
+      "kinds": {
+        "smtp": "Serveur SMTP",
+        "sendgrid": "SendGrid"
+      },
+      "tls": {
+        "starttls": "STARTTLS",
+        "implicit": "TLS dès la connexion",
+        "none": "Aucun (cette machine uniquement)"
+      },
+      "deployment": {
+        "title": "Service de messagerie de Trustline",
+        "help": "Tout client sans connexion propre envoie par ce service, avec cet expéditeur. Il se règle sur le serveur, pas ici.",
+        "smtp": "Envoie les e-⁠mails",
+        "outbox": "Conservés dans la boîte d’envoi",
+        "outboxHelp": "Rien n’est envoyé : les e-⁠mails sont écrits dans la boîte d’envoi du serveur.",
+        "ownSend": "Connexions des clients : envoi possible",
+        "ownHeld": "Connexions des clients : pas d’envoi",
+        "server": "Serveur",
+        "noServer": "Aucun",
+        "sender": "Expéditeur",
+        "problems": "Les réglages de messagerie du serveur posent problème. Tels que le serveur les signale :",
+        "ownHeldHelp": "Les e-⁠mails des clients qui utilisent leur propre connexion restent dans la boîte d’envoi tant que ceci n’est pas corrigé sur le serveur :"
+      },
+      "connections": {
+        "title": "Connexions de messagerie",
+        "help": "Un client peut envoyer par un service de messagerie qui lui est propre, avec un expéditeur sur son domaine. Le mot de passe ou la clé d’API de chaque connexion est un secret du serveur nommé MAIL_CREDENTIAL_<NAME>, lié au seul serveur auquel il peut être transmis. Il n’est jamais saisi ici : seul le nom de sa variable l’est.",
+        "empty": "Aucune connexion de messagerie pour l’instant. Tous les clients envoient par le service de Trustline.",
+        "add": "Ajouter une connexion",
+        "edit": "Modifier",
+        "verify": "Tester la connexion",
+        "verifying": "Test en cours…",
+        "deactivate": "Désactiver",
+        "activate": "Activer",
+        "activated": "La connexion est de nouveau active.",
+        "deactivated": "La connexion est désactivée.",
+        "active": "Active",
+        "inactive": "Inactive",
+        "credentialPresent": "Secret défini",
+        "credentialMissing": "Secret manquant",
+        "credentialOtherHost": "Secret lié à un autre serveur",
+        "hostNotAllowed": "Serveur non autorisé",
+        "noLogin": "Sans authentification",
+        "kind": "Type",
+        "server": "Serveur",
+        "username": "Nom d’utilisateur",
+        "credential": "Variable du secret",
+        "noCredential": "Aucune : le serveur ne demande pas d’authentification",
+        "clientsLabel": "Clients qui l’utilisent",
+        "cannotSend": "Les e-⁠mails de ses clients sont retenus jusqu’à correction."
+      },
+      "verify": {
+        "works": "Elle fonctionne : le serveur a accepté la connexion et l’authentification. Rien n’a été envoyé.",
+        "notChecked": "Non testée : ce serveur conserve tous les e-⁠mails dans la boîte d’envoi, aucune connexion n’a donc été établie.",
+        "fails": "Elle ne fonctionne pas."
+      },
+      "failure": {
+        "credentials_missing": "Sa variable de secret n’est pas définie sur le serveur.",
+        "credential_host_mismatch": "Son secret est lié à un autre serveur : il n’a pas été utilisé et aucun serveur n’a été contacté. Indiquez comme serveur de la connexion celui que nomme la ligne _HOST du secret, ou corrigez cette ligne sur le serveur.",
+        "host_not_allowed": "Son serveur n’est pas un serveur d’Internet (un nom sans point, ou une adresse privée ou locale) : aucune connexion n’a été établie.",
+        "login": "Le serveur a refusé l’authentification : vérifiez le nom d’utilisateur et le secret sur le serveur.",
+        "connection": "Le serveur est injoignable : vérifiez son nom, le port et le chiffrement.",
+        "tls": "La connexion chiffrée a échoué : vérifiez le port et le chiffrement.",
+        "refused": "Le serveur a refusé le message : vérifiez que ce service autorise l’envoi depuis l’adresse d’expéditeur.",
+        "other": "Le serveur a répondu par une erreur.",
+        "code": "Code : {code}."
+      },
+      "form": {
+        "newTitle": "Ajouter une connexion de messagerie",
+        "editTitle": "Modifier la connexion de messagerie",
+        "kind": "Type",
+        "kindFixed": "Le type ne peut plus être changé une fois la connexion ajoutée.",
+        "name": "Nom",
+        "nameHelp": "Pour le personnel de Trustline uniquement : les clients ne le voient jamais.",
+        "sendgridFixedTitle": "Le serveur de SendGrid est fixe",
+        "sendgridFixed": "Trustline envoie par smtp.sendgrid.net, port 587, avec STARTTLS et le nom d’utilisateur apikey. Seule la variable qui contient la clé d’API se règle ici.",
+        "host": "Serveur",
+        "hostHelp": "Son nom d’hôte sur Internet, par exemple smtp.example.org.",
+        "tls": "Chiffrement",
+        "tlsHelp": "L’absence de chiffrement n’est acceptée que pour un serveur sur cette machine.",
+        "port": "Port",
+        "portHelp": "Vide : 587, ou 465 avec TLS dès la connexion.",
+        "username": "Nom d’utilisateur",
+        "usernameHelp": "Vide pour un serveur sans authentification. Un nom d’utilisateur demande une variable de secret, et une variable de secret un nom d’utilisateur.",
+        "credentialEnv": "Variable du secret",
+        "credentialEnvHelp": "MAIL_CREDENTIAL_ suivi de majuscules, chiffres ou _, par exemple MAIL_CREDENTIAL_CLIENT_A. Le secret du serveur portant ce nom contient le mot de passe. Chaque variable ne sert qu’à une connexion.",
+        "credentialEnvHelpSendgrid": "MAIL_CREDENTIAL_ suivi de majuscules, chiffres ou _, par exemple MAIL_CREDENTIAL_SENDGRID_A. Le secret du serveur portant ce nom contient la clé d’API SendGrid. Chaque variable ne sert qu’à une connexion.",
+        "secretNote": "Le mot de passe ou la clé d’API n’est jamais saisi dans Trustline. Il est ajouté sur le serveur, sous la forme de lignes du secret des identifiants de messagerie écrites comme ci-dessous, puis l’API est redémarrée. Marche à suivre : deploy/README.md, section « Clients' own mail connections ».",
+        "secretLine": "{name}=<value>",
+        "secretHostLine": "{name}_HOST={host}",
+        "secretName": "MAIL_CREDENTIAL_<NAME>",
+        "secretHost": "<server>",
+        "hostNote": "La ligne _HOST nomme le seul serveur auquel le secret peut être transmis. Trustline ne s’authentifie avec lui nulle part ailleurs : une connexion dirigée vers un autre serveur ne peut donc jamais l’obtenir.",
+        "hostNoteSendgrid": "Sans ligne _HOST, un secret appartient à smtp.sendgrid.net : une clé d’API SendGrid n’a besoin que de la première ligne.",
+        "active": "Active",
+        "activeHelp": "Seule une connexion active peut être attribuée à un client.",
+        "create": "Ajouter la connexion",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "cancel": "Annuler",
+        "created": "La connexion est ajoutée.",
+        "saved": "La connexion est enregistrée."
+      },
+      "errors": {
+        "invalid": "Certaines valeurs ne sont pas acceptées. Vérifiez le nom, le serveur, le port et la variable du secret.",
+        "generic": "Cela n’a pas fonctionné. Réessayez.",
+        "login_incomplete": "Un nom d’utilisateur demande une variable de secret, et une variable de secret un nom d’utilisateur : remplissez les deux ou aucun.",
+        "tls_required": "Un serveur qui n’est pas sur cette machine demande un chiffrement : choisissez STARTTLS ou TLS dès la connexion.",
+        "fixed_by_kind": "Le serveur, le port, le chiffrement et le nom d’utilisateur de SendGrid sont fixes et ne peuvent pas être changés.",
+        "host_not_allowed": "Ce serveur n’est pas accepté : il doit s’agir d’un nom sur Internet comportant un point, comme smtp.example.org, ou d’une adresse publique. Les adresses privées et locales sont refusées.",
+        "name_taken": "Une autre connexion porte déjà ce nom.",
+        "credential_in_use": "Une autre connexion utilise déjà cette variable de secret. Chaque secret ne sert qu’à une connexion : ajoutez une variable distincte pour celle-ci.",
+        "connection_in_use": "Cette connexion ne peut pas être désactivée tant que des clients envoient par elle : leurs e-⁠mails s’arrêteraient. Donnez d’abord à chacun un autre service de messagerie :",
+        "unknown_connection": "Cette connexion n’existe plus. Rechargez la page et choisissez de nouveau.",
+        "connection_inactive": "Cette connexion est désactivée. Choisissez-en une active, ou activez-la depuis la page Messagerie.",
+        "credentials_missing": "La variable de secret de la connexion n’est pas définie sur le serveur.",
+        "credential_host_mismatch": "Le secret de la connexion est lié à un autre serveur : il n’est pas utilisé.",
+        "tooManyChecks": "Trop de tests : 10 au plus en 10 minutes. Réessayez dans {wait}.",
+        "tooManyTests": "Trop d’e-⁠mails de test : 5 au plus en 10 minutes. Réessayez dans {wait}."
+      },
+      "client": {
+        "title": "Envoi des e-⁠mails",
+        "help": "Comment les e-⁠mails de ce client sont envoyés : invitations, liens de mot de passe et notifications.",
+        "now": "État actuel",
+        "delivery": {
+          "smtp": "Envoi actif",
+          "outbox": "Conservés dans la boîte d’envoi",
+          "held": "Retenus"
+        },
+        "outboxHelp": "Rien ne quitte le serveur : ce serveur conserve les e-⁠mails du client dans la boîte d’envoi.",
+        "heldTitle": "Les e-⁠mails de ce client sont retenus : rien n’est envoyé",
+        "held": {
+          "credentials_missing": "La variable de secret de sa connexion n’est pas définie sur le serveur. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce qu’elle le soit.",
+          "credential_host_mismatch": "Le secret de sa connexion est lié à un autre serveur : il n’est pas utilisé. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce que le serveur de la connexion ou la ligne _HOST du secret soit corrigé.",
+          "host_not_allowed": "Le serveur de sa connexion n’est pas un serveur d’Internet. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce que le serveur soit corrigé ou qu’un autre service soit choisi.",
+          "connection_inactive": "Sa connexion est désactivée. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce qu’elle soit activée ou qu’un autre service soit choisi.",
+          "other": "Sa connexion ne peut pas envoyer pour l’instant. Ses e-⁠mails attendent dans la file, un jour au plus."
+        },
+        "service": "Service de messagerie",
+        "sender": "Expéditeur",
+        "trustline": "Service de Trustline",
+        "connectionOption": "{name} ({kind})",
+        "inactiveOption": "{name} ({kind}, inactive)",
+        "noConnections": "Aucune connexion de messagerie active pour l’instant.",
+        "connectionsLink": "En ajouter une depuis la page Messagerie.",
+        "trustlineHelp": "Envoyé avec l’expéditeur de Trustline. Un expéditeur sur le domaine du client demande une connexion propre : envoyé par le service de Trustline, il échouerait aux contrôles SPF et DMARC de ce domaine et passerait pour une contrefaçon.",
+        "pickedMissing": "La variable de secret de cette connexion n’est pas définie sur le serveur : les e-⁠mails du client seront retenus jusqu’à ce qu’elle le soit.",
+        "pickedOtherHost": "Le secret de cette connexion est lié à un autre serveur : les e-⁠mails du client seront retenus jusqu’à correction.",
+        "pickedHostNotAllowed": "Le serveur de cette connexion n’est pas autorisé : les e-⁠mails du client seront retenus jusqu’à correction.",
+        "fromAddress": "Adresse d’expéditeur",
+        "fromAddressHelp": "Sur le domaine du client, et autorisée à envoyer par cette connexion.",
+        "fromName": "Nom d’expéditeur",
+        "fromNameHelp": "Une ligne, 100 caractères au plus, sans < > ni \".",
+        "replyTo": "Adresse de réponse",
+        "replyToHelp": "Où vont les réponses. Vide : à l’adresse d’expéditeur.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Enregistré. La modification figure aussi dans le journal d’activité du client.",
+        "invalid": "Vérifiez les adresses, de la forme nom@example.org, et le nom d’expéditeur : une ligne, sans < > ni \".",
+        "test": {
+          "title": "Envoyer un e-⁠mail de test",
+          "help": "Il passe par le service de messagerie de ce client, avec son expéditeur, dans sa langue par défaut. Il dit seulement qu’il s’agit d’un test de Trustline : aucun lien, aucun dossier.",
+          "to": "Envoyer à",
+          "send": "Envoyer le test",
+          "sending": "Envoi…",
+          "sentConnection": "Remis au service de messagerie propre du client pour {to}. Vérifiez cette boîte de réception, et son dossier de courrier indésirable.",
+          "sentDeployment": "Remis au service de messagerie de Trustline pour {to}. Vérifiez cette boîte de réception, et son dossier de courrier indésirable.",
+          "kept": "Non envoyé : les e-⁠mails de ce client sont conservés ici dans la boîte d’envoi, rien ne quitte donc le serveur.",
+          "failed": "Non envoyé.",
+          "credentials_missing": "Envoi impossible : la variable de secret de la connexion n’est pas définie sur le serveur.",
+          "credential_host_mismatch": "Envoi impossible : le secret de la connexion est lié à un autre serveur ; il n’a pas été utilisé et aucun serveur n’a été contacté.",
+          "host_not_allowed": "Envoi impossible : le serveur de la connexion n’est pas un serveur d’Internet.",
+          "connection_inactive": "Envoi impossible : la connexion est désactivée. Activez-la, ou choisissez un autre service de messagerie.",
+          "invalid": "Saisissez une seule adresse e-⁠mail, par exemple nom@example.org."
+        }
       }
     },
     "contract": {
@@ -2106,6 +2308,7 @@
         "signsWithPin": "Cette personne signe avec un code de signature : aucun mot de passe ne lui est donné par un lien. Réinitialisez plutôt son code de signature.",
         "externalReviewer": "Cette personne est un évaluateur externe : gérez son accès dans Évaluateurs externes.",
         "auditTrail": "Journal d’audit",
+        "sentEmail": "E-⁠mails envoyés à cette personne",
         "linkEmailed": "Un lien pour définir un nouveau mot de passe lui a été envoyé par e-⁠mail. Il ne fonctionne qu’une fois, dans les 72 heures.",
         "linkNotSent": "L’e-⁠mail n’a pas pu être envoyé. Réessayez plus tard, ou adressez-vous à Trustline.",
         "employeeNumberTaken": "Un autre utilisateur a déjà ce matricule."
@@ -2416,6 +2619,7 @@
         "onHelp": "Le désactiver arrête aussitôt tous les e-⁠mails pour toutes les personnes de votre établissement, y compris ceux en attente d’envoi. Les notifications dans Trustline continuent normalement.",
         "offHelp": "Tant qu’il est désactivé, personne dans votre établissement ne reçoit d’e-⁠mail de Trustline. Les notifications dans Trustline continuent normalement.",
         "ownPreferences": "Vos préférences d’e-⁠mail",
+        "sentLog": "E-⁠mails envoyés aux personnes de votre établissement",
         "outbox": "Aucun service de messagerie n’est encore configuré : les e-⁠mails sont conservés dans Trustline et ne sont pas envoyés. L’envoi commence une fois un service configuré ; ce qui a été conservé avant n’est pas envoyé.",
         "suspendedOn": "Tant que votre abonnement est suspendu, l’e-⁠mail peut être désactivé mais pas activé.",
         "suspendedOff": "Tant que votre abonnement est suspendu, l’e-⁠mail peut être désactivé, mais il ne pourra être réactivé qu’une fois l’abonnement de nouveau actif.",
@@ -2442,7 +2646,8 @@
         "ai": "IA",
         "jobRoles": "Fonctions",
         "incidentCategories": "Catégories d’incidents",
-        "incidentNotices": "Notifications externes"
+        "incidentNotices": "Notifications externes",
+        "sentEmail": "E-⁠mails envoyés"
       },
       "moduleSettings": "Paramètres de chaque module"
     },
@@ -2464,6 +2669,7 @@
       "policies.view_all": "Lire tous les documents, y compris restreints et brouillons, et voir les chiffres de prise de connaissance",
       "policies.import": "Importer les documents existants",
       "audit.view": "Consulter le journal d’audit",
+      "email.log.view": "Voir les e-⁠mails envoyés aux personnes de l’établissement",
       "reports.manage": "Corriger les chiffres des rapports et fixer les objectifs et la référence",
       "ai.medical_agreement": "Signer l’avenant sur les suggestions de l’IA pour les incidents nécessitant une décision médicale",
       "assistant.use": "Utiliser l’assistant conversationnel",
@@ -2487,6 +2693,7 @@
     "permissionHints": {
       "policies.import": "Détenue par le Responsable qualité. Un administrateur peut la donner sans la détenir.",
       "audit.view": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
+      "email.log.view": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
       "reports.manage": "Ne compte que si elle est donnée pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
       "ai.medical_agreement": "Engage l’établissement. Ne compte que si elle est donnée pour tout l’établissement, et personne ne la détient tant qu’elle n’est pas donnée.",
       "assistant.use": "Pour les responsables et l’équipe qualité. L’assistant ne voit et ne fait que ce que la personne peut voir et faire, et personne d’autre ne lit ses conversations."
@@ -4003,6 +4210,7 @@
       "measures_recomputed_by_system": "Recalcul des chiffres par une mise à jour de Trustline",
       "ai_use_changed": "Activation ou désactivation de l’IA",
       "ai_settings_changed": "Modification des réglages d’IA par Trustline",
+      "mail_settings_changed": "Modification des réglages d’envoi des e-mails par Trustline",
       "organization_profile_updated": "Modification du profil de l’établissement",
       "document_design_updated": "Modification de la présentation des documents",
       "ai_draft_started": "Début d’une rédaction avec l’assistant",
@@ -8455,7 +8663,8 @@
       "performed": "Réalisé par {name}, le {date}",
       "signed": "Signé par {name}, le {date}",
       "evidence": "Preuve : {reference}",
-      "fingerprint": "Empreinte de la signature"
+      "fingerprint": "Empreinte de la signature",
+      "meaning": "Nature de la signature : {meaning}"
     },
     "errors": {
       "generic": "Une erreur est survenue et rien n’a été modifié. Réessayez.",
@@ -8481,7 +8690,14 @@
       "remediation_required": "Un résultat « non fait » ou « fait, avec des écarts » n’est signé qu’une fois sa remédiation rédigée et au moins une action ouverte à partir de lui.",
       "occurrence_changed": "Le résultat a été enregistré de nouveau, ou ses fichiers de preuve ont changé, pendant votre vérification. Relisez-le, puis signez.",
       "reviewer_not_compliance_manager": "Le réviseur doit être responsable de la conformité PCI DSS : une personne qui tient le calendrier de conformité pour tout l’établissement. Choisissez une autre personne, ou donnez-lui d’abord l’autorisation de gérer le calendrier de conformité.",
-      "reviewer_no_longer_manager": "Vous n’êtes plus responsable de la conformité PCI DSS : vous ne pouvez donc pas signer cette revue. Demandez à un responsable de la conformité de désigner un autre réviseur."
+      "reviewer_no_longer_manager": "Vous n’êtes plus responsable de la conformité PCI DSS : vous ne pouvez donc pas signer cette revue. Demandez à un responsable de la conformité de désigner un autre réviseur.",
+      "recorded_later_incomplete": "Indiquez pourquoi il n’est enregistré que maintenant et où l’enregistrement d’origine est conservé.",
+      "performed_on_future": "Le jour de réalisation ne peut pas être postérieur à aujourd’hui.",
+      "record_later_closed": "Les contrôles effectués avant le calendrier pouvaient être enregistrés jusqu’au {closedOn}. Enregistrez celui-ci comme réalisé aujourd’hui.",
+      "due_after_start": "Cette occurrence était due après le début du calendrier dans votre organisation ({startedOn}) : enregistrez-la comme réalisée maintenant.",
+      "performed_after_start": "Le jour de réalisation doit être antérieur au {startedOn}. Sinon, enregistrez-la comme réalisée maintenant.",
+      "performed_before_cycle": "Ce jour appartient à un cycle précédent. Il doit être le {earliestPerformedOn} ou après.",
+      "reviewer_cannot_record": "Vous êtes le réviseur de ce contrôle : vous ne pouvez pas aussi l’enregistrer."
     },
     "remediation": {
       "title": "Remédiation",
@@ -8498,6 +8714,46 @@
         "note": "la remédiation",
         "action": "au moins une action"
       }
+    },
+    "recordLater": {
+      "button": "Enregistrer un contrôle réalisé auparavant",
+      "title": "Enregistrer {reference} comme réalisé avant le calendrier",
+      "intro": "Pour un contrôle effectué avant que votre organisation n’utilise le calendrier, et consigné ailleurs. Il apparaît partout comme enregistré plus tard, avec les deux dates.",
+      "performedOn": "Réalisé le",
+      "performedOnHelp": "Avant le {startedOn}. Possible jusqu’au {closesOn}.",
+      "reason": "Pourquoi il n’est enregistré que maintenant",
+      "evidence": "Où l’enregistrement d’origine est conservé",
+      "evidenceHelp": "Par exemple le registre papier, un dossier ou sa référence dans un autre outil. Jamais de numéro de carte.",
+      "save": "Enregistrer",
+      "recorded": "Enregistré comme réalisé le {date}. Le réviseur est prévenu.",
+      "noteHelp": "Par exemple qui l’a réalisé ce jour-là."
+    },
+    "recordedLater": {
+      "badge": "Enregistré plus tard",
+      "days": "Réalisé le {performedOn} · enregistré le {recordedOn}",
+      "recordedBy": "Enregistré par {name}, le {date}",
+      "statementLabel": "En signant, vous attestez",
+      "statement": "J’atteste, en tant que réviseur indépendant de ce contrôle, qu’il a été réalisé le {performedOn} et enregistré dans Trustline le {recordedOn}, comme le montre l’enregistrement d’origine conservé sous la référence {evidenceReference}."
+    },
+    "timeliness": {
+      "onTime": "Dans les délais",
+      "late": "En retard"
+    },
+    "meanings": {
+      "control_check_reviewed": "Revu de façon indépendante",
+      "control_check_reviewed_recorded_later": "Revu, enregistré plus tard"
+    },
+    "measures": {
+      "title": "Réalisation dans les délais",
+      "period": "Occurrences dues du {from} au {to}, selon le jour où chacune a été réalisée.",
+      "onTime": "Réalisées dans les délais",
+      "late": "En retard",
+      "notPerformed": "Non réalisées",
+      "recordedLate": "Dont enregistrées plus tard : {n}",
+      "percent": "{percent} dans les délais",
+      "none": "Aucune occurrence n’était due sur cette période.",
+      "loading": "Chargement des indicateurs…",
+      "loadError": "Les indicateurs n’ont pas pu être chargés."
     }
   },
   "starter": {
@@ -8810,7 +9066,10 @@
       "pdf": "Télécharger le PDF",
       "making": "Préparation du PDF…",
       "error": "Le fichier n’a pas pu être créé. Réessayez."
-    }
+    },
+    "lastPerformed": "Dernière réalisation : {date}",
+    "recordedLater": "enregistrée plus tard, le {date}",
+    "awaitingReview": "en attente de sa revue"
   },
   "calendar": {
     "title": "Calendrier",
@@ -8898,5 +9157,164 @@
     "listToday": "Aujourd’hui",
     "dayEmpty": "Rien ce jour-là.",
     "close": "Fermer"
+  },
+  "sentEmail": {
+    "title": "E-⁠mails envoyés",
+    "description": "Les e-⁠mails que Trustline a envoyés, ou tenté d’envoyer, aux personnes de votre établissement : à qui, lequel, et comment cela s’est passé.",
+    "retention": "Chaque e-⁠mail reste dans ce journal pendant {period} après sa dernière tentative, puis il en est retiré.",
+    "sentMeaning": "« Remis au service de messagerie » signifie que le service de messagerie a accepté l’e-⁠mail. Trustline ne peut pas voir s’il est ensuite arrivé dans la boîte de réception de la personne : si quelqu’un n’a pas reçu un e-⁠mail, demandez-lui de regarder dans son dossier de courrier indésirable.",
+    "noAccess": "Vous n’avez pas accès au journal des e-⁠mails envoyés.",
+    "wholeOrganization": "Le journal des e-⁠mails envoyés n’est ouvert qu’aux personnes qui ont sa permission pour tout l’établissement : une attribution pour une seule unité n’ouvre rien.",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger le journal des e-⁠mails envoyés.",
+    "invalid": "Ces filtres ne peuvent pas être utilisés. Vérifiez les dates : le premier jour ne doit pas être après le dernier.",
+    "empty": "Aucun e-⁠mail n’a été envoyé aux personnes de votre établissement sur les {period} écoulés.",
+    "emptyFiltered": "Aucun e-⁠mail ne correspond à ces filtres.",
+    "filters": {
+      "title": "Filtres",
+      "address": "Adresse e-⁠mail",
+      "addressHelp": "Tout ou partie de l’adresse.",
+      "kind": "Type d’e-⁠mail",
+      "anyKind": "Tous les types",
+      "kindsError": "Les types d’e-⁠mail n’ont pas pu être chargés. Rechargez la page pour filtrer par type.",
+      "status": "Statut",
+      "anyStatus": "Tous les statuts",
+      "from": "Du",
+      "to": "Au",
+      "datesHelp": "Jours selon le calendrier de votre établissement, d’après le moment où chaque e-⁠mail a été mis en file d’attente.",
+      "apply": "Afficher",
+      "clear": "Effacer les filtres",
+      "person": "Personne : {name}",
+      "personUnnamed": "la personne choisie",
+      "remove": "Retirer"
+    },
+    "list": {
+      "label": "E-⁠mails envoyés",
+      "when": "Date",
+      "recipient": "Destinataire",
+      "email": "E-⁠mail",
+      "status": "Statut",
+      "route": "Voie d’envoi",
+      "error": "Code d’erreur : {code}",
+      "nextAttempt": "Prochaine tentative : {when}",
+      "loadMore": "Afficher plus",
+      "loadingMore": "Chargement…",
+      "moreError": "Impossible de charger plus d’e-⁠mails. Réessayez."
+    },
+    "recipient": {
+      "noPerson": "Sans compte : un message de test",
+      "formerUser": "Ancien utilisateur",
+      "noAddress": "Sans adresse"
+    },
+    "detail": {
+      "status": "Statut",
+      "reason": "Motif",
+      "error": "Code d’erreur",
+      "recipient": "Destinataire",
+      "address": "Adresse",
+      "kind": "Type d’e-⁠mail",
+      "category": "Catégorie",
+      "subject": "Objet tel qu’envoyé",
+      "language": "Langue",
+      "route": "Voie d’envoi",
+      "queuedAt": "Mis en file d’attente",
+      "sentAt": "Remis au service de messagerie",
+      "notSent": "Non envoyé",
+      "attempts": "Tentatives",
+      "nextAttemptAt": "Prochaine tentative",
+      "updatedAt": "Dernière mise à jour",
+      "none": "Non renseigné",
+      "kept": "Seuls l’adresse et l’objet sont conservés : jamais le texte de l’e-⁠mail, un lien ou un code.",
+      "onlyPerson": "Seulement les e-⁠mails envoyés à cette personne",
+      "openPerson": "Ouvrir sa fiche",
+      "gone": "Cet e-⁠mail n’est plus dans le journal.",
+      "refreshError": "Impossible de vérifier les changements : il est affiché tel qu’il était au chargement de la liste."
+    },
+    "statuses": {
+      "sent": "Remis au service de messagerie",
+      "kept": "Conservé, non envoyé",
+      "skipped": "Non envoyé",
+      "expired": "Expiré",
+      "failed": "Échec",
+      "retrying": "Nouvelle tentative prévue"
+    },
+    "categories": {
+      "immediate": "Immédiat",
+      "daily_digest": "Récapitulatif du matin",
+      "weekly_digest": "Récapitulatif hebdomadaire",
+      "request": "À la demande"
+    },
+    "routes": {
+      "connectionSendgrid": "Service de messagerie de votre établissement (SendGrid)",
+      "connectionSmtp": "Service de messagerie de votre établissement (SMTP)",
+      "connection": "Service de messagerie de votre établissement",
+      "deployment": "Service de messagerie de Trustline",
+      "outbox": "Conservé dans la boîte d’envoi",
+      "none": "Non remis à un service de messagerie"
+    },
+    "reasons": {
+      "organization_off": "L’e-⁠mail est désactivé pour votre établissement",
+      "inactive": "Le compte de la personne n’est pas actif",
+      "no_address": "Aucune adresse à laquelle l’envoyer",
+      "opted_out": "La personne a désactivé ces e-⁠mails",
+      "module_off": "Cette partie de Trustline n’est pas comprise dans votre abonnement",
+      "suspended": "Votre abonnement est suspendu",
+      "nothing_waiting": "Rien n’attendait la personne",
+      "expired": "A attendu trop longtemps pour être encore utile",
+      "gone": "Ce dont il s’agissait n’existe plus",
+      "refused": "Le service de messagerie l’a refusé",
+      "gave_up": "Abandonné après plusieurs tentatives",
+      "not_sent": "N’a pas pu être envoyé"
+    },
+    "kinds": {
+      "incident_reported": "Incident grave déclaré",
+      "incident_handed_over": "Incident grave confié à un service",
+      "sentinel_flagged": "Incident qualifié d’événement sentinelle",
+      "incident_assigned": "Incident attribué",
+      "sign_off_requested": "Validation de clôture demandée",
+      "document_step_assigned": "Étape de vérification ou d’approbation d’un document",
+      "review_approval_requested": "Révision sans modification à signer",
+      "signing_pin_changed": "Code de signature défini, modifié ou réinitialisé",
+      "signing_pin_locked": "Signature par code bloquée",
+      "password_changed": "Mot de passe modifié",
+      "two_factor_reset": "Validation en deux étapes réinitialisée",
+      "audit_chain_head": "Sceau hebdomadaire du journal d’audit",
+      "data_export_changed": "Suivi de l’exportation complète des données",
+      "contract_ending": "Fin prochaine du contrat",
+      "risk_escalated": "Risque extrême remonté",
+      "risk_step_assigned": "Étape d’acceptation ou de clôture d’un risque",
+      "report_pack_to_sign": "Dossier de comité à signer",
+      "committee_minutes_to_sign": "Procès-verbal à signer",
+      "committee_meeting_scheduled": "Réunion de comité planifiée ou déplacée",
+      "committee_meeting_tomorrow": "Réunion de comité demain",
+      "committee_minutes_signed": "Procès-verbal signé",
+      "training_session_changed": "Session de formation modifiée ou annulée",
+      "investigation_step_assigned": "Étape d’approbation d’un rapport d’enquête",
+      "sentinel_without_investigation": "Événement sentinelle sans enquête",
+      "sentinel_untracked_past_deadline": "Événement sentinelle sans enquête après la date limite",
+      "action_not_effective": "Action non efficace",
+      "provider_aoc_expired": "Attestation de conformité d’un prestataire expirée",
+      "provider_review_overdue": "Revue annuelle d’un prestataire en retard",
+      "incident_notice_overdue": "Notification externe en retard",
+      "control_check_due": "Contrôle périodique à réaliser",
+      "control_check_overdue": "Contrôle périodique en retard",
+      "control_check_review_due": "Contrôle périodique à signer",
+      "control_check_review_overdue": "Contrôle périodique toujours pas signé",
+      "inventory_crypto_expiring": "Clé ou certificat proche de sa date de fin",
+      "inventory_crypto_expired": "Clé ou certificat arrivé à sa date de fin",
+      "daily_digest": "Récapitulatif du matin",
+      "acknowledgements_overdue_digest": "Prises de connaissance en retard (hebdomadaire)",
+      "risks_overdue_digest": "Revues de risques et actions en retard (hebdomadaire)",
+      "training_overdue_digest": "Formations en retard (hebdomadaire)",
+      "investigations_overdue_digest": "Enquêtes en retard (hebdomadaire)",
+      "actions_overdue_digest": "Actions en retard (hebdomadaire)",
+      "report_pack_unsent": "Dossier de comité encore en brouillon (hebdomadaire)",
+      "invitation": "Invitation",
+      "password_reset": "Lien de mot de passe envoyé par un administrateur",
+      "password_reset_self": "Réinitialisation du mot de passe demandée par la personne",
+      "sign_in_code": "Code de connexion d’un évaluateur externe",
+      "connection_test": "Message de test du service de messagerie",
+      "unknown": "Autre e-⁠mail"
+    }
   }
 }

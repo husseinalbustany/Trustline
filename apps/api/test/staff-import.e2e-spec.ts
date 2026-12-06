@@ -2,6 +2,7 @@ import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { auditLog, emailOutbox, roleAssignments, userJobRoles, users, userTokens } from '../src/database/schema.js';
+import { DEFAULT_ROUTE, MailRoutes } from '../src/email/mail-routes.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
 /**
@@ -157,6 +158,21 @@ describe('staff import', () => {
       .from(auditLog)
       .where(and(eq(auditLog.action, 'sign_in_link_created'), eq(auditLog.entityId, id)));
     expect(entry.changes).toEqual({ purpose: 'invitation', byEmail: true });
+  });
+
+  it('refuses to email invitations, adding nobody, while the client’s mail service is paused after a refused login (security review of the email worker, finding 11)', async () => {
+    const routes = bench.app.get(MailRoutes);
+    const text = csv([['Gil Example', email('gil'), `E-${run}-90`, WARD, 'reporter', '']]);
+    const { listHash } = (await check(h, text).expect(200)).body;
+    routes.pauses.set(DEFAULT_ROUTE, { until: Date.now() + 60_000, reason: 'login', code: 'EAUTH' });
+    try {
+      expect((await as(h).post('/staff-imports').send({ csv: text, listHash, sendInvites: true }).expect(503)).body).toEqual({ code: 'link_not_sent' });
+      expect(await bench.owner.db.select({ id: users.id }).from(users).where(eq(users.email, email('gil')))).toHaveLength(0);
+    } finally {
+      routes.pauses.clear();
+    }
+    // Over: sent as before.
+    expect((await as(h).post('/staff-imports').send({ csv: text, listHash, sendInvites: true }).expect(201)).body.invitations).toEqual({ sent: 1, notSent: [] });
   });
 
   it('respects the plan’s named-user limit: says so when checking, and adds nobody beyond it', async () => {

@@ -7,6 +7,7 @@ import {
   BACKOFF_MINUTES,
   EmailWorker,
   MAX_ATTEMPTS,
+  PAUSE_AFTER_REFUSAL_MS,
 } from '../src/email/email-worker.service.js';
 import { MailQueue } from '../src/email/mail-queue.service.js';
 import { ProvisioningService } from '../src/identity/provisioning.service.js';
@@ -693,7 +694,7 @@ describe('email', () => {
         expect(await work(new Date(now.getTime() + 60 * MINUTE))).toMatchObject({ kept: count, loginRefused: false });
       } finally {
         worker.sender = outbox;
-        worker.sendingPausedUntil = 0;
+        worker.pauses.clear();
       }
     });
 
@@ -714,7 +715,85 @@ describe('email', () => {
         expect(rows.every((r) => r.status === 'pending' && r.attempts === 0)).toBe(true);
       } finally {
         worker.sender = outbox;
-        worker.sendingPausedUntil = 0;
+        worker.pauses.clear();
+      }
+    });
+
+    it('lets a refusal at RCPT TO about one recipient pause no other client, and its own client once (security review of the API, M1)', async () => {
+      /** One immediate email (a password changed) to this person of the client's. */
+      const queueFor = async (h: Hospital, userId: string) => {
+        const [n] = (
+          await bench.owner.db.execute<{ id: string }>(
+            sql`insert into notifications (tenant_id, user_id, kind, data) values (${h.id}, ${userId}, 'password_changed', '{}'::jsonb) returning id`,
+          )
+        ).rows;
+        await bench.app.get(TenantDb).withTenant(h.id, (tx) =>
+          bench.app.get(MailQueue).enqueue(tx, h.id, [{ id: n.id, userId, kind: 'password_changed', data: {} }]),
+        );
+        const [row] = (await bench.owner.db.execute<{ id: string }>(sql`select id from email_queue where notification_id = ${n.id}`)).rows;
+        return row.id;
+      };
+      const rowOf = async (id: string) =>
+        (
+          await bench.owner.db.execute<{ status: string; attempts: number; last_error: string | null; next_attempt_at: Date }>(
+            sql`select status, attempts, last_error, next_attempt_at from email_queue where id = ${id}`,
+          )
+        ).rows[0];
+      await clear();
+      // The deployment's route, which both clients share, with its one
+      // sender: the server takes everyone's but one recipient of client A's.
+      const refusedTo = quality.email;
+      const asked: OutgoingMail[] = [];
+      worker.sender = {
+        mode: 'outbox',
+        send: (mail) => {
+          asked.push(mail);
+          if (mail.to !== refusedTo) return outbox.send(mail);
+          return Promise.reject(
+            Object.assign(new Error('All recipients were rejected'), {
+              code: 'EENVELOPE',
+              responseCode: 550,
+              command: 'RCPT TO',
+              response: '550 5.7.1 <someone@test.invalid>: Recipient address rejected: Access denied',
+            }),
+          );
+        },
+        close: () => Promise.resolve(),
+      };
+      try {
+        const refused = await queueFor(a, quality.id);
+        const aOther = await queueFor(a, a.adminId);
+        const bOwn = await queueFor(b, b.adminId);
+        // The refused one first, as the oldest due.
+        await bench.owner.db.execute(sql`update email_queue set next_attempt_at = next_attempt_at - interval '1 minute' where id = ${refused}`);
+        const now = new Date();
+        expect(await work(now)).toMatchObject({ givenUp: 0 });
+        // Client B's email went: the pause is client A's only.
+        expect((await rowOf(bOwn)).status).toBe('sent');
+        expect([...worker.pauses.keys()]).toEqual([`default|from:${config.from.address.toLowerCase()}|client:${a.id}`]);
+        // The refused one waits for the end of the pause, no attempt counted,
+        // behind the client's other email.
+        expect(await rowOf(refused)).toMatchObject({ status: 'pending', attempts: 0, last_error: '550' });
+        expect(new Date((await rowOf(refused)).next_attempt_at).getTime()).toBe(now.getTime() + PAUSE_AFTER_REFUSAL_MS);
+        expect(await rowOf(aOther)).toMatchObject({ status: 'pending', attempts: 0 });
+        // After the pause: the client's other email goes first; the same
+        // refusal again is the recipient's. Its attempt counts and nothing
+        // is paused: no stall, and it is given up after MAX_ATTEMPTS.
+        const later = new Date(now.getTime() + PAUSE_AFTER_REFUSAL_MS + 1_000);
+        expect(await work(later)).toMatchObject({ kept: 1, retried: 1, loginRefused: false });
+        expect((await rowOf(aOther)).status).toBe('sent');
+        expect(await rowOf(refused)).toMatchObject({ status: 'pending', attempts: 1, last_error: '550' });
+        expect(worker.sendingPausedUntil).toBeLessThanOrEqual(later.getTime());
+        let at = later;
+        for (let attempt = 2; attempt <= MAX_ATTEMPTS; attempt++) {
+          at = new Date(at.getTime() + BACKOFF_MINUTES[attempt - 2] * MINUTE + 1_000);
+          expect(await work(at)).toMatchObject({ loginRefused: false });
+        }
+        expect(await rowOf(refused)).toMatchObject({ status: 'failed', attempts: MAX_ATTEMPTS, last_error: '550' });
+        expect(asked.filter((m) => m.to === refusedTo)).toHaveLength(MAX_ATTEMPTS + 1);
+      } finally {
+        worker.sender = outbox;
+        worker.pauses.clear();
       }
     });
 
@@ -1205,12 +1284,16 @@ describe('email', () => {
         (r) => r.category === 'daily_digest' && r.status === 'pending',
       );
       expect(waiting.length).toBeGreaterThan(0);
-      // As if it was yesterday's, still being tried today.
+      // As if it was yesterday's, still being tried today. Due by the
+      // moment the run is for, on the same clock: the database's `now()`
+      // may be a little ahead of this process's, and a run a millisecond
+      // "before" it would find nothing due.
+      const at = new Date();
       await bench.owner.db.execute(
-        sql`update email_queue set period = period - 1, next_attempt_at = now()
+        sql`update email_queue set period = period - 1, next_attempt_at = ${at}
             where tenant_id = ${a.id} and category = 'daily_digest' and status = 'pending'`,
       );
-      await work();
+      await work(at);
       const after = new Map((await queue()).map((r) => [r.id, r]));
       for (const row of waiting) {
         expect(after.get(row.id)).toMatchObject({ status: 'skipped', reason: 'expired' });

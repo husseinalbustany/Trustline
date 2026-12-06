@@ -1,7 +1,10 @@
 import { once } from 'node:events';
 import { createServer, type AddressInfo, type Server, type Socket } from 'node:net';
 import { mailConfig } from './config.js';
-import { classifySmtpError, MailFailure, SmtpSender, type OutgoingMail } from './sender.js';
+import { ALLOW_PRIVATE_HOSTS_ENV, hostAllowedByName, isPublicAddress, publicSocket } from './mail-hosts.js';
+import type { TenantDb } from '../database/tenant-db.service.js';
+import { DEFAULT_ROUTE, MailRoutes, PAUSE_AFTER_REFUSAL_MS, PAUSE_AFTER_UNREACHABLE_MS, type ClientMail } from './mail-routes.js';
+import { classifySmtpError, MailFailure, OutboxSender, SmtpSender, type MailSender, type OutgoingMail } from './sender.js';
 
 /**
  * An SMTP server of the test's own, on this machine, that answers RCPT TO
@@ -191,9 +194,314 @@ describe('the SMTP sender', () => {
       expect(error).toBeInstanceOf(MailFailure);
       expect((error as MailFailure).outcome).toBe('retry');
       expect((error as MailFailure).code).toMatch(/^E[A-Z]+$/);
+      // The connection waits a while; this message's attempt counts.
+      expect(error).toMatchObject({ pause: 'unreachable', stopsSending: false });
     } finally {
       await sender.close();
     }
+  });
+
+  it('pauses only the sender when the server refuses it at RCPT TO for its login (finding 4)', async () => {
+    const smtp = await fakeSmtp('553 5.7.1 <person@hospital.example>: Sender address rejected: not owned by user relay-user');
+    const sender = senderFor(smtp.port);
+    try {
+      const error = await sender.send(mail).catch((e: unknown) => e);
+      expect(error).toMatchObject({ outcome: 'retry', code: '553', pause: 'sender', stopsSending: true });
+    } finally {
+      await sender.close();
+      smtp.server.close();
+    }
+  });
+});
+
+describe('the outbox', () => {
+  it('pauses nothing when it cannot keep a message: its failure is the database’s', async () => {
+    const lost = Object.assign(new Error('Connection terminated'), { code: 'ECONNRESET' });
+    const outbox = new OutboxSender({ withTenant: () => Promise.reject(lost) } as unknown as TenantDb);
+    const error = await outbox.send(mail).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(MailFailure);
+    expect(error).toMatchObject({ outcome: 'retry', code: 'ECONNRESET', pause: null, stopsSending: false });
+  });
+});
+
+describe('what a failure pauses (findings 3 and 4)', () => {
+  it.each([
+    // The login: the whole connection.
+    [{ code: 'EAUTH', responseCode: 535, command: 'AUTH PLAIN' }, 'login'],
+    [{ code: 'ENOAUTH' }, 'login'],
+    [{ responseCode: 530, code: 'EENVELOPE', command: 'RCPT TO', response: '530 5.7.0 Authentication required' }, 'login'],
+    // The sender's standing at RCPT TO: that sender only.
+    [{ responseCode: 553, code: 'EENVELOPE', command: 'RCPT TO', response: '553 5.7.1 <x@y.example>: Sender address rejected: not owned by user' }, 'sender'],
+    [{ responseCode: 554, code: 'EENVELOPE', command: 'RCPT TO', response: '554 5.7.1 <x@y.example>: Relay access denied' }, 'sender'],
+    [{ responseCode: 550, code: 'EENVELOPE', command: 'RCPT TO', response: '550 5.7.54 SMTP; Unable to relay recipient in non-accepted domain' }, 'sender'],
+    // The server not reached, or silent: the whole connection, for less.
+    [{ code: 'ETIMEDOUT', command: 'CONN', timeoutType: 'CONNECT_TIMEOUT' }, 'unreachable'],
+    [{ code: 'ETIMEDOUT', command: 'CONN', timeoutType: 'SOCKET_TIMEOUT' }, 'unreachable'],
+    [{ code: 'ECONNECTION', command: 'CONN' }, 'unreachable'],
+    [{ code: 'ECONNECTION', command: 'EHLO', responseCode: 421, response: '421 4.3.2 Service not available' }, 'unreachable'],
+    [{ code: 'ESOCKET', command: 'CONN' }, 'unreachable'],
+    [{ code: 'EDNS', command: 'CONN' }, 'unreachable'],
+    // What a client connection's own socket (mail-hosts.ts) hands back.
+    [{ code: 'ECONNREFUSED' }, 'unreachable'],
+    [{ code: 'EHOSTUNREACH' }, 'unreachable'],
+    [{ code: 'ENOTFOUND' }, 'unreachable'],
+    [{ code: 'EAI_AGAIN' }, 'unreachable'],
+    [{ code: 'host_not_allowed' }, 'unreachable'],
+    // This message's, or the server's for now: nothing paused.
+    [{ responseCode: 451, code: 'EMESSAGE', command: 'DATA' }, null],
+    [{ responseCode: 421, code: 'EENVELOPE', command: 'RCPT TO' }, null],
+    [{ responseCode: 550, code: 'EENVELOPE', command: 'RCPT TO', response: '550 5.1.1 User unknown' }, null],
+    [{ responseCode: 553, code: 'EENVELOPE', command: 'MAIL FROM', response: '553 5.7.1 Sender address rejected' }, null],
+    [{ code: 'ETLS', responseCode: 554 }, null],
+    [{ code: 'EPROTOCOL', responseCode: 503 }, null],
+    [new Error('boom'), null],
+  ])('%j', (error, pause) => {
+    const failure = classifySmtpError(error);
+    expect(failure.pause).toBe(pause);
+    // Only a refusal goes back uncounted; a server not reached may have
+    // taken the message, and its attempt counts.
+    expect(failure.stopsSending).toBe(pause === 'login' || pause === 'sender');
+  });
+});
+
+describe('the pauses of the mail services (MailRoutes)', () => {
+  const deployment: MailSender = { mode: 'smtp', send: () => Promise.resolve(), close: () => Promise.resolve() };
+  const routes = () =>
+    new MailRoutes(
+      deployment,
+      mailConfig({ WEB_BASE_URL: 'https://trustline.example', EMAIL_LINK_SECRET: 'a-secret-of-at-least-thirty-two-characters!', MAIL_FROM_ADDRESS: 'No-Reply@Trustline.example' }),
+    );
+  const own = (from: string, connection = 'c1') => ({
+    key: `connection:${connection}`,
+    sender: deployment,
+    from: { address: from, name: 'Client' },
+    connectionId: connection,
+    connectionKind: 'smtp' as const,
+  });
+  const theDeployment = { key: DEFAULT_ROUTE, sender: deployment, connectionId: null, connectionKind: null };
+  const at = Date.parse('2026-12-01T08:00:00Z');
+  const [A, B, C] = ['client-a', 'client-b', 'client-c'];
+
+  it('pause a client’s connection for its clients only, never the deployment’s', () => {
+    const r = routes();
+    const a = own('quality@client-a.example');
+    const b = own('quality@client-b.example');
+    for (const failure of [new MailFailure('retry', 'EAUTH', 'login'), new MailFailure('retry', 'ETIMEDOUT', 'unreachable')]) {
+      r.pauses.clear();
+      expect(r.pause(A, a, failure, at)).not.toBeNull();
+      expect(r.pauseOf(A, a, at)).toMatchObject({ reason: failure.pause, code: failure.code });
+      // The connection's other client waits too: its server is the same.
+      expect(r.pauseOf(B, b, at)).not.toBeNull();
+      expect(r.pauseOf(C, own('quality@client-c.example', 'c2'), at)).toBeNull();
+      expect(r.pauseOf(B, theDeployment, at)).toBeNull();
+      expect([...r.pauses.keys()]).toEqual(['connection:c1']);
+    }
+  });
+
+  it('pause a refused sender for its own client only, so that the clients sharing its connection go on (finding 4)', () => {
+    const r = routes();
+    const a = own('Quality@Client-A.example');
+    expect(r.pause(A, a, new MailFailure('retry', '553', 'sender'), at)).toMatchObject({ reason: 'sender', until: at + PAUSE_AFTER_REFUSAL_MS });
+    expect(r.pauseOf(A, own('quality@client-a.example'), at)).toMatchObject({ code: '553' });
+    expect(r.pauseOf(B, own('quality@client-b.example'), at)).toBeNull();
+    expect(r.pauseOf(B, theDeployment, at)).toBeNull();
+    expect([...r.pauses.keys()]).toEqual([`connection:c1|from:quality@client-a.example|client:${A}`]);
+  });
+
+  it('pause one client only for a refusal of the deployment’s sender, which every client shares (security review of the API, M1)', () => {
+    const r = routes();
+    r.pause(A, theDeployment, new MailFailure('retry', '553', 'sender'), at);
+    expect(r.pauseOf(A, theDeployment, at)).toMatchObject({ reason: 'sender', code: '553' });
+    // A 5.7.x at RCPT TO may be about one of A's recipients: B goes on.
+    expect(r.pauseOf(B, theDeployment, at)).toBeNull();
+    expect(r.pauseOf(B, own('quality@client-b.example'), at)).toBeNull();
+    expect([...r.pauses.keys()]).toEqual([`default|from:no-reply@trustline.example|client:${A}`]);
+    // A refused login is the service's, whoever's email met it.
+    r.pause(A, theDeployment, new MailFailure('retry', 'EAUTH', 'login'), at);
+    expect(r.pauseOf(B, theDeployment, at)).toMatchObject({ reason: 'login' });
+  });
+
+  it('last as long as their reason says, and are said once', () => {
+    const r = routes();
+    const a = own('quality@client-a.example');
+    expect(r.pause(A, a, new MailFailure('retry', 'ETIMEDOUT', 'unreachable'), at)?.until).toBe(at + PAUSE_AFTER_UNREACHABLE_MS);
+    expect(PAUSE_AFTER_UNREACHABLE_MS).toBeLessThan(PAUSE_AFTER_REFUSAL_MS);
+    // A second failure while it runs makes no new pause; a refusal
+    // replaces one for a server not reached, whose wait is shorter.
+    expect(r.pause(A, a, new MailFailure('retry', 'ESOCKET', 'unreachable'), at + 1_000)).toBeNull();
+    expect(r.pause(A, a, new MailFailure('retry', 'EAUTH', 'login'), at + 1_000)).toMatchObject({ reason: 'login', until: at + 1_000 + PAUSE_AFTER_REFUSAL_MS });
+    expect(r.pauseOf(A, a, at + PAUSE_AFTER_REFUSAL_MS)).not.toBeNull();
+    expect(r.pauseOf(A, a, at + 1_000 + PAUSE_AFTER_REFUSAL_MS)).toBeNull();
+    // A failure that pauses nothing.
+    expect(r.pause(A, a, new MailFailure('retry', '451'), at)).toBeNull();
+  });
+});
+
+describe('a client’s own mail connection (docs/specs/email.md, “Per-client mail delivery”)', () => {
+  const ENV = 'MAIL_CREDENTIAL_SPEC_CONNECTION';
+  const deployment: MailSender = { mode: 'outbox', send: () => Promise.resolve(), close: () => Promise.resolve() };
+  const routesFor = (env: Record<string, string> = {}) =>
+    new MailRoutes(
+      deployment,
+      mailConfig({ WEB_BASE_URL: 'https://trustline.example', EMAIL_LINK_SECRET: 'a-secret-of-at-least-thirty-two-characters!', ...env }),
+    );
+  const client = (port: number, over: Partial<ClientMail['connection']> = {}): ClientMail => ({
+    connection: {
+      id: '00000000-0000-4000-8000-0000000000c1',
+      name: 'Spec relay',
+      kind: 'smtp',
+      host: '127.0.0.1',
+      port,
+      tls: 'none',
+      username: 'relay-user',
+      credentialEnv: ENV,
+      active: true,
+      ...over,
+    },
+    fromAddress: 'quality@client.example',
+    fromName: 'Client Quality',
+    replyTo: 'answers@client.example',
+  });
+  // The fake server is on this machine: allowed here, as in development,
+  // and the credential pinned to it.
+  beforeEach(() => {
+    process.env[ALLOW_PRIVATE_HOSTS_ENV] = 'true';
+    process.env[`${ENV}_HOST`] = '127.0.0.1';
+  });
+  afterEach(() => {
+    delete process.env[ENV];
+    delete process.env[`${ENV}_HOST`];
+    delete process.env[ALLOW_PRIVATE_HOSTS_ENV];
+  });
+
+  it('sends through the connection, logged in with the credential its variable holds, from the client’s own sender', async () => {
+    const smtp = await fakeSmtp('250 OK', { authReply: '235 2.7.0 Authentication successful' });
+    process.env[ENV] = 'spec-key';
+    const routes = routesFor();
+    try {
+      const route = routes.resolve(client(smtp.port));
+      if ('held' in route) throw new Error('held');
+      expect(route.key).toBe('connection:00000000-0000-4000-8000-0000000000c1');
+      expect(route.sender.mode).toBe('smtp');
+      // One transport per connection, kept.
+      expect((routes.resolve(client(smtp.port)) as { sender: MailSender }).sender).toBe(route.sender);
+      await route.sender.send({ ...mail, from: route.from, replyTo: route.replyTo });
+      const [{ envelope, data }] = smtp.received;
+      expect(envelope[0]).toContain('<quality@client.example>');
+      expect(data).toMatch(/^From: Client Quality <quality@client\.example>$/m);
+      expect(data).toMatch(/^Reply-To: answers@client\.example$/m);
+      await route.sender.verify?.();
+      // Another credential: another transport.
+      process.env[ENV] = 'another-key';
+      expect((routes.resolve(client(smtp.port)) as { sender: MailSender }).sender).not.toBe(route.sender);
+    } finally {
+      await routes.onModuleDestroy();
+      smtp.server.close();
+    }
+  });
+
+  it('says why a check of the login fails, by its code only', async () => {
+    const smtp = await fakeSmtp('250 OK', { authReply: '535 5.7.8 Authentication credentials invalid' });
+    process.env[ENV] = 'wrong-key';
+    const routes = routesFor();
+    try {
+      const route = routes.resolve(client(smtp.port));
+      if ('held' in route) throw new Error('held');
+      const error = await route.sender.verify?.().catch((e: unknown) => e);
+      expect(error).toMatchObject({ outcome: 'retry', code: 'EAUTH', stopsSending: true });
+    } finally {
+      await routes.onModuleDestroy();
+      smtp.server.close();
+    }
+  });
+
+  it('holds a client whose connection’s credential is not set or that is deactivated, and makes no transport', () => {
+    const routes = routesFor();
+    let built = 0;
+    routes.build = () => {
+      built += 1;
+      return deployment;
+    };
+    expect(routes.resolve(client(25))).toMatchObject({ held: 'credentials_missing', credentialEnv: ENV });
+    process.env[ENV] = 'set';
+    expect(routes.resolve(client(25, { active: false }))).toMatchObject({ held: 'connection_inactive' });
+    expect(built).toBe(0);
+    // A connection with no login needs no credential.
+    expect(routes.resolve(client(25, { username: null, credentialEnv: null }))).toMatchObject({ key: expect.stringMatching(/^connection:/) });
+    expect(built).toBe(1);
+  });
+
+  it('uses a credential only for the host it is pinned to on the server (security review, finding 2)', () => {
+    const routes = routesFor();
+    let built = 0;
+    routes.build = () => {
+      built += 1;
+      return deployment;
+    };
+    process.env[ENV] = 'set';
+    process.env[`${ENV}_HOST`] = 'smtp.other.example';
+    expect(routes.resolve(client(25))).toMatchObject({ held: 'credential_host_mismatch', credentialEnv: ENV });
+    // Never even in the settings a transport would be made with.
+    expect(routes.smtpOf(client(25).connection).auth).toBeNull();
+    // With no pin, a credential belongs to SendGrid's relay, and only to it.
+    delete process.env[`${ENV}_HOST`];
+    expect(routes.resolve(client(25))).toMatchObject({ held: 'credential_host_mismatch' });
+    expect(routes.credentialProblem({ host: 'smtp.sendgrid.net', credentialEnv: ENV })).toBeNull();
+    // Compared without case or a final dot.
+    process.env[`${ENV}_HOST`] = 'SMTP.Mail.Example.';
+    expect(routes.credentialProblem({ host: 'smtp.mail.example', credentialEnv: ENV })).toBeNull();
+    expect(built).toBe(0);
+  });
+
+  it('holds a client whose connection is on the deployment’s own network, unless allowed outside production (finding 10)', () => {
+    delete process.env[ALLOW_PRIVATE_HOSTS_ENV];
+    process.env[ENV] = 'set';
+    const routes = routesFor();
+    routes.build = () => {
+      throw new Error('no transport');
+    };
+    expect(routes.resolve(client(25))).toMatchObject({ held: 'host_not_allowed' });
+  });
+
+  it('connects only to public addresses, whatever a name resolves to', async () => {
+    delete process.env[ALLOW_PRIVATE_HOSTS_ENV];
+    const smtp = await fakeSmtp();
+    let connections = 0;
+    smtp.server.on('connection', () => {
+      connections += 1;
+    });
+    const sender = new SmtpSender({
+      smtp: { host: '127.0.0.1', port: smtp.port, tls: 'none', auth: null },
+      from: { address: 'no-reply@trustline.example', name: 'Trustline' },
+      getSocket: publicSocket(),
+    });
+    try {
+      const error = await sender.verify?.().catch((e: unknown) => e);
+      expect(classifySmtpError(error).code).toBe('host_not_allowed');
+      expect(connections).toBe(0);
+    } finally {
+      await sender.close();
+      smtp.server.close();
+    }
+    // A name is refused by its addresses, before any connection.
+    const refused = await new Promise<Error | null>((resolve) => publicSocket()({ host: 'localhost', port: 25 }, (e) => resolve(e)));
+    expect(refused).toMatchObject({ code: 'host_not_allowed' });
+  });
+
+  it('keeps a client’s email in the outbox, with its sender, where nothing may be sent or its links would not work', () => {
+    process.env[ENV] = 'set';
+    for (const routes of [routesFor({ MAIL_TRANSPORT: 'outbox' }), new MailRoutes(deployment, mailConfig({}))]) {
+      expect(routes.resolve(client(25))).toEqual({
+        key: 'default',
+        sender: deployment,
+        from: { address: 'quality@client.example', name: 'Client Quality' },
+        replyTo: 'answers@client.example',
+        connectionId: '00000000-0000-4000-8000-0000000000c1',
+        connectionKind: 'smtp',
+      });
+    }
+    // No settings: the deployment's, with its own sender.
+    expect(routesFor().resolve(null)).toEqual({ key: 'default', sender: deployment, connectionId: null, connectionKind: null });
   });
 });
 
@@ -236,5 +544,55 @@ describe('classifying a failure', () => {
     [null, 'retry', 'unknown', false],
   ])('%j', (error, outcome, code, stopsSending) => {
     expect(classifySmtpError(error)).toMatchObject({ outcome, code, stopsSending });
+  });
+});
+
+describe('the hosts a client’s own connection may reach', () => {
+  it('are on the public internet', () => {
+    for (const address of ['192.0.2.10', '203.0.113.5', '10.1.2.3', '172.16.0.1', '192.168.0.1', '127.0.0.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', '::', 'fe80::1', 'fd00::1', '::ffff:10.0.0.1', '::ffff:127.0.0.1', 'not-an-address']) {
+      expect(isPublicAddress(address), address).toBe(false);
+    }
+    for (const address of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111', '::ffff:8.8.8.8']) {
+      expect(isPublicAddress(address), address).toBe(true);
+    }
+  });
+
+  it('are not reached through an IPv6 address that carries or hides an IPv4 one (security review of the API, L6)', () => {
+    for (const address of [
+      // IPv4-compatible (::/96), whatever IPv4 address it carries.
+      '::8.8.8.8',
+      '::808:808',
+      '::a00:1',
+      // Local-use translation (64:ff9b:1::/48), and Teredo (2001::/32).
+      '64:ff9b:1::a00:1',
+      '64:ff9b:1:ffff::1',
+      '2001:0:4136:e378:8000:63bf:3fff:fdd2',
+      '2001::1',
+      // 6to4 of a private, loopback or metadata address.
+      '2002:a00:1::1',
+      '2002:7f00:1::',
+      '2002:c0a8:101::5',
+      '2002:a9fe:a9fe::1',
+      '2002:0a00:0001:0000:0000:0000:0000:0001',
+      '2002:a00:1::10.0.0.1',
+    ]) {
+      expect(isPublicAddress(address), address).toBe(false);
+    }
+    // 6to4 of a public address is judged as that address; other 2001::/16
+    // networks are not Teredo.
+    for (const address of ['2002:808:808::1', '2002:0101:0101::', '2001:4860:4860::8888', '2001:db9::1']) {
+      expect(isPublicAddress(address), address).toBe(true);
+    }
+  });
+
+  it('are named with a dot, or by a public address, unless allowed outside production', () => {
+    for (const host of ['postgres', 'localhost', 'mail.localhost', 'MAIL.LOCALHOST.', '127.0.0.1', '10.0.0.5', '169.254.169.254']) {
+      expect(hostAllowedByName(host, {}), host).toBe(false);
+    }
+    for (const host of ['smtp.sendgrid.net', 'smtp.mail.example', '8.8.8.8']) {
+      expect(hostAllowedByName(host, {}), host).toBe(true);
+    }
+    expect(hostAllowedByName('postgres', { [ALLOW_PRIVATE_HOSTS_ENV]: 'true', NODE_ENV: 'development' })).toBe(true);
+    expect(hostAllowedByName('postgres', { [ALLOW_PRIVATE_HOSTS_ENV]: 'true', NODE_ENV: 'production' })).toBe(false);
   });
 });

@@ -91,6 +91,7 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
     for (const h of [a, b]) {
       await bench.createRole(h, 'tf_plain', ['reports.view']);
       await bench.createRole(h, 'tf_manager', ['users.manage', 'reports.view']);
+      await bench.createRole(h, 'tf_mail_log', ['email.log.view']);
     }
   });
 
@@ -121,6 +122,16 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
       // Without two-factor, someone optional signs in with the password alone.
       const res = await passwordStep(a, plain).expect(200);
       expect(bench.cookieOf(res)).toContain('=');
+    });
+
+    it('is required for whoever reads the sent-email log, as for the audit trail', async () => {
+      const reader = await staff(a, 'tf_mail_log');
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      expect((await http().get('/auth/two-factor').set('Cookie', reader.cookie).expect(200)).body.required).toBe(true);
+      // No session from the password alone: two-factor is set up first.
+      const res = await passwordStep(a, reader).expect(200);
+      expect(res.body.code).toBe('two_factor_enrolment_required');
+      expect(res.get('Set-Cookie')).toBeUndefined();
     });
 
     it('refuses bad input, a wrong password and a wrong code', async () => {

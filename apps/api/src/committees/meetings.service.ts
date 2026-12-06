@@ -1107,7 +1107,7 @@ export class CommitteeMeetings {
         },
         { locale, defaultLocale: auth.tenant.defaultLocale, organization: auth.tenant.name as Localized, zone: auth.tenant.timeZone, today, fontFaces: this.renderer.fontFaces },
       );
-      const body = await this.renderer.render(html);
+      const body = await this.renderer.render(html, auth.tenant);
       const sha256 = createHash('sha256').update(body).digest('hex');
       const pages = (body.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_minutes_printed', 'committee_meeting', id, { reference: meeting.reference, locale, pages, sha256 }, ip);

@@ -5,6 +5,7 @@ import { useToast } from "@/components/ui/toast";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { auditPathFor } from "@/lib/audit";
+import { sentEmailPath } from "@/lib/sent-email";
 import { useParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { canIn, useSession } from "@/components/shell/session";
@@ -377,6 +378,15 @@ export function UserForm({
                   className="text-sm text-accent-text hover:underline"
                 >
                   {f.auditTrail}
+                </Link>
+              )}
+              {/* The emails sent to them, for whoever may read that log. */}
+              {session.scope?.["email.log.view"] === "all" && (
+                <Link
+                  href={sentEmailPath(lang, { userId: user.id })}
+                  className="text-sm text-accent-text hover:underline"
+                >
+                  {f.sentEmail}
                 </Link>
               )}
             </div>

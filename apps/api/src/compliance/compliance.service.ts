@@ -15,6 +15,7 @@ import { fitsLanguages, type Localized } from '../i18n/locales.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import type { CreateInput, UpdateInput } from './input.js';
+import { onTimeFigures, performance, recordLaterWindowOf, type RecordLaterWindow } from './recorded-later.js';
 import { INFOSEC_STARTER_CHECKS } from './starters.js';
 
 type Check = typeof controlChecks.$inferSelect;
@@ -165,12 +166,28 @@ export class ComplianceService {
       const names = await this.names(tx, rows.flatMap((r) => [r.performerId, r.reviewerId]));
       const current = rows.length
         ? await tx
-            .select({ checkId: controlCheckOccurrences.checkId, status: controlCheckOccurrences.status, dueOn: controlCheckOccurrences.dueOn })
+            .select({
+              id: controlCheckOccurrences.id,
+              checkId: controlCheckOccurrences.checkId,
+              status: controlCheckOccurrences.status,
+              dueOn: controlCheckOccurrences.dueOn,
+              scheduledOn: controlCheckOccurrences.scheduledOn,
+              result: controlCheckOccurrences.result,
+              performedOn: controlCheckOccurrences.performedOn,
+              performedAt: controlCheckOccurrences.performedAt,
+              recordedLate: controlCheckOccurrences.recordedLate,
+            })
             .from(controlCheckOccurrences)
             .where(and(inArray(controlCheckOccurrences.checkId, rows.map((r) => r.id)), sql`${controlCheckOccurrences.status} <> 'signed'`))
         : [];
       return {
-        items: rows.map((r) => ({ ...this.summary(r, names, today), current: current.find((c) => c.checkId === r.id) ?? null })),
+        items: rows.map((r) => {
+          const c = current.find((o) => o.checkId === r.id);
+          return {
+            ...this.summary(r, names, today, c ? c.status === 'open' : true),
+            current: c ? { id: c.id, checkId: c.checkId, status: c.status, dueOn: c.dueOn, result: c.result, ...performance(c, auth.tenant.timeZone) } : null,
+          };
+        }),
         total,
         page: query.page,
         pageSize: PAGE,
@@ -197,12 +214,15 @@ export class ComplianceService {
       occurrences.filter((o) => o.signatureId).map((o) => o.id),
     );
     const manages = this.manages(auth);
+    const window = await recordLaterWindowOf(tx, auth.tenant);
     return {
-      ...this.summary(row, names, today),
+      ...this.summary(row, names, today, occurrences.some((o) => o.status === 'open')),
       description: row.description,
       createdAt: row.createdAt,
       endedAt: row.endedAt,
       endedReason: row.endedReason,
+      // When a check performed before the calendar was used may be recorded later (decision 12).
+      recordLater: window,
       occurrences: occurrences.map((o) => {
         const signature = signed.find((s) => s.subjectId === o.id) ?? null;
         return {
@@ -213,6 +233,9 @@ export class ComplianceService {
           result: o.result,
           note: o.note,
           evidenceReference: o.evidenceReference,
+          // The day performed, when it was recorded, whether that was later, and whether it was on time (decisions 12, 13).
+          ...performance(o, auth.tenant.timeZone),
+          lateReason: o.recordedLateReason,
           remediationNote: o.remediationNote,
           // Before signing, a result not done or done with issues needs a remediation note and an action.
           needsRemediation: o.result === 'not_done' || o.result === 'done_with_issues',
@@ -221,9 +244,10 @@ export class ComplianceService {
           reviewedBy: o.reviewedBy ? (names.get(o.reviewedBy) ?? null) : null,
           reviewedAt: o.reviewedAt,
           reviewNote: o.reviewNote,
-          signature: signature ? { id: signature.id, signedAt: signature.signedAt, contentHash: signature.contentHash } : null,
+          signature: signature ? { id: signature.id, meaning: signature.meaning, signedAt: signature.signedAt, contentHash: signature.contentHash } : null,
           // What the caller may do with it now.
           mayPerform: o.status !== 'signed' && row.performerId === auth.user.id,
+          mayRecordLater: o.status !== 'signed' && this.mayRecordLater(auth, row, o, window),
           maySign: o.status === 'performed' && row.reviewerId === auth.user.id && o.performedBy !== auth.user.id,
         };
       }),
@@ -231,7 +255,17 @@ export class ComplianceService {
     };
   }
 
-  private summary(r: Check, names: Map<string, { id: string; name: Localized }>, today: string) {
+  /** Whether the caller may record this occurrence as performed earlier (decision 12). */
+  private mayRecordLater(auth: AuthContext, check: Check, o: Occurrence, window: RecordLaterWindow) {
+    return this.manages(auth) && check.reviewerId !== auth.user.id && window.open && o.scheduledOn < window.startedOn;
+  }
+
+  /**
+   * `waiting`: whether its current occurrence is still to be performed. A
+   * check is overdue only then: once performed, recorded later or not, it
+   * waits for its review, not for its performer (decision 12).
+   */
+  private summary(r: Check, names: Map<string, { id: string; name: Localized }>, today: string, waiting: boolean) {
     return {
       id: r.id,
       reference: r.reference,
@@ -242,7 +276,7 @@ export class ComplianceService {
       performer: names.get(r.performerId) ?? { id: r.performerId, name: null },
       reviewer: names.get(r.reviewerId) ?? { id: r.reviewerId, name: null },
       nextDueOn: r.nextDueOn,
-      overdue: r.active && !!r.nextDueOn && r.nextDueOn < today,
+      overdue: r.active && waiting && !!r.nextDueOn && r.nextDueOn < today,
       active: r.active,
       revision: r.revision,
     };
@@ -282,7 +316,9 @@ export class ComplianceService {
           createdBy: auth.user.id,
         })
         .returning({ id: controlChecks.id });
-      await tx.insert(controlCheckOccurrences).values({ tenantId: auth.tenant.id, checkId: made.id, dueOn: input.firstDueOn });
+      await tx
+        .insert(controlCheckOccurrences)
+        .values({ tenantId: auth.tenant.id, checkId: made.id, dueOn: input.firstDueOn, scheduledOn: input.firstDueOn, scheduledFrequencyMonths: input.frequencyMonths });
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'control_check_created', 'control_check', made.id, {
         reference,
         frequencyMonths: input.frequencyMonths,
@@ -314,7 +350,12 @@ export class ComplianceService {
         }
       }
       if (input.nextDueOn !== undefined && input.nextDueOn !== row.nextDueOn) {
-        // Only the occurrence not yet performed moves.
+        // A due day moves forward in time only: never onto a day already
+        // past, which would rewrite the schedule's past (security review of
+        // decision 12, H1). 400 `next_due_in_past`, with `today`.
+        const today = dayOf(new Date(), auth.tenant.timeZone);
+        if (input.nextDueOn < today) throw new BadRequestException({ code: 'next_due_in_past', today });
+        // Only the occurrence not yet performed moves; the day it was scheduled on stays.
         const open = await this.openOccurrence(tx, id);
         if (!open || open.status !== 'open') throw new ConflictException({ code: 'occurrence_performed' });
         await tx.update(controlCheckOccurrences).set({ dueOn: input.nextDueOn }).where(eq(controlCheckOccurrences.id, open.id));
@@ -363,16 +404,53 @@ export class ComplianceService {
    * Records what was done (decision 3), by the check's performer: the
    * result, a note, where the evidence is kept. Again, while not signed.
    * 403 `not_performer`; 409 `occurrence_signed`.
+   *
+   * With `performedOn`, a check recorded later (decision 12): by a
+   * compliance manager for the whole organization (the controller asks)
+   * who is not its reviewer (403 `reviewer_cannot_record`), with why
+   * (`lateReason`) and where the original record is kept
+   * (`evidenceReference`), 400 `recorded_later_incomplete` with `missing`
+   * otherwise; never a day after today (400 `performed_on_future`); for an
+   * occurrence due before the calendar's first day, performed before it, in
+   * its cycle, while the window is open (`assertRecordLater`). The moment
+   * it is recorded is kept as it is, beside the day given.
    */
-  perform(auth: AuthContext, occurrenceId: string, input: { result: string; note: Localized | null; evidenceReference: string | null }) {
-    this.assertText(auth, [], [input.note]);
+  perform(
+    auth: AuthContext,
+    occurrenceId: string,
+    input: { result: string; note: Localized | null; evidenceReference: string | null; performedOn?: string; lateReason?: Localized },
+  ) {
+    this.assertText(auth, [input.lateReason], [input.note]);
+    const performedOn = input.performedOn ?? null;
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    if (performedOn !== null) {
+      const missing = [...(input.lateReason ? [] : ['reason']), ...(input.evidenceReference ? [] : ['evidenceReference'])];
+      if (missing.length > 0) throw new BadRequestException({ code: 'recorded_later_incomplete', missing });
+      if (performedOn > today) throw new BadRequestException({ code: 'performed_on_future', today });
+    }
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { occ, check } = await this.occurrence(tx, auth, occurrenceId, true);
-      if (check.performerId !== auth.user.id) throw new ForbiddenException({ code: 'not_performer' });
+      if (performedOn !== null) {
+        if (!this.manages(auth)) throw new ForbiddenException({ code: 'missing_permission', permission: 'compliance.manage' });
+        // The reviewer signs it: they never record it too.
+        if (check.reviewerId === auth.user.id) throw new ForbiddenException({ code: 'reviewer_cannot_record' });
+      } else if (check.performerId !== auth.user.id) throw new ForbiddenException({ code: 'not_performer' });
       if (occ.status === 'signed') throw new ConflictException({ code: 'occurrence_signed' });
+      if (performedOn !== null) await this.assertRecordLater(tx, auth, occ, performedOn);
       await tx
         .update(controlCheckOccurrences)
-        .set({ status: 'performed', result: input.result, note: input.note, evidenceReference: input.evidenceReference, performedBy: auth.user.id, performedAt: new Date() })
+        .set({
+          status: 'performed',
+          result: input.result,
+          note: input.note,
+          evidenceReference: input.evidenceReference,
+          performedBy: auth.user.id,
+          // When it is recorded, always: the day it was performed is kept beside it.
+          performedAt: new Date(),
+          performedOn,
+          recordedLate: performedOn !== null,
+          recordedLateReason: performedOn !== null ? input.lateReason! : null,
+        })
         .where(eq(controlCheckOccurrences.id, occ.id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'control_check_performed', 'control_check', check.id, {
         occurrenceId: occ.id,
@@ -380,9 +458,47 @@ export class ComplianceService {
         result: input.result,
         // That one was given, never its text (security review 36, M1).
         evidenceReferenceGiven: !!input.evidenceReference,
+        performedOn: performedOn ?? today,
+        recordedLate: performedOn !== null,
+        // That a reason was given, never the reason.
+        ...(performedOn !== null && { reasonGiven: true }),
       });
       return this.view(tx, auth, check.id);
     });
+  }
+
+  /**
+   * A check recorded later brings in the past, never backdates the present
+   * (decision 12): 403 `record_later_closed` (with `closedOn`, `startedOn`)
+   * outside the 90 days from the calendar's first day, or with no first
+   * day recorded; 400 `due_after_start` for an occurrence scheduled on or
+   * after that day (`scheduledOn`, never moved: its due day may have been),
+   * which keeps the moment it is recorded as the moment it was performed;
+   * 400 `performed_after_start` (with `latestPerformedOn`) for a day on or
+   * after it; 400 `performed_before_cycle` (with `earliestPerformedOn`) for
+   * a day not after the previous cycle's scheduled day, by the frequency in
+   * force when it was scheduled.
+   */
+  private async assertRecordLater(tx: Transaction, auth: AuthContext, occ: Occurrence, performedOn: string) {
+    const window = await recordLaterWindowOf(tx, auth.tenant);
+    if (!window.open) throw new ForbiddenException({ code: 'record_later_closed', closedOn: window.closesOn, startedOn: window.startedOn });
+    // By the day it was scheduled, which no change of its due day moves (H1).
+    if (occ.scheduledOn >= window.startedOn) throw new BadRequestException({ code: 'due_after_start', dueOn: occ.dueOn, scheduledOn: occ.scheduledOn, startedOn: window.startedOn });
+    if (performedOn >= window.startedOn) {
+      throw new BadRequestException({ code: 'performed_after_start', startedOn: window.startedOn, latestPerformedOn: window.latestPerformedOn });
+    }
+    // The cycle as scheduled: its day and the frequency then in force, whatever was changed since (L2).
+    const earliest = shiftDay(monthsAfter(occ.scheduledOn, -occ.scheduledFrequencyMonths), 1);
+    if (performedOn < earliest) throw new BadRequestException({ code: 'performed_before_cycle', earliestPerformedOn: earliest });
+  }
+
+  /** `GET /compliance/measures`: on-time performance of the occurrences due in a period (decision 13); the last 12 months by default. */
+  measures(auth: AuthContext, query: { from?: string; to?: string }) {
+    const today = dayOf(new Date(), auth.tenant.timeZone);
+    const to = query.to ?? today;
+    const from = query.from ?? shiftDay(monthsAfter(to, -12), 1);
+    if (from > to || from < shiftDay(monthsAfter(to, -60), 1)) throw new BadRequestException({ code: 'invalid_period' });
+    return this.tenantDb.withTenant(auth.tenant.id, (tx) => onTimeFigures(tx, auth.tenant.timeZone, from, to, today), { accessMode: 'read only' });
   }
 
   /**
@@ -412,10 +528,11 @@ export class ComplianceService {
       const now = new Date();
       const signature = await this.signatures.sign(tx, auth.tenant.id, {
         userId: auth.user.id,
-        meaning: 'control_check_reviewed',
+        // Recorded later: its own statement, naming both days (decision 12).
+        meaning: occ.recordedLate ? 'control_check_reviewed_recorded_later' : 'control_check_reviewed',
         subjectType: 'control_check_occurrence',
         subjectId: occ.id,
-        content: this.signedContent(check, occ, evidence, input.reviewNote),
+        content: this.signedContent(check, occ, evidence, input.reviewNote, auth.tenant.timeZone),
       });
       await tx
         .update(controlCheckOccurrences)
@@ -425,7 +542,10 @@ export class ComplianceService {
       const [locked] = await tx.select().from(controlChecks).where(eq(controlChecks.id, check.id)).for('update');
       if (locked.active) {
         nextDueOn = monthsAfter(occ.dueOn, locked.frequencyMonths);
-        await tx.insert(controlCheckOccurrences).values({ tenantId: auth.tenant.id, checkId: check.id, dueOn: nextDueOn }).onConflictDoNothing();
+        await tx
+          .insert(controlCheckOccurrences)
+          .values({ tenantId: auth.tenant.id, checkId: check.id, dueOn: nextDueOn, scheduledOn: nextDueOn, scheduledFrequencyMonths: locked.frequencyMonths })
+          .onConflictDoNothing();
       }
       await tx.update(controlChecks).set({ nextDueOn, revision: locked.revision + 1, updatedAt: now }).where(eq(controlChecks.id, check.id));
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'control_check_signed', 'control_check', check.id, {
@@ -435,6 +555,8 @@ export class ComplianceService {
         signatureId: signature.id,
         evidenceFiles: evidence.length,
         nextDueOn,
+        performedOn: performance(occ, auth.tenant.timeZone).performedOn,
+        recordedLate: occ.recordedLate,
       });
       return this.view(tx, auth, check.id);
     });
@@ -478,10 +600,18 @@ export class ComplianceService {
   /**
    * What the reviewer signs: the check, the due day, what was recorded of
    * it, by whom and when, and the evidence files kept on it, by id and
-   * SHA-256 (security review 38, item 1).
+   * SHA-256 (security review 38, item 1). One recorded later also has the
+   * day it was performed, the day it was recorded, why, and the statement
+   * signed, which names both days (decision 12); one recorded as it was
+   * performed is signed as it always was.
    */
-  private signedContent(check: Check, occ: Occurrence, evidence: { id: string; sha256: string }[], reviewNote: Localized | null) {
+  private signedContent(check: Check, occ: Occurrence, evidence: { id: string; sha256: string }[], reviewNote: Localized | null, timeZone: string) {
+    const late = occ.recordedLate ? performance(occ, timeZone) : null;
     return {
+      ...(late && {
+        statement: { meaning: 'control_check_reviewed_recorded_later', performedOn: late.performedOn, recordedOn: late.recordedOn },
+        recordedLater: { performedOn: late.performedOn, recordedOn: late.recordedOn, reason: occ.recordedLateReason },
+      }),
       check: { id: check.id, reference: check.reference, title: check.title, requirements: check.requirements },
       occurrence: {
         id: occ.id,

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, sql } from 'drizzle-orm';
+import { lastPerformances } from '../compliance/recorded-later.js';
 import { INFOSEC_STARTER_CHECKS } from '../compliance/starters.js';
 import type { Transaction } from '../database/client.js';
 import { controlChecks, documents, incidentCategories, incidentNotices, incidents, providerResponsibilities, providers, risks, trainingCourses } from '../database/schema.js';
@@ -84,6 +85,23 @@ export type EvidenceRecord = {
   status: string;
   /** A check: the day it is next due. A provider: who is responsible for the requirement. */
   nextDueOn?: string | null;
+  /**
+   * A check: its latest occurrence performed, signed or waiting for its
+   * review: the day it was performed, when it was recorded, and whether it
+   * was recorded later (compliance calendar, decision 12). Null: none yet.
+   */
+  lastPerformed?: {
+    occurrenceId: string;
+    dueOn: string;
+    scheduledOn: string;
+    moved: boolean;
+    performedOn: string | null;
+    recordedAt: Date | null;
+    recordedOn: string | null;
+    recordedLate: boolean;
+    onTime: boolean | null;
+    signed: boolean;
+  } | null;
   responsibility?: string;
   /** An incident: whether it is a major incident, and its log of external notifications, as counts. */
   major?: boolean;
@@ -123,7 +141,7 @@ export class PciEvidenceService {
     const today = dayOf(new Date(), auth.tenant.timeZone);
     const options = { locale, defaultLocale: auth.tenant.defaultLocale, organization: auth.tenant.name as Localized, today, reader: auth.user.name as Localized };
     const body =
-      input.format === 'csv' ? Buffer.from(evidenceCsv(view, options), 'utf8') : await this.renderer.render(evidencePdfHtml(view, { ...options, fontFaces: this.renderer.fontFaces }));
+      input.format === 'csv' ? Buffer.from(evidenceCsv(view, options), 'utf8') : await this.renderer.render(evidencePdfHtml(view, { ...options, fontFaces: this.renderer.fontFaces }), auth.tenant);
     const sha256 = createHash('sha256').update(body).digest('hex');
     const rows = view.requirements.reduce((n, r) => n + r.items.reduce((m, i) => m + i.records.length, 0), 0);
     const pages = input.format === 'pdf' ? (body.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length : null;
@@ -204,7 +222,9 @@ export class PciEvidenceService {
         .where(sql`cardinality(${controlChecks.requirements}) > 0`)
         .orderBy(asc(controlChecks.reference))
         .limit(most + 1);
-      for (const { lines, active, ...r } of capped(rows)) add(lines, { kind: 'check', ...r, status: active ? 'active' : 'ended' });
+      const kept = capped(rows);
+      const last = await lastPerformances(tx, kept.map((r) => r.id), auth.tenant.timeZone);
+      for (const { lines, active, ...r } of kept) add(lines, { kind: 'check', ...r, status: active ? 'active' : 'ended', lastPerformed: last.get(r.id) ?? null });
     }
     if (kinds.includes('course')) {
       const rows = await tx

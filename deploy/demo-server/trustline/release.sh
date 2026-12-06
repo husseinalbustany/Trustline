@@ -32,6 +32,11 @@ else
 fi
 echo "$rev" > "$dir/REVISION"
 ln -sfn "$base/secrets" "$dir/deploy/secrets"
+# Secrets added since the server was set up, empty until filled in by hand
+# (docs/deployments/demo-server.md): compose needs each file to exist.
+for secret in mail_credentials ai_credentials; do
+  [ -e "$base/secrets/$secret" ] || install -m 0444 /dev/null "$base/secrets/$secret"
+done
 ln -sfn "$base/.env.production" "$dir/deploy/.env.production"
 
 cd "$dir/deploy"

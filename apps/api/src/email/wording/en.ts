@@ -226,6 +226,11 @@ export const en: Wording = {
     expires: 'It can be used once, within {count} minutes. Do not give it to anyone. If you did not just try to sign in, someone else knows your password: tell the organization that gave you access.',
     footer: 'You receive this email because {organization} gave you access to Trustline as an external reviewer.',
   },
+  connectionTest: {
+    subject: 'Trustline test message',
+    body: 'This is a test message from Trustline. Trustline’s team sent it to check that email from {organization} reaches this address. Nothing needs to be done.',
+    footer: 'You receive this email because a member of Trustline’s team sent a test message to this address.',
+  },
   weekly: {
     subject: 'Overdue acknowledgements this week',
     body: 'Some people in your teams have not acknowledged documents by their due date.',

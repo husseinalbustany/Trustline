@@ -15,7 +15,8 @@ import { checkPath, type CheckListItem } from "@/lib/compliance";
 import { dayFormat } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { CheckDialog } from "./check-dialog";
-import { CheckState, complianceRights, everyText, type ComplianceText } from "./parts";
+import { ComplianceMeasures } from "./measures";
+import { CheckState, complianceRights, everyText, PerformanceTags, type ComplianceText } from "./parts";
 
 const PAGE_SIZE = 20;
 type View = "all" | "overdue" | "due" | "awaiting_review" | "mine" | "ended";
@@ -84,6 +85,12 @@ export function ComplianceCalendar({ lang, t }: { lang: string; t: ComplianceTex
           )
         }
       />
+      {/* On-time performance, for whoever reads the whole calendar (decision 13). */}
+      {rights.view && (
+        <div className="mt-5">
+          <ComplianceMeasures lang={lang} t={t} />
+        </div>
+      )}
       <div className="mt-5 flex flex-wrap items-end gap-3">
         {/* Quick views: one choice at a time, so a group of radio-like buttons. */}
         <div role="group" aria-label={t.filters.label} className="flex flex-wrap gap-1.5">
@@ -160,7 +167,16 @@ export function ComplianceCalendar({ lang, t }: { lang: string; t: ComplianceTex
                 </>
               ),
             },
-            { key: "next", header: t.col.next, cell: (r) => <CheckState t={t} item={r} day={day} /> },
+            {
+              key: "next",
+              header: t.col.next,
+              cell: (r) => (
+                <span className="flex flex-col items-start gap-1">
+                  <CheckState t={t} item={r} day={day} />
+                  {r.current && <PerformanceTags t={t} p={r.current} day={day} />}
+                </span>
+              ),
+            },
           ]}
           card={(r) => (
             <div className="flex flex-col gap-1.5">
@@ -176,6 +192,7 @@ export function ComplianceCalendar({ lang, t }: { lang: string; t: ComplianceTex
               <span className="text-meta text-muted">
                 <bdi>{inLang(r.performer.name)}</bdi> · <bdi>{inLang(r.reviewer.name)}</bdi>
               </span>
+              {r.current && <PerformanceTags t={t} p={r.current} day={day} />}
             </div>
           )}
         />

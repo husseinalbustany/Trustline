@@ -1,10 +1,16 @@
 import {
   BACKOFF_MINUTES,
   CLAIM_MS,
+  CLIENT_BUDGET_MS,
   digestDay,
+  EMAIL_EVERY_MS,
   EXPIRES_AFTER_MS,
+  heldMessage,
   MAX_ATTEMPTS,
+  pauseMessage,
 } from './email-worker.service.js';
+import type { MailHeld, MailRoute } from './mail-routes.js';
+import type { MailSender } from './sender.js';
 import { categoryOf, IMMEDIATE_KINDS, SAFETY_WHILE_SUSPENDED } from './kinds.js';
 
 describe('the email worker', () => {
@@ -25,6 +31,54 @@ describe('the email worker', () => {
     expect(MAX_ATTEMPTS).toBe(5);
     const waited = BACKOFF_MINUTES.reduce((a, b) => a + b, 0) * 60_000;
     expect(waited + MAX_ATTEMPTS * CLAIM_MS).toBeLessThan(EXPIRES_AFTER_MS);
+  });
+
+  it('gives one client’s queue a time in each run, well within a claim', () => {
+    expect(CLIENT_BUDGET_MS).toBeGreaterThanOrEqual(EMAIL_EVERY_MS);
+    expect(CLIENT_BUDGET_MS).toBeLessThan(CLAIM_MS);
+  });
+});
+
+describe('what the worker logs of a mail service that cannot send', () => {
+  const connectionId = '00000000-0000-4000-8000-0000000000c1';
+  const clientId = '00000000-0000-4000-8000-0000000000a1';
+  const held = (reason: MailHeld['held']): MailHeld => ({
+    held: reason,
+    key: `connection:${connectionId}`,
+    connectionId,
+    connectionKind: 'smtp',
+    credentialEnv: 'MAIL_CREDENTIAL_SPEC',
+  });
+
+  it('says why a client’s own connection is held, for each reason, and that its email waits', () => {
+    expect(heldMessage(held('credentials_missing'), clientId)).toContain('MAIL_CREDENTIAL_SPEC is not set');
+    expect(heldMessage(held('credential_host_mismatch'), clientId)).toContain('belongs to another host');
+    expect(heldMessage(held('host_not_allowed'), clientId)).toContain('its host is not one on the internet');
+    expect(heldMessage(held('connection_inactive'), clientId)).toContain('is deactivated');
+    for (const reason of ['credentials_missing', 'credential_host_mismatch', 'host_not_allowed'] as const) {
+      expect(heldMessage(held(reason), clientId)).not.toContain('deactivated');
+    }
+    for (const reason of ['credentials_missing', 'credential_host_mismatch', 'host_not_allowed', 'connection_inactive'] as const) {
+      const message = heldMessage(held(reason), clientId);
+      expect(message).toContain(connectionId);
+      expect(message).toContain(clientId);
+      expect(message).toContain('Its email waits');
+    }
+  });
+
+  it('says what was paused, for how long, and never an address', () => {
+    const sender: MailSender = { mode: 'smtp', send: () => Promise.resolve(), close: () => Promise.resolve() };
+    const own: MailRoute = { key: `connection:${connectionId}`, sender, from: { address: 'quality@client.example', name: 'Q' }, connectionId, connectionKind: 'smtp' };
+    const deployment: MailRoute = { key: 'default', sender, connectionId: null, connectionKind: null };
+    const until = 0;
+    expect(pauseMessage(own, clientId, { reason: 'unreachable', code: 'ETIMEDOUT', until })).toMatch(/could not be reached \(ETIMEDOUT\): nothing is sent through it for 2 minutes/);
+    expect(pauseMessage(deployment, clientId, { reason: 'unreachable', code: 'ECONNECTION', until })).toContain('check SMTP_HOST');
+    expect(pauseMessage(own, clientId, { reason: 'sender', code: '553', until })).toContain("the connection's other clients go on");
+    expect(pauseMessage(deployment, clientId, { reason: 'sender', code: '553', until })).toContain(`client ${clientId}'s email (553): nothing of that client's is sent for 5 minutes, other clients go on`);
+    expect(pauseMessage(own, clientId, { reason: 'login', code: 'EAUTH', until })).toContain('for 5 minutes');
+    for (const reason of ['login', 'sender', 'unreachable'] as const) {
+      expect(pauseMessage(own, clientId, { reason, code: '553', until })).not.toContain('@');
+    }
   });
 });
 

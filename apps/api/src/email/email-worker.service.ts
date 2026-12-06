@@ -15,6 +15,7 @@ import { databaseFailure } from '../database/database-error.filter.js';
 import { DATABASE } from '../database/database.constants.js';
 import {
   actions,
+  emailLog,
   emailOutbox,
   emailPreferences,
   emailQueue,
@@ -53,6 +54,16 @@ import {
   type EmailCategory,
   type ImmediateKind,
 } from './kinds.js';
+import { LOG_RETENTION_DAYS, MailLog, routeOf, type LogEntry } from './mail-log.js';
+import {
+  DEFAULT_ROUTE,
+  MailRoutes,
+  PAUSE_AFTER_REFUSAL_MS,
+  PAUSE_AFTER_UNREACHABLE_MS,
+  type MailHeld,
+  type MailPause,
+  type MailRoute,
+} from './mail-routes.js';
 import { renderMail, type MailContent } from './render.js';
 import {
   classifySmtpError,
@@ -86,19 +97,26 @@ const CLAIM_UNTIL = sql`clock_timestamp() + ${sql.raw(`interval '${CLAIM_MS} mil
 /** The waits before each attempt after the first, in minutes. */
 export const BACKOFF_MINUTES = [1, 5, 30, 120];
 /**
- * How long sending waits, in every client, after the mail server refused
- * the login or to relay (security review 9, finding 2): long enough not to
- * send a wrong password every 30 seconds, which can lock the account at the
- * mail service, and short enough for a corrected configuration to be found
- * soon.
+ * The pauses of a mail service (mail-routes.ts), kept by MailRoutes so
+ * that what a request sends waits on them too. A client's own connection
+ * whose credential is not set or that is deactivated is said in the log
+ * once in PAUSE_AFTER_REFUSAL_MS.
  */
-export const PAUSE_AFTER_REFUSAL_MS = 5 * 60_000;
+export { PAUSE_AFTER_REFUSAL_MS, PAUSE_AFTER_UNREACHABLE_MS };
+/**
+ * The time one client's queue may take in one run (security review of the
+ * email worker, finding 3): what is left of it waits for the next run, so
+ * that a slow mail server, or a long queue, holds up every later client's
+ * email, safety alerts included, for no more than this. At least one email
+ * of the client is tried in every run.
+ */
+export const CLIENT_BUDGET_MS = 60_000;
 /** Attempts before an email is given up. */
 export const MAX_ATTEMPTS = BACKOFF_MINUTES.length + 1;
 /** An email not sent within this long of being queued is dropped. */
 export const EXPIRES_AFTER_MS = 24 * 3_600_000;
-/** How long finished queue rows and outbox copies are kept. */
-export const RETENTION_DAYS = 30;
+/** How long finished queue rows, outbox copies and the sent-email log are kept. */
+export const RETENTION_DAYS = LOG_RETENTION_DAYS;
 /** The hour of the day, on the organization's clock, of the daily digest. */
 export const DIGEST_HOUR = 7;
 /** How long one statement may take: see CHECK_STATEMENT_TIMEOUT_MS. */
@@ -138,6 +156,47 @@ export function digestDay(now: Date, timeZone: string, hour = DIGEST_HOUR) {
   return Number(wall.slice(11, 13)) >= hour ? wall.slice(0, 10) : null;
 }
 
+/**
+ * What the log says of a client whose own connection cannot be used
+ * (MailHeld): why, and what to do. Names the connection, the client and
+ * the credential's variable, never a credential or a host.
+ */
+export function heldMessage(route: MailHeld, clientId: string) {
+  const which = `the mail connection ${route.connectionId} of client ${clientId}`;
+  switch (route.held) {
+    case 'credentials_missing':
+      return `Email: ${which} cannot send: ${route.credentialEnv ?? 'its credential variable'} is not set. Its email waits; set the variable and restart the API`;
+    case 'credential_host_mismatch':
+      return `Email: ${which} cannot send: the credential in ${route.credentialEnv ?? 'its credential variable'} belongs to another host (its _HOST line). Its email waits; correct the connection's host, or the credential's _HOST line and restart the API`;
+    case 'host_not_allowed':
+      return `Email: ${which} cannot send: its host is not one on the internet. Its email waits; correct the connection's host`;
+    case 'connection_inactive':
+      return `Email: ${which} is deactivated. Its email waits; choose another connection for the client`;
+  }
+}
+
+/** What the log says of a mail service, or a sender, just paused (MailRoutes.pause): never an address or a server's words. */
+export function pauseMessage(route: MailRoute, clientId: string, pause: MailPause) {
+  const deployment = route.key === DEFAULT_ROUTE;
+  const service = deployment ? 'the mail server' : `the mail connection ${route.connectionId} of client ${clientId}`;
+  const ms = pause.reason === 'unreachable' ? PAUSE_AFTER_UNREACHABLE_MS : PAUSE_AFTER_REFUSAL_MS;
+  const minutes = `${ms / 60_000} minutes`;
+  switch (pause.reason) {
+    case 'login':
+      return deployment
+        ? `Email: ${service} refused the login or to relay (${pause.code}): nothing is sent for ${minutes}; check SMTP_USER, SMTP_PASSWORD and the relay's settings`
+        : `Email: ${service} refused the login or to relay (${pause.code}): nothing is sent through it for ${minutes}; check its user name, its credential's variable and the sender's settings at the mail service`;
+    case 'sender':
+      return deployment
+        ? `Email: ${service} refused the sender of client ${clientId}'s email (${pause.code}): nothing of that client's is sent for ${minutes}, other clients go on; when every client's is refused, check that MAIL_FROM_ADDRESS may send through SMTP_USER at the relay`
+        : `Email: ${service} refused the client's sender (${pause.code}): nothing of the client's is sent through it for ${minutes}, the connection's other clients go on; check that the sender's address may send through the connection's login at the mail service`;
+    case 'unreachable':
+      return deployment
+        ? `Email: ${service} could not be reached (${pause.code}): nothing is sent for ${minutes}; check SMTP_HOST, SMTP_PORT and the network`
+        : `Email: ${service} could not be reached (${pause.code}): nothing is sent through it for ${minutes}; check its host and port, and the mail service`;
+  }
+}
+
 export type EmailRunResult = {
   listed: boolean;
   clients: number;
@@ -152,10 +211,25 @@ export type EmailRunResult = {
   /** Daily digests queued. */
   queued: number;
   /**
-   * The mail server refused the login (security review 8, M1): nothing
-   * more was sent this run, and what was claimed went back to the queue.
+   * A mail server refused the login (security review 8, M1), now or within
+   * PAUSE_AFTER_REFUSAL_MS: nothing more was sent this run through it, and
+   * what was claimed went back to the queue.
    */
   loginRefused: boolean;
+  /**
+   * A mail server could not be reached, now or within
+   * PAUSE_AFTER_UNREACHABLE_MS: nothing more was sent through it this run,
+   * and what was claimed and not tried went back to the queue.
+   */
+  unreachable: boolean;
+  /**
+   * Clients whose email waited this run because their own mail connection
+   * cannot send: refused, not reached, its credential not set or not its
+   * host's, its host not allowed, or deactivated.
+   */
+  held: number;
+  /** Clients whose queue was left for the next run, its time for this one (CLIENT_BUDGET_MS) used. */
+  deferred: number;
 };
 
 type Client = {
@@ -175,9 +249,25 @@ type Claimed = {
   period: string | null;
   attempts: number;
   createdAt: Date;
+  /** The code its last attempt failed with, before this one: whether a refusal is a repeat. */
+  lastError: string | null;
+  /** Its notification's kind, or `daily_digest`: what the sent-email log says it was. */
+  kind: string;
 };
 
-type Prepared = { skip: string } | { mail: OutgoingMail };
+/** Skipped, with the address it would have gone to when that was read; or the email. */
+type Prepared = { skip: string; to?: string | null } | { mail: OutgoingMail };
+
+/** How an attempt ended, as the queue row records it. */
+type Outcome = {
+  status: 'sent' | 'skipped' | 'failed' | 'pending';
+  reason?: string;
+  lastError?: string;
+  nextAttemptAt?: Date;
+};
+
+/** What the sent-email log is told of an attempt: how it went out, and the email, if it was made. */
+type Attempt = { route: MailRoute; mail?: OutgoingMail; to?: string | null };
 
 /**
  * Sends the email queue (docs/specs/email.md, section 5), and queues each
@@ -208,10 +298,35 @@ export class EmailWorker implements OnModuleDestroy {
    */
   digestHour = DIGEST_HOUR;
   /**
-   * Until when nothing is sent, after the mail server refused the login or
-   * to relay. For this process; another finds out the same way, once.
+   * The time one client's queue may take in one run (CLIENT_BUDGET_MS). A
+   * field so that a test can make it short.
    */
-  sendingPausedUntil = 0;
+  clientBudgetMs = CLIENT_BUDGET_MS;
+  /** The clock the budget is measured by: the process's own, whatever moment a run is for. */
+  clock = () => performance.now();
+  /**
+   * Until when a client's own connection that cannot be used (MailHeld) is
+   * not said again in the log, by its route. Only the log's: whether it can
+   * be used is read again in every run.
+   */
+  private readonly heldSaid = new Map<string, number>();
+
+  /**
+   * The pauses of the mail services (MailRoutes.pauses), by route, or by
+   * route and sender: the worker's and the requests' alike.
+   */
+  get pauses(): Map<string, MailPause> {
+    return this.routes.pauses;
+  }
+
+  /** Until when the deployment's own mail service is paused, for all of its senders; 0 when it is not. */
+  get sendingPausedUntil() {
+    let until = 0;
+    for (const [key, pause] of this.routes.pauses) {
+      if (key === DEFAULT_ROUTE || key.startsWith(`${DEFAULT_ROUTE}|`)) until = Math.max(until, pause.until);
+    }
+    return until;
+  }
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
@@ -224,6 +339,8 @@ export class EmailWorker implements OnModuleDestroy {
     private readonly entitlements: EntitlementsService,
     private readonly background: BackgroundContext,
     private readonly digest: DigestService,
+    private readonly routes: MailRoutes,
+    private readonly log: MailLog,
   ) {}
 
   /** Says how mail is sent, once, then works every `everyMs`. */
@@ -287,6 +404,9 @@ export class EmailWorker implements OnModuleDestroy {
       givenUp: 0,
       queued: 0,
       loginRefused: false,
+      unreachable: false,
+      held: 0,
+      deferred: 0,
     };
     let clients: Client[];
     try {
@@ -338,7 +458,9 @@ export class EmailWorker implements OnModuleDestroy {
         this.sender.mode === 'outbox'
           ? ` (mail is not configured: kept in the outbox, not sent)`
           : '';
-      const summary = `Email: ${result.sent} sent, ${result.kept} kept in the outbox${outbox}, ${result.skipped} skipped, ${result.retried} to retry, ${result.givenUp} given up, ${result.failed} of ${result.clients} clients failed`;
+      const held = result.held > 0 ? `, ${result.held} clients held by their own mail connection` : '';
+      const deferred = result.deferred > 0 ? `, ${result.deferred} clients left for the next run` : '';
+      const summary = `Email: ${result.sent} sent, ${result.kept} kept in the outbox${outbox}, ${result.skipped} skipped, ${result.retried} to retry, ${result.givenUp} given up, ${result.failed} of ${result.clients} clients failed${held}${deferred}`;
       if (result.failed > 0 || result.givenUp > 0) this.logger.warn(summary);
       else this.logger.log(summary);
     }
@@ -390,46 +512,85 @@ export class EmailWorker implements OnModuleDestroy {
   }
 
   /**
-   * Sends what is due, a batch at a time. Once the mail server has refused
-   * the login, nothing more is sent this run, for this client or any
-   * other: every message would be refused the same way. What was claimed
-   * and not tried goes back to the queue as it was.
+   * Sends what is due, a batch at a time, through the client's mail
+   * service: the deployment's, or its own connection (docs/specs/email.md,
+   * "Per-client mail delivery"). Once that service has refused the login,
+   * or could not be reached, nothing more is sent through it for a while,
+   * for this client or any other that uses it: every message would meet
+   * the same. Once it has refused a sender, nothing more from that sender.
+   * The clients of other services, and of other senders, go on. What was
+   * claimed and not tried goes back to the queue as it was, as does what is
+   * left when the client's time for this run (`clientBudgetMs`) is used. A
+   * client whose own connection cannot be used (MailHeld) has nothing
+   * claimed: its email waits, as for a refused login.
    */
   private async sendQueue(client: Client, now: Date, result: EmailRunResult) {
-    if (now.getTime() < this.sendingPausedUntil) {
-      result.loginRefused = true;
+    const route = await this.inClient(client.id, (tx) => this.routes.routeFor(tx, client.id, this.sender));
+    if ('held' in route) {
+      result.held += 1;
+      if (now.getTime() >= (this.heldSaid.get(route.key) ?? 0)) {
+        this.heldSaid.set(route.key, now.getTime() + PAUSE_AFTER_REFUSAL_MS);
+        this.logger.error(heldMessage(route, client.id));
+      }
       return;
     }
+    const waited = await this.sendDue(client, route, now, result);
+    // Whatever stopped it, now or in an earlier run: said once per client.
+    const pause = this.routes.pauseOf(client.id, route, now.getTime());
+    if (pause) {
+      if (pause.reason === 'unreachable') result.unreachable = true;
+      else result.loginRefused = true;
+      if (route.key !== DEFAULT_ROUTE) result.held += 1;
+    } else if (waited) {
+      result.deferred += 1;
+    }
+  }
+
+  /**
+   * Sends what is due through a route that is not held, until none is
+   * left, the route is paused, or the client's time for this run is used.
+   * True when its time was used with email still claimed.
+   */
+  private async sendDue(client: Client, route: MailRoute, now: Date, result: EmailRunResult) {
+    const started = this.clock();
+    let tried = 0;
     for (;;) {
-      if (this.stopping || result.loginRefused) return;
+      if (this.stopping || this.routes.pauseOf(client.id, route, now.getTime())) return false;
+      if (tried > 0 && this.clock() - started >= this.clientBudgetMs) return true;
       const claimed = await this.claim(client.id, now);
       for (const [i, row] of claimed.entries()) {
-        if (result.loginRefused) {
+        const paused = !!this.routes.pauseOf(client.id, route, now.getTime());
+        const spent = tried > 0 && this.clock() - started >= this.clientBudgetMs;
+        if (paused || spent) {
           await this.release(client.id, claimed.slice(i));
-          return;
+          return !paused;
         }
-        const outcome = await this.deliver(client, row, now, result);
+        tried += 1;
+        const outcome = await this.deliver(client, route, row, now);
         result[outcome] += 1;
       }
-      if (claimed.length < BATCH) break;
+      if (claimed.length < BATCH) return false;
     }
   }
 
   /**
    * Puts claimed rows that were not tried back as they were: pending, with
    * the attempt they were claimed for not counted. Only rows still held by
-   * this claim.
+   * this claim. One that was tried and refused (`lastError`) waits until
+   * `nextAttemptAt`, the end of the pause, so that it is not the first
+   * tried again (security review of the API, M1).
    */
-  private async release(tenantId: string, rows: Claimed[], lastError?: string) {
+  private async release(tenantId: string, rows: Claimed[], lastError?: string, attempt?: Attempt, nextAttemptAt?: Date) {
     await this.inClient(tenantId, async (tx) => {
       for (const row of rows) {
-        await tx
+        const released = await tx
           .update(emailQueue)
           .set({
             status: 'pending',
             attempts: sql`${emailQueue.attempts} - 1`,
             claimedUntil: null,
             ...(lastError !== undefined && { lastError }),
+            ...(nextAttemptAt && { nextAttemptAt }),
           })
           .where(
             and(
@@ -437,7 +598,13 @@ export class EmailWorker implements OnModuleDestroy {
               eq(emailQueue.status, 'sending'),
               eq(emailQueue.attempts, row.attempts),
             ),
-          );
+          )
+          .returning({ id: emailQueue.id });
+        // The one that was tried waits, in the log, as one to be tried
+        // again; the others were not tried, and are not said to be.
+        if (released.length > 0 && attempt && lastError !== undefined) {
+          await this.log.record(tx, this.entryOf(tenantId, { ...row, attempts: row.attempts - 1 }, { status: 'pending', lastError, nextAttemptAt }, new Date(), attempt));
+        }
       }
     });
   }
@@ -505,7 +672,12 @@ export class EmailWorker implements OnModuleDestroy {
         .where(
           and(
             or(
-              and(eq(emailQueue.status, 'pending'), lte(emailQueue.nextAttemptAt, now)),
+              // Due by the run's moment or by the database's clock, the later
+              // (security review of the API, test note): a row queued now is
+              // stamped by the database (`next_attempt_at` defaults to its
+              // `now()`), and a process whose clock is a little behind would
+              // otherwise find it not yet due.
+              and(eq(emailQueue.status, 'pending'), lte(emailQueue.nextAttemptAt, sql`greatest(${now.toISOString()}::timestamptz, clock_timestamp())`)),
               and(eq(emailQueue.status, 'sending'), lt(emailQueue.claimedUntil, DB_NOW)),
             ),
             // A sign-in code is sent by the request that asks for it, at
@@ -517,7 +689,7 @@ export class EmailWorker implements OnModuleDestroy {
         .limit(BATCH)
         .for('update', { skipLocked: true });
       if (due.length === 0) return [];
-      return tx
+      const claimed = await tx
         .update(emailQueue)
         .set({
           status: 'sending',
@@ -541,51 +713,81 @@ export class EmailWorker implements OnModuleDestroy {
           period: emailQueue.period,
           attempts: emailQueue.attempts,
           createdAt: emailQueue.createdAt,
-        }) as Promise<Claimed[]>;
+          // Not changed by the claim: the last attempt's.
+          lastError: emailQueue.lastError,
+        });
+      // In the order they fell due: an UPDATE returns its rows in no order,
+      // and the oldest due is tried first (a refused email, put back to
+      // the end of its pause, after the client's others: review M1).
+      const place = new Map(due.map((d, i) => [d.id, i]));
+      claimed.sort((x, y) => place.get(x.id)! - place.get(y.id)!);
+      // What each is, for the sent-email log: its notification's kind.
+      const kindOf = await this.kindsOf(tx, claimed);
+      return claimed.map((c) => ({ ...c, kind: kindOf(c) })) as Claimed[];
     });
   }
 
   /** Prepares and sends one claimed email, and records how it ended. */
   private async deliver(
     client: Client,
+    route: MailRoute,
     row: Claimed,
     now: Date,
-    result: EmailRunResult,
   ): Promise<'sent' | 'kept' | 'skipped' | 'retried' | 'givenUp'> {
+    let mail: OutgoingMail | undefined;
+    // Whether the mail service was asked: only its failure is the
+    // service's, never one of the database's while the email was prepared.
+    let handed = false;
     try {
-      const prepared = await this.prepare(client, row, now);
+      const prepared = await this.prepare(client, route, row, now);
       if ('skip' in prepared) {
-        await this.finish(client.id, row, now, { status: 'skipped', reason: prepared.skip });
+        await this.finish(client.id, row, now, { status: 'skipped', reason: prepared.skip }, { route, to: prepared.to });
         return 'skipped';
       }
+      mail = prepared.mail;
       // Still ours, for a whole claim from now: a batch sent one by one to a
       // slow server must not outlast its claim and be taken over midway.
       if (!(await this.renew(client.id, row))) return 'skipped';
-      await this.sender.send(prepared.mail);
+      handed = true;
+      await route.sender.send(mail);
     } catch (error) {
       const failure = classifySmtpError(error);
-      if (failure.stopsSending) {
-        // The configuration's, not this email's: it goes back as it was,
-        // with no attempt counted (security review 9, finding 2), so that
-        // an outage of the login gives up nobody's email. The day-old
-        // expiry is the only limit. Nothing is sent for a while.
-        if (!result.loginRefused) {
-          result.loginRefused = true;
-          this.sendingPausedUntil = now.getTime() + PAUSE_AFTER_REFUSAL_MS;
-          this.logger.error(
-            `Email: the mail server refused the login or to relay (${failure.code}): nothing is sent for ${PAUSE_AFTER_REFUSAL_MS / 60_000} minutes; check SMTP_USER, SMTP_PASSWORD and the relay's settings`,
-          );
-        }
-        await this.release(client.id, [row], failure.code);
+      // The same refusal of the sender at RCPT TO that this email met
+      // before (security review of the API, M1): after the pause it made,
+      // it is taken as its recipient's, not the sender's. Its attempt
+      // counts, as any refusal for now, and nothing is paused again, so
+      // that one recipient never holds its client's other email, nor
+      // anyone else's, for more than one pause; it is given up after
+      // MAX_ATTEMPTS.
+      const repeat = handed && failure.pause === 'sender' && row.lastError === failure.code;
+      if (handed && failure.pause && !repeat) {
+        // Nothing more is sent through the service, or from the client's
+        // sender, for a while: the rest of the client's claimed email goes
+        // back as it was (sendDue), and, for a refused login or a server
+        // not reached, so does every other client's of that service.
+        const pause = this.routes.pause(client.id, route, failure, now.getTime());
+        if (pause) this.logger.error(pauseMessage(route, client.id, pause));
+      }
+      if (handed && failure.stopsSending && !repeat) {
+        // The configuration's, not this email's: it goes back with no
+        // attempt counted (security review 9, finding 2), so that an outage
+        // of the login gives up nobody's email; the day-old expiry is the
+        // only limit. It waits for the end of the pause, behind the
+        // client's other email, which is then tried before it.
+        const until = this.routes.pauseOf(client.id, route, now.getTime())?.until ?? now.getTime() + PAUSE_AFTER_REFUSAL_MS;
+        await this.release(client.id, [row], failure.code, { route, mail }, new Date(until));
         return 'retried';
       }
-      return this.failed(client, row, now, failure.code, failure.outcome === 'permanent');
+      // A server not reached: this email's attempt counts, as any other
+      // that may have reached it (it is tried again with the same
+      // Message-ID, after its backoff); only the others are not tried.
+      return this.failed(client, row, now, failure.code, failure.outcome === 'permanent', { route, mail });
     }
     // Handed over. Should this fail to be recorded, the error goes up and
     // the client is named in the log; the claim lapses and the email is
     // tried again with the same Message-ID, never at once.
-    await this.finish(client.id, row, now, { status: 'sent' });
-    return this.sender.mode === 'outbox' ? 'kept' : 'sent';
+    await this.finish(client.id, row, now, { status: 'sent' }, { route, mail });
+    return route.sender.mode === 'outbox' ? 'kept' : 'sent';
   }
 
   /** An attempt that failed: tried again later, or given up. */
@@ -595,6 +797,7 @@ export class EmailWorker implements OnModuleDestroy {
     now: Date,
     code: string,
     permanent: boolean,
+    attempt: Attempt,
   ): Promise<'retried' | 'givenUp'> {
     if (permanent || row.attempts >= MAX_ATTEMPTS) {
       this.logger.warn(
@@ -604,7 +807,7 @@ export class EmailWorker implements OnModuleDestroy {
         status: 'failed',
         reason: permanent ? 'refused' : 'gave_up',
         lastError: code,
-      });
+      }, attempt);
       return 'givenUp';
     }
     const wait = BACKOFF_MINUTES[Math.min(row.attempts, BACKOFF_MINUTES.length) - 1];
@@ -612,8 +815,28 @@ export class EmailWorker implements OnModuleDestroy {
       status: 'pending',
       lastError: code,
       nextAttemptAt: new Date(now.getTime() + wait * 60_000),
-    });
+    }, attempt);
     return 'retried';
+  }
+
+  /**
+   * What each queued email is, as the sent-email log says it: its
+   * notification's kind, or `daily_digest`.
+   */
+  private async kindsOf(tx: Transaction, rows: { category: string; notificationId: string | null }[]) {
+    const ids = rows.flatMap((r) => (r.notificationId ? [r.notificationId] : []));
+    const kinds = new Map(
+      ids.length === 0
+        ? []
+        : (
+            await tx
+              .select({ id: notifications.id, kind: notifications.kind })
+              .from(notifications)
+              .where(inArray(notifications.id, ids))
+          ).map((n) => [n.id, n.kind as string]),
+    );
+    return (r: { category: string; notificationId: string | null }) =>
+      r.category === 'daily_digest' ? 'daily_digest' : (kinds.get(r.notificationId ?? '') ?? r.category);
   }
 
   /**
@@ -640,21 +863,18 @@ export class EmailWorker implements OnModuleDestroy {
 
   /**
    * Records how an attempt ended, only if the row is still this attempt's:
-   * a process whose claim lapsed and was taken over records nothing.
+   * a process whose claim lapsed and was taken over records nothing. And,
+   * in the same transaction, the sent-email log's entry for it.
    */
   private finish(
     tenantId: string,
     row: Claimed,
     now: Date,
-    outcome: {
-      status: 'sent' | 'skipped' | 'failed' | 'pending';
-      reason?: string;
-      lastError?: string;
-      nextAttemptAt?: Date;
-    },
+    outcome: Outcome,
+    attempt: Attempt,
   ) {
-    return this.inClient(tenantId, (tx) =>
-      tx
+    return this.inClient(tenantId, async (tx) => {
+      const finished = await tx
         .update(emailQueue)
         .set({
           status: outcome.status,
@@ -671,8 +891,49 @@ export class EmailWorker implements OnModuleDestroy {
             eq(emailQueue.status, 'sending'),
             eq(emailQueue.attempts, row.attempts),
           ),
-        ),
-    );
+        )
+        .returning({ id: emailQueue.id });
+      if (finished.length > 0) await this.log.record(tx, this.entryOf(tenantId, row, outcome, now, attempt));
+    });
+  }
+
+  /**
+   * The sent-email log's entry for an attempt (docs/specs/email.md, "The
+   * sent-email log"): its address and subject as sent, and how it went out;
+   * nothing else of the email. What was skipped went through nothing.
+   */
+  private entryOf(tenantId: string, row: Claimed, outcome: Outcome, now: Date, attempt: Attempt): LogEntry {
+    const status =
+      outcome.status === 'sent'
+        ? attempt.route.sender.mode === 'outbox'
+          ? 'kept'
+          : 'sent'
+        : outcome.status === 'pending'
+          ? 'retrying'
+          : outcome.status === 'skipped'
+            ? outcome.reason === 'expired'
+              ? 'expired'
+              : 'skipped'
+            : 'failed';
+    return {
+      tenantId,
+      queueId: row.id,
+      userId: row.userId,
+      category: row.category,
+      kind: row.kind,
+      status,
+      reason: outcome.reason ?? null,
+      lastError: outcome.lastError ?? null,
+      attempts: row.attempts,
+      nextAttemptAt: outcome.nextAttemptAt ?? null,
+      queuedAt: row.createdAt,
+      sentAt: outcome.status === 'sent' ? now : null,
+      to: attempt.mail?.to ?? attempt.to ?? null,
+      subject: attempt.mail?.subject ?? null,
+      locale: attempt.mail?.headers['Content-Language'] ?? null,
+      route: outcome.status === 'skipped' ? null : routeOf(attempt.route),
+      at: now,
+    };
   }
 
   /**
@@ -683,6 +944,7 @@ export class EmailWorker implements OnModuleDestroy {
    */
   private async prepare(
     client: Client,
+    route: MailRoute,
     row: Claimed,
     now: Date,
   ): Promise<Prepared> {
@@ -731,8 +993,10 @@ export class EmailWorker implements OnModuleDestroy {
       ALWAYS_SENT.includes(found.notification?.kind as NotificationKind);
     if (!found.enabled && !exportNotice) return { skip: 'organization_off' };
     const { entitlements, mailbox, switches, notification } = found;
-    if (!mailbox || mailbox.status !== 'active') return { skip: 'inactive' };
-    if (!this.deliverable(mailbox.email)) return { skip: 'no_address' };
+    // The address it would have gone to, for the sent-email log.
+    const to = mailbox?.email ?? null;
+    if (!mailbox || mailbox.status !== 'active') return { skip: 'inactive', to };
+    if (!this.deliverable(mailbox.email, route.sender)) return { skip: 'no_address', to };
     const which = switchOf(row.category);
     // Business decision 4: the emails others rely on are sent whatever the
     // person's own switch says.
@@ -743,7 +1007,7 @@ export class EmailWorker implements OnModuleDestroy {
       (COMPULSORY_FOR_ASSIGNEES.includes(kindOf_) ||
         COMPULSORY_FOR_EVERYONE.includes(kindOf_) ||
         (COMPULSORY_FOR_TRIAGERS.includes(kindOf_) && found.triages));
-    if (!switches[which] && !compulsory) return { skip: 'opted_out' };
+    if (!switches[which] && !compulsory) return { skip: 'opted_out', to };
 
     const locale = localeFor(mailbox.preferredLocale, client);
     const link = (path: string) => `${this.config.webBaseUrl}/${locale}${path}`;
@@ -755,15 +1019,15 @@ export class EmailWorker implements OnModuleDestroy {
       // (tried again past midnight) is not sent the next day, which has
       // its own.
       if (row.period !== momentIn(now, client.timeZone).slice(0, 10)) {
-        return { skip: 'expired' };
+        return { skip: 'expired', to };
       }
       if (!entitlements || entitlements.status === 'cancelled') {
-        return { skip: 'module_off' };
+        return { skip: 'module_off', to };
       }
       const auth = await this.background.of(client.id, row.userId);
-      if (!auth) return { skip: 'inactive' };
+      if (!auth) return { skip: 'inactive', to };
       const sections = await this.digest.sectionsFor(auth, link, suspended);
-      if (sections.length === 0) return { skip: 'nothing_waiting' };
+      if (sections.length === 0) return { skip: 'nothing_waiting', to };
       content = {
         category: 'daily_digest',
         day: row.period ?? '',
@@ -771,19 +1035,19 @@ export class EmailWorker implements OnModuleDestroy {
         href: link('/dashboard'),
       };
     } else {
-      if (!notification) return { skip: 'gone' };
+      if (!notification) return { skip: 'gone', to };
       const kind = notification.kind as NotificationKind;
       // In a cancelled client's exit window, the exports' own emails go
       // on (docs/specs/data-export.md); nothing else does.
       const exitOpen = !!exitWindowOf(entitlements, momentIn(now, client.timeZone).slice(0, 10));
       if (!allows(entitlements, moduleOfNotification(kind, notification.actionSource)) && !(exitOpen && OPEN_IN_EXIT_WINDOW.includes(kind))) {
-        return { skip: 'module_off' };
+        return { skip: 'module_off', to };
       }
       if (suspended && !SAFETY_WHILE_SUSPENDED.includes(kind)) {
-        return { skip: 'suspended' };
+        return { skip: 'suspended', to };
       }
       const built = this.contentOf(kind, notification, link, allows(entitlements, 'actions'));
-      if (!built) return { skip: 'gone' };
+      if (!built) return { skip: 'gone', to };
       // While suspended, approval steps wait (they cannot be decided): the
       // weekly email says nothing of them, and goes only for what it has
       // left (quality review 3, S2).
@@ -791,7 +1055,7 @@ export class EmailWorker implements OnModuleDestroy {
         // Risk reviews and actions wait too, as approval steps do.
         // Training's escalation waits too: managing training does while suspended.
         // Overdue actions wait too: only completing goes on while suspended.
-        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.topic === 'actions' || built.topic === 'packs' || built.overdue === 0) return { skip: 'suspended' };
+        if (built.topic === 'risks' || built.topic === 'training' || built.topic === 'investigations' || built.topic === 'actions' || built.topic === 'packs' || built.overdue === 0) return { skip: 'suspended', to };
         built.stepsOverdue = 0;
       }
       content = built;
@@ -811,13 +1075,17 @@ export class EmailWorker implements OnModuleDestroy {
       // The web app's email preferences screen (language review 7, M6).
       preferencesHref: link('/notifications/preferences'),
     });
-    const domain = this.config.from.address.split('@')[1] ?? 'localhost';
+    // The client's own sender's domain, when it has one: the Message-ID
+    // is of the domain the message comes from.
+    const domain = (route.from ?? this.config.from).address.split('@')[1] ?? 'localhost';
     return {
       mail: {
         tenantId: client.id,
         queueId: row.id,
         to: mailbox.email,
         ...rendered,
+        ...(route.from && { from: route.from }),
+        ...(route.replyTo && { replyTo: route.replyTo }),
         messageId: `<${row.id}@${domain}>`,
         headers: {
           'List-Unsubscribe': `<${unsubscribe}>`,
@@ -1069,9 +1337,9 @@ export class EmailWorker implements OnModuleDestroy {
    * that is never anyone's (the demo and test data use them, and a server
    * would only bounce them); the outbox keeps those, since it sends nothing.
    */
-  private deliverable(email: string) {
+  private deliverable(email: string, sender: MailSender) {
     if (!email || !ADDRESS.test(email)) return false;
-    return this.sender.mode === 'outbox' || !RESERVED_DOMAIN.test(email);
+    return sender.mode === 'outbox' || !RESERVED_DOMAIN.test(email);
   }
 
   /**
@@ -1094,14 +1362,40 @@ export class EmailWorker implements OnModuleDestroy {
             ),
           ),
         )
-        .returning({ id: emailQueue.id });
+        .returning({
+          id: emailQueue.id,
+          userId: emailQueue.userId,
+          category: emailQueue.category,
+          notificationId: emailQueue.notificationId,
+          attempts: emailQueue.attempts,
+          createdAt: emailQueue.createdAt,
+        });
+      // In the sent-email log, as expired. Not what a request sends itself,
+      // which it records: one left unsent is no email of the worker's.
+      const ours = dropped.filter((d) => d.category !== 'sign_in_code');
+      const kindOf = await this.kindsOf(tx, ours);
+      for (const d of ours) {
+        await this.log.record(tx, {
+          tenantId,
+          queueId: d.id,
+          userId: d.userId,
+          category: d.category as EmailCategory,
+          kind: kindOf(d),
+          status: 'expired',
+          reason: 'expired',
+          attempts: d.attempts,
+          queuedAt: d.createdAt,
+          at: now,
+        });
+      }
       return dropped.length;
     });
   }
 
   /**
-   * Deletes what is finished and older than RETENTION_DAYS, and the copies
-   * the outbox kept for as long. A thousand of each at a time.
+   * Deletes what is finished and older than RETENTION_DAYS, the copies the
+   * outbox kept for as long, and the sent-email log's entries that have not
+   * changed for as long. A thousand of each at a time.
    */
   private purge(tenantId: string, now: Date) {
     const before = new Date(now.getTime() - RETENTION_DAYS * 86_400_000);
@@ -1123,6 +1417,12 @@ export class EmailWorker implements OnModuleDestroy {
         .where(lt(emailOutbox.createdAt, before))
         .limit(1000);
       await tx.delete(emailOutbox).where(inArray(emailOutbox.id, kept));
+      const logged = tx
+        .select({ id: emailLog.id })
+        .from(emailLog)
+        .where(lt(emailLog.updatedAt, before))
+        .limit(1000);
+      await tx.delete(emailLog).where(inArray(emailLog.id, logged));
     });
   }
 }

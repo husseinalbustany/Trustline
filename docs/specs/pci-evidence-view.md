@@ -64,6 +64,15 @@ says a requirement is met.
    ended, a course with no published version as a draft and never as
    active. An unfinished record is left out only for a reader who could not
    open it (decision 3).
+   **A check also shows its latest performance** (6 December 2026): the
+   day it was performed and, for one recorded later
+   (docs/specs/compliance-calendar.md, decision 12), the day it was
+   recorded in Trustline, and whether its review is still awaited: "Last
+   performed: Oct 5, 2026 · recorded later, on Dec 6, 2026 · waiting for
+   its review". **Chosen:** shown whether signed or not, and never left
+   out, so that an assessor sees at once what was brought in rather than
+   recorded as it happened. The CSV writes the days as `2026-10-05`, as it
+   writes the next due day; the PDF in words.
 7. **An external reviewer's reading of the view is recorded** like every
    other record they open (`external_reviewer_viewed`,
    docs/specs/audit-trail.md), and the audit trail names the screen
@@ -125,6 +134,10 @@ says a requirement is met.
   reference, title, status }` (a course's status is `active`, `draft` or
   `inactive`), with `nextDueOn` for a check and
   `responsibility` for a provider.
+- A check also has `lastPerformed`: its latest occurrence performed or
+  signed, `{ occurrenceId, dueOn, scheduledOn, moved, performedOn,
+  recordedAt, recordedOn, recordedLate, onTime, signed }`, or null when
+  none has been (`onTime` against the day scheduled, null for "not done").
 
 403 `missing_permission` without `reports.view` or `audit.view` for the
 whole organization.

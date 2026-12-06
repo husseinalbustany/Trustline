@@ -3,7 +3,8 @@
 Status: built in the API, stage 1, 4 December 2026 (Hadi), for the PCI gap
 "Compliance calendar" (docs/deployments/pci-company.md, item 4). Research:
 docs/specs/pci-dss-profile-research.md (12.4.2, 12.4.2.1, 12.5.2.1,
-12.10.2, 12.3.1).
+12.10.2, 12.3.1). Checks recorded later and on-time performance
+(decisions 12 and 13): built in the API, 6 December 2026.
 
 ## Why
 
@@ -103,6 +104,142 @@ performer".
       `control_check_ended`;
     - `control_check_performed`, `control_check_signed`.
 
+12. **Checks recorded later** (built 6 December 2026). A client comes to
+    the calendar with checks already done, recorded on paper or in another
+    tool. They are brought in with their true day and shown honestly as
+    recorded later, as documents approved before Trustline are imported
+    (docs/specs/policies-and-procedures.md, "Imports are for migration
+    only"), never as a way to make a late check look on time.
+    - **Input.** `POST /compliance/occurrences/:id/perform` takes an
+      optional `performedOn` (a day on the client's calendar). With it, a
+      reason (`lateReason`, per language, 1 to 1,000 characters) and the
+      evidence reference (where the original record is kept) are required:
+      400 `recorded_later_incomplete` with `missing` (`reason`,
+      `evidenceReference`). A reason without `performedOn` is 400. Without
+      `performedOn`, nothing changes.
+    - **Stored.** `performed_on` (the day given), `recorded_late` (true)
+      and `recorded_late_reason`, beside `performed_at`, which is always
+      when the result was recorded in Trustline and is never set to the
+      day given. The database keeps the three together, and only with an
+      evidence reference; a trigger also refuses one recorded later that
+      is open, or whose day is not before the day it was recorded on the
+      client's calendar (its time zone, read by the trigger, as the
+      application reads it: UTC would refuse a check recorded just after
+      midnight east of Greenwich). An occurrence recorded as it happens has
+      `performed_on` null: it was performed the day it was recorded.
+    - **Who.** Whoever holds `compliance.manage` for the whole organization
+      (403 `missing_permission`), whether or not they are the check's
+      performer: the past is brought in by whoever keeps the calendar. Never
+      the check's reviewer, who signs it (403 `reviewer_cannot_record`).
+      Whoever records it is its `performedBy`; who did it on the day is in
+      the original record, and may be written in the note.
+    - **When. Chosen: both a cut-off and a window.** Only for an occurrence
+      **due before the calendar's first day** (the day the compliance
+      module was first switched on for the client, `module_starts`, as the
+      policies import uses), **performed before that day** too, and only
+      **within the 90 days from that day**, counting the first
+      (`RECORD_LATER_DAYS`). So an occurrence due once the calendar was in
+      use keeps the moment it is recorded as the moment it was performed,
+      however late, and the window stops a check being made long after
+      onboarding with an invented past. Refusals: 400 `performed_on_future`
+      (`today`) for a day after today; 403 `record_later_closed`
+      (`closedOn`, `startedOn`) once the window has closed, or with no
+      first day recorded (fails closed); 400 `due_after_start` (`dueOn`,
+      `startedOn`); 400 `performed_after_start` (`startedOn`,
+      `latestPerformedOn`); 400 `performed_before_cycle`
+      (`earliestPerformedOn`) for a day not after the previous cycle's due
+      day (a frequency before this one's), which would be that cycle's
+      performance. No setting moves the window yet (Later).
+      **By the day scheduled, not the due day now** (security review of
+      decision 12, H1 and L2): each occurrence keeps the day it was first
+      due (`scheduled_on`) and the check's frequency then
+      (`scheduled_frequency_months`), set when it is created and never
+      changed (a trigger refuses it). Being due before the first day, and
+      the cycle rule, are judged by these, so neither moving the due day
+      nor changing the frequency first can open recording later.
+      **Chosen: a due day moves only to today or later** (`PATCH
+      /compliance/checks/:id` `nextDueOn`, 400 `next_due_in_past` with
+      `today`): moving it is rescheduling what is still to come; moving it
+      onto a day already past rewrites the schedule's past, which nothing
+      needs (a past occurrence is performed, late, or recorded later).
+      `startedOn` would not be enough: a day between go-live and today
+      would still be a past day re-planned after the fact.
+      Until it is signed, it may be recorded again, later or as it is; the
+      performer recording it again records it as performed now.
+    - **Signing.** The reviewer signs it as any other, with the meaning
+      `control_check_reviewed_recorded_later`, whose statement names both
+      days: "I confirm, as its independent reviewer, that this check was
+      performed on {performedOn} and recorded in Trustline on
+      {recordedOn}, as the original record kept at {evidenceReference}
+      shows." What
+      is signed adds `statement: { meaning, performedOn, recordedOn }` and
+      `recordedLater: { performedOn, recordedOn, reason }` to the usual
+      content. An occurrence recorded as it happens is signed as before.
+    - **Shown everywhere** with `performedOn`, `recordedAt` (the moment
+      recorded), `recordedOn` (its day) and `recordedLate`: the check's
+      occurrences (with `lateReason` and `onTime`), the list's current
+      occurrence, the PCI DSS evidence view and its CSV and PDF
+      (`lastPerformed`, pci-evidence-view.md), and the full data export
+      (columns `performed_on`, `performed_at`, `recorded_late`,
+      `recorded_late_reason`).
+    - **Reminders.** Once recorded, an occurrence is no longer due or
+      overdue, as any performed one. Its review is due, and late, counted
+      from when it was recorded, not from the day performed: a check
+      recorded later is not overdue for its signature the moment it is
+      brought in. A check is shown overdue only while its current
+      occurrence is not performed (the list's filter already said so).
+    - **The next occurrence** is due a frequency after the due day, as for
+      any other (decision 5): never after the day performed.
+    - **Audited:** `control_check_performed` adds `performedOn` (the day
+      performed; today for one recorded as it happens), `recordedLate`,
+      and `reasonGiven` (never the reason); `control_check_signed` adds
+      `performedOn` and `recordedLate`.
+13. **On-time performance** (`GET /compliance/measures?from=&to=`, built
+    with decision 12; no measure counted it before). For whoever holds
+    `compliance.view` or `.manage` for the whole organization (403
+    `missing_permission`); by default the last twelve months, at most five
+    years (400 `invalid_period`). Of the occurrences **scheduled** between
+    the two days (both counted), of every check, ended ones too:
+    - **Chosen: measured against the day scheduled** (`scheduled_on`), not
+      the due day as moved (security review, M1), so that moving a due day
+      forward never turns a late check into an on-time one; those whose
+      due day was moved are also counted apart (`moved`);
+    - **on time:** done (with issues or not) on or before the day
+      scheduled, **by the day performed**; **late:** after it; **not
+      done:** the result "not done", its own bucket, never on time (M2);
+      **not performed:** past the day scheduled with no result; not yet due
+      and no result: not counted;
+    - `onTimePercent`: on time of those with a result or past their day,
+      a whole percentage;
+    - **Chosen: checks recorded later are counted, and flagged.** They
+      count by the day they were performed, as any other, and are also
+      counted apart (`recordedLate: { total, onTime, late, notDone }`), so that a
+      share made partly of records brought in is never read as one recorded
+      as it happened.
+
+## API (decisions 12 and 13)
+
+- `POST /compliance/occurrences/:id/perform`: `{ result, note?,
+  evidenceReference?, performedOn?, lateReason? }`, answers the check.
+- `GET /compliance/checks/:id`: adds `recordLater: { startedOn, closesOn,
+  latestPerformedOn, open }`; each occurrence adds `performedOn`,
+  `recordedAt`, `recordedOn`, `recordedLate`, `lateReason`, `scheduledOn`,
+  `moved` (its due day is not the day scheduled), `onTime` (against the
+  day scheduled; null until performed and for "not done"),
+  `mayRecordLater`, and `signature.meaning`.
+  `performedAt` stays (the moment recorded; the signing route takes it).
+- `GET /compliance/checks`: `current` is `{ id, checkId, status, dueOn,
+  result, scheduledOn, moved, performedOn, recordedAt, recordedOn,
+  recordedLate, onTime }`.
+- `GET /compliance/measures`: `{ from, to, today, due, measured,
+  performed, onTime, late, notDone, notPerformed, notYetDue, signed, moved,
+  recordedLate: { total, onTime, late, notDone }, onTimePercent }`.
+- `PATCH /compliance/checks/:id`: `nextDueOn` before today is 400
+  `next_due_in_past` (`today`).
+- Migration 0152: the two schedule columns (existing occurrences: their
+  due day and their check's frequency), and the trigger
+  `control_check_occurrence_schedule`.
+
 ## Starter checks (infosec)
 
 | Code | Title | Requirements | Every |
@@ -133,3 +270,7 @@ calendar counts in months.
 - Attachments (gap 1).
 - Linking a check to the policy or risk it rests on.
 - A per-requirement evidence view (gap 6).
+- A setting, for Trustline's staff, that moves the window for checks
+  recorded later, as the import window of documents has.
+- On-time performance as a month-end measure of the Reports module, with
+  its snapshots (decision 13 is a live figure of the calendar only).

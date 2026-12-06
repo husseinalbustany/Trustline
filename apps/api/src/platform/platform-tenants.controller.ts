@@ -10,6 +10,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -85,6 +86,8 @@ const updateSchema = z
 
 const idSchema = z.uuid();
 
+const demonstrationSchema = z.strictObject({ demonstration: z.boolean() });
+
 /**
  * What the portal is shown of a client: its settings and status, by name.
  * Not when its access was last reset, which only the API uses.
@@ -102,6 +105,9 @@ const client = {
   signInMethod: tenants.signInMethod,
   publicReporting: tenants.publicReporting,
   timeZone: tenants.timeZone,
+  // Whether its records are invented, for a demonstration: set by its own
+  // route (`PUT :id/demonstration`), never by the form of its settings.
+  demonstration: tenants.demonstration,
   createdAt: tenants.createdAt,
 };
 
@@ -346,6 +352,38 @@ export class PlatformTenantsController {
       });
     }
     return updated;
+  }
+
+  /**
+   * Marks the client's records as invented for a demonstration, or takes
+   * the mark off (`{ demonstration: boolean }`, docs/specs/demonstration-
+   * clients.md). Trustline's staff alone: the client cannot change it.
+   * Written to the platform log (`client_demonstration_set`, `{ from, to }`)
+   * and to the client's own (`client_settings_changed_by_platform`) in the
+   * same transaction as the change; nothing is written when it already was
+   * so. Answers the client as the portal shows it. 404 for no such client,
+   * 409 `client_deleted` for one deleted.
+   */
+  @Put(':id/demonstration')
+  async setDemonstration(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: PlatformRequest,
+  ) {
+    const parsed = demonstrationSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    const tenantId = this.parseId(id);
+    return this.db.transaction(async (tx) => {
+      const change = await this.provisioning.setDemonstration(tx, tenantId, parsed.data.demonstration, {
+        platformAdminId: req.platformAdmin.id,
+        platformAdminName: req.platformAdmin.name,
+      });
+      if (change) {
+        await this.auth.audit(req.platformAdmin.id, 'client_demonstration_set', tenantId, change, tx);
+      }
+      const [after] = await tx.select(client).from(tenants).where(eq(tenants.id, tenantId));
+      return after;
+    });
   }
 
   /**

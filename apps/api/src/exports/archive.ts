@@ -25,6 +25,7 @@ import { EXPORTED_COLUMNS } from './coverage-columns.js';
 import { COVERAGE, CSV_FILES, CSV_PART_ROWS, type CsvAs, type Exported } from './coverage.js';
 import { ExportKeys } from './export-keys.js';
 import { versionHtml } from './html.js';
+import { withDemonstrationNotice } from '../i18n/demonstration.js';
 import { exportWording } from './wording/index.js';
 import { profileOf } from '../i18n/profiles.js';
 import { trustlineRecordOf } from './trustline-records.js';
@@ -75,6 +76,8 @@ type Tenant = {
   accreditation_standard: string | null;
   industry_profile: 'healthcare' | 'infosec';
   public_reporting: boolean;
+  /** Its records are invented, for a demonstration: the READMEs and pages say so. */
+  demonstration: boolean;
   status: string;
   data_region: string | null;
   sign_in_method: string;
@@ -245,7 +248,7 @@ export class ArchiveBuilder {
     const manifest = {
       ...EXPORT_FORMAT,
       exportId: job.id,
-      organization: { id: data.tenant.id, identifier: data.tenant.slug, name: data.tenant.name },
+      organization: { id: data.tenant.id, identifier: data.tenant.slug, name: data.tenant.name, demonstration: data.tenant.demonstration },
       snapshotAt: data.at.toISOString(),
       madeAt: new Date().toISOString(),
       timeZone: zone,
@@ -299,7 +302,7 @@ export class ArchiveBuilder {
     const { rows: moment } = await tx.execute<{ at: Date }>(sql`select now() as at`);
     const at = new Date(moment[0].at);
     const { rows: tenants } = await tx.execute<Tenant>(sql`
-      select id, slug, name, locales, default_locale, time_zone, accreditation_standard, industry_profile::text, public_reporting, status::text,
+      select id, slug, name, locales, default_locale, time_zone, accreditation_standard, industry_profile::text, public_reporting, demonstration, status::text,
              data_region, sign_in_method::text, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at
       from tenants where id = ${job.tenantId}`);
     const tenant = tenants[0];
@@ -327,6 +330,7 @@ export class ArchiveBuilder {
       { name: 'name', type: 'jsonb', notNull: true, labels: null },
       { name: 'locales', type: 'text[]', notNull: true, labels: null },
       { name: 'public_reporting', type: 'boolean', notNull: true, labels: null },
+      { name: 'demonstration', type: 'boolean', notNull: true, labels: null },
       { name: 'data_region', type: 'text', notNull: false, labels: null },
       { name: 'created_at', type: 'timestamp with time zone', notNull: true, labels: null },
     ]);
@@ -525,6 +529,7 @@ export class ArchiveBuilder {
         industryProfile: tenant.industry_profile,
         publicReporting: tenant.public_reporting,
         timeZone: tenant.time_zone,
+        demonstration: tenant.demonstration,
         // Every module: a module switched off is still exported (spec).
         modules: [...MODULES],
         subscription: { status: 'active', notice: null },
@@ -814,7 +819,8 @@ export class ArchiveBuilder {
         words,
       );
       const page = await Lines.at(join(dir, `${locale}.html`));
-      await page.write(html);
+      // A demonstration client's page says its records are invented.
+      await page.write(tenant.demonstration ? withDemonstrationNotice(html) : html);
       await page.close();
     }
   }
@@ -861,6 +867,8 @@ export class ArchiveBuilder {
     return [
       fill(w.title),
       '',
+      // First, before anything else is read: its records are invented.
+      ...(tenant.demonstration ? [fill(w.demonstration), ''] : []),
       fill(w.intro),
       '',
       w.contents,

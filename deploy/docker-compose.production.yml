@@ -134,6 +134,10 @@ services:
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Trustline}
       EMAIL_LINK_SECRET_FILE: /run/secrets/email_link_secret
+      # Clients' own mail connections (docs/specs/email.md, "Per-client
+      # mail delivery"): one line MAIL_CREDENTIAL_<NAME>=<value> for each
+      # connection the admin portal names; empty when there are none.
+      MAIL_CREDENTIALS_FILE: /run/secrets/mail_credentials
       SIGNING_PIN_PEPPER_FILE: /run/secrets/signing_pin_pepper
       # Two-factor sign-in, required in production for administrators:
       # without it their sign-in answers 503 two_factor_unavailable.
@@ -159,11 +163,18 @@ services:
       ATTACHMENT_SCAN: none
       PDF_RENDERER_URL: unix:/run/pdf/render.sock
       AI_PROVIDERS: ${AI_PROVIDERS:-fake}
+      # The AI connections' credentials (docs/specs/ai-providers-and-
+      # allowances.md): one line AI_CREDENTIAL_ANTHROPIC_<NAME>=<value> or
+      # AI_CREDENTIAL_BEDROCK_<NAME>=<value> for each connection the admin
+      # portal names; empty when there are none.
+      AI_CREDENTIALS_FILE: /run/secrets/ai_credentials
     secrets:
       - database_url_app
       - database_url_platform
       - smtp_password
       - email_link_secret
+      - mail_credentials
+      - ai_credentials
       - signing_pin_pepper
       - two_factor_key
       - audit_signing_key
@@ -235,6 +246,8 @@ secrets:
   database_url_platform: { file: ./secrets/database_url_platform }
   smtp_password: { file: ./secrets/smtp_password }
   email_link_secret: { file: ./secrets/email_link_secret }
+  mail_credentials: { file: ./secrets/mail_credentials }
+  ai_credentials: { file: ./secrets/ai_credentials }
   signing_pin_pepper: { file: ./secrets/signing_pin_pepper }
   two_factor_key: { file: ./secrets/two_factor_key }
   audit_signing_key: { file: ./secrets/audit_signing_key }

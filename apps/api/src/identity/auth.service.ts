@@ -168,6 +168,12 @@ export type AuthContext = {
      */
     timeZone: string;
     /**
+     * Whether the client's records are invented, for a demonstration: every
+     * signed-in page, PDF and export then says they are not real compliance
+     * evidence (docs/specs/demonstration-clients.md). Set by Trustline only.
+     */
+    demonstration: boolean;
+    /**
      * The modules the client's subscription has on now. Core is not listed:
      * every client has it.
      */
@@ -891,6 +897,7 @@ export class AuthService {
         industryProfile: tenant.industryProfile,
         publicReporting: tenant.publicReporting,
         timeZone: tenant.timeZone,
+        demonstration: tenant.demonstration,
         // No subscription (there should be none without): core only. In
         // the exit window, none: only the export routes answer.
         modules: exit ? [] : (entitlements?.modules ?? []),

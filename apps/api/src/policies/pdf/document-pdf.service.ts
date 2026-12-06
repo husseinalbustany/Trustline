@@ -97,7 +97,7 @@ export class DocumentPdfService {
       aiDraft: !!document.aiDraft && !document.aiDraft.ownedAt,
       fontFaces: this.renderer.fontFaces,
     });
-    const pdf = await this.renderer.render(html);
+    const pdf = await this.renderer.render(html, auth.tenant);
     const sha256 = createHash('sha256').update(pdf).digest('hex');
     const pages = pagesOf(pdf);
     await this.tenantDb.withTenant(auth.tenant.id, (tx) =>

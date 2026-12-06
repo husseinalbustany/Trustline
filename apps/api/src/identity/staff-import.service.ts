@@ -105,8 +105,8 @@ export class StaffImportService {
    * made, and each is given a link from their page when wanted.
    */
   async import(auth: AuthContext, input: { csv: string; listHash: string; sendInvites: boolean }) {
-    if (input.sendInvites) this.resetLinks.assertCanSend();
     const { tenant } = auth;
+    if (input.sendInvites) await this.resetLinks.assertCanSendFor(tenant.id);
     const made = await this.guarded(() => this.tenantDb.withTenant(tenant.id, async (tx) => {
       const result = await this.rowsOf(tx, auth, input.csv);
       if (result.problems > 0) throw new BadRequestException({ code: 'import_has_problems', rows: result.rows.filter((r) => r.problems.length > 0) });

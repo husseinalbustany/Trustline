@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, asc, eq, or, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import {
@@ -15,7 +15,7 @@ import type { AuthContext } from '../identity/auth.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import type { Locale } from '../i18n/locales.js';
 import { profileOf } from '../i18n/profiles.js';
-import { MAIL_SENDER, type MailSender } from './sender.js';
+import { MailRoutes } from './mail-routes.js';
 import type { AlwaysOn } from './kinds.js';
 import type { EmailSwitch, UnsubscribeClaim } from './unsubscribe-token.js';
 
@@ -38,8 +38,18 @@ export class EmailPreferencesService {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly provisioning: ProvisioningService,
-    @Inject(MAIL_SENDER) private readonly sender: MailSender,
+    private readonly routes: MailRoutes,
   ) {}
+
+  /**
+   * How the organization's email is delivered: through a mail service
+   * (the deployment's, or its own connection, even while that is held), or
+   * kept in the outbox.
+   */
+  private async deliveryOf(tx: Transaction, tenantId: string) {
+    const route = await this.routes.routeFor(tx, tenantId);
+    return 'held' in route ? ('smtp' as const) : route.sender.mode;
+  }
 
   /** In the caller's transaction: a person's switches (both on by default). */
   async switchesOf(tx: Transaction, userId: string): Promise<Switches> {
@@ -302,7 +312,7 @@ export class EmailPreferencesService {
   organization(auth: AuthContext) {
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => ({
       enabled: await this.organizationEnabled(tx),
-      delivery: this.sender.mode,
+      delivery: await this.deliveryOf(tx, auth.tenant.id),
     }));
   }
 
@@ -335,7 +345,7 @@ export class EmailPreferencesService {
           { enabled: { from: !enabled, to: enabled } },
         );
       }
-      return { enabled, delivery: this.sender.mode };
+      return { enabled, delivery: await this.deliveryOf(tx, tenant.id) };
     });
   }
 }

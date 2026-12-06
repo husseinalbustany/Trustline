@@ -144,6 +144,12 @@ export const tenants = pgTable(
     // was made, "the last 30 days", a deadline counted in days. Set from the
     // admin portal, never by the hospital and never taken from a browser.
     timeZone: text().notNull().default('UTC'),
+    // Whether the client's records are invented, for a demonstration
+    // (docs/specs/demonstration-clients.md): every signed-in page, PDF and
+    // full export then says they are not real compliance evidence. Set by
+    // Trustline's staff from the admin portal, or by a seed; never by the
+    // client, whose role may not write the column.
+    demonstration: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -2062,6 +2068,10 @@ export const signatureMeaning = pgEnum('signature_meaning', [
   // The independent reviewer's sign-off of a control check's occurrence
   // (docs/specs/compliance-calendar.md, PCI DSS 12.4.2.1).
   'control_check_reviewed',
+  // The same, of an occurrence recorded later (decision 12): performed on
+  // one day, before the client used the calendar, recorded on another. The
+  // statement names both days.
+  'control_check_reviewed_recorded_later',
   'reviewed',
   'approved',
   'reviewed_no_change',
@@ -3022,6 +3032,200 @@ export const emailOutbox = pgTable(
     }).onDelete('cascade'),
     uniqueIndex('email_outbox_queue_key').on(t.tenantId, t.queueId),
     index('email_outbox_created_idx').on(t.tenantId, t.createdAt),
+    tenantIsolation(),
+  ],
+);
+
+// How a mail connection is set up (docs/specs/email.md, "Per-client mail
+// delivery"): any SMTP server, or SendGrid's SMTP relay, whose host, port,
+// TLS and user name are fixed.
+export const mailConnectionKind = pgEnum('mail_connection_kind', ['smtp', 'sendgrid']);
+
+// A mail service Trustline can send a client's email through, beside the
+// deployment's own (SMTP_*): its server, and the name of the environment
+// variable that holds its password or API key (never the credential).
+// Deactivated, never deleted. Written by the admin portal; read by the
+// application, which needs the server and the variable's name.
+export const mailConnections = pgTable(
+  'mail_connections',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // Trustline's own name for it. Not shown to clients.
+    name: text().notNull().unique(),
+    kind: mailConnectionKind().notNull(),
+    host: text().notNull(),
+    port: integer().notNull(),
+    // `starttls`, `implicit` or `none` (only for a server on this machine),
+    // as SMTP_TLS.
+    tls: text().notNull(),
+    // The login's user name; null with no login. Both or neither with the
+    // credential's variable.
+    username: text(),
+    // MAIL_CREDENTIAL_<NAME>: only such a variable may be named, so that no
+    // connection can be pointed at another secret of the deployment.
+    credentialEnv: text(),
+    active: boolean().notNull().default(true),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('mail_connections_name', sql`length(${t.name}) between 1 and 100`),
+    check('mail_connections_host', sql`${t.host} ~ '^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'`),
+    check('mail_connections_port', sql`${t.port} between 1 and 65535`),
+    check('mail_connections_tls', sql`${t.tls} in ('starttls', 'implicit', 'none')`),
+    check('mail_connections_username', sql`${t.username} is null or length(${t.username}) between 1 and 200`),
+    check(
+      'mail_connections_credential_env',
+      sql`${t.credentialEnv} is null or ${t.credentialEnv} ~ '^MAIL_CREDENTIAL_[A-Z0-9_]{1,50}$'`,
+    ),
+    check('mail_connections_login', sql`(${t.username} is null) = (${t.credentialEnv} is null)`),
+    check(
+      'mail_connections_sendgrid',
+      sql`${t.kind} <> 'sendgrid' or (${t.host} = 'smtp.sendgrid.net' and ${t.port} = 587 and ${t.tls} = 'starttls' and ${t.username} = 'apikey' and ${t.credentialEnv} is not null)`,
+    ),
+    // One credential, one connection (security review of the API, L5): so
+    // that no connection sends as the account of another, whatever reaches
+    // the database. The API checks it first, for its 409 `credential_in_use`.
+    uniqueIndex('mail_connections_credential_env_key').on(t.credentialEnv).where(sql`${t.credentialEnv} is not null`),
+  ],
+);
+
+// A client that sends its email through a mail connection of its own, with
+// its own sender. No row: the deployment's mail service and sender. Written
+// by the admin portal only; the application reads it to send.
+export const mailClientSettings = pgTable(
+  'mail_client_settings',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    connectionId: uuid()
+      .notNull()
+      .references(() => mailConnections.id),
+    fromAddress: text().notNull(),
+    fromName: text().notNull(),
+    // Where answers go, if not to the sender.
+    replyTo: text(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('mail_client_settings_connection_idx').on(t.connectionId),
+    check('mail_client_settings_from_address', sql`length(${t.fromAddress}) between 3 and 254`),
+    check('mail_client_settings_from_name', sql`length(${t.fromName}) between 1 and 100`),
+    check('mail_client_settings_reply_to', sql`${t.replyTo} is null or length(${t.replyTo}) between 3 and 254`),
+    tenantIsolation(),
+    pgPolicy('mail_client_settings_platform', {
+      as: 'permissive',
+      for: 'all',
+      to: platformRole,
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+  ],
+);
+
+// The sent-email log (docs/specs/email.md, "The sent-email log"): one row
+// per email Trustline sent, or tried to send, to the client's people, from
+// the queue or by a request (invitations, password links, sign-in codes,
+// a test of the client's mail service), with where it stands. Its
+// recipient's address and its subject as sent; never its body, a link or a
+// code. The client's administrators read it (`email.log.view`). Written by
+// the worker and the requests that send, in the transaction that records
+// the outcome; kept 30 days after it last changed, as the queue is. The
+// grants are in migration 0148.
+export const emailLog = pgTable(
+  'email_log',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // The queue row it was sent for: one entry per queued email, updated at
+    // each attempt. Null for a test message, which is not queued. No key:
+    // the queue row goes, by the same retention, on its own.
+    queueId: uuid(),
+    // The person it was for. Null only for a test message, to an address
+    // Trustline's staff typed. No key: the entry outlives nothing it names,
+    // and a person is never deleted but with the whole client.
+    userId: uuid(),
+    // `immediate`, `daily_digest`, `weekly_digest`, or `request` for what a
+    // request sends itself.
+    category: text().notNull(),
+    // The notification's kind (`incident_assigned`), `daily_digest`, or what
+    // the request sent (`invitation`, `password_reset`,
+    // `password_reset_self`, `sign_in_code`, `connection_test`).
+    kind: text().notNull(),
+    // The address it went to, as it was then; null when skipped before an
+    // address was read.
+    toAddress: text(),
+    // The subject as sent, in the recipient's language: fixed wording with
+    // references, numbers and days only (render.ts). Null when it was not
+    // made.
+    subject: text(),
+    locale: text(),
+    // `sent`, `kept` (in the outbox), `skipped`, `expired`, `failed`, or
+    // `retrying` (waiting to be tried again).
+    status: text().notNull(),
+    // Why it was skipped or failed: a word, as the queue's.
+    reason: text(),
+    // The code of the last failure (`ECONNECTION`, `451`), never its text.
+    lastError: text(),
+    attempts: integer().notNull().default(0),
+    // When it is tried again, while `retrying` on a backoff.
+    nextAttemptAt: timestamp({ withTimezone: true }),
+    // How it went out: through the client's own connection (only its kind,
+    // never which of Trustline's connections), the deployment's service, or
+    // kept in the outbox. Null when it was not sent through anything.
+    route: text(),
+    connectionKind: text(),
+    queuedAt: timestamp({ withTimezone: true }).notNull(),
+    sentAt: timestamp({ withTimezone: true }),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // Nulls are distinct: any number of entries with no queue row.
+    unique('email_log_queue_key').on(t.tenantId, t.queueId),
+    // Newest first, by key; by person; and what is past keeping.
+    index('email_log_queued_idx').on(t.tenantId, t.queuedAt, t.id),
+    index('email_log_user_idx').on(t.tenantId, t.userId, t.queuedAt),
+    index('email_log_updated_idx').on(t.tenantId, t.updatedAt),
+    check(
+      'email_log_category',
+      sql`${t.category} in ('immediate', 'daily_digest', 'weekly_digest', 'request')`,
+    ),
+    check('email_log_kind', sql`${t.kind} ~ '^[a-z_]{1,60}$'`),
+    check(
+      'email_log_status',
+      sql`${t.status} in ('sent', 'kept', 'skipped', 'expired', 'failed', 'retrying')`,
+    ),
+    check('email_log_reason', sql`${t.reason} is null or ${t.reason} ~ '^[a-z_]{1,40}$'`),
+    check(
+      'email_log_error',
+      sql`${t.lastError} is null or ${t.lastError} ~ '^[A-Za-z0-9_]{1,40}$'`,
+    ),
+    check(
+      'email_log_to_address',
+      sql`${t.toAddress} is null or length(${t.toAddress}) between 1 and 320`,
+    ),
+    check(
+      'email_log_subject',
+      sql`${t.subject} is null or length(${t.subject}) between 1 and 300`,
+    ),
+    check('email_log_locale', sql`${t.locale} is null or ${t.locale} in ('en', 'ar', 'fr')`),
+    check('email_log_attempts', sql`${t.attempts} >= 0`),
+    check(
+      'email_log_route',
+      sql`${t.route} is null or ${t.route} in ('connection', 'deployment', 'outbox')`,
+    ),
+    check(
+      'email_log_connection_kind',
+      sql`(${t.connectionKind} is not null) = (${t.route} is not distinct from 'connection') and (${t.connectionKind} is null or ${t.connectionKind} in ('smtp', 'sendgrid'))`,
+    ),
+    // Everyone's email is for a person; a test message alone is not.
+    check(
+      'email_log_recipient',
+      sql`(${t.userId} is null) = (${t.kind} = 'connection_test')`,
+    ),
     tenantIsolation(),
   ],
 );
@@ -8574,12 +8778,29 @@ export const controlCheckOccurrences = pgTable(
       .references(() => tenants.id),
     checkId: uuid().notNull(),
     dueOn: date({ mode: 'string' }).notNull(),
+    // The due day and the check's frequency when the occurrence was set,
+    // never changed (trigger `control_check_occurrence_schedule`, migration
+    // 0152): moving `dueOn` does not move them. A check is recorded later
+    // only if scheduled before the calendar's first day, and on-time
+    // performance is counted against this day (decisions 12 and 13;
+    // security review of decision 12, H1, M1, L2).
+    scheduledOn: date({ mode: 'string' }).notNull(),
+    scheduledFrequencyMonths: integer().notNull(),
     status: text().notNull().default('open'),
     result: text(),
     note: jsonb().$type<Localized>(),
     evidenceReference: text(),
     performedBy: uuid(),
+    // When the result was recorded in Trustline: never anything else, even
+    // for a check recorded later.
     performedAt: timestamp({ withTimezone: true }),
+    // A check recorded later (decision 12): performed before the client used
+    // the calendar, on this day (the client's calendar), and recorded on
+    // `performedAt`, with why and, in `evidenceReference`, where the
+    // original record is kept. Null otherwise: performed when recorded.
+    performedOn: date({ mode: 'string' }),
+    recordedLate: boolean().notNull().default(false),
+    recordedLateReason: jsonb().$type<Localized>(),
     reviewedBy: uuid(),
     reviewedAt: timestamp({ withTimezone: true }),
     reviewNote: jsonb().$type<Localized>(),
@@ -8609,6 +8830,13 @@ export const controlCheckOccurrences = pgTable(
     // Independence, again where it is recorded (PCI DSS 12.4.2).
     check('control_check_occurrences_independent', sql`${t.reviewedBy} is null or ${t.reviewedBy} <> ${t.performedBy}`),
     check('control_check_occurrences_evidence', sql`${t.evidenceReference} is null or length(${t.evidenceReference}) between 1 and 500`),
+    check('control_check_occurrences_scheduled_frequency', sql`${t.scheduledFrequencyMonths} between 1 and 60`),
+    // Recorded later: the day performed, why, and where the original record
+    // is kept, all three or none; and only once performed.
+    check(
+      'control_check_occurrences_recorded_late',
+      sql`${t.recordedLate} = (${t.performedOn} is not null) and ${t.recordedLate} = (${t.recordedLateReason} is not null) and (not ${t.recordedLate} or (${t.evidenceReference} is not null and ${t.performedAt} is not null))`,
+    ),
     index('control_check_occurrences_check_idx').on(t.tenantId, t.checkId, t.dueOn),
     tenantIsolation(),
   ],

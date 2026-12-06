@@ -6,9 +6,11 @@ import { PlatformContractController } from './platform-contract.controller.js';
 import { PlatformAuthGuard } from './platform-auth.guard.js';
 import { PlatformAuthService } from './platform-auth.service.js';
 import { PlatformImportWindowController } from './platform-import-window.controller.js';
+import { PlatformMailController } from './platform-mail.controller.js';
 import { PlatformPlansController } from './platform-plans.controller.js';
 import { PlatformSubscriptionsController } from './platform-subscriptions.controller.js';
 import { PlatformTenantAiController } from './platform-tenant-ai.controller.js';
+import { PlatformTenantMailController } from './platform-tenant-mail.controller.js';
 import { PlatformTenantsController } from './platform-tenants.controller.js';
 
 /** The admin portal's API: Trustline staff managing client hospitals. */
@@ -23,6 +25,8 @@ import { PlatformTenantsController } from './platform-tenants.controller.js';
     PlatformImportWindowController,
     PlatformAiController,
     PlatformTenantAiController,
+    PlatformMailController,
+    PlatformTenantMailController,
     PlatformContractController,
   ],
   providers: [PlatformAuthService, PlatformAuthGuard],

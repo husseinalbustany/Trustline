@@ -15,14 +15,15 @@ import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { api, codeOf, statusOf } from "@/lib/api";
 import type { AttachmentList } from "@/lib/attachments";
-import { checkResults, compliancePath, type Check, type Occurrence } from "@/lib/compliance";
+import { checkResults, compliancePath, RECORDED_LATER_MEANING, type Check, type Occurrence } from "@/lib/compliance";
 import { dateTimeFormat, dayFormat, durationFormat, fill } from "@/lib/format";
 import { pick, type Localized } from "@/lib/localized";
 import { IncidentActions } from "@/components/actions/incident-actions";
 import { LocalizedField } from "@/components/ui/localized-field";
 import type { ActionsText } from "@/lib/actions";
 import { CheckDialog } from "./check-dialog";
-import { CheckState, useComplianceRefusal, type ComplianceText } from "./parts";
+import { CheckState, PerformanceTags, useComplianceRefusal, type ComplianceText } from "./parts";
+import { RecordLaterDrawer } from "./record-later";
 
 const areaClass = "w-full rounded-control border border-line-strong bg-panel px-3 py-2 text-sm font-normal";
 const resultTone = { done: "good", done_with_issues: "warn", not_done: "danger" } as const;
@@ -35,7 +36,7 @@ const resultTone = { done: "good", done_with_issues: "warn", not_done: "danger" 
 export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: ActionsText }) {
   const { id } = useParams<{ id: string }>();
   const session = useSession();
-  const explain = useComplianceRefusal(t);
+  const explain = useComplianceRefusal(t, lang);
   const cardNotice = useCardNotice();
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const day = dayFormat(lang);
@@ -43,7 +44,7 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
   const [loaded, setLoaded] = useState<Check | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
-  const [open, setOpen] = useState<"edit" | "end" | "remediation" | { perform: Occurrence } | { sign: Occurrence } | null>(null);
+  const [open, setOpen] = useState<"edit" | "end" | "remediation" | { perform: Occurrence } | { sign: Occurrence } | { recordLater: Occurrence } | null>(null);
   // The files the reviewer is shown in the sign dialog: the signature covers exactly these (security review 38).
   const [seen, setSeen] = useState<{ key: string; ids: string[] } | null>(null);
   const signingId = open && typeof open === "object" && "sign" in open ? open.sign.id : null;
@@ -105,6 +106,9 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
   const manages = c.you.manages && c.active;
   const performing = open && typeof open === "object" && "perform" in open ? open.perform : null;
   const asked = open && typeof open === "object" && "sign" in open ? open.sign : null;
+  const recording = open && typeof open === "object" && "recordLater" in open ? open.recordLater : null;
+  // Offered where the check says it may be, while the window is open (decision 12); the API decides.
+  const mayRecordLater = !!current?.mayRecordLater && c.recordLater.open;
   // As last read: once read again after a refusal, the dialog shows the new result.
   const signing = asked ? (c.occurrences.find((o) => o.id === asked.id) ?? asked) : null;
 
@@ -166,7 +170,7 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
                   <span className="font-medium">{fill(t.current.due, { date: day(current.dueOn) ?? "" })}</span>
                   {current.overdue && current.status === "open" ? <Pill tone="danger">{t.state.overdue}</Pill> : <Pill tone={current.status === "performed" ? "info" : "neutral"}>{t.state[current.status === "performed" ? "performed" : "open"]}</Pill>}
                 </div>
-                {current.result && <OccurrenceFacts t={t} o={current} inLang={inLang} when={when} />}
+                {current.result && <OccurrenceFacts t={t} o={current} inLang={inLang} when={when} day={day} />}
                 {!current.mayPerform && !current.maySign && (
                   <p className="text-muted">
                     {current.status === "open"
@@ -183,6 +187,11 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
                   {current.maySign && (
                     <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen({ sign: current })}>
                       {t.sign.button}
+                    </Button>
+                  )}
+                  {mayRecordLater && (
+                    <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setOpen({ recordLater: current })}>
+                      {t.recordLater.button}
                     </Button>
                   )}
                 </div>
@@ -240,7 +249,7 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
                     <span className="font-medium">{fill(t.current.due, { date: day(o.dueOn) ?? "" })}</span>
                     <Pill tone="good">{t.state.signed}</Pill>
                   </span>
-                  <OccurrenceFacts t={t} o={o} inLang={inLang} when={when} />
+                  <OccurrenceFacts t={t} o={o} inLang={inLang} when={when} day={day} />
                   <AttachmentsPanel lang={lang} recordType="control_check_occurrence" recordId={o.id} bare />
                 </li>
               ))}
@@ -319,7 +328,21 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
           }
         }}
       >
-        {signing && <OccurrenceFacts t={t} o={signing} inLang={inLang} when={when} />}
+        {signing && <OccurrenceFacts t={t} o={signing} inLang={inLang} when={when} day={day} />}
+        {/* One recorded later is signed with its own meaning, whose statement names both days (decision 12). */}
+        {signing?.recordedLate && (
+          <section aria-label={t.recordedLater.statementLabel} className="flex flex-col gap-1.5 rounded-control border border-line bg-sunken px-3 py-2 text-sm">
+            <h3 className="text-meta font-medium text-muted">{t.recordedLater.statementLabel}</h3>
+            <p className="break-words">
+              {fill(t.recordedLater.statement, {
+                performedOn: day(signing.performedOn) ?? "",
+                recordedOn: day(signing.recordedOn) ?? "",
+                evidenceReference: signing.evidenceReference ?? "",
+              })}
+            </p>
+            <p className="text-meta text-muted">{fill(t.history.meaning, { meaning: t.meanings[RECORDED_LATER_MEANING] })}</p>
+          </section>
+        )}
         {signing && <AttachmentsPanel key={`${signing.id}-${round}`} lang={lang} recordType="control_check_occurrence" recordId={signing.id} bare readOnly />}
         <Field label={t.sign.note} optional>
           <textarea name="reviewNote" rows={2} maxLength={2000} dir="auto" className={areaClass} />
@@ -378,6 +401,8 @@ export function CheckPage({ lang, t, a }: { lang: string; t: ComplianceText; a: 
           <textarea name="reason" required rows={3} maxLength={1000} dir="auto" className={areaClass} />
         </Field>
       </FormDialog>
+
+      <RecordLaterDrawer lang={lang} t={t} check={c} occurrence={recording} onClose={() => setOpen(null)} onRecorded={done} />
     </>
   );
 }
@@ -388,18 +413,30 @@ function OccurrenceFacts({
   o,
   inLang,
   when,
+  day,
 }: {
   t: ComplianceText;
   o: Occurrence;
   inLang: (x: Localized | null | undefined) => string;
   when: Intl.DateTimeFormat;
+  day: (d: string | null | undefined) => string | null;
 }) {
+  const meaning = o.signature ? (t.meanings as Record<string, string>)[o.signature.meaning] : undefined;
   return (
     <div className="flex flex-col gap-1 text-sm">
       {o.result && (
         <span>
           <Pill tone={resultTone[o.result]}>{t.results[o.result]}</Pill>
         </span>
+      )}
+      <PerformanceTags t={t} p={o} day={day} />
+      {o.recordedLate && inLang(o.lateReason) && (
+        <div className="flex flex-col">
+          <span className="text-meta font-medium text-muted">{t.recordLater.reason}</span>
+          <p dir="auto" className="break-words whitespace-pre-line">
+            {inLang(o.lateReason)}
+          </p>
+        </div>
       )}
       {inLang(o.note) && (
         <p dir="auto" className="break-words whitespace-pre-line">
@@ -412,7 +449,9 @@ function OccurrenceFacts({
         </p>
       )}
       {o.performedBy && o.performedAt && (
-        <p className="text-meta text-muted">{fill(t.history.performed, { name: inLang(o.performedBy.name), date: when.format(new Date(o.performedAt)) })}</p>
+        <p className="text-meta text-muted">
+          {fill(o.recordedLate ? t.recordedLater.recordedBy : t.history.performed, { name: inLang(o.performedBy.name), date: when.format(new Date(o.performedAt)) })}
+        </p>
       )}
       {o.reviewedBy && o.reviewedAt && (
         <p className="text-meta text-muted">{fill(t.history.signed, { name: inLang(o.reviewedBy.name), date: when.format(new Date(o.reviewedAt)) })}</p>
@@ -422,6 +461,7 @@ function OccurrenceFacts({
           {inLang(o.reviewNote)}
         </p>
       )}
+      {meaning && <p className="text-meta text-muted">{fill(t.history.meaning, { meaning })}</p>}
       {o.signature && (
         <p className="text-meta text-muted">
           {t.history.fingerprint}{" "}

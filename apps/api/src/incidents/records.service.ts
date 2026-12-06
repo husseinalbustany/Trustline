@@ -77,6 +77,7 @@ export class IncidentRecords {
           fontFaces: this.renderer.fontFaces,
         },
       ),
+      auth.tenant,
     );
     const sha256 = createHash('sha256').update(body).digest('hex');
     // Printed by whoever sees it only as its reporter: that says who

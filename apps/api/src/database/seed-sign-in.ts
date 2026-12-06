@@ -30,8 +30,9 @@ export function seedSignIn(call: Call, org: string, password: string) {
     return codeAt(kept.secret, use);
   }
 
-  async function login(email: string): Promise<string> {
-    const first = await call<{ cookie?: string; code?: string; challenge?: string }>('POST', '/auth/login', { org, email, password });
+  /** Signs in with the run's password, or with this person's own when they have one. */
+  async function login(email: string, own?: string): Promise<string> {
+    const first = await call<{ cookie?: string; code?: string; challenge?: string }>('POST', '/auth/login', { org, email, password: own ?? password });
     if (first.cookie) return first.cookie;
     if (first.code === 'two_factor_enrolment_required') {
       const shown = await call<{ secret: string; otpauthUri: string }>('POST', '/auth/login/two-factor/enrol', { org, challenge: first.challenge });

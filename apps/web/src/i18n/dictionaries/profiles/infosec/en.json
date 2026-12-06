@@ -288,5 +288,12 @@
   },
   "profile": {
     "organizationTypeHelp": "In a few words, for example: a payment service provider, or a bank's card-processing unit."
+  },
+  "sentEmail": {
+    "kinds": {
+      "sentinel_flagged": "Incident marked as a major incident",
+      "sentinel_without_investigation": "Major incident with no investigation",
+      "sentinel_untracked_past_deadline": "Major incident past its deadline with no investigation"
+    }
   }
 }

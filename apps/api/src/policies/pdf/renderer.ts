@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { withDemonstrationNotice } from '../../i18n/demonstration.js';
 
 /** The browser that prints, installed with the deployment. */
 export const BROWSER_VARIABLE = 'PDF_BROWSER';
@@ -99,12 +100,18 @@ export class PdfRenderer {
    * names one (production: a container with no secrets, no identity and no
    * network, security review 34, M4), else by a browser in this process's
    * container (development). 503 `pdf_unavailable` with neither.
+   *
+   * `client`: the client the PDF is of. A demonstration client's says so
+   * at the top of its first page, and faintly across every page
+   * (docs/specs/demonstration-clients.md). Required, so that no PDF can
+   * leave it out by forgetting.
    */
-  async render(html: string): Promise<Buffer> {
+  async render(html: string, client: { demonstration: boolean }): Promise<Buffer> {
     if (!this.remote && !this.browser) throw new ServiceUnavailableException({ code: 'pdf_unavailable' });
+    const page = client.demonstration ? withDemonstrationNotice(html) : html;
     await this.turn();
     try {
-      return this.remote ? await renderRemotely(this.remote, html) : await printWithBrowser(this.browser!, html);
+      return this.remote ? await renderRemotely(this.remote, page) : await printWithBrowser(this.browser!, page);
     } catch (error) {
       if (error instanceof ServiceUnavailableException) throw error;
       const code = (error as { code?: string }).code;

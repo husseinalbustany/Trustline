@@ -228,6 +228,11 @@ export const fr: Wording = {
     expires: 'Il ne peut servir qu’une fois, dans les {count} minutes. Ne le communiquez à personne. Si vous n’avez pas tenté de vous connecter à l’instant, quelqu’un d’autre connaît votre mot de passe : prévenez l’établissement qui vous a donné cet accès.',
     footer: 'Vous recevez cet e-⁠mail car vous disposez d’un accès d’évaluateur externe à Trustline pour {organization}.',
   },
+  connectionTest: {
+    subject: 'Message de test de Trustline',
+    body: 'Ceci est un message de test de Trustline. L’équipe de Trustline l’a envoyé pour vérifier que les e-mails de {organization} parviennent à cette adresse. Aucune action n’est nécessaire.',
+    footer: 'Vous recevez cet e-mail car un membre de l’équipe de Trustline a envoyé un message de test à cette adresse.',
+  },
   weekly: {
     subject: 'Prises de connaissance en retard cette semaine',
     body: 'Des personnes de vos équipes n’ont pas confirmé à temps leur prise de connaissance de certains documents.',

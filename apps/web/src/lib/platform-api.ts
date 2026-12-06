@@ -19,6 +19,8 @@ export type Client = {
   dataRegion: string | null;
   /** The hospital's own clock: an IANA name, `UTC` until one is chosen. */
   timeZone: string;
+  /** Its records are invented, for a demonstration. Set by its own route, never by the form. */
+  demonstration?: boolean;
   status: "active" | "suspended";
   createdAt: string;
   /** Null only for a client created before subscriptions, if one is left. */

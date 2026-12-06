@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Eye, LockKeyhole, Menu, Plus, RotateCw, Search } from "lucide-react";
+import { Bell, Eye, LockKeyhole, Menu, Plus, Presentation, RotateCw, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -74,6 +74,8 @@ export type ShellLabels = SidebarLabels & {
   exitTitle: string;
   exitOnly: string;
   exitLink: string;
+  /** Said on every page of a client whose records are invented. */
+  demonstration: string;
   subscription: SubscriptionText;
 };
 
@@ -379,6 +381,20 @@ export function AppShell({
               />
 
               <div className="flex min-w-0 flex-1 flex-col">
+                {/* A client whose records are invented for a demonstration:
+                    said above everything, on every page, on a phone and on
+                    paper too, and it cannot be closed
+                    (docs/specs/demonstration-clients.md). */}
+                {session.tenant.demonstration && (
+                  <div
+                    role="note"
+                    data-demonstration="notice"
+                    className="flex items-start justify-center gap-2 border-b border-warn/40 bg-warn-soft px-3 py-1.5 text-start text-xs font-medium leading-5 sm:items-center sm:px-6 sm:text-sm lg:px-8 print:border print:border-current print:bg-transparent"
+                  >
+                    <Presentation className="mt-0.5 size-4 shrink-0 text-warn sm:mt-0" aria-hidden />
+                    <span className="min-w-0">{labels.demonstration}</span>
+                  </div>
+                )}
                 {/* Paper gets the page, not the menu or the bar above it. */}
                 <header data-bar="header" className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-panel px-3 sm:gap-3 sm:px-6 lg:px-8 print:hidden">
                   <button

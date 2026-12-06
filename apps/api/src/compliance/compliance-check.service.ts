@@ -11,6 +11,7 @@ import { AccessService } from '../identity/access.service.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
 import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import { DUE_WITHIN_DAYS } from './compliance.service.js';
+import { performedDayOf } from './recorded-later.js';
 
 export const COMPLIANCE_CHECK_EVERY_MS = 60 * 60 * 1000;
 const BATCH = 200;
@@ -142,6 +143,7 @@ export class ComplianceCheck implements OnModuleDestroy {
             performerId: controlChecks.performerId,
             reviewerId: controlChecks.reviewerId,
             performedAt: controlCheckOccurrences.performedAt,
+            performedOn: controlCheckOccurrences.performedOn,
           })
           .from(controlCheckOccurrences)
           .innerJoin(controlChecks, eq(controlChecks.id, controlCheckOccurrences.checkId))
@@ -172,7 +174,10 @@ export class ComplianceCheck implements OnModuleDestroy {
             else if (kind === 'review_overdue') to = [...reviewer, ...keepers];
             else to = [o.performerId, ...keepers];
           }
-          const late = kind === 'review_overdue' && o.performedAt ? { performedOn: dayOf(o.performedAt, client.timeZone), days: REVIEW_OVERDUE_DAYS } : {};
+          // The day it was performed, as the email says it: for a check
+          // recorded later (decision 12), the day given, though its wait for
+          // the signature counts from when it was recorded.
+          const late = kind === 'review_overdue' && o.performedAt ? { performedOn: performedDayOf(o, client.timeZone)!, days: REVIEW_OVERDUE_DAYS } : {};
           notified += await this.tell(tx, client.id, to, NOTIFICATION[kind], { checkId: o.checkId, occurrenceId: o.id, reference: o.reference, dueOn: o.dueOn, ...late });
         }
       }

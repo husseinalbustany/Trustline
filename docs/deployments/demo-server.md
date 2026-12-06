@@ -54,10 +54,12 @@ internet ─80/443─▶ caddy ─(trustline-edge)─▶ trustline web ─(app)�
   Trustline's own PostgreSQL and Caddy and joins the platform's networks.
   Everything else is the production setup: Docker secrets, unprivileged
   read-only containers, the PDF renderer with no network,
-  `TRUST_PROXY_HOPS=1`, AI off (`AI_PROVIDERS=fake`), no mail (emails wait
-  in the outbox). Unlike production, the API has no way out to the internet
-  either, since nothing on the demo needs one. Add `outbound` back to its
-  networks in `compose.demo.yml` when mail is set up.
+  `TRUST_PROXY_HOPS=1`, AI off unless `.env.production` says
+  `AI_PROVIDERS=real`, no deployment-wide mail (emails wait in the outbox
+  unless a client has a mail connection of its own). The API is on the
+  `outbound` network, for one client's SendGrid and Anthropic key; the
+  host lets it out on DNS and TCP 443, 465 and 587 only (see "The API's way
+  out").
 
 | Where | What |
 |---|---|
@@ -170,7 +172,8 @@ update command above for the same commit; it builds again.
 
 ### Demo data
 
-`deploy/demo-server/trustline/seed-demo.sh` runs `pnpm db:seed` once,
+`sudo bash /opt/trustline/current/deploy/demo-server/trustline/seed-demo.sh`
+runs `pnpm db:seed` once,
 against the server's database, with the API's own secrets. It writes the
 demo people's password and their two-factor setup links to
 `/opt/trustline/demo-sign-in.txt`. Running it again leaves the fictional
@@ -178,6 +181,161 @@ clients as they are. To build the showcase hospital or the fintech client
 again from scratch, use the seed's `--reset-showcase` or `--reset-fintech`
 (see `apps/api/scripts/seed-showcase.mjs`). This deletes that demo client's
 data only, and needs the database superuser, so ask first.
+
+### A client's own mail connection
+
+A client can send through its own mail service (SendGrid, say) with its own
+sender address, while the others keep the outbox (docs/specs/email.md,
+"Per-client mail delivery"). The key lives on the server only, beside the
+other secrets; it is never typed into the admin portal.
+
+1. `release.sh` makes `/opt/trustline/secrets/mail_credentials` (empty,
+   root only) if it is missing. Add the key to it, typed so that it is in no
+   shell history:
+
+   ```bash
+   sudo sh -c 'cat >> /opt/trustline/secrets/mail_credentials'
+   MAIL_CREDENTIAL_<NAME>=<the API key>
+   ```
+
+   then Enter and Ctrl-D. `<NAME>` in capitals, digits and `_`, e.g.
+   `MAIL_CREDENTIAL_CLIENT_A_SENDGRID`. One line per connection. A SendGrid
+   key needs nothing more. A credential for any other SMTP service also
+   needs the host it belongs to, as the connection will name it, on a line
+   of its own: `MAIL_CREDENTIAL_<NAME>_HOST=<host>`. Without it the API
+   will not use the credential (`credential_host_mismatch`); see
+   `deploy/README.md`, "Clients' own mail connections".
+2. The API's way out: `compose.demo.yml` puts it on `outbound`, and the
+   host's rule lets it reach port 587 (see "The API's way out"). Without
+   the network the connection's check fails with `ECONNECTION`.
+3. Restart the API so it reads the file: `tl up -d api` (alias above).
+4. In the admin portal: add the connection (kind `sendgrid`, the variable's
+   name), check that it shows the credential present and that "Verify"
+   works, then set the client's sender (an address on its domain
+   authenticated at SendGrid) and send a test message to an address you
+   read.
+
+`/opt/trustline/secrets` is not in the nightly backup; keep a copy of the
+key in a secret store, with the others (see "What is left").
+
+### A client's own AI key
+
+One client can use the real Anthropic API with a key of its own. The key
+lives on the server only, beside the other secrets; it is never typed into
+the admin portal. `AI_PROVIDERS` is one switch for the whole API: once it
+is `real`, no client gets the fake provider's sample answers any more, and
+a client whose connection's key is not on the server gets `ai_unavailable`
+(the connection fails with `credentials_missing`). Before switching, take AI off the other clients,
+or leave them on a connection without a key knowingly.
+
+1. `release.sh` makes `/opt/trustline/secrets/ai_credentials` (empty, 0444
+   in the root-only 0700 folder) if it is missing. Add the key with the
+   helper installed on the server (it is not part of a release):
+
+   ```bash
+   sudo bash /opt/trustline/add-ai-key.sh <NAME>
+   ```
+
+   It asks for the key without showing it and prints no secret.
+
+   It writes one `AI_CREDENTIAL_ANTHROPIC_<NAME>=<the API key>` line into
+   `/opt/trustline/secrets/ai_credentials` and leaves the file 0444, as the
+   mail credentials' file is. `<NAME>` in capitals, digits and `_`, e.g.
+   `AI_CREDENTIAL_ANTHROPIC_CLIENT_A`. Without the helper, the same by hand,
+   typed so that the key is in no shell history:
+
+   ```bash
+   sudo sh -c 'cat >> /opt/trustline/secrets/ai_credentials && chmod 0444 /opt/trustline/secrets/ai_credentials'
+   AI_CREDENTIAL_ANTHROPIC_<NAME>=<the API key>
+   ```
+
+   then Enter and Ctrl-D. Any line that is not
+   `AI_CREDENTIAL_ANTHROPIC_<NAME>=…` or `AI_CREDENTIAL_BEDROCK_<NAME>=…`
+   (or blank, or a `#` comment) stops the API at start; the log names the
+   line number only, never what it holds. The key can go nowhere but
+   `api.anthropic.com`: the Anthropic connection has no host to set, and a
+   connection can only name a variable of its own kind (`deploy/README.md`,
+   "AI connections' credentials").
+2. Switch AI on: add `AI_PROVIDERS=real` to `/opt/trustline/.env.production`
+   (`sudo nano`, or `echo 'AI_PROVIDERS=real' | sudo tee -a …`). Without it
+   the API keeps answering with the fake provider whatever the file holds.
+3. Make sure the host's egress rule is in place (below), then restart the
+   API so it reads both: `tl up -d api` (alias above). `tl logs api` says
+   "AI requests are answered by the configured providers".
+4. In the admin portal: add an Anthropic connection naming the variable,
+   check that it shows the credential present and that "Test" works, then
+   choose it, with its models and allowances, for the client.
+
+To take the key away: delete its line, restart the API, and revoke the key
+at Anthropic. Keep a copy of the key in a secret store, as for mail.
+
+### The API's way out
+
+Compose cannot limit a network to some ports, so the host does it.
+`compose.demo.yml` gives the `outbound` network's bridge the fixed name
+`tl-outbound`; a rule in Docker's `DOCKER-USER` chain lets traffic leave
+through it only for DNS (53) and TCP 443 (`api.anthropic.com`), 465 and 587
+(`smtp.sendgrid.net`), and drops the rest. Only the API is on that network.
+Anything the API sends to the host itself is not forwarded traffic, and ufw
+already refuses it except on the public ports.
+
+Put the rule in place **before** releasing a commit with `outbound` in
+`compose.demo.yml`, so that the API is never out without it. As root
+(`sudo -i`), once:
+
+```bash
+cat > /usr/local/sbin/trustline-egress.sh <<'EOF'
+#!/bin/sh
+# The Trustline API's way out (bridge tl-outbound): DNS, and TCP 443, 465
+# and 587. Everything else leaving through that bridge is dropped.
+set -e
+iptables -N TRUSTLINE-EGRESS 2>/dev/null || iptables -F TRUSTLINE-EGRESS
+iptables -A TRUSTLINE-EGRESS -p udp --dport 53 -j RETURN
+iptables -A TRUSTLINE-EGRESS -p tcp -m multiport --dports 53,443,465,587 -j RETURN
+iptables -A TRUSTLINE-EGRESS -j DROP
+iptables -C DOCKER-USER -i tl-outbound ! -o tl-outbound -j TRUSTLINE-EGRESS 2>/dev/null ||
+  iptables -I DOCKER-USER -i tl-outbound ! -o tl-outbound -j TRUSTLINE-EGRESS
+EOF
+chmod 0755 /usr/local/sbin/trustline-egress.sh
+
+# Again after every boot and every Docker restart, which empty DOCKER-USER.
+cat > /etc/systemd/system/trustline-egress.service <<'EOF'
+[Unit]
+Description=Limit the Trustline API's way out to DNS and TCP 443, 465, 587
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/trustline-egress.sh
+
+[Install]
+WantedBy=multi-user.target docker.service
+EOF
+systemctl daemon-reload
+systemctl enable --now trustline-egress.service
+```
+
+Check it:
+
+```bash
+sudo iptables -S DOCKER-USER          # -A DOCKER-USER -i tl-outbound ! -o tl-outbound -j TRUSTLINE-EGRESS
+sudo iptables -S TRUSTLINE-EGRESS
+# After the release, from the API: 443 answers, 80 does not.
+tl exec api node -e "fetch('https://api.anthropic.com').then(r => console.log('443 open', r.status), e => console.log('443', e.cause?.code))"
+tl exec api node -e "const s = require('net').connect(80, 'example.com', () => { console.log('80 open: rule missing'); s.destroy() }); s.setTimeout(5000, () => { console.log('80 blocked'); s.destroy() }); s.on('error', (e) => console.log('80', e.code))"
+```
+
+This needs Docker's iptables firewall (the default): `sudo iptables -S
+DOCKER-USER` must list the chain. The networks are IPv4 only, so no
+`ip6tables` rule is needed. If compose says the `trustline_outbound`
+network exists with other options (it was made before the bridge was
+named), stop the API and remove it once: `tl stop api && sudo docker
+network rm trustline_outbound`, then release again. To take the API off the
+internet again, take `outbound` out of the API's networks in
+`compose.demo.yml` and release; the rule can stay.
 
 ## Backups
 
@@ -249,7 +407,9 @@ Leave that window open. Connect Remote Desktop to `localhost:13389` as
 ## How it was built
 
 In order, each step checked before the next. The scripts are in
-`deploy/demo-server/`:
+`deploy/demo-server/`. They are kept without the executable bit (a release
+unpacked from `git archive` cannot run them directly), so each is run as
+`sudo bash <script>`, e.g. `sudo bash host/harden.sh`:
 
 1. `host/harden.sh` (as root): updates, `deploy` with root's key, ufw,
    fail2ban, automatic updates, swap.
@@ -269,6 +429,15 @@ In order, each step checked before the next. The scripts are in
 7. `seed-demo.sh`, and the admin portal's first account.
 8. The backup timer, a first backup, `restore-test.sh`.
 9. `host/rdp.sh`.
+
+### SSH on a second port
+
+For a network that blocks outbound port 22: `sudo bash
+host/ssh-second-port.sh [port]` (default 2222) opens SSH on that port as
+well as 22, with the same rules (key only, `deploy` only), allows it in ufw,
+and has fail2ban's `[sshd]` jail watch it: a `port` line the jail already
+has is rewritten to include it, or one is added for 22 and it. Safe to run
+again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
 
 ## What is left
 
@@ -302,7 +471,10 @@ In order, each step checked before the next. The scripts are in
   apply). Once there is a second app: one line per app, its database and
   roles only, and `postgres` refused over the network.
 - **Mail.** Unset: invitations and notifications wait in the outbox. Set
-  `SMTP_*` and `secrets/smtp_password` if the demo should send email.
+  `SMTP_*` and `secrets/smtp_password` if the demo should send email, or
+  give one client a mail connection of its own (above).
+- **The egress rule** ("The API's way out") must be on the host before the
+  release that puts the API on `outbound`.
 - **The 61-request check** of the address chain (main README, "In front of
   the web app") from a machine outside, before showing public reporting.
 - **Reboots** after kernel updates are manual: `sudo reboot` at a quiet

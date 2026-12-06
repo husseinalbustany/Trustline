@@ -288,5 +288,12 @@
   },
   "profile": {
     "organizationTypeHelp": "En quelques mots, par exemple : un prestataire de services de paiement, ou l’unité monétique d’une banque."
+  },
+  "sentEmail": {
+    "kinds": {
+      "sentinel_flagged": "Incident qualifié d’incident majeur",
+      "sentinel_without_investigation": "Incident majeur sans enquête",
+      "sentinel_untracked_past_deadline": "Incident majeur sans enquête après la date limite"
+    }
   }
 }

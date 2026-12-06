@@ -10,6 +10,7 @@ import { EmptyState, Panel } from "@/components/ui/panel";
 import { pick } from "@/lib/localized";
 import { platformApi, type Client } from "@/lib/platform-api";
 import { Pill } from "@/components/ui/pill";
+import { DemonstrationPill } from "./client-demonstration";
 import { statusTone } from "./client-subscription";
 import { StatusPill } from "./status-pill";
 import type { PlatformProps } from "./types";
@@ -83,6 +84,11 @@ export function ClientsList({ lang, t }: PlatformProps) {
                         <div className="text-meta text-muted">
                           <span dir="ltr">{client.slug}</span>
                         </div>
+                        {client.demonstration && (
+                          <div className="mt-1">
+                            <DemonstrationPill t={t} />
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {client.accreditationStandard ?? "–"}

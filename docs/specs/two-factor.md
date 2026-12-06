@@ -7,9 +7,11 @@ the people whose access matters most. The API contract for the screens is
 ## Who
 
 - **Required** for staff holding any of `users.manage`, `roles.manage`,
-  `settings.manage`, `compliance.manage` or `audit.view`, anywhere (for the
-  whole organization or one unit). These change who has access and how the
-  client is set up, or read everything that was done.
+  `settings.manage`, `compliance.manage`, `audit.view` or `email.log.view`,
+  anywhere (for the whole organization or one unit). These change who has
+  access and how the client is set up, or read everything that was done
+  or every person's address and what they were emailed (the sent-email
+  log, docs/specs/email.md section 8; security review of the API, L1).
 - **Optional** for other staff, who may turn it on from their settings.
 - **External reviewers** are unchanged: they already get a one-time code by
   email at each sign-in (docs/specs/audit-trail.md, decision 2).

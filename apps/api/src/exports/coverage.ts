@@ -84,6 +84,16 @@ export const COVERAGE: Record<string, Coverage> = {
   role_assignments: exported('people/role_assignments'),
   email_preferences: exported('people/email_preferences'),
   email_settings: exported('organization/email_settings'),
+  // The sent-email log (docs/specs/email.md, "The sent-email log"): to
+  // whom each email of the last 30 days went, its subject and how it went.
+  // Never a body, a link or a code: the table has none.
+  email_log: exported('notifications/email_log', {
+    omit: { queue_id: 'The queue row the email was sent from: the queue is not exported (email_queue), so it names nothing in the archive.' },
+  }),
+  // The client's own sender (docs/specs/email.md, "Per-client mail delivery").
+  mail_client_settings: exported('organization/mail_settings', {
+    omit: { connection_id: 'Which of Trustline’s own mail connections sends the client’s email: Trustline’s, which the client is not shown.' },
+  }),
   module_starts: exported('organization/module_starts'),
   reference_counters: exported('organization/reference_counters'),
   subscriptions: exported('organization/subscription', {

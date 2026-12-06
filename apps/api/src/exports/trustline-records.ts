@@ -51,6 +51,8 @@ export const TRUSTLINE_RECORD_DETAILS: Record<string, (d: Details) => unknown> =
     status: true,
   }),
   client_administrator_created: keys('userId'),
+  // Marked as demonstration data or not, as the client's own log has it.
+  client_demonstration_set: keys('from', 'to'),
   // As `subscription_changed`: never Trustline's note.
   subscription_updated: changes({
     planId: true,
@@ -66,6 +68,8 @@ export const TRUSTLINE_RECORD_DETAILS: Record<string, (d: Details) => unknown> =
     { offered: true, allowanceOverrides: true, medicalOptionAllowed: true },
     { 'features.': modelOnly },
   ),
+  // As `mail_settings_changed`: the client's own sender, never Trustline's connection.
+  mail_client_settings_updated: changes({ fromAddress: true, fromName: true, replyTo: true }),
   import_window_set: keys('closesOn', 'reason'),
   contract_end_set: keys('from', 'to'),
   exit_window_set: keys('from', 'to'),

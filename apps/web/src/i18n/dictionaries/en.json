@@ -23,6 +23,7 @@
     "exitTitle": "Your organization's contract has ended. You can export its data until {day}.",
     "exitOnly": "Only the data export is open now.",
     "exitLink": "Go to the data export",
+    "demonstration": "Demonstration data: the records here are invented for a demonstration and are not real compliance evidence.",
     "toggleSection": "Open or close {section}",
     "search": "Search or jump to…",
     "searchShortcut": "Ctrl K",
@@ -92,6 +93,7 @@
       "organization": "Organization",
       "users": "Users and roles",
       "settings": "Settings",
+      "sentEmail": "Sent email",
       "policiesAwaiting": "Awaiting me",
       "policiesOverdue": "Late acknowledgements",
       "policiesStepsOverdue": "Overdue approval steps",
@@ -1392,6 +1394,23 @@
         "both": "Both"
       }
     },
+    "demonstration": {
+      "title": "Demonstration data",
+      "badge": "Demonstration",
+      "offHelp": "This client's records are treated as real. Mark it only if its records are invented for a demonstration: every page, PDF and data export of it will then say so to everyone who signs in.",
+      "onHelp": "Its records are marked as invented for a demonstration. Every signed-in page, PDF and data export of this client says they are not real compliance evidence.",
+      "mark": "Mark as demonstration data",
+      "unmark": "Remove the demonstration mark",
+      "marking": "Marking…",
+      "unmarking": "Removing…",
+      "confirmMarkTitle": "Mark this client as demonstration data?",
+      "confirmMarkBody": "Everyone who signs in to {name} will see, on every page, that its records are invented and are not real compliance evidence. Its PDFs and data exports will say so too. Recorded in Trustline's log and in the client's own audit trail.",
+      "confirmUnmarkTitle": "Remove the demonstration mark?",
+      "confirmUnmarkBody": "Only if the records of {name} are real. Its pages, PDFs and data exports will no longer say they are invented. Recorded in Trustline's log and in the client's own audit trail.",
+      "marked": "Marked as demonstration data.",
+      "unmarked": "Demonstration mark removed.",
+      "error": "Could not change the mark. Try again."
+    },
     "activity": {
       "title": "Recent activity",
       "empty": "No activity yet",
@@ -1399,6 +1418,7 @@
         "client_created": "Client added",
         "client_updated": "Client updated",
         "client_administrator_created": "Administrator created",
+        "client_demonstration_set": "Demonstration data mark changed",
         "subscription_updated": "Subscription changed",
         "import_window_set": "Import window changed",
         "second_approval_request_recorded": "Written request for an export recorded",
@@ -1410,7 +1430,9 @@
         "exit_window_set": "Exit window set",
         "retention_set": "Retention date set",
         "contract_contact_set": "Contract end set",
-        "ai_client_settings_updated": "AI settings changed"
+        "ai_client_settings_updated": "AI settings changed",
+        "mail_client_settings_updated": "Email sending settings changed",
+        "mail_test_sent": "Test email tried"
       }
     },
     "inviteLink": {
@@ -1435,7 +1457,8 @@
       "label": "Portal",
       "clients": "Clients",
       "plans": "Plans",
-      "ai": "AI"
+      "ai": "AI",
+      "mail": "Mail"
     },
     "plans": {
       "title": "Plans",
@@ -1765,6 +1788,185 @@
         "duplicates": "Similar reports",
         "closure_summary": "Closure summary",
         "cause_hypotheses": "Possible causes"
+      }
+    },
+    "mail": {
+      "title": "Mail",
+      "description": "The mail service Trustline sends email through, and the mail connections a client can send through instead, from its own domain.",
+      "kinds": {
+        "smtp": "SMTP server",
+        "sendgrid": "SendGrid"
+      },
+      "tls": {
+        "starttls": "STARTTLS",
+        "implicit": "TLS from the start",
+        "none": "None (this machine only)"
+      },
+      "deployment": {
+        "title": "Trustline's mail service",
+        "help": "Every client without a connection of its own sends through this service, from this sender. It is set on the server, not here.",
+        "smtp": "Sends email",
+        "outbox": "Kept in the outbox",
+        "outboxHelp": "Nothing is sent: email is written to the outbox on the server instead.",
+        "ownSend": "Clients' connections can send",
+        "ownHeld": "Clients' connections cannot send",
+        "server": "Server",
+        "noServer": "None set",
+        "sender": "Sender",
+        "problems": "The server's mail settings have problems. As the server reports them:",
+        "ownHeldHelp": "Clients set to use a connection of their own have their email kept in the outbox until this is fixed on the server:"
+      },
+      "connections": {
+        "title": "Mail connections",
+        "help": "A client can send through a mail service of its own, with a sender on its own domain. The password or API key of each connection is a server secret named MAIL_CREDENTIAL_<NAME>, tied to the one server it may be sent to. It is never typed here: only the name of its variable is.",
+        "empty": "No mail connections yet. Every client sends through Trustline's service.",
+        "add": "Add a connection",
+        "edit": "Edit",
+        "verify": "Test the connection",
+        "verifying": "Testing…",
+        "deactivate": "Deactivate",
+        "activate": "Activate",
+        "activated": "The connection is active again.",
+        "deactivated": "The connection is deactivated.",
+        "active": "Active",
+        "inactive": "Inactive",
+        "credentialPresent": "Credential set",
+        "credentialMissing": "Credential missing",
+        "credentialOtherHost": "Credential tied to another server",
+        "hostNotAllowed": "Server not allowed",
+        "noLogin": "No login",
+        "kind": "Kind",
+        "server": "Server",
+        "username": "User name",
+        "credential": "Credential variable",
+        "noCredential": "None: the server needs no login",
+        "clientsLabel": "Clients using it",
+        "cannotSend": "Its clients' email is held until this is fixed."
+      },
+      "verify": {
+        "works": "It works: the server accepted the connection and the login. Nothing was sent.",
+        "notChecked": "Not tested: this server keeps all email in the outbox, so no connection was made.",
+        "fails": "It does not work."
+      },
+      "failure": {
+        "credentials_missing": "Its credential variable is not set on the server.",
+        "credential_host_mismatch": "Its credential is tied to another server, so it was not used and no server was contacted. Set the connection's server to the one named in the credential's _HOST line, or correct that line on the server.",
+        "host_not_allowed": "Its server is not one on the internet (a name without a dot, or a private or local address), so no connection was made.",
+        "login": "The server refused the login: check the user name and the credential on the server.",
+        "connection": "The server could not be reached: check its name, the port and the encryption.",
+        "tls": "The encrypted connection failed: check the port and the encryption.",
+        "refused": "The server refused the message: check that this service allows sending from the sender address.",
+        "other": "The server answered with an error.",
+        "code": "Code: {code}."
+      },
+      "form": {
+        "newTitle": "Add a mail connection",
+        "editTitle": "Edit the mail connection",
+        "kind": "Kind",
+        "kindFixed": "The kind cannot be changed once the connection is added.",
+        "name": "Name",
+        "nameHelp": "For Trustline's staff only: clients never see it.",
+        "sendgridFixedTitle": "SendGrid's server is fixed",
+        "sendgridFixed": "Trustline sends through smtp.sendgrid.net, port 587, with STARTTLS and the user name apikey. Only the variable that holds the API key is set here.",
+        "host": "Server",
+        "hostHelp": "Its host name on the internet, for example smtp.example.org.",
+        "tls": "Encryption",
+        "tlsHelp": "None is accepted only for a server on this machine.",
+        "port": "Port",
+        "portHelp": "Empty: 587, or 465 with TLS from the start.",
+        "username": "User name",
+        "usernameHelp": "Empty for a server that needs no login. A user name needs a credential variable, and a credential variable needs a user name.",
+        "credentialEnv": "Credential variable",
+        "credentialEnvHelp": "MAIL_CREDENTIAL_ followed by capitals, digits or _, for example MAIL_CREDENTIAL_CLIENT_A. The server's secret of that name holds the password. Each variable serves one connection only.",
+        "credentialEnvHelpSendgrid": "MAIL_CREDENTIAL_ followed by capitals, digits or _, for example MAIL_CREDENTIAL_SENDGRID_A. The server's secret of that name holds the SendGrid API key. Each variable serves one connection only.",
+        "secretNote": "The password or API key is never typed into Trustline. It is added on the server as lines of the mail credentials secret, written as below, and the API is restarted. How: deploy/README.md, \"Clients' own mail connections\".",
+        "secretLine": "{name}=<value>",
+        "secretHostLine": "{name}_HOST={host}",
+        "secretName": "MAIL_CREDENTIAL_<NAME>",
+        "secretHost": "<server>",
+        "hostNote": "The _HOST line names the one server the credential may be sent to. Trustline logs in with it nowhere else, so a connection pointed at another server can never obtain it.",
+        "hostNoteSendgrid": "Without a _HOST line a credential belongs to smtp.sendgrid.net, so a SendGrid API key needs only the first line.",
+        "active": "Active",
+        "activeHelp": "Only an active connection can be given to a client.",
+        "create": "Add the connection",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "created": "The connection is added.",
+        "saved": "The connection is saved."
+      },
+      "errors": {
+        "invalid": "Some values are not accepted. Check the name, the server, the port and the credential variable.",
+        "generic": "That did not work. Try again.",
+        "login_incomplete": "A user name needs a credential variable, and a credential variable needs a user name: fill in both or neither.",
+        "tls_required": "A server that is not on this machine needs encryption: choose STARTTLS or TLS from the start.",
+        "fixed_by_kind": "SendGrid's server, port, encryption and user name are fixed and cannot be changed.",
+        "host_not_allowed": "That server is not accepted: it must be a name on the internet with a dot, such as smtp.example.org, or a public address. Private and local addresses are refused.",
+        "name_taken": "Another connection already has this name.",
+        "credential_in_use": "Another connection already uses this credential variable. Each credential serves one connection only: add a separate variable for this one.",
+        "connection_in_use": "This connection cannot be deactivated while clients send through it: their email would stop. Give each of them another mail service first:",
+        "unknown_connection": "That connection no longer exists. Reload the page and choose again.",
+        "connection_inactive": "That connection is deactivated. Choose an active one, or activate it on the Mail page.",
+        "credentials_missing": "The connection's credential variable is not set on the server.",
+        "credential_host_mismatch": "The connection's credential is tied to another server, so it is not used.",
+        "tooManyChecks": "Too many tests: at most 10 in 10 minutes. Try again in {wait}.",
+        "tooManyTests": "Too many test emails: at most 5 in 10 minutes. Try again in {wait}."
+      },
+      "client": {
+        "title": "Email sending",
+        "help": "How this client's email is sent: invitations, password links and notifications.",
+        "now": "Current state",
+        "delivery": {
+          "smtp": "Sending",
+          "outbox": "Kept in the outbox",
+          "held": "Held"
+        },
+        "outboxHelp": "Nothing leaves the server: this server keeps the client's email in the outbox.",
+        "heldTitle": "This client's email is held: nothing is being sent",
+        "held": {
+          "credentials_missing": "Its connection's credential variable is not set on the server. Its email waits in the queue, for up to a day, until it is set.",
+          "credential_host_mismatch": "Its connection's credential is tied to another server, so it is not used. Its email waits in the queue, for up to a day, until the connection's server or the credential's _HOST line is corrected.",
+          "host_not_allowed": "Its connection's server is not one on the internet. Its email waits in the queue, for up to a day, until the server is corrected or another service is chosen.",
+          "connection_inactive": "Its connection is deactivated. Its email waits in the queue, for up to a day, until the connection is activated or another service is chosen.",
+          "other": "Its connection cannot send now. Its email waits in the queue, for up to a day."
+        },
+        "service": "Mail service",
+        "sender": "Sender",
+        "trustline": "Trustline's service",
+        "connectionOption": "{name} ({kind})",
+        "inactiveOption": "{name} ({kind}, inactive)",
+        "noConnections": "There are no active mail connections yet.",
+        "connectionsLink": "Add one on the Mail page.",
+        "trustlineHelp": "Sent from Trustline's sender. A sender on the client's own domain needs a connection of its own: sent through Trustline's service, it would fail that domain's SPF and DMARC checks and be taken for a forgery.",
+        "pickedMissing": "This connection's credential variable is not set on the server: the client's email will be held until it is.",
+        "pickedOtherHost": "This connection's credential is tied to another server: the client's email will be held until that is corrected.",
+        "pickedHostNotAllowed": "This connection's server is not allowed: the client's email will be held until it is corrected.",
+        "fromAddress": "Sender address",
+        "fromAddressHelp": "On the client's own domain, one this connection may send from.",
+        "fromName": "Sender name",
+        "fromNameHelp": "One line, at most 100 characters, without < > or \".",
+        "replyTo": "Reply-to address",
+        "replyToHelp": "Where replies go. Empty: to the sender address.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved. The change is also in the client's own activity log.",
+        "invalid": "Check the addresses, in the form name@example.org, and the sender name: one line, without < > or \".",
+        "test": {
+          "title": "Send a test email",
+          "help": "Goes through this client's mail service, from its sender, in its default language. It says only that it is a test from Trustline: no link, no record.",
+          "to": "Send to",
+          "send": "Send the test",
+          "sending": "Sending…",
+          "sentConnection": "Handed to the client's own mail service for {to}. Check that inbox, and its spam folder.",
+          "sentDeployment": "Handed to Trustline's mail service for {to}. Check that inbox, and its spam folder.",
+          "kept": "Not sent: this client's email is kept in the outbox here, so nothing leaves the server.",
+          "failed": "Not sent.",
+          "credentials_missing": "Cannot send: the connection's credential variable is not set on the server.",
+          "credential_host_mismatch": "Cannot send: the connection's credential is tied to another server, so it was not used and no server was contacted.",
+          "host_not_allowed": "Cannot send: the connection's server is not one on the internet.",
+          "connection_inactive": "Cannot send: the connection is deactivated. Activate it, or choose another mail service.",
+          "invalid": "Enter one email address, such as name@example.org."
+        }
       }
     },
     "contract": {
@@ -2106,6 +2308,7 @@
         "signsWithPin": "This person signs with a signing PIN, so they are given no password by a link. Reset their signing PIN instead.",
         "externalReviewer": "This person is an external reviewer: manage their access under External reviewers.",
         "auditTrail": "Audit trail",
+        "sentEmail": "Emails sent to this person",
         "linkEmailed": "A link to set a new password was emailed to them. It works once, within 72 hours.",
         "linkNotSent": "The email could not be sent. Try again later, or ask Trustline.",
         "employeeNumberTaken": "Another user already has this employee number."
@@ -2416,6 +2619,7 @@
         "onHelp": "Switching it off stops every email to everyone in your organization at once, including those waiting to be sent. Notifications in Trustline carry on as usual.",
         "offHelp": "While it is off, nobody in your organization receives email from Trustline. Notifications in Trustline carry on as usual.",
         "ownPreferences": "Your own email preferences",
+        "sentLog": "Emails sent to your organization's people",
         "outbox": "No mail service is configured yet, so emails are kept in Trustline and not sent. Sending starts once a mail service is configured; what was kept before then is not sent.",
         "suspendedOn": "While your subscription is suspended, email can be switched off but not on.",
         "suspendedOff": "While your subscription is suspended, email can be switched off, but not switched on again until the subscription is active.",
@@ -2442,7 +2646,8 @@
         "ai": "AI",
         "jobRoles": "Job roles",
         "incidentCategories": "Incident categories",
-        "incidentNotices": "External notifications"
+        "incidentNotices": "External notifications",
+        "sentEmail": "Sent email"
       },
       "moduleSettings": "Settings of each module"
     },
@@ -2464,6 +2669,7 @@
       "policies.view_all": "Read every document, including restricted ones and drafts, and see acknowledgement figures",
       "policies.import": "Import existing documents",
       "audit.view": "View the audit trail",
+      "email.log.view": "See the emails sent to the organization's people",
       "reports.manage": "Correct report figures, and set targets and the baseline",
       "ai.medical_agreement": "Sign the addendum for AI suggestions on incidents that need a medical decision",
       "assistant.use": "Use the chat assistant",
@@ -2487,6 +2693,7 @@
     "permissionHints": {
       "policies.import": "Held by the Quality officer. An administrator can give it to someone without holding it.",
       "audit.view": "Counts only when given for the whole organization: a grant for one unit opens nothing.",
+      "email.log.view": "Counts only when given for the whole organization: a grant for one unit opens nothing.",
       "reports.manage": "Counts only when given for the whole organization: a grant for one unit opens nothing.",
       "ai.medical_agreement": "Commits the organization. Counts only when given for the whole organization, and nobody holds it until it is given.",
       "assistant.use": "For managers and quality staff. The assistant sees and does only what the person may, and nobody else reads their conversations."
@@ -4003,6 +4210,7 @@
       "measures_recomputed_by_system": "Figures recomputed by a Trustline update",
       "ai_use_changed": "AI switched on or off",
       "ai_settings_changed": "AI settings changed by Trustline",
+      "mail_settings_changed": "Email sending settings changed by Trustline",
       "organization_profile_updated": "Organization profile changed",
       "document_design_updated": "Document design changed",
       "ai_draft_started": "Drafting with the assistant started",
@@ -8455,7 +8663,8 @@
       "performed": "Performed by {name}, {date}",
       "signed": "Signed by {name}, {date}",
       "evidence": "Evidence: {reference}",
-      "fingerprint": "Signature fingerprint"
+      "fingerprint": "Signature fingerprint",
+      "meaning": "Signed as: {meaning}"
     },
     "errors": {
       "generic": "Something went wrong and nothing was changed. Try again.",
@@ -8481,7 +8690,14 @@
       "remediation_required": "A result of “Not done” or “Done, with issues” is signed only once its remediation is written and at least one action has been raised from it.",
       "occurrence_changed": "The result was recorded again, or its evidence files changed, while you were reviewing it. Read it again, then sign.",
       "reviewer_not_compliance_manager": "The reviewer must be responsible for PCI DSS compliance: someone who keeps the compliance calendar for the whole organization. Choose another person, or give them permission to manage the compliance calendar first.",
-      "reviewer_no_longer_manager": "You no longer hold responsibility for PCI DSS compliance, so you cannot sign this review. Ask a compliance manager to name another reviewer."
+      "reviewer_no_longer_manager": "You no longer hold responsibility for PCI DSS compliance, so you cannot sign this review. Ask a compliance manager to name another reviewer.",
+      "recorded_later_incomplete": "Say why it is recorded only now and where the original record is kept.",
+      "performed_on_future": "The day performed cannot be after today.",
+      "record_later_closed": "Checks done before the calendar could be recorded until {closedOn}. Record this one as performed today.",
+      "due_after_start": "This occurrence was due after your organization started the calendar ({startedOn}): record it as performed now.",
+      "performed_after_start": "The day performed must be before {startedOn}. Otherwise record it as performed now.",
+      "performed_before_cycle": "That day belongs to an earlier cycle. It must be {earliestPerformedOn} or later.",
+      "reviewer_cannot_record": "You review this check, so you cannot also record it."
     },
     "remediation": {
       "title": "Remediation",
@@ -8498,6 +8714,46 @@
         "note": "the remediation",
         "action": "at least one action"
       }
+    },
+    "recordLater": {
+      "button": "Record a check performed earlier",
+      "title": "Record {reference} as performed before the calendar",
+      "intro": "For a check done before your organization used the calendar and recorded elsewhere. It is shown everywhere as recorded later, with both days.",
+      "performedOn": "Performed on",
+      "performedOnHelp": "Before {startedOn}. Possible until {closesOn}.",
+      "reason": "Why it is recorded only now",
+      "evidence": "Where the original record is kept",
+      "evidenceHelp": "For example the paper register, a folder, or its reference in another tool. Never card numbers.",
+      "save": "Record it",
+      "recorded": "Recorded as performed on {date}. The reviewer is told.",
+      "noteHelp": "For example who performed it on the day."
+    },
+    "recordedLater": {
+      "badge": "Recorded later",
+      "days": "Performed on {performedOn} · recorded on {recordedOn}",
+      "recordedBy": "Recorded by {name}, {date}",
+      "statementLabel": "By signing, you confirm",
+      "statement": "I confirm, as its independent reviewer, that this check was performed on {performedOn} and recorded in Trustline on {recordedOn}, as the original record kept at {evidenceReference} shows."
+    },
+    "timeliness": {
+      "onTime": "On time",
+      "late": "Late"
+    },
+    "meanings": {
+      "control_check_reviewed": "Reviewed independently",
+      "control_check_reviewed_recorded_later": "Reviewed, recorded later"
+    },
+    "measures": {
+      "title": "On-time performance",
+      "period": "Occurrences due from {from} to {to}, by the day each was performed.",
+      "onTime": "Performed on time",
+      "late": "Late",
+      "notPerformed": "Not performed",
+      "recordedLate": "Of which recorded later: {n}",
+      "percent": "{percent} on time",
+      "none": "Nothing was due in this period.",
+      "loading": "Loading the measures…",
+      "loadError": "The measures could not be loaded."
     }
   },
   "starter": {
@@ -8810,7 +9066,10 @@
       "pdf": "Download PDF",
       "making": "Making the PDF…",
       "error": "The file could not be made. Try again."
-    }
+    },
+    "lastPerformed": "Last performed: {date}",
+    "recordedLater": "recorded later, on {date}",
+    "awaitingReview": "waiting for its review"
   },
   "calendar": {
     "title": "Calendar",
@@ -8898,5 +9157,164 @@
     "listToday": "Today",
     "dayEmpty": "Nothing on this day.",
     "close": "Close"
+  },
+  "sentEmail": {
+    "title": "Sent email",
+    "description": "The emails Trustline sent, or tried to send, to your organization's people: to whom, which email, and how it went.",
+    "retention": "Each email stays in this log for {period} after its last attempt, then it is removed.",
+    "sentMeaning": "“Handed to the mail service” means the mail service accepted the email. Trustline cannot see whether it then reached the person's inbox: if someone did not get an email, ask them to look in their spam folder.",
+    "noAccess": "You do not have access to the sent email log.",
+    "wholeOrganization": "The sent email log opens only for those given its permission for the whole organization: a grant for one unit opens nothing.",
+    "loading": "Loading…",
+    "loadError": "Could not load the sent email log.",
+    "invalid": "These filters cannot be used. Check the dates: the first day must not be after the last.",
+    "empty": "No email was sent to your organization's people in the last {period}.",
+    "emptyFiltered": "No email matches these filters.",
+    "filters": {
+      "title": "Filters",
+      "address": "Email address",
+      "addressHelp": "All or part of the address.",
+      "kind": "Kind of email",
+      "anyKind": "Any kind",
+      "kindsError": "The kinds of email could not be loaded. Reload the page to filter by kind.",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "from": "From day",
+      "to": "To day",
+      "datesHelp": "Days on your organization's calendar, by when each email was queued.",
+      "apply": "Show",
+      "clear": "Clear filters",
+      "person": "Person: {name}",
+      "personUnnamed": "the chosen person",
+      "remove": "Remove"
+    },
+    "list": {
+      "label": "Emails sent",
+      "when": "When",
+      "recipient": "Recipient",
+      "email": "Email",
+      "status": "Status",
+      "route": "Route",
+      "error": "Error code: {code}",
+      "nextAttempt": "Next attempt: {when}",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "moreError": "Could not load more emails. Try again."
+    },
+    "recipient": {
+      "noPerson": "No account: a test message",
+      "formerUser": "Former user",
+      "noAddress": "No address"
+    },
+    "detail": {
+      "status": "Status",
+      "reason": "Reason",
+      "error": "Error code",
+      "recipient": "Recipient",
+      "address": "Address",
+      "kind": "Kind of email",
+      "category": "Category",
+      "subject": "Subject as sent",
+      "language": "Language",
+      "route": "Route",
+      "queuedAt": "Queued",
+      "sentAt": "Handed to the mail service",
+      "notSent": "Not sent",
+      "attempts": "Attempts",
+      "nextAttemptAt": "Next attempt",
+      "updatedAt": "Last updated",
+      "none": "None",
+      "kept": "Only the address and the subject are kept: never the email's text, a link or a code.",
+      "onlyPerson": "Only emails to this person",
+      "openPerson": "Open their page",
+      "gone": "This email is no longer in the log.",
+      "refreshError": "Could not check for changes: this is how it stood when the list was loaded."
+    },
+    "statuses": {
+      "sent": "Handed to the mail service",
+      "kept": "Kept, not sent",
+      "skipped": "Not sent",
+      "expired": "Expired",
+      "failed": "Failed",
+      "retrying": "Retrying"
+    },
+    "categories": {
+      "immediate": "Immediate",
+      "daily_digest": "Morning summary",
+      "weekly_digest": "Weekly summary",
+      "request": "On request"
+    },
+    "routes": {
+      "connectionSendgrid": "Your organization's mail service (SendGrid)",
+      "connectionSmtp": "Your organization's mail service (SMTP)",
+      "connection": "Your organization's mail service",
+      "deployment": "Trustline's mail service",
+      "outbox": "Kept in the outbox",
+      "none": "Not handed to a mail service"
+    },
+    "reasons": {
+      "organization_off": "Email is switched off for your organization",
+      "inactive": "The person's account is not active",
+      "no_address": "No address to send it to",
+      "opted_out": "The person switched these emails off",
+      "module_off": "That part of Trustline is not in your subscription",
+      "suspended": "Your subscription is suspended",
+      "nothing_waiting": "Nothing was waiting for them",
+      "expired": "Waited too long to be worth sending",
+      "gone": "What it was about no longer exists",
+      "refused": "The mail service refused it",
+      "gave_up": "Given up after several attempts",
+      "not_sent": "Could not be sent"
+    },
+    "kinds": {
+      "incident_reported": "Serious incident reported",
+      "incident_handed_over": "Serious incident handed over",
+      "sentinel_flagged": "Incident marked as a sentinel event",
+      "incident_assigned": "Incident assigned",
+      "sign_off_requested": "Closure sign-off requested",
+      "document_step_assigned": "Document review or approval step",
+      "review_approval_requested": "Unchanged review awaiting signature",
+      "signing_pin_changed": "Signing PIN set, changed or reset",
+      "signing_pin_locked": "Signing PIN locked",
+      "password_changed": "Password changed",
+      "two_factor_reset": "Two-factor sign-in reset",
+      "audit_chain_head": "Weekly audit trail seal",
+      "data_export_changed": "Full data export update",
+      "contract_ending": "Contract ending",
+      "risk_escalated": "Extreme risk escalated",
+      "risk_step_assigned": "Risk acceptance or closure step",
+      "report_pack_to_sign": "Committee pack to sign",
+      "committee_minutes_to_sign": "Minutes to sign",
+      "committee_meeting_scheduled": "Committee meeting planned or moved",
+      "committee_meeting_tomorrow": "Committee meeting tomorrow",
+      "committee_minutes_signed": "Minutes signed",
+      "training_session_changed": "Training session changed or cancelled",
+      "investigation_step_assigned": "Investigation report approval step",
+      "sentinel_without_investigation": "Sentinel event with no investigation",
+      "sentinel_untracked_past_deadline": "Sentinel event past its deadline with no investigation",
+      "action_not_effective": "Action not effective",
+      "provider_aoc_expired": "Provider's Attestation of Compliance expired",
+      "provider_review_overdue": "Provider's yearly review overdue",
+      "incident_notice_overdue": "External notification overdue",
+      "control_check_due": "Control check due",
+      "control_check_overdue": "Control check overdue",
+      "control_check_review_due": "Control check awaiting signature",
+      "control_check_review_overdue": "Control check still not signed",
+      "inventory_crypto_expiring": "Key or certificate nearing its end date",
+      "inventory_crypto_expired": "Key or certificate past its end date",
+      "daily_digest": "Morning summary",
+      "acknowledgements_overdue_digest": "Overdue acknowledgements (weekly)",
+      "risks_overdue_digest": "Overdue risk reviews and actions (weekly)",
+      "training_overdue_digest": "Overdue training (weekly)",
+      "investigations_overdue_digest": "Overdue investigations (weekly)",
+      "actions_overdue_digest": "Overdue actions (weekly)",
+      "report_pack_unsent": "Committee pack still a draft (weekly)",
+      "invitation": "Invitation",
+      "password_reset": "Password link sent by an administrator",
+      "password_reset_self": "Password reset asked for by the person",
+      "sign_in_code": "External reviewer's sign-in code",
+      "connection_test": "Mail service test message",
+      "unknown": "Other email"
+    }
   }
 }

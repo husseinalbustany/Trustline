@@ -11,6 +11,12 @@ export type ExportWording = {
   language: string;
   readme: {
     title: string;
+    /**
+     * {organization}. Only for a demonstration client, first after the
+     * title: its records are invented, and are not compliance evidence
+     * (docs/specs/demonstration-clients.md).
+     */
+    demonstration: string;
     /** {organization}, {moment}: when the data was taken, in the organization's time zone. */
     intro: string;
     contents: string;

@@ -204,7 +204,17 @@ codes, notification kinds and wording keys) was handed over with the work.
   `AI_CREDENTIAL_<KIND>_<NAME>`. **Chosen:** no other name is accepted, so
   a connection cannot be pointed at another secret of the deployment, nor
   one kind's credential sent to the other kind's service (400
-  `credential_env_mismatch`; security review 13, L4).
+  `credential_env_mismatch`; security review 13, L4). The adapters check
+  the kind again before sending a key, for a connection stored some other
+  way (`credentials_missing`).
+  - In production the values come from one Docker secret,
+    `AI_CREDENTIALS_FILE`: one `AI_CREDENTIAL_ANTHROPIC_<NAME>=<value>` or
+    `AI_CREDENTIAL_BEDROCK_<NAME>=<value>` line each, read at start as the
+    mail credentials' file is. Any other line stops the API, naming its
+    line number only (deploy/README.md, "AI connections' credentials").
+  - Neither kind has a host to set: the Anthropic adapter always calls
+    `https://api.anthropic.com`, the Bedrock adapter the Bedrock host of a
+    checked Amazon region code. A key cannot be sent anywhere else.
   - The value is read when a request is made and goes no further than the
     adapter. It is never stored, logged or returned. The portal shows only
     whether the variable is set.

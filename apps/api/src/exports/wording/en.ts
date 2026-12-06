@@ -5,6 +5,8 @@ export const en: ExportWording = {
   language: 'English',
   readme: {
     title: 'Full export of the data of {organization}',
+    demonstration:
+      'DEMONSTRATION DATA. {organization} is a demonstration organization: every record in this archive was invented for a demonstration. Nothing it records happened, and no approval, signature, check, report or other record in it is real compliance evidence. Where the name of a real person appears, it was used for the demonstration only: that person did none of what the records say.',
     intro:
       'This archive holds every record of {organization} in Trustline, as it stood at {moment} (the organization’s time zone). It was asked for by one person and approved by another; the manifest names both.',
     contents: 'What is in it:',
@@ -14,7 +16,7 @@ export const en: ExportWording = {
       people: 'people/: every account, its roles and where they apply. No password, PIN or other secret.',
       incidents: 'incidents/: every incident, its timeline and every comment, internal ones included. An anonymous report names nobody, here as in Trustline.',
       documents: 'documents/: every document and every version, drafts and withdrawn ones included, with approvals, reviews, acknowledgements and signatures; each version’s text as stored (content.json) and as a web page in each of its languages (<language>.html).',
-      notifications: 'notifications/: who was told what in Trustline, and when.',
+      notifications: 'notifications/: who was told what in Trustline, and when; and the emails of the last 30 days: to whom, their subject, and whether they were sent (email_log).',
       reports: 'reports/: the monthly figures of the measures, every revision.',
       audit: 'audit/: the audit trail, its chain and its signed checkpoints.',
       schema: 'schema/: a description (JSON Schema) of every .jsonl file.',

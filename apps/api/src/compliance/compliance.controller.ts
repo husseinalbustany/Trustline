@@ -1,11 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, HttpCode, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { covers } from '../identity/scope.js';
 import { requireEverywhere, SessionGuard, type AuthedRequest } from '../identity/session.guard.js';
 import { ForModule } from '../subscriptions/module.decorator.js';
 import { parse, parseId } from '../training/input.js';
 import { createActionSchema } from '../actions/input.js';
 import { CheckActionsService } from './check-actions.service.js';
 import { ComplianceService } from './compliance.service.js';
-import { createSchema, endSchema, listQuery, performSchema, remediationSchema, signSchema, updateSchema } from './input.js';
+import { createSchema, endSchema, listQuery, measuresQuery, performSchema, remediationSchema, signSchema, updateSchema } from './input.js';
 
 /**
  * The compliance calendar (docs/specs/compliance-calendar.md), module
@@ -55,6 +56,18 @@ export class ComplianceController {
     return this.compliance.list(req.auth, parse(listQuery, query));
   }
 
+  /**
+   * On-time performance of the occurrences due in a period (decision 13),
+   * recorded-later ones counted apart: for whoever reads the whole calendar.
+   */
+  @Get('measures')
+  measures(@Query() query: unknown, @Req() req: AuthedRequest) {
+    if (!covers(req.auth, 'compliance.view', null) && !covers(req.auth, 'compliance.manage', null)) {
+      throw new ForbiddenException({ code: 'missing_permission', permission: 'compliance.view' });
+    }
+    return this.compliance.measures(req.auth, parse(measuresQuery, query));
+  }
+
   @Get('checks/:id')
   get(@Param('id') id: string, @Req() req: AuthedRequest) {
     return this.compliance.get(req.auth, parseId(id));
@@ -81,12 +94,17 @@ export class ComplianceController {
     return this.compliance.end(req.auth, checkId, parse(endSchema, body));
   }
 
-  /** The performer records what was done. */
+  /**
+   * The performer records what was done. With `performedOn`, a check
+   * performed before the calendar was used, recorded later (decision 12):
+   * by whoever keeps the calendar for the whole organization.
+   */
   @Post('occurrences/:id/perform')
   @HttpCode(200)
   perform(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const occurrenceId = parseId(id);
     const input = parse(performSchema, body);
+    if (input.performedOn !== undefined) requireEverywhere(req, 'compliance.manage');
     return this.compliance.perform(req.auth, occurrenceId, { ...input, note: input.note ?? null });
   }
 

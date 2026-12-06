@@ -655,7 +655,7 @@ export class UsersController {
         if (holds || rows[0].has) {
           // Refused before any link is made where it could only be kept
           // readable in the outbox, in production.
-          this.resetLinks.assertCanSend();
+          await this.resetLinks.assertCanSendFor(tenant.id, tx);
           byEmail = true;
         }
       }

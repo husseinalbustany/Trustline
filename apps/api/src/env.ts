@@ -29,8 +29,67 @@ const SECRET_VARIABLES = new Set([
   'ATTACHMENT_STORAGE_KEY',
   'PLATFORM_ADMIN_PASSWORD',
 ]);
-/** Trustline's secrets that may come from a file: those above, and the AI credentials. */
-const takesFile = (name: string) => SECRET_VARIABLES.has(name) || /^AI_CREDENTIAL_(ANTHROPIC|BEDROCK)_[A-Z0-9_]+$/.test(name);
+/** A mail connection's credential (docs/specs/email.md, "Per-client mail delivery"). */
+const MAIL_CREDENTIAL = /^MAIL_CREDENTIAL_[A-Z0-9_]{1,50}$/;
+/**
+ * An AI connection's credential (docs/specs/ai-providers-and-allowances.md):
+ * `AI_CREDENTIAL_` and at most 50 capitals, digits and `_`, as
+ * `CREDENTIAL_ENV` in ai/providers.ts, named for a kind
+ * (`AI_CREDENTIAL_ANTHROPIC_…`, `AI_CREDENTIAL_BEDROCK_…`), since a
+ * connection may name only a credential of its own kind.
+ */
+export const AI_CREDENTIAL = /^AI_CREDENTIAL_(?=(?:ANTHROPIC|BEDROCK)_[A-Z0-9_]+$)[A-Z0-9_]{1,50}$/;
+/** Trustline's secrets that may come from a file: those above, and the AI and mail credentials. */
+const takesFile = (name: string) => SECRET_VARIABLES.has(name) || AI_CREDENTIAL.test(name) || MAIL_CREDENTIAL.test(name);
+
+/**
+ * Reads a file of `<NAME>=value` lines into `env`, each name matching
+ * `allowed`; blank lines and lines starting with `#` are passed over. Any
+ * other line stops the process, naming its number only, never what it
+ * holds. A variable already set wins. Nothing read is ever logged.
+ */
+function loadCredentialFile(env: NodeJS.ProcessEnv, fileVariable: string, allowed: RegExp, shape: string) {
+  const path = env[fileVariable];
+  if (!path) return;
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch {
+    throw new Error(`${fileVariable} names a file that cannot be read`);
+  }
+  for (const [i, raw] of text.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const at = line.indexOf('=');
+    const name = at > 0 ? line.slice(0, at).trim() : '';
+    const value = at > 0 ? line.slice(at + 1).trim() : '';
+    if (!allowed.test(name) || !value) {
+      throw new Error(`${fileVariable} line ${i + 1} is not ${shape}`);
+    }
+    if (!env[name]) env[name] = value;
+  }
+}
+
+/**
+ * The mail connections' credentials, together in one file
+ * (`MAIL_CREDENTIALS_FILE`, one Docker secret however many connections
+ * there are): one `MAIL_CREDENTIAL_<NAME>=value` per line.
+ */
+export function loadMailCredentials(env: NodeJS.ProcessEnv = process.env) {
+  loadCredentialFile(env, 'MAIL_CREDENTIALS_FILE', MAIL_CREDENTIAL, 'MAIL_CREDENTIAL_<NAME>=<value>');
+}
+
+/**
+ * The AI connections' credentials, together in one file
+ * (`AI_CREDENTIALS_FILE`, one Docker secret however many connections there
+ * are): one `AI_CREDENTIAL_ANTHROPIC_<NAME>=value` or
+ * `AI_CREDENTIAL_BEDROCK_<NAME>=value` per line, as the mail credentials'
+ * file. A name of no kind (`AI_CREDENTIAL_<NAME>`) or of any other secret
+ * stops the process, naming the line's number only.
+ */
+export function loadAiCredentials(env: NodeJS.ProcessEnv = process.env) {
+  loadCredentialFile(env, 'AI_CREDENTIALS_FILE', AI_CREDENTIAL, 'AI_CREDENTIAL_ANTHROPIC_<NAME>=<value> or AI_CREDENTIAL_BEDROCK_<NAME>=<value>');
+}
 
 export function loadSecretFiles(env: NodeJS.ProcessEnv = process.env) {
   for (const [key, path] of Object.entries(env)) {
@@ -45,6 +104,8 @@ export function loadSecretFiles(env: NodeJS.ProcessEnv = process.env) {
   }
 }
 loadSecretFiles();
+loadMailCredentials();
+loadAiCredentials();
 
 export function requireEnv(name: string): string {
   const value = process.env[name];

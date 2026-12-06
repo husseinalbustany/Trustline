@@ -470,14 +470,20 @@ export const AUDIT_ACTIONS = {
   import_window_changed: code('trustline', 'tenant', ['closesOn', 'reason', 'platformAdminId', 'platformAdminName'], { by: 'platform', module: 'policies', legacy: ['platformAdminEmail'] }),
   // Mirrored from Trustline's own log (spec, item 3): the client was made,
   // and what of it was changed (suspended or made active again, its time
-  // zone, its languages, its standard), with the old and new values.
+  // zone, its languages, its standard, whether its records are invented for
+  // a demonstration), with the old and new values. `demonstration` is a
+  // field of `changes`, listed here to be worded.
   client_created_by_platform: code('trustline', 'tenant', ['slug', 'plan', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
-  client_settings_changed_by_platform: code('trustline', 'tenant', ['changes', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
+  client_settings_changed_by_platform: code('trustline', 'tenant', ['changes', 'platformAdminId', 'platformAdminName', 'demonstration'], { by: 'platform' }),
   // How Trustline offers the client AI: on or off, each feature's provider
   // (where it processes) and model, the allowances, the medical option.
   // Trustline's staff have the signed contract addendum on file.
   ai_medical_agreement_confirmed: code('trustline', 'tenant', ['agreementId', 'version', 'confirmationReference', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
   ai_settings_changed: code('trustline', 'tenant', ['offered', 'features', 'allowances', 'medicalOptionAllowed', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
+  // How the client's email is sent (docs/specs/email.md, "Per-client mail
+  // delivery"): through its own mail service or Trustline's, and its own
+  // sender. Never the connection, which is Trustline's.
+  mail_settings_changed: code('trustline', 'tenant', ['ownMailService', 'fromAddress', 'fromName', 'replyTo', 'platformAdminId', 'platformAdminName'], { by: 'platform' }),
 
   // The audit trail itself.
   // The first entry the chain seals itself (migration 0058): how many were
@@ -543,8 +549,11 @@ export const AUDIT_ACTIONS = {
   control_check_updated: code('compliance', 'control_check', ['changed', 'frequencyMonths', 'performerId', 'reviewerId', 'nextDueOn', 'requirements']),
   // No free text in these entries: that a reason or reference was given, that the algorithm changed (security review 36, M1).
   control_check_ended: code('compliance', 'control_check', ['reasonGiven']),
-  control_check_performed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'evidenceReferenceGiven']),
-  control_check_signed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'signatureId', 'evidenceFiles', 'nextDueOn']),
+  // `performedOn`: the day it was performed; `recordedLate`: recorded later
+  // than that, a check performed before the calendar was used (decision 12),
+  // with a reason given (never the reason).
+  control_check_performed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'evidenceReferenceGiven', 'performedOn', 'recordedLate', 'reasonGiven']),
+  control_check_signed: code('compliance', 'control_check', ['occurrenceId', 'dueOn', 'result', 'signatureId', 'evidenceFiles', 'nextDueOn', 'performedOn', 'recordedLate']),
   control_check_remediation_set: code('compliance', 'control_check', ['occurrenceId']),
   // The PCI inventory (docs/specs/pci-inventory.md).
   inventory_component_created: code('inventory', 'inventory_component', ['reference', 'kind', 'scope', 'ownerId']),

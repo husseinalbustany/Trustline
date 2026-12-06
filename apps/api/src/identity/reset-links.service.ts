@@ -4,8 +4,10 @@ import type { Transaction } from '../database/client.js';
 import { emailQueue, userTokens, type tenants, type users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { MailConfig } from '../email/config.js';
+import { MailLog, routeOf } from '../email/mail-log.js';
+import { MailRoutes, type MailHeld, type MailRoute } from '../email/mail-routes.js';
 import { renderMail } from '../email/render.js';
-import { MAIL_CONFIG, MAIL_SENDER, MailFailure, type MailSender } from '../email/sender.js';
+import { classifySmtpError, MAIL_CONFIG, MAIL_SENDER, MailFailure, type MailSender } from '../email/sender.js';
 import { localeFor } from '../email/wording/index.js';
 import { pickText } from '../i18n/locales.js';
 import { hashToken, INVITE_HOURS } from './provisioning.service.js';
@@ -34,11 +36,36 @@ export class ResetLinks {
     private readonly tenantDb: TenantDb,
     @Inject(MAIL_SENDER) private readonly sender: MailSender,
     @Inject(MAIL_CONFIG) private readonly config: MailConfig,
+    private readonly routes: MailRoutes,
+    private readonly log: MailLog,
   ) {}
 
-  /** Refuses at once where the email could only be kept in the outbox, in production. */
+  /**
+   * Refuses at once where the email could only be kept in the outbox, in
+   * production: the deployment's own mail service, for a request that
+   * names no client yet ("forgot password", whose answer is the same for
+   * every organization and address).
+   */
   assertCanSend() {
     if (process.env.NODE_ENV === 'production' && this.sender.mode === 'outbox') {
+      throw new ServiceUnavailableException({ code: 'link_not_sent' });
+    }
+  }
+
+  /**
+   * For one client, through its own mail service (docs/specs/email.md,
+   * "Per-client mail delivery"): refuses at once, 503 `link_not_sent`,
+   * where its email could only be kept in the outbox, in production, or
+   * its own connection cannot send now, or its mail service, or its
+   * sender, is paused after a refusal or a failure to reach it (security
+   * review of the email worker, finding 11). In the caller's transaction,
+   * if it has one.
+   */
+  async assertCanSendFor(tenantId: string, tx?: Transaction) {
+    const route = tx
+      ? await this.routes.routeFor(tx, tenantId)
+      : await this.tenantDb.withTenant(tenantId, (own) => this.routes.routeFor(own, tenantId));
+    if ('held' in route || this.routes.pauseOf(tenantId, route) || (process.env.NODE_ENV === 'production' && route.sender.mode === 'outbox')) {
       throw new ServiceUnavailableException({ code: 'link_not_sent' });
     }
   }
@@ -129,14 +156,30 @@ export class ResetLinks {
         preferencesHref: null,
       },
     );
-    const domain = this.config.from.address.split('@')[1] ?? 'localhost';
     let failed: string | null = null;
+    let handed = false;
+    // Read in the `try` (security review of the API, L3): should the
+    // lookup fail, the link is still voided and its queue row finished.
+    let route: MailRoute | MailHeld | null = null;
     try {
-      await this.sender.send({
+      // Through the client's own mail service, with its sender, if it has one.
+      route = await this.tenantDb.withTenant(tenant.id, (tx) => this.routes.routeFor(tx, tenant.id));
+      if ('held' in route) throw new MailFailure('retry', route.held);
+      // Paused after the service refused the login or the sender, or could
+      // not be reached (security review of the email worker, finding 11):
+      // not tried, so that a refused credential is not sent again at every
+      // request. Not sent, with the code of why it was paused.
+      const pause = this.routes.pauseOf(tenant.id, route);
+      if (pause) throw new MailFailure('retry', pause.code);
+      const domain = (route.from ?? this.config.from).address.split('@')[1] ?? 'localhost';
+      handed = true;
+      await route.sender.send({
         tenantId: tenant.id,
         queueId: link.queueId,
         to: user.email,
         ...rendered,
+        ...(route.from && { from: route.from }),
+        ...(route.replyTo && { replyTo: route.replyTo }),
         messageId: `<${link.queueId}@${domain}>`,
         headers: {
           'Auto-Submitted': 'auto-generated',
@@ -145,21 +188,51 @@ export class ResetLinks {
         },
       });
     } catch (error) {
-      failed = error instanceof MailFailure ? error.code : 'unknown';
-      this.logger.error(`${category === 'invitation' ? 'Invitation' : 'Password'} link not sent for client ${tenant.id} (${failed})`);
+      // Classified as the worker classifies it: a sender may throw what
+      // the SMTP client threw.
+      const failure = classifySmtpError(error);
+      failed = failure.code;
+      // Its service, or its sender, waits now for every request and the
+      // worker alike.
+      const usable = route && !('held' in route) ? route : null;
+      const paused = handed && usable ? this.routes.pause(tenant.id, usable, failure) : null;
+      this.logger.error(
+        `${category === 'invitation' ? 'Invitation' : 'Password'} link not sent for client ${tenant.id} (${failed})${paused ? `; its mail service is paused until ${new Date(paused.until).toISOString()}` : !handed && usable ? '; not tried: its mail service is paused' : ''}`,
+      );
     }
     await this.tenantDb.withTenant(tenant.id, async (tx) => {
-      await tx
+      const now = new Date();
+      const [queued] = await tx
         .update(emailQueue)
         .set({
           status: failed ? 'failed' : 'sent',
           reason: failed ? 'not_sent' : null,
           lastError: failed,
-          sentAt: failed ? null : new Date(),
+          sentAt: failed ? null : now,
           claimedUntil: null,
-          updatedAt: new Date(),
+          updatedAt: now,
         })
-        .where(eq(emailQueue.id, link.queueId));
+        .where(eq(emailQueue.id, link.queueId))
+        .returning({ createdAt: emailQueue.createdAt });
+      // The sent-email log: the address and the subject, never the link.
+      await this.log.record(tx, {
+        tenantId: tenant.id,
+        queueId: link.queueId,
+        userId: user.id,
+        category: 'request',
+        kind: category,
+        status: failed || !route ? 'failed' : 'held' in route || route.sender.mode !== 'outbox' ? 'sent' : 'kept',
+        reason: failed ? 'not_sent' : null,
+        lastError: failed,
+        attempts: 1,
+        queuedAt: queued?.createdAt ?? now,
+        sentAt: failed ? null : now,
+        to: user.email,
+        subject: rendered.subject,
+        locale,
+        route: route ? routeOf(route) : null,
+        at: now,
+      });
       if (failed) {
         // Voided; one the person asked for also expires as it was made, so
         // that it is not counted as sent (security review 40, S1).

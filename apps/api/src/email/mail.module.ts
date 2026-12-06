@@ -6,8 +6,11 @@ import {
   NotificationPreferencesController,
   UnsubscribeController,
 } from './email.controller.js';
+import { EmailLogController } from './email-log.controller.js';
 import { EmailPreferencesService } from './email-preferences.service.js';
+import { MailLog } from './mail-log.js';
 import { MailQueue } from './mail-queue.service.js';
+import { MailRoutes } from './mail-routes.js';
 import {
   MAIL_CONFIG,
   MAIL_SENDER,
@@ -28,6 +31,7 @@ import {
   controllers: [
     NotificationPreferencesController,
     EmailSettingsController,
+    EmailLogController,
     UnsubscribeController,
   ],
   providers: [
@@ -41,10 +45,17 @@ import {
           : new OutboxSender(tenantDb),
       inject: [MAIL_CONFIG, TenantDb],
     },
+    // Which mail service each client's email goes through: the one above,
+    // or the client's own connection (docs/specs/email.md, "Per-client
+    // mail delivery").
+    MailRoutes,
     MailQueue,
+    // The sent-email log (docs/specs/email.md, "The sent-email log"): what
+    // the worker and every request that sends records.
+    MailLog,
     EmailPreferencesService,
   ],
-  exports: [MAIL_CONFIG, MAIL_SENDER, MailQueue, EmailPreferencesService],
+  exports: [MAIL_CONFIG, MAIL_SENDER, MailRoutes, MailQueue, MailLog, EmailPreferencesService],
 })
 export class MailModule implements OnModuleDestroy {
   constructor(@Inject(MAIL_SENDER) private readonly sender: MailSender) {}

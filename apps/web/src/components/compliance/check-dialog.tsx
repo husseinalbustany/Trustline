@@ -32,7 +32,7 @@ export function CheckDialog({
   onSaved: (check: Check) => void;
 }) {
   const session = useSession();
-  const explain = useComplianceRefusal(t);
+  const explain = useComplianceRefusal(t, lang);
   const cardNotice = useCardNotice();
   const f = t.fields;
   const [starters, setStarters] = useState<Starter[] | null>(null);

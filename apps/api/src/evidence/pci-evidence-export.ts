@@ -49,6 +49,13 @@ export function stateOf(r: EvidenceRecord, locale: Locale, day: (d: string) => s
   }
   const words = ((w.status as Record<string, Record<string, string>>)[r.kind] ?? {}) as Record<string, string>;
   const parts = [words[r.status] ?? r.status];
+  if (r.kind === 'check' && r.lastPerformed?.performedOn) {
+    // The day it was performed, and, recorded later, the day it was recorded (compliance calendar, decision 12).
+    const p = r.lastPerformed;
+    parts.push(fill(w.lastPerformed, { date: day(p.performedOn!) }));
+    if (p.recordedLate && p.recordedOn) parts.push(fill(w.recordedLate, { date: day(p.recordedOn) }));
+    if (!p.signed) parts.push(w.awaitingReview);
+  }
   if (r.kind === 'check' && r.nextDueOn && r.status === 'active') parts.push(fill(w.nextDue, { date: day(r.nextDueOn) }));
   return parts.join(w.separator);
 }

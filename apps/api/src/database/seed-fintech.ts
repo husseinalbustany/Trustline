@@ -1,28 +1,53 @@
 import { randomBytes } from 'node:crypto';
+import { chmodSync, existsSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { NestFactory } from '@nestjs/core';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { AppModule } from '../app.module.js';
 import { setupApp } from '../app.setup.js';
 import { requireEnv } from '../env.js';
 import { dayOf, shiftDay } from '../i18n/time-zones.js';
-import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_DOCUMENTS, INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
+import { TwoFactorService } from '../identity/two-factor.service.js';
 import { createDatabase } from './client.js';
 import { seedSignIn } from './seed-sign-in.js';
-import { auditLog, plans, roles, subscriptions, tenants, users } from './schema.js';
+import { assertOutsideRepository, DEFAULT_CLIENT, STORY, type ClientPerson, type FintechClient, type UnitKey } from './seed-fintech-client.js';
+import { complianceCalendar, en, evidenceSummary, pciInventory, providerRegister, type Call, type Ctx, type People, type Person } from './seed-fintech-pci.js';
+import { documents } from './seed-fintech-documents.js';
+import { incidents, risks, training } from './seed-fintech-story.js';
+import { auditLog, emailQueue, emailSettings, plans, roles, sessions, subscriptions, tenants, twoFactorRecoveryCodes, users, userTwoFactor } from './schema.js';
 import { TrainingCheck } from '../training/training-check.service.js';
 import { TenantDb } from './tenant-db.service.js';
 
+export { FINTECH_SLUG, readClientFile } from './seed-fintech-client.js';
+
 /**
  * The fintech demonstration client (`fintech-demo`): a made-up company that
- * runs loyalty programmes for banks, on the information-security profile
+ * runs card-linked loyalty programmes for banks, a PCI DSS service
+ * provider to them and a merchant for its members' top-ups, on the
+ * information-security profile
  * (docs/specs/industry-profiles.md), so that every screen of that profile
- * looks as it would in use. A few units, ten people, incidents of every
- * severity with one major incident and its investigation, risks from the
- * starter list with their ratings, some of the starter documents published,
- * and two courses assigned. No real company, bank, person or card: every
- * name and every story here is invented, and no text holds a card number.
+ * looks as it would in use, its PCI DSS v4.0.1 programme included. A few
+ * units, ten people, incidents of every severity with one major incident,
+ * its investigation and its external notices, risks from the starter list
+ * with their ratings, every starter document with its PCI DSS references
+ * (the PCI-critical ones written in full and imported as approved before
+ * Trustline, some acknowledged; the rest drafts), two courses, the compliance calendar
+ * (every starter check and the custom ones of a card programme), the
+ * third-party provider register and the PCI inventory: so that the PCI DSS
+ * evidence view has records under most requirements. No real company, bank,
+ * provider, person or card: every name and story here is invented, and no
+ * text holds a card number. The story is in seed-fintech-story.ts, the
+ * documents in seed-fintech-documents.ts (their text in
+ * seed-fintech-texts.ts), the PCI areas in seed-fintech-pci.ts.
+ *
+ * Its dates are honest: the company used Trustline from the day it is
+ * built. What was approved or done before is not recorded as done in
+ * Trustline: documents approved before come in by import, with the day
+ * and the body that approved them; the compliance calendar's earlier
+ * cycles come in as checks recorded later, with the day each was
+ * performed and where its record is kept, shown as recorded later; only
+ * the occurrences due from the last few days are performed now.
  *
  * It works in English only. The client itself is made here, as the portal
  * makes one, and everything else through the API, run in this process, so
@@ -30,60 +55,140 @@ import { TenantDb } from './tenant-db.service.js';
  * Run once, after `seed()` (it needs the plans): a client already built is
  * left as it is. Its people sign in with `FINTECH_DEMO_PASSWORD`, or else
  * `SHOWCASE_PASSWORD`, or a password made for the run and printed once.
+ *
+ * **A client from a people file** (`seedFintech({ client })`, from
+ * `pnpm db:seed -- --fintech-client <path.json>`; seed-fintech-client.ts
+ * for the format, fintech-client.example.json for an example): the same
+ * story, with the file's company name and people, each playing one or more
+ * parts of it (the roles of every part they play). English only. Kept
+ * outside the repository (`*.client.json` is ignored by git). Since its
+ * people are real:
+ * - its email is switched off for the organization from the start (audited)
+ *   and left off: nothing is sent while it is built, every email queued by
+ *   the build is marked skipped (`seed_build`), and its administrator
+ *   switches email on in Settings when its people are to receive it;
+ * - `signIn: "password"` people each get a password of their own, made
+ *   for the run and written only to the file named by
+ *   `--fintech-client-passwords <path>` (mode 0600, never overwritten,
+ *   never printed). Never one shared password (FINTECH_CLIENT_PASSWORD is
+ *   refused): with it one person could sign in as another and enrol their
+ *   two-factor sign-in in their place;
+ * - the people file and the passwords file are refused inside the
+ *   repository unless git ignores them;
+ * - `signIn: "invite"` people are given a random password for the build
+ *   only, which is removed at its end: they are left invited, with no
+ *   password, for their administrator to invite from the Users screen;
+ * - nobody keeps a session or a two-factor enrolment the build made: each
+ *   sets up their own authenticator at their first sign-in. Every one of
+ *   these steps is audited, with no person as its actor: the seed did it,
+ *   not one of the client's people;
+ * - no password and no two-factor secret is printed.
+ * - its records are invented: the story's, signed in the names of the
+ *   people who play its parts.
+ * `--reset-fintech` removes and builds again the client being built, and
+ * only a client this seed made, the built-in one included.
  */
-export const FINTECH_SLUG = 'fintech-demo';
-const DOMAIN = 'fintech-demo.invalid';
-const ADMIN_EMAIL = `admin@${DOMAIN}`;
-const COMPANY = 'Juniper Points (demonstration company)';
 
-/** The command that starts the demonstration client again, said wherever it is needed. */
-const RESET = 'pnpm db:seed -- --reset-fintech';
+/** Who made a client, in its first audit entry: how a reset knows the client is this seed's to remove. */
+const SEED_MARK = 'seed-fintech (pnpm db:seed)';
 
 type Db = ReturnType<typeof createDatabase>['db'];
-type Call = <T = any>(method: string, path: string, body?: unknown, cookie?: string) => Promise<T>; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Person = { id: string; cookie: string };
-type People = Record<string, Person>;
 
-const en = (text: string) => ({ en: text });
+/** The passwords of the run: each person's, by email; the shared one to print, for the built-in (invented) client only. */
+type Passwords = { of: Map<string, string>; printed: string | null; file: { path: string; lines: string[] } | null };
+
+const made = () => randomBytes(18).toString('base64url');
 
 /**
- * Builds the demonstration client once. Its completion is an audit entry
- * written last (`showcase_seeded`, "Showcase data loaded"): a client that is
- * there without that entry was left half-built by a run that failed, and is
+ * Chooses every password before anything is changed, and refuses at once
+ * what cannot work. Never prints a password of a file-built client.
+ */
+function choosePasswords(client: FintechClient, passwordsFile?: string): Passwords {
+  if (!client.fromFile) {
+    const chosen = process.env.FINTECH_DEMO_PASSWORD || process.env.SHOWCASE_PASSWORD;
+    const password = chosen || randomBytes(12).toString('base64url');
+    return { of: new Map(client.people.map((p) => [p.email, password])), printed: chosen ? null : password, file: null };
+  }
+  // One password for several real people would let one sign in as another,
+  // and enrol two-factor sign-in in their place.
+  if (process.env.FINTECH_CLIENT_PASSWORD !== undefined) {
+    throw new Error('FINTECH_CLIENT_PASSWORD is not used for a client file: each person gets a password of their own, written to --fintech-client-passwords <path>. Unset it.');
+  }
+  const signing = client.people.filter((p) => p.signIn === 'password');
+  if (signing.length > 0 && !passwordsFile) {
+    throw new Error('People who sign in with a password need one: give --fintech-client-passwords <path>, where a password made for each is written.');
+  }
+  if (passwordsFile) {
+    assertOutsideRepository(passwordsFile, 'passwords file');
+    if (existsSync(passwordsFile)) throw new Error(`The passwords file ${passwordsFile} exists already; it is never overwritten. Move it away or name another.`);
+  }
+  const of = new Map<string, string>();
+  const lines: string[] = [];
+  for (const person of client.people) {
+    // Someone to be invited gets a password for the build only, never written anywhere.
+    const password = made();
+    of.set(person.email, password);
+    if (person.signIn === 'password') lines.push(`${person.email}\t${password}`);
+  }
+  return { of, printed: null, file: passwordsFile ? { path: passwordsFile, lines } : null };
+}
+
+/**
+ * Builds the client once. Its completion is an audit entry written last
+ * (`showcase_seeded`, "Showcase data loaded"): a client that is there
+ * without that entry was left half-built by a run that failed, and is
  * refused loudly, unless `reset` (`--reset-fintech`) asks to remove the
  * client, and only it, and build it again.
  */
-export async function seedFintech(options: { reset?: boolean } = {}) {
+export async function seedFintech(options: { reset?: boolean; client?: FintechClient; passwordsFile?: string } = {}) {
+  const client = options.client ?? DEFAULT_CLIENT;
+  const label = client.fromFile ? `The client "${client.slug}"` : 'The fintech demonstration client';
+  const reset = client.fromFile ? 'pnpm db:seed -- --fintech-client <its file> --reset-fintech' : 'pnpm db:seed -- --reset-fintech';
   const { pool, db } = createDatabase(requireEnv('DATABASE_URL'));
   try {
-    const [found] = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, FINTECH_SLUG));
+    const [found] = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, client.slug));
     if (found) {
       const built =
         (await db.select({ id: auditLog.id }).from(auditLog).where(and(eq(auditLog.tenantId, found.id), eq(auditLog.action, 'showcase_seeded'))).limit(1)).length > 0;
       if (!options.reset) {
         if (built) {
-          console.log('Fintech demonstration client already seeded: left as it is.');
+          const marked = await markExisting(db, found.id, client);
+          console.log(`${label} is already seeded: left as it is${marked ? ', and marked as a demonstration client' : ''}.`);
           return;
         }
         throw new Error(
-          `The fintech demonstration client ("${FINTECH_SLUG}") was left half-built by an earlier run that failed. ` +
-            `Nothing was changed. To remove that client's data, and only its, and build it again, run: ${RESET}`,
+          `${label} ("${client.slug}") was left half-built by an earlier run that failed. ` +
+            `Nothing was changed. To remove that client's data, and only its, and build it again, run: ${reset}`,
         );
       }
-      await removeClient(db, found.id);
-      console.log('Fintech demonstration client removed; building it again.');
     }
-    const password = process.env.FINTECH_DEMO_PASSWORD || process.env.SHOWCASE_PASSWORD || randomBytes(12).toString('base64url');
+    const passwords = choosePasswords(client, options.passwordsFile);
+    if (found) await assertOurs(db, found.id, client.slug);
+    if (passwords.file) {
+      // Written before anything changes: a write that fails leaves the old
+      // client as it was, and the accounts made never have a password nobody has.
+      writeFileSync(passwords.file.path, `# Sign-in passwords for "${client.slug}", made by the seed. Keep this file secret.\n${passwords.file.lines.join('\n')}\n`, { mode: 0o600, flag: 'wx' });
+      chmodSync(passwords.file.path, 0o600);
+    }
+    if (found) {
+      await removeClient(db, found.id, client.slug);
+      console.log(`${label} removed; building it again.`);
+    }
     try {
-      await build(db, password);
+      await build(db, client, passwords);
     } catch (error) {
-      console.error(`The fintech demonstration client could not be built: ${error instanceof Error ? error.message : String(error)}`);
-      console.error(`It is left half-built. To start it again, run: ${RESET}`);
+      console.error(`${label} could not be built: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`It is left half-built. To start it again, run: ${reset}`);
       throw error;
     }
-    console.log(`Fintech demonstration client seeded: sign in to "${FINTECH_SLUG}" as ${ADMIN_EMAIL} and the others listed in seed-fintech.ts.`);
-    if (!process.env.FINTECH_DEMO_PASSWORD && !process.env.SHOWCASE_PASSWORD) {
-      console.log(`Their password, made for this run (set FINTECH_DEMO_PASSWORD to choose one): ${password}`);
+    const admin = client.people.find((p) => p.plays.includes('admin'))!;
+    if (!client.fromFile) {
+      console.log(`Fintech demonstration client seeded: sign in to "${client.slug}" as ${admin.email} and the others listed in seed-fintech-client.ts.`);
+      if (passwords.printed) console.log(`Their password, made for this run (set FINTECH_DEMO_PASSWORD to choose one): ${passwords.printed}`);
+    } else {
+      const invited = client.people.filter((p) => p.signIn === 'invite').length;
+      console.log(`${label} seeded. ${client.people.length - invited} people sign in with a password (each their own, written to ${passwords.file?.path ?? 'no file: none needed'}) and set up two-factor sign-in at their first sign-in; ${invited} wait to be invited from the Users screen.`);
+      console.log(`Its email is switched off: its administrator switches it on in Settings when its people are to receive email.`);
     }
   } finally {
     await pool.end();
@@ -91,16 +196,54 @@ export async function seedFintech(options: { reset?: boolean } = {}) {
 }
 
 /**
- * Removes the demonstration client's rows, and only its: every table with a
- * `tenant_id`, by that id, then the client itself, in one transaction, as
- * the owner, with the links between its rows unchecked while they all go
- * (as seed-showcase.ts does for the showcase hospital). Refused for any
- * slug but this one.
+ * Whether this seed made the client: its first audit entry,
+ * `client_created_by_platform`, names the seed and no member of Trustline's
+ * staff (the portal always names one). Asked for every client, the
+ * built-in one included; a client made otherwise is never removed here.
  */
-async function removeClient(db: Db, tenantId: string) {
+const SEED_MADE = (tenantId: string) => sql`
+  select exists (select from audit_log where tenant_id = ${tenantId} and action = 'client_created_by_platform'
+    and changes->>'platformAdminName' = ${SEED_MARK}
+    and coalesce(changes->'platformAdminId', 'null'::jsonb) = 'null'::jsonb) as ours`;
+
+async function assertOurs(db: Pick<Db, 'execute'>, tenantId: string, slug: string) {
+  const { rows } = await db.execute<{ ours: boolean }>(SEED_MADE(tenantId));
+  if (!rows[0]?.ours) throw new Error(`The client "${slug}" was not made by this seed, and is never removed by it. Nothing was changed.`);
+}
+
+/**
+ * Marks a client built by an earlier run as a demonstration client (safe
+ * to repeat: a client marked already is left as it is, and nothing is
+ * audited). Only a client this seed made, or the built-in one, whose slug
+ * is the seed's own (one built before the seed named itself in the
+ * client's first entry has no such entry). True if it was marked now.
+ */
+async function markExisting(db: Db, tenantId: string, client: FintechClient) {
+  const { rows } = await db.execute<{ ours: boolean }>(SEED_MADE(tenantId));
+  if (!rows[0]?.ours && client.fromFile) return false;
+  const context = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
+  try {
+    const provisioning = context.get(ProvisioningService);
+    const change = await db.transaction((tx) => provisioning.markDemonstration(tx, tenantId, { platformAdminId: null, platformAdminName: SEED_MARK }));
+    return change !== null;
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * Removes the client's rows, and only its: every table with a `tenant_id`,
+ * by that id, then the client itself, in one transaction, as the owner,
+ * with the links between its rows unchecked while they all go (as
+ * seed-showcase.ts does for the showcase hospital). Refused for any client
+ * this seed did not make (`assertOurs`).
+ */
+async function removeClient(db: Db, tenantId: string, slug: string) {
   await db.transaction(async (tx) => {
     const [row] = await tx.select({ slug: tenants.slug }).from(tenants).where(eq(tenants.id, tenantId));
-    if (row?.slug !== FINTECH_SLUG) throw new Error('Only the fintech demonstration client is ever removed by this seed');
+    if (row?.slug !== slug) throw new Error('Only the client being built is ever removed by this seed');
+    // Asked again in the transaction that removes it.
+    await assertOurs(tx, tenantId, slug);
     const { rows: tables } = await tx.execute<{ name: string }>(sql`
       select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'tenants'
@@ -115,7 +258,24 @@ async function removeClient(db: Db, tenantId: string) {
   });
 }
 
-async function build(db: Db, password: string) {
+/** The grants of every part a person plays and of the roles the file gives them, each once; someone with none reports. */
+function grantsOf(person: ClientPerson, units: Record<UnitKey, string>, roleIds: Record<string, string>) {
+  const grants: [string, UnitKey | null][] = [
+    ...person.plays.flatMap((k) => STORY[k].grants),
+    // The file's own roles, for the whole organization.
+    ...person.roles.map((code): [string, UnitKey | null] => [code, null]),
+  ];
+  if (grants.length === 0) grants.push(['reporter', null]);
+  const unique = new Map(grants.map(([role, unit]) => [`${role}:${unit}`, { roleId: roleIds[role], orgUnitId: unit ? units[unit] : null }]));
+  return [...unique.values()];
+}
+
+function homeOf(person: ClientPerson): UnitKey | null {
+  if (person.plays.length === 0) return 'root';
+  return person.plays.map((k) => STORY[k].home).find((h) => h !== null) ?? null;
+}
+
+async function build(db: Db, client: FintechClient, passwords: Passwords) {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
   setupApp(app);
   await app.listen(0, '127.0.0.1');
@@ -134,10 +294,11 @@ async function build(db: Db, password: string) {
       return (cookieOut ? { body: parsed, cookie: cookieOut } : parsed) as never;
     };
     // Through the real sign-in, two-factor enrolment included (seed-sign-in.ts).
-    const { login, printEnrolled } = seedSignIn(call, FINTECH_SLUG, password);
+    const { login, printEnrolled } = seedSignIn(call, client.slug, passwords.printed ?? '');
+    const passwordOf = (email: string) => passwords.of.get(email)!;
 
     // The client, as the portal makes one: on the plan with every module,
-    // with what its profile starts with.
+    // with what its profile starts with. English only.
     const tenantDb = app.get(TenantDb);
     const provisioning = app.get(ProvisioningService);
     const [complete] = await db.select({ id: plans.id }).from(plans).where(eq(plans.code, 'complete'));
@@ -146,19 +307,29 @@ async function build(db: Db, password: string) {
       const [created] = await tx
         .insert(tenants)
         .values({
-          slug: FINTECH_SLUG,
-          name: en(COMPANY),
+          slug: client.slug,
+          name: en(client.company.en),
           locales: ['en'],
           defaultLocale: 'en',
           industryProfile: 'infosec',
           accreditationStandard: 'PCI_DSS_4',
-          timeZone: 'Asia/Beirut',
+          timeZone: client.timeZone,
         })
         .returning();
       await tx.insert(subscriptions).values({ tenantId: created.id, planId: complete.id, status: 'active', startsOn: new Date().toISOString().slice(0, 10) });
+      // Its first entry, as the portal writes it, naming this seed.
+      await provisioning.auditClientCreated(tx, created.id, { slug: created.slug, plan: 'complete', platformAdminId: null, platformAdminName: SEED_MARK });
+      // A demonstration client, whatever people it has: its records are invented (audited, by the seed).
+      await provisioning.markDemonstration(tx, created.id, { platformAdminId: null, platformAdminName: SEED_MARK });
       return created;
     });
+    const adminPerson = client.people.find((p) => p.plays.includes('admin'))!;
     const firstInvite = await tenantDb.withTenant(tenant.id, async (tx) => {
+      // Real people: no email from the first moment, before anyone exists to be sent one.
+      if (client.fromFile) {
+        await tx.insert(emailSettings).values({ tenantId: tenant.id, enabled: false }).onConflictDoUpdate({ target: emailSettings.tenantId, set: { enabled: false, updatedAt: new Date() } });
+        await provisioning.audit(tx, tenant.id, null, 'email_setting_changed', 'tenant', tenant.id, { enabled: { from: true, to: false } });
+      }
       await provisioning.ensureSystemRoles(tx, tenant.id);
       await provisioning.ensureIncidentCategories(tx, tenant.id);
       await provisioning.ensureResponseRules(tx, tenant.id);
@@ -166,371 +337,195 @@ async function build(db: Db, password: string) {
       await provisioning.ensureRiskDefaults(tx, tenant.id);
       await provisioning.ensureInvestigationRoute(tx, tenant.id);
       const [administrator] = await tx.select({ id: roles.id }).from(roles).where(and(eq(roles.tenantId, tenant.id), eq(roles.code, 'administrator')));
-      const user = await provisioning.createUser(tx, tenant.id, { name: en('Dana Whitfield'), email: ADMIN_EMAIL }, [{ roleId: administrator.id, orgUnitId: null }], null);
-      return (await provisioning.createInvite(tx, tenant.id, user.id, 'invitation')).token;
+      const user = await provisioning.createUser(tx, tenant.id, { name: en(adminPerson.name), email: adminPerson.email, jobTitle: adminPerson.jobTitle }, [{ roleId: administrator.id, orgUnitId: null }], null);
+      return { userId: user.id, token: (await provisioning.createInvite(tx, tenant.id, user.id, 'invitation')).token };
     });
-    await call('POST', '/auth/invite/accept', { org: FINTECH_SLUG, token: firstInvite, password });
-    const admin = await login(ADMIN_EMAIL);
+    await call('POST', '/auth/invite/accept', { org: client.slug, token: firstInvite.token, password: passwordOf(adminPerson.email) });
+    const adminCookie = await login(adminPerson.email, passwordOf(adminPerson.email));
     const today = dayOf(new Date(), tenant.timeZone);
 
     // The company and its four departments.
-    const units: Record<string, string> = {};
-    const unit = async (code: string, type: 'facility' | 'department', name: string, parent: string | null) => {
-      units[code] = (await call<{ id: string }>('POST', '/org-units', { type, code, name: en(name), parentId: parent }, admin)).id;
+    const units = {} as Record<UnitKey, string>;
+    const unit = async (key: UnitKey, type: 'facility' | 'department', name: string) => {
+      const code = key === 'root' ? client.codePrefix : `${client.codePrefix}-${key}`;
+      units[key] = (await call<{ id: string }>('POST', '/org-units', { type, code, name: en(name), parentId: key === 'root' ? null : units.root }, adminCookie)).id;
     };
-    await unit('JPT', 'facility', 'Juniper Points', null);
-    await unit('JPT-ENG', 'department', 'Engineering', units.JPT);
-    await unit('JPT-OPS', 'department', 'Operations and IT', units.JPT);
-    await unit('JPT-SEC', 'department', 'Security and Compliance', units.JPT);
-    await unit('JPT-SUP', 'department', 'Customer Support', units.JPT);
+    await unit('root', 'facility', client.shortName);
+    await unit('ENG', 'department', 'Engineering');
+    await unit('OPS', 'department', 'Operations and IT');
+    await unit('SEC', 'department', 'Security and Compliance');
+    await unit('SUP', 'department', 'Customer Support');
 
     const roleIds: Record<string, string> = Object.fromEntries(
-      (await call<{ roles: { code: string; id: string }[] }>('GET', '/roles', undefined, admin)).roles.map((r) => [r.code, r.id]),
+      (await call<{ roles: { code: string; id: string }[] }>('GET', '/roles', undefined, adminCookie)).roles.map((r) => [r.code, r.id]),
     );
 
-    // The people: invented names.
-    const people: People = { admin: { id: (await db.select({ id: users.id }).from(users).where(and(eq(users.tenantId, tenant.id), eq(users.email, ADMIN_EMAIL))))[0].id, cookie: admin } };
-    const person = async (key: string, name: string, home: string, grants: [string, string | null][], jobTitle: string) => {
-      const email = `${key}@${DOMAIN}`;
-      const made = await call<{ user: { id: string }; invite: { token: string } }>(
+    // The file's roles, checked against the client's own before anyone else is made.
+    for (const [i, person] of client.people.entries()) {
+      const unknown = person.roles.find((code) => !roleIds[code]);
+      if (unknown) throw new Error(`people[${i}].roles: the client has no role "${unknown}".`);
+    }
+
+    // The people, each playing their parts.
+    const p = {} as People;
+    const ids = new Map<string, string>();
+    const admin: Person = { id: firstInvite.userId, email: adminPerson.email, password: passwordOf(adminPerson.email), cookie: adminCookie };
+    ids.set(adminPerson.email, admin.id);
+    for (const k of adminPerson.plays) p[k] = admin;
+    if (adminPerson.plays.length > 1 || adminPerson.roles.some((r) => r !== 'administrator')) {
+      // Their other parts' roles: nobody changes their own over the API, so
+      // through the service the Users screen uses, audited as it does.
+      const roles = grantsOf(adminPerson, units, roleIds);
+      await tenantDb.withTenant(tenant.id, async (tx) => {
+        await provisioning.setRoles(tx, tenant.id, admin.id, roles, null);
+        await provisioning.audit(tx, tenant.id, null, 'user_roles_changed', 'user', admin.id, { before: [{ roleId: roleIds.administrator, orgUnitId: null }], roles });
+      });
+      const home = homeOf(adminPerson);
+      if (home) await call('PATCH', `/users/${admin.id}`, { orgUnitId: units[home] }, adminCookie);
+    }
+    for (const person of client.people) {
+      if (person === adminPerson) continue;
+      const home = homeOf(person);
+      const madeUser = await call<{ user: { id: string }; invite: { token: string } }>(
         'POST',
         '/users',
-        { name: en(name), email, orgUnitId: units[home], jobTitle, roles: grants.map(([role, orgUnitId]) => ({ roleId: roleIds[role], orgUnitId })) },
-        admin,
+        { name: en(person.name), email: person.email, orgUnitId: home ? units[home] : null, jobTitle: person.jobTitle, roles: grantsOf(person, units, roleIds) },
+        adminCookie,
       );
-      await call('POST', '/auth/invite/accept', { org: FINTECH_SLUG, token: made.invite.token, password });
-      people[key] = { id: made.user.id, cookie: await login(email) };
-    };
-    await person('samir', 'Samir Okafor', 'JPT', [['approving_authority', null], ['reporter', null]], 'Chief executive');
-    await person('leila', 'Leila Brandt', 'JPT-SEC', [['quality_officer', null]], 'Information security officer');
-    await person('tomas', 'Tomas Ferreira', 'JPT-SEC', [['quality_officer', null]], 'PCI compliance manager');
-    await person('jonas', 'Jonas Abara', 'JPT-SEC', [['reporter', null]], 'Security operations engineer');
-    await person('priya', 'Priya Nakamura', 'JPT-ENG', [['department_manager', units['JPT-ENG']]], 'Head of engineering');
-    await person('marco', 'Marco Lindqvist', 'JPT-ENG', [['reporter', null]], 'Software developer');
-    await person('farah', 'Farah Delacroix', 'JPT-OPS', [['department_manager', units['JPT-OPS']]], 'IT and cloud operations lead');
-    await person('nour', 'Nour Castellan', 'JPT-SUP', [['department_manager', units['JPT-SUP']]], 'Customer support lead');
-    await person('elena', 'Elena Voss', 'JPT-SUP', [['reporter', null]], 'Support agent');
+      const password = passwordOf(person.email);
+      await call('POST', '/auth/invite/accept', { org: client.slug, token: madeUser.invite.token, password });
+      const signedIn: Person = { id: madeUser.user.id, email: person.email, password, cookie: await login(person.email, password) };
+      ids.set(person.email, signedIn.id);
+      for (const k of person.plays) p[k] = signedIn;
+    }
 
-    await risks(call, people, units, today);
-    await incidents(call, people, units, today);
-    await documents(call, people, units, password);
+    const ctx: Ctx = {
+      call,
+      p,
+      units,
+      today,
+      at: (daysAgo, hour) => new Date(Date.parse(`${shiftDay(today, -daysAgo)}T${String(hour).padStart(2, '0')}:00:00Z`)).toISOString(),
+      client,
+      story: {},
+    };
+    const counts = {
+      risks: await risks(ctx),
+      incidents: await incidents(ctx),
+      documents: await documents(ctx),
+    };
     // The daily training check, run now for this client alone: it assigns what the matrix requires.
-    await training(call, people, units, password, () => app.get(TrainingCheck).run(new Date(), [tenant.id]));
+    await training(ctx, () => app.get(TrainingCheck).run(new Date(), [tenant.id]));
+    const pciCounts = {
+      checks: await complianceCalendar(ctx),
+      providers: await providerRegister(ctx),
+      inventory: await pciInventory(ctx),
+    };
+    const evidence = await evidenceSummary(ctx, p.leila);
+    console.log(`  ${client.slug}: ${counts.risks} risks, ${counts.incidents.incidents} incidents (${counts.incidents.notices} external notices on the major one), documents ${JSON.stringify(counts.documents)}, ${pciCounts.checks.checks} compliance checks (${pciCounts.checks.history} earlier cycles recorded later), ${pciCounts.providers} providers, ${pciCounts.inventory.components} components and ${pciCounts.inventory.crypto} keys and certificates.`);
+    console.log(`  PCI DSS evidence view: records under ${evidence.requirements} requirements and ${evidence.parts} listed parts (${evidence.records} records)${evidence.hidden.length ? `; hidden from the reader: ${evidence.hidden.join(', ')}` : ''}${evidence.empty.length ? `; parts with none: ${evidence.empty.join(', ')}` : ''}. Its ${evidence.checks.total} checks: ${evidence.checks.lastPerformed} show when last performed, ${evidence.checks.lastRecordedLate} of them recorded later.`);
+    const m = evidence.measures;
+    console.log(`  Compliance measures (last 12 months): ${m.onTimePercent}% on time (${m.onTime} of ${m.measured}; ${m.late} late, ${m.notPerformed} not performed; recorded later ${m.recordedLate.total}, of them ${m.recordedLate.onTime} on time). Demonstration client: ${evidence.demonstration}.`);
+
+    if (client.fromFile) {
+      const handed = await handBack(app, tenant.id, client, ids);
+      console.log(`  Sign-ins handed back: ${handed.sessions} sessions ended, ${handed.twoFactor} two-factor enrolments of the build reset, ${handed.invited} people left invited with no password.`);
+      const held = await holdMail(tenantDb, tenant.id);
+      console.log(`  Email: ${held.skipped} emails queued by the build were marked skipped; ${held.sent} sent.`);
+      if (held.sent > 0) throw new Error(`${held.sent} emails of "${client.slug}" were sent during the build.`);
+    }
     // Written last: the mark that every record is there.
     await tenantDb.withTenant(tenant.id, (tx) => provisioning.audit(tx, tenant.id, null, 'showcase_seeded', 'tenant', tenant.id, {}));
-    printEnrolled();
+    // Two-factor secrets are shown for invented people only.
+    if (!client.fromFile) printEnrolled();
   } finally {
     await app.close();
   }
 }
 
-/** Risks from the starter list (infosec-content.ts), rated, two with an action. */
-async function risks(call: Call, p: People, units: Record<string, string>, today: string) {
-  const settings = await call<{ categories: { code: string; id: string }[] }>('GET', '/risks/settings', undefined, p.leila.cookie);
-  const category = (code: string) => settings.categories.find((c) => c.code === code)!.id;
-  const starter = (title: string) => {
-    const found = INFOSEC_STARTER_RISKS.find((r) => r.title.en.startsWith(title));
-    if (!found) throw new Error(`No starter risk "${title}"`);
-    return found;
-  };
-  const rated: [string, string | null, string, [number, number], [number, number], [number, number], number, string, string, string][] = [
-    [
-      'Card numbers stored outside', null, 'tomas', [4, 4], [3, 4], [2, 4], 60,
-      'Customers type card numbers into support messages, and application logs are not masked everywhere.',
-      'A card number is kept in a ticket, a log or an export where it is not protected.',
-      'Card data exposed outside the cardholder data environment; a finding in the annual assessment.',
-    ],
-    [
-      'Compromise of a privileged credential', 'JPT-OPS', 'farah', [3, 5], [2, 5], [1, 5], 90,
-      'A few shared administrator accounts remain, and access is reviewed once a year.',
-      'An attacker signs in with an administrator account.',
-      'Systems in the cardholder data environment are changed or read without leave.',
-    ],
-    [
-      'API keys or secrets leaked', 'JPT-ENG', 'priya', [4, 3], [3, 3], [2, 2], 45,
-      'Secrets are sometimes pasted into configuration files during testing.',
-      'A key is committed to a repository and found by someone outside the team.',
-      'A partner bank interface is called by someone else in the company’s name.',
-    ],
-    [
-      'Malicious script injected', 'JPT-ENG', 'priya', [3, 5], [3, 5], [2, 5], 30,
-      'Third-party scripts on the redemption page are not all listed or checked for changes.',
-      'A changed script reads what members type on the payment step.',
-      'Account data compromised; card brands and customer banks must be notified.',
-    ],
-    [
-      'A service provider is breached', null, 'tomas', [3, 4], [3, 4], [2, 3], 120,
-      'Two providers have not sent this year’s attestation of compliance.',
-      'A provider that handles data for the company is breached.',
-      'Members’ data exposed through a provider; contracts with banks put at risk.',
-    ],
-    [
-      'Security logging or monitoring fails', 'JPT-OPS', 'farah', [3, 4], [2, 4], [1, 4], 30,
-      'Nothing raises an alert when a log source goes quiet.',
-      'Log forwarding stops and nobody notices for hours.',
-      'An intrusion in that window cannot be seen or investigated.',
-    ],
-    [
-      'Loyalty account takeover', 'JPT-SUP', 'nour', [4, 3], [3, 2], [2, 2], 90,
-      'Members reuse passwords, and a second sign-in step is optional.',
-      'Members’ accounts are taken over and their points redeemed.',
-      'Members lose points; complaints reach the partner bank.',
-    ],
-  ];
-  const made: { id: string; revision: number }[] = [];
-  for (const [title, home, owner, inherent, current, target, dueIn, cause, event, consequence] of rated) {
-    const source = starter(title);
-    made.push(
-      await call('POST', '/risks', {
-        orgUnitId: home ? units[home] : null,
-        categoryId: category(source.categoryCode),
-        title: en(source.title.en),
-        cause: en(cause),
-        event: en(event),
-        consequence: en(consequence),
-        ownerId: p[owner].id,
-        inherent: { likelihood: inherent[0], impact: inherent[1] },
-        current: { likelihood: current[0], impact: current[1] },
-        target: { likelihood: target[0], impact: target[1] },
-        treatment: 'reduce',
-        targetOn: shiftDay(today, dueIn),
-      }, p.leila.cookie),
-    );
+/**
+ * The sign-ins of a file-built client handed to its people: every session
+ * the build opened ended, every two-factor enrolment it made reset (they
+ * set up their own at their first sign-in), and the build's password of
+ * each person to be invited removed, leaving them invited, with no
+ * password and no link: the Users screen invites them.
+ *
+ * The seed does this on its own, through no one's session, so no person is
+ * named as having done it: each entry has no actor, as the application's
+ * own system actions have (the client's first entry names the seed), and
+ * a reset names no one who reset it. Only Trustline's staff, never one of
+ * the client's people, reset an administrator's own two-factor sign-in.
+ * No notice is queued: nobody is told by email.
+ */
+async function handBack(app: Awaited<ReturnType<typeof NestFactory.create>>, tenantId: string, client: FintechClient, ids: Map<string, string>) {
+  const tenantDb = app.get(TenantDb);
+  const provisioning = app.get(ProvisioningService);
+  const twoFactor = app.get(TwoFactorService);
+  const counts = { sessions: 0, twoFactor: 0, invited: 0 };
+  const reason = en('Enrolled by the seed that built this organization; you set up your own authenticator at your first sign-in.');
+  for (const person of client.people) {
+    const userId = ids.get(person.email)!;
+    await tenantDb.withTenant(tenantId, async (tx) => {
+      const ended = await tx
+        .update(sessions)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+        .returning({ id: sessions.id });
+      counts.sessions += ended.length;
+      // As TwoFactorService.reset does, with no one named as resetting it.
+      const reset = await tx
+        .update(userTwoFactor)
+        .set({
+          secretEncrypted: null,
+          enabledAt: null,
+          lastUsedStep: 0,
+          pendingSecretEncrypted: null,
+          pendingCreatedAt: null,
+          pendingAttempts: 0,
+          resetAt: new Date(),
+          resetBy: null,
+          resetReason: reason,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(userTwoFactor.userId, userId), isNotNull(userTwoFactor.enabledAt)))
+        .returning({ userId: userTwoFactor.userId });
+      if (reset.length > 0) {
+        await tx
+          .update(twoFactorRecoveryCodes)
+          .set({ voidedAt: new Date() })
+          .where(and(eq(twoFactorRecoveryCodes.userId, userId), isNull(twoFactorRecoveryCodes.usedAt), isNull(twoFactorRecoveryCodes.voidedAt)));
+        await provisioning.audit(tx, tenantId, null, 'two_factor_reset', 'user', userId, { reasonGiven: true });
+        counts.twoFactor += 1;
+      }
+      await twoFactor.endChallenges(tx, userId);
+      if (person.signIn === 'invite') {
+        await tx
+          .update(users)
+          .set({ passwordHash: null, passwordChangedAt: null, status: 'invited', failedAttempts: 0, lockedUntil: null, lastSignInAt: null, updatedAt: new Date() })
+          .where(eq(users.id, userId));
+        await provisioning.voidInvites(tx, userId);
+        await provisioning.audit(tx, tenantId, null, 'user_updated', 'user', userId, { changed: ['password', 'status'], status: { from: 'active', to: 'invited' } });
+        counts.invited += 1;
+      }
+    });
   }
-  await call('POST', `/risks/${made[0].id}/actions`, {
-    revision: made[0].revision,
-    title: en('Run a data discovery scan over the support mailbox and the ticket system every month'),
-    description: en('Anything that looks like a card number is removed and the finding recorded as an incident.'),
-    ownerId: p.tomas.id,
-    dueOn: shiftDay(today, 21),
-    strength: 'intermediate',
-    hierarchy: 'administrative',
-  }, p.leila.cookie);
-  await call('POST', `/risks/${made[3].id}/actions`, {
-    revision: made[3].revision,
-    title: en('List every script on the redemption page and alert on any change'),
-    description: null,
-    ownerId: p.priya.id,
-    dueOn: shiftDay(today, 14),
-    strength: 'stronger',
-    hierarchy: 'engineering',
-  }, p.leila.cookie);
+  return counts;
 }
 
-/** Incidents of every severity, and the investigation of the major one. */
-async function incidents(call: Call, p: People, units: Record<string, string>, today: string) {
-  const categories = await call<{ code: string; id: string }[]>('GET', '/incident-categories', undefined, p.leila.cookie);
-  const category = (code: string) => {
-    const found = categories.find((c) => c.code === code);
-    if (!found) throw new Error(`No incident category "${code}"`);
-    return found.id;
-  };
-  const at = (daysAgo: number, hour: number) => new Date(Date.parse(`${shiftDay(today, -daysAgo)}T${String(hour).padStart(2, '0')}:00:00Z`)).toISOString();
-  const report = (who: string, code: string, home: string, daysAgo: number, hour: number, description: string, harmLevel: string, immediateAction: string) =>
-    call<{ id: string; reference: string }>(
-      'POST',
-      '/incidents',
-      { type: 'incident', categoryId: category(code), orgUnitId: units[home], occurredAt: at(daysAgo, hour), description, immediateAction, harmLevel, anonymous: false },
-      p[who].cookie,
-    );
-  const triage = async (id: string, harmLevel: string, isSentinel: boolean, owner: string, assignee: string) => {
-    const incident = await call<{ revision: number }>('GET', `/incidents/${id}`, undefined, p.leila.cookie);
-    return call<{ revision: number }>('POST', `/incidents/${id}/triage`, { harmLevel, isSentinel, ownerUnitId: units[owner], assignedTo: p[assignee].id, revision: incident.revision }, p.leila.cookie);
-  };
-  const move = async (id: string, who: string, to: string, note: string) => {
-    const incident = await call<{ revision: number }>('GET', `/incidents/${id}`, undefined, p[who].cookie);
-    await call('POST', `/incidents/${id}/status`, { to, note, revision: incident.revision }, p[who].cookie);
-  };
-
-  // Critical, and a major incident: a changed script on the redemption page.
-  const script = await report(
-    'jonas', 'account_data_compromise', 'JPT-ENG', 6, 7,
-    'The tamper check on the points-redemption page raised an alert: a script loaded from a partner’s content network had changed and was sending form fields to an address we do not know. The page takes card payments for top-ups.',
-    'severe',
-    'The script was taken off the page and the top-up step switched off. The servers were isolated and left running to keep the evidence.',
-  );
-  // High: card numbers in a shared mailbox.
-  const mailbox = await report(
-    'elena', 'card_data_outside_cde', 'JPT-SUP', 4, 10,
-    'A member wrote their full card number and expiry date in an email to support. The message sat in the shared support mailbox, which the whole support team can read, and was copied into a ticket.',
-    'severe',
-    'The email and the ticket text were removed, and the member was told not to send card details.',
-  );
-  // High: logging stopped overnight.
-  const logging = await report(
-    'farah', 'control_failure', 'JPT-OPS', 3, 6,
-    'Log forwarding from the payment interface servers stopped late in the evening after a certificate ran out, and nothing alerted us. It was found at the morning check, about eight hours later.',
-    'severe',
-    'Certificate renewed and forwarding restarted. The logs kept on the servers for that night were copied to the log store.',
-  );
-  // Medium: a password typed into a fake page.
-  const phished = await report(
-    'marco', 'phishing', 'JPT-ENG', 9, 14,
-    'I followed a link in an email that looked like our code-hosting sign-in page and typed my password before noticing the address was wrong. I had no second-step prompt.',
-    'moderate',
-    'Password changed within minutes and active sessions signed out.',
-  );
-  // Low: a lost laptop, encrypted.
-  const laptop = await report(
-    'nour', 'lost_device', 'JPT-SUP', 2, 18,
-    'A support laptop was left in a taxi on the way back from a customer visit. Its disk is encrypted and it locks after a few minutes.',
-    'mild',
-    'IT was told the same evening; the laptop was locked and wiped remotely.',
-  );
-  // No impact, not yet triaged: a phishing email reported and not opened.
-  await report(
-    'elena', 'phishing', 'JPT-SUP', 0, 8,
-    'An email claiming to be from one of our customer banks asked me to open an invoice. I did not open it and used the report button.',
-    'none',
-    'None needed.',
-  );
-
-  await triage(script.id, 'death', true, 'JPT-SEC', 'leila');
-  await triage(mailbox.id, 'severe', false, 'JPT-SUP', 'tomas');
-  await triage(logging.id, 'severe', false, 'JPT-OPS', 'farah');
-  await triage(phished.id, 'moderate', false, 'JPT-SEC', 'jonas');
-  await triage(laptop.id, 'mild', false, 'JPT-OPS', 'farah');
-
-  await move(mailbox.id, 'leila', 'in_progress', 'Checking the mailbox and the ticket system for other card numbers.');
-  await move(phished.id, 'leila', 'in_progress', 'Sign-in records for the account are being checked.');
-  await move(phished.id, 'leila', 'closed', 'No sign-in from an unknown place was found. A second sign-in step is now required for code hosting, and the sender’s address is blocked.');
-  await move(script.id, 'leila', 'in_progress', 'The incident response team is working from the playbook for a suspected account data compromise.');
-  await call('POST', `/incidents/${script.id}/comments`, { body: 'The acquirer and the card brands were told this morning; the contact list in the incident response plan has the times.', visibility: 'internal' }, p.leila.cookie);
-
-  // The investigation of the major incident.
-  const opened = await call<{ id: string }>(
-    'POST',
-    '/investigations',
-    { incidentIds: [script.id], title: en('Changed third-party script on the points-redemption page'), leadId: p.leila.id, memberIds: [p.priya.id, p.farah.id] },
-    p.leila.cookie,
-  );
-  const inv = opened.id;
-  const lead = p.leila.cookie;
-  for (const [daysAgo, hour, text, source] of [
-    [8, 16, 'The partner’s content network publishes a new build of its analytics script.', 'record'],
-    [7, 22, 'The changed script is first served to members on the redemption page.', 'record'],
-    [6, 7, 'The weekly tamper check runs and raises an alert to the security operations mailbox.', 'record'],
-    [6, 8, 'Security operations confirm the change, take the script off the page and switch off top-ups.', 'statement'],
-    [6, 10, 'The acquirer is told, and the incident response team meets.', 'record'],
-  ] as const) {
-    await call('POST', `/investigations/${inv}/timeline`, { moment: { precision: 'minute', at: at(daysAgo, hour) }, text: en(text), source }, lead);
-  }
-  await call('POST', `/investigations/${inv}/notes`, {
-    kind: 'interview',
-    text: en('The developer who added the analytics script said it was loaded straight from the partner’s network so that it would stay up to date, and that nobody asked for it to be added to the script inventory.'),
-    evidenceReference: 'Interview record 1',
-  }, lead);
-  const chain = await call<{ id: string }>('POST', `/investigations/${inv}/whys`, {
-    problem: en('A changed script ran on the redemption page for about nine hours.'),
-    whys: [
-      en('The page loaded the script from a partner’s network without checking what it received.'),
-      en('The script was not in the inventory of scripts allowed on payment pages.'),
-      en('Adding a third-party script did not go through change management.'),
-      en('The change procedure covers our own code only, not what a page loads from others.'),
-    ],
-  }, lead);
-  const analysis = await call<{ categories: { id: string; key: string | null }[] }>('GET', `/investigations/${inv}/analysis`, undefined, lead);
-  const fish = (key: string) => analysis.categories.find((c) => c.key === key)?.id ?? analysis.categories[0]?.id ?? null;
-  const cause = async (text: string, key: string, classification: string, chainId?: string) =>
-    (await call<{ id: string }>('POST', `/investigations/${inv}/causes`, { text: en(text), categoryId: fish(key), classification, ...(chainId ? { chainId } : {}) }, lead)).id;
-  const root = await cause('Third-party scripts on payment pages are outside change management and the script inventory.', 'organization', 'root', chain.id);
-  const weekly = await cause('The tamper check runs once a week, so a change can go unseen for days.', 'equipment', 'contributing');
-  await cause('The alert went to a shared mailbox that is not watched at night.', 'communication', 'contributing');
-  const recommend = (text: string, strength: string, hierarchy: string, causeIds: string[], owner: string, dueIn: number) =>
-    call<{ id: string; revision: number }>('POST', `/investigations/${inv}/recommendations`, { text: en(text), strength, hierarchy, causeIds, proposedOwnerId: p[owner].id, proposedDueOn: shiftDay(today, dueIn) }, lead);
-  const r1 = await recommend('Serve every script on payment pages from our own servers, with an integrity check, and keep them in the inventory.', 'stronger', 'engineering', [root], 'priya', 21);
-  await recommend('Run the tamper check every hour and send its alerts to the on-call responder.', 'intermediate', 'engineering', [weekly], 'farah', 14);
-  await recommend('Bring third-party scripts into the change procedure.', 'intermediate', 'administrative', [root], 'tomas', 30);
-  await call('POST', `/investigations/${inv}/recommendations/${r1.id}/action`, {
-    title: en('Host the redemption page’s scripts ourselves, with integrity checks'),
-    description: null,
-    revision: r1.revision,
-  }, lead);
-  const current = await call<{ revision: number }>('GET', `/investigations/${inv}`, undefined, lead);
-  await call('PATCH', `/investigations/${inv}/report`, {
-    summary: en('A partner’s analytics script on the redemption page was changed at its source and sent form fields elsewhere for about nine hours before the weekly tamper check caught it.'),
-    findings: en('The script was loaded from outside without an integrity check, was not in the script inventory, and its alert reached a mailbox nobody watches at night.'),
-    revision: current.revision,
-  }, lead);
+/**
+ * Every email the build queued for a file-built client marked skipped
+ * (`seed_build`), so that none is sent later; with the organization's
+ * email off, none could be sent meanwhile. How many were sent, which must
+ * be none.
+ */
+async function holdMail(tenantDb: TenantDb, tenantId: string) {
+  return tenantDb.withTenant(tenantId, async (tx) => {
+    const skipped = await tx
+      .update(emailQueue)
+      .set({ status: 'skipped', reason: 'seed_build', updatedAt: new Date() })
+      .where(eq(emailQueue.status, 'pending'))
+      .returning({ id: emailQueue.id });
+    const [{ sent }] = (await tx.execute<{ sent: number }>(sql`select count(*)::int as sent from email_queue where status = 'sent'`)).rows;
+    return { skipped: skipped.length, sent };
+  });
 }
 
-/** Some of the starter documents: five in force, one waiting for approval, one being written. */
-async function documents(call: Call, p: People, units: Record<string, string>, password: string) {
-  const writer = p.tomas;
-  const types = await call<{ id: string; code: string; sections: { key: string; required: boolean }[] }[]>('GET', '/policies/types', undefined, writer.cookie);
-  const categories = await call<{ id: string; code: string }[]>('GET', '/policies/categories', undefined, writer.cookie);
-  const categoryId = (code: string) => (categories.find((c) => c.code === code) ?? categories[0]).id;
-  const starter = (number: string) => INFOSEC_STARTER_DOCUMENTS.find((d) => d.number === number)!;
-  const wording: Record<string, (title: string) => string> = {
-    purpose: (title) => `To set out what Juniper Points expects of its people under the ${title}, and why.`,
-    scope: () => 'Everyone who works for Juniper Points, and every system that stores, handles or can affect cardholder data.',
-    responsibilities: () => 'The information security officer owns this document. Managers see that their teams follow it. Everyone reports what goes against it as an incident.',
-    steps: () => '1. Read this document when you join and each time it changes.\n2. Follow it in your daily work.\n3. Report anything that goes against it through Trustline.',
-  };
-  const write = async (number: string, owner: string, home: string, category: string, acknowledge: boolean, upTo: 'draft' | 'in_review' | 'published') => {
-    const source = starter(number);
-    const type = types.find((t) => t.code === source.typeCode)!;
-    const doc = await call<{ id: string; inProgress: { id: string } }>('POST', '/policies/documents', {
-      typeId: type.id,
-      categoryId: categoryId(category),
-      title: en(source.title.en),
-      ownerId: p[owner].id,
-      ownerUnitId: units[home],
-      reviewMonths: source.reviewMonths,
-      acknowledgementRequired: acknowledge,
-    }, writer.cookie);
-    const path = `/policies/documents/${doc.id}/versions/${doc.inProgress.id}`;
-    let version = await call<{ revision: number }>('GET', path, undefined, writer.cookie);
-    const content = Object.fromEntries(
-      type.sections.filter((s) => s.required || wording[s.key]).map((s) => [s.key, (wording[s.key] ?? wording.purpose)(source.title.en)]),
-    );
-    version = await call('PATCH', path, { revision: version.revision, content: { en: content } }, writer.cookie);
-    if (upTo === 'draft') return { doc, path };
-    version = await call('POST', `${path}/submit`, { revision: version.revision }, writer.cookie);
-    if (upTo === 'in_review') return { doc, path };
-    version = await call('POST', `${path}/approve`, { revision: version.revision, password }, p.leila.cookie);
-    version = await call('POST', `${path}/approve`, { revision: version.revision, password }, p.samir.cookie);
-    await call('POST', `${path}/publish`, { revision: version.revision }, writer.cookie);
-    return { doc, path };
-  };
-  const policy = await write('1', 'leila', 'JPT-SEC', 'INF', true, 'published');
-  const use = await write('4', 'leila', 'JPT-SEC', 'INF', true, 'published');
-  await write('9', 'leila', 'JPT-SEC', 'INF', false, 'published');
-  await write('14', 'leila', 'JPT-SEC', 'INF', false, 'published');
-  await write('18', 'leila', 'JPT-SEC', 'INF', false, 'published');
-  await write('13', 'farah', 'JPT-OPS', 'INF', false, 'in_review');
-  await write('20', 'tomas', 'JPT-SEC', 'GOV', false, 'draft');
-  // Some have read and acknowledged the two that everyone must.
-  for (const who of ['priya', 'marco', 'farah', 'jonas', 'nour']) await call('POST', `${policy.path}/acknowledge`, { password }, p[who].cookie);
-  for (const who of ['priya', 'jonas', 'elena']) await call('POST', `${use.path}/acknowledge`, { password }, p[who].cookie);
-}
-
-/** Two of the starter courses, required in the training matrix, with a few completions. */
-async function training(call: Call, p: People, units: Record<string, string>, password: string, assignRequired: () => Promise<unknown>) {
-  const starter = (code: string) => INFOSEC_STARTER_COURSES.find((c) => c.code === code)!;
-  const course = async (code: string, short: string, minutes: number) => {
-    const source = starter(code);
-    const made = await call<{ id: string; revision: number }>('POST', '/training/courses', {
-      code: short,
-      name: en(source.name.en),
-      delivery: 'online',
-      ownerId: p.leila.id,
-      ownerUnitId: null,
-      durationMinutes: minutes,
-      renewalMonths: source.renewalMonths,
-      locales: ['en'],
-    }, p.leila.cookie);
-    const draft = await call<{ revision: number }>('PUT', `/training/courses/${made.id}/versions/draft`, { content: [{ heading: null, text: en(source.description.en) }], revision: made.revision }, p.leila.cookie);
-    await call('POST', `/training/courses/${made.id}/versions/draft/publish`, { retrainingNeeded: false, password, revision: draft.revision }, p.leila.cookie);
-    return made.id;
-  };
-  const awareness = await course('security_awareness', 'SEC-AWARE', 30);
-  const coding = await course('secure_coding', 'SEC-CODE', 60);
-  // Required in the training matrix, so that compliance has something to count:
-  // awareness of everyone, secure coding of Engineering.
-  await call('POST', '/training/requirements', { courseId: awareness, orgUnitId: null, kind: 'mandatory', dueDays: 21 }, p.leila.cookie);
-  await call('POST', '/training/requirements', { courseId: coding, orgUnitId: units['JPT-ENG'], kind: 'mandatory', dueDays: 30 }, p.leila.cookie);
-  await assignRequired();
-  for (const who of ['tomas', 'jonas', 'priya', 'nour']) await call('POST', `/training/courses/${awareness}/complete`, { password }, p[who].cookie);
-  await call('POST', `/training/courses/${coding}/complete`, { password }, p.priya.cookie);
-}

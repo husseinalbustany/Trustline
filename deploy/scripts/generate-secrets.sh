@@ -38,3 +38,10 @@ put two_factor_key "$(rand 48)"
 put email_link_secret "$(rand 48)"
 # Filled in by hand once the mail service is known (empty: no SMTP login).
 put smtp_password ""
+# Clients' own mail connections: one MAIL_CREDENTIAL_<NAME>=<value> line
+# each, filled in by hand (deploy/README.md, "Clients' own mail connections").
+put mail_credentials ""
+# AI connections: one AI_CREDENTIAL_ANTHROPIC_<NAME>=<value> or
+# AI_CREDENTIAL_BEDROCK_<NAME>=<value> line each, filled in by hand
+# (deploy/README.md, "AI connections' credentials").
+put ai_credentials ""

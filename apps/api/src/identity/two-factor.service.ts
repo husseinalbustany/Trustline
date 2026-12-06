@@ -23,7 +23,16 @@ import { hashToken } from './provisioning.service.js';
  * any of these anywhere. They can change who has access, how the client is
  * set up, or read everything that was done.
  */
-export const TWO_FACTOR_PERMISSIONS = ['users.manage', 'roles.manage', 'settings.manage', 'compliance.manage', 'audit.view'];
+export const TWO_FACTOR_PERMISSIONS = [
+  'users.manage',
+  'roles.manage',
+  'settings.manage',
+  'compliance.manage',
+  'audit.view',
+  // Every person's address and what they were emailed, as the audit trail
+  // is read (security review of the API, L1).
+  'email.log.view',
+];
 
 /**
  * Outside production, `TWO_FACTOR_ENFORCEMENT=off` stops requiring it (for

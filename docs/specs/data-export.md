@@ -64,6 +64,7 @@ documents/                  documents.jsonl (+ .csv: the master list), types, ca
 documents/<number>/v<n>/    content.json (every section in every language, as stored),
                             <lang>.html for each language, and the PDFs (below)
 notifications/              notifications.jsonl (who was told what, and when)
+                            email_log.jsonl (the emails of the last 30 days: to whom, the subject, how it went; email.md, section 8)
 reports/                    measure_snapshots.jsonl (+ .csv), report_packs.jsonl, packs/<number>.<lang>.pdf
 audit/                      audit_log.jsonl, audit_log.<lang>.csv (worded as the viewer),
                             audit-chain.jsonl (the chain file of audit-trail.md), checkpoints.json

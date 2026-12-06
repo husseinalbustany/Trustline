@@ -519,6 +519,7 @@ export class ActionTrackerService implements OnModuleInit {
         printedBy: auth.user.name,
         fontFaces: this.renderer.fontFaces,
       }),
+      auth.tenant,
     );
     const sha256 = createHash('sha256').update(body).digest('hex');
     const pages = (body.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;

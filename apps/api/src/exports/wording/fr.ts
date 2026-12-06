@@ -5,6 +5,8 @@ export const fr: ExportWording = {
   language: 'Français',
   readme: {
     title: 'Exportation complète des données de {organization}',
+    demonstration:
+      'DONNÉES DE DÉMONSTRATION. {organization} est un établissement de démonstration : chaque enregistrement de cette archive a été inventé pour une démonstration. Rien de ce qu’elle consigne n’a eu lieu, et aucune approbation, signature, vérification, déclaration ni aucun autre enregistrement qu’elle contient ne constitue une véritable preuve de conformité. Si le nom d’une personne réelle y figure, il n’a servi qu’à la démonstration : cette personne n’a rien fait de ce que disent les enregistrements.',
     intro:
       'Cette archive contient tous les enregistrements de {organization} dans Trustline, tels qu’ils étaient le {moment} (fuseau horaire de l’établissement). Elle a été demandée par une personne et approuvée par une autre ; le manifeste les nomme toutes deux.',
     contents: 'Contenu :',
@@ -14,7 +16,7 @@ export const fr: ExportWording = {
       people: 'people/ : tous les comptes, leurs rôles et leur portée. Aucun mot de passe, code de signature ni autre secret.',
       incidents: 'incidents/ : tous les incidents, leur chronologie et tous les commentaires, internes compris. Une déclaration anonyme ne nomme personne, ici comme dans Trustline.',
       documents: 'documents/ : tous les documents et toutes leurs versions, brouillons et versions retirées compris, avec les approbations, révisions, prises de connaissance et signatures ; le texte de chaque version tel qu’enregistré (content.json) et en page web dans chacune de ses langues (<language>.html).',
-      notifications: 'notifications/ : qui a été informé de quoi dans Trustline, et quand.',
+      notifications: 'notifications/ : qui a été informé de quoi dans Trustline, et quand ; et les e-mails des 30 derniers jours : à qui, leur objet, et s’ils ont été envoyés (email_log).',
       reports: 'reports/ : les chiffres mensuels des indicateurs, toutes révisions comprises.',
       audit: 'audit/ : le journal d’audit, sa chaîne et ses points de contrôle signés.',
       schema: 'schema/ : une description (JSON Schema) de chaque fichier .jsonl.',

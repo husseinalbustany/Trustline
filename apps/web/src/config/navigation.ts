@@ -32,6 +32,7 @@ import {
   BookOpen,
   Grid2x2Check,
   Server,
+  MailCheck,
 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ModuleKey as ModuleOrCore } from "./modules";
@@ -52,7 +53,8 @@ export type ModuleKey =
   | "audit"
   | "dataExport"
   | "starter"
-  | "settings";
+  | "settings"
+  | "sentEmail";
 
 /** The pages of a module beside its main one. */
 export type SubItemKey =
@@ -78,7 +80,7 @@ export type NavItemKey = "dashboard" | "calendar" | "assistant" | "committees" |
 /** The areas not built yet, which show what they will cover. */
 export type PlaceholderKey = Exclude<
   ModuleKey,
-  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "compliance" | "inventory" | "organization" | "users" | "audit" | "dataExport" | "starter" | "settings"
+  "incidents" | "investigations" | "actions" | "policies" | "risks" | "training" | "providers" | "compliance" | "inventory" | "organization" | "users" | "audit" | "dataExport" | "starter" | "settings" | "sentEmail"
 >;
 
 /**
@@ -383,6 +385,15 @@ export const navigation: { key: NavGroupKey; icon: LucideIcon; items: NavItem[] 
         icon: Settings,
         // Someone who may triage reads the deadlines there, and no more.
         permissions: ["settings.manage", "incidents.triage"],
+      },
+      {
+        key: "sentEmail",
+        href: "/admin/settings/sent-email",
+        icon: MailCheck,
+        // Its own item, for whoever may read the log without changing any
+        // setting. Only a grant for the whole organization opens it; the
+        // page says so.
+        permissions: ["email.log.view"],
       },
     ],
   },

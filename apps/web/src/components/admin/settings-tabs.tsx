@@ -5,11 +5,12 @@ import { useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
 import type { Dictionary } from "@/i18n/dictionaries";
 
-type Tab = "general" | "profile" | "ai" | "jobRoles" | "incidentCategories" | "incidentNotices";
+type Tab = "general" | "profile" | "ai" | "jobRoles" | "incidentCategories" | "incidentNotices" | "sentEmail";
 
 /**
  * The organization's settings, in parts: the general ones, its profile
- * (for whole-organization administrators) and AI (when it has the module).
+ * (for whole-organization administrators) and AI (when it has the module),
+ * and the email sent to its people (for whoever may read that log).
  */
 
 export function SettingsTabs({
@@ -42,6 +43,12 @@ export function SettingsTabs({
       key: "jobRoles",
       href: `/${lang}/admin/settings/job-roles`,
       show: session.scope?.["organization.manage"] === "all",
+    },
+    {
+      // The log is everyone's: only a grant for the whole organization opens it.
+      key: "sentEmail",
+      href: `/${lang}/admin/settings/sent-email`,
+      show: session.scope?.["email.log.view"] === "all",
     },
   ];
   const shown = tabs.filter((x) => x.show);

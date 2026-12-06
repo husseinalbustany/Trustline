@@ -136,6 +136,75 @@ internet ──443──▶ caddy ──▶ web (Next.js) ──▶ api (NestJS)
    test in the main README ("In front of the web app"). Expect 60 times
    `404` and once `429`.
 
+## A client from a people file
+
+The fintech demonstration seed (`apps/api/src/database/seed-fintech.ts`)
+can build its story (a PCI DSS programme in use: incidents, risks,
+documents, the compliance calendar, providers, the PCI inventory) for a
+client of your own, with the people who will look at it.
+
+**Its records are invented.** Only the company's name and the people come
+from the file. Every incident, risk, approval, signature, acknowledgement
+and review is the story's, recorded and signed under the names of the
+people who play its parts. None of them did any of it. Say so to them
+before they look.
+
+1. **Write the people file outside the repository.** Copy
+   `apps/api/src/database/fintech-client.example.json` there. A people file
+   or passwords file inside the repository is refused unless git ignores it
+   (`*.client.json`, `*client-passwords*`), and so is any path inside it
+   when git cannot be asked. Fields:
+   - `slug` (3 to 40 lowercase letters, digits, hyphens; not a demo
+     client's), `company` (`{ "en": "Name" }`), `domain` (every email must
+     be at it), `timeZone` (IANA, optional, UTC if left out), `languages`
+     (optional, only `["en"]`: the client works in English only).
+   - `people`: each with `key`, `name`, `email`, `jobTitle`, `plays` (story
+     keys: `admin`, `samir`, `leila`, `tomas`, `jonas`, `priya`, `marco`,
+     `farah`, `nour`, `elena`), optional `roles` (built-in roles by code or
+     English name, for the whole organization, such as `administrator`),
+     and `signIn` (`password` or `invite`). Every story key is played by
+     exactly one person; one person may play several, and holds the roles
+     of each part plus their `roles`.
+   - A file that does not hold is refused before anything is built, each
+     problem named by its field; values are never repeated.
+2. **Run** `pnpm db:seed -- --fintech-client <path.json> --fintech-client-passwords <path>`
+   with absolute paths.
+   - Each `password` person gets a password of their own, written only to
+     the passwords file (mode 0600). It is never printed, and an existing
+     file is never overwritten. It is written before anything else changes.
+   - `FINTECH_CLIENT_PASSWORD` is refused: one password for several people
+     would let one sign in as another.
+   - Add `--reset-fintech` to remove that client and build it again. Only a
+     client this seed made is ever removed (its first audit entry names the
+     seed and no member of Trustline's staff).
+3. **On the demo server**, run
+   `sudo bash /opt/trustline/current/deploy/demo-server/trustline/seed-client.sh <name> [--reset]`
+   (the scripts under `deploy/demo-server/` are kept without the executable
+   bit, so always with `sudo bash`). It runs the seed as `seed-demo.sh`
+   does, with the API's secrets, and
+   keeps its files on the host in `/opt/trustline/clients` (root only,
+   0700), mounted into the container:
+   - put the people file at `/opt/trustline/clients/<name>.client.json`
+     first;
+   - the seed writes `<name>-client-passwords.txt` and `<name>-seed.log`
+     beside it, mode 0600. Give each person their own password, then move
+     the passwords file away: the next run refuses to overwrite it.
+4. **What the people find:**
+   - `password` people sign in with their password and set up their own
+     authenticator at their first sign-in, if their roles require
+     two-factor sign-in.
+   - `invite` people have no password, no session and no two-factor
+     enrolment. Invite them from **Users** (the invitation link is shown to
+     the administrator, not emailed).
+   - Nobody keeps a session or a two-factor enrolment the build made. Those
+     resets, the invited status and the email switch are audited with no
+     person as their actor: the seed did them, not the client's
+     administrator.
+   - **The client's email is off** from the moment it is made, and left
+     off. Emails the build queued are marked skipped, and nothing is sent to
+     its people. Switch email on in **Settings** when they should start
+     receiving it.
+
 ## Upgrade
 
 ```bash
@@ -151,6 +220,124 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 - Expect a short interruption, under a minute.
 - Images are built on the host. To build elsewhere, push to a registry,
   set `TRUSTLINE_VERSION` to the tag, and `pull` instead of `build`.
+- A release can need a secret file the installation does not have yet
+  (`mail_credentials` since per-client mail delivery, `ai_credentials`
+  since AI credentials moved to a file). Run
+  `./scripts/generate-secrets.sh` before `up`: it writes only the files
+  that are missing and keeps every other one as it is.
+
+## Clients' own mail connections
+
+A client can send its email through a mail service of its own, with its own
+sender address, instead of the deployment's `SMTP_*` (docs/specs/email.md,
+"Per-client mail delivery"). Trustline staff add the connection in the admin
+portal (`/api/v1/platform/mail/connections`) and choose it for the client
+(`/api/v1/platform/tenants/<id>/mail`). The connection names the variable its
+password or API key is in, `MAIL_CREDENTIAL_<NAME>`. The key itself is never
+typed into the portal; it goes on the host:
+
+1. Make the key at the mail service. For SendGrid: an API key with the
+   "Mail Send" permission only, and the client's domain authenticated
+   (SPF and DKIM) for the sender address the client will use.
+2. Add one line to `secrets/mail_credentials` (made empty by
+   `generate-secrets.sh`; the folder is root only). Typed, so that the key
+   is in no shell history:
+
+   ```bash
+   sudo sh -c 'cat >> secrets/mail_credentials && chmod 0444 secrets/mail_credentials'
+   MAIL_CREDENTIAL_CLIENT_A_SENDGRID=<the API key>
+   ```
+
+   (then Enter and Ctrl-D). One `MAIL_CREDENTIAL_<NAME>=<value>` per line,
+   `<NAME>` in capitals, digits and `_`; `#` lines are comments. Any other
+   line stops the API at start, naming its line number only. Keep a copy in
+   your secret store.
+
+   **The host the credential belongs to.** The API sends a credential to
+   one host only. A SendGrid key needs nothing more: its host is
+   `smtp.sendgrid.net`. For any other SMTP service, add a second line with
+   the host, exactly as the connection will name it:
+
+   ```bash
+   MAIL_CREDENTIAL_CLIENT_B_RELAY=<the password>
+   MAIL_CREDENTIAL_CLIENT_B_RELAY_HOST=smtp.relay.example
+   ```
+
+   Without that line, or with a connection that names another host, the
+   connection does not log in or send (`credential_host_mismatch`). This
+   stops anyone with portal access from sending a client's key to a server
+   of their own. Each variable can be named by one connection only.
+3. Restart the API: `docker compose -f docker-compose.production.yml
+   --env-file .env.production up -d api`. The variables are read when it
+   starts.
+4. In the portal, create the connection with that variable's name. It
+   shows `credentialsPresent: true`. "Verify" logs in without sending;
+   then set the client's sender and send a test message to an address you
+   read.
+5. Allow the API out to the service's SMTP host and port at the host's
+   firewall (`smtp.sendgrid.net`, 587, for SendGrid): see "Outbound
+   allow-list".
+
+A connection's host must be on the internet: a name with a dot, or a public
+address. Hosts on the server's own networks (`postgres`, `10.x`, `127.x`,
+`169.254.x`, `.localhost`) are refused (`host_not_allowed`), checked again
+on every connection. `MAIL_CONNECTIONS_ALLOW_PRIVATE_HOSTS=true` lifts this
+for development only; it is ignored in production.
+
+Clients' own connections send even when `SMTP_HOST` is not set, as long as
+`WEB_BASE_URL` and `EMAIL_LINK_SECRET` are (their links and unsubscribe
+signatures need them). While a connection's variable is missing, or the
+service refuses its login, only that connection's clients wait; the API log
+says which connection, never the key. To rotate a key: change the line,
+restart the API, then revoke the old key at the service.
+
+## AI connections' credentials
+
+AI is off until `AI_PROVIDERS=real` is set in `.env.production` (the API
+runs as production, so `real` takes effect). Trustline staff add the
+provider connection in the admin portal (`/api/v1/platform/ai/connections`)
+and choose it for the client (`/api/v1/platform/tenants/<id>/ai`). The
+connection names the variable its key is in; the key itself is never typed
+into the portal. It goes on the host, in one file for every connection:
+
+1. Make the key at the provider. For the Anthropic API: a key in a
+   workspace of its own for this deployment, with a spending limit.
+2. Add one line to `secrets/ai_credentials` (made empty by
+   `generate-secrets.sh`; the folder is root only). Typed, so that the key
+   is in no shell history:
+
+   ```bash
+   sudo sh -c 'cat >> secrets/ai_credentials && chmod 0444 secrets/ai_credentials'
+   AI_CREDENTIAL_ANTHROPIC_CLIENT_A=<the API key>
+   ```
+
+   (then Enter and Ctrl-D). One line per connection, named for its kind:
+   `AI_CREDENTIAL_ANTHROPIC_<NAME>=<value>` for the Anthropic API,
+   `AI_CREDENTIAL_BEDROCK_<NAME>=<value>` for Amazon Bedrock (a Bedrock API
+   key, or `ACCESS_KEY_ID:SECRET_ACCESS_KEY[:SESSION_TOKEN]`). `<NAME>` in
+   capitals, digits and `_`, the whole name at most 64 characters; `#`
+   lines are comments. Any other line, including an `AI_CREDENTIAL_<NAME>`
+   of no kind, stops the API at start, naming its line number only. Keep a
+   copy in your secret store.
+
+   **Where the key can go.** A connection can name only a variable of its
+   own kind (400 `credential_env_mismatch`, and checked again before every
+   call), and neither kind has a host to set: the Anthropic adapter always
+   calls `https://api.anthropic.com`, the Bedrock adapter
+   `https://bedrock-runtime.<region>.amazonaws.com` for an Amazon region
+   code. Neither reads a base URL from the environment. So no one with
+   portal access can send a key to a server of their own.
+3. Restart the API: `docker compose -f docker-compose.production.yml
+   --env-file .env.production up -d api`. The file is read when it starts.
+4. In the portal, create the connection with that variable's name. It
+   shows `credentialsPresent: true`; "Test" makes one small call.
+5. Allow the API out to the provider's host on TCP 443 at the host's
+   firewall (`api.anthropic.com`): see "Outbound allow-list".
+
+To rotate a key: change the line, restart the API, then revoke the old key
+at the provider. The older way, one secret per credential as
+`AI_CREDENTIAL_<KIND>_<NAME>_FILE`, still works; a variable set that way, or
+directly, wins over the file's line.
 
 ## Backup and restore
 
@@ -274,7 +461,8 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
   - Until mail is set, emails wait in the outbox and the API log says so.
 - [ ] **AI off.** `AI_PROVIDERS=fake` (the default) never contacts a
   provider. Switch it on only after the AI decision: provider, region and
-  data processing agreement.
+  data processing agreement. Keys go in `secrets/ai_credentials` ("AI
+  connections' credentials").
 - [ ] **Unprivileged containers.**
   - The containers run as non-root users, with no Linux capabilities,
     `no-new-privileges`, and read-only root filesystems (API and web).

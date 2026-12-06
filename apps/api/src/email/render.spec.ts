@@ -21,6 +21,16 @@ const urls = (html: string) =>
   [...html.matchAll(/(?:href|src)="([^"]*)"/g)].map((m) => m[1]);
 
 describe('rendering an email', () => {
+  it('says only that a test message is a test, with no link, in every language', () => {
+    for (const locale of ['en', 'ar', 'fr'] as const) {
+      const mail = renderMail({ category: 'connection_test' }, { ...envelope(locale), unsubscribe: null, preferencesHref: null });
+      expect(mail.text).toContain('Example Organization');
+      expect(urls(mail.html)).toEqual([]);
+      expect(mail.html).toContain(`<html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}">`);
+    }
+    expect(renderMail({ category: 'connection_test' }, { ...envelope(), unsubscribe: null, preferencesHref: null }).subject).toBe('Trustline test message');
+  });
+
   it('says what happened with the reference and links to it, in text and in HTML', () => {
     const mail = renderMail(assigned, envelope());
     expect(mail.subject).toBe('Incident INC-2026-00042 is assigned to you');

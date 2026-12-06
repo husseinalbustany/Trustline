@@ -4,7 +4,7 @@
 # hospital and the fictional fintech client of `pnpm db:seed`. Made-up
 # names and records only. Run as root, once (a second run leaves what is
 # there as it is):
-#   /opt/trustline/current/deploy/demo-server/trustline/seed-demo.sh
+#   sudo bash /opt/trustline/current/deploy/demo-server/trustline/seed-demo.sh
 #
 # The seed runs in the API image's build stage (it has the source and the
 # development tools the seed needs), on `trustline-db`, with the same secrets

@@ -28,6 +28,8 @@ import { numberFormat } from "@/lib/format";
 import type { Plan } from "@/lib/platform-api";
 import { ClientAi } from "./client-ai";
 import { ClientContract } from "./client-contract";
+import { ClientDemonstration, DemonstrationPill } from "./client-demonstration";
+import { ClientMail } from "./client-mail";
 import { ClientImportWindow } from "./client-import-window";
 import { ClientSubscription } from "./client-subscription";
 import type { ModuleNames } from "./module-words";
@@ -244,10 +246,13 @@ export function ClientForm({
         description={client ? undefined : f.newDescription}
         actions={
           client && (
-            <StatusPill
-              status={client.status}
-              label={t.status[client.status]}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {client.demonstration && <DemonstrationPill t={t} />}
+              <StatusPill
+                status={client.status}
+                label={t.status[client.status]}
+              />
+            </div>
           )
         }
       />
@@ -436,6 +441,13 @@ export function ClientForm({
               </div>
             </Panel>
 
+            <ClientDemonstration
+              t={t}
+              client={client}
+              clientName={pick(client.name, lang, client.defaultLocale)}
+              onChanged={reload}
+            />
+
             <ClientImportWindow
               lang={lang}
               t={t}
@@ -444,6 +456,8 @@ export function ClientForm({
             />
 
             <ClientAi lang={lang} t={t} tenantId={client.id} />
+
+            <ClientMail lang={lang} t={t} tenantId={client.id} />
 
             <ClientContract lang={lang} t={t} tenantId={client.id} />
 

@@ -12,3 +12,8 @@ coverage/
 !deploy/.env.production.example
 deploy/secrets/
 deploy/backups/
+# People files of real clients for the fintech seed (deploy/README.md,
+# "A client from a people file"), and the passwords it writes: kept outside
+# the repository, never committed.
+*.client.json
+*client-passwords*

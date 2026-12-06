@@ -655,7 +655,7 @@ export class ReportService {
         decisions,
         fontFaces: this.renderer.fontFaces,
       });
-      const pdf = await this.renderer.render(html);
+      const pdf = await this.renderer.render(html, auth.tenant);
       const sha256 = createHash('sha256').update(pdf).digest('hex');
       const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
       await this.provisioning.audit(

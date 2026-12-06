@@ -29,6 +29,16 @@ export type MailConfig = {
   problems: string[];
   /** Notes for the log, e.g. that the link secret is a random one. */
   notes: string[];
+  /** `MAIL_TRANSPORT=outbox`: nothing is sent, through any connection. */
+  forcedOutbox: boolean;
+  /**
+   * What stops a client's own mail connection from sending here, by
+   * variable name (docs/specs/email.md, "Per-client mail delivery"): its
+   * emails' links and unsubscribe signatures need WEB_BASE_URL and
+   * EMAIL_LINK_SECRET set, whether or not the deployment has SMTP. Empty
+   * in SMTP mode, which needs them already.
+   */
+  ownConnectionProblems: string[];
 };
 
 const MIN_SECRET_LENGTH = 32;
@@ -38,10 +48,10 @@ const DEFAULT_FROM_NAME = 'Trustline';
 
 // An address of the plain form name@domain.tld, one line. Not every address
 // RFC 5322 allows, which is the point: this goes into a header.
-const ADDRESS = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+export const ADDRESS = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 // A display name: one line, no control characters, no angle brackets.
 // eslint-disable-next-line no-control-regex
-const DISPLAY_NAME = /^[^\u0000-\u001f\u007f<>"]{1,100}$/;
+export const DISPLAY_NAME = /^[^\u0000-\u001f\u007f<>"]{1,100}$/;
 
 export const isLoopbackHost = (host: string) =>
   host === 'localhost' ||
@@ -146,6 +156,15 @@ export function mailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig {
   }
 
   const mode: MailMode = wantsSmtp && problems.length === 0 ? 'smtp' : 'outbox';
+
+  // What a client's own connection needs of the deployment, SMTP or not.
+  const ownConnectionProblems: string[] = [];
+  if (!webSet) ownConnectionProblems.push('WEB_BASE_URL is not set');
+  else if (!web) ownConnectionProblems.push('WEB_BASE_URL must be an http or https address with no query');
+  else if (!web.https && !isLoopbackHost(web.host)) ownConnectionProblems.push('WEB_BASE_URL must use https');
+  if (!get('EMAIL_LINK_SECRET') || get('EMAIL_LINK_SECRET').length < MIN_SECRET_LENGTH) {
+    ownConnectionProblems.push('EMAIL_LINK_SECRET is not set');
+  }
   return {
     mode,
     smtp: mode === 'smtp' ? smtp : null,
@@ -157,6 +176,8 @@ export function mailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig {
     linkSecret,
     problems,
     notes,
+    forcedOutbox: forced === 'outbox',
+    ownConnectionProblems,
   };
 }
 
@@ -181,6 +202,15 @@ export function describeMail(config: MailConfig): { level: 'log' | 'warn' | 'err
         config.problems.length > 0
           ? 'Mail is not configured correctly: emails are kept in the outbox (email_outbox) and not sent.'
           : 'Mail is not configured: emails are kept in the outbox (email_outbox) and not sent.',
+    });
+  }
+  // Clients' own connections (docs/specs/email.md, "Per-client mail
+  // delivery") need the links' settings even where the deployment has no
+  // SMTP of its own.
+  if (config.mode === 'outbox' && !config.forcedOutbox && config.ownConnectionProblems.length > 0) {
+    lines.push({
+      level: 'warn',
+      message: `Clients' own mail connections are not used either, and their emails are kept in the outbox: ${config.ownConnectionProblems.join('; ')}.`,
     });
   }
   for (const note of config.notes) lines.push({ level: 'warn', message: `${note}.` });

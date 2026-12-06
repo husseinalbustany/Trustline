@@ -8,7 +8,8 @@ import {
   underTest,
   type ProviderRequest,
 } from './provider.js';
-import { aiMode, AiProviders } from './providers.js';
+import { AI_CREDENTIAL } from '../env.js';
+import { aiMode, AiProviders, credentialFitsKind, CREDENTIAL_ENV } from './providers.js';
 
 const request: ProviderRequest = {
   model: 'claude-sonnet-5-5',
@@ -76,6 +77,44 @@ describe('which providers answer', () => {
       expect(providers.credentialsPresent('DATABASE_URL')).toBe(false);
     } finally {
       delete process.env.AI_CREDENTIAL_SPEC_PRESENT;
+    }
+  });
+});
+
+describe('where a credential may be sent', () => {
+  it('only to the service of the kind it is named for', () => {
+    expect(credentialFitsKind('anthropic', 'AI_CREDENTIAL_ANTHROPIC_CLIENT_A')).toBe(true);
+    expect(credentialFitsKind('bedrock', 'AI_CREDENTIAL_BEDROCK_CLIENT_A')).toBe(true);
+    expect(credentialFitsKind('anthropic', 'AI_CREDENTIAL_BEDROCK_CLIENT_A')).toBe(false);
+    expect(credentialFitsKind('bedrock', 'AI_CREDENTIAL_ANTHROPIC_CLIENT_A')).toBe(false);
+    // Of no kind, or not a credential at all.
+    expect(credentialFitsKind('anthropic', 'AI_CREDENTIAL_CLIENT_A')).toBe(false);
+    expect(credentialFitsKind('anthropic', 'AI_CREDENTIAL_ANTHROPIC_LOWER_case')).toBe(false);
+  });
+
+  it('accepts from a file only names a connection may use', () => {
+    for (const name of ['AI_CREDENTIAL_ANTHROPIC_A', 'AI_CREDENTIAL_BEDROCK_CLIENT_2', `AI_CREDENTIAL_ANTHROPIC_${'X'.repeat(40)}`]) {
+      expect([name, AI_CREDENTIAL.test(name)]).toEqual([name, true]);
+      expect(CREDENTIAL_ENV.test(name)).toBe(true);
+      expect(credentialFitsKind('anthropic', name) || credentialFitsKind('bedrock', name)).toBe(true);
+    }
+    // Longer than a connection may name: never read.
+    expect(AI_CREDENTIAL.test(`AI_CREDENTIAL_ANTHROPIC_${'X'.repeat(41)}`)).toBe(false);
+  });
+
+  it('goes to Anthropic’s own API host and the region’s Bedrock host, whatever the environment says', async () => {
+    process.env.ANTHROPIC_BASE_URL = 'https://elsewhere.example';
+    process.env.ANTHROPIC_BEDROCK_BASE_URL = 'https://elsewhere.example';
+    try {
+      const anthropic = stubFetch(200, message('OK'));
+      await new AnthropicProvider('k', { fetch: anthropic.fetch }).complete(request, call());
+      expect(new URL(anthropic.seen[0].url).host).toBe('api.anthropic.com');
+      const bedrock = stubFetch(200, message('OK'));
+      await new BedrockProvider('eu-west-1', { apiKey: 'k' }, { fetch: bedrock.fetch }).complete({ ...request, model: 'eu.anthropic.claude-haiku-5-5' }, call());
+      expect(new URL(bedrock.seen[0].url).host).toBe('bedrock-runtime.eu-west-1.amazonaws.com');
+    } finally {
+      delete process.env.ANTHROPIC_BASE_URL;
+      delete process.env.ANTHROPIC_BEDROCK_BASE_URL;
     }
   });
 });

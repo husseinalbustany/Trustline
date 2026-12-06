@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, count, desc, eq, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import {
@@ -24,6 +24,7 @@ import {
   roleAssignments,
   roles,
   sessions,
+  tenants,
   users,
   userTokens,
 } from '../database/schema.js';
@@ -935,7 +936,57 @@ export class ProvisioningService {
     `);
   }
 
-  /** The other half of the above: what of the client was changed. */
+  /**
+   * Marks a client's records as invented for a demonstration, or takes the
+   * mark off (docs/specs/demonstration-clients.md): every signed-in page,
+   * PDF and full export of a marked client then says its records are not
+   * real compliance evidence. Written in the client's own log, as a change
+   * of its settings by Trustline (`client_settings_changed_by_platform`,
+   * `{ changes: { demonstration: { from, to } } }`), in the same
+   * transaction.
+   *
+   * Only in a transaction of the platform role (the admin portal) or of the
+   * owner (a seed): the application role may not write the column, so a
+   * client can never take its own mark off. `by` names who did it: the
+   * staff member, or `{ platformAdminId: null, platformAdminName: <the
+   * seed's mark> }`. The change, or null if the client already was so (then
+   * nothing is written). 404 for no such client, 409 `client_deleted` for
+   * one deleted.
+   */
+  async setDemonstration(
+    tx: Transaction,
+    tenantId: string,
+    demonstration: boolean,
+    by: { platformAdminId: string | null; platformAdminName: string },
+  ): Promise<{ from: boolean; to: boolean } | null> {
+    const [before] = await tx
+      .select({ demonstration: tenants.demonstration, status: tenants.status })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .for('update');
+    if (!before) throw new NotFoundException();
+    if (before.status === 'deleted') throw new ConflictException({ code: 'client_deleted' });
+    if (before.demonstration === demonstration) return null;
+    await tx.update(tenants).set({ demonstration }).where(eq(tenants.id, tenantId));
+    const change = { from: before.demonstration, to: demonstration };
+    await this.auditClientSettingsChanged(tx, tenantId, {
+      changes: { demonstration: change },
+      platformAdminId: by.platformAdminId,
+      platformAdminName: by.platformAdminName,
+    });
+    return change;
+  }
+
+  /** For a seed: `setDemonstration(tx, tenantId, true, by)`. */
+  markDemonstration(
+    tx: Transaction,
+    tenantId: string,
+    by: { platformAdminId: string | null; platformAdminName: string },
+  ) {
+    return this.setDemonstration(tx, tenantId, true, by);
+  }
+
+  /** The other half of `auditClientCreated`: what of the client was changed. */
   async auditClientSettingsChanged(tx: Transaction, tenantId: string, changes: Record<string, unknown>) {
     await tx.execute(sql`
       insert into ${auditLog} (tenant_id, action, entity_type, entity_id, changes)

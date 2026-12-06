@@ -5,8 +5,10 @@ import type { Transaction } from '../database/client.js';
 import { emailQueue, signInCodes, type tenants, type users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { MailConfig } from '../email/config.js';
+import { MailLog, routeOf } from '../email/mail-log.js';
+import { MailRoutes, type MailHeld, type MailRoute } from '../email/mail-routes.js';
 import { renderMail } from '../email/render.js';
-import { MAIL_CONFIG, MAIL_SENDER, MailFailure, type MailSender } from '../email/sender.js';
+import { classifySmtpError, MAIL_CONFIG, MailFailure } from '../email/sender.js';
 import { localeFor } from '../email/wording/index.js';
 import { pickText } from '../i18n/locales.js';
 import { hashToken } from './provisioning.service.js';
@@ -36,8 +38,9 @@ export class SignInCodes {
 
   constructor(
     private readonly tenantDb: TenantDb,
-    @Inject(MAIL_SENDER) private readonly sender: MailSender,
     @Inject(MAIL_CONFIG) private readonly config: MailConfig,
+    private readonly routes: MailRoutes,
+    private readonly log: MailLog,
   ) {}
 
   /**
@@ -47,7 +50,12 @@ export class SignInCodes {
   async issue(tx: Transaction, tenantId: string, userId: string, client: string) {
     // In production a code is never kept readable in the outbox, which is
     // also where mail goes when SMTP is not set up right (review 14, L5).
-    if (process.env.NODE_ENV === 'production' && this.sender.mode === 'outbox') {
+    // Through the client's own mail service, if it has one: nor is one made
+    // while that cannot send, or while it, or its sender, is paused after a
+    // refusal or a failure to reach it (security review of the email
+    // worker, finding 11).
+    const route = await this.routes.routeFor(tx, tenantId);
+    if ('held' in route || this.routes.pauseOf(tenantId, route) || (process.env.NODE_ENV === 'production' && route.sender.mode === 'outbox')) {
       throw new ServiceUnavailableException({ code: 'code_not_sent' });
     }
     const [{ sent }] = await tx
@@ -103,14 +111,26 @@ export class SignInCodes {
         preferencesHref: null,
       },
     );
-    const domain = this.config.from.address.split('@')[1] ?? 'localhost';
     let outcome: { status: 'sent' | 'failed'; reason: string | null; lastError: string | null };
+    let handed = false;
+    // Read in the `try` (security review of the API, L3): should the
+    // lookup fail, the queue row is still finished, and the answer 503.
+    let route: MailRoute | MailHeld | null = null;
     try {
-      await this.sender.send({
+      route = await this.tenantDb.withTenant(tenant.id, (tx) => this.routes.routeFor(tx, tenant.id));
+      if ('held' in route) throw new MailFailure('retry', route.held);
+      // Paused since the code was made: not tried (finding 11).
+      const pause = this.routes.pauseOf(tenant.id, route);
+      if (pause) throw new MailFailure('retry', pause.code);
+      const domain = (route.from ?? this.config.from).address.split('@')[1] ?? 'localhost';
+      handed = true;
+      await route.sender.send({
         tenantId: tenant.id,
         queueId: issued.queueId,
         to: user.email,
         ...rendered,
+        ...(route.from && { from: route.from }),
+        ...(route.replyTo && { replyTo: route.replyTo }),
         messageId: `<${issued.queueId}@${domain}>`,
         headers: {
           'Auto-Submitted': 'auto-generated',
@@ -120,16 +140,46 @@ export class SignInCodes {
       });
       outcome = { status: 'sent', reason: null, lastError: null };
     } catch (error) {
-      const code = error instanceof MailFailure ? error.code : 'unknown';
-      this.logger.error(`Sign-in code not sent for client ${tenant.id} (${code})`);
+      // Classified as the worker classifies it: a sender may throw what
+      // the SMTP client threw.
+      const failure = classifySmtpError(error);
+      const code = failure.code;
+      // Its service, or its sender, waits now for every request and the
+      // worker alike.
+      const usable = route && !('held' in route) ? route : null;
+      const paused = handed && usable ? this.routes.pause(tenant.id, usable, failure) : null;
+      this.logger.error(
+        `Sign-in code not sent for client ${tenant.id} (${code})${paused ? `; its mail service is paused until ${new Date(paused.until).toISOString()}` : !handed && usable ? '; not tried: its mail service is paused' : ''}`,
+      );
       outcome = { status: 'failed', reason: 'not_sent', lastError: code };
     }
-    await this.tenantDb.withTenant(tenant.id, (tx) =>
-      tx
+    await this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const now = new Date();
+      const [queued] = await tx
         .update(emailQueue)
-        .set({ ...outcome, sentAt: outcome.status === 'sent' ? new Date() : null, claimedUntil: null, updatedAt: new Date() })
-        .where(eq(emailQueue.id, issued.queueId)),
-    );
+        .set({ ...outcome, sentAt: outcome.status === 'sent' ? now : null, claimedUntil: null, updatedAt: now })
+        .where(eq(emailQueue.id, issued.queueId))
+        .returning({ createdAt: emailQueue.createdAt });
+      // The sent-email log: the address and the subject, never the code.
+      await this.log.record(tx, {
+        tenantId: tenant.id,
+        queueId: issued.queueId,
+        userId: user.id,
+        category: 'request',
+        kind: 'sign_in_code',
+        status: outcome.status === 'failed' || !route ? 'failed' : 'held' in route || route.sender.mode !== 'outbox' ? 'sent' : 'kept',
+        reason: outcome.reason,
+        lastError: outcome.lastError,
+        attempts: 1,
+        queuedAt: queued?.createdAt ?? now,
+        sentAt: outcome.status === 'sent' ? now : null,
+        to: user.email,
+        subject: rendered.subject,
+        locale,
+        route: route ? routeOf(route) : null,
+        at: now,
+      });
+    });
     if (outcome.status === 'failed') {
       throw new ServiceUnavailableException({ code: 'code_not_sent' });
     }

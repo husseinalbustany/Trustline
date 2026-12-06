@@ -29,6 +29,7 @@ import { api, statusOf } from "@/lib/api";
 import { numberFormat } from "@/lib/format";
 import { followUpUrl, publicReportUrl } from "@/lib/identity";
 import { harmLevels, type HarmLevel } from "@/lib/incidents";
+import { sentEmailPath } from "@/lib/sent-email";
 import { pick, readForm, type Localized } from "@/lib/localized";
 import { SubscriptionPanel } from "./subscription-panel";
 import type { AdminProps } from "./types";
@@ -180,6 +181,7 @@ type EmailSetting = { enabled: boolean; delivery: "smtp" | "outbox" | (string & 
  * the subscription is suspended it can be switched off, not on.
  */
 function EmailPanel({ lang, t }: Props) {
+  const session = useSession();
   const refusal = useSubscriptionRefusal();
   const readOnly = useReadOnly();
   const [email, setEmail] = useState<EmailSetting | null>(null);
@@ -263,6 +265,17 @@ function EmailPanel({ lang, t }: Props) {
               {e.ownPreferences}
             </Link>
           </p>
+          {/* What was sent, for whoever may read the log. */}
+          {session.scope?.["email.log.view"] === "all" && (
+            <p className="text-muted">
+              <Link
+                href={sentEmailPath(lang)}
+                className="text-accent-text hover:underline"
+              >
+                {e.sentLog}
+              </Link>
+            </p>
+          )}
         </div>
         {on && email.delivery === "outbox" && (
           <p

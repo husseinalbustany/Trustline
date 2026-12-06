@@ -50,6 +50,7 @@ export class TrainingFiles {
       } else {
         const pdf = await this.renderer.render(
           filePdfHtml(file, { locale, defaultLocale: auth.tenant.defaultLocale, organization: auth.tenant.name as Localized, zone: auth.tenant.timeZone, today, fontFaces: this.renderer.fontFaces }),
+          auth.tenant,
         );
         pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
         body = pdf;

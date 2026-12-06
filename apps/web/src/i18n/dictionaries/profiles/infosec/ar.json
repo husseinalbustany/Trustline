@@ -288,5 +288,12 @@
   },
   "profile": {
     "organizationTypeHelp": "ببضع كلمات، مثلًا: مزوّد خدمات دفع، أو وحدة معالجة البطاقات في مصرف."
+  },
+  "sentEmail": {
+    "kinds": {
+      "sentinel_flagged": "تصنيف حادث حادثًا كبيرًا",
+      "sentinel_without_investigation": "حادث كبير بلا تحقيق",
+      "sentinel_untracked_past_deadline": "حادث كبير تجاوز موعده النهائي بلا تحقيق"
+    }
   }
 }

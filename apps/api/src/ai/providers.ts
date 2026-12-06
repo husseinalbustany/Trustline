@@ -49,6 +49,18 @@ export function aiMode(env: NodeJS.ProcessEnv = process.env): { mode: AiMode; no
 export const CREDENTIAL_ENV = /^AI_CREDENTIAL_[A-Z0-9_]{1,50}$/;
 
 /**
+ * Whether a connection of this kind may use the credential in this
+ * variable: only one named for its kind (`AI_CREDENTIAL_ANTHROPIC_…` for
+ * the Anthropic API). The portal refuses any other name
+ * (`credential_env_mismatch`); this checks it again when the key is about to
+ * be sent, so that a connection stored some other way still cannot send one
+ * kind's key to the other kind's service.
+ */
+export function credentialFitsKind(kind: AiProviderKind, credentialEnv: string) {
+  return CREDENTIAL_ENV.test(credentialEnv) && credentialEnv.startsWith(`AI_CREDENTIAL_${kind.toUpperCase()}_`);
+}
+
+/**
  * Builds the provider for a connection. Credentials come only from the
  * environment, from the variable the connection names, and go no further
  * than the adapter: never logged, stored or returned.
@@ -79,11 +91,11 @@ export class AiProviders {
   /**
    * A provider for one request: a new one each time, which the request's
    * attempts share. In real mode, `credentials_missing` when the variable
-   * is not set.
+   * is not set, or is not named for the connection's kind.
    */
   for(connection: ConnectionConfig): AiProvider {
     if (this.mode === 'fake') return new FakeAiProvider();
-    if (!this.credentialsPresent(connection.credentialEnv)) {
+    if (!credentialFitsKind(connection.kind, connection.credentialEnv) || !this.credentialsPresent(connection.credentialEnv)) {
       throw new AiProviderError('credentials_missing');
     }
     const credential = process.env[connection.credentialEnv]!.trim();

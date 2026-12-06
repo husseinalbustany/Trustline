@@ -67,6 +67,14 @@ export type MailContent =
       href: string;
     }
   | {
+      /**
+       * A test of a client's mail service, sent by Trustline's staff to an
+       * address they type (docs/specs/email.md, "Per-client mail delivery").
+       * About nothing: no link, no record.
+       */
+      category: 'connection_test';
+    }
+  | {
       /** An external reviewer's one-time sign-in code. Nothing else. */
       category: 'sign_in_code';
       code: string;
@@ -308,6 +316,10 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     return finish(subject, body, [
       { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
     ]);
+  } else if (content.category === 'connection_test') {
+    subject = w.connectionTest.subject;
+    body.push({ kind: 'text', text: say(w.connectionTest.body, { organization: oneLine(envelope.organization) }) });
+    return finish(subject, body, [{ kind: 'text', text: w.connectionTest.footer }]);
   } else if (content.category === 'sign_in_code') {
     subject = w.signInCode.subject;
     body.push({ kind: 'text', text: say(w.signInCode.body, { code: content.code }) });

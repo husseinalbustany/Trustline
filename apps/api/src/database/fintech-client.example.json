@@ -1,0 +1,17 @@
+{
+  "slug": "harbourline-demo",
+  "company": { "en": "Harbourline Rewards (fictional example)" },
+  "domain": "harbourline.invalid",
+  "timeZone": "Europe/London",
+  "languages": ["en"],
+  "people": [
+    { "key": "ines", "name": "Ines Marlow", "email": "ines.marlow@harbourline.invalid", "jobTitle": "Head of IT and security", "plays": ["admin", "farah"], "signIn": "password" },
+    { "key": "rowan", "name": "Rowan Achebe", "email": "rowan.achebe@harbourline.invalid", "jobTitle": "Managing director", "plays": ["samir"], "signIn": "password" },
+    { "key": "mira", "name": "Mira Solberg", "email": "mira.solberg@harbourline.invalid", "jobTitle": "Information security officer", "plays": ["leila"], "roles": ["administrator"], "signIn": "password" },
+    { "key": "oskar", "name": "Oskar Pemberton", "email": "oskar.pemberton@harbourline.invalid", "jobTitle": "Compliance manager", "plays": ["tomas"], "roles": ["Administrator"], "signIn": "invite" },
+    { "key": "yusuf", "name": "Yusuf Calloway", "email": "yusuf.calloway@harbourline.invalid", "jobTitle": "Engineering lead", "plays": ["priya", "jonas"], "signIn": "invite" },
+    { "key": "tessa", "name": "Tessa Kowalczyk", "email": "tessa.kowalczyk@harbourline.invalid", "jobTitle": "Developer", "plays": ["marco"], "signIn": "invite" },
+    { "key": "amara", "name": "Amara Lindgren", "email": "amara.lindgren@harbourline.invalid", "jobTitle": "Support lead", "plays": ["nour", "elena"], "signIn": "invite" },
+    { "key": "felix", "name": "Felix Ward", "email": "felix.ward@harbourline.invalid", "jobTitle": "Finance officer", "plays": [], "signIn": "invite" }
+  ]
+}

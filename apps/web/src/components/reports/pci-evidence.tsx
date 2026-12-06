@@ -28,6 +28,17 @@ type EvidenceRecord = {
   title: Localized;
   status: string;
   nextDueOn?: string | null;
+  /** A check's latest performance, signed or not (decision 6); null when none has been. */
+  lastPerformed?: {
+    occurrenceId: string;
+    dueOn: string;
+    performedOn: string | null;
+    recordedAt: string | null;
+    recordedOn: string | null;
+    recordedLate: boolean;
+    onTime: boolean | null;
+    signed: boolean;
+  } | null;
   responsibility?: string;
   major?: boolean;
   notices?: { sent: number; pending: number; overdue: number; notRequired: number };
@@ -165,6 +176,16 @@ export function PciEvidence({
     return parts.join(t.separator);
   };
 
+  // "Last performed: Oct 5, 2026 · recorded later, on Dec 6, 2026 · waiting for its review": what was brought in is said so.
+  const lastPerformed = (r: EvidenceRecord) => {
+    const p = r.kind === "check" ? r.lastPerformed : null;
+    if (!p?.performedOn) return null;
+    const parts = [fill(t.lastPerformed, { date: day(p.performedOn) ?? p.performedOn })];
+    if (p.recordedLate && p.recordedOn) parts.push(fill(t.recordedLater, { date: day(p.recordedOn) ?? p.recordedOn }));
+    if (!p.signed) parts.push(t.awaitingReview);
+    return parts.join(t.separator);
+  };
+
   return (
     <>
       {header}
@@ -227,6 +248,7 @@ export function PciEvidence({
                                 <bdi>{inLang(r.title)}</bdi>
                               </span>
                               <span className="text-meta text-muted">{state(r)}</span>
+                              {lastPerformed(r) && <span className="text-meta text-muted">{lastPerformed(r)}</span>}
                             </li>
                           );
                         })}
