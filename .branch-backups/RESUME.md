@@ -205,3 +205,11 @@ commit for the final full API runs.
 - Approval for the portal's written-request screen (blocked by a safety check).
 - Sidebar placement: Committees under Reports, Actions under Incidents.
 - Mail service, AI keys, plan prices, the lawyer's review.
+
+## Demo server (6 December 2026)
+- Hostinger KVM 2 (2 vCPU, 8 GB, 100 GB), 12 months, Ubuntu 26.04 LTS plain, Europe location, no panel, no Docker Manager, no Monarx.
+- Owner's SSH public key (public, safe to store): `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIed47y+prMZzLKWWcS8sYqEP5SvsaI5ZuIwfl0cZZDl trustline-demo`
+  The private key is `%USERPROFILE%\.ssh\trustline` on the owner's PC; connect with `ssh -i ~/.ssh/trustline root@<ip>`.
+- The cloud workspace cannot open SSH (port 22 blocked). Set up through the owner's PC (Remote Control) or a script pasted into Hostinger's browser terminal.
+- Plan: Docker, PostgreSQL 16 in a container (not exposed), Caddy with TLS per subdomain, ufw, key-only SSH, unattended upgrades, nightly pg_dump kept 7 days. Made-up data only.
+- Waiting for: IP address, domain name, choice of setup route.
