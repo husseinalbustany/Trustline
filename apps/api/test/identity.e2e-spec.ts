@@ -2,13 +2,13 @@ import '../src/env.js';
 import { randomBytes } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import { createDatabase } from '../src/database/client.js';
-import { auditLog } from '../src/database/schema.js';
+import { auditLog, emailOutbox } from '../src/database/schema.js';
 import { requireEnv } from '../src/env.js';
 import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
 import { createPlatformAdmin } from '../src/platform/create-admin.js';
@@ -238,6 +238,63 @@ describe('hospital users, roles and sign-in', () => {
         .expect(404);
       await http().post('/auth/invite/check').send(link).expect(404);
       await login(a.slug, created.body.user.email, password).expect(200);
+    });
+
+    it('can be emailed to the person instead of shown to the administrator', async () => {
+      const email = `emailed-${run}@test.invalid`;
+      const created = await http()
+        .post('/users')
+        .set('Cookie', a.cookie)
+        .send({ name: { en: 'Emailed', ar: 'مرسل' }, email, roles: [] })
+        .expect(201);
+      const id = created.body.user.id as string;
+      const ask = (body: unknown) =>
+        http().post(`/users/${id}/invite`).set('Cookie', a.cookie).send(body as object);
+      await ask({ sendByEmail: 'yes' }).expect(400);
+      await ask({ sendByEmail: true, to: 'someone@else.invalid' }).expect(400);
+
+      const owner = createDatabase(requireEnv('DATABASE_URL'));
+      try {
+        const mails = () =>
+          owner.db
+            .select({ text: emailOutbox.textBody })
+            .from(emailOutbox)
+            .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, email)))
+            .orderBy(desc(emailOutbox.createdAt));
+
+        // In production, never kept readable in the outbox: refused, nothing made.
+        const env = process.env.NODE_ENV;
+        process.env.NODE_ENV = 'production';
+        try {
+          expect((await ask({ sendByEmail: true }).expect(503)).body).toEqual({ code: 'link_not_sent' });
+        } finally {
+          process.env.NODE_ENV = env;
+        }
+        expect(await mails()).toHaveLength(0);
+
+        const sent = await ask({ sendByEmail: true }).expect(202);
+        // The administrator is told it was sent, and given no link.
+        expect(sent.body).toEqual({ byEmail: true, expiresAt: expect.any(String) });
+        const [mail] = await mails();
+        const token = /\/en\/invite#org=[^&\s]+&token=([A-Za-z0-9_-]+)/.exec(mail.text)?.[1];
+        expect(token).toBeDefined();
+        // The link made when they were added no longer works; the emailed one does.
+        await http().post('/auth/invite/check').send({ org: a.slug, token: created.body.invite.token }).expect(404);
+        // Still a first invitation, not a reset, to the page that opens it.
+        expect((await http().post('/auth/invite/check').send({ org: a.slug, token }).expect(200)).body.purpose).toBe('invitation');
+        await http().post('/auth/invite/accept').send({ org: a.slug, token, password }).expect(204);
+        await login(a.slug, email, password).expect(200);
+
+        const [entry] = await owner.db
+          .select({ changes: auditLog.changes })
+          .from(auditLog)
+          .where(and(eq(auditLog.entityId, id), eq(auditLog.action, 'sign_in_link_created')))
+          .orderBy(desc(auditLog.occurredAt))
+          .limit(1);
+        expect(entry.changes).toEqual({ purpose: 'invitation', byEmail: true });
+      } finally {
+        await owner.pool.end();
+      }
     });
 
     it('reset a password and end the sessions that used the old one', async () => {

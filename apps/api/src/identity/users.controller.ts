@@ -14,6 +14,7 @@ import {
   Put,
   Req,
   Res,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -50,6 +51,9 @@ import {
   ForModule,
   OpenWhileSuspended,
 } from '../subscriptions/module.decorator.js';
+
+/** What the administrator may ask of a new sign-in link: to have it emailed to the person. */
+const inviteOptionsSchema = z.strictObject({ sendByEmail: z.boolean().default(false) });
 
 const profile = {
   name: localizedText(200),
@@ -607,13 +611,23 @@ export class UsersController {
    * A new one-time link to set a password, for a first sign-in or a reset.
    * Open while the subscription is suspended, so that staff can always get
    * in to report: it changes nothing but the link, and is audited.
+   *
+   * With `{ sendByEmail: true }` the link is emailed to the person, through
+   * the client's own mail service, and never shown to the administrator
+   * (202 `{ byEmail: true }`); refused at once, 503 `link_not_sent`, before
+   * any link is made, where it could not be sent now. Without it, the
+   * administrator is given the link to pass on, as before, except where the
+   * person's chat conversations require email (below).
    */
   @Post(':id/invite')
   @OpenWhileSuspended()
-  async invite(@Param('id') id: string, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
+  async invite(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     requirePermission(req, 'users.manage');
     const userId = this.parseId(id);
     const { tenant, user: actor } = req.auth;
+    const options = inviteOptionsSchema.safeParse(body ?? {});
+    if (!options.success) throw new BadRequestException();
+    const asked = options.data.sendByEmail;
 
     const made = await this.tenantDb.withTenant(tenant.id, async (tx) => {
       const [existing] = await tx
@@ -639,7 +653,11 @@ export class UsersController {
       // person and read them. A first invitation is still given: there is
       // nothing to read yet.
       let byEmail = false;
-      if (purpose === 'password_reset') {
+      if (asked) {
+        // Refused before any link is made where it could not be sent.
+        await this.resetLinks.assertCanSendFor(tenant.id, tx);
+        byEmail = true;
+      } else if (purpose === 'password_reset') {
         const [holds] = await tx
           .select({ id: roles.id })
           .from(roleAssignments)
@@ -664,7 +682,7 @@ export class UsersController {
         tenant.id,
         userId,
         // An emailed link says so: using it keeps the person's conversations.
-        byEmail ? 'password_reset_by_email' : purpose,
+        byEmail && purpose === 'password_reset' ? 'password_reset_by_email' : purpose,
       );
       await this.provisioning.audit(
         tx,
@@ -676,12 +694,19 @@ export class UsersController {
         { purpose, ...(byEmail && { byEmail: true }) },
       );
       if (!byEmail) return { invite: { ...invite, org: tenant.slug } };
-      return { emailed: { token: invite.token, expiresAt: invite.expiresAt, queueId: await this.resetLinks.queue(tx, tenant.id, userId), user: existing } };
+      return { emailed: { purpose, token: invite.token, expiresAt: invite.expiresAt, queueId: await this.resetLinks.queue(tx, tenant.id, userId), user: existing } };
     });
     if ('invite' in made) return made.invite;
     // After the link is committed: sent to the person, never returned.
-    const { token, expiresAt, queueId, user } = made.emailed;
-    await this.resetLinks.send(tenant, user, { token, queueId });
+    const { purpose, token, expiresAt, queueId, user } = made.emailed;
+    if (purpose === 'invitation') {
+      // Worded as an invitation; voided when not handed over.
+      if (!(await this.resetLinks.sendInvitation(tenant, user, { token, queueId }))) {
+        throw new ServiceUnavailableException({ code: 'link_not_sent' });
+      }
+    } else {
+      await this.resetLinks.send(tenant, user, { token, queueId });
+    }
     res.status(202);
     return { byEmail: true, expiresAt };
   }

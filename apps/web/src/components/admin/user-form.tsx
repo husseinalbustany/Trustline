@@ -200,18 +200,21 @@ export function UserForm({
       setInvite(null);
     }, "access");
 
-  const newLink = () =>
+  // `sendByEmail`: the link goes to the person's address and is never
+  // shown here.
+  const newLink = (sendByEmail = false) =>
     run(async () => {
       try {
         const answer = await api<Invite | { byEmail: true; expiresAt: string }>(`/users/${id}/invite`, {
           method: "POST",
+          body: { sendByEmail },
         });
-        // A holder of the chat assistant with a password: the link went by
-        // email, never shown here (security review 22).
+        // Emailed as asked, or because the person holds the chat assistant
+        // and has a password (security review 22): never shown here.
         if ("byEmail" in answer) {
           setInvite(null);
           setMessage(null);
-          toast(f.linkEmailed);
+          toast(user?.status === "invited" ? f.inviteEmailed : f.linkEmailed);
         } else setInvite(answer);
       } catch (err) {
         if (codeOf(err) === "link_not_sent") {
@@ -529,15 +532,27 @@ export function UserForm({
                     <p className="text-sm text-muted">
                       {user.status === "invited" ? f.invitedHelp : f.resetHelp}
                     </p>
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={newLink}
-                    >
-                      {user.status === "invited"
-                        ? f.newInvite
-                        : f.resetPassword}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => newLink(true)}
+                      >
+                        {user.status === "invited"
+                          ? f.emailInvite
+                          : f.emailReset}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => newLink(false)}
+                      >
+                        {user.status === "invited"
+                          ? f.newInvite
+                          : f.resetPassword}
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted">{f.emailHelp}</p>
                     {message?.at === "signIn" && (
                       <p
                         role={message.kind === "error" ? "alert" : "status"}

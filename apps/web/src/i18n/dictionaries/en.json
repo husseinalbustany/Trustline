@@ -2311,6 +2311,10 @@
         "sentEmail": "Emails sent to this person",
         "linkEmailed": "A link to set a new password was emailed to them. It works once, within 72 hours.",
         "linkNotSent": "The email could not be sent. Try again later, or ask Trustline.",
+        "emailInvite": "Email the invitation",
+        "emailReset": "Email a reset link",
+        "inviteEmailed": "The invitation was emailed to them. Its link works once, within 72 hours.",
+        "emailHelp": "When you email it, the link goes only to their address and is not shown here.",
         "employeeNumberTaken": "Another user already has this employee number."
       },
       "import": {
