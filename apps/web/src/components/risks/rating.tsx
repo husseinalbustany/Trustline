@@ -77,16 +77,19 @@ export function RatingPicker({
   const domains = matrix.domains.filter((d) => d.active);
   const r = t.rating;
 
+  // Columns follow the room the picker has (container queries), not the
+  // screen: in a drawer on a wide screen, the screen's breakpoints squeezed
+  // four columns of cards into a narrow panel.
   const card =
-    "flex min-h-11 cursor-pointer gap-2 rounded-md border border-line bg-panel p-2.5 text-sm has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:ring-2 has-focus-visible:ring-accent";
+    "flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-md border border-line bg-panel p-2.5 text-sm has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:ring-2 has-focus-visible:ring-accent";
   const axis = (
     which: "likelihood" | "impact",
     value: number,
     set: (n: number) => void,
   ) => (
-    <fieldset className="min-w-0">
+    <fieldset className="@container min-w-0">
       <legend className="mb-2 text-sm font-medium">{t.axis[which]}</legend>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <div className="grid gap-2 @lg:grid-cols-2">
         {matrix[which].map((level) => (
           <label key={level.level} className={card}>
             <input
@@ -96,9 +99,9 @@ export function RatingPicker({
               checked={value === level.level}
               onChange={() => set(level.level)}
               required
-              className="mt-0.5 accent-accent"
+              className="mt-0.5 shrink-0 accent-accent"
             />
-            <span className="min-w-0">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               <span className="font-medium">
                 <span className="tabular-nums">{numbers.format(level.level)}</span>{" "}
                 <bdi>{inLang(level.label)}</bdi>
@@ -121,9 +124,9 @@ export function RatingPicker({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 @4xl:grid-cols-2">
         {axis("likelihood", likelihood, setLikelihood)}
         {axis("impact", impact, setImpact)}
       </div>

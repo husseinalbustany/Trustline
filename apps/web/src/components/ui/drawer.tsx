@@ -16,12 +16,15 @@ export function Drawer({
   title,
   children,
   footer,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** For a long form, such as a risk rating with its level cards. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
@@ -67,7 +70,7 @@ export function Drawer({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="ms-auto me-0 my-0 h-dvh max-h-dvh w-full max-w-full border-s border-line bg-raised p-0 text-foreground shadow-e3 backdrop:bg-scrim sm:w-[28rem]"
+      className={`ms-auto me-0 my-0 h-dvh max-h-dvh w-full max-w-full border-s border-line bg-raised p-0 text-foreground shadow-e3 backdrop:bg-scrim ${wide ? "sm:w-[42rem]" : "sm:w-[28rem]"}`}
     >
       {open && (
         <div className="flex h-full flex-col">

@@ -333,7 +333,7 @@ export function RiskPage({ lang, t, discussed }: RisksProps & { discussed: Discu
 
       {/* A move opens over the page, from the inline end; the record stays
           where it is (ui-refresh 5.4). */}
-      <Drawer open={!!form} onClose={close} title={open ? moveName(open) : ""}>
+      <Drawer open={!!form} onClose={close} title={open ? moveName(open) : ""} wide>
         <InDrawer.Provider value>{form}</InDrawer.Provider>
       </Drawer>
 
