@@ -8,8 +8,9 @@
 # the place of Trustline's own, which are not started. The migration step
 # and the API reach PostgreSQL on `trustline-db`, the web app reaches Caddy
 # on `trustline-edge` (as `trustline-web`): two internal networks the
-# platform makes. Everything else is the production file's: secrets, the
-# PDF renderer with no network, the API alone with a way out.
+# platform makes. Everything else is the production file's: secrets and
+# the PDF renderer with no network. Unlike production, nothing here has a
+# way out to the internet (see the API's networks).
 services:
   postgres:
     profiles: [own-postgres]
@@ -22,7 +23,9 @@ services:
     depends_on: !override
       migrate: { condition: service_completed_successfully }
       pdf: { condition: service_healthy }
-    networks: !override [trustline-db, app, outbound]
+    # No `outbound`: the demo has no mail service and AI is off, so the API
+    # has nothing to reach on the internet. Add it back with SMTP_HOST.
+    networks: !override [trustline-db, app]
   web:
     networks: !override
       app: {}

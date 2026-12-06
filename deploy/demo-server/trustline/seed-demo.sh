@@ -24,9 +24,16 @@ if [ ! -s "$base/secrets/demo_password" ]; then
 fi
 
 s=/run/secrets
+# Only the secrets the seed uses, each read-only; no Linux capabilities.
+mounts=()
+for name in database_url_owner database_url_app database_url_platform audit_signing_key export_signing_key \
+  export_storage_key attachment_storage_key signing_pin_pepper two_factor_key email_link_secret demo_password; do
+  mounts+=(-v "$base/secrets/$name:$s/$name:ro")
+done
 status=0
 docker run --rm --network trustline-db \
-  -v "$base/secrets:$s:ro" \
+  --cap-drop ALL --security-opt no-new-privileges:true \
+  "${mounts[@]}" \
   -w /src/apps/api \
   -e NODE_ENV=production \
   -e DATABASE_URL_FILE=$s/database_url_owner \

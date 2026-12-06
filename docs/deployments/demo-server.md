@@ -29,8 +29,11 @@ internet ─80/443─▶ caddy ─(trustline-edge)─▶ trustline web ─(app)�
   automatic reboot**: check `/var/run/reboot-required` now and then.
 - **SSH:** key only, user `deploy` only (`/etc/ssh/sshd_config.d/10-hardening.conf`).
   Root cannot log in over SSH and no password is accepted. `deploy` has sudo
-  without a password: it has no SSH password, so its key is the only way in.
-  If the key is lost, Hostinger's browser console still reaches the server.
+  without a password, so releases can be piped in over SSH. Stated plainly:
+  whoever holds `deploy`'s SSH key, the Hostinger account, or the right to
+  push to the deployed branch is root on this host. Keep the key private,
+  and turn on two-factor sign-in for the Hostinger account. If the key is
+  lost, Hostinger's browser console still reaches the server.
 - **Docker** Engine and the compose plugin from Docker's own apt repository.
   `deploy` is not in the `docker` group: use `sudo docker …`.
 - **Shared services**, `/opt/platform` (root only), compose project
@@ -50,9 +53,11 @@ internet ─80/443─▶ caddy ─(trustline-edge)─▶ trustline web ─(app)�
   `deploy/demo-server/trustline/compose.demo.yml` on top, which leaves out
   Trustline's own PostgreSQL and Caddy and joins the platform's networks.
   Everything else is the production setup: Docker secrets, unprivileged
-  read-only containers, the PDF renderer with no network, the API alone
-  with a way out, `TRUST_PROXY_HOPS=1`, AI off (`AI_PROVIDERS=fake`), no
-  mail (emails wait in the outbox).
+  read-only containers, the PDF renderer with no network,
+  `TRUST_PROXY_HOPS=1`, AI off (`AI_PROVIDERS=fake`), no mail (emails wait
+  in the outbox). Unlike production, the API has no way out to the internet
+  either, since nothing on the demo needs one. Add `outbound` back to its
+  networks in `compose.demo.yml` when mail is set up.
 
 | Where | What |
 |---|---|
@@ -73,15 +78,23 @@ Trustline has its own database `trustline` and login `trustline`, made by
 `/opt/platform/bin/new-app-db.sh`:
 
 - `trustline` owns the database and runs the migrations. It is **not** a
-  superuser and cannot create databases. It has `CREATEROLE`, which in
-  PostgreSQL 16 reaches only the roles it holds ADMIN on: its own two.
+  superuser and cannot create databases. It has `CREATEROLE`, which the
+  migrations need. In PostgreSQL 16 that lets it change only the roles it
+  holds ADMIN on (its own two), but it can also **create new roles**.
+  `new-app-db.sh` therefore refuses a role that someone else already
+  holds, so no app can claim another app's role names in advance.
 - `trustline_app` (row-level security) and `trustline_platform` (admin
-  portal) are made beforehand as roles that cannot log in. The migration
-  step gives them their passwords from the secrets, as on any installation.
+  portal) are made beforehand as roles that cannot log in. `trustline`
+  holds ADMIN on them, so it can set their passwords and settings, and
+  could grant itself either role. The migration step gives them their
+  passwords from the secrets, as on any installation.
 - Every statement the owner makes is logged (`log_statement=all`), as
-  Trustline's own compose does.
-- Nobody else may connect to `trustline` (CONNECT is taken from PUBLIC), and
-  no app login may connect to the `postgres` database.
+  Trustline's own compose does. That includes the migration step's
+  `ALTER ROLE … PASSWORD`, so **the two API roles' passwords are in the
+  PostgreSQL container's log**, readable by root only. Production has the
+  same flaw: see "What is left".
+- Nobody else may connect to `trustline` (CONNECT is taken from PUBLIC).
+  No app login may connect to the `postgres` or `template1` databases.
 
 ## Signing in to the demo
 
@@ -190,8 +203,13 @@ database as the superuser:
 cd /opt/platform
 sudo docker compose exec -T postgres psql -U postgres -c 'DROP DATABASE trustline WITH (FORCE)'
 sudo sh -c 'bin/new-app-db.sh trustline --createrole --extra-role trustline_app --extra-role trustline_platform --log-statements < /opt/trustline/secrets/postgres_owner_password'
-sudo docker compose exec -T postgres pg_restore -U postgres -d trustline --exit-on-error --single-transaction < /var/backups/platform/<time>/trustline.dump
+sudo docker compose exec -T postgres pg_restore -U postgres --role=trustline -d trustline --exit-on-error --single-transaction < /var/backups/platform/<time>/trustline.dump
 ```
+
+Always restore with `--role=<the app's owner>`, never plainly as
+`postgres`. A dump can contain functions the app's owner wrote, which run
+while the rows load. As the superuser, such a function could make its
+owner a superuser of the whole cluster.
 
 Then `tl up -d`. The migration step sets the roles' passwords again. Then
 check the audit chain in the admin portal.
@@ -219,7 +237,9 @@ Leave that window open. Connect Remote Desktop to `localhost:13389` as
    file. Then run `sudo sh -c 'bin/new-app-db.sh <app> < <file>'`.
 3. Run the app in its own compose project, its database client on
    `<app>-db` (host `postgres`) and its web front on `<app>-edge` with an
-   alias of its own.
+   alias of its own. Aliases must be unique on the whole platform:
+   Caddy sits on every app's edge network, so a second `trustline-web`
+   would take Trustline's traffic.
 4. Add `/opt/platform/sites/<app>.caddy`, point its DNS at the server, and
    reload Caddy.
 5. Add its volumes, if any, to `BACKUP_VOLUMES` in `/opt/platform/.env`.
@@ -265,7 +285,26 @@ In order, each step checked before the next. The scripts are in
   in Caddy and `TRUST_PROXY_HOPS=2`.
 - **Off-site backups.** The backups are on the same disk as the data. Turn
   on Hostinger's weekly VPS backups, or copy `/var/backups/platform`
-  elsewhere (rclone). For made-up data this is a convenience, not a duty.
+  elsewhere. Encrypt the copy first, as `deploy/scripts/backup.sh` does with
+  age: the dumps here are not encrypted. For made-up data this is a
+  convenience, not a duty.
+- **A copy of the secrets** (`/opt/trustline/secrets`) in a secret store off
+  the server. Without them, a restore elsewhere loses the attachments,
+  exports and two-factor enrolments, and the old audit signatures can no
+  longer be checked.
+- **The API roles' passwords in the PostgreSQL log** (security review of
+  this setup, finding 3). The migration step sets them with a plain
+  `ALTER ROLE … PASSWORD` as the statement-logged owner, on every start.
+  The fix belongs in `apps/api/src/database/migrate.ts`: send a SCRAM
+  verifier computed in Node, not the password. It affects production too.
+- **The admin portal is open to the internet** with a password only (it has
+  no second factor). Restrict `/en/platform*` and `/api/v1/platform/*` by
+  address in `sites/trustline.caddy`, or reach it only through the SSH
+  tunnel, before the demo holds anything but made-up data.
+- **PostgreSQL's own access rules** (`pg_hba.conf`) are the image's default:
+  any app network may try any role against any database (passwords still
+  apply). Once there is a second app: one line per app, its database and
+  roles only, and `postgres` refused over the network.
 - **Mail.** Unset: invitations and notifications wait in the outbox. Set
   `SMTP_*` and `secrets/smtp_password` if the demo should send email.
 - **The 61-request check** of the address chain (main README, "In front of

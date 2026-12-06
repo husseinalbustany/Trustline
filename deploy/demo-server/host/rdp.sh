@@ -12,8 +12,15 @@ export DEBIAN_FRONTEND=noninteractive
 # Minimal on purpose: no browser (Ubuntu's Firefox is a snap and brings snapd).
 apt-get -y -q install --no-install-recommends xfce4 xfce4-terminal dbus-x11 xrdp xorgxrdp
 
-# Listen on the loopback address only.
-sed -i -E 's|^port=.*|port=tcp://127.0.0.1:3389|' /etc/xrdp/xrdp.ini
+# Listen on the loopback address only. Starts from the package's own
+# xrdp.ini and changes `port=` in [Globals] alone: the session sections
+# ([Xorg], [Xvnc], ...) have port lines of their own that must stay.
+work=$(mktemp -d)
+(cd "$work" && apt-get download -q xrdp >/dev/null && dpkg-deb --fsys-tarfile xrdp_*.deb | tar -xO ./etc/xrdp/xrdp.ini > xrdp.ini)
+awk '/^\[/ { section = $0 }
+     section == "[Globals]" && /^port=/ { print "port=tcp://127.0.0.1:3389"; next }
+     { print }' "$work/xrdp.ini" > /etc/xrdp/xrdp.ini
+rm -rf "$work"
 adduser xrdp ssl-cert >/dev/null 2>&1 || true
 printf 'xfce4-session\n' > /home/deploy/.xsession
 chown deploy:deploy /home/deploy/.xsession
@@ -27,5 +34,7 @@ fi
 systemctl enable xrdp
 systemctl restart xrdp
 sleep 2
-ss -tlnp | grep -E ':3389\b' || { echo "xrdp is not listening" >&2; exit 1; }
+listening=$(ss -Htln 'sport = :3389' | awk '{ print $4 }')
+[ "$listening" = "127.0.0.1:3389" ] || { echo "xrdp listens on '$listening', not 127.0.0.1:3389 alone" >&2; exit 1; }
+grep -nE '^port=' /etc/xrdp/xrdp.ini
 echo "rdp.sh done"

@@ -18,7 +18,8 @@ fi
 usermod -aG sudo deploy
 install -d -m 0700 -o deploy -g deploy /home/deploy/.ssh
 install -m 0600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
-# deploy has no password (key only), so sudo must not ask for one.
+# sudo without a password: releases are piped in over SSH (release.sh), and
+# deploy's SSH key is the way in. Whoever holds that key is root here.
 umask 0227
 printf 'deploy ALL=(ALL:ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/90-deploy
 umask 0022
