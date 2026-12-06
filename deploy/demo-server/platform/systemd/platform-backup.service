@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly backup of the demo server's databases and volumes
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/platform/bin/backup.sh
+Nice=10
+IOSchedulingClass=idle

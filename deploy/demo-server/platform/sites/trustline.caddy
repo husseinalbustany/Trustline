@@ -1,0 +1,22 @@
+# Trustline's demo (same rules as deploy/Caddyfile, Trustline's own).
+trustline.clinova.me {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# A demonstration: kept out of search engines.
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	# The outermost proxy: X-Forwarded-For is the address that connected
+	# here, replacing whatever the sender wrote (README, "In front of the web
+	# app"); Trustline runs with TRUST_PROXY_HOPS=1.
+	reverse_proxy trustline-web:3000 {
+		header_up X-Forwarded-For {remote_host}
+	}
+	log {
+		output stdout
+		format json
+	}
+}

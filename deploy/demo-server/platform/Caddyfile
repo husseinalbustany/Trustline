@@ -1,0 +1,11 @@
+# The demo server's only public entry point (docs/deployments/demo-server.md).
+# One file per app in sites/; certificates come from Let's Encrypt
+# automatically once the name's DNS points here. After changing a site:
+#   cd /opt/platform && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+{
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+import /etc/caddy/sites/*.caddy

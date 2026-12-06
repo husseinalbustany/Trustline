@@ -1,0 +1,34 @@
+# Trustline on the shared demo server (docs/deployments/demo-server.md), on
+# top of Trustline's own production file, from the release's deploy/ folder:
+#
+#   docker compose -f docker-compose.production.yml \
+#     -f demo-server/trustline/compose.demo.yml --env-file .env.production up -d
+#
+# The server's shared PostgreSQL and Caddy (deploy/demo-server/platform) take
+# the place of Trustline's own, which are not started. The migration step
+# and the API reach PostgreSQL on `trustline-db`, the web app reaches Caddy
+# on `trustline-edge` (as `trustline-web`): two internal networks the
+# platform makes. Everything else is the production file's: secrets, the
+# PDF renderer with no network, the API alone with a way out.
+services:
+  postgres:
+    profiles: [own-postgres]
+  caddy:
+    profiles: [own-caddy]
+  migrate:
+    depends_on: !reset {}
+    networks: !override [trustline-db]
+  api:
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+      pdf: { condition: service_healthy }
+    networks: !override [trustline-db, app, outbound]
+  web:
+    networks: !override
+      app: {}
+      trustline-edge:
+        aliases: [trustline-web]
+
+networks:
+  trustline-db: { external: true }
+  trustline-edge: { external: true }

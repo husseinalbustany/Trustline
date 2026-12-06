@@ -287,6 +287,9 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 - **Existing installations** (before evidence attachments): run
   `./scripts/generate-secrets.sh` once more; it writes only the new
   `attachment_storage_key` and keeps every other secret.
+- **Existing installations** (before two-factor sign-in): the same, for
+  `two_factor_key`. Until it exists, administrators cannot sign in
+  (503 `two_factor_unavailable`). Changing it later voids every enrolment.
 - **Malware scanning of attachments** is off in compose (`ATTACHMENT_SCAN=none`;
   files are marked "not scanned"). Scanning needs Azure Blob with Defender
   for Storage (see `azure/README.md`).

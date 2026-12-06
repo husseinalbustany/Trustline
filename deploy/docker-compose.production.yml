@@ -135,6 +135,9 @@ services:
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Trustline}
       EMAIL_LINK_SECRET_FILE: /run/secrets/email_link_secret
       SIGNING_PIN_PEPPER_FILE: /run/secrets/signing_pin_pepper
+      # Two-factor sign-in, required in production for administrators:
+      # without it their sign-in answers 503 two_factor_unavailable.
+      TWO_FACTOR_KEY_FILE: /run/secrets/two_factor_key
       AUDIT_SIGNING_KEY_FILE: /run/secrets/audit_signing_key
       AUDIT_PREVIOUS_PUBLIC_KEYS: ${AUDIT_PREVIOUS_PUBLIC_KEYS:-}
       AUDIT_RETIRED_KEY_IDS: ${AUDIT_RETIRED_KEY_IDS:-}
@@ -162,6 +165,7 @@ services:
       - smtp_password
       - email_link_secret
       - signing_pin_pepper
+      - two_factor_key
       - audit_signing_key
       - export_signing_key
       - export_storage_key
@@ -232,6 +236,7 @@ secrets:
   smtp_password: { file: ./secrets/smtp_password }
   email_link_secret: { file: ./secrets/email_link_secret }
   signing_pin_pepper: { file: ./secrets/signing_pin_pepper }
+  two_factor_key: { file: ./secrets/two_factor_key }
   audit_signing_key: { file: ./secrets/audit_signing_key }
   export_signing_key: { file: ./secrets/export_signing_key }
   export_storage_key: { file: ./secrets/export_storage_key }

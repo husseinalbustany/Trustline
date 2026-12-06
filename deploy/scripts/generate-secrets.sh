@@ -32,6 +32,9 @@ put export_signing_key "$(ed25519)"
 put export_storage_key "$(openssl rand -base64 32)"
 put attachment_storage_key "$(openssl rand -base64 32)"
 put signing_pin_pepper "$(rand 48)"
+# Two-factor secrets and recovery codes are sealed with it: changing it
+# voids every enrolment.
+put two_factor_key "$(rand 48)"
 put email_link_secret "$(rand 48)"
 # Filled in by hand once the mail service is known (empty: no SMTP login).
 put smtp_password ""
