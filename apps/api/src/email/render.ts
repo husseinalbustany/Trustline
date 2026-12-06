@@ -440,7 +440,7 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     return {
       subject: line,
       text: renderText(main, end, w),
-      html: renderHtml(line, main, end, envelope.locale, w),
+      html: renderHtml(line, main, end, envelope.locale, w, oneLine(envelope.organization)),
     };
   }
 }
@@ -465,31 +465,63 @@ function renderText(body: Paragraph[], footer: Paragraph[], w: Wording) {
   ].join('\n\n') + '\n';
 }
 
-const LINK_STYLE = 'color:#0b5cad;text-decoration:underline';
+// The web app's colours (apps/web/src/app/globals.css): its accent, text
+// and borders. Inline styles and tables only, which every mail client
+// keeps; no image, web font or stylesheet.
+const ACCENT = '#0f6b6b';
+const TEXT = '#1f2933';
+const MUTED = '#52606d';
+const BORDER = '#d9e2ec';
+const PAGE = '#eef2f5';
+const FONT = 'Arial,Helvetica,sans-serif';
+const LINK_STYLE = `color:${ACCENT};text-decoration:underline`;
 
+/**
+ * The HTML body: a card on a soft background, headed by the organization's
+ * name, its main link as a button, and the footer under the card. Tables
+ * and inline styles, so that it holds in every mail client; mirrored by
+ * `dir` and `align` for a right-to-left language (mail clients do not all
+ * know logical properties).
+ */
 function renderHtml(
   subject: string,
   body: Paragraph[],
   footer: Paragraph[],
   locale: Locale,
   w: Wording,
+  organization: string,
 ) {
+  const start = w.dir === 'rtl' ? 'right' : 'left';
   const block = (p: Paragraph, small = false) => {
     const style = small
-      ? ' style="margin:0 0 8px;font-size:12px;color:#52606d"'
-      : ' style="margin:0 0 16px"';
+      ? ` style="margin:0 0 8px;font-size:12px;line-height:1.5;color:${MUTED};text-align:${start}"`
+      : ` style="margin:0 0 16px;text-align:${start}"`;
     if (p.kind === 'text') return `<p${style}>${escapeHtml(p.text)}</p>`;
     if (p.kind === 'code') {
-      return `<p dir="ltr" style="margin:0 0 16px;font-family:monospace;word-break:break-all">${escapeHtml(p.text)}</p>`;
+      // Always left to right, so aligned left whatever the language.
+      return `<p dir="ltr" style="margin:0 0 16px;padding:12px;background:${PAGE};border-radius:6px;font-family:monospace;font-size:14px;word-break:break-all;text-align:left">${escapeHtml(p.text)}</p>`;
     }
     if (p.kind === 'link') {
-      return `<p${style}><a href="${escapeHtml(p.href)}" style="${LINK_STYLE}">${escapeHtml(p.text)}</a></p>`;
+      if (small) return `<p${style}><a href="${escapeHtml(p.href)}" style="color:${MUTED};text-decoration:underline">${escapeHtml(p.text)}</a></p>`;
+      // The main link: a button, as a table cell, which Outlook draws too
+      // (it ignores padding on a link, so the cell has it as well). Placed
+      // at the start by the cell around it, not floated.
+      return [
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr><td align="${start}">`,
+        `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate">`,
+        `<tr><td bgcolor="${ACCENT}" style="background:${ACCENT};border-radius:6px;padding:12px 24px">`,
+        `<a href="${escapeHtml(p.href)}" style="display:inline-block;font-family:${FONT};font-size:15px;font-weight:bold;line-height:1.2;color:#ffffff;text-decoration:none">${escapeHtml(p.text)}</a>`,
+        '</td></tr></table>',
+        '</td></tr></table>',
+      ].join('');
     }
     if (p.items.length === 0) return '';
-    return `<ul style="margin:0 0 16px">${p.items
+    // Indented by the margin, which Outlook keeps (it drops list padding).
+    return `<ul style="margin:0 0 16px;margin-${start}:24px;padding:0">${p.items
       .map(
         (item) =>
-          `<li><a href="${escapeHtml(item.href)}" style="${LINK_STYLE}"><bdi dir="ltr">${escapeHtml(item.label)}</bdi></a>${item.overdue ? ` (${escapeHtml(w.overdue)})` : ''}</li>`,
+          // Isolates as well as <bdi>, which Outlook does not know.
+          `<li><a href="${escapeHtml(item.href)}" style="${LINK_STYLE}"><bdi dir="ltr">${LRI}${escapeHtml(item.label)}${PDI}</bdi></a>${item.overdue ? ` (${escapeHtml(w.overdue)})` : ''}</li>`,
       )
       .join('')}</ul>`;
   };
@@ -498,11 +530,29 @@ function renderHtml(
     `<html lang="${locale}" dir="${w.dir}">`,
     '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(subject)}</title></head>`,
-    `<body dir="${w.dir}" style="margin:0;padding:24px;background:#ffffff;color:#1f2933;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5">`,
-    '<div style="max-width:560px">',
+    `<body dir="${w.dir}" style="margin:0;padding:0;background:${PAGE};color:${TEXT};font-family:${FONT};font-size:15px;line-height:1.6">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}" style="background:${PAGE}"><tr><td align="center" style="padding:32px 16px">`,
+    // Outlook on Windows ignores max-width: a fixed width for it alone.
+    '<!--[if mso]><table role="presentation" width="560" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->',
+    // `lang` and `dir` here too: Gmail drops those of <html> and <body>.
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" lang="${locale}" dir="${w.dir}" style="max-width:560px;border-collapse:separate">`,
+    // The header: whose email it is, on the accent's band.
+    `<tr><td bgcolor="${ACCENT}" style="background:${ACCENT};border-radius:8px 8px 0 0;padding:20px 32px;text-align:${start}">`,
+    // A Latin name in right-to-left text keeps its own punctuation in place.
+    `<div style="font-family:${FONT};font-size:18px;font-weight:bold;line-height:1.3;color:#ffffff">${w.dir === 'rtl' ? `${FSI}${escapeHtml(organization)}${PDI}` : escapeHtml(organization)}</div>`,
+    `<div style="font-family:${FONT};font-size:12px;line-height:1.4;color:#cfe7e4">Trustline</div>`,
+    '</td></tr>',
+    // The message.
+    `<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${BORDER};border-top:none;border-radius:0 0 8px 8px;padding:32px;text-align:${start};font-family:${FONT};font-size:15px;line-height:1.6;color:${TEXT}">`,
     ...body.map((p) => block(p)),
-    '<hr style="border:none;border-top:1px solid #d9e2ec;margin:24px 0 16px">',
+    '</td></tr>',
+    // The footer, under the card.
+    `<tr><td style="padding:20px 32px 0;text-align:${start}">`,
     ...footer.map((p) => block(p, true)),
-    '</div></body></html>',
+    '</td></tr>',
+    '</table>',
+    '<!--[if mso]></td></tr></table><![endif]-->',
+    '</td></tr></table>',
+    '</body></html>',
   ].join('\n');
 }
