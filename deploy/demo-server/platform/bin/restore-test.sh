@@ -18,7 +18,7 @@ echo "backup: $backup"
 (cd "$backup" && sha256sum --quiet -c SHA256SUMS) && echo "checksums: ok"
 
 pg() { docker compose exec -T postgres "$@"; }
-psql_on() { pg psql -U postgres -d "$1" -AtX -v ON_ERROR_STOP=1 -c "$2"; }
+psql_on() { pg psql -U postgres -d "$1" -AtX -v ON_ERROR_STOP=1 -c 'SET client_min_messages = warning' -c "$2"; }
 # Every table's exact row count, one "schema.table|rows" line each.
 counts() {
   pg psql -U postgres -d "$1" -AtX -v ON_ERROR_STOP=1 <<'SQL'
