@@ -6,7 +6,7 @@ import { EmailWorker } from '../src/email/email-worker.service.js';
 import { COMPULSORY_FOR_EVERYONE } from '../src/email/kinds.js';
 import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
 import { SIGN_IN_PER_ADDRESS, SIGN_IN_WINDOW_MINUTES, signInLimits } from '../src/identity/sign-in-limits.js';
-import { RESET_LINK_EMAIL_ONLY_HOURS, SESSION_CODE_TRIES } from '../src/identity/two-factor.service.js';
+import { ENROL_MINUTES, RESET_LINK_EMAIL_ONLY_HOURS, SESSION_CODE_TRIES } from '../src/identity/two-factor.service.js';
 import { codeAt, STEP_SECONDS, stepAt } from '../src/security/totp.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -797,6 +797,53 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
       // As after ten minutes, or a restart.
       signInLimits.forget();
       expect(bench.cookieOf(await passwordStep(a, person).expect(200))).toContain('=');
+    });
+  });
+
+  describe('what is kept (security review 46, C2 and C4)', () => {
+    const addressOf = async (action: string, entityId: string) => {
+      const [row] = await bench.owner.db
+        .select({ ipAddress: auditLog.ipAddress })
+        .from(auditLog)
+        .where(and(eq(auditLog.tenantId, a.id), eq(auditLog.action, action), eq(auditLog.entityId, entityId)))
+        .orderBy(desc(auditLog.occurredAt))
+        .limit(1);
+      return row?.ipAddress ?? null;
+    };
+
+    it('records the network address when a password is set from a link, and when its code is wrong', async () => {
+      await freshStep();
+      const person = await staff(a);
+      // The bench set their first password through the link it was given.
+      expect(await addressOf('password_set', person.id)).toEqual(expect.stringMatching(/127\.0\.0\.1|::1/));
+      const { secret } = await enrol(person);
+      await http().post('/auth/password/forgot').send({ org: a.slug, email: person.email }).expect(202);
+      let token: string | undefined;
+      await expect
+        .poll(async () => {
+          const mails = await bench.owner.db.select({ text: emailOutbox.textBody }).from(emailOutbox).where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, person.email)));
+          token = /token=([A-Za-z0-9_-]+)/.exec(mails.map((m) => m.text ?? '').join('\n'))?.[1];
+          return token;
+        }, { timeout: 5_000 })
+        .toBeDefined();
+      const right = [code(secret, -1), code(secret), code(secret, 1)];
+      const wrong = ['000000', '111111', '222222', '333333'].find((c) => !right.includes(c))!;
+      await http().post('/auth/invite/accept').send({ org: a.slug, token, password: `tf-address-${run}-pw`, code: wrong }).expect(401);
+      expect(await addressOf('sign_in_failed', person.id)).toEqual(expect.stringMatching(/127\.0\.0\.1|::1/));
+    });
+
+    it('drops a pending secret found past its time', async () => {
+      const person = await staff(a);
+      const started = await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password }).expect(200);
+      const secret = fromBase32(started.body.secret);
+      await bench.owner.db
+        .update(userTwoFactor)
+        .set({ pendingCreatedAt: new Date(Date.now() - (ENROL_MINUTES + 1) * 60_000) })
+        .where(eq(userTwoFactor.userId, person.id));
+      const late = await http().post('/auth/two-factor/confirm').set('Cookie', person.cookie).send({ code: code(secret) }).expect(409);
+      expect(late.body.code).toBe('no_enrolment');
+      const [row] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(row).toMatchObject({ pendingSecretEncrypted: null, pendingCreatedAt: null, pendingAttempts: 0, enabledAt: null });
     });
   });
 

@@ -39,7 +39,18 @@ export const TWO_FACTOR_PERMISSIONS = [
  * local work and the tests of everything else); in production it is always
  * required. Anyone who has turned it on uses it either way.
  */
-const enforced = () => process.env.NODE_ENV === 'production' || process.env.TWO_FACTOR_ENFORCEMENT !== 'off';
+const enforced = (env: NodeJS.ProcessEnv = process.env) => env.NODE_ENV === 'production' || env.TWO_FACTOR_ENFORCEMENT !== 'off';
+
+/**
+ * What to say in the log when the API starts with the requirement switched
+ * off, or null (security review 46, C7): a copy with real data and no
+ * `NODE_ENV=production` would otherwise let its administrators in on a
+ * password alone without anyone being told.
+ */
+export const twoFactorEnforcementWarning = (env: NodeJS.ProcessEnv = process.env) =>
+  enforced(env)
+    ? null
+    : 'TWO_FACTOR_ENFORCEMENT is off: administrators are not required to use two-factor sign-in. For local work and tests only; never where there is real data. Ignored when NODE_ENV=production.';
 
 export const twoFactorRequired = (kind: string, permissions: string[]) =>
   enforced() && kind === 'staff' && permissions.some((p) => TWO_FACTOR_PERMISSIONS.includes(p));
@@ -288,7 +299,16 @@ export class TwoFactorService {
       .for('update');
     if (row?.enabledAt) return { outcome: 'enabled' as const };
     const fresh = !!row?.pendingCreatedAt && row.pendingCreatedAt.getTime() > at.getTime() - ENROL_MINUTES * 60_000;
-    if (!row?.pending || !fresh) return { outcome: 'none' as const };
+    if (!row?.pending || !fresh) {
+      // Past its time: not kept, even encrypted (security review 46, C4).
+      if (row?.pending) {
+        await tx
+          .update(userTwoFactor)
+          .set({ pendingSecretEncrypted: null, pendingCreatedAt: null, pendingAttempts: 0, updatedAt: new Date() })
+          .where(eq(userTwoFactor.userId, userId));
+      }
+      return { outcome: 'none' as const };
+    }
     const secret = this.open(row.pending, tenantId, userId);
     if (!secret) {
       // No code can ever confirm it: dropped, to start again.

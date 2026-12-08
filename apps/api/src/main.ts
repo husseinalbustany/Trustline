@@ -20,6 +20,7 @@ import { ContractNotices } from './exports/contract-notices.check.js';
 import { PdfRenderer } from './policies/pdf/renderer.js';
 import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exports/storage.js';
 import { twoFactorBootProblem } from './security/totp.js';
+import { twoFactorEnforcementWarning } from './identity/two-factor.service.js';
 import { RiskCheck } from './risks/risk-check.service.js';
 import { ProviderCheck } from './providers/provider-check.service.js';
 import { NoticeCheck } from './incidents/notice-check.service.js';
@@ -52,6 +53,9 @@ async function bootstrap() {
   // administrator would be answered 503 at sign-in.
   const twoFactorProblem = twoFactorBootProblem();
   if (twoFactorProblem) throw new Error(twoFactorProblem);
+  // Said once when the requirement is switched off (security review 46, C7).
+  const twoFactorWarning = twoFactorEnforcementWarning();
+  if (twoFactorWarning) Logger.warn(twoFactorWarning, 'Bootstrap');
   // Attachments' store, and its malware scan mode (docs/specs/attachments.md).
   const attachmentProblem = app.get(AttachmentsService, { strict: false }).problem;
   if (process.env.NODE_ENV === 'production' && attachmentProblem) throw new Error(attachmentProblem);

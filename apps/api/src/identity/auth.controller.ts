@@ -281,7 +281,7 @@ export class AuthController {
     const parsed = acceptSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const { org, token, password } = parsed.data;
-    const accepted = await this.auth.acceptInvite(org, token, password, parsed.data.code);
+    const accepted = await this.auth.acceptInvite(org, token, password, parsed.data.code, req.ip ?? null);
     // An emailed link for an account with two-factor on: a code is needed too.
     if (accepted === 'two_factor_code_required' || accepted === 'two_factor_failed') {
       throw new UnauthorizedException({ code: accepted });

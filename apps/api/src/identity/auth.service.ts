@@ -1323,7 +1323,14 @@ export class AuthService {
    * `two_factor_failed`, counted toward the lock, and leaves the link
    * usable). Two-factor itself is never changed here (decision 2).
    */
-  async acceptInvite(org: string, token: string, password: string, code?: string): Promise<boolean | 'two_factor_code_required' | 'two_factor_failed'> {
+  async acceptInvite(
+    org: string,
+    token: string,
+    password: string,
+    code?: string,
+    // Kept with what is audited here (security review 46, C2).
+    ip: string | null = null,
+  ): Promise<boolean | 'two_factor_code_required' | 'two_factor_failed'> {
     const tenant = await this.findTenant(org, true, 'core');
     // Check the link before the slow hash, so a bad one costs nothing, and
     // take the same time whether or not the organization exists.
@@ -1343,13 +1350,13 @@ export class AuthService {
         if (!code) return 'two_factor_code_required' as const;
         const passed = locked ? null : await this.twoFactor.verify(tx, tenant.id, row.user.id, code);
         if (!passed) {
-          await this.countFailure(tx, tenant.id, row.user.id, locked, null);
+          await this.countFailure(tx, tenant.id, row.user.id, locked, ip);
           return 'two_factor_failed' as const;
         }
         if (passed.method === 'recovery_code') {
           await this.provisioning.audit(tx, tenant.id, row.user.id, 'two_factor_recovery_code_used', 'user', row.user.id, {
             codesLeft: passed.recoveryCodesLeft,
-          });
+          }, ip);
         }
       }
       // Claim the link in one statement: of two requests at once, one wins.
@@ -1399,6 +1406,7 @@ export class AuthService {
         'user',
         row.user.id,
         { purpose: row.invite.purpose },
+        ip,
       );
       return true;
     });
