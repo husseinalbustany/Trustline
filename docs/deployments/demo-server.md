@@ -2,8 +2,21 @@
 
 A Hostinger VPS that shows Trustline to prospects at
 **https://trustline.clinova.me**. It holds **made-up data only**: the
-fictional hospitals and the fictional fintech client of `pnpm db:seed`. No
-real hospital, patient, person or company data goes on it, ever.
+fictional hospitals and the fictional fintech client of `pnpm db:seed`, and
+any client made here with `seed-client.sh`, whose people file must hold
+invented people only. No real hospital, patient, person or company data goes
+on it, ever, and no real person is given an account on it.
+
+**This server is not fit for a real client, and not for a pilot.** Its
+backups are on the same disk and are not encrypted, the staff portal has a
+password only, and a mail or AI key put here (below) is a real key on a
+demonstration host: use one made for the demonstration, limited at its
+provider, with a sender address of Trustline's own, never a client's
+production key or domain. A real pilot needs, first: the staff portal
+closed to the internet (done here, see "The admin portal"), encrypted
+off-site backups, and the owner's decision. Until then it runs on a
+deployment built from `deploy/README.md`, not here. `seed-client.sh`,
+`add-mail-key.sh` and `add-ai-key.sh` say the same at their top.
 
 It is built to take more apps later: one PostgreSQL server and one Caddy are
 shared, and each app gets its own database, login, networks and site.
@@ -128,8 +141,9 @@ Trustline has its own database `trustline` and login `trustline`, made by
   `<name>@fintech-demo.invalid`, same file and password. It does not yet
   show the PCI features (control checks, providers, inventory, evidence by
   requirement): see "What is left".
-- **Admin portal** (Trustline's own staff side):
-  https://trustline.clinova.me/en/platform, the account in
+- **Admin portal** (Trustline's own staff side): closed to the internet;
+  through the SSH tunnel at http://localhost:8081/en/platform (see "The
+  admin portal" below), with the account in
   `/opt/trustline/platform-admin.txt`.
 
 ## Updating to a newer commit
@@ -175,6 +189,59 @@ PostgreSQL and Caddy: `cd /opt/platform && sudo docker compose ps` (or
 Rebuild the images monthly (Node, Chromium and Debian fixes): run the
 update command above for the same commit; it builds again.
 
+### The admin portal
+
+The staff portal sees every client's settings, mail and subscription, and
+signs in with a password only. On this server it is **closed to the
+internet** (security review 45, M2): at https://trustline.clinova.me, its
+screens (`/en/platform`, `/ar/platform`, `/fr/platform` and what is under
+them) and its API (`/api/v1/platform/...`) answer 404, as a page that does
+not exist, to everyone whose address is not allowed. Nobody's is, unless
+`PLATFORM_ALLOWED_IPS` says so. The rule is in
+`deploy/demo-server/platform/sites/trustline.caddy`.
+
+**Through the SSH tunnel (the default).** Caddy also serves Trustline on
+port 8081, which is published on the server's own loopback address only
+(`127.0.0.1:8081`), so only someone logged in over SSH can reach it:
+
+```powershell
+ssh -i $env:USERPROFILE\.ssh\trustline -N -L 8081:127.0.0.1:8081 deploy@189.105.53.53
+```
+
+Leave that window open and browse to **http://localhost:8081/en/platform**.
+It is plain HTTP inside the tunnel, which SSH encrypts. Use Chrome, Edge or
+Firefox: they keep a sign-in cookie on `http://localhost`, Safari does not.
+Close the window when done. ufw does not open 8081, and nothing answers on
+it from outside.
+
+**From named addresses (optional).** To open the portal at the public
+address to an office's fixed address, set the variable in
+`/opt/platform/.env` (root only), addresses or CIDR ranges separated by
+spaces, then make Caddy again so that it reads it:
+
+```bash
+sudo sh -c 'echo "PLATFORM_ALLOWED_IPS=203.0.113.7 198.51.100.0/28" >> /opt/platform/.env'
+cd /opt/platform && sudo docker compose up -d caddy
+```
+
+(Those are example addresses: use your own, as https://ifconfig.me shows
+it from the office.) Empty or missing means nobody from outside. A reload
+is not enough: the container reads its environment when it is made. A home
+connection's address changes; prefer the tunnel. To close it again, remove
+the line and run the same `up -d caddy`.
+
+**After changing** `sites/trustline.caddy` or `compose.yml` in the
+repository, copy them to `/opt/platform/` (they are not part of a release)
+and run `cd /opt/platform && sudo docker compose up -d caddy`. Then check
+from outside, with no tunnel: both must answer 404.
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://trustline.clinova.me/en/platform
+curl -s -o /dev/null -w '%{http_code}\n' https://trustline.clinova.me/api/v1/platform/auth/me
+```
+
+And `https://trustline.clinova.me/en/login` must still answer 200.
+
 ### Demo data
 
 `sudo bash /opt/trustline/current/deploy/demo-server/trustline/seed-demo.sh`
@@ -193,6 +260,13 @@ A client can send through its own mail service (SendGrid, say) with its own
 sender address, while the others keep the outbox (docs/specs/email.md,
 "Per-client mail delivery"). The key lives on the server only, beside the
 other secrets; it is never typed into the admin portal.
+
+On this server the "client" is a made-up one, and the key one made for the
+demonstration: a restricted key (mail send only) of an account of
+Trustline's own, with a sender on a domain of Trustline's own. Never a real
+client's key or domain: whoever got into this host could send as it. In
+production a connection must have a login (`login_required`), so every
+connection here names a credential.
 
 1. `release.sh` makes `/opt/trustline/secrets/mail_credentials` (empty,
    root only) if it is missing. Add the key to it, typed so that it is in no
@@ -225,7 +299,9 @@ key in a secret store, with the others (see "What is left").
 
 ### A client's own AI key
 
-One client can use the real Anthropic API with a key of its own. The key
+One client can use the real Anthropic API with a key of its own: here, a
+key made for the demonstration, with a low spending limit at Anthropic,
+never a real client's; only made-up data is sent with it. The key
 lives on the server only, beside the other secrets; it is never typed into
 the admin portal. `AI_PROVIDERS` is one switch for the whole API: once it
 is `real`, no client gets the fake provider's sample answers any more, and
@@ -467,10 +543,18 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
   the server. Without them, a restore elsewhere loses the attachments,
   exports and two-factor enrolments, and the old audit signatures can no
   longer be checked.
-- **The admin portal is open to the internet** with a password only (it has
-  no second factor). Restrict `/en/platform*` and `/api/v1/platform/*` by
-  address in `sites/trustline.caddy`, or reach it only through the SSH
-  tunnel, before the demo holds anything but made-up data.
+- **The admin portal's closing must be put on the server and checked.**
+  The rule is in the repository (`sites/trustline.caddy`, `compose.yml`:
+  404 from outside, the SSH tunnel on 8081); copy both to `/opt/platform`,
+  run `docker compose up -d caddy`, and run the two `curl` checks of "The
+  admin portal" from outside. The Caddy file was written without a Caddy
+  to check it with: run
+  `sudo docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`
+  after copying it, before relying on it. The portal still has a password
+  only, no second factor.
+- **Before any real client or pilot:** encrypted off-site backups (below),
+  the portal closed and checked (above), and the owner's decision. Until
+  then, made-up data only.
 - **PostgreSQL's own access rules** (`pg_hba.conf`) are the image's default:
   any app network may try any role against any database (passwords still
   apply). Once there is a second app: one line per app, its database and

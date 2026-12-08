@@ -4,6 +4,14 @@
 # server. Run as root:
 #   sudo bash /opt/trustline/current/deploy/demo-server/trustline/seed-client.sh <name> [--reset]
 #
+# MADE-UP DATA ONLY. This is the demonstration server
+# (docs/deployments/demo-server.md): its backups are on the same disk and
+# not encrypted, and its staff portal has a password only. The people file
+# must hold invented people only, with addresses nobody real reads: no real
+# person, company or client goes on this server.
+# A real client or pilot needs, first: the staff portal closed to the
+# internet, encrypted off-site backups, and the owner's decision.
+#
 # Its files live on the host, in /opt/trustline/clients (root only, 0700),
 # which outlives the container the seed runs in:
 #   - /opt/trustline/clients/<name>.client.json        the people file: put it

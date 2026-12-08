@@ -3,7 +3,9 @@
 #   - PostgreSQL 16, one server for every app; each app has its own database
 #     and login (bin/new-app-db.sh). It publishes no port.
 #   - Caddy, the only service reachable from the internet (80, 443): HTTPS
-#     certificates, one site file per app in sites/.
+#     certificates, one site file per app in sites/. Trustline's staff
+#     portal answers 404 there unless PLATFORM_ALLOWED_IPS in .env names
+#     the caller's address; it is reached on 127.0.0.1:8081, through SSH.
 #
 # Each app gets two networks of its own, declared here, both internal (no
 # way out to the internet): <app>-db, where the app meets PostgreSQL, and
@@ -67,6 +69,14 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+      # The staff portal's way in (sites/trustline.caddy): on the server's
+      # own loopback address only, for the SSH tunnel. Never "8081:8081".
+      - "127.0.0.1:8081:8081"
+    environment:
+      # Who may open Trustline's staff portal from the internet: addresses
+      # or CIDR ranges separated by spaces, in .env. Empty, the default:
+      # nobody; the portal is reached through the SSH tunnel only.
+      PLATFORM_ALLOWED_IPS: ${PLATFORM_ALLOWED_IPS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./sites:/etc/caddy/sites:ro
