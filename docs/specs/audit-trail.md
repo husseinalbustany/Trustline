@@ -1044,6 +1044,17 @@ A JSON Lines file, UTF-8, one JSON object per line, English keys:
    start:
    `{ "type": "checkpoint", "tenant", "seq", "hash", "at", "keyId",
    "signature" }`.
+4. **One line per row of the redaction register** ("The redaction
+   register", below), after the entry it masks, only where that entry is
+   given in full:
+   `{ "type": "redaction", "id", "tenant", "seq", "entryId", "fieldPath":
+   [keys], "marker", "originalBodyHash", "redactedBodyHash", "orderedBy",
+   "reason", "operator", "redactedAt" (UTC, microseconds), "keyId",
+   "signature" }`.
+   - The masked entry's line gives `bodyHash` as sealed and `body` as it
+     is now: they differ, and the redaction lines say how.
+   - A reader that does not know this line fails such an entry at step 1,
+     as before.
 
 **The body** is eleven lines joined by `\n`, with no final newline. An
 empty value stands for none:
@@ -1081,11 +1092,36 @@ ip: <SHA-256 hex of salt + address, or empty>
 To check one entry by hand: write its `body` to a file with no final
 newline, then run `sha256sum` and compare the result with `bodyHash`.
 
+7. **An entry with redaction lines** is held to them instead of step 1,
+   as the full check holds it ("The redaction register"):
+   - each line's `signature` verifies with Ed25519, under the key of its
+     `keyId` from `redactionKeys` of `/api/v1/audit/keys` (never a
+     checkpoint's key), over the twelve lines
+     `trustline-audit-redaction-v1`, `tenant`, `seq`, `entryId`,
+     `fieldPath` as JSON, `marker` as JSON, `originalBodyHash`,
+     `redactedBodyHash`, `orderedBy`, `reason` and `operator` each as
+     JSON, and `redactedAt` to the millisecond
+     (`2026-12-05T10:00:00.000Z`), joined by `\n`;
+   - the marker is `[card data removed]` or
+     `[card data removed, INC-2026-00042]`, and the path 1 to 10 plain
+     keys;
+   - the lines lead, by their hashes, from the entry's `bodyHash` to
+     `SHA-256(body)`, no two from the same hash, and each masked field of
+     the body's `changes` holds its marker;
+   - each line has exactly one entry later in the file whose action is
+     `audit_entry_redacted` and whose `changes` name its `id`, `seq` and
+     field. A file that stops before that entry fails: take one that runs
+     on to it;
+   - under a key published with `retiredAt`, that entry is at or before a
+     signed checkpoint of the file made at or before `retiredAt`.
+
 `node apps/api/scripts/verify-audit-chain.mjs <file> <keys.json>` does steps 1
-to 5, on the reviewer's machine only. The keys must come from Trustline's
-site, not from the file. For a withheld line, step 1 and the recomputation in
-step 2 are skipped: the line is checked by its links, and by a signed
-checkpoint at or after it.
+to 5 and 7, on the reviewer's machine only, and names the entries it read
+past as masked. The keys must come from Trustline's site, not from the
+file: `keys.json` is the whole answer of `/api/v1/audit/keys`. For a
+withheld line, step 1 and the recomputation in step 2 are skipped: the line
+is checked by its links, and by a signed checkpoint at or after it; its
+redaction lines are withheld with it.
 
 ### Changed by language review 10 and security review 14
 
@@ -1192,7 +1228,7 @@ C1).
 **The check** accepts a body hash that differs from the seal only when:
 
 - every register row for that entry is signed by a redaction key in
-  `AUDIT_REDACTION_PUBLIC_KEYS` (retired or not) and the signature holds. A row that is unsigned, signed
+  `AUDIT_REDACTION_PUBLIC_KEYS` (a retired one within its cut-off, below) and the signature holds. A row that is unsigned, signed
   with an unknown key, or whose words were changed is itself a break,
   `content_changed`, at its entry;
 - the rows are of that very entry (`entry_id`), and lead one from another,
@@ -1212,11 +1248,40 @@ redaction job's identity (`<prefix>-redact-id`), which reads nothing else
 but the owner's URL. The API checks rows with `AUDIT_REDACTION_PUBLIC_KEYS`
 (`RedactionKeys`, `src/audit/redaction-keys.ts`), a list that never checks
 a checkpoint. A key replaced stays in the list and still checks its rows;
-a key listed in `AUDIT_REDACTION_RETIRED_KEY_IDS` checks its rows and signs
-nothing new. A row under a key not in the list is a break. The keys are
-published at `/audit/keys` under `redactionKeys`, apart from `keys`
-(checkpoints) and `exportKeys`: `{ keyId, algorithm, publicKey, retired }`,
-with `publicKey` null for an id retired without its key.
+a key listed in `AUDIT_REDACTION_RETIRED_KEY_IDS` signs nothing new, and
+checks its rows up to its cut-off (below). A row under a key not in the
+list is a break. The keys are published at `/audit/keys` under
+`redactionKeys`, apart from `keys` (checkpoints) and `exportKeys`:
+`{ keyId, algorithm, publicKey, retired, retiredAt }`, with `publicKey`
+null for an id retired without its key, and `retiredAt` the cut-off (null
+for a key not retired).
+
+**A retired key's cut-off (review 43, S4).** A key is retired as
+`<key id>@<moment>` in `AUDIT_REDACTION_RETIRED_KEY_IDS` (ISO 8601 with its
+zone; comma-separated; the earlier moment if listed twice). A row under it
+holds only if it was made by that moment, and the row's own `redacted_at`
+is no proof: the key signs it. What the redaction key cannot make is a
+checkpoint. So the row's `audit_entry_redacted` entry, at number N, must be
+covered by a trusted checkpoint (signed, under a checkpoint key the API
+knows) at a number of N or more, signed at or before the cut-off
+(`madeByCutOff`, `src/audit/redaction-keys.ts`). Otherwise the check
+reports `content_changed` at the masked entry, on the daily check as on
+the full one.
+
+- Until the cut-off has come, every row holds: the running check is about
+  to sign the checkpoint that covers it.
+- A redaction made after the client's last checkpoint before the cut-off
+  is therefore a break, forged or not: they cannot be told apart. For a
+  routine retirement the cut-off is set after the nightly checks that
+  followed the key's last use; after a compromise those rows are compared
+  with their purge records by hand. Nothing yet accepts such a row again
+  (that needs a new kind of signed row, and a decision).
+- A retired key whose public key is listed and which has no cut-off, or one
+  that cannot be read, still checks every row; it is a problem said at
+  start, and in production the API does not start
+  (`redactionKeysBootProblem`).
+- A checkpoint under a checkpoint key that was itself retired anchors
+  nothing.
 
 **The trail's own entry is required (review 41, S1).** Every signed row
 read must have exactly one sealed `audit_entry_redacted` entry later in the
@@ -1226,6 +1291,13 @@ entry must name a signed row; otherwise the check reports
 it: a masked value put back is a break too (C1). The job checks every
 earlier row of the entry before building on it, refuses a path key that
 starts with `-`, and records the container group it ran in (C3).
+
+**On the daily check (review 43, C1).** The daily check reads from the last
+signed checkpoint, so a row of an older entry is not read against its
+body that day; the entry of the trail that says it is. For such a row the
+check counts those entries: more than one read that day, or one read that
+day and another before the window, is `content_changed` at the later one.
+The weekly full check counts them all, as before.
 
 **What the hashes still reveal (review 39, decision 2).** A redacted
 entry's `body_hash`, its `hash`, every later link and every signed
@@ -1241,8 +1313,13 @@ next chain version (`trustline-audit-entry-v2`) commits to `changes` with
 a random salt per entry, or per JSON leaf under a Merkle root, so that a
 redaction destroys the salt and the hashes reveal nothing.
 
-Not yet: the chain file and the hand check with the published keys do not
-apply the register, and the status screen does not show the count.
+**The chain file and the published script apply the register** (8
+December 2026): the file carries the rows of the entries it gives in full
+("The chain file format", line 4), and
+`apps/api/scripts/verify-audit-chain.mjs` holds a masked entry to them as
+the full check does (step 7), cut-off included, and names the entries it
+read past. Tested with a masked entry in `audit-chain.e2e-spec.ts`. Not
+built: the in-browser verification page (below), which does not exist yet.
 
 ### Not built yet
 

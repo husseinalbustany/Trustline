@@ -552,6 +552,24 @@ export class TrailService {
         }),
       );
       const { sealedBefore } = await sealedBeforeIn(tx);
+      // The redaction register's rows of the range, as stored: what whoever
+      // checks the file needs to read on past a masked entry, as the full
+      // check does (the format, "The redaction lines"). Read under the
+      // tenant policy; the words are the trail's own (who ordered it, why)
+      // and the operator's name, which the client is shown.
+      const { rows: registered } = await tx.execute<{
+        id: string; seq: string; entry_id: string; field_path: string[]; marker: string | null; original_body_hash: string;
+        redacted_body_hash: string; ordered_by: string; reason: string; operator: string | null; redacted_at: string;
+        key_id: string | null; signature: string | null;
+      }>(sql`
+        select id::text as id, seq::text as seq, entry_id::text as entry_id, field_path, marker, original_body_hash, redacted_body_hash,
+               ordered_by, reason, operator,
+               to_char(redacted_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as redacted_at, key_id, signature
+        from audit_redactions
+        where tenant_id = ${auth.tenant.id}::uuid and seq between ${first} and ${last}
+        order by seq, redacted_at, id`);
+      const redactions = new Map<number, typeof registered>();
+      for (const r of registered) redactions.set(Number(r.seq), [...(redactions.get(Number(r.seq)) ?? []), r]);
       let entries = 0;
       let withheld = 0;
       for (let from = first; from <= last; from += CHAIN_BATCH) {
@@ -614,6 +632,29 @@ export class TrailService {
             }
           } else withheld++;
           await write(JSON.stringify(line));
+          // Its redactions, only with an entry given in full: a row's
+          // hashes are the body's, which a withheld entry keeps back.
+          for (const x of full ? (redactions.get(Number(r.seq)) ?? []) : []) {
+            await write(
+              JSON.stringify({
+                type: 'redaction',
+                id: x.id,
+                tenant: auth.tenant.id,
+                seq: Number(x.seq),
+                entryId: x.entry_id,
+                fieldPath: x.field_path,
+                marker: x.marker,
+                originalBodyHash: x.original_body_hash,
+                redactedBodyHash: x.redacted_body_hash,
+                orderedBy: x.ordered_by,
+                reason: x.reason,
+                operator: x.operator,
+                redactedAt: x.redacted_at,
+                keyId: x.key_id,
+                signature: x.signature,
+              }),
+            );
+          }
         }
       }
       for (const cp of checkpoints) {
