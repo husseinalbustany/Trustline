@@ -1900,7 +1900,7 @@
         "login_incomplete": "A user name needs a credential variable, and a credential variable needs a user name: fill in both or neither.",
         "tls_required": "A server that is not on this machine needs encryption: choose STARTTLS or TLS from the start.",
         "login_required": "On this server a connection must have a login: give its user name and the variable that holds its credential. A connection with no login could send a client's email to any server.",
-        "client_deleted": "This client is deleted: its mail settings cannot change and no test message is sent.",
+        "client_deleted": "This client is deleted: its mail settings cannot be changed and no test email is sent.",
         "fixed_by_kind": "SendGrid's server, port, encryption and user name are fixed and cannot be changed.",
         "host_not_allowed": "That server is not accepted: it must be a name on the internet with a dot, such as smtp.example.org, or a public address. Private and local addresses are refused.",
         "name_taken": "Another connection already has this name.",
@@ -2098,7 +2098,7 @@
       "codeWrong": "This code is wrong, already used or expired. Check it, or sign in again to get a new one.",
       "codeInvalid": "The code is six digits.",
       "codeNotSent": "The code could not be emailed. Try again in a few minutes, or ask the person who gave you access.",
-      "tooMany": "Too many sign-in attempts from this network. Wait a few minutes, then try again.",
+      "tooMany": "Too many attempts from this network. Wait a few minutes, then try again.",
       "restart": "Sign in again",
       "forgotLink": "Forgot your password?",
       "passwordChanged": "Your password has been changed. Sign in with your new password."
@@ -2147,7 +2147,7 @@
         "two_factor_failed": "This code is wrong, already used or expired, or the account is locked. Check the code in your authenticator app, or sign in again.",
         "two_factor_wrong_code": "This code is wrong or already used. Wait for the next code in your authenticator app and try again.",
         "two_factor_locked": "Too many wrong codes. You were signed out, and new recovery codes cannot be made for 15 minutes. Sign in again and try later. If it was not you, tell your administrator.",
-        "too_many_requests": "Too many sign-in attempts from this network. Wait a few minutes, then try again.",
+        "too_many_requests": "Too many attempts from this network. Wait a few minutes, then try again.",
         "two_factor_enabled": "Two-factor sign-in is already on for your account.",
         "two_factor_not_enabled": "Two-factor sign-in is not on for this account.",
         "no_enrolment": "Setup was not started or took too long. Start setting up two-factor sign-in again.",
@@ -2319,7 +2319,7 @@
         "emailInvite": "Email the invitation",
         "emailReset": "Email a reset link",
         "inviteEmailed": "The invitation was emailed to them. Its link works once, within 72 hours.",
-        "emailHelp": "Where your organization's email is sent, the link always goes only to their address and is not shown here. A link is shown here only while email cannot be sent.",
+        "emailHelp": "When your organization's email can be sent, the link always goes only to their address and is not shown here. A link is shown here only while email cannot be sent.",
         "employeeNumberTaken": "Another user already has this employee number."
       },
       "import": {

@@ -16,7 +16,7 @@ export const fr: AuditWording = {
     two_factor_recovery_code_used: 'Code de récupération utilisé pour se connecter',
     two_factor_recovery_codes_renewed: 'Nouveaux codes de récupération créés',
     two_factor_locked: "Blocage des codes de connexion en deux étapes après des codes erronés",
-    two_factor_required_sessions_ended: "Sessions fermées : connexion en deux étapes désormais exigée",
+    two_factor_required_sessions_ended: "Sessions déconnectées : connexion en deux étapes désormais exigée",
 
     user_created: 'Ajout d’un utilisateur',
     user_updated: 'Modification des informations d’un utilisateur',
