@@ -2097,6 +2097,7 @@
       "codeWrong": "This code is wrong, already used or expired. Check it, or sign in again to get a new one.",
       "codeInvalid": "The code is six digits.",
       "codeNotSent": "The code could not be emailed. Try again in a few minutes, or ask the person who gave you access.",
+      "tooMany": "Too many sign-in attempts from this network. Wait a few minutes, then try again.",
       "restart": "Sign in again",
       "forgotLink": "Forgot your password?",
       "passwordChanged": "Your password has been changed. Sign in with your new password."
@@ -2145,6 +2146,7 @@
         "two_factor_failed": "This code is wrong, already used or expired, or the account is locked. Check the code in your authenticator app, or sign in again.",
         "two_factor_wrong_code": "This code is wrong or already used. Wait for the next code in your authenticator app and try again.",
         "two_factor_locked": "Too many wrong codes. You were signed out, and new recovery codes cannot be made for 15 minutes. Sign in again and try later. If it was not you, tell your administrator.",
+        "too_many_requests": "Too many sign-in attempts from this network. Wait a few minutes, then try again.",
         "two_factor_enabled": "Two-factor sign-in is already on for your account.",
         "two_factor_not_enabled": "Two-factor sign-in is not on for this account.",
         "no_enrolment": "Setup was not started or took too long. Start setting up two-factor sign-in again.",

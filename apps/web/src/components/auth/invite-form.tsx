@@ -92,7 +92,7 @@ export function InviteForm({
       // A wrong code leaves the link usable: the person may try again.
       const code = codeOf(err);
       setError(
-        code === "two_factor_code_required" || code === "two_factor_failed"
+        code === "two_factor_code_required" || code === "two_factor_failed" || code === "too_many_requests"
           ? t.twoFactor.errors[code]
           : t.invite.error,
       );

@@ -135,11 +135,13 @@ export function LoginForm({
       setError(
         codeOf(err) === "code_not_sent"
           ? t.login.codeNotSent
-          : status === 401
-            ? t.login.failed
-            : status === 400
-              ? t.login.invalid
-              : t.login.error,
+          : status === 429
+            ? t.login.tooMany
+            : status === 401
+              ? t.login.failed
+              : status === 400
+                ? t.login.invalid
+                : t.login.error,
       );
     }
     setBusy(false);
@@ -237,13 +239,15 @@ export function LoginForm({
     } catch (err) {
       const status = statusOf(err);
       setError(
-        status === 401
-          ? t.login.codeWrong
-          : codeOf(err) === "code_not_sent"
-            ? t.login.codeNotSent
-            : status === 400
-              ? t.login.codeInvalid
-              : t.login.error,
+        status === 429
+          ? t.login.tooMany
+          : status === 401
+            ? t.login.codeWrong
+            : codeOf(err) === "code_not_sent"
+              ? t.login.codeNotSent
+              : status === 400
+                ? t.login.codeInvalid
+                : t.login.error,
       );
     }
     setBusy(false);
