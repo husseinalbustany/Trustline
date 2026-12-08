@@ -20,6 +20,9 @@ describe('demonstration notice', () => {
     expect(out).toContain(DEMONSTRATION_NOTICE.ar);
     expect(out).toContain(DEMONSTRATION_MARK.ar);
     expect(out.indexOf('data-demonstration="notice"')).toBeLessThan(out.indexOf('<h1>'));
+    // Arabic letters stay joined: no spacing between them (language review 25, S14).
+    expect(out).toContain('letter-spacing:0;');
+    expect(withDemonstrationNotice(page.replace('lang="ar" dir="rtl"', 'lang="en"'))).toContain('letter-spacing:0.05em;');
     // Everything else as it was.
     expect(out.replace(/<div role="note"[\s\S]*?<\/div><div aria-hidden[\s\S]*?<\/span><\/div>/, '')).toBe(page);
   });

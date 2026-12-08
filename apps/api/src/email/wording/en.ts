@@ -209,7 +209,7 @@ export const en: Wording = {
     expires: "The link can be used once, within {count} minutes. Do not give it to anyone. Setting a new password signs you out everywhere you are signed in.",
   },
   invitation: {
-    subject: "You have been given access to Trustline",
+    subject: "Invitation to Trustline: set your password",
     body: "{organization} has given you access to Trustline. Set your password with this link to sign in for the first time.",
     open: "Set your password",
     expires: "The link can be used once, within {count} hours. Do not give it to anyone. If you did not expect it, tell your organization.",

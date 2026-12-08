@@ -16,7 +16,7 @@ export const fr: ExportWording = {
       people: 'people/ : tous les comptes, leurs rôles et leur portée. Aucun mot de passe, code de signature ni autre secret.',
       incidents: 'incidents/ : tous les incidents, leur chronologie et tous les commentaires, internes compris. Une déclaration anonyme ne nomme personne, ici comme dans Trustline.',
       documents: 'documents/ : tous les documents et toutes leurs versions, brouillons et versions retirées compris, avec les approbations, révisions, prises de connaissance et signatures ; le texte de chaque version tel qu’enregistré (content.json) et en page web dans chacune de ses langues (<language>.html).',
-      notifications: 'notifications/ : qui a été informé de quoi dans Trustline, et quand ; et les e-mails des 30 derniers jours : à qui, leur objet, et s’ils ont été envoyés (email_log).',
+      notifications: 'notifications/ : qui a été informé de quoi dans Trustline, et quand ; et les e-⁠mails des 30 derniers jours : à qui, leur objet, et s’ils ont été envoyés (email_log).',
       reports: 'reports/ : les chiffres mensuels des indicateurs, toutes révisions comprises.',
       audit: 'audit/ : le journal d’audit, sa chaîne et ses points de contrôle signés.',
       schema: 'schema/ : une description (JSON Schema) de chaque fichier .jsonl.',

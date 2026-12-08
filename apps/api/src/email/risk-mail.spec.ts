@@ -39,7 +39,7 @@ describe('the risks module’s emails', () => {
     expect(mail.text).toContain('Risk reviews overdue: 3');
     expect(mail.text).not.toContain('Actions overdue');
     expect(mail.text).not.toContain('steps overdue');
-    expect(mail.text).toContain(`See the reviews due in Trustline: ${BASE}/en/risks/reviews`);
+    expect(mail.text).toContain(`See the reviews due in Trustline:\n${BASE}/en/risks/reviews`);
   });
 
   it('counts the acceptance and closure steps overdue for whole-organization managers', () => {

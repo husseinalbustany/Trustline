@@ -233,7 +233,6 @@
     "investigationsLoadError": "Could not load the investigation figures. Reload the page.",
     "calendarCard": {
       "title": "Next 14 days",
-      "help": "Your dates, by kind.",
       "empty": "Nothing of yours is due in the next 14 days.",
       "open": "Open the calendar",
       "loadError": "Your dates could not be loaded."
@@ -1949,7 +1948,7 @@
         "replyToHelp": "Where replies go. Empty: to the sender address.",
         "save": "Save",
         "saving": "Saving…",
-        "saved": "Saved. The change is also in the client's own activity log.",
+        "saved": "Saved. The change is also in the client's own audit trail.",
         "invalid": "Check the addresses, in the form name@example.org, and the sender name: one line, without < > or \".",
         "test": {
           "title": "Send a test email",
@@ -9095,7 +9094,7 @@
       "all": "Everything I can see"
     },
     "kindsLabel": "Show kinds",
-    "resetFilters": "Reset filters",
+    "resetFilters": "Clear filters",
     "kinds": {
       "control_check": "Control checks",
       "policy_review": "Document reviews",

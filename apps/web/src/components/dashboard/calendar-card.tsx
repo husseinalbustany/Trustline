@@ -8,7 +8,7 @@ import { KIND_LOOK, KindIcon, type CalendarText } from "@/components/calendar/pa
 import { Panel } from "@/components/ui/panel";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { CALENDAR_KINDS, addDays, countByKind, fetchCalendar, type CalendarAnswer } from "@/lib/calendar";
-import { numberFormat } from "@/lib/format";
+import { fill, numberFormat, pluralFormat } from "@/lib/format";
 import { todayIn } from "@/lib/policies";
 
 /**
@@ -28,6 +28,7 @@ export function CalendarCard({
   const [answer, setAnswer] = useState<CalendarAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const numbers = numberFormat(lang);
+  const plural = pluralFormat(lang);
 
   useEffect(() => {
     let current = true;
@@ -75,7 +76,7 @@ export function CalendarCard({
                 <span className="min-w-0 flex-1 text-sm">{kinds.kinds[row.kind]}</span>
                 {row.overdue > 0 && (
                   <span className="text-xs font-semibold text-danger">
-                    {numbers.format(row.overdue)} {kinds.overdue}
+                    {fill(plural(kinds.overdueCount, row.overdue), { count: numbers.format(row.overdue) })}
                   </span>
                 )}
                 <span className="text-base font-semibold tabular-nums">{numbers.format(row.total)}</span>

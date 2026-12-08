@@ -151,7 +151,7 @@ describe('staff import', () => {
     expect(token.purpose).toBe('invitation');
     const mail = await bench.owner.db.select({ subject: emailOutbox.subject, textBody: emailOutbox.textBody }).from(emailOutbox).where(eq(emailOutbox.toAddress, email('dee')));
     expect(mail).toHaveLength(1);
-    expect(mail[0].subject).toBe('You have been given access to Trustline');
+    expect(mail[0].subject).toBe('Invitation to Trustline: set your password');
     expect(mail[0].textBody).toContain('/invite#');
     const [entry] = await bench.owner.db
       .select({ changes: auditLog.changes })
