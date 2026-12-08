@@ -1,4 +1,87 @@
-# Where to resume (written 5 December 2026, 19:15 Beirut)
+# Where to resume (written 8 December 2026, 21:15 Beirut)
+
+## State
+Branch claude/wonderful-mendel-bb1urc, migrations to 0154. Demo server live at
+https://trustline.clinova.me (Hostinger VPS; docs/deployments/demo-server.md),
+last released on 6 December: NONE of the 8 December work is on it yet. The
+cloud workspace cannot open SSH; releases go from the owner's PC.
+
+## 6 December (owner's local session; not in earlier notes)
+Demo server set up; mail settings per client (0145, 0146, 0149), sent-email
+log (0147, 0148), demonstration clients (0150), control checks recorded later
+(0151, 0152), sign-in link emailed to the person, a designed look for every
+email. Reviewed only on 8 December (security 45, language 25).
+
+## 8 December session (all merged, full suite green at close)
+- Calendar: the day opens only when chosen (drawer below 1728 px, column
+  beside the grid from 1728 px: the 1728 change was NOT viewed in a browser);
+  committee meetings have an optional time (0153), on the meeting pages,
+  minutes PDF, export and calendar; language review 25 applied.
+- Fintech demonstration seed: 38 evidence files, steering group with signed
+  minutes, a session, risk reviews, dates across all 12 calendar kinds; the
+  PCI evidence view shows 12 of 12 requirements. `pnpm db:seed` works with
+  two-factor enforced (it writes a TWO_FACTOR_KEY to the local .env when none
+  is set, never in production).
+- Redaction register (security 43): S4 cut-off per retired key
+  (`AUDIT_REDACTION_RETIRED_KEY_IDS=<id>@<moment>`; production refuses to start
+  on a retired id without one), C1, the chain file and
+  scripts/verify-audit-chain.mjs apply the register, vault upgrade script,
+  Activity Log and Key Vault AuditEvent export in Bicep (NOT compiled: no az
+  here), Compose runner (not run). Runbook 5.3 still NOT FOR PRODUCTION.
+- Security review 45 (6 December work): M1 a mail connection with no login is
+  refused in production; C1 ports, C2 ranges, C4 deleted client; S2 limit on
+  emailed links (3 per person, 30 per client an hour, counted from the audit
+  trail); M2 the demo's staff portal answers 404 from the internet unless the
+  address is in PLATFORM_ALLOWED_IPS, with a tunnel site on 127.0.0.1:8081
+  (Caddy file NOT validated: run `caddy validate` on the server first; nothing
+  deployed); S1 partly: where the client's mail is sent the link is emailed,
+  never returned (POST /users/:id/invite only).
+- Security review 46 (two-factor as a whole): M1 renewal lock (0154), S2
+  enrolment ends other sessions, S1 simple form (a change that newly requires
+  two-factor ends the person's sessions), S3 reset link by email only, S5 30
+  sign-ins per 10 minutes per address on each sign-in route, S6 boot check and
+  no 500 on an unreadable secret, C2, C4, C7, C6 partly.
+- Reviews saved: security-45, security-46, language-25 (decisions inside).
+
+## First jobs next session
+1. Security 46 S8: two-factor for platform administrators, always required
+   (with 45 M1/M2 this is the weakest sign-in). Then S7 (platform reset of a
+   sole administrator, reason, both trails), S4 (four notices: enrolment,
+   recovery code used, codes renewed, second-factor lock), S6 key rotation
+   (previous-keys list, key id in the sealed format), S1 whole (per-session
+   second_factor mark and the block), C1, C3, C5.
+2. Security 45 deferred: the notice to settings.manage holders when the mail
+   route changes (new notification kind: keep every kind in the constraint),
+   S3 owner client on a mail connection, C3 RLS on mail_connections, C5, C6,
+   C7; S1 rest (POST /users first link; the form's buttons need a "mail is
+   sent" field); an existing no-login connection still sends in production
+   (check at send time); the recorded-later count on the first page of the
+   evidence file.
+3. Demo server release from the owner's PC: validate the Caddy file, copy the
+   site file and compose.yml to /opt/platform, recreate Caddy, check the portal
+   answers 404 from outside and works on the tunnel (cookie on
+   http://localhost:8081 untested); fix seed-demo.sh so evidence files reach
+   the API's attachments volume and two-factor setup links go to
+   SEED_TWO_FACTOR_FILE; then `--reset-fintech`. Ask the owner whether real
+   people or real keys were put on the server.
+4. Reviews not yet run on 8 December work: security on the meeting time
+   (signed content, export), on the seed writing a key to .env, and on the
+   fixes for 45 and 46 themselves; language on the new ar/fr wording
+   (login_required, client_deleted, portHelp, linkLimit, emailHelp,
+   two_factor_locked, two_factor_required_sessions_ended, tooMany, meeting
+   time labels); quality review of A1-B3 and the calendar.
+5. Small: the sign-in ceiling counts a whole hospital behind one address as
+   one (30 per 10 minutes may be low at shift change); meeting-time change
+   does not notify members; browser check of the calendar at 1728 px, the
+   2FA code field on set-password; French "e-mails" word joiner in
+   email/wording/fr.ts; « piste d'audit » in profiles/infosec/fr.json;
+   redaction job on Azure lacks AUDIT_REDACTION_PUBLIC_KEYS (grant for
+   redact-id); rows between a checkpoint and a compromised key's cut-off;
+   purge-record retention figure (2555 days is a placeholder).
+6. Owner items: Azure inputs; PIM and alerts in the owner's tenant; evidence
+   connectors (saved).
+
+## Previous resume note (5 December 2026, 19:15 Beirut)
 
 ## 5 December session (A1-A5, B1-B3): all merged; migrations to 0144
 - A1 two-factor sign-in (0143, 0144): TOTP + 10 recovery codes; required for
@@ -217,9 +300,4 @@ commit for the final full API runs.
   Everything is in docs/deployments/demo-server.md, scripts in deploy/demo-server/.
   Security review of the setup applied (restore as owner, role claims refused,
   API without internet, xrdp on loopback); left open there under "What is left".
-- Open: PCI features in the fintech demo seed (it makes no compliance checks,
-  providers, inventory, attachments, notices or requirement references; the
-  company's PCI evidence was mapped to invented records to add, nothing real
-  goes on the server); migrate.ts sends the API roles' passwords in plain text
-  to the statement-logged owner session (fix: SCRAM verifier); portal open to
-  the internet; off-site encrypted backups; mail.
+- 8 December: the PCI seed content is built (see the top); still open on the server: portal closed to the internet (written, not deployed), off-site encrypted backups, seed-demo.sh attachment volume.

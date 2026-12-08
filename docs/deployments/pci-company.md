@@ -53,6 +53,28 @@ Proposed order, estimates in team hours (run in parallel):
 Not planned: 24/7 on-call paging (12.10.3) stays in the company's existing
 paging tool; Trustline records who is on the response team.
 
+## Status, 8 December 2026
+
+- **Demonstration:** the fintech demonstration client now carries a full,
+  invented PCI DSS programme: 21 checks with a year of history, 11 providers,
+  the in-scope systems and keys inventory, 38 evidence files, a steering
+  group with signed minutes, and the evidence view filled for all 12
+  requirements. It is on the demo server only after the next release.
+- **Calendar:** committee meetings can have a time; the month view keeps its
+  width and the day opens on demand.
+- **Sign-in:** two-factor hardened after a whole-flow review (security 46).
+  Still to build before production: two-factor for Trustline's own staff
+  portal, a reset path for a sole administrator, notices to the person, and
+  key rotation.
+- **Mail per client:** a connection without a login is refused in production
+  (security 45). The notice to the client when its mail route changes is
+  still to build.
+- **Redaction register:** key cut-off, daily count, offline check and the
+  Azure scripts are written. Section 5.3 of the purge runbook stays not for
+  production until just-in-time access and alerts exist in the Azure tenant,
+  the retention figure is set, the Azure parts are deployed once, and the
+  runbook is rehearsed.
+
 ## Status, 5 December 2026
 
 Added since 4 December, all reviewed (security 39-43, language 23-24):
