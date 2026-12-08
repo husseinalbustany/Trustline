@@ -440,17 +440,58 @@ directly, wins over the file's line.
     store, then `shred -u "$work/redaction.b64" && rmdir "$work"`. It is given only to a run of the redaction
     job, as `AUDIT_REDACTION_KEY`, never to the API, never as a file in
     `secrets/`, and never to whoever holds the checkpoints' key alone.
-  - To rotate: make a new pair, add its public key, keep the old one. To
-    retire a key, add its id to `AUDIT_REDACTION_RETIRED_KEY_IDS` and keep
-    its public key: its rows still hold. **Never remove a redaction public
-    key while rows it signed are kept** (security review 43, decision 1): a
-    key id retired without its public key is refused, and every redaction it
-    signed becomes a break. Until a cut-off per retired key exists (review
-    43, S4), retiring a key is not a response to its compromise: a retired
-    key still checks rows signed after it was retired. Each key's id is shown at
-    `/api/v1/audit/keys`, under `redactionKeys`.
-  - Known gap: Compose has no runner for the redaction job yet
-    (`card-data-purge.md`, 5.3).
+  - To rotate: make a new pair, add its public key, keep the old one.
+    **Never remove a redaction public key while rows it signed are kept**
+    (security review 43, decision 1): a key id retired without its public
+    key is refused, and every redaction it signed becomes a break. Each
+    key's id is shown at `/api/v1/audit/keys`, under `redactionKeys`, with
+    `retired` and its cut-off, `retiredAt`.
+  - To retire a key (security review 43, S4), write it in
+    `AUDIT_REDACTION_RETIRED_KEY_IDS` as `<key id>@<moment>`, the moment in
+    ISO 8601 with its zone
+    (`ed25519-0123456789abcdef@2026-12-08T10:00:00Z`; comma-separated for
+    several), keep its public key, and restart the API.
+    - The retired key signs nothing new, and still checks a row only if
+      the row's own entry in the client's trail (`audit_entry_redacted`)
+      lies under a signed checkpoint made at or before that moment. A row
+      it signs later is a break (`content_changed`) on the next check,
+      whatever time the row itself claims.
+    - Routine: a moment after every client's nightly check that followed
+      the key's last redaction (a day after its last use is enough; a
+      moment still to come is accepted).
+    - After a compromise: the last moment the key was known to be safe. A
+      redaction made after a client's last checkpoint before that moment
+      cannot be told from a forged one and becomes a break: compare each
+      with its purge record. There is no way yet to accept such a row
+      again.
+    - A bare key id with no cut-off, while its public key is listed, or a
+      cut-off that cannot be read: the API does not start, and says why.
+    - Keep `AUDIT_PREVIOUS_PUBLIC_KEYS` complete: a checkpoint whose key
+      is no longer known anchors nothing.
+  - To run the redaction job (`card-data-purge.md`, 5.3; **not for
+    production yet**, see there), bring the private key from your secret
+    store into a private folder for the run:
+
+    ```bash
+    umask 077
+    work=$(mktemp -d) && chmod 0700 "$work"
+    # put the private key (base64 DER, one line) in "$work/redaction.b64", then:
+    ./scripts/redact-audit-entry.sh "$work/redaction.b64" <client id> <seq> description.en \
+      "[card data removed, INC-2026-00042]" \
+      "<who at the client ordered it, and how>" "<reason, with the incident reference>"
+    shred -u "$work/redaction.b64" && rmdir "$work"
+    ```
+
+    - It runs once in the migration service's container (the owner's URL,
+      the data network, nothing of the API's), with the key given by name
+      only, and the container is removed. The API may stay up.
+    - With an override file (the demo server), set `COMPOSE_OVERRIDE` as
+      for the other scripts.
+    - The operator recorded is your login on the server, or
+      `REDACT_OPERATOR` if you set it. Unlike Azure, nothing outside the
+      server records who ran it: keep the shell's own record (auditd, or
+      the session log) as long as purge records.
+    - Not run against a deployment: rehearse it on a restored copy first.
 - [ ] **`TRUST_PROXY_HOPS`** is `1` with Caddy alone, or `2` with a load
   balancer in front that adds its entry. Confirm with the 61-request
   check.
