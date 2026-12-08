@@ -1872,7 +1872,7 @@
         "tls": "Chiffrement",
         "tlsHelp": "L’absence de chiffrement n’est acceptée que pour un serveur sur cette machine.",
         "port": "Port",
-        "portHelp": "Vide : 587, ou 465 avec TLS dès la connexion.",
+        "portHelp": "25, 465, 587 ou 2525 seulement. Vide : 587, ou 465 avec TLS dès la connexion.",
         "username": "Nom d’utilisateur",
         "usernameHelp": "Vide pour un serveur sans authentification. Un nom d’utilisateur demande une variable de secret, et une variable de secret un nom d’utilisateur.",
         "credentialEnv": "Variable du secret",
