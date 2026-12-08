@@ -7,6 +7,7 @@ import { setupApp } from '../../src/app.setup.js';
 import { createDatabase } from '../../src/database/client.js';
 import { orgUnits } from '../../src/database/schema.js';
 import { requireEnv } from '../../src/env.js';
+import { signInLimits } from '../../src/identity/sign-in-limits.js';
 import { createPlatformAdmin } from '../../src/platform/create-admin.js';
 import { removeTestData } from '../cleanup.js';
 
@@ -52,8 +53,12 @@ export async function testBench(tag: string, run: string) {
 
   const cookieOf = (res: request.Response) =>
     res.get('Set-Cookie')![0].split(';')[0];
-  const login = (org: string, email: string) =>
-    http().post('/auth/login').send({ org, email, password });
+  // The ceiling per address on sign-in is not what a suite peopling its
+  // hospitals is about: forgotten as each is signed in (security review 46, S5).
+  const login = (org: string, email: string) => {
+    signInLimits.forget();
+    return http().post('/auth/login').send({ org, email, password });
+  };
 
   const platform = cookieOf(
     await http()

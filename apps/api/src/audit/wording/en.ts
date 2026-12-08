@@ -15,6 +15,8 @@ export const en: AuditWording = {
     two_factor_reset: 'Two-factor sign-in reset by an administrator',
     two_factor_recovery_code_used: 'Recovery code used to sign in',
     two_factor_recovery_codes_renewed: 'New recovery codes made',
+    two_factor_locked: "Two-factor codes locked after wrong codes",
+    two_factor_required_sessions_ended: "Sessions ended: two-factor sign-in now required",
 
     user_created: 'User added',
     user_updated: "User's details changed",
@@ -1002,6 +1004,7 @@ export const en: AuditWording = {
       settings: "Settings",
       severe: "Severe",
       signing_pin_change: "Change of signing PIN",
+      two_factor_recovery_codes: "New recovery codes",
       superseded: "Superseded",
       triaged: "Triaged",
       too_many_codes: "too many sign-in codes asked in an hour",

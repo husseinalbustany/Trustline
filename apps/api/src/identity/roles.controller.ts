@@ -28,6 +28,7 @@ import {
 import { PERMISSIONS, READ_ONLY_PERMISSIONS, type Permission } from './permissions.js';
 import { ProvisioningService } from './provisioning.service.js';
 import { mayGrant } from './scope.js';
+import { TwoFactorService } from './two-factor.service.js';
 import {
   requireEverywhere,
   requirePermission,
@@ -62,6 +63,7 @@ export class RolesController {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly provisioning: ProvisioningService,
+    private readonly twoFactor: TwoFactorService,
   ) {}
 
   /**
@@ -200,11 +202,17 @@ export class RolesController {
         if (reviewer) throw new ConflictException({ code: 'held_by_external_reviewer' });
       }
       const importers = await this.provisioning.watchedHolders(tx);
+      const owing = await this.twoFactor.owingEnrolment(tx, { roleId: role.id });
       const [updated] = await tx
         .update(roles)
         .set(parsed.data)
         .where(eq(roles.id, role.id))
         .returning();
+      // Its holders made to owe two-factor by this, and not set up: signed
+      // out, to set it up at their next sign-in (security review 46, S1).
+      for (const id of await this.twoFactor.endSessionsOfNewlyOwing(tx, owing, { roleId: role.id })) {
+        await this.provisioning.audit(tx, tenant.id, actor.id, 'two_factor_required_sessions_ended', 'user', id, null);
+      }
       // Its holders given `policies.import` by this: the others are told.
       await this.provisioning.tellOfWatchedGrants(tx, tenant.id, actor.id, importers);
       await this.provisioning.audit(

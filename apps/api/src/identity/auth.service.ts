@@ -42,7 +42,7 @@ import { buildScope, covers, type Scope } from './scope.js';
 import { SecurityNotices } from './security-notices.service.js';
 import { accessOpen } from './external-access.service.js';
 import { SignInCodes } from './sign-in-codes.service.js';
-import { TwoFactorService, twoFactorRequired } from './two-factor.service.js';
+import { SESSION_CODE_TRIES, TwoFactorService, twoFactorRequired } from './two-factor.service.js';
 import { ResetLinks } from './reset-links.service.js';
 import { clientKey, RateLimiter } from '../security/rate-limiter.js';
 import { dayOf, shiftDay, startOfDay } from '../i18n/time-zones.js';
@@ -714,11 +714,26 @@ export class AuthService {
     });
   }
 
-  /** The first code of the secret shown in settings: on, with ten recovery codes returned once. */
+  /**
+   * The first code of the secret shown in settings: on, with ten recovery
+   * codes returned once. Every other session of the person ends (security
+   * review 46, S2): one opened with the password alone, by them or by
+   * someone else, does not outlive the second factor being asked.
+   */
   async confirmOwnEnrolment(auth: AuthContext, code: string, ip: string | null) {
     const result = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const confirmed = await this.twoFactor.confirmEnrolment(tx, auth.tenant.id, auth.user.id, code);
       if (confirmed.outcome === 'ok') {
+        await tx
+          .update(sessions)
+          .set({ revokedAt: new Date() })
+          .where(
+            and(
+              eq(sessions.userId, auth.user.id),
+              isNull(sessions.revokedAt),
+              sql`${sessions.tokenHash} <> ${hashToken(auth.token)}`,
+            ),
+          );
         await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_enrolled', 'user', auth.user.id, { during: 'settings' }, ip);
       }
       return confirmed;
@@ -730,21 +745,43 @@ export class AuthService {
     return { recoveryCodes: result.recoveryCodes };
   }
 
-  /** New recovery codes, the old voided: after the password and a code from the authenticator. */
+  /**
+   * New recovery codes, the old voided: after the password and a code from
+   * the authenticator. Wrong codes are counted on the person's two-factor
+   * row, which the right password before each does not set back (security
+   * review 46, M1): the fifth locks this for SESSION_CODE_LOCK_MINUTES (403
+   * `two_factor_locked`, even for the right code) and ends the session the
+   * guesses came from, as the signing-PIN lock does. Audited.
+   */
   async renewRecoveryCodes(auth: AuthContext, password: string, code: string, ip: string | null) {
     await this.confirmPassword(auth, password, 'two_factor_recovery_codes', ip);
     const result = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { enabled } = await this.twoFactor.stateOf(tx, auth.user.id);
       if (!enabled) return 'not_enabled' as const;
+      if (await this.twoFactor.sessionCodesLocked(tx, auth.user.id)) return 'locked' as const;
       // Only a code from the authenticator: a recovery code cannot make more.
-      if (!/^\d{6}$/.test(code)) return 'wrong' as const;
-      const passed = await this.twoFactor.verify(tx, auth.tenant.id, auth.user.id, code);
-      if (!passed) return 'wrong' as const;
+      const passed = /^\d{6}$/.test(code) ? await this.twoFactor.verify(tx, auth.tenant.id, auth.user.id, code) : null;
+      if (!passed) {
+        if (!(await this.twoFactor.sessionCodeFailed(tx, auth.user.id))) return 'wrong' as const;
+        // Whoever was guessing loses the session they guessed in.
+        await tx
+          .update(sessions)
+          .set({ revokedAt: new Date() })
+          .where(eq(sessions.tokenHash, hashToken(auth.token)));
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_locked', 'user', auth.user.id, {
+          failures: SESSION_CODE_TRIES,
+          purpose: 'two_factor_recovery_codes',
+        }, ip);
+        return 'locked' as const;
+      }
+      await this.twoFactor.sessionCodePassed(tx, auth.user.id);
       const recoveryCodes = await this.twoFactor.newRecoveryCodes(tx, auth.tenant.id, auth.user.id);
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_recovery_codes_renewed', 'user', auth.user.id, null, ip);
       return { recoveryCodes };
     });
+    // Thrown after the transaction, so the wrong try stays counted.
     if (result === 'not_enabled') throw new ConflictException({ code: 'two_factor_not_enabled' });
+    if (result === 'locked') throw new ForbiddenException({ code: 'two_factor_locked' });
     if (result === 'wrong') throw new BadRequestException({ code: 'two_factor_wrong_code' });
     return result;
   }
@@ -1286,7 +1323,14 @@ export class AuthService {
    * `two_factor_failed`, counted toward the lock, and leaves the link
    * usable). Two-factor itself is never changed here (decision 2).
    */
-  async acceptInvite(org: string, token: string, password: string, code?: string): Promise<boolean | 'two_factor_code_required' | 'two_factor_failed'> {
+  async acceptInvite(
+    org: string,
+    token: string,
+    password: string,
+    code?: string,
+    // Kept with what is audited here (security review 46, C2).
+    ip: string | null = null,
+  ): Promise<boolean | 'two_factor_code_required' | 'two_factor_failed'> {
     const tenant = await this.findTenant(org, true, 'core');
     // Check the link before the slow hash, so a bad one costs nothing, and
     // take the same time whether or not the organization exists.
@@ -1306,13 +1350,13 @@ export class AuthService {
         if (!code) return 'two_factor_code_required' as const;
         const passed = locked ? null : await this.twoFactor.verify(tx, tenant.id, row.user.id, code);
         if (!passed) {
-          await this.countFailure(tx, tenant.id, row.user.id, locked, null);
+          await this.countFailure(tx, tenant.id, row.user.id, locked, ip);
           return 'two_factor_failed' as const;
         }
         if (passed.method === 'recovery_code') {
           await this.provisioning.audit(tx, tenant.id, row.user.id, 'two_factor_recovery_code_used', 'user', row.user.id, {
             codesLeft: passed.recoveryCodesLeft,
-          });
+          }, ip);
         }
       }
       // Claim the link in one statement: of two requests at once, one wins.
@@ -1362,6 +1406,7 @@ export class AuthService {
         'user',
         row.user.id,
         { purpose: row.invite.purpose },
+        ip,
       );
       return true;
     });

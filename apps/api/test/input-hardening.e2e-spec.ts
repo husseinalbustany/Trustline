@@ -7,6 +7,7 @@ import {
   type Hospital,
   type TestBench,
 } from './support/hospital.js';
+import { signInLimits } from '../src/identity/sign-in-limits.js';
 
 /**
  * What a client may write, on every route that takes a name, a code or who
@@ -87,6 +88,10 @@ describe('what a client may write', () => {
 
     it('refuses a control character in the organization or the email, the same whether or not the hospital exists', async () => {
       for (const character of [...CONTROLS, at(0x0a), at(0x85)]) {
+        // Four requests a character, from one address: more in all than the
+        // ceiling per address on sign-in, which is not what is tried here
+        // (security review 46, S5; tested in two-factor.e2e-spec.ts).
+        signInLimits.forget();
         const email = `admin${character}@test.invalid`;
         // With a NUL in the email this was a 500 for a hospital that exists
         // and takes passwords, and a 401 for any other: it told them apart.

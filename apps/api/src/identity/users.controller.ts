@@ -590,6 +590,7 @@ export class UsersController {
         await this.assertGrantUnits(tx, userId, parsed.data.roles);
         // The list before, kept with the new one (audit-trail.md, item 4).
         const before = await this.heldGrants(tx, userId);
+        const owing = await this.twoFactor.owingEnrolment(tx, { userId });
         await this.provisioning.setRoles(
           tx,
           tenant.id,
@@ -597,6 +598,11 @@ export class UsersController {
           parsed.data.roles,
           actor.id,
         );
+        // Made to owe two-factor by this, and not set up: signed out, to set
+        // it up at their next sign-in (security review 46, S1).
+        for (const id of await this.twoFactor.endSessionsOfNewlyOwing(tx, owing, { userId })) {
+          await this.provisioning.audit(tx, tenant.id, actor.id, 'two_factor_required_sessions_ended', 'user', id, null);
+        }
         await this.provisioning.audit(
           tx,
           tenant.id,
@@ -691,7 +697,10 @@ export class UsersController {
         const { rows } = await tx.execute<{ has: boolean }>(
           sql`select public.assistant_has_conversations(${tenant.id}::uuid, ${userId}::uuid) as has`,
         );
-        if (holds || rows[0].has) {
+        // So too someone who has two-factor on, must use it, or had it
+        // reset in the last day (security review 46, S3): a link handed to
+        // an administrator who can also reset it would let them in as them.
+        if (holds || rows[0].has || (await this.twoFactor.resetLinkByEmailOnly(tx, userId))) {
           // Refused before any link is made where it could only be kept
           // readable in the outbox, in production.
           await this.resetLinks.assertCanSendFor(tenant.id, tx);

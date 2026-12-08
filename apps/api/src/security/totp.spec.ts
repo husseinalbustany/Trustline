@@ -11,6 +11,7 @@ import {
   recoveryCodeHash,
   sealSecret,
   stepAt,
+  twoFactorBootProblem,
 } from './totp.js';
 
 // RFC 6238, appendix B: the SHA-1 secret and times, last six digits.
@@ -58,6 +59,24 @@ describe('TOTP', () => {
     expect(uri.searchParams.get('digits')).toBe('6');
     expect(uri.searchParams.get('period')).toBe('30');
     expect(uri.searchParams.get('algorithm')).toBe('SHA1');
+  });
+});
+
+describe('the two-factor key at boot (security review 46, S6)', () => {
+  const key = 'k'.repeat(32);
+
+  it('stops production from starting without a key of 32 characters, naming the variable and no value', () => {
+    expect(twoFactorBootProblem({ NODE_ENV: 'production' })).toBe('TWO_FACTOR_KEY must hold 32 characters or more in production');
+    expect(twoFactorBootProblem({ NODE_ENV: 'production', TWO_FACTOR_KEY: '   ' })).not.toBeNull();
+    const short = twoFactorBootProblem({ NODE_ENV: 'production', TWO_FACTOR_KEY: 'too-short-to-be-a-key' });
+    expect(short).not.toBeNull();
+    expect(short).not.toContain('too-short-to-be-a-key');
+  });
+
+  it('lets production start with one, and anything else start without', () => {
+    expect(twoFactorBootProblem({ NODE_ENV: 'production', TWO_FACTOR_KEY: key })).toBeNull();
+    expect(twoFactorBootProblem({ NODE_ENV: 'development' })).toBeNull();
+    expect(twoFactorBootProblem({})).toBeNull();
   });
 });
 

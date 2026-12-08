@@ -15,6 +15,8 @@ export const fr: AuditWording = {
     two_factor_reset: 'Connexion en deux étapes réinitialisée par un administrateur',
     two_factor_recovery_code_used: 'Code de récupération utilisé pour se connecter',
     two_factor_recovery_codes_renewed: 'Nouveaux codes de récupération créés',
+    two_factor_locked: "Blocage des codes de connexion en deux étapes après des codes erronés",
+    two_factor_required_sessions_ended: "Sessions fermées : connexion en deux étapes désormais exigée",
 
     user_created: 'Ajout d’un utilisateur',
     user_updated: 'Modification des informations d’un utilisateur',
@@ -1002,6 +1004,7 @@ export const fr: AuditWording = {
       settings: "Paramètres",
       severe: "Grave",
       signing_pin_change: "Changement du code de signature",
+      two_factor_recovery_codes: "Nouveaux codes de récupération",
       superseded: "Remplacé",
       triaged: "Trié",
       too_many_codes: "trop de codes de connexion demandés en une heure",

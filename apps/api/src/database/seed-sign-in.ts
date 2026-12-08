@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ENV_FILE } from '../env.js';
+import { signInLimits } from '../identity/sign-in-limits.js';
 import { codeAt, fromBase32, stepAt } from '../security/totp.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,9 +64,9 @@ export function ensureTwoFactorKey({
  * roles require two-factor is enrolled the way a person is, over the API,
  * with the secret the API shows once; nothing is skipped and nothing can be
  * switched off. The secrets are kept for the run, so a second sign-in of
- * the same person answers its code, and `printEnrolled` shows them once at
- * the end, as the run's password is, for the demo accounts to be added to
- * an authenticator app. Demonstration clients only: invented people.
+ * the same person answers its code, and `printEnrolled` hands them over
+ * once at the end, for the demo accounts to be added to an authenticator
+ * app. Demonstration clients only: invented people.
  */
 export function seedSignIn(call: Call, org: string, password: string) {
   const secrets = new Map<string, { secret: Buffer; otpauthUri: string; lastStep: number }>();
@@ -84,6 +87,11 @@ export function seedSignIn(call: Call, org: string, password: string) {
 
   /** Signs in with the run's password, or with this person's own when they have one. */
   async function login(email: string, own?: string): Promise<string> {
+    // The seed signs all its people in from this machine, through an API of
+    // its own in this process: the ceiling per address on sign-in (security
+    // review 46, S5) is not for it, and a client of more than thirty people
+    // would stop half-built. The running API is another process: untouched.
+    signInLimits.forget();
     const first = await call<{ cookie?: string; code?: string; challenge?: string }>('POST', '/auth/login', { org, email, password: own ?? password });
     if (first.cookie) return first.cookie;
     if (first.code === 'two_factor_enrolment_required') {
@@ -100,10 +108,27 @@ export function seedSignIn(call: Call, org: string, password: string) {
     throw new Error(`The seed cannot sign ${email} in (${first.code ?? 'no session'}).`);
   }
 
+  /**
+   * Where the setup links go (security review 46, C6): never to a
+   * terminal, whose scrollback keeps them. To the file `SEED_TWO_FACTOR_FILE`
+   * names (added to, readable by its owner only); without one, at a terminal,
+   * to a new file of the run's own. Only an output already sent elsewhere
+   * (the demo server keeps the seed's whole output in a root-only file:
+   * deploy/demo-server/trustline/seed-demo.sh) still gets them as before.
+   */
   function printEnrolled() {
     if (secrets.size === 0) return;
-    console.log('Enrolled in two-factor sign-in by this run; add each to an authenticator app (shown once):');
-    for (const [email, { otpauthUri }] of secrets) console.log(`  ${email}: ${otpauthUri}`);
+    const lines = [...secrets].map(([email, { otpauthUri }]) => `${email}: ${otpauthUri}`);
+    const named = process.env.SEED_TWO_FACTOR_FILE?.trim();
+    if (!named && !process.stdout.isTTY) {
+      console.log('Enrolled in two-factor sign-in by this run; add each to an authenticator app (shown once):');
+      for (const line of lines) console.log(`  ${line}`);
+      return;
+    }
+    const file = named || join(mkdtempSync(join(tmpdir(), 'trustline-seed-')), `two-factor-${org}.txt`);
+    appendFileSync(file, `# Two-factor setup links for "${org}", made by the seed. Keep this file secret.\n${lines.join('\n')}\n`, { mode: 0o600 });
+    chmodSync(file, 0o600);
+    console.log(`Enrolled ${secrets.size} in two-factor sign-in by this run; the links to add each to an authenticator app are in ${file} (readable by you only).`);
   }
 
   return { login, printEnrolled };

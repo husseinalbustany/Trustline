@@ -2098,6 +2098,7 @@
       "codeWrong": "Ce code est erroné, déjà utilisé ou expiré. Vérifiez-le, ou reconnectez-vous pour en recevoir un nouveau.",
       "codeInvalid": "Le code comporte six chiffres.",
       "codeNotSent": "Le code n’a pas pu être envoyé par e-⁠mail. Réessayez dans quelques minutes, ou demandez à la personne qui vous a ouvert l’accès.",
+      "tooMany": "Trop de tentatives depuis ce réseau. Patientez quelques minutes, puis réessayez.",
       "restart": "Se reconnecter",
       "forgotLink": "Mot de passe oublié ?",
       "passwordChanged": "Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe."
@@ -2145,6 +2146,8 @@
       "errors": {
         "two_factor_failed": "Ce code est erroné, déjà utilisé ou expiré, ou le compte est bloqué. Vérifiez le code dans votre application d’authentification, ou reconnectez-vous.",
         "two_factor_wrong_code": "Ce code est erroné ou déjà utilisé. Attendez le code suivant dans votre application d’authentification et réessayez.",
+        "two_factor_locked": "Trop de codes erronés. Vous avez été déconnecté, et aucun nouveau code de récupération ne peut être créé pendant 15 minutes. Reconnectez-vous et réessayez plus tard. Si ce n’était pas vous, prévenez votre administrateur.",
+        "too_many_requests": "Trop de tentatives depuis ce réseau. Patientez quelques minutes, puis réessayez.",
         "two_factor_enabled": "La connexion en deux étapes est déjà activée pour votre compte.",
         "two_factor_not_enabled": "La connexion en deux étapes n’est pas activée pour ce compte.",
         "no_enrolment": "La configuration n’a pas commencé ou le délai est dépassé. Recommencez la configuration de la connexion en deux étapes.",
@@ -4137,6 +4140,8 @@
       "two_factor_reset": "Connexion en deux étapes réinitialisée par un administrateur",
       "two_factor_recovery_code_used": "Code de récupération utilisé pour se connecter",
       "two_factor_recovery_codes_renewed": "Nouveaux codes de récupération créés",
+      "two_factor_locked": "Blocage des codes de connexion en deux étapes après des codes erronés",
+      "two_factor_required_sessions_ended": "Sessions fermées : connexion en deux étapes désormais exigée",
       "user_created": "Ajout d’un utilisateur",
       "user_updated": "Modification des informations d’un utilisateur",
       "user_roles_changed": "Modification des rôles d’un utilisateur",

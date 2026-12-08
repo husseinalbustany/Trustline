@@ -1079,6 +1079,13 @@
       "when": 1796753836984,
       "tag": "0153_committee_meeting_time",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1796756073549,
+      "tag": "0154_two_factor_renewal_lock",
+      "breakpoints": true
     }
   ]
 }

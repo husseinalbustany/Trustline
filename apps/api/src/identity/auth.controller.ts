@@ -28,6 +28,7 @@ import {
   OpenInExitWindow, OpenWhileSuspended,
 } from '../subscriptions/module.decorator.js';
 import { permissionInUse } from './permissions.js';
+import { signInLimits } from './sign-in-limits.js';
 import {
   OpenToReviewers,
   SESSION_COOKIE,
@@ -96,6 +97,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    // A ceiling per network address, before anything is read (security
+    // review 46, S5): 429 whatever the body, here and on the routes below.
+    signInLimits.count('login', req, res);
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
 
@@ -125,6 +129,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    signInLimits.count('emailCode', req, res);
     const parsed = codeSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const result = await this.auth.loginWithCode({ ...parsed.data, ip: req.ip ?? null });
@@ -143,6 +148,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    signInLimits.count('twoFactor', req, res);
     const parsed = twoFactorSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const result = await this.auth.loginWithTwoFactor({ ...parsed.data, ip: req.ip ?? null });
@@ -158,7 +164,8 @@ export class AuthController {
    */
   @Post('login/two-factor/enrol')
   @HttpCode(200)
-  async startLoginEnrolment(@Body() body: unknown) {
+  async startLoginEnrolment(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    signInLimits.count('enrolStart', req, res);
     const parsed = enrolStartSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const result = await this.auth.startLoginEnrolment(parsed.data);
@@ -174,6 +181,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    signInLimits.count('enrolConfirm', req, res);
     const parsed = enrolConfirmSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const result = await this.auth.confirmLoginEnrolment({ ...parsed.data, ip: req.ip ?? null });
@@ -268,11 +276,12 @@ export class AuthController {
 
   @Post('invite/accept')
   @HttpCode(204)
-  async acceptInvite(@Body() body: unknown) {
+  async acceptInvite(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    signInLimits.count('acceptInvite', req, res);
     const parsed = acceptSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const { org, token, password } = parsed.data;
-    const accepted = await this.auth.acceptInvite(org, token, password, parsed.data.code);
+    const accepted = await this.auth.acceptInvite(org, token, password, parsed.data.code, req.ip ?? null);
     // An emailed link for an account with two-factor on: a code is needed too.
     if (accepted === 'two_factor_code_required' || accepted === 'two_factor_failed') {
       throw new UnauthorizedException({ code: accepted });

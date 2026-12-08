@@ -129,6 +129,12 @@ export const AUDIT_ACTIONS = {
   two_factor_reset: code('sign_in', 'user', ['reasonGiven']),
   two_factor_recovery_code_used: code('sign_in', 'user', ['codesLeft']),
   two_factor_recovery_codes_renewed: code('sign_in', 'user', []),
+  // Codes typed inside a session locked after too many wrong ones, and the
+  // session they came from ended (security review 46, M1).
+  two_factor_locked: code('sign_in', 'user', ['failures', 'purpose']),
+  // A change of roles, or of a role, made the person owe two-factor before
+  // they had set it up: their sessions ended (security review 46, S1).
+  two_factor_required_sessions_ended: code('sign_in', 'user', []),
 
   // Accounts and roles.
   user_created: code('accounts', 'user', []),

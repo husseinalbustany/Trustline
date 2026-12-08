@@ -47,6 +47,9 @@ export default defineConfig({
     // Timed with the wall clock: run on their own, after (test/timing-files.ts).
     exclude: [...configDefaults.exclude, ...TIMING_FILES],
     globalSetup: ['./test/global-setup.ts'],
+    // Every test calls from one address: the sign-in ceiling per address is
+    // forgotten before each (test/setup-sign-in-limits.ts).
+    setupFiles: ['./test/setup-sign-in-limits.ts'],
     // No test ever sends mail, whatever a developer's .env configures:
     // email goes to the outbox table (docs/specs/email.md). A test of the
     // SMTP sender talks to a server of its own on this machine.

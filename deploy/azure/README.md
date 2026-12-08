@@ -235,7 +235,7 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 | `AUDIT_REDACTION_PUBLIC_KEYS` | Key Vault reference | `audit-redaction-public-key`: public keys only, comma-separated; the private `audit-redaction-key` is never given to the API |
 | `AUDIT_REDACTION_RETIRED_KEY_IDS` | plain | parameter `auditRedactionRetiredKeyIds`: `<key id>@<moment>`, comma-separated; empty until a redaction key is retired ("Identities and vaults") |
 | `SIGNING_PIN_PEPPER`, `EMAIL_LINK_SECRET` | Key Vault reference | `signing-pin-pepper`, `email-link-secret` |
-| `TWO_FACTOR_KEY` | Key Vault reference | `two-factor-key` (changing it voids every two-factor enrolment) |
+| `TWO_FACTOR_KEY` | Key Vault reference | `two-factor-key` (changing it locks every enrolled person out: their codes and recovery codes stop being accepted until the old value is put back; rotating to a new key is not built yet; the API does not start without it) |
 | `SMTP_PASSWORD` | Key Vault reference | `smtp-password` (empty until the mail service is known) |
 | `PDF_RENDERER_URL`, `PDF_RENDER_PORT` | plain | template (the sidecar on `127.0.0.1:3002`) |
 | exports mount key | Key Vault reference | `storage-account-key` (written by the template) |
