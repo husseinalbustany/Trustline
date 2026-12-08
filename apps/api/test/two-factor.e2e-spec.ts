@@ -188,6 +188,28 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
     });
   });
 
+  describe('turning it on ends the other sessions (security review 46, S2)', () => {
+    it('keeps the session it was turned on in, and ends every other one of the person, and nobody else\'s', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const colleague = await staff(a);
+      // A second session of theirs, opened with the password alone.
+      const other = bench.cookieOf(await passwordStep(a, person).expect(200));
+      await http().get('/auth/me').set('Cookie', other).expect(200);
+      // A wrong first code turns nothing on and ends nothing.
+      const started = await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password }).expect(200);
+      const secret = fromBase32(started.body.secret);
+      const right = [code(secret, -1), code(secret), code(secret, 1)];
+      const wrong = ['000000', '111111', '222222', '333333'].find((c) => !right.includes(c))!;
+      await http().post('/auth/two-factor/confirm').set('Cookie', person.cookie).send({ code: wrong }).expect(400);
+      await http().get('/auth/me').set('Cookie', other).expect(200);
+      await http().post('/auth/two-factor/confirm').set('Cookie', person.cookie).send({ code: code(secret) }).expect(200);
+      await http().get('/auth/me').set('Cookie', other).expect(401);
+      await http().get('/auth/me').set('Cookie', person.cookie).expect(200);
+      await http().get('/auth/me').set('Cookie', colleague.cookie).expect(200);
+    });
+  });
+
   describe('signing in with two-factor', () => {
     it('asks for a code after the password, opens the session on a right one, and refuses a replay', async () => {
       await freshStep();

@@ -714,11 +714,26 @@ export class AuthService {
     });
   }
 
-  /** The first code of the secret shown in settings: on, with ten recovery codes returned once. */
+  /**
+   * The first code of the secret shown in settings: on, with ten recovery
+   * codes returned once. Every other session of the person ends (security
+   * review 46, S2): one opened with the password alone, by them or by
+   * someone else, does not outlive the second factor being asked.
+   */
   async confirmOwnEnrolment(auth: AuthContext, code: string, ip: string | null) {
     const result = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const confirmed = await this.twoFactor.confirmEnrolment(tx, auth.tenant.id, auth.user.id, code);
       if (confirmed.outcome === 'ok') {
+        await tx
+          .update(sessions)
+          .set({ revokedAt: new Date() })
+          .where(
+            and(
+              eq(sessions.userId, auth.user.id),
+              isNull(sessions.revokedAt),
+              sql`${sessions.tokenHash} <> ${hashToken(auth.token)}`,
+            ),
+          );
         await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_enrolled', 'user', auth.user.id, { during: 'settings' }, ip);
       }
       return confirmed;
