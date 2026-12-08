@@ -45,10 +45,11 @@ email. Reviewed only on 8 December (security 45, language 25).
   themselves), language-25, language-26 (applied). Decisions inside each.
 
 ## First jobs next session
-0. Security 47 (review of 8 December's own fixes): M1 a no-login mail
-   connection that already exists still sends in production (fix on branch
-   karim/security-47-m1: check the last lines of this section for whether it
-   was merged); S2 the sign-in ceiling of 30 per 10 minutes counts every
+0. Security 47 (review of 8 December's own fixes): M1 MERGED the same
+   evening (a no-login connection is held at send time, refused on attach,
+   and can be switched off in production; still open: deactivating with
+   clients attached answers 409 connection_in_use, and "verify" still
+   connects to such a row); S2 the sign-in ceiling of 30 per 10 minutes counts every
    request, so a hospital behind one address can be locked out, by nobody or
    by anybody: change it to a tight count on failures and a loose one on all
    requests BEFORE any production use; S1 a staff import uses up the client's
