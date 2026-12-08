@@ -20,4 +20,10 @@ param smtpUser = ''
 param mailFromAddress = ''
 param logInteractiveDays = 90
 param logTotalDays = 365
+// As long as the company keeps its purge records (card-data-purge.md, step
+// 9): the Activity Log and the vaults' AuditEvent logs are kept this long.
+param redactionEvidenceDays = 2555
+param exportActivityLog = true
+// '<key id>@<moment>', comma-separated, once a redaction key is retired.
+param auditRedactionRetiredKeyIds = ''
 param postgresAdminPassword = az.getSecret('<subscription-id>', '<resource-group>', 'trustline-kva-CHANGEME', 'postgres-admin-password')

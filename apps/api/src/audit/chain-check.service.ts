@@ -18,7 +18,7 @@ import { AccessService } from '../identity/access.service.js';
 import { ExternalAccessService } from '../identity/external-access.service.js';
 import { ProvisioningService } from '../identity/provisioning.service.js';
 import { AuditKeys } from './audit-keys.js';
-import { RedactionKeys } from './redaction-keys.js';
+import { madeByCutOff, RedactionKeys } from './redaction-keys.js';
 import { markerHolds, pathHolds } from './redaction-rules.js';
 import {
   bodyOf,
@@ -369,7 +369,7 @@ export class AuditChainCheck implements OnModuleDestroy {
           if (await this.checkedOn(tx, tenantId, today, zone)) return null;
           full ||= weekdayOf(today) === fullCheckDayOf(tenantId);
         }
-        const check = await this.check(tx, tenantId, full);
+        const check = await this.check(tx, tenantId, full, now);
         const checkpointId = await this.record(tx, tenantId, check, now, previous ?? null);
         if (zone && check.result === 'passed') await this.tellHead(tx, tenantId, check, now, zone, checkpointId);
         return check;
@@ -447,7 +447,7 @@ export class AuditChainCheck implements OnModuleDestroy {
   }
 
   /** The check itself, in the client's transaction. Records nothing. */
-  private async check(tx: Transaction, tenantId: string, full: boolean) {
+  private async check(tx: Transaction, tenantId: string, full: boolean, now: Date) {
     const [head] = await tx
       .select({ seq: auditChainHeads.seq, hash: auditChainHeads.hash })
       .from(auditChainHeads);
@@ -507,7 +507,7 @@ export class AuditChainCheck implements OnModuleDestroy {
       const redactions = new Map<number, Redaction[]>();
       const forged = new Set<number>();
       /** The valid rows, by id: what each `audit_entry_redacted` entry must name (S1). */
-      const validRows = new Map<string, { seq: number; fieldPath: string }>();
+      const validRows = new Map<string, { seq: number; fieldPath: string; keyId: string }>();
       for (const r of registered) {
         const seq = Number(r.seq);
         const redactedAt = new Date(`${r.redacted_at.slice(0, 23)}Z`);
@@ -529,7 +529,7 @@ export class AuditChainCheck implements OnModuleDestroy {
           if (seq >= fromSeq) forged.add(seq);
           continue;
         }
-        validRows.set(r.id, { seq, fieldPath: r.field_path.join('.') });
+        validRows.set(r.id, { seq, fieldPath: r.field_path.join('.'), keyId: r.key_id! });
         if (seq < fromSeq) continue;
         const list = redactions.get(seq) ?? [];
         list.push({ entryId: r.entry_id, fieldPath: r.field_path, marker: r.marker!, originalBodyHash: r.original_body_hash, redactedBodyHash: r.redacted_body_hash });
@@ -538,6 +538,8 @@ export class AuditChainCheck implements OnModuleDestroy {
 
       // The trail's own entries of a redaction, read on the way (S1).
       const told = new Map<string, { at: number; seq: unknown; fieldPath: unknown }[]>();
+      /** The redactions of entries older than the window that an entry read today names: the id, and where. */
+      const saidInWindow = new Map<string, number>();
 
       let expected = fromSeq;
       let prev: string | null = fromSeq === 1 ? GENESIS_HASH : null;
@@ -628,6 +630,30 @@ export class AuditChainCheck implements OnModuleDestroy {
         for (const e of entries) {
           if (!row || e.at <= row.seq || e.seq !== row.seq || e.fieldPath !== row.fieldPath) throw new Broken('content_changed', e.at);
         }
+        // Said once only. A row older than the window is not counted
+        // above, so its entries are counted here: two of them read today,
+        // or one today and one before (security review 43, C1).
+        if (entries.length > 1) throw new Broken('content_changed', entries[1].at);
+        if (row && row.seq < fromSeq) saidInWindow.set(id, entries[0].at);
+      }
+      if (saidInWindow.size > 0) {
+        const { rows: saidBefore } = await tx.execute<{ id: string }>(sql`
+          select e.changes->>'redactionId' as id
+          from audit_chain c
+          join audit_log e on e.id = c.entry_id and e.tenant_id = c.tenant_id
+          where c.seq < ${fromSeq} and e.action = 'audit_entry_redacted'
+            and e.changes->>'redactionId' = any(${`{${[...saidInWindow.keys()].join(',')}}`}::text[])
+          limit 1`);
+        if (saidBefore.length > 0) throw new Broken('content_changed', saidInWindow.get(saidBefore[0].id) ?? null);
+      }
+      // A row under a retired key holds only if it was made by the key's
+      // cut-off: its entry in the trail is under a trusted checkpoint signed
+      // by then, which the redaction key cannot make (security review 43,
+      // S4). The row's own time is signed by the very key, and proves nothing.
+      for (const [id, entries] of told) {
+        const row = validRows.get(id)!;
+        const cutOff = this.redactionKeys.cutOffs.get(row.keyId);
+        if (cutOff && !madeByCutOff(cutOff, entries[0].at, trusted, now)) throw new Broken('content_changed', row.seq);
       }
       if (headSeq > 0 && prev !== headHash) throw new Broken('content_changed', headSeq);
       // Seals past the head: written round the sealing function.

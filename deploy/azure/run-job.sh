@@ -68,8 +68,9 @@ case "$task" in
     r_operator=$(az account show --query user.name -o tsv)
     single_line "$r_tenant" "$r_seq" "$r_field" "$r_marker" "$r_by" "$r_reason" "$r_operator"
     script=dist/platform/redact-audit-entry.js
-    # The row is signed with the checkpoints' key (security review 39, M1).
-    # Only the owner's URL and the redaction key: this identity reads nothing else.
+    # The row is signed with the redaction register's own key, never the
+    # checkpoints' (security review 41, M1). Only the owner's URL and that
+    # key: this identity reads nothing else.
     secrets="DATABASE_URL=${admin_vault}/database-url-owner;AUDIT_REDACTION_KEY=${vault}/audit-redaction-key"
     secure=$(printf '      - name: REDACT_TENANT_ID\n        value: %s\n      - name: REDACT_SEQ\n        value: %s\n      - name: REDACT_FIELD\n        value: %s\n      - name: REDACT_MARKER\n        value: %s\n      - name: REDACT_ORDERED_BY\n        value: %s\n      - name: REDACT_REASON\n        value: %s\n      - name: REDACT_OPERATOR\n        value: %s\n      - name: REDACT_CONTAINER_GROUP\n        value: %s\n' \
       "$(yq "$r_tenant")" "$(yq "$r_seq")" "$(yq "$r_field")" "$(yq "$r_marker")" "$(yq "$r_by")" "$(yq "$r_reason")" "$(yq "$r_operator")" "$(yq "$name")") ;;

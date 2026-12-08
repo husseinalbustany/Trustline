@@ -418,8 +418,14 @@ redaction tells the client's holders of `audit.view` and
    redaction (`audit_entry_redacted`) is never masked. The job
    records who at Trustline ran it (your Azure sign-in) and the container
    group it ran in, and runs as its own identity, which reads only the
-   owner's URL and the redaction key. Keep the Azure Activity Log at least
-   as long as purge records. The job prints the register
+   owner's URL and the redaction key. Azure's own record of the run (the
+   Activity Log, and the vaults' reads of the two secrets) is kept in Log
+   Analytics as long as purge records (`redactionEvidenceDays` in
+   `deploy/azure/main.bicep`; `deploy/azure/README.md`, "Logs"). On a
+   Docker Compose deployment the job is run with
+   `deploy/scripts/redact-audit-entry.sh` instead (`deploy/README.md`, "The
+   redaction register's key"), with the same values after the private key
+   file. The job prints the register
    row's id and the body hash before and after. It refuses a field that is
    missing or already masked.
 5. Confirm with the checks. There is no check on demand: the nightly
@@ -465,32 +471,76 @@ the check reports that as tampering, and since checks start after the
 last checkpoint, it leaves entries no automatic check reads again.
 
 **Not to be used in production yet** (security review 43, decision 5).
-Section 5.3 stays off until these, planned for the next session, are done:
+Section 5.3 stays off until every item under "Still blocks production"
+below is done. State on 8 December 2026:
 
-- **S2, upgrade:** a one-time script, and a README step, that adds
+**Closed in code and scripts** (built and tested without Azure; the Azure
+parts are not yet compiled or deployed, see the last blocking item):
+
+- **S1, the marker template and the job's rules inside the check:**
+  closed earlier (the fixed marker, the path rules, both applied to every
+  signed row by the chain check).
+- **S2, upgrade:** `deploy/azure/upgrade-redaction-key.sh` adds
   `audit-redaction-key` and `audit-redaction-public-key` to an existing
-  Azure app vault (`bootstrap.sh` makes them only for a new one);
-- **S3, log retention:** export the Activity Log and Key Vault `AuditEvent`
-  diagnostics to Log Analytics or immutable storage for as long as purge
-  records are kept (the Activity Log alone keeps 90 days);
-- **S4, cut-off:** a cut-off per retired redaction key, anchored to a
-  trusted checkpoint, so that retiring a key answers its compromise;
+  app vault and changes nothing when run again
+  (`deploy/azure/README.md`, "Upgrade"). The API already says every
+  problem with its key lists at start, and does not start in production
+  with one, or with the private key in its own process.
+- **S3, log retention:** the template exports the subscription's Activity
+  Log and both vaults' `AuditEvent` logs to Log Analytics and keeps them
+  `redactionEvidenceDays` (`deploy/azure/README.md`, "Logs"). Log
+  Analytics is not immutable storage: say so to the assessor.
+- **S4, cut-off:** a retired redaction key is written
+  `<key id>@<moment>`. It checks a row only if the row's own entry in the
+  trail lies under a signed checkpoint made by that moment; a row it signs
+  later is a break on the next check, daily or full. So retiring a key now
+  answers its compromise (`deploy/azure/README.md`, "Identities and
+  vaults": how to choose the moment, and what becomes a break).
+- **C1, the daily window:** the daily check counts the trail's entries of
+  a redaction of an entry older than its window.
+- **The chain file and the published script** now carry and apply the
+  register: a masked entry is read past and named, as by the full check.
+- **A runner for Docker Compose:** `deploy/scripts/redact-audit-entry.sh`.
+
+**Still blocks production:**
+
 - **PIM / just-in-time access** for `<prefix>-redact-id` and for resource
-  group Contributor, with alerts on any container group using that
-  identity and on each `SecretGet` of `audit-redaction-key` (S1).
+  group Contributor (S1). This is set in the company's own Entra tenant,
+  by its owner; nothing in this repository can do it.
+- **Alerts** on any container group using that identity, and on each
+  `SecretGet` of `audit-redaction-key` (S1). Also the company's tenant
+  work. The two signals are now in the workspace (`AzureActivity`,
+  `AZKVAuditLogs`), so the alert rules have something to read.
+- **The retention figure:** set `redactionEvidenceDays` to how long the
+  company keeps purge records. 2555 days (seven years) is a placeholder
+  nobody has decided.
+- **A decision** on redactions made between a client's last checkpoint and
+  a compromised key's cut-off: they become breaks and nothing accepts them
+  again (`docs/specs/audit-trail.md`, "A retired key's cut-off").
+- **A first deployment of the Azure parts:** the new Bicep was written
+  without a Bicep CLI and never compiled; `upgrade-redaction-key.sh` was
+  run only against a stand-in for `az`; the Compose runner was not run
+  against a deployment (`deploy/azure/README.md`, top).
+- **A rehearsal of this whole runbook** on a restored copy, 5.3 included:
+  a masked entry, the nightly and the full check after it, the chain file
+  checked with the published script, a key retired with a cut-off. This
+  file is still a draft that has not been run.
 
-**What the register does not cover yet:**
+**What the register does not cover:**
 
-- the chain file a client downloads, and checking it by hand with the
-  published keys, do not know about redactions: a redacted entry shows as
-  not matching its `body_hash` there. Give the assessor the register rows
-  (they are in the client's export, `audit/audit_redactions`) alongside
-  it, with the redaction public keys published at `/api/v1/audit/keys`
-  under `redactionKeys` (each with its id and whether it is retired);
-- **the Docker Compose deployment has no way to run the job yet** (known
-  gap): `run-job.sh … redact-audit-entry` is for Azure only. On a Compose
-  deployment, do not mask an audit entry until a runner exists; contain
-  the entry (step 1) and record it in the purge record;
+- the chain file a client downloads now holds the register's rows of the
+  entries it gives in full, and `apps/api/scripts/verify-audit-chain.mjs`
+  reads past a masked entry as the full check does, naming it. Give the
+  assessor the file, the script, and the whole answer of
+  `/api/v1/audit/keys` (it holds the redaction keys under
+  `redactionKeys`, each with its id, whether it is retired, and its
+  cut-off). A file must run on to the trail's own entry of the redaction,
+  or the script fails it. Checking one entry by hand with `sha256sum`
+  still shows a masked entry as not matching its `bodyHash`: the
+  redaction lines after it say why;
+- on a Docker Compose deployment nothing outside the server records who
+  ran the job: keep the server's own record of the session as long as
+  purge records;
 - Trustline's own log, `platform_audit_log`, is not chained. A number
   there is masked as an ordinary row (5.1) and listed in the purge record.
 

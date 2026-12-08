@@ -15,6 +15,16 @@ scripts were written from the Azure documentation. Validate first with
   the server's administrator login has on a new server. A second run
   changed nothing.
 
+**Added on 8 Dec 2026 and not compiled** (no az or Bicep CLI on the
+machine it was written on): `activity-log.bicep`, and in `main.bicep` the
+vaults' diagnostic settings, the retention of `AzureActivity` and
+`AZKVAuditLogs`, and the parameters `redactionEvidenceDays`,
+`exportActivityLog` and `auditRedactionRetiredKeyIds`. Run
+`az bicep build -f main.bicep`, `az bicep lint -f main.bicep` and
+`az bicep build-params -f main.bicepparam` before anything else.
+`upgrade-redaction-key.sh` passed `bash -n` and a dry run of its four
+cases against a stand-in for `az`; shellcheck was not run.
+
 **Only checkable with the owner's Azure account:**
 - `what-if`. It resolves `az.getSecret` in `main.bicepparam`, checks the
   names against what exists, and checks the SKUs, regions and quotas, the
@@ -34,6 +44,11 @@ scripts were written from the Azure documentation. Validate first with
   which gives it the ADMIN option migration 0028 needs.
 - The domain, certificate and address chain (steps 6 and 8), and the
   backups and log retention.
+- The redaction evidence (security review 43, S3): that the subscription's
+  diagnostic setting deploys under the deployer's rights, that the vaults'
+  `AuditEvent` logs arrive in `AZKVAuditLogs` (resource-specific mode) and
+  the Activity Log in `AzureActivity`, and that both tables show the
+  retention set. `upgrade-redaction-key.sh` against a real vault.
 
 ## Layout
 
@@ -79,7 +94,13 @@ One-off jobs (migrations, owner audit, first admin): Azure Container Instances i
 | `<prefix>-redact-id` (`run-job.sh … redact-audit-entry` only) | pull `trustline-api`; read `database-url-owner` in the admin vault and `audit-redaction-key` in the app vault, each by name | read `audit-signing-key` or any other secret (security review 41, M1: one identity holding the owner's URL and the checkpoints' key could rewrite the trail and re-sign it) |
 
 - **The app vault** (`<prefix>-kv-<suffix>`) holds the API's secrets.
-- **The redaction register's key** is its own: `audit-redaction-key` (private, read by `<prefix>-redact-id` only) signs register rows; `audit-redaction-public-key` (read by the API as `AUDIT_REDACTION_PUBLIC_KEYS`) checks them and never a checkpoint. To rotate: put the new private key, add its public key to the list (comma-separated) and keep the old one; list a retired key's id in `AUDIT_REDACTION_RETIRED_KEY_IDS`: it still checks its rows and signs nothing new. **Never remove a redaction public key while rows it signed are kept** (security review 43, decision 1): a key id retired without its public key is refused, and every redaction it signed becomes a break. Until a cut-off per retired key exists (review 43, S4), retiring a key is not a response to its compromise: a retired key still checks rows signed after it was retired.
+- **The redaction register's key** is its own: `audit-redaction-key` (private, read by `<prefix>-redact-id` only) signs register rows; `audit-redaction-public-key` (read by the API as `AUDIT_REDACTION_PUBLIC_KEYS`) checks them and never a checkpoint. To rotate: put the new private key, add its public key to the list (comma-separated) and keep the old one. **Never remove a redaction public key while rows it signed are kept** (security review 43, decision 1): a key id retired without its public key is refused, and every redaction it signed becomes a break.
+- **Retiring a redaction key (security review 43, S4).** Set the parameter `auditRedactionRetiredKeyIds` (the API's `AUDIT_REDACTION_RETIRED_KEY_IDS`) to `<key id>@<moment>`, comma-separated for several, the moment in ISO 8601 with its zone: `ed25519-0123456789abcdef@2026-12-08T10:00:00Z`. Keep its public key in the list, and redeploy.
+  - **What the cut-off does.** The retired key signs nothing new. It still checks a row only if the row's own entry in the client's trail (`audit_entry_redacted`) lies under a signed checkpoint made at or before that moment. A row it signs later is a break (`content_changed`) on the next check, daily or full, whatever time the row itself claims: the row's time is signed by the very key, a checkpoint is not.
+  - **Routine retirement:** choose a moment after every client's nightly check that followed the key's last redaction (a day after its last use is enough; a moment still to come is accepted, and until it comes every row holds).
+  - **After a compromise:** choose the last moment the key was known to be safe. A redaction made after a client's last checkpoint before that moment cannot be told from a forged one, and becomes a break: compare each with its purge record, and record the outcome. There is no way yet to accept such a row again.
+  - **Without a cut-off** (a bare key id whose public key is still listed), or with one that cannot be read, the API does not start in production, and says why: such a key would go on checking rows signed after it was retired.
+  - **Keep the checkpoints' replaced public keys** (`AUDIT_PREVIOUS_PUBLIC_KEYS`) too: a checkpoint whose key is no longer known anchors nothing.
 - **The admin vault** (`<prefix>-kva-<suffix>`) holds the owner's database
   URL and the administrator's password. People: only those who deploy.
 - **No secret passes through an operator's command line.** `bootstrap.sh`
@@ -212,6 +233,7 @@ against `https://<domain>`. Expect 60 times `404` and once `429`.
 | `DATABASE_URL` (owner) | **not on the API**; read by the one-off jobs only, from the **admin vault** | `database-url-owner` |
 | `AUDIT_SIGNING_KEY`, `EXPORT_SIGNING_KEY`, `EXPORT_STORAGE_KEY` | Key Vault reference | `audit-signing-key`, `export-signing-key`, `export-storage-key` |
 | `AUDIT_REDACTION_PUBLIC_KEYS` | Key Vault reference | `audit-redaction-public-key`: public keys only, comma-separated; the private `audit-redaction-key` is never given to the API |
+| `AUDIT_REDACTION_RETIRED_KEY_IDS` | plain | parameter `auditRedactionRetiredKeyIds`: `<key id>@<moment>`, comma-separated; empty until a redaction key is retired ("Identities and vaults") |
 | `SIGNING_PIN_PEPPER`, `EMAIL_LINK_SECRET` | Key Vault reference | `signing-pin-pepper`, `email-link-secret` |
 | `TWO_FACTOR_KEY` | Key Vault reference | `two-factor-key` (changing it voids every two-factor enrolment) |
 | `SMTP_PASSWORD` | Key Vault reference | `smtp-password` (empty until the mail service is known) |
@@ -246,6 +268,31 @@ az deployment group create -g rg-trustline -f main.bicep -p main.bicepparam -p i
   "Layout".
 - **The template sets the images**, both the API's containers and the web
   app's, so upgrading is redeploying it with the new tag.
+
+### An installation made before the redaction register had its own key
+
+`bootstrap.sh` makes `audit-redaction-key` and `audit-redaction-public-key`
+only for a new installation, and `main.bicep` names both: on a vault
+without them the deployment fails (security review 43, S2). Once, before
+that deployment, as someone with "Key Vault Secrets Officer" on the app
+vault:
+
+```bash
+cd deploy/azure
+./upgrade-redaction-key.sh trustline <suffix>
+```
+
+- **Safe to run again:** with both secrets there it does nothing. With
+  only the private key, it writes the public key derived from it. With only
+  the public key it stops and changes nothing: a public key list is never
+  overwritten, since it may still check rows.
+- **Then** deploy `main.bicep` as above: it lets the API read the public
+  key and `<prefix>-redact-id` the private one, and restarts the API.
+- **Check:** `https://<host>/api/v1/audit/keys` lists the key under
+  `redactionKeys`, with `retired` false.
+- The same deployment starts exporting the Activity Log and the vaults'
+  `AuditEvent` logs ("Logs"): whoever deploys needs Monitoring Contributor
+  on the subscription for that one setting, or `exportActivityLog = false`.
 
 ## Backups
 
@@ -289,6 +336,38 @@ az deployment group create -g rg-trustline -f main.bicep -p main.bicepparam -p i
   (`logInteractiveDays`, `logTotalDays`), set per table in `main.bicep`. To
   keep longer or immutably, also export to a storage account with an
   immutability policy, or forward to the company SIEM.
+- **Who ran a redaction, and who read its key (security review 43, S3).**
+  Azure keeps the Activity Log 90 days on its own, and a vault's reads
+  nowhere. The template sends both to the workspace and keeps them
+  `redactionEvidenceDays` (2555, seven years, unless you set it): **set it
+  to at least as long as the company keeps its purge records**
+  (`card-data-purge.md`, step 9).
+  - **The Activity Log** of the subscription (`activity-log.bicep`, table
+    `AzureActivity`): every container group created, under whose sign-in and
+    with which identity, and every role assignment. It is a setting of the
+    subscription: whoever deploys needs Monitoring Contributor (or Owner) on
+    the subscription, or sets `exportActivityLog = false` where the
+    subscription already exports it for that long.
+  - **Both vaults' `AuditEvent` logs** (table `AZKVAuditLogs`): every read
+    of a secret, by which identity. A redaction shows as one `SecretGet` of
+    `audit-redaction-key` and one of `database-url-owner` by
+    `<prefix>-redact-id`, next to the container group in the Activity Log
+    and the job's own record (`audit_redaction` in Trustline's log).
+
+    ```kusto
+    // Written from the documentation, not run: check the column names on first use.
+    AZKVAuditLogs
+    | where OperationName == "SecretGet" and RequestUri has "/secrets/audit-redaction-key"
+    | order by TimeGenerated desc
+    ```
+  - **Not immutable.** Whoever may change the workspace may shorten the
+    retention or purge rows; that change is itself in the Activity Log.
+    For a copy nobody can alter, also export both to a storage account
+    with an immutability policy, or to the company SIEM.
+  - **Not here, and still needed before a redaction in production**
+    (security review 43, S1): the alerts on these two signals, and
+    just-in-time access (PIM) for `<prefix>-redact-id` and for resource
+    group Contributor. Both are set in the company's own Entra tenant.
 - **Live view:** `az webapp log tail -g rg-trustline -n trustline-api-<suffix>`.
 
 ## Security checklist (Azure)

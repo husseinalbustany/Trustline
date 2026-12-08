@@ -1,4 +1,8 @@
-import { createPublicKey, randomBytes, verify } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createPublicKey, generateKeyPairSync, randomBytes, verify } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { AuditChainCheck } from '../src/audit/chain-check.service.js';
 import { bodyOf, checkpointMessage, GENESIS_HASH, ipCommitmentOf, linkHash, sha256 } from '../src/audit/chain.js';
@@ -16,6 +20,7 @@ import {
 } from '../src/database/schema.js';
 import { TenantDb } from '../src/database/tenant-db.service.js';
 import { requireEnv } from '../src/env.js';
+import { keyIdOf } from '../src/audit/audit-keys.js';
 import { RedactionKeys } from '../src/audit/redaction-keys.js';
 import { bodyHashNow, parseSeq, redactAuditEntry } from '../src/platform/redact-audit-entry.js';
 import { momentIn, startOfDay } from '../src/i18n/time-zones.js';
@@ -692,7 +697,7 @@ describe('the audit chain', () => {
         redactionKeys: { keyId: string; algorithm: string; publicKey: string | null; retired: boolean }[];
       };
       const id = keys().signer!.keyId;
-      expect(body.redactionKeys).toEqual([{ keyId: id, algorithm: 'Ed25519', publicKey: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/), retired: false }]);
+      expect(body.redactionKeys).toEqual([{ keyId: id, algorithm: 'Ed25519', publicKey: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/), retired: false, retiredAt: null }]);
       // The same public key checks a row: what a verifier outside Trustline would use.
       const published = createPublicKey({ key: Buffer.from(body.redactionKeys[0].publicKey!, 'base64'), format: 'der', type: 'spki' });
       expect(new RedactionKeys({ AUDIT_REDACTION_PUBLIC_KEYS: published.export({ type: 'spki', format: 'pem' }).toString() }).verifiers.has(id)).toBe(true);
@@ -764,6 +769,251 @@ describe('the audit chain', () => {
       expect(told.seq).toBeGreaterThan(done.seq);
       await expect(redact(h2, told.seq, ['reason'])).rejects.toThrow(/records a redaction/);
       expect(await check.verify(h2.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x2.seq] });
+    });
+
+    /** The trail's own entries of a redaction, with their numbers in the chain, in order. */
+    const saidOf = (tenantId: string) =>
+      bench.owner.db
+        .select({ seq: auditChain.seq, changes: auditLog.changes })
+        .from(auditChain)
+        .innerJoin(auditLog, eq(auditLog.id, auditChain.entryId))
+        .where(and(eq(auditLog.tenantId, tenantId), eq(auditLog.action, 'audit_entry_redacted')))
+        .orderBy(asc(auditChain.seq));
+    /** An entry of the trail, written as the owner role and sealed, that says a redaction (again, or falsely). */
+    const say = async (h: Hospital, changes: unknown) => {
+      const { rows } = await bench.owner.db.execute<{ id: string }>(sql`
+        insert into audit_log (tenant_id, action, entity_type, entity_id, changes)
+        values (${h.id}, 'audit_entry_redacted', 'tenant', ${h.id}, ${JSON.stringify(changes)}::jsonb) returning id::text as id`);
+      const [seal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, rows[0].id));
+      return seal.seq;
+    };
+    const lastCheckpoint = async (tenantId: string) => {
+      const [cp] = await bench.owner.db.select().from(auditChainCheckpoints).where(eq(auditChainCheckpoints.tenantId, tenantId)).orderBy(sql`${auditChainCheckpoints.at} desc`).limit(1);
+      return cp;
+    };
+
+    describe('a retired redaction key (security review 43, S4)', () => {
+      // A second redaction key, as one replaced: the API knows its public
+      // key; whoever holds the private one (the job before it was retired,
+      // a thief after) signs with it.
+      const old = generateKeyPairSync('ed25519');
+      const oldId = keyIdOf(createPublicKey(old.privateKey));
+      const holder = new RedactionKeys({ AUDIT_REDACTION_KEY: old.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString() });
+      const withOld = (h: Hospital, seq: number, fieldPath: string[]) =>
+        redactAuditEntry(bench.owner.db, { tenantId: h.id, seq, fieldPath, marker: MARKER, orderedBy: 'Head of quality, by email', reason: `Card data written in a note (${run})`, operator: 'operator@example.test' }, holder);
+      /** What the API is told at its start: the key is retired, with this cut-off. */
+      const retire = (cutOff: Date) => {
+        keys().retired.add(oldId);
+        keys().cutOffs.set(oldId, cutOff);
+      };
+
+      beforeAll(() => {
+        keys().verifiers.set(oldId, createPublicKey(old.privateKey));
+      });
+      afterEach(() => {
+        keys().retired.delete(oldId);
+        keys().cutOffs.delete(oldId);
+      });
+      afterAll(() => {
+        keys().verifiers.delete(oldId);
+      });
+
+      it('still checks the rows a checkpoint covered by its cut-off, daily and in full', async () => {
+        const h = await fresh('retired-before');
+        const x = await entry(h, written);
+        const done = await withOld(h, x.seq, ['description', 'en']);
+        expect(done.keyId).toBe(oldId);
+        // The nightly check signs a checkpoint over the redaction's entry in the trail.
+        expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x.seq], signed: true });
+        retire((await lastCheckpoint(h.id)).at);
+        await entry(h, { kind: 'Ward 4' });
+        expect(await check.verify(h.id)).toMatchObject({ result: 'passed', full: false });
+        expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'passed', full: true, redactedSeqs: [x.seq] });
+      });
+
+      it('finds a row it signed after the cut-off, on the daily check: the job’s own, by whoever holds the key', async () => {
+        const h = await fresh('retired-after-daily');
+        const x = await entry(h, written);
+        await withOld(h, x.seq, ['description', 'en']);
+        expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x.seq] });
+        retire((await lastCheckpoint(h.id)).at);
+        // The key, retired for the API, still signs for whoever holds it.
+        const y = await entry(h, written);
+        await withOld(h, y.seq, ['description', 'fr']);
+        expect(await check.verify(h.id)).toMatchObject({ result: 'failed', full: false, kind: 'content_changed', firstBadSeq: y.seq });
+        // Without the cut-off (as it was before): such a row passes, which is what review 43 found.
+        keys().cutOffs.delete(oldId);
+        const other = await fresh('retired-no-cut-off');
+        const z = await entry(other, written);
+        await withOld(other, z.seq, ['description', 'en']);
+        expect(await check.verify(other.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [z.seq] });
+      });
+
+      it('finds one in full too, whatever time the row itself claims, and one made of an entry older than the daily window', async () => {
+        const h = await fresh('retired-after-full');
+        const x = await entry(h, written);
+        const y = await entry(h, written);
+        await withOld(h, x.seq, ['description', 'en']);
+        expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x.seq] });
+        const cutOff = (await lastCheckpoint(h.id)).at;
+        retire(cutOff);
+        // As a thief of the key and the owner's URL would: an old entry (under
+        // the checkpoint already) rewritten, the row dated a day before the cut-off.
+        const [seal] = await bench.owner.db.select().from(auditChain).where(eq(auditChain.entryId, y.id));
+        await bench.owner.db.execute(sql`
+          update audit_log set changes = jsonb_set(changes, '{description,en}', to_jsonb(${MARKER}::text), false) where id = ${y.id}`);
+        const row = {
+          tenantId: h.id, seq: y.seq, entryId: y.id, fieldPath: ['description', 'en'], marker: MARKER,
+          originalBodyHash: seal.bodyHash, redactedBodyHash: (await bodyHashNow(bench.owner.db, h.id, y.seq)).now,
+          orderedBy: 'x', reason: 'x', operator: 'x', redactedAt: new Date(Math.floor(cutOff.getTime() / 1000) * 1000 - 86_400_000),
+        };
+        expect(holder.check({ ...row, ...holder.sign(row)! })).toBe('valid');
+        const [made] = await bench.owner.db.insert(auditRedactions).values({ ...row, ...holder.sign(row)! }).returning({ id: auditRedactions.id });
+        await say(h, { redactionId: made.id, seq: y.seq, fieldPath: 'description.en', orderedBy: 'x', reason: 'x' });
+        // Daily: the masked entry is older than the window; the entry that says it is read, and the row is past the cut-off.
+        const daily = (await check.verify(h.id))!;
+        expect(daily.fromSeq).toBeGreaterThan(y.seq);
+        expect(daily).toMatchObject({ result: 'failed', full: false, kind: 'content_changed', firstBadSeq: y.seq });
+        expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'failed', full: true, kind: 'content_changed', firstBadSeq: y.seq });
+      });
+
+      it('checks every row until the cut-off has come, and none that no checkpoint covered by then', async () => {
+        const h = await fresh('retired-moments');
+        const x = await entry(h, written);
+        await withOld(h, x.seq, ['description', 'en']);
+        // Retired from tomorrow: today's rows hold, before any checkpoint.
+        retire(new Date(Date.now() + 86_400_000));
+        expect(await check.verify(h.id)).toMatchObject({ result: 'passed', redactedSeqs: [x.seq] });
+        // Retired from a moment before that checkpoint: the row was not anchored by then.
+        retire(new Date((await lastCheckpoint(h.id)).at.getTime() - 1));
+        expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x.seq });
+      });
+    });
+
+    it('counts the trail’s entries of a redaction inside the daily window, for an entry older than it (security review 43, C1)', async () => {
+      // Said twice since the last checkpoint.
+      const h1 = await fresh('said-twice');
+      const x1 = await entry(h1, written);
+      await entry(h1, { kind: 'Ward 4' });
+      const first1 = (await check.verify(h1.id, { full: true }))!;
+      expect(first1.toSeq).toBeGreaterThan(x1.seq);
+      const done1 = await redact(h1, x1.seq, ['description', 'en']);
+      const [said1] = await saidOf(h1.id);
+      const twice = await say(h1, said1.changes);
+      const daily1 = (await check.verify(h1.id))!;
+      // The window starts after the masked entry: its row is not read against its body today.
+      expect(daily1.fromSeq).toBeGreaterThan(done1.seq);
+      expect(daily1).toMatchObject({ result: 'failed', full: false, kind: 'content_changed', firstBadSeq: twice });
+
+      // Said once before the last checkpoint, and once more since.
+      const h2 = await fresh('said-again');
+      const x2 = await entry(h2, written);
+      await entry(h2, { kind: 'Ward 4' });
+      await check.verify(h2.id, { full: true });
+      await redact(h2, x2.seq, ['description', 'en']);
+      await entry(h2, { kind: 'Ward 5' });
+      // Said once, in the window, of an entry older than it: passed.
+      expect(await check.verify(h2.id)).toMatchObject({ result: 'passed', full: false, redactedSeqs: [] });
+      const [said2] = await saidOf(h2.id);
+      const again = await say(h2, said2.changes);
+      const daily2 = (await check.verify(h2.id))!;
+      expect(daily2.fromSeq).toBeGreaterThan(said2.seq);
+      expect(daily2).toMatchObject({ result: 'failed', full: false, kind: 'content_changed', firstBadSeq: again });
+    });
+
+    it('the chain file carries the register, and the published script reads past a masked entry as the full check does', async () => {
+      const h = await fresh('redacted-file');
+      const x = await entry(h, written);
+      const y = await entry(h, { ...written, description: { en: 'Nothing to remove', fr: 'Rien à retirer' } });
+      const done = await redact(h, x.seq, ['description', 'en']);
+      await redact(h, x.seq, ['description', 'fr']);
+      expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'passed', redactedSeqs: [x.seq] });
+      const dir = mkdtempSync(join(tmpdir(), 'trustline-redacted-chain-'));
+      const file = join(dir, 'chain.jsonl');
+      const keysFile = join(dir, 'keys.json');
+      const script = resolve(import.meta.dirname, '../scripts/verify-audit-chain.mjs');
+      const published = (await http().get('/audit/keys').expect(200)).body as { keys: unknown[]; redactionKeys: { keyId: string; retired: boolean; retiredAt: string | null }[] };
+      /** The script's exit code and what it printed, for a file and a set of published keys. */
+      const verdict = (text: string, keysBody: unknown = published) => {
+        writeFileSync(file, text);
+        writeFileSync(keysFile, JSON.stringify(keysBody));
+        try {
+          return { code: 0, out: execFileSync(process.execPath, [script, file, keysFile], { encoding: 'utf8', stdio: 'pipe' }) };
+        } catch (error) {
+          return { code: (error as { status: number }).status, out: String((error as { stdout: unknown }).stdout) };
+        }
+      };
+      const edit = (text: string, change: (line: Record<string, unknown>) => Record<string, unknown> | null | undefined) =>
+        text.split('\n').filter(Boolean).map((l) => {
+          const line = JSON.parse(l) as Record<string, unknown>;
+          const changed = change(line);
+          return changed === null ? null : JSON.stringify(changed ?? line);
+        }).filter((l) => l !== null).join('\n');
+      try {
+        const text = (await http().get('/audit/exports/chain').set('Cookie', h.cookie).expect(200)).text;
+        const lines = text.split('\n').filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+        // The register's rows of the masked entry, as signed; never the value.
+        const rows = lines.filter((l) => l.type === 'redaction');
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toEqual({
+          type: 'redaction', id: done.id, tenant: h.id, seq: x.seq, entryId: x.id, fieldPath: ['description', 'en'], marker: MARKER,
+          originalBodyHash: done.originalBodyHash, redactedBodyHash: done.redactedBodyHash, orderedBy: 'Head of quality, by email',
+          reason: `Card data written in a note (${run})`, operator: 'operator@example.test',
+          redactedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}000Z$/), keyId: keys().signer!.keyId, signature: expect.any(String),
+        });
+        expect(text).not.toContain(written.description.en);
+        // The entry's line: the body as it is now, the hash as sealed.
+        const masked = lines.find((l) => l.type === 'entry' && l.seq === x.seq)!;
+        expect(sha256(masked.body as string)).toBe(rows[1].redactedBodyHash);
+        expect(masked.bodyHash).toBe(done.originalBodyHash);
+
+        // Held, and said: as the full check passes it and reports it.
+        const held = verdict(text);
+        expect(held.out).toContain('Every check held.');
+        expect(held.out).toContain(`1 entry has a field masked as the redaction register records: ${x.seq}.`);
+        expect(held.code).toBe(0);
+
+        // Without the register's rows: an entry changed, as before.
+        const bare = verdict(edit(text, (l) => (l.type === 'redaction' ? null : undefined)));
+        expect(bare.code).toBe(1);
+        expect(bare.out).toContain(`FAILED: entry ${x.seq}: its body is not what was sealed`);
+        // Without the redaction keys published, or with the checkpoints' keys passed off as them: no row holds.
+        expect(verdict(text, { keys: published.keys }).code).toBe(1);
+        expect(verdict(text, { keys: published.keys, redactionKeys: (published.keys as { keyId: string }[]).map((k) => ({ ...k, retired: false, retiredAt: null })) }).code).toBe(1);
+        // A row's words changed: its signature no longer holds.
+        const reworded = verdict(edit(text, (l) => (l.type === 'redaction' && l.id === done.id ? { ...l, orderedBy: 'Someone else' } : undefined)));
+        expect(reworded.code).toBe(1);
+        expect(reworded.out).toContain(`FAILED: entry ${x.seq}: its body is not what was sealed, nor as the redaction register says`);
+        // A row of the first entry passed off as the second's.
+        expect(verdict(edit(text, (l) => (l.type === 'redaction' ? { ...l, seq: y.seq } : undefined))).code).toBe(1);
+        // The masked entry changed again, the marker kept.
+        const again = verdict(edit(text, (l) => (l.type === 'entry' && l.seq === x.seq ? { ...l, body: (l.body as string).replace('Ward 3', 'Ward 9') } : undefined)));
+        expect(again.code).toBe(1);
+        expect(again.out).toContain(`FAILED: entry ${x.seq}: its body is not what was sealed, nor as the redaction register says`);
+        // The trail's own entry of a redaction left out of the range: the row is not said.
+        const [said] = await saidOf(h.id);
+        const short = (await http().get(`/audit/exports/chain?toSeq=${said.seq - 1}`).set('Cookie', h.cookie).expect(200)).text;
+        const unsaid = verdict(short);
+        expect(unsaid.out).toContain(`FAILED: entry ${x.seq}: the trail's own entry of its redaction is not in the file`);
+        expect(unsaid.code).toBe(1);
+
+        // A retired key's cut-off, as published: at the checkpoint that covers the rows, they hold; before it, they do not.
+        const cp = await lastCheckpoint(h.id);
+        const retiredAt = (at: Date) => ({ ...published, redactionKeys: published.redactionKeys.map((k) => ({ ...k, retired: true, retiredAt: at.toISOString() })) });
+        expect(verdict(text, retiredAt(cp.at)).code).toBe(0);
+        const late = verdict(text, retiredAt(new Date(cp.at.getTime() - 1)));
+        expect(late.code).toBe(1);
+        expect(late.out).toContain(`FAILED: entry ${x.seq}: its redaction is signed with a key retired before a checkpoint covered it`);
+
+        // The masked value put back: the body matches its seal again, and the file fails as the full check does.
+        await bench.owner.db.update(auditLog).set({ changes: written }).where(eq(auditLog.id, x.id));
+        expect(await check.verify(h.id, { full: true })).toMatchObject({ result: 'failed', kind: 'content_changed', firstBadSeq: x.seq });
+        const undone = verdict((await http().get('/audit/exports/chain').set('Cookie', h.cookie).expect(200)).text);
+        expect(undone.code).toBe(1);
+        expect(undone.out).toContain(`FAILED: entry ${x.seq}: its body is not what was sealed, nor as the redaction register says`);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     });
 
     it('refuses a path or marker it should not take', async () => {

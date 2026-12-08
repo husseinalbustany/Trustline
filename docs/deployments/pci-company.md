@@ -68,8 +68,11 @@ Added since 4 December, all reviewed (security 39-43, language 23-24):
   Information Security and Acceptable Use policies start at 12 months.
 - The audit redaction register exists (signed, tied to the trail, visible to
   the organization). It is **not to be used in production** until the items in
-  card-data-purge.md section 5.3 are done (key upgrade step, log retention,
-  key cut-off, just-in-time access) and the runbook has been rehearsed.
+  card-data-purge.md section 5.3 are done and the runbook has been rehearsed.
+  Built on 8 December 2026, not yet deployed: the key upgrade step, the log
+  export and retention, and the retired key's cut-off. Still open: just-in-time
+  access and alerts (the company's own Azure tenant), the retention figure, a
+  first deployment of the Azure parts, and the rehearsal.
 
 Still open before the first assessment: the redaction items above and the
 rehearsal; the company's own items in pci-company-setup.md section 16; the

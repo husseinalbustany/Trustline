@@ -17,6 +17,9 @@
 //     API image, reads the admin vault and the two role URLs).
 //   - Azure Container Registry; Azure Files share for the API's exports;
 //     Log Analytics: 90 days interactive, 365 in total.
+//   - The evidence of who ran a redaction (security review 43, S3): the
+//     subscription's Activity Log (activity-log.bicep) and both vaults'
+//     AuditEvent logs go to Log Analytics too, kept redactionEvidenceDays.
 //
 // Untested against a live subscription and not compiled here: validate with
 //   az bicep build -f main.bicep
@@ -83,6 +86,17 @@ param mailFromName string = 'Trustline'
 param logInteractiveDays int = 90
 param logTotalDays int = 365
 
+@description('Days the Activity Log and the vaults\' AuditEvent logs are kept in Log Analytics (security review 43, S3): who started a redaction job, and who read the redaction key. Set it to at least as long as the company keeps its purge records (card-data-purge.md, step 9). 2555 is seven years; Log Analytics keeps 4383 at most.')
+@minValue(365)
+@maxValue(4383)
+param redactionEvidenceDays int = 2555
+
+@description('Export the subscription\'s Activity Log to the workspace (a subscription-level diagnostic setting: whoever deploys needs Monitoring Contributor, or Owner, on the subscription). False only where the subscription already exports it for at least redactionEvidenceDays.')
+param exportActivityLog bool = true
+
+@description('Redaction keys retired, each with its cut-off: <key id>@<moment>, comma-separated (README, the redaction register\'s key). Public, not a secret.')
+param auditRedactionRetiredKeyIds string = ''
+
 var names = {
   vnet: '${prefix}-vnet'
   logs: '${prefix}-logs'
@@ -131,6 +145,40 @@ resource logRetention 'Microsoft.OperationalInsights/workspaces/tables@2022-10-0
     }
   }
 ]
+
+// Who started a redaction job, and who read the redaction key (security
+// review 43, S3): the Activity Log on its own keeps 90 days. Both are
+// searchable for logInteractiveDays and kept redactionEvidenceDays, as long
+// as the purge records they stand behind. One table at a time: the
+// workspace takes one change of its tables at once.
+var evidenceTables = [
+  'AzureActivity'
+  'AZKVAuditLogs'
+]
+@batchSize(1)
+resource evidenceRetention 'Microsoft.OperationalInsights/workspaces/tables@2022-10-01' = [
+  for table in evidenceTables: {
+    parent: logs
+    name: table
+    properties: {
+      retentionInDays: logInteractiveDays
+      totalRetentionInDays: redactionEvidenceDays
+    }
+    dependsOn: [logRetention]
+  }
+]
+
+// The subscription's Activity Log: every container group created (a
+// redaction job, under whose sign-in, with which identity) and every role
+// assignment. A setting of the subscription, so a module of its own.
+module activityLog 'activity-log.bicep' = if (exportActivityLog) {
+  name: '${prefix}-activity-log'
+  scope: subscription()
+  params: {
+    settingName: '${prefix}-activity-log-${nameSuffix}'
+    workspaceId: logs.id
+  }
+}
 
 // ---- Identities: one per role, each with only what it needs ------------------
 
@@ -345,6 +393,27 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
 
 resource adminVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: adminVaultName
+}
+
+// Every read of a secret, by whom (security review 43, S3): the redaction
+// key and the owner's URL above all. Into their own table (AZKVAuditLogs),
+// which is kept redactionEvidenceDays; AzureDiagnostics keeps logTotalDays.
+var vaultAudit = {
+  workspaceId: logs.id
+  logAnalyticsDestinationType: 'Dedicated'
+  logs: [{ category: 'AuditEvent', enabled: true }]
+}
+resource vaultLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: vault
+  name: 'audit'
+  properties: vaultAudit
+  dependsOn: [evidenceRetention]
+}
+resource adminVaultLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: adminVault
+  name: 'audit'
+  properties: vaultAudit
+  dependsOn: [evidenceRetention]
 }
 
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
@@ -602,6 +671,8 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'AUDIT_SIGNING_KEY', value: secret(vault.name, 'audit-signing-key') }
         // Checks redaction rows only; the private key is the redaction job's.
         { name: 'AUDIT_REDACTION_PUBLIC_KEYS', value: secret(vault.name, 'audit-redaction-public-key') }
+        // A retired key's cut-off (security review 43, S4). Without one, the API does not start.
+        { name: 'AUDIT_REDACTION_RETIRED_KEY_IDS', value: auditRedactionRetiredKeyIds }
         { name: 'EXPORT_SIGNING_KEY', value: secret(vault.name, 'export-signing-key') }
         { name: 'EXPORT_STORAGE_KEY', value: secret(vault.name, 'export-storage-key') }
         { name: 'EXPORT_STORAGE_DIR', value: '/var/lib/trustline/exports' }
