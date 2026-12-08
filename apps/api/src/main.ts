@@ -19,6 +19,7 @@ import { AssistantCheck } from './assistant/assistant-check.service.js';
 import { ContractNotices } from './exports/contract-notices.check.js';
 import { PdfRenderer } from './policies/pdf/renderer.js';
 import { ExportStorage, STORAGE_DIR_VARIABLE, STORAGE_KEY_VARIABLE } from './exports/storage.js';
+import { twoFactorBootProblem } from './security/totp.js';
 import { RiskCheck } from './risks/risk-check.service.js';
 import { ProviderCheck } from './providers/provider-check.service.js';
 import { NoticeCheck } from './incidents/notice-check.service.js';
@@ -47,6 +48,10 @@ async function bootstrap() {
   if (process.env.NODE_ENV === 'production' && !app.get(ExportKeys, { strict: false }).signer) {
     throw new Error(`${EXPORT_SIGNING_KEY_VARIABLE} must hold a valid Ed25519 private key in production`);
   }
+  // Two-factor sign-in's key (security review 46, S6): without it every
+  // administrator would be answered 503 at sign-in.
+  const twoFactorProblem = twoFactorBootProblem();
+  if (twoFactorProblem) throw new Error(twoFactorProblem);
   // Attachments' store, and its malware scan mode (docs/specs/attachments.md).
   const attachmentProblem = app.get(AttachmentsService, { strict: false }).problem;
   if (process.env.NODE_ENV === 'production' && attachmentProblem) throw new Error(attachmentProblem);

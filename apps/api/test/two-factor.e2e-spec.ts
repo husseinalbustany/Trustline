@@ -713,6 +713,49 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
     });
   });
 
+  describe('a stored secret that cannot be opened (security review 46, S6)', () => {
+    // As after TWO_FACTOR_KEY was changed: sealed, but not under this key.
+    const unreadable = () => `v1.${randomBytes(48).toString('base64url')}`;
+
+    it('refuses the code as a wrong one at sign-in, at renewal and on an emailed link, never with a 500', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret, recoveryCodes } = await enrol(person);
+      await http().post('/auth/password/forgot').send({ org: a.slug, email: person.email }).expect(202);
+      let token: string | undefined;
+      await expect
+        .poll(async () => {
+          const mails = await bench.owner.db.select({ text: emailOutbox.textBody }).from(emailOutbox).where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, person.email)));
+          token = /token=([A-Za-z0-9_-]+)/.exec(mails.map((m) => m.text ?? '').join('\n'))?.[1];
+          return token;
+        }, { timeout: 5_000 })
+        .toBeDefined();
+      await bench.owner.db.update(userTwoFactor).set({ secretEncrypted: unreadable() }).where(eq(userTwoFactor.userId, person.id));
+      const step = await passwordStep(a, person).expect(200);
+      expect(step.body.code).toBe('two_factor_required');
+      const refused = await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: code(secret) }).expect(401);
+      expect(refused.body.code).toBe('two_factor_failed');
+      const renewal = await http().post('/auth/two-factor/recovery-codes').set('Cookie', person.cookie).send({ password, code: code(secret) }).expect(400);
+      expect(renewal.body.code).toBe('two_factor_wrong_code');
+      const link = await http().post('/auth/invite/accept').send({ org: a.slug, token, password: `tf-unreadable-${run}-pw`, code: code(secret) }).expect(401);
+      expect(link.body.code).toBe('two_factor_failed');
+      // A recovery code needs no secret: it still signs them in under the same key.
+      const again = await passwordStep(a, person).expect(200);
+      await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: again.body.challenge, code: recoveryCodes[0] }).expect(200);
+    });
+
+    it('drops a pending secret that cannot be opened, to start again', async () => {
+      const person = await staff(a);
+      const started = await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password }).expect(200);
+      await bench.owner.db.update(userTwoFactor).set({ pendingSecretEncrypted: unreadable() }).where(eq(userTwoFactor.userId, person.id));
+      const res = await http().post('/auth/two-factor/confirm').set('Cookie', person.cookie).send({ code: code(fromBase32(started.body.secret)) }).expect(409);
+      expect(res.body.code).toBe('no_enrolment');
+      const [row] = await bench.owner.db.select().from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(row).toMatchObject({ pendingSecretEncrypted: null, pendingCreatedAt: null, enabledAt: null });
+      await http().post('/auth/two-factor/enrol').set('Cookie', person.cookie).send({ password }).expect(200);
+    });
+  });
+
   describe('reset by another administrator', () => {
     const reason = { en: 'Lost phone, identity checked in person' };
 

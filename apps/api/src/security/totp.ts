@@ -29,7 +29,15 @@ function keys() {
 }
 
 /** Whether two-factor can be used on this server (its key is set). */
-export const twoFactorAvailable = () => (process.env[KEY_VARIABLE]?.trim().length ?? 0) >= 32;
+export const twoFactorAvailable = (env: NodeJS.ProcessEnv = process.env) => (env[KEY_VARIABLE]?.trim().length ?? 0) >= 32;
+
+/**
+ * Why the API must not start as it is set up, or null (security review 46,
+ * S6): in production, without the key, it would start and answer 503 to
+ * every administrator at sign-in. The variable's name, never a value.
+ */
+export const twoFactorBootProblem = (env: NodeJS.ProcessEnv = process.env) =>
+  env.NODE_ENV === 'production' && !twoFactorAvailable(env) ? `${KEY_VARIABLE} must hold 32 characters or more in production` : null;
 
 /**
  * Encrypts a secret for one person: the tenant and user ids are bound in

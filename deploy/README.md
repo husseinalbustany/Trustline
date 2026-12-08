@@ -496,7 +496,10 @@ directly, wins over the file's line.
   `attachment_storage_key` and keeps every other secret.
 - **Existing installations** (before two-factor sign-in): the same, for
   `two_factor_key`. Until it exists, administrators cannot sign in
-  (503 `two_factor_unavailable`). Changing it later voids every enrolment.
+  (503 `two_factor_unavailable`), and the API does not start. Changing it
+  later locks every enrolled person out (their codes and recovery codes stop
+  being accepted) until the old value is put back: rotating to a new key is
+  not built yet.
 - **Malware scanning of attachments** is off in compose (`ATTACHMENT_SCAN=none`;
   files are marked "not scanned"). Scanning needs Azure Blob with Defender
   for Storage (see `azure/README.md`).

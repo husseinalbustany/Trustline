@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { and, count, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { roleAssignments, roles, sessions, twoFactorChallenges, twoFactorRecoveryCodes, users, userTwoFactor } from '../database/schema.js';
@@ -78,6 +78,24 @@ type Purpose = 'verify' | 'enrol';
  */
 @Injectable()
 export class TwoFactorService {
+  private readonly logger = new Logger(TwoFactorService.name);
+
+  /**
+   * A stored secret, opened; null when it cannot be (security review 46,
+   * S6): sealed under another TWO_FACTOR_KEY, or damaged. The caller then
+   * refuses the code as a wrong one, not with a 500. Said in the log,
+   * without the secret; a missing key stays 503 `two_factor_unavailable`.
+   */
+  private open(sealed: string, tenantId: string, userId: string) {
+    try {
+      return openSecret(sealed, tenantId, userId);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error('A stored two-factor secret could not be opened: TWO_FACTOR_KEY is not the key it was sealed with, or the row is damaged. Its codes are refused.');
+      return null;
+    }
+  }
+
   /** The person's state: enabled, since when, and recovery codes left. */
   async stateOf(tx: Transaction, userId: string) {
     const [row] = await tx
@@ -271,7 +289,15 @@ export class TwoFactorService {
     if (row?.enabledAt) return { outcome: 'enabled' as const };
     const fresh = !!row?.pendingCreatedAt && row.pendingCreatedAt.getTime() > at.getTime() - ENROL_MINUTES * 60_000;
     if (!row?.pending || !fresh) return { outcome: 'none' as const };
-    const secret = openSecret(row.pending, tenantId, userId);
+    const secret = this.open(row.pending, tenantId, userId);
+    if (!secret) {
+      // No code can ever confirm it: dropped, to start again.
+      await tx
+        .update(userTwoFactor)
+        .set({ pendingSecretEncrypted: null, pendingCreatedAt: null, pendingAttempts: 0, updatedAt: new Date() })
+        .where(eq(userTwoFactor.userId, userId));
+      return { outcome: 'none' as const };
+    }
     const step = matchStep(secret, code, at, 0);
     if (step === null) {
       const attempts = row.attempts + 1;
@@ -311,7 +337,8 @@ export class TwoFactorService {
     if (!row?.secret) return null;
     const trimmed = code.trim();
     if (/^\d{6}$/.test(trimmed)) {
-      const step = matchStep(openSecret(row.secret, tenantId, userId), trimmed, at, row.lastUsedStep);
+      const secret = this.open(row.secret, tenantId, userId);
+      const step = secret ? matchStep(secret, trimmed, at, row.lastUsedStep) : null;
       if (step === null) return null;
       await tx.update(userTwoFactor).set({ lastUsedStep: step, updatedAt: new Date() }).where(eq(userTwoFactor.userId, userId));
       return { method: 'totp' as const };

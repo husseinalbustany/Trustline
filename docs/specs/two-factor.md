@@ -66,7 +66,11 @@ themselves (`user_two_factor_never_self_reset`).
 - Recovery codes are kept as an HMAC under another key derived from it, per
   client. Challenges are kept as hashes.
 - Without the key, nobody can enrol or finish a two-factor sign-in (503
-  `two_factor_unavailable`). Changing it voids every enrolment.
+  `two_factor_unavailable`), and in production the API does not start.
+  Changing it does not void enrolments: it locks every enrolled person out,
+  their codes and recovery codes refused (`two_factor_failed`), until the old
+  value is put back. Rotating to a new key is not built yet (security review
+  46, S6).
 - None of the three tables is in a data export: secrets and their hashes,
   of no use outside Trustline.
 
