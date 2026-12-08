@@ -110,6 +110,29 @@ No secret, code or reason text is ever recorded.
     401 `two_factor_failed`, counted toward the lock; the link stays usable.
   - Any new password (link of any kind) ends the sign-ins waiting for their
     second step.
+- **Ceilings per network address** (security reviews 46, S5 and 47, S2;
+  `src/identity/sign-in-limits.ts`). Each route that signs someone in or
+  sets a password from a link (`/auth/login`, `/auth/login/code`,
+  `/auth/login/two-factor`, its `enrol` and `enrol/confirm`,
+  `/auth/invite/accept`) keeps two counts per address, each over 10
+  minutes and each route apart from the others:
+  - **30 refused requests**: a wrong password or code, an unknown
+    organization or address, a challenge or link past its time, a body
+    that cannot be read (any 4xx the route answers, the 429 excepted). A
+    step that succeeds does not count, so a hospital whose staff share one
+    address is not shut out at a change of shift.
+  - **300 requests of any kind**, which bounds the password hashing one
+    address can ask for.
+  - Past either, the route answers 429 `too_many_requests` with
+    `Retry-After` before the body is read: the same whatever was sent,
+    the right password included. The 401 for a refused sign-in is the
+    same for every cause, as before.
+  - A refusal is counted when its answer has been sent. Requests sent at
+    the same moment are therefore all checked before any is counted, and
+    such a burst is held by the 300, not the 30; the lock per account
+    (5 wrong attempts) does not depend on either.
+  - In memory, per API process, and per address as the proxy setting
+    gives it (README, "In front of the web app").
 - **The user list** says who has it on (`twoFactorEnabled`), nothing more.
 - **Demonstration seeds** sign their people in through the real flow, and
   enrol those who must, as a person would, over the API

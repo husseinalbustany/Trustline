@@ -163,6 +163,25 @@ describe('RateLimiter', () => {
     expect(limiter.size).toBe(1);
   });
 
+  it('says what an attempt would be told without counting it', () => {
+    let now = 0;
+    const limiter = new RateLimiter(2, HOUR, 100, () => now);
+    for (let i = 0; i < 5; i++) expect(limiter.waitFor('a')).toBe(0);
+    expect(limiter.size).toBe(0);
+    limiter.hit('a');
+    now += 60_000;
+    limiter.hit('a');
+    expect(limiter.waitFor('a')).toBe(59 * 60);
+    expect(limiter.waitFor('b')).toBe(0);
+    // The same key however long, as `hit` reads it.
+    const long = 'k'.repeat(MAX_KEY_LENGTH);
+    limiter.hit(long);
+    limiter.hit(long);
+    expect(limiter.waitFor(`${long}-more`)).toBeGreaterThan(0);
+    now += 59 * 60_000 + 1;
+    expect(limiter.waitFor('a')).toBe(0);
+  });
+
   it('starts every count again when cleared', () => {
     const limiter = new RateLimiter(1, HOUR);
     limiter.hit('a');
