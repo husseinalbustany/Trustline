@@ -1928,6 +1928,7 @@
           "credentials_missing": "La variable de secret de sa connexion n’est pas définie sur le serveur. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce qu’elle le soit.",
           "credential_host_mismatch": "Le secret de sa connexion est lié à un autre serveur : il n’est pas utilisé. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce que le serveur de la connexion ou la ligne _HOST du secret soit corrigé.",
           "host_not_allowed": "Le serveur de sa connexion n’est pas un serveur d’Internet. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce que le serveur soit corrigé ou qu’un autre service soit choisi.",
+          "login_required": "Sa connexion est sans authentification, alors que ce serveur l’exige : rien n’est envoyé par elle. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce qu’une authentification lui soit donnée ou qu’un autre service soit choisi.",
           "connection_inactive": "Sa connexion est désactivée. Ses e-⁠mails attendent dans la file, un jour au plus, jusqu’à ce qu’elle soit activée ou qu’un autre service soit choisi.",
           "other": "Sa connexion ne peut pas envoyer pour l’instant. Ses e-⁠mails attendent dans la file, un jour au plus."
         },
@@ -1965,6 +1966,7 @@
           "credentials_missing": "Envoi impossible : la variable de secret de la connexion n’est pas définie sur le serveur.",
           "credential_host_mismatch": "Envoi impossible : le secret de la connexion est lié à un autre serveur ; il n’a pas été utilisé et aucun serveur n’a été contacté.",
           "host_not_allowed": "Envoi impossible : le serveur de la connexion n’est pas un serveur d’Internet.",
+          "login_required": "Envoi impossible : la connexion est sans authentification, alors que ce serveur l’exige. Donnez-lui une authentification, ou choisissez un autre service de messagerie.",
           "connection_inactive": "Envoi impossible : la connexion est désactivée. Activez-la, ou choisissez un autre service de messagerie.",
           "invalid": "Saisissez une seule adresse e-⁠mail, par exemple nom@example.org."
         }

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { line } from '../i18n/text.js';
 import { ADDRESS, DISPLAY_NAME, isLoopbackHost } from './config.js';
 import { hostAllowedByName } from './mail-hosts.js';
-import { isCredentialName, SENDGRID } from './mail-routes.js';
+import { isCredentialName, loginRequired, SENDGRID } from './mail-routes.js';
 
 /**
  * What the admin portal may send about mail connections and a client's
@@ -118,8 +118,17 @@ export function newMailConnection(input: z.infer<typeof createMailConnectionSche
  * - `host_not_allowed`: a name without a dot (`postgres`), or an address
  *   that is not on the public internet (mail-hosts.ts), unless
  *   MAIL_CONNECTIONS_ALLOW_PRIVATE_HOSTS allows it outside production.
+ *
+ * `switchingOff`: the change only deactivates the connection. Then a login
+ * is not asked for, so that a connection with none that is already there
+ * can be switched off in production (security review 47, M1); every other
+ * rule still holds.
  */
-export function assertMailConnection(c: Omit<MailConnectionFields, 'name' | 'active'>, env: NodeJS.ProcessEnv = process.env) {
+export function assertMailConnection(
+  c: Omit<MailConnectionFields, 'name' | 'active'>,
+  env: NodeJS.ProcessEnv = process.env,
+  { switchingOff = false }: { switchingOff?: boolean } = {},
+) {
   const refuse = (code: string) => {
     throw new BadRequestException({ code });
   };
@@ -131,7 +140,7 @@ export function assertMailConnection(c: Omit<MailConnectionFields, 'name' | 'act
   }
   if (!hostAllowedByName(c.host, env)) refuse('host_not_allowed');
   if ((c.username === null) !== (c.credentialEnv === null)) refuse('login_incomplete');
-  if (c.credentialEnv === null && env.NODE_ENV === 'production') refuse('login_required');
+  if (!switchingOff && loginRequired(c, env)) refuse('login_required');
   if (c.tls === 'none' && !isLoopbackHost(c.host)) refuse('tls_required');
 }
 

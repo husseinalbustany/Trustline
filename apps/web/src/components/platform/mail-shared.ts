@@ -71,6 +71,7 @@ export type ClientMailSettings = {
     | "credentials_missing"
     | "credential_host_mismatch"
     | "host_not_allowed"
+    | "login_required"
     | "connection_inactive"
     | (string & {})
     | null;

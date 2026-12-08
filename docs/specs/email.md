@@ -651,7 +651,13 @@ it is active.
   host it belongs to, so a connection without one could be pointed at
   any server on the internet, and a client's password links with it.
   Outside production a server that asks for no login is still accepted,
-  for development and the tests. The API
+  for development and the tests. A connection with no login that is
+  already there in production (written before the rule, or outside
+  production) is held to it too (security review 47, M1): no client is
+  given it (400 `login_required` from the client's settings), nothing is
+  sent through it (its clients' email is held, `login_required`), and a
+  change that is only `active: false` is accepted, so that it can be
+  switched off. The API
   reads the variable when it makes the connection's transport, and shows
   only whether it is set (`credentialsPresent`).
   - In production the credentials come from one Docker secret,
@@ -898,8 +904,8 @@ deployment's service and sender.
 | `PATCH /platform/mail/connections/:id` | any of `name, host, port, tls, username, credentialEnv, active` | 200; 400 as above; 404; 409 `name_taken`, `connection_in_use`, `credential_in_use` |
 | `POST /platform/mail/connections/:id/verify` | none | `{ works, code, credentialsPresent, delivery }` (`code` also `host_not_allowed`, `credentials_missing`, `credential_host_mismatch`); 404; 429 |
 | `GET /platform/tenants/:id/mail` | none | the client's settings and how its email goes now; 404 |
-| `PUT /platform/tenants/:id/mail` | `{ connectionId: null }` or `{ connectionId, fromAddress, fromName, replyTo? }` | 200 as GET; 400 (`unknown_connection`, `connection_inactive`); 404; 409 `client_deleted` |
-| `POST /platform/tenants/:id/mail/test` | `{ to }` | `{ sent, code, delivery, via }`; 400; 404; 409 `client_deleted`, `credentials_missing`, `credential_host_mismatch`, `host_not_allowed`, `connection_inactive`; 429 |
+| `PUT /platform/tenants/:id/mail` | `{ connectionId: null }` or `{ connectionId, fromAddress, fromName, replyTo? }` | 200 as GET; 400 (`unknown_connection`, `connection_inactive`, `login_required` in production); 404; 409 `client_deleted` |
+| `POST /platform/tenants/:id/mail/test` | `{ to }` | `{ sent, code, delivery, via }`; 400; 404; 409 `client_deleted`, `credentials_missing`, `credential_host_mismatch`, `host_not_allowed`, `login_required`, `connection_inactive`; 429 |
 
 ### Not built yet
 

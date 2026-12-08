@@ -247,6 +247,7 @@ const HELD_TEST = {
   credentials_missing: "credentials_missing",
   credential_host_mismatch: "credential_host_mismatch",
   host_not_allowed: "host_not_allowed",
+  login_required: "login_required",
   connection_inactive: "connection_inactive",
 } as const satisfies Record<string, keyof PlatformText["mail"]["client"]["test"]>;
 

@@ -25,7 +25,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import type { MailConfig } from '../email/config.js';
 import { clientMailSchema, mailTestSchema } from '../email/mail-input.js';
 import { MailLog, routeOf } from '../email/mail-log.js';
-import { MailRoutes, type ClientMail } from '../email/mail-routes.js';
+import { loginRequired, MailRoutes, type ClientMail } from '../email/mail-routes.js';
 import { renderMail } from '../email/render.js';
 import { classifySmtpError, MAIL_CONFIG } from '../email/sender.js';
 import { localeFor } from '../email/wording/index.js';
@@ -87,9 +87,10 @@ export class PlatformTenantMailController {
 
   /**
    * Sets the client's mail settings: `{ connectionId: null }` for the
-   * deployment's, or a connection with the sender. 400 `unknown_connection`
-   * or `connection_inactive` for a connection that cannot serve; 409
-   * `client_deleted` for a client that is deleted.
+   * deployment's, or a connection with the sender. 400 `unknown_connection`,
+   * `connection_inactive` or, in production, `login_required` (a connection
+   * with no login, security review 47, M1) for a connection that cannot
+   * serve; 409 `client_deleted` for a client that is deleted.
    */
   @Put()
   async update(@Param('id') id: string, @Body() body: unknown, @Req() req: PlatformRequest) {
@@ -109,7 +110,7 @@ export class PlatformTenantMailController {
       const before = await this.routes.clientMail(tx, tenant.id);
       if ('fromAddress' in input) {
         const [connection] = await tx
-          .select({ active: mailConnections.active })
+          .select({ active: mailConnections.active, credentialEnv: mailConnections.credentialEnv })
           .from(mailConnections)
           .where(eq(mailConnections.id, input.connectionId));
         if (!connection) throw new BadRequestException({ code: 'unknown_connection' });
@@ -118,6 +119,9 @@ export class PlatformTenantMailController {
         if (!connection.active && before?.connection.id !== input.connectionId) {
           throw new BadRequestException({ code: 'connection_inactive' });
         }
+        // In production no client is given, or saved again on, a connection
+        // with no login: nothing would be sent through it (MailRoutes.resolve).
+        if (loginRequired(connection)) throw new BadRequestException({ code: 'login_required' });
         const values = {
           connectionId: input.connectionId,
           fromAddress: input.fromAddress,
@@ -171,7 +175,7 @@ export class PlatformTenantMailController {
    * Where the client's email is kept in the outbox, nothing is sent and
    * `sent` is null. 409 while its own connection cannot send, with the
    * reason as the code: `credentials_missing`, `credential_host_mismatch`,
-   * `host_not_allowed` or `connection_inactive`. Audited; and, when one is sent or
+   * `host_not_allowed`, `login_required` or `connection_inactive`. Audited; and, when one is sent or
    * tried, in the client's sent-email log. At most MAIL_TEST_LIMIT
    * in 10 minutes per member of staff (429 `too_many_requests`). 409
    * `client_deleted` for a client that is deleted: nothing is sent as it.

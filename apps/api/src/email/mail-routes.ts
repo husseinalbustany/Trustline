@@ -96,11 +96,11 @@ export type MailRoute = {
 /**
  * A client whose own connection cannot send: its credential's variable is
  * not set or belongs to another host, its host is not one on the internet,
- * or Trustline deactivated it. Its email waits, as for a refused login;
- * nobody else's does.
+ * it has no login in production (`loginRequired`), or Trustline deactivated
+ * it. Its email waits, as for a refused login; nobody else's does.
  */
 export type MailHeld = {
-  held: CredentialProblem | 'connection_inactive' | 'host_not_allowed';
+  held: CredentialProblem | 'connection_inactive' | 'host_not_allowed' | 'login_required';
   key: string;
   connectionId: string;
   connectionKind: MailConnectionRow['kind'];
@@ -115,6 +115,17 @@ const routeKey = (connectionId: string) => `connection:${connectionId}`;
  * connections, finding 2).
  */
 export type CredentialProblem = 'credentials_missing' | 'credential_host_mismatch';
+
+/**
+ * Whether a connection lacks the login production requires (security
+ * review 45, M1): only a credential pins a connection to the host it
+ * belongs to. Asked where a connection is made or edited (mail-input.ts),
+ * and of a row that was there before the rule, or was written outside
+ * production, where it is given to a client and where it would send
+ * (security review 47, M1).
+ */
+export const loginRequired = (connection: { credentialEnv: string | null }, env: NodeJS.ProcessEnv = process.env) =>
+  connection.credentialEnv === null && env.NODE_ENV === 'production';
 
 /**
  * Which mail service each client's email goes through (docs/specs/email.md,
@@ -238,7 +249,13 @@ export class MailRoutes implements OnModuleDestroy {
       this.drop(connection.id);
       return { held: 'connection_inactive', key, connectionId: connection.id, connectionKind: connection.kind, credentialEnv: connection.credentialEnv };
     }
-    const problem = hostAllowedByName(connection.host) ? this.credentialProblem(connection) : 'host_not_allowed';
+    // In production nothing goes through a connection with no login,
+    // whenever its row was written (security review 47, M1).
+    const problem = !hostAllowedByName(connection.host)
+      ? 'host_not_allowed'
+      : loginRequired(connection)
+        ? 'login_required'
+        : this.credentialProblem(connection);
     if (problem) {
       this.drop(connection.id);
       return { held: problem, key, connectionId: connection.id, connectionKind: connection.kind, credentialEnv: connection.credentialEnv };
