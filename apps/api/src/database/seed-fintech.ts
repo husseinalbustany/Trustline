@@ -12,9 +12,11 @@ import { TwoFactorService } from '../identity/two-factor.service.js';
 import { createDatabase } from './client.js';
 import { seedSignIn } from './seed-sign-in.js';
 import { assertOutsideRepository, DEFAULT_CLIENT, STORY, type ClientPerson, type FintechClient, type UnitKey } from './seed-fintech-client.js';
-import { complianceCalendar, en, evidenceSummary, pciInventory, providerRegister, type Call, type Ctx, type People, type Person } from './seed-fintech-pci.js';
+import { complianceCalendar, en, evidenceSummary, pciInventory, providerRegister, type Call, type Ctx, type People, type Person, type Upload } from './seed-fintech-pci.js';
+import { calendarSummary, incidentResponseSession, riskReviews, steeringGroup, STEERING_ROLE_OF, STEERING_ROLES } from './seed-fintech-programme.js';
 import { documents } from './seed-fintech-documents.js';
 import { incidents, risks, training } from './seed-fintech-story.js';
+import { AttachmentsService } from '../attachments/attachments.service.js';
 import { auditLog, emailQueue, emailSettings, plans, roles, sessions, subscriptions, tenants, twoFactorRecoveryCodes, users, userTwoFactor } from './schema.js';
 import { TrainingCheck } from '../training/training-check.service.js';
 import { TenantDb } from './tenant-db.service.js';
@@ -36,11 +38,18 @@ export { FINTECH_SLUG, readClientFile } from './seed-fintech-client.js';
  * Trustline, some acknowledged; the rest drafts), two courses, the compliance calendar
  * (every starter check and the custom ones of a card programme), the
  * third-party provider register and the PCI inventory: so that the PCI DSS
- * evidence view has records under most requirements. No real company, bank,
+ * evidence view has records under most requirements; and, so that the
+ * calendar has every kind of date in the next two months, the information
+ * security steering group with a signed meeting and the next one planned,
+ * a classroom session of the incident response team, and the risk reviews
+ * recorded after the incident. Records that take files have small invented
+ * ones attached (seed-fintech-evidence.ts). No real company, bank,
  * provider, person or card: every name and story here is invented, and no
  * text holds a card number. The story is in seed-fintech-story.ts, the
  * documents in seed-fintech-documents.ts (their text in
- * seed-fintech-texts.ts), the PCI areas in seed-fintech-pci.ts.
+ * seed-fintech-texts.ts), the PCI areas in seed-fintech-pci.ts, the
+ * steering group, the session and the risk reviews in
+ * seed-fintech-programme.ts.
  *
  * Its dates are honest: the company used Trustline from the day it is
  * built. What was approved or done before is not recorded as done in
@@ -176,7 +185,7 @@ export async function seedFintech(options: { reset?: boolean; client?: FintechCl
       console.log(`${label} removed; building it again.`);
     }
     try {
-      await build(db, client, passwords);
+      await build(db, client, passwords, reset);
     } catch (error) {
       console.error(`${label} could not be built: ${error instanceof Error ? error.message : String(error)}`);
       console.error(`It is left half-built. To start it again, run: ${reset}`);
@@ -263,6 +272,8 @@ async function removeClient(db: Db, tenantId: string, slug: string) {
 function grantsOf(person: ClientPerson, units: Record<UnitKey, string>, roleIds: Record<string, string>) {
   const grants: [string, UnitKey | null][] = [
     ...person.plays.flatMap((k) => STORY[k].grants),
+    // Their seat on the steering group (seed-fintech-programme.ts), for the whole organization.
+    ...person.plays.flatMap((k): [string, UnitKey | null][] => (STEERING_ROLE_OF[k] ? [[STEERING_ROLE_OF[k], null]] : [])),
     // The file's own roles, for the whole organization.
     ...person.roles.map((code): [string, UnitKey | null] => [code, null]),
   ];
@@ -276,7 +287,7 @@ function homeOf(person: ClientPerson): UnitKey | null {
   return person.plays.map((k) => STORY[k].home).find((h) => h !== null) ?? null;
 }
 
-async function build(db: Db, client: FintechClient, passwords: Passwords) {
+async function build(db: Db, client: FintechClient, passwords: Passwords, reset: string) {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
   setupApp(app);
   await app.listen(0, '127.0.0.1');
@@ -293,6 +304,18 @@ async function build(db: Db, client: FintechClient, passwords: Passwords) {
       if (res.status >= 300) throw new Error(`${method} ${path}: ${res.status} ${JSON.stringify(parsed)}`);
       const cookieOut = res.headers.getSetCookie?.()[0]?.split(';')[0];
       return (cookieOut ? { body: parsed, cookie: cookieOut } : parsed) as never;
+    };
+    // A file, as the web app sends one: the raw bytes, the name in a header.
+    const upload: Upload = async (recordType, recordId, purpose, file, cookie) => {
+      const path = `/attachments?recordType=${recordType}&recordId=${recordId}&purpose=${purpose}`;
+      const res = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name), Cookie: cookie },
+        body: new Uint8Array(file.bytes),
+      });
+      const text = await res.text();
+      if (res.status >= 300) throw new Error(`POST ${path} (${file.name}): ${res.status} ${text}`);
+      return JSON.parse(text) as { id: string };
     };
     // Through the real sign-in, two-factor enrolment included (seed-sign-in.ts).
     const { login, printEnrolled } = seedSignIn(call, client.slug, passwords.printed ?? '');
@@ -361,6 +384,11 @@ async function build(db: Db, client: FintechClient, passwords: Passwords) {
       (await call<{ roles: { code: string; id: string }[] }>('GET', '/roles', undefined, adminCookie)).roles.map((r) => [r.code, r.id]),
     );
 
+    // The steering group's two roles, which give no permission: they say who sits on it.
+    for (const [code, role] of Object.entries(STEERING_ROLES)) {
+      roleIds[code] = (await call<{ id: string }>('POST', '/roles', { code, name: en(role.name), description: en(role.description), permissions: [] }, adminCookie)).id;
+    }
+
     // The file's roles, checked against the client's own before anyone else is made.
     for (const [i, person] of client.people.entries()) {
       const unknown = person.roles.find((code) => !roleIds[code]);
@@ -402,6 +430,7 @@ async function build(db: Db, client: FintechClient, passwords: Passwords) {
 
     const ctx: Ctx = {
       call,
+      upload,
       p,
       units,
       today,
@@ -421,8 +450,22 @@ async function build(db: Db, client: FintechClient, passwords: Passwords) {
       providers: await providerRegister(ctx),
       inventory: await pciInventory(ctx),
     };
+    // How the programme runs from here: the steering group, the team's session, the reviews after the incident.
+    const programme = {
+      steering: await steeringGroup(ctx, roleIds),
+      sessions: await incidentResponseSession(ctx),
+      riskReviews: await riskReviews(ctx),
+    };
+    const { files: documentFiles, ...documentCounts } = counts.documents;
+    const files = counts.incidents.files + documentFiles + pciCounts.checks.files + pciCounts.providers.files + (programme.riskReviews > 0 ? 1 : 0);
     const evidence = await evidenceSummary(ctx, p.leila);
-    console.log(`  ${client.slug}: ${counts.risks} risks, ${counts.incidents.incidents} incidents (${counts.incidents.notices} external notices on the major one), documents ${JSON.stringify(counts.documents)}, ${pciCounts.checks.checks} compliance checks (${pciCounts.checks.history} earlier cycles recorded later), ${pciCounts.providers} providers, ${pciCounts.inventory.components} components and ${pciCounts.inventory.crypto} keys and certificates.`);
+    const calendar = await calendarSummary(ctx, p.leila);
+    console.log(`  ${client.slug}: ${counts.risks} risks (${programme.riskReviews} reviewed after the incident), ${counts.incidents.incidents} incidents (${counts.incidents.notices} external notices on the major one), documents ${JSON.stringify(documentCounts)}, ${pciCounts.checks.checks} compliance checks (${pciCounts.checks.history} earlier cycles recorded later), ${pciCounts.providers.providers} providers, ${pciCounts.inventory.components} components and ${pciCounts.inventory.crypto} keys and certificates, ${programme.steering.meetings} steering group meetings (${programme.steering.signed} with signed minutes), ${programme.sessions} classroom session planned, ${files} evidence files.`);
+    // Outside production an API with no attachment store keeps files under a key of its own
+    // process (attachments/store.ts): said here, since the files of this run could then not be opened again.
+    const storeProblem = app.get(AttachmentsService).problem;
+    if (storeProblem) console.log(`  Evidence files: the attachment store is not set up (${storeProblem}), so the ${files} files are listed on their records and cannot be downloaded once this run ends. Set ATTACHMENT_STORAGE_DIR and ATTACHMENT_STORAGE_KEY (.env.example), then ${reset}.`);
+    console.log(`  Calendar, next 60 days: ${calendar.ahead} dates (${Object.entries(calendar.byKind).sort(([a], [b]) => a.localeCompare(b)).map(([kind, n]) => `${kind} ${n}`).join(', ')}); overdue from the last 30 days: ${calendar.overdue}.`);
     console.log(`  PCI DSS evidence view: records under ${evidence.requirements} requirements and ${evidence.parts} listed parts (${evidence.records} records)${evidence.hidden.length ? `; hidden from the reader: ${evidence.hidden.join(', ')}` : ''}${evidence.empty.length ? `; parts with none: ${evidence.empty.join(', ')}` : ''}. Its ${evidence.checks.total} checks: ${evidence.checks.lastPerformed} show when last performed, ${evidence.checks.lastRecordedLate} of them recorded later.`);
     const m = evidence.measures;
     console.log(`  Compliance measures (last 12 months): ${m.onTimePercent}% on time (${m.onTime} of ${m.measured}; ${m.late} late, ${m.notPerformed} not performed; recorded later ${m.recordedLate.total}, of them ${m.recordedLate.onTime} on time). Demonstration client: ${evidence.demonstration}.`);

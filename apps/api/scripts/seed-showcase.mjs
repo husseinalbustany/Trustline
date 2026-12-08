@@ -46,6 +46,11 @@ try {
   // Read and checked before anything is built, so that a file that does not hold changes nothing.
   const { seedFintech, readClientFile } = await runner.import('/src/database/seed-fintech.ts');
   const client = clientFile ? readClientFile(clientFile) : undefined;
+  // Before anything is built: the administrators the seeds make are enrolled in two-factor
+  // sign-in for real, which needs the API's key (src/database/seed-sign-in.ts). Without one,
+  // outside production, a key for local work is made and kept in the repository's .env.
+  const { ensureTwoFactorKey } = await runner.import('/src/database/seed-sign-in.ts');
+  ensureTwoFactorKey();
   const { seedShowcase } = await runner.import('/src/database/seed-showcase.ts');
   // `pnpm db:seed -- --reset-showcase`: the showcase hospital removed and built again.
   await seedShowcase({ reset: process.argv.includes('--reset-showcase') });
@@ -57,7 +62,7 @@ try {
 } catch (error) {
   process.exitCode = 1;
   // The seed's own refusals, said plainly; anything else with its stack.
-  const known = error instanceof Error && /--reset-(showcase|fintech)|client file|FINTECH_CLIENT_PASSWORD|--fintech-client|passwords file|never removed|repository/.test(error.message);
+  const known = error instanceof Error && /--reset-(showcase|fintech)|client file|FINTECH_CLIENT_PASSWORD|--fintech-client|passwords file|never removed|repository|TWO_FACTOR_KEY/.test(error.message);
   if (known) console.error(error.message);
   else console.error(error);
 } finally {

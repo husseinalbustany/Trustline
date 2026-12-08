@@ -2,6 +2,7 @@ import { shiftDay } from '../i18n/time-zones.js';
 import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
 import type { StoryKey, UnitKey } from './seed-fintech-client.js';
 import { pci } from './seed-fintech-documents.js';
+import { pdfFile, textFile } from './seed-fintech-evidence.js';
 import { en, incidentNotices, once, type Ctx } from './seed-fintech-pci.js';
 
 /**
@@ -20,7 +21,7 @@ const RISK_REFERENCES: Record<string, string[]> = {
  * Risks from the starter list (infosec-content.ts), rated. Those whose
  * cause is an open gap against a requirement have actions to close it.
  */
-export async function risks({ call, p, units, today }: Ctx) {
+export async function risks({ call, p, units, today, story }: Ctx) {
   const settings = await call<{ categories: { code: string; id: string }[] }>('GET', '/risks/settings', undefined, p.leila.cookie);
   const category = (code: string) => settings.categories.find((c) => c.code === code)!.id;
   const starter = (title: string) => {
@@ -131,12 +132,14 @@ export async function risks({ call, p, units, today }: Ctx) {
     strength: 'stronger',
     hierarchy: 'engineering',
   }, p.leila.cookie);
+  // For the reviews recorded after the incident (seed-fintech-programme.ts).
+  story.riskIds = made.map((r) => r.id);
   return rated.length;
 }
 
 /** Incidents of every severity, the external notices of the major one, and its investigation. */
 export async function incidents(ctx: Ctx) {
-  const { call, p, units, today, at } = ctx;
+  const { call, upload, p, units, today, at } = ctx;
   const categories = await call<{ code: string; id: string }[]>('GET', '/incident-categories', undefined, p.leila.cookie);
   const category = (code: string) => {
     const found = categories.find((c) => c.code === code);
@@ -215,6 +218,35 @@ export async function incidents(ctx: Ctx) {
   await call('POST', `/incidents/${script.id}/comments`, { body: 'The acquirer was called two hours after the alert, and Mastercard and Visa were reported through the acquirer’s portal the same day. The notice log has each time and reference.', visibility: 'internal' }, p.leila.cookie);
   // Who outside was told, and when (PCI DSS 12.10.1).
   const notices = await incidentNotices(ctx, script.id, p.leila);
+  // The evidence kept with the incidents, added by those who handle them.
+  let files = 0;
+  await upload('incident', script.id, 'evidence', textFile('Tamper check alert, redemption page', [
+    `${at(6, 7)} tamper-check run=weekly page=/redeem/top-up result=CHANGED`,
+    `${at(6, 7)} script="partner analytics" source="partner content network (fictional)" inventory=absent integrity-check=absent`,
+    `${at(6, 7)} previous-digest=sha256:e3b0c442 (truncated) current-digest=sha256:9f86d081 (truncated)`,
+    `${at(6, 7)} alert sent to: security operations mailbox`,
+    `${at(6, 8)} acknowledged by security operations; script removed from the page; top-up step switched off`,
+  ], 'log'), p.leila.cookie);
+  await upload('incident', script.id, 'evidence', textFile('Acquirer incident line, call confirmation', [
+    'To: the acquirer\'s incident desk (fictional)',
+    `Sent: ${at(6, 9)}`,
+    'Subject: Confirmation of our call: suspected account data compromise on our top-up page',
+    '',
+    'As reported by phone on your incident line a few minutes ago: a third-party script on our points',
+    'redemption page was changed at its source and may have captured card details members typed on the',
+    'top-up step. The script is removed and top-ups are switched off. Our systems do not receive card',
+    'numbers for top-ups. Your reference for this report: ACQ-INC-4471.',
+    '',
+    `Information Security Officer, ${ctx.client.company.en}`,
+  ]), p.leila.cookie);
+  files += 2;
+  await upload('incident', mailbox.id, 'evidence', textFile('Support mailbox and ticket, removal record', [
+    'What was removed: one email in the shared support mailbox and the text of one ticket, each holding a card number a member had typed.',
+    'Removed by: the PCI compliance manager, with the support lead, the day it was reported.',
+    'Checked: the mailbox\'s deleted items and the ticket\'s history hold no copy. The helpdesk provider is asked to confirm its backups.',
+    'The card number itself is recorded nowhere, this file included.',
+  ]), p.tomas.cookie);
+  files += 1;
 
   // The investigation of the major incident.
   const members = once([p.priya, p.farah]).filter((m) => m.id !== p.leila.id);
@@ -242,6 +274,14 @@ export async function incidents(ctx: Ctx) {
     text: en('The developer who added the analytics script said it was loaded straight from the partner’s network so that it would stay up to date, and that nobody asked for it to be added to the script inventory.'),
     evidenceReference: 'Interview record 1',
   }, lead);
+  await upload('investigation', inv, 'evidence', pdfFile('Interview record 1', [
+    ['Investigation', opened.reference],
+    ['Interviewed', 'The developer who added the partner analytics script (name kept in the investigation)'],
+    ['Interviewed by', 'The investigation lead'],
+    ['Summary', 'The script was loaded straight from the partner\'s content network so that it would stay up to date. Nobody asked for it to be added to the script inventory, and adding a third-party script was not treated as a change needing a change record.'],
+    ['Read back and agreed', 'Yes'],
+  ]), lead);
+  files += 1;
   const chain = await call<{ id: string }>('POST', `/investigations/${inv}/whys`, {
     problem: en('A changed script ran on the redemption page for about nine hours.'),
     whys: [
@@ -274,8 +314,8 @@ export async function incidents(ctx: Ctx) {
     findings: en('The script was loaded from outside without an integrity check, was not in the script inventory, and its alert reached a mailbox nobody watches at night.'),
     revision: current.revision,
   }, lead);
-  ctx.story = { scriptIncident: script.reference, mailboxIncident: mailbox.reference, investigation: opened.reference, scriptAction: scriptAction.action.reference };
-  return { incidents: 6, notices };
+  ctx.story = { ...ctx.story, scriptIncident: script.reference, mailboxIncident: mailbox.reference, investigation: opened.reference, scriptAction: scriptAction.action.reference };
+  return { incidents: 6, notices, files };
 }
 
 /** Two of the starter courses, required in the training matrix, with a few completions. */

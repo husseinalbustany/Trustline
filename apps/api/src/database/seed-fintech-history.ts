@@ -1,7 +1,8 @@
 import { monthsAfter } from '../compliance/compliance.service.js';
 import { shiftDay } from '../i18n/time-zones.js';
 import type { StoryKey } from './seed-fintech-client.js';
-import { en, type Call, type People, type Person } from './seed-fintech-pci.js';
+import { pdfFile } from './seed-fintech-evidence.js';
+import { en, type Call, type People, type Person, type Upload } from './seed-fintech-pci.js';
 
 /**
  * The compliance calendar's past, before the company used Trustline: each
@@ -135,8 +136,14 @@ const open = (view: CheckView) => view.occurrences.find((o) => o.status === 'ope
  * Records a check's earlier cycles, oldest first, each recorded later and
  * signed; answers the check, its open occurrence the one now due. Rows
  * of the tracker numbered across the calendar, as one spreadsheet would.
+ * A cycle whose record is a report or a ticket (the QSA's workpapers, the
+ * ticket queue) has a copy of it attached by whoever records it, before
+ * the reviewer signs; one kept in the tracker or the paper register is
+ * only referred to. An action done at the time has its proof attached by
+ * its owner. `files`: how many were attached.
  */
-export async function recordHistory(call: Call, p: People, today: string, view: CheckView, past: Past[], recorder: Person, reviewer: Person, row: { n: number }) {
+export async function recordHistory(call: Call, upload: Upload, p: People, today: string, view: CheckView, past: Past[], recorder: Person, reviewer: Person, row: { n: number }, title: string) {
+  let files = 0;
   for (const cycle of past) {
     const occurrence = open(view);
     // A few days early unless late; never before the cycle began, never on or after go-live.
@@ -163,14 +170,35 @@ export async function recordHistory(call: Call, p: People, today: string, view: 
         hierarchy: 'administrative',
       }, recorder.cookie);
       const action = made.action ?? made;
+      await upload('action', action.id, 'completion_evidence', pdfFile(`Closure record ${cycle.fix!.title}`, [
+        ['Action', cycle.fix!.title],
+        ['Raised from', `${title}, cycle due ${occurrence.dueOn}`],
+        ['Completion', cycle.fix!.done],
+        ['Record kept', cycle.evidence],
+      ]), owner.cookie);
+      files += 1;
       await call('POST', `/actions/${action.id}/complete`, { revision: action.revision, note: cycle.fix!.done }, owner.cookie);
+    }
+    const attachmentIds: string[] = [];
+    if (cycle.source === 'qsa' || cycle.source === 'tickets') {
+      const file = await upload('control_check_occurrence', occurrence.id, 'evidence', pdfFile(cycle.evidence, [
+        ['Control check', title],
+        ['Cycle due', occurrence.dueOn],
+        ['Performed on', performedOn],
+        ['Result', { done: 'Done', done_with_issues: 'Done with issues', not_done: 'Not done' }[cycle.result ?? 'done']],
+        ['What was done', cycle.note],
+        ...(cycle.remediation ? [['Remediation', cycle.remediation] as [string, string]] : []),
+        ['Original record', `${cycle.evidence}. ${REASON[cycle.source](row.n + 11)}`],
+      ]), recorder.cookie);
+      attachmentIds.push(file.id);
+      files += 1;
     }
     const performed = view.occurrences.find((o) => o.id === occurrence.id)!;
     view = await call<CheckView>('POST', `/compliance/occurrences/${occurrence.id}/sign`, {
       password: reviewer.password,
       performedAt: performed.performedAt,
-      attachmentIds: [],
+      attachmentIds,
     }, reviewer.cookie);
   }
-  return view;
+  return { view, files };
 }

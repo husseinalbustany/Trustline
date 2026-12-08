@@ -1,6 +1,7 @@
 import { shiftDay } from '../i18n/time-zones.js';
 import { INFOSEC_STARTER_DOCUMENTS, type InfosecGroup } from '../identity/infosec-content.js';
 import { STORY, type StoryKey } from './seed-fintech-client.js';
+import { pdfFile } from './seed-fintech-evidence.js';
 import { en, once, other, type Ctx, type Person } from './seed-fintech-pci.js';
 import { TEXTS } from './seed-fintech-texts.js';
 
@@ -66,7 +67,8 @@ const ORIGINALS: Record<string, Original> = {
   '18a': { approvedDaysAgo: 200, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 160 },
   '18b': { approvedDaysAgo: 200, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 160 },
   // Written after the first assessment; reviewed after each AOC.
-  '21': { approvedDaysAgo: 290, label: 'Issue 1', approvedBy: STEERING, nextReviewIn: 75 },
+  // Its yearly review falls due in the next weeks.
+  '21': { approvedDaysAgo: 325, label: 'Issue 1', approvedBy: STEERING, nextReviewIn: 40 },
 };
 
 /** Who owns a starter document in the story, by the first of its suggested owners. */
@@ -92,12 +94,15 @@ const ACKNOWLEDGED: Record<string, StoryKey[]> = {
   '9': ['nour', 'elena', 'marco', 'priya', 'jonas'],
 };
 
+/** Every document staff acknowledge is acknowledged again each year (12.6.3), whatever the starter list says. */
+const REACKNOWLEDGE_MONTHS = 12;
+
 /** Imports whose owner has not yet confirmed them: the app gives 30 days. */
 const UNCONFIRMED = new Set(['12']);
 
 type Version = { revision: number };
 
-export async function documents({ call, p, units, today, client }: Ctx) {
+export async function documents({ call, upload, p, units, today, client }: Ctx) {
   // The import is signed by a quality officer (policies.import); the update
   // of the incident response plan is prepared by them, reviewed by the
   // other officer, and waits for the approving authority.
@@ -108,7 +113,7 @@ export async function documents({ call, p, units, today, client }: Ctx) {
   const categoryId = (code: string) => (categories.find((c) => c.code === code) ?? categories[0]).id;
   const company = client.shortName;
   const day = (n: number) => shiftDay(today, n);
-  const counts = { imported: 0, confirmed: 0, in_review: 0, draft: 0, acknowledgements: 0 };
+  const counts = { imported: 0, confirmed: 0, in_review: 0, draft: 0, acknowledgements: 0, files: 0 };
 
   const base = (source: (typeof INFOSEC_STARTER_DOCUMENTS)[number]) => {
     const ownerKey = OWNER_OF[source.owners[0]] ?? 'leila';
@@ -153,9 +158,23 @@ export async function documents({ call, p, units, today, client }: Ctx) {
     const owner = p[ownerKey];
     const path = `/policies/documents/${made.id}`;
     // Staff acknowledge the policy again every year (12.6.3).
-    if (source.reacknowledgeMonths) {
+    const reacknowledgeMonths = source.reacknowledgeMonths ?? (source.number in ACKNOWLEDGED ? REACKNOWLEDGE_MONTHS : null);
+    if (reacknowledgeMonths) {
       const doc = await call<Version>('GET', path, undefined, importer.cookie);
-      await call('PATCH', path, { reacknowledgeMonths: source.reacknowledgeMonths, revision: doc.revision }, importer.cookie);
+      await call('PATCH', path, { reacknowledgeMonths, revision: doc.revision }, importer.cookie);
+    }
+    // A supporting file: the record of the approval the import states, never the document's own text.
+    if (source.number in ACKNOWLEDGED || source.number === '18') {
+      const original = ORIGINALS[source.number];
+      await upload('document', made.id, 'supporting', pdfFile(`Approval record ${source.title.en} ${original.label}`, [
+        ['Document', `${source.title.en}, ${original.label}`],
+        ['Approved by', original.approvedBy],
+        ['Approved on', day(-original.approvedDaysAgo)],
+        ['Effective from', day(-original.approvedDaysAgo + 7)],
+        ['Minute', `The ${original.approvedBy.toLowerCase()} approved ${original.label} of this document as presented, with no change asked for.`],
+        ['Signed original', 'Kept in the document management system, ISMS register.'],
+      ]), importer.cookie);
+      counts.files += 1;
     }
     if (owner.id !== importer.id && !UNCONFIRMED.has(source.number)) {
       const doc = await call<Version>('GET', path, undefined, owner.cookie);
