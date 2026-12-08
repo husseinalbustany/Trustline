@@ -241,6 +241,9 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
       text,
       Object.fromEntries(Object.entries(values).map(([k, v]) => [k, value(v)])),
     );
+  // The organization's name, which may be in either script: set apart in its
+  // own direction, as the header does (language review 25, S13).
+  const name = (v: string) => (rtl ? `${FSI}${v}${PDI}` : v);
 
   let subject: string;
   const body: Paragraph[] = [{ kind: 'text', text: w.greeting }];
@@ -272,7 +275,7 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
       body.push({ kind: 'text', text: t.keep });
       body.push({ kind: 'link', text: w.open, href: content.href });
       return finish(subject, body, [
-        { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
+        { kind: 'text', text: fill(w.footer.member, { organization: name(oneLine(envelope.organization)) }) },
         // Not to be switched off: said, instead of a link that would not.
         { kind: 'text', text: w.footer.alwaysAuditSeal },
         ...(envelope.preferencesHref ? [{ kind: 'link' as const, text: w.footer.preferences, href: envelope.preferencesHref }] : []),
@@ -301,24 +304,24 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
   } else if (content.category === 'password_reset_self') {
     const t = w.passwordResetSelf;
     subject = t.subject;
-    body.push({ kind: 'text', text: say(t.body, { organization: oneLine(envelope.organization) }) });
+    body.push({ kind: 'text', text: fill(t.body, { organization: name(oneLine(envelope.organization)) }) });
     body.push({ kind: 'link', text: t.open, href: content.href });
     body.push({ kind: 'text', text: say(t.expires, { count: content.minutes }) });
     return finish(subject, body, [
-      { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
+      { kind: 'text', text: fill(w.footer.member, { organization: name(oneLine(envelope.organization)) }) },
     ]);
   } else if (content.category === 'password_reset' || content.category === 'invitation') {
     const t = content.category === 'invitation' ? w.invitation : w.passwordReset;
     subject = t.subject;
-    body.push({ kind: 'text', text: say(t.body, { organization: oneLine(envelope.organization) }) });
+    body.push({ kind: 'text', text: fill(t.body, { organization: name(oneLine(envelope.organization)) }) });
     body.push({ kind: 'link', text: t.open, href: content.href });
     body.push({ kind: 'text', text: say(t.expires, { count: content.hours }) });
     return finish(subject, body, [
-      { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
+      { kind: 'text', text: fill(w.footer.member, { organization: name(oneLine(envelope.organization)) }) },
     ]);
   } else if (content.category === 'connection_test') {
     subject = w.connectionTest.subject;
-    body.push({ kind: 'text', text: say(w.connectionTest.body, { organization: oneLine(envelope.organization) }) });
+    body.push({ kind: 'text', text: fill(w.connectionTest.body, { organization: name(oneLine(envelope.organization)) }) });
     return finish(subject, body, [{ kind: 'text', text: w.connectionTest.footer }]);
   } else if (content.category === 'sign_in_code') {
     subject = w.signInCode.subject;
@@ -327,7 +330,7 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
     // Its own footer: an external reviewer is no member of the
     // organization, and a code is about no record (language review 10).
     return finish(subject, body, [
-      { kind: 'text', text: say(w.signInCode.footer, { organization: oneLine(envelope.organization) }) },
+      { kind: 'text', text: fill(w.signInCode.footer, { organization: name(oneLine(envelope.organization)) }) },
     ]);
   } else if (content.category === 'weekly_digest' && content.topic === 'training') {
     subject = w.weeklyTraining.subject;
@@ -416,7 +419,7 @@ export function renderMail(content: MailContent, envelope: MailEnvelope): Render
   }
 
   const footer: Paragraph[] = [
-    { kind: 'text', text: say(w.footer.member, { organization: oneLine(envelope.organization) }) },
+    { kind: 'text', text: fill(w.footer.member, { organization: name(oneLine(envelope.organization)) }) },
     { kind: 'text', text: w.footer.noDetails },
   ];
   if (envelope.preferencesHref) {
@@ -455,7 +458,9 @@ function renderText(body: Paragraph[], footer: Paragraph[], w: Wording) {
   const block = (p: Paragraph) => {
     if (p.kind === 'text') return p.text;
     if (p.kind === 'code') return rtl ? `${LRI}${p.text}${PDI}` : p.text;
-    if (p.kind === 'link') return `${p.text}${w.colon}${p.href}`;
+    // The link on a line of its own: after right-to-left words on the same
+    // line, an address is reordered (language review 25, C7).
+    if (p.kind === 'link') return `${p.text}${w.colon.trimEnd()}\n${p.href}`;
     return p.items.map((item) => `- ${itemText(item, w, rtl)}${w.colon}${item.href}`).join('\n');
   };
   return [

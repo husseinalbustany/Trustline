@@ -62,8 +62,8 @@ export const fr: Wording = {
       body: 'Un administrateur a réinitialisé le code de signature de votre compte Trustline, et vous avez été déconnecté. Reconnectez-vous pour en définir un nouveau.',
     },
     two_factor_reset: {
-      subject: 'Votre validation en deux étapes a été réinitialisée',
-      body: 'Un administrateur a réinitialisé la validation en deux étapes de votre compte Trustline : votre application d’authentification et vos codes de secours ne fonctionnent plus, et toutes vos sessions ont été déconnectées. Si vous l’avez demandé, réactivez-la à votre prochaine connexion. Sinon, prévenez tout de suite votre administrateur.',
+      subject: 'Votre connexion en deux étapes a été réinitialisée',
+      body: 'Un administrateur a réinitialisé la connexion en deux étapes de votre compte Trustline : votre application d’authentification et vos codes de récupération ne fonctionnent plus, et toutes vos sessions ont été déconnectées. Si vous l’avez demandé, réactivez-la à votre prochaine connexion. Sinon, prévenez tout de suite votre administrateur.',
     },
     password_changed: {
       subject: 'Votre mot de passe Trustline a été modifié',
@@ -211,7 +211,7 @@ export const fr: Wording = {
     expires: "Le lien ne peut servir qu’une fois, dans les {count} minutes. Ne le donnez à personne. Définir un nouveau mot de passe vous déconnecte partout où vous êtes connecté.",
   },
   invitation: {
-    subject: "Votre accès à Trustline",
+    subject: "Invitation à Trustline : définissez votre mot de passe",
     body: "{organization} vous a donné accès à Trustline. Définissez votre mot de passe avec ce lien pour vous connecter la première fois.",
     open: "Définir votre mot de passe",
     expires: "Le lien ne peut servir qu’une fois, dans les {count} heures. Ne le donnez à personne. Si vous ne l’attendiez pas, prévenez votre établissement.",

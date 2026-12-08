@@ -55,7 +55,7 @@ export function withDemonstrationNotice(html: string): string {
   const mark =
     `<div aria-hidden="true" data-demonstration="mark" lang="${l}" dir="${directionOf(l)}" ` +
     `style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0">` +
-    `<span style="transform:rotate(-35deg);font-size:52pt;font-weight:700;letter-spacing:0.05em;color:rgba(180,83,9,0.10);white-space:nowrap">` +
+    `<span style="transform:rotate(-35deg);font-size:52pt;font-weight:700;letter-spacing:${directionOf(l) === 'rtl' ? '0' : '0.05em'};color:rgba(180,83,9,0.10);white-space:nowrap">` +
     `${escape(DEMONSTRATION_MARK[l])}</span></div>`;
   const at = body.index + body[0].length;
   return html.slice(0, at) + demonstrationNoticeHtml(l) + mark + html.slice(at);

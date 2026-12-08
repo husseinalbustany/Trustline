@@ -35,8 +35,8 @@ describe('rendering an email', () => {
     const mail = renderMail(assigned, envelope());
     expect(mail.subject).toBe('Incident INC-2026-00042 is assigned to you');
     expect(mail.text).toContain('Incident INC-2026-00042 has been assigned to you.');
-    expect(mail.text).toContain(`Open in Trustline: ${assigned.href}`);
-    expect(mail.text).toContain(`Stop these immediate emails: ${BASE}/api/v1/email/unsubscribe/v1.abc.def`);
+    expect(mail.text).toContain(`Open in Trustline:\n${assigned.href}`);
+    expect(mail.text).toContain(`Stop these immediate emails:\n${BASE}/api/v1/email/unsubscribe/v1.abc.def`);
     expect(mail.text).toContain('Example Organization');
     expect(mail.html).toContain(`href="${assigned.href}"`);
     expect(mail.html).toContain('<html lang="en" dir="ltr">');
@@ -153,9 +153,9 @@ describe('rendering an email', () => {
       expect(new Set(bare)).toEqual(new Set(['\u00a0']));
     }
     expect(mails[1].text).toContain(`- WI-OPS-051 (en retard)\u00a0: ${BASE}/fr/policies/1`);
-    expect(mails[0].text).toContain(`Ouvrir dans Trustline\u00a0: ${BASE}/fr/incidents/3`);
+    expect(mails[0].text).toContain(`Ouvrir dans Trustline\u00a0:\n${BASE}/fr/incidents/3`);
     // English keeps its plain colon.
-    expect(renderMail(assigned, envelope()).text).toContain(`Open in Trustline: ${assigned.href}`);
+    expect(renderMail(assigned, envelope()).text).toContain(`Open in Trustline:\n${assigned.href}`);
   });
 
   it('gives the overdue approval steps in the weekly email, alone or after the acknowledgements (quality review 3, S2)', () => {
@@ -165,7 +165,7 @@ describe('rendering an email', () => {
     );
     expect(alone.subject).toBe('Approval steps overdue this week');
     // To the list of overdue steps (language review 8, M6).
-    expect(alone.text).toContain(`See the overdue steps in Trustline: ${BASE}/en/policies/steps/overdue`);
+    expect(alone.text).toContain(`See the overdue steps in Trustline:\n${BASE}/en/policies/steps/overdue`);
     expect(alone.text).toContain('Approval steps overdue: 2');
     expect(alone.text).not.toContain('Acknowledgements overdue');
     const both = renderMail(
@@ -175,7 +175,7 @@ describe('rendering an email', () => {
     // Both named in the subject (language review 8, A3); the link to the
     // late acknowledgements.
     expect(both.subject).toBe('Overdue acknowledgements and approval steps this week');
-    expect(both.text).toContain(`See who in Trustline: ${BASE}/en/policies/overdue`);
+    expect(both.text).toContain(`See who in Trustline:\n${BASE}/en/policies/overdue`);
     expect(both.text).toContain('Acknowledgements overdue: 4');
     expect(both.text).toContain('Approval steps overdue: 1');
     // In French, with its spaces.

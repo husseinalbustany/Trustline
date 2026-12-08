@@ -182,7 +182,7 @@ export const fr: AuditWording = {
     subscription_changed: 'Modification de l’abonnement',
     import_window_changed: 'Modification de la période d’importation',
     ai_settings_changed: 'Modification des réglages d’IA par Trustline',
-    mail_settings_changed: 'Modification des réglages d’envoi des e-mails par Trustline',
+    mail_settings_changed: 'Modification des réglages d’envoi des e-⁠mails par Trustline',
     external_access_granted: 'Ouverture d’un accès d’évaluateur externe',
     external_access_extended: 'Prolongation d’un accès d’évaluateur externe',
     external_access_ended: 'Fin d’un accès d’évaluateur externe',

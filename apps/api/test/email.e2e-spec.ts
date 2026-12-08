@@ -398,7 +398,7 @@ describe('email', () => {
       const english = mails.find((m) => m.user_id === quality.id)!;
       expect(english.to_address).toBe(quality.email);
       expect(english.subject).toBe(`Serious incident reported: ${serious.reference}`);
-      expect(english.text_body).toContain(`Open in Trustline: http://localhost:3000/en/incidents/${serious.id}`);
+      expect(english.text_body).toContain(`Open in Trustline:\nhttp://localhost:3000/en/incidents/${serious.id}`);
       expect(english.text_body).toContain('Hospital a');
       expect(english.html_body).toContain('<html lang="en" dir="ltr">');
       // In the language the person chose, right to left.

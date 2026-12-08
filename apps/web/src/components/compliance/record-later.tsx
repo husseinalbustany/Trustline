@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { useUiWords } from "@/components/ui/words";
 import { api } from "@/lib/api";
 import { checkResults, type Check, type Occurrence } from "@/lib/compliance";
-import { dayFormat, fill } from "@/lib/format";
+import { dayFormat, fill, unbroken } from "@/lib/format";
 import { pick, readForm } from "@/lib/localized";
 import { useComplianceRefusal, type ComplianceText } from "./parts";
 
@@ -91,7 +91,7 @@ export function RecordLaterDrawer({
   }
 
   return (
-    <Drawer open={!!o} onClose={close} title={fill(r.title, { reference: check.reference })} wide>
+    <Drawer open={!!o} onClose={close} title={fill(r.title, { reference: `\u2066${unbroken(check.reference)}\u2069` })} wide>
       {o && (
         <form onSubmit={(e) => void send(e)} className="flex flex-col gap-5">
           <p className="text-sm text-muted">{r.intro}</p>
