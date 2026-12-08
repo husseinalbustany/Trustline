@@ -1,4 +1,4 @@
-# Where to resume (written 8 December 2026, 21:15 Beirut)
+# Where to resume (written 8 December 2026, 21:35 Beirut)
 
 ## State
 Branch claude/wonderful-mendel-bb1urc, migrations to 0154. Demo server live at
@@ -12,7 +12,7 @@ log (0147, 0148), demonstration clients (0150), control checks recorded later
 (0151, 0152), sign-in link emailed to the person, a designed look for every
 email. Reviewed only on 8 December (security 45, language 25).
 
-## 8 December session (all merged, full suite green at close)
+## 8 December session (all merged; at close: lint, typecheck, web build, 2,022 main and 158 timing tests pass)
 - Calendar: the day opens only when chosen (drawer below 1728 px, column
   beside the grid from 1728 px: the 1728 change was NOT viewed in a browser);
   committee meetings have an optional time (0153), on the meeting pages,
@@ -49,14 +49,15 @@ email. Reviewed only on 8 December (security 45, language 25).
    evening (a no-login connection is held at send time, refused on attach,
    and can be switched off in production; still open: deactivating with
    clients attached answers 409 connection_in_use, and "verify" still
-   connects to such a row); S2 the sign-in ceiling of 30 per 10 minutes counts every
-   request, so a hospital behind one address can be locked out, by nobody or
-   by anybody: change it to a tight count on failures and a loose one on all
-   requests BEFORE any production use; S1 a staff import uses up the client's
-   emailed-link allowance and one administrator can use it up for everyone
-   (mark import rows, add a count per administrator); S3 a retired redaction
-   key can still replace a row it signed before its cut-off (put the body
-   hashes in the audit_entry_redacted entry and compare them); C1-C6.
+   connects to such a row); S2 MERGED (per address per route: 30 refused
+   requests and 300 of any kind per 10 minutes; a parallel burst is held by
+   the 300, not the 30, as the code comment says); S1 MERGED (import rows
+   carry source: 'import' and are left out; 10 an hour per acting
+   administrator before the client's 30; the extended linkLimit wording in
+   ar/fr is not language-reviewed); STILL OPEN: S3 a retired redaction key
+   can still replace a row it signed before its cut-off (put the body hashes
+   in the audit_entry_redacted entry and compare them); C1-C6. None of the
+   three merged fixes has had its own security review.
 1. Security 46 S8: two-factor for platform administrators, always required
    (with 45 M1/M2 this is the weakest sign-in). Then S7 (platform reset of a
    sole administrator, reason, both trails), S4 (four notices: enrolment,
