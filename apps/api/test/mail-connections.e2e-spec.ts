@@ -164,6 +164,11 @@ describe('per-client mail delivery', () => {
         smtpBody({ credentialEnv: 'MAIL_CREDENTIAL_lower' }),
         smtpBody({ host: 'smtp.mail.example:25' }),
         smtpBody({ port: 70_000 }),
+        // Only the ports mail is submitted on (security review 45, C1).
+        smtpBody({ port: 0 }),
+        smtpBody({ port: 22 }),
+        smtpBody({ port: 5432 }),
+        smtpBody({ port: 8025 }),
         smtpBody({ tls: 'ssl' }),
         smtpBody({ kind: 'ses' }),
         { kind: 'sendgrid', name: `${bench.prefix} sg`, credentialEnv: sendgridEnv, host: 'smtp.elsewhere.example' },
@@ -176,6 +181,43 @@ describe('per-client mail delivery', () => {
       expect((await portal('post', '/platform/mail/connections').send(smtpBody({ tls: 'none' })).expect(400)).body.code).toBe('tls_required');
       // The variable a credential is pinned by is not itself a credential.
       await portal('post', '/platform/mail/connections').send(smtpBody({ credentialEnv: `${credentialEnv}_HOST` })).expect(400);
+    });
+
+    it('refuse a connection with no login in production, where only a credential pins it to its host (security review 45, M1)', async () => {
+      const noLogin = (extra: Record<string, unknown> = {}) => smtpBody({ name: `${bench.prefix} no login`, username: null, credentialEnv: null, ...extra });
+      const before = await platformLog('mail_connection_created');
+      const env = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        expect((await portal('post', '/platform/mail/connections').send(noLogin()).expect(400)).body).toMatchObject({ code: 'login_required' });
+        // Left out is the same as null.
+        const bare = { kind: 'smtp', name: `${bench.prefix} no login`, host: 'smtp.mail.example' };
+        expect((await portal('post', '/platform/mail/connections').send(bare).expect(400)).body).toMatchObject({ code: 'login_required' });
+        // Half a login is still said as that.
+        expect((await portal('post', '/platform/mail/connections').send(noLogin({ username: 'someone' })).expect(400)).body.code).toBe('login_incomplete');
+      } finally {
+        process.env.NODE_ENV = env;
+      }
+      // Nothing made, nothing logged.
+      expect(await platformLog('mail_connection_created')).toHaveLength(before.length);
+      const listed = (await portal('get', '/platform/mail/connections').expect(200)).body as { name: string }[];
+      expect(listed.map((c) => c.name)).not.toContain(`${bench.prefix} no login`);
+
+      // Outside production a server that asks for no login is still allowed.
+      const open = await portal('post', '/platform/mail/connections').send(noLogin()).expect(201);
+      expect(open.body).toMatchObject({ username: null, credentialEnv: null, port: 587 });
+      await portal('patch', `/platform/mail/connections/${open.body.id}`).send({ active: false }).expect(200);
+      // In production, one without a login is not pointed elsewhere, renamed
+      // or activated again.
+      process.env.NODE_ENV = 'production';
+      try {
+        for (const body of [{ host: 'smtp.elsewhere.example' }, { active: true }, { name: `${bench.prefix} no login 2` }]) {
+          expect((await portal('patch', `/platform/mail/connections/${open.body.id}`).send(body).expect(400)).body.code).toBe('login_required');
+        }
+      } finally {
+        process.env.NODE_ENV = env;
+      }
+      expect((await portal('get', `/platform/mail/connections/${open.body.id}`).expect(200)).body).toMatchObject({ host: 'smtp.mail.example', active: false });
     });
 
     it('refuse a host of the deployment’s own network, or a name without a dot', async () => {
@@ -232,6 +274,20 @@ describe('per-client mail delivery', () => {
         connectionId: relay.id,
         changes: { port: { from: 587, to: 2525 } },
       });
+      // No other port than mail's (security review 45, C1).
+      for (const port of [6379, 80, 65_535]) await portal('patch', `/platform/mail/connections/${relay.id}`).send({ port }).expect(400);
+      expect((await portal('get', `/platform/mail/connections/${relay.id}`).expect(200)).body.port).toBe(2525);
+      // In production, one with a login does not lose it (security review 45, M1).
+      const env = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        expect(
+          (await portal('patch', `/platform/mail/connections/${relay.id}`).send({ username: null, credentialEnv: null }).expect(400)).body.code,
+        ).toBe('login_required');
+      } finally {
+        process.env.NODE_ENV = env;
+      }
+      expect((await portal('get', `/platform/mail/connections/${relay.id}`).expect(200)).body).toMatchObject({ username: 'relay-user', credentialEnv });
       expect((await portal('patch', `/platform/mail/connections/${sendgrid.id}`).send({ host: 'smtp.mail.example' }).expect(400)).body.code).toBe('fixed_by_kind');
       await portal('patch', `/platform/mail/connections/${sendgrid.id}`).send({ kind: 'smtp' }).expect(400);
     });
@@ -661,6 +717,33 @@ describe('per-client mail delivery', () => {
       const limited = await test(b, { to: 'someone@test.example' }).expect(429);
       expect(limited.body.code).toBe('too_many_requests');
       expect(limited.headers['retry-after']).toBeDefined();
+    });
+  });
+
+  describe('a deleted client (security review 45, C4)', () => {
+    it('is given no mail settings and no test message; what it had can still be read', async () => {
+      const gone = await bench.createHospital('gone');
+      const settings = async () =>
+        (await bench.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from mail_client_settings where tenant_id = ${gone.id}`)).rows[0].n;
+      await bench.owner.db.execute(sql`update tenants set status = 'deleted' where id = ${gone.id}`);
+      try {
+        const before = (await platformLog('mail_client_settings_updated')).length;
+        const tests = (await platformLog('mail_test_sent')).length;
+        expect((await portal('put', `/platform/tenants/${gone.id}/mail`).send(ownSender(relay.id)).expect(409)).body).toEqual({ code: 'client_deleted' });
+        expect((await portal('put', `/platform/tenants/${gone.id}/mail`).send({ connectionId: null }).expect(409)).body).toEqual({ code: 'client_deleted' });
+        expect(
+          (await portal('post', `/platform/tenants/${gone.id}/mail/test`).send({ to: 'someone@test.example' }).expect(409)).body,
+        ).toEqual({ code: 'client_deleted' });
+        // What is malformed is still said first, and nothing was written.
+        await portal('put', `/platform/tenants/${gone.id}/mail`).send({}).expect(400);
+        expect(await settings()).toBe(0);
+        expect(await platformLog('mail_client_settings_updated')).toHaveLength(before);
+        expect(await platformLog('mail_test_sent')).toHaveLength(tests);
+        expect(await clientLog(gone, 'mail_settings_changed')).toEqual([]);
+        expect((await portal('get', `/platform/tenants/${gone.id}/mail`).expect(200)).body).toMatchObject({ tenantId: gone.id, connection: null });
+      } finally {
+        await bench.owner.db.execute(sql`update tenants set status = 'active' where id = ${gone.id}`);
+      }
     });
   });
 

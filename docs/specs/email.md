@@ -631,9 +631,10 @@ user name, the name of the variable that holds its credential, and whether
 it is active.
 
 - **Kinds.** `smtp`: any SMTP service, with its host, port (587 by
-  default, 465 with implicit TLS), TLS as `SMTP_TLS` (`starttls`,
-  `implicit`, or `none` only for a server on this machine) and an
-  optional login. `sendgrid`: SendGrid's SMTP relay, whose host
+  default, 465 with implicit TLS; only 25, 465, 587 and 2525 are accepted,
+  security review 45, C1), TLS as `SMTP_TLS` (`starttls`,
+  `implicit`, or `none` only for a server on this machine) and a login,
+  which is optional outside production only (see "Credentials"). `sendgrid`: SendGrid's SMTP relay, whose host
   (`smtp.sendgrid.net`), port (587), TLS (`starttls`) and user name
   (`apikey`) are fixed; only the variable of its API key is said.
   **Chosen:** SendGrid through SMTP rather than its HTTP API, so that it
@@ -644,7 +645,13 @@ it is active.
   environment variable, `MAIL_CREDENTIAL_<NAME>` (capitals, digits, `_`),
   and **Chosen:** no other name is accepted (400), so that no connection
   can be pointed at another secret of the deployment. A user name needs a
-  variable and a variable a user name (400 `login_incomplete`). The API
+  variable and a variable a user name (400 `login_incomplete`). **In
+  production a connection must have a login** (400 `login_required`,
+  security review 45, M1): only a credential pins a connection to the
+  host it belongs to, so a connection without one could be pointed at
+  any server on the internet, and a client's password links with it.
+  Outside production a server that asks for no login is still accepted,
+  for development and the tests. The API
   reads the variable when it makes the connection's transport, and shows
   only whether it is set (`credentialsPresent`).
   - In production the credentials come from one Docker secret,
@@ -886,13 +893,13 @@ deployment's service and sender.
 |---|---|---|
 | `GET /platform/mail/default` | none | the deployment's service, sender and problems; whether clients' own connections can send here |
 | `GET /platform/mail/connections` | none | every connection, with `credentialsPresent`, `credentialHostMatches`, `hostAllowed` and `clients` |
-| `POST /platform/mail/connections` | `{ kind: 'smtp', name, host, port?, tls?, username?, credentialEnv?, active? }` or `{ kind: 'sendgrid', name, credentialEnv, active? }` | 201; 400 (`fixed_by_kind`, `host_not_allowed`, `login_incomplete`, `tls_required`); 409 `name_taken`, `credential_in_use` |
+| `POST /platform/mail/connections` | `{ kind: 'smtp', name, host, port?, tls?, username?, credentialEnv?, active? }` or `{ kind: 'sendgrid', name, credentialEnv, active? }` | 201; 400 (`fixed_by_kind`, `host_not_allowed`, `login_incomplete`, `login_required` in production, `tls_required`); 409 `name_taken`, `credential_in_use` |
 | `GET /platform/mail/connections/:id` | none | the connection; 404 |
 | `PATCH /platform/mail/connections/:id` | any of `name, host, port, tls, username, credentialEnv, active` | 200; 400 as above; 404; 409 `name_taken`, `connection_in_use`, `credential_in_use` |
 | `POST /platform/mail/connections/:id/verify` | none | `{ works, code, credentialsPresent, delivery }` (`code` also `host_not_allowed`, `credentials_missing`, `credential_host_mismatch`); 404; 429 |
 | `GET /platform/tenants/:id/mail` | none | the client's settings and how its email goes now; 404 |
-| `PUT /platform/tenants/:id/mail` | `{ connectionId: null }` or `{ connectionId, fromAddress, fromName, replyTo? }` | 200 as GET; 400 (`unknown_connection`, `connection_inactive`); 404 |
-| `POST /platform/tenants/:id/mail/test` | `{ to }` | `{ sent, code, delivery, via }`; 400; 404; 409 `credentials_missing`, `credential_host_mismatch`, `host_not_allowed`, `connection_inactive`; 429 |
+| `PUT /platform/tenants/:id/mail` | `{ connectionId: null }` or `{ connectionId, fromAddress, fromName, replyTo? }` | 200 as GET; 400 (`unknown_connection`, `connection_inactive`); 404; 409 `client_deleted` |
+| `POST /platform/tenants/:id/mail/test` | `{ to }` | `{ sent, code, delivery, via }`; 400; 404; 409 `client_deleted`, `credentials_missing`, `credential_host_mismatch`, `host_not_allowed`, `connection_inactive`; 429 |
 
 ### Not built yet
 

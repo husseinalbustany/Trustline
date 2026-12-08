@@ -31,6 +31,8 @@ for (const [network, prefix] of [
   ['172.16.0.0', 12],
   ['192.0.0.0', 24],
   ['192.0.2.0', 24],
+  // 6to4 relay anycast (RFC 7526, deprecated).
+  ['192.88.99.0', 24],
   ['192.168.0.0', 16],
   ['198.18.0.0', 15],
   ['198.51.100.0', 24],
@@ -50,10 +52,18 @@ for (const [network, prefix] of [
   ['64:ff9b:1::', 48],
   // Teredo (RFC 4380): a tunnel to an IPv4 address it hides.
   ['2001::', 32],
+  // ORCHIDv2 (RFC 7343): identifiers, not addresses that are routed.
+  ['2001:20::', 28],
   ['100::', 64],
   ['2001:db8::', 32],
+  // Documentation (RFC 9637).
+  ['3fff::', 20],
+  // Segment routing identifiers (RFC 9602): inside one operator's network.
+  ['5f00::', 16],
   ['fc00::', 7],
   ['fe80::', 10],
+  // Site-local (RFC 3879, deprecated): a private network's addresses.
+  ['fec0::', 10],
   ['ff00::', 8],
 ] as const) {
   NOT_PUBLIC.addSubnet(network, prefix, 'ipv6');

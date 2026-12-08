@@ -585,6 +585,33 @@ describe('the hosts a client’s own connection may reach', () => {
     }
   });
 
+  it('are not addresses kept for relays, documentation, identifiers or a site’s own network (security review 45, C2)', () => {
+    for (const address of [
+      // 6to4 relay anycast (192.88.99.0/24), also written as IPv6.
+      '192.88.99.1',
+      '192.88.99.255',
+      '::ffff:192.88.99.1',
+      '2002:c058:6301::1',
+      // Site-local (fec0::/10).
+      'fec0::1',
+      'feff:ffff::1',
+      // ORCHIDv2 (2001:20::/28).
+      '2001:20::1',
+      '2001:2f:ffff::1',
+      // Documentation (3fff::/20), segment routing (5f00::/16).
+      '3fff::1',
+      '3fff:fff:ffff::1',
+      '5f00::1',
+      '5f00:ffff::1',
+    ]) {
+      expect(isPublicAddress(address), address).toBe(false);
+    }
+    // Their neighbours are ordinary addresses.
+    for (const address of ['192.88.98.1', '192.88.100.1', '2001:30::1', '3fff:1000::1', '5f01::1', '2a00:1450:4001::1']) {
+      expect(isPublicAddress(address), address).toBe(true);
+    }
+  });
+
   it('are named with a dot, or by a public address, unless allowed outside production', () => {
     for (const host of ['postgres', 'localhost', 'mail.localhost', 'MAIL.LOCALHOST.', '127.0.0.1', '10.0.0.5', '169.254.169.254']) {
       expect(hostAllowedByName(host, {}), host).toBe(false);
