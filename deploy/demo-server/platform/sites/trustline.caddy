@@ -9,9 +9,51 @@ trustline.clinova.me {
 		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
+
+	# The staff portal (Trustline's own side: every client's settings, mail
+	# and subscription) is closed to the internet (security review 45, M2):
+	# its screens and its API answer 404 here, as a page that does not exist,
+	# unless the request comes from an address in PLATFORM_ALLOWED_IPS
+	# (addresses or CIDR ranges separated by spaces, in /opt/platform/.env).
+	# Unset or empty, the default: nobody from outside, and the portal is
+	# reached through the SSH tunnel only (the site on :8081 below;
+	# docs/deployments/demo-server.md, "The admin portal").
+	#
+	# 0.0.0.0/32 is never the address of a connection: it only keeps the list
+	# from being empty, so that this file reads the same, and closes the
+	# portal, whether or not the variable is set. The address is the one that
+	# connected (remote_ip), never one a header claims. Paths are matched
+	# without regard to case, after decoding and cleaning.
+	@portal_closed {
+		path /api/v1/platform /api/v1/platform/* /en/platform /en/platform/* /ar/platform /ar/platform/* /fr/platform /fr/platform/*
+		not remote_ip 0.0.0.0/32 {$PLATFORM_ALLOWED_IPS}
+	}
+	respond @portal_closed 404
+
 	# The outermost proxy: X-Forwarded-For is the address that connected
 	# here, replacing whatever the sender wrote (README, "In front of the web
 	# app"); Trustline runs with TRUST_PROXY_HOPS=1.
+	reverse_proxy trustline-web:3000 {
+		header_up X-Forwarded-For {remote_host}
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# The staff portal's way in: plain HTTP on port 8081, which compose.yml
+# publishes on the server's own loopback address only (127.0.0.1:8081), so
+# it is reached through an SSH tunnel and from nowhere else; SSH encrypts
+# it. Everything is served here, the portal included.
+http://:8081 {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
 	reverse_proxy trustline-web:3000 {
 		header_up X-Forwarded-For {remote_host}
 	}

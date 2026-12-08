@@ -13,7 +13,16 @@ import { isCredentialName, SENDGRID } from './mail-routes.js';
 
 /** A host name or IPv4 address: letters, digits, dots and hyphens. */
 const host = z.string().regex(/^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/);
-const port = z.number().int().min(1).max(65_535);
+/**
+ * The ports mail is submitted on, and no other (security review 45, C1):
+ * a connection's check answers with a code, and must not tell what answers
+ * on another port of a host on the internet.
+ */
+export const MAIL_PORTS = [25, 465, 587, 2525] as const;
+const port = z
+  .number()
+  .int()
+  .refine((v) => (MAIL_PORTS as readonly number[]).includes(v));
 export const MAIL_TLS = ['starttls', 'implicit', 'none'] as const;
 const tls = z.enum(MAIL_TLS);
 const username = line(1, 200);
@@ -99,12 +108,18 @@ export function newMailConnection(input: z.infer<typeof createMailConnectionSche
  *   name is not SendGrid's;
  * - `login_incomplete`: a user name without the variable of its credential,
  *   or the other way round;
+ * - `login_required`: in production, a connection with no login. Only a
+ *   credential pins a connection to the host it belongs to
+ *   (`MAIL_CREDENTIAL_<NAME>_HOST`); without one, a member of staff could
+ *   send a client's email, its password links with it, to any server on
+ *   the internet (security review 45, M1). Outside production a server
+ *   that asks for no login is still allowed, for development and the tests;
  * - `tls_required`: no TLS (`none`) to a server that is not on this machine;
  * - `host_not_allowed`: a name without a dot (`postgres`), or an address
  *   that is not on the public internet (mail-hosts.ts), unless
  *   MAIL_CONNECTIONS_ALLOW_PRIVATE_HOSTS allows it outside production.
  */
-export function assertMailConnection(c: Omit<MailConnectionFields, 'name' | 'active'>) {
+export function assertMailConnection(c: Omit<MailConnectionFields, 'name' | 'active'>, env: NodeJS.ProcessEnv = process.env) {
   const refuse = (code: string) => {
     throw new BadRequestException({ code });
   };
@@ -114,8 +129,9 @@ export function assertMailConnection(c: Omit<MailConnectionFields, 'name' | 'act
   ) {
     refuse('fixed_by_kind');
   }
-  if (!hostAllowedByName(c.host)) refuse('host_not_allowed');
+  if (!hostAllowedByName(c.host, env)) refuse('host_not_allowed');
   if ((c.username === null) !== (c.credentialEnv === null)) refuse('login_incomplete');
+  if (c.credentialEnv === null && env.NODE_ENV === 'production') refuse('login_required');
   if (c.tls === 'none' && !isLoopbackHost(c.host)) refuse('tls_required');
 }
 

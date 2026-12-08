@@ -1909,7 +1909,9 @@
         "credentials_missing": "La variable de secret de la connexion n’est pas définie sur le serveur.",
         "credential_host_mismatch": "Le secret de la connexion est lié à un autre serveur : il n’est pas utilisé.",
         "tooManyChecks": "Trop de tests : 10 au plus en 10 minutes. Réessayez dans {wait}.",
-        "tooManyTests": "Trop d’e-⁠mails de test : 5 au plus en 10 minutes. Réessayez dans {wait}."
+        "tooManyTests": "Trop d’e-⁠mails de test : 5 au plus en 10 minutes. Réessayez dans {wait}.",
+        "login_required": "Sur ce serveur, une connexion doit avoir un identifiant : indiquez son nom d’utilisateur et la variable qui contient son secret. Une connexion sans identifiant pourrait envoyer les e-⁠mails d’un client à n’importe quel serveur.",
+        "client_deleted": "Ce client est supprimé : ses paramètres de messagerie ne peuvent plus changer et aucun message de test n’est envoyé."
       },
       "client": {
         "title": "Envoi des e-⁠mails",
@@ -2313,8 +2315,9 @@
         "emailInvite": "Envoyer l’invitation par e-⁠mail",
         "emailReset": "Envoyer un lien de réinitialisation par e-⁠mail",
         "inviteEmailed": "L’invitation lui a été envoyée par e-⁠mail. Son lien ne fonctionne qu’une fois, dans les 72 heures.",
-        "emailHelp": "Envoyé par e-⁠mail, le lien ne va qu’à son adresse et n’est pas affiché ici.",
-        "employeeNumberTaken": "Un autre utilisateur a déjà ce matricule."
+        "emailHelp": "Lorsque les e-⁠mails de votre organisation sont envoyés, le lien ne va toujours qu’à son adresse et n’est pas affiché ici. Un lien n’est affiché ici que tant que les e-⁠mails ne peuvent pas être envoyés.",
+        "employeeNumberTaken": "Un autre utilisateur a déjà ce matricule.",
+        "linkLimit": "Trop de liens ont été envoyés par e-⁠mail dans la dernière heure : 3 au plus à une même personne et 30 dans l’organisation. Aucun nouveau lien n’a été envoyé ; le dernier envoyé fonctionne toujours. Réessayez plus tard."
       },
       "import": {
         "open": "Importer du personnel",

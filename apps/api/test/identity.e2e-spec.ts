@@ -297,6 +297,97 @@ describe('hospital users, roles and sign-in', () => {
       }
     });
 
+    it('are emailed at most 3 times to one person and 30 times in a client in an hour (security review 45, S2)', async () => {
+      // A client of its own, so that no other test's links count here.
+      const c = await createHospital('lim');
+      const add = async (h: Hospital, n: number | string) =>
+        (
+          await http()
+            .post('/users')
+            .set('Cookie', h.cookie)
+            .send({ name: { en: `Limited ${n}`, ar: `محدود ${n}` }, email: `limited-${n}-${run}@test.invalid`, roles: [] })
+            .expect(201)
+        ).body as { user: { id: string; email: string }; invite: { token: string } };
+      const ask = (h: Hospital, id: string, sendByEmail = true) =>
+        http().post(`/users/${id}/invite`).set('Cookie', h.cookie).send({ sendByEmail });
+      const owner = createDatabase(requireEnv('DATABASE_URL'));
+      try {
+        const emailed = async (userId?: string) =>
+          (
+            await owner.db
+              .select({ id: auditLog.id })
+              .from(auditLog)
+              .where(
+                and(
+                  eq(auditLog.tenantId, c.id),
+                  eq(auditLog.action, 'sign_in_link_created'),
+                  sql`${auditLog.changes}->>'byEmail' = 'true'`,
+                  userId ? eq(auditLog.entityId, userId) : undefined,
+                ),
+              )
+          ).length;
+        const mails = (email: string) =>
+          owner.db
+            .select({ text: emailOutbox.textBody })
+            .from(emailOutbox)
+            .where(and(eq(emailOutbox.tenantId, c.id), eq(emailOutbox.toAddress, email)))
+            .orderBy(desc(emailOutbox.createdAt));
+
+        const first = await add(c, 0);
+        for (let i = 0; i < 3; i++) await ask(c, first.user.id).expect(202);
+        const refused = await ask(c, first.user.id).expect(429);
+        expect(refused.body).toMatchObject({ code: 'too_many_requests' });
+        const wait = Number(refused.headers['retry-after']);
+        expect(wait).toBeGreaterThan(3_500);
+        expect(wait).toBeLessThanOrEqual(3_600);
+        // No link was made, none emailed, nothing audited: the last one
+        // emailed still works.
+        expect(await emailed(first.user.id)).toBe(3);
+        const sent = await mails(first.user.email);
+        expect(sent).toHaveLength(3);
+        const token = /token=([A-Za-z0-9_-]+)/.exec(sent[0].text)?.[1];
+        await http().post('/auth/invite/check').send({ org: c.slug, token }).expect(200);
+        // A link handed to the administrator is not an email: still given.
+        // It ends the emailed one, as any new link does.
+        const handed = await ask(c, first.user.id, false).expect(201);
+        expect(handed.body.token).toEqual(expect.any(String));
+        await ask(c, first.user.id).expect(429);
+        // Another person of the client is not held back by this one.
+        const second = await add(c, 1);
+        await ask(c, second.user.id).expect(202);
+
+        // The client's 30: nine more people with three each make 30 with
+        // the four above, less one.
+        for (let n = 2; (await emailed()) < 30; n++) {
+          const person = await add(c, n);
+          for (let i = 0; i < 3 && (await emailed()) < 30; i++) await ask(c, person.user.id).expect(202);
+        }
+        expect(await emailed()).toBe(30);
+        const next = await add(c, 'next');
+        const full = await ask(c, next.user.id).expect(429);
+        expect(full.body).toMatchObject({ code: 'too_many_requests' });
+        expect(Number(full.headers['retry-after'])).toBeGreaterThan(0);
+        expect(await mails(next.user.email)).toHaveLength(0);
+        // The link made when they were added is untouched.
+        await http().post('/auth/invite/check').send({ org: c.slug, token: next.invite.token }).expect(200);
+        // And can still be replaced by one handed over.
+        await ask(c, next.user.id, false).expect(201);
+        expect(await emailed()).toBe(30);
+
+        // Each client has its own count.
+        const elsewhere = (
+          await http()
+            .post('/users')
+            .set('Cookie', b.cookie)
+            .send({ name: { en: 'Elsewhere', ar: 'هناك' }, email: `limited-elsewhere-${run}@test.invalid`, roles: [] })
+            .expect(201)
+        ).body.user.id as string;
+        await ask(b, elsewhere).expect(202);
+      } finally {
+        await owner.pool.end();
+      }
+    }, 120_000);
+
     it('reset a password and end the sessions that used the old one', async () => {
       const staff = await createStaff('reset', 'reporter');
       const link = await http()

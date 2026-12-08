@@ -88,14 +88,15 @@ export class PlatformTenantMailController {
   /**
    * Sets the client's mail settings: `{ connectionId: null }` for the
    * deployment's, or a connection with the sender. 400 `unknown_connection`
-   * or `connection_inactive` for a connection that cannot serve.
+   * or `connection_inactive` for a connection that cannot serve; 409
+   * `client_deleted` for a client that is deleted.
    */
   @Put()
   async update(@Param('id') id: string, @Body() body: unknown, @Req() req: PlatformRequest) {
     const parsed = clientMailSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
     const input = parsed.data;
-    const tenant = await this.tenantOf(id);
+    const tenant = await this.tenantOf(id, true);
     const admin = req.platformAdmin;
     // The change and the platform's log are one transaction. The client's
     // own log is written as the application, which alone may write it, in a
@@ -172,7 +173,8 @@ export class PlatformTenantMailController {
    * reason as the code: `credentials_missing`, `credential_host_mismatch`,
    * `host_not_allowed` or `connection_inactive`. Audited; and, when one is sent or
    * tried, in the client's sent-email log. At most MAIL_TEST_LIMIT
-   * in 10 minutes per member of staff (429 `too_many_requests`).
+   * in 10 minutes per member of staff (429 `too_many_requests`). 409
+   * `client_deleted` for a client that is deleted: nothing is sent as it.
    */
   @Post('test')
   @HttpCode(200)
@@ -184,7 +186,7 @@ export class PlatformTenantMailController {
   ) {
     const parsed = mailTestSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();
-    const tenant = await this.tenantOf(id);
+    const tenant = await this.tenantOf(id, true);
     const route = this.routes.resolve(await this.routes.clientMail(this.db, tenant.id));
     if ('held' in route) throw new ConflictException({ code: route.held });
     const wait = this.testLimit.hit(req.platformAdmin.id);
@@ -286,7 +288,12 @@ export class PlatformTenantMailController {
     };
   }
 
-  private async tenantOf(id: string) {
+  /**
+   * The client, or 404. `forChange`: to change its settings or send as it,
+   * which a deleted client is refused (409 `client_deleted`, security
+   * review 45, C4); what it had can still be read.
+   */
+  private async tenantOf(id: string, forChange = false) {
     const [tenant] = await this.db
       .select({
         id: tenants.id,
@@ -294,10 +301,12 @@ export class PlatformTenantMailController {
         locales: tenants.locales,
         defaultLocale: tenants.defaultLocale,
         industryProfile: tenants.industryProfile,
+        status: tenants.status,
       })
       .from(tenants)
       .where(eq(tenants.id, parseId(id)));
     if (!tenant) throw new NotFoundException();
+    if (forChange && tenant.status === 'deleted') throw new ConflictException({ code: 'client_deleted' });
     return tenant;
   }
 }
