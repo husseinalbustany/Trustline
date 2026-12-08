@@ -20,7 +20,7 @@ import { dateTimeFormat, dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { bandTone, type Band } from "@/lib/risks";
 import { CommitteeForm } from "./committee-form";
-import { ArisingList, MeetingPill, useInLang, type CommitteeWords } from "./parts";
+import { ArisingList, MeetingPill, MeetingWhen, useInLang, type CommitteeWords } from "./parts";
 
 /** A month sent as "2026-11" or a day of it, in the reader's words. */
 function monthIn(lang: string, month: string) {
@@ -109,7 +109,7 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
               t.page.nobody
             ),
           },
-          { label: t.list.nextMeeting, value: upcoming ? day(upcoming.meetingOn) : t.list.noMeeting },
+          { label: t.list.nextMeeting, value: upcoming ? <MeetingWhen day={day(upcoming.meetingOn)} time={upcoming.startsAtTime} /> : t.list.noMeeting },
           { label: t.page.cadence, value: t.frequencies[data.cadence?.frequency ?? "none"] },
           {
             label: t.list.openActions,
@@ -159,7 +159,9 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
                       <bdi dir="ltr" className="font-medium text-accent-text">
                         {m.reference}
                       </bdi>
-                      <span className="text-sm">{day(m.meetingOn)}</span>
+                      <span className="text-sm">
+                        <MeetingWhen day={day(m.meetingOn)} time={m.startsAtTime} />
+                      </span>
                     </Link>
                     <MeetingPill t={t} status={m.status} />
                   </li>
@@ -263,13 +265,16 @@ export function CommitteePage({ lang, t, a, bands }: CommitteeWords & { bands: R
           const place = localizedIn(form.place);
           const made = await api<Meeting>(`/committees/${committee.id}/meetings`, {
             method: "POST",
-            body: { meetingOn: form.meetingOn, ...(place ? { place } : {}), ...(form.packId ? { packId: form.packId } : {}) },
+            body: { meetingOn: form.meetingOn, ...(form.startsAtTime ? { startsAtTime: form.startsAtTime } : {}), ...(place ? { place } : {}), ...(form.packId ? { packId: form.packId } : {}) },
           });
           router.push(meetingPath(lang, made.id));
         }}
       >
         <Field label={t.meeting.day}>
           <input type="date" name="meetingOn" required dir="ltr" className={`${inputClass} sm:max-w-56`} />
+        </Field>
+        <Field label={t.meeting.time} optional help={fill(t.meeting.timeHelp, { zone: session.tenant.timeZone })}>
+          <input type="time" name="startsAtTime" dir="ltr" className={`${inputClass} sm:max-w-56`} />
         </Field>
         <LocalizedField label={t.meeting.place} name="place" locales={session.tenant.locales} maxLength={200} />
         <Field label={t.meeting.pack} optional>

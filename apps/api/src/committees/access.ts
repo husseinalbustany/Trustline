@@ -1,11 +1,16 @@
 import { ForbiddenException } from '@nestjs/common';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql, type AnyColumn } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { committees, roleAssignments, users } from '../database/schema.js';
 import type { AuthContext } from '../identity/auth.service.js';
 import { covers } from '../identity/scope.js';
 import type { Localized } from '../i18n/locales.js';
 import { addMonths } from '../i18n/time-zones.js';
+
+/** A meeting's time of day as it is answered, `HH:mm`, from the column's `HH:mm:ss`; null: none given. */
+export const clockOf = (time: string | null) => (time ? time.slice(0, 5) : null);
+/** The same, read in SQL. */
+export const clock = (column: AnyColumn) => sql<string | null>`to_char(${column}, 'HH24:MI')`;
 
 /** The source the actions engine files a committee's actions under (docs/specs/committees.md, decision 6). */
 export const COMMITTEE_ACTION_SOURCE = 'committee' as const;

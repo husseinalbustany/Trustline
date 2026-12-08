@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { useSession } from "@/components/shell/session";
 import { Drawer } from "@/components/ui/drawer";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState } from "@/components/ui/states";
+import { useUiWords } from "@/components/ui/words";
 import {
   CALENDAR_KINDS,
   addDays,
@@ -37,8 +38,12 @@ const CHIPS = 3;
 
 /** Phones (under 640 px) open on the list. */
 const PHONE = "(max-width: 639px)";
-/** Wide screens show the selected day beside the grid. */
-const WIDE = "(min-width: 1024px)";
+/**
+ * Very wide screens (Tailwind's `2xl`) show a chosen day beside the grid;
+ * narrower ones open it over the page, so the grid keeps its width and the
+ * chips stay readable.
+ */
+const WIDE = "(min-width: 1536px)";
 const subscribeMedia = (done: () => void) => {
   const media = [window.matchMedia(PHONE), window.matchMedia(WIDE)];
   for (const m of media) m.addEventListener("change", done);
@@ -80,6 +85,7 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
   const numbers = numberFormat(lang);
   const firstDay = firstDayOfWeek(lang);
   const userId = session.user.id;
+  const words = useUiWords();
 
   const [answer, setAnswer] = useState<{ key: string; data: CalendarAnswer } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -201,6 +207,8 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
   const focused = focusDay && focusDay >= range.from && focusDay <= range.to ? focusDay : anchor >= range.from && anchor <= range.to ? anchor : range.from;
   const moveTo = (day: string) => {
     setFocusDay(day);
+    // Beside the grid, an open day follows the keyboard.
+    if (openDay && wide) setOpenDay(day);
     if (day < range.from || day > range.to || (view === "month" && day.slice(0, 7) !== anchor.slice(0, 7))) go({ date: day });
   };
   useEffect(() => {
@@ -283,10 +291,16 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
   const weekWords = shortDay.formatRange(asDate(today), asDate(weekEnd));
   const cardHelp: Record<Only, string> = { overdue: t.summary.overdueHelp, week: weekWords, mine: t.summary.mineHelp };
 
-  // The day the side panel shows: the one selected in the grid.
-  const panelDay = focused;
-  const panelItems = days.get(panelDay) ?? [];
+  // The day the panel shows: the one chosen in the grid (a click, Enter or
+  // "+N more"), while it is still on the page. Until then there is no panel.
+  const chosen = view !== "list" && openDay && openDay >= range.from && openDay <= range.to ? openDay : null;
+  const panelItems = chosen ? (days.get(chosen) ?? []) : [];
   const panelLate = panelItems.filter((i) => i.state === "overdue").length;
+  const closeDay = () => {
+    setOpenDay(null);
+    // Focus goes back to the day it was opened from.
+    grid.current?.querySelector<HTMLElement>(`[data-day="${focused}"]`)?.focus();
+  };
   const dayPanel = (day: string, list: CalendarItem[]) =>
     list.length === 0 ? (
       <p className="text-sm text-muted">{t.dayEmpty}</p>
@@ -380,28 +394,43 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
       ) : view === "list" ? (
         listView()
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] print:block">
+        <div className={`grid items-start gap-4 print:block ${chosen && wide ? "2xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
           <div className="flex min-w-0 flex-col gap-3">
             {gridView()}
+            <p className="hidden text-xs text-muted sm:block print:hidden">{t.keyboardHelp}</p>
             {loaded && items.length === 0 && empty()}
           </div>
-          {/* The selected day, beside the grid on wide screens. */}
-          <aside aria-label={longDay.format(asDate(panelDay))} className="hidden rounded-panel border border-line bg-panel p-4 lg:block print:hidden">
-            <h3 className="text-base font-semibold">{longDay.format(asDate(panelDay))}</h3>
-            <p className="mb-3 text-sm text-muted">
-              {panelItems.length ? fill(plural(t.itemsCount, panelItems.length), { count: numbers.format(panelItems.length) }) : t.noItems}
-              {" · "}
-              {fill(plural(t.overdueCount, panelLate), { count: numbers.format(panelLate) })}
-            </p>
-            {loaded ? dayPanel(panelDay, panelItems) : null}
-            <p className="mt-3 text-xs text-muted">{t.keyboardHelp}</p>
-          </aside>
+          {/* A chosen day, beside the grid on very wide screens only: until one is chosen the grid has the whole width. */}
+          {chosen && wide && (
+            <aside aria-label={longDay.format(asDate(chosen))} className="hidden rounded-panel border border-line bg-panel p-4 2xl:block print:hidden">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-base font-semibold">{longDay.format(asDate(chosen))}</h3>
+                {words && (
+                  <button
+                    type="button"
+                    onClick={closeDay}
+                    aria-label={words.close}
+                    title={words.close}
+                    className="-me-2 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+              <p className="mb-3 text-sm text-muted">
+                {panelItems.length ? fill(plural(t.itemsCount, panelItems.length), { count: numbers.format(panelItems.length) }) : t.noItems}
+                {" · "}
+                {fill(plural(t.overdueCount, panelLate), { count: numbers.format(panelLate) })}
+              </p>
+              {loaded ? dayPanel(chosen, panelItems) : null}
+            </aside>
+          )}
         </div>
       )}
 
-      {/* On narrower screens the day opens over the page. */}
-      <Drawer open={!!openDay && !wide} onClose={() => setOpenDay(null)} title={openDay ? longDay.format(asDate(openDay)) : ""}>
-        {openDay && dayPanel(openDay, days.get(openDay) ?? [])}
+      {/* On narrower screens the day opens over the page, from the inline end. */}
+      <Drawer open={!!chosen && !wide} onClose={() => setOpenDay(null)} title={chosen ? longDay.format(asDate(chosen)) : ""}>
+        {chosen && dayPanel(chosen, panelItems)}
       </Drawer>
     </div>
   );

@@ -175,6 +175,8 @@ export type SignedMinutes = {
   reference: string;
   committee: { name: Localized };
   meetingOn: string;
+  /** `HH:mm` on the client's clock, when the meeting was given a time. */
+  startsAtTime?: string | null;
   place: Localized | null;
   pack: { number: string; month: string } | null;
   attendees: { name: Localized | null; status: string }[];
@@ -226,7 +228,7 @@ export function minutesPdfHtml(m: SignedMinutes, o: { locale: Locale; defaultLoc
   const header = [
     [w.committee, pick(m.committee.name)],
     [w.reference, ref(m.reference)],
-    [w.day, wordDay(m.meetingOn, o.locale)],
+    [w.day, m.startsAtTime ? `${wordDay(m.meetingOn, o.locale)} · ${ref(m.startsAtTime)}` : wordDay(m.meetingOn, o.locale)],
     ...(m.place ? [[w.place, pick(m.place)]] : []),
     [w.pack, m.pack ? fill(w.packOf, { number: ref(m.pack.number), month: wordMonth(m.pack.month, o.locale) }) : w.noPack],
     [w.present, names('present')],

@@ -23,7 +23,7 @@ export type CommitteeRow = {
   role: "chair" | "member" | "reader";
   openActions: number;
   overdueActions: number;
-  nextMeeting: { id: string; meetingOn: string } | null;
+  nextMeeting: { id: string; meetingOn: string; startsAtTime?: string | null } | null;
   /** It has not met within its frequency. */
   notMet?: boolean;
 };
@@ -31,7 +31,8 @@ export type CommitteeRow = {
 export const meetingStatuses = ["planned", "draft", "awaiting_signature", "signed", "cancelled"] as const;
 export type MeetingStatus = (typeof meetingStatuses)[number];
 
-export type MeetingRow = { id: string; reference: string; meetingOn: string; status: MeetingStatus };
+/** `startsAtTime`: HH:mm on the client's clock, when the meeting was given a time of day. */
+export type MeetingRow = { id: string; reference: string; meetingOn: string; startsAtTime?: string | null; status: MeetingStatus };
 
 /** An action of the shared engine that a signed decision called for. */
 export type ActionArising = {
@@ -130,6 +131,8 @@ export type Meeting = {
   reference: string;
   committee: { id: string; code: string; name: Localized };
   meetingOn: string;
+  /** HH:mm on the client's clock; null: no time of day given. */
+  startsAtTime?: string | null;
   place: Localized | null;
   status: MeetingStatus;
   pack: { id: string; number: string; month: string; contentHash: string | null } | null;

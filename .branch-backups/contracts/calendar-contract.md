@@ -23,7 +23,8 @@ type CalendarItem = {
   kind: CalendarKind;
   id: string;          // the record's id (or occurrence id)
   date: string;        // YYYY-MM-DD, client time zone
-  time?: string;       // HH:mm, client time zone: training sessions only
+  time?: string;       // HH:mm, client time zone: training sessions, and
+                       // committee meetings that were given a time; else absent
   title: string;       // already picked for `locale` (pick())
   reference?: string;  // e.g. CHK-2026-0004, POL-12, ACT-…
   state: 'due' | 'overdue' | 'done' | 'scheduled';
@@ -42,8 +43,14 @@ PCI evidence view and the actions tracker use; never a weaker rule):
 - `action`: action due dates
 - `provider_review`: supplier review date; `provider_aoc`: AOC expiry
 - `inventory_expiry`: key and certificate expiry
-- `committee_meeting`: meeting date only; a meeting has no time of day yet
-  (security review 44, decision 2: a later schema change)
+- `committee_meeting`: meeting date, and `time` when the meeting was given a
+  time of day (`committee_meetings.starts_at_time`, migration 0153: a `time`
+  with no zone, read on the client's clock like a training session's; null
+  for a meeting with none, and then `time` is left out). This is the later
+  schema change of security review 44, decision 2. The time is optional on
+  `POST /committees/:id/meetings` and `PATCH /committees/meetings/:id` as
+  `startsAtTime` (`HH:mm`, 24 hours, or null to clear), audited with the day,
+  answered beside `meetingOn`, and part of what the chair signs when given.
 - `training_session`: session date and time; `training_due`: the caller's
   own assignment due date
 - `investigation_deadline`: investigation due dates
@@ -73,6 +80,10 @@ Rules:
   It defaults to month on wide screens and list on phones (under 640 px).
 - Filters: Mine / Everything I can see (shown only when meaningful), plus
   checkboxes per kind, kept in the URL.
+- A chosen day's items (a click, Enter or "+N more") open in a panel on the
+  inline-end side. From 1536 px it sits beside the grid; below that it opens
+  over the page as a drawer. Until a day is chosen the grid has the whole
+  width, so chips stay readable at 1280 px.
 - Month grid built with logical properties, so Arabic mirrors: Saturday or
   Sunday first, following the locale's week, via Intl. Each day shows up to 3
   chips with a "+N more" popover. The chip colour is per kind, with an icon,

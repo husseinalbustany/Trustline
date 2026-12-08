@@ -7710,6 +7710,8 @@
       "title": "Réunion du {date}",
       "committee": "Comité",
       "day": "Date",
+      "time": "Heure de début",
+      "timeHelp": "À l’heure de l’établissement : {zone}. Laissez vide si l’heure n’est pas encore fixée.",
       "place": "Lieu",
       "noPlace": "Non précisé",
       "pack": "Dossier présenté",

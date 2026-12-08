@@ -111,9 +111,9 @@ on paper or in someone's mailbox.
 | `GET /committees` | any staff | those the caller reads |
 | `GET /committees/:id` | reader of it | members by role (chair, members), its packs, escalated risks (when risks is on and the caller reads them), meetings, open actions, matters arising |
 | `POST /committees`, `PATCH /committees/:id` | `committees.manage` | as the risk settings do |
-| `GET /committees/:id/meetings`, `POST /committees/:id/meetings` | reader; preparer | `{ meetingOn, place?, packId? }` |
+| `GET /committees/:id/meetings`, `POST /committees/:id/meetings` | reader; preparer | `{ meetingOn, startsAtTime?, place?, packId? }` (`startsAtTime`: `HH:mm` on the client's clock, or null) |
 | `GET /committees/meetings/:id` | reader | the meeting, minutes, matters arising, actions |
-| `PATCH /committees/meetings/:id` | preparer | day, place, pack, `revision` |
+| `PATCH /committees/meetings/:id` | preparer | day, time of day, place, pack, `revision` |
 | `PUT /committees/meetings/:id/attendees` | preparer | `{ attendees: [{ userId, status }], revision }` |
 | `POST /committees/meetings/:id/items`, `PATCH …/items/:itemId`, `DELETE …/items/:itemId`, `PUT …/items/order` | preparer | per-language text, `revision` |
 | `PUT /committees/meetings/:id/items/:itemId/actions` | preparer | the proposed actions |
@@ -129,7 +129,7 @@ on paper or in someone's mailbox.
 ## Data outline
 
 - **`committee_meetings`:**
-  - `reference`, `committee_id`, `meeting_on`, `place`, `pack_id`, `status`;
+  - `reference`, `committee_id`, `meeting_on`, `starts_at_time` (optional: a time with no zone, on the client's clock), `place`, `pack_id`, `status`;
   - `chair_id` (sent to), `content_hash`, `content_salt`, `sent_at`, `sent_by`;
   - `signature_id`, `signed_at`, `signed_content` (what was signed, with matters arising);
   - `cancelled_reason`, `revision`, `created_by`, the times.

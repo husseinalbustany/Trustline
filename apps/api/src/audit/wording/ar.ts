@@ -548,6 +548,7 @@ export const ar: AuditWording = {
       committeeId: "اللجنة",
       basis: "أساس الإغلاق",
       meetingOn: "الاجتماع",
+      startsAtTime: "وقت البدء",
       current: "التقييم الحالي",
       target: "التقييم المستهدف",
       controls: "الضوابط الرقابية",

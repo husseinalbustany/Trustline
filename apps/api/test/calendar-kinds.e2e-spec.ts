@@ -149,6 +149,13 @@ describe('Calendar: policies, committees, training sessions, investigations', ()
       expect(of(await calendar(quality, '&scope=all'), 'committee_meeting')).toEqual([expect.objectContaining({ id: meetingId, mine: false })]);
     });
 
+    it('shows a meeting’s time of day once it is given one', async () => {
+      const m = (await as(chair).get(`/committees/meetings/${meetingId}`).expect(200)).body;
+      await as(chair).patch(`/committees/meetings/${meetingId}`, { startsAtTime: '13:45', revision: m.revision }).expect(200);
+      expect(of(await calendar(member), 'committee_meeting')).toEqual([expect.objectContaining({ id: meetingId, date: shiftDay(today, 9), time: '13:45' })]);
+      expect(of(await calendar(quality, '&scope=all'), 'committee_meeting')).toEqual([expect.objectContaining({ id: meetingId, time: '13:45', mine: false })]);
+    });
+
     it('shows nothing of a meeting to a reader without standing, nor to another hospital', async () => {
       for (const who of [outsider, reader, otherOfficer]) expect(of(await calendar(who, '&scope=all'), 'committee_meeting')).toEqual([]);
     });

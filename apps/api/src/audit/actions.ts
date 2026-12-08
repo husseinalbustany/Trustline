@@ -527,8 +527,8 @@ export const AUDIT_ACTIONS = {
   // The committees themselves, kept under their own routes (decision 2).
   committee_created: code('organization', 'risk_committee', ['code', 'name', 'position', 'memberRoleId', 'chairRoleId', 'frequency', 'quorum', 'minutesDueDays', 'signatureDueDays']),
   committee_updated: code('organization', 'risk_committee', ['name', 'position', 'memberRoleId', 'chairRoleId', 'active', 'frequency', 'quorum', 'minutesDueDays', 'signatureDueDays']),
-  committee_meeting_planned: code('reports', 'committee_meeting', ['reference', 'committeeId', 'meetingOn', 'packId']),
-  committee_meeting_updated: code('reports', 'committee_meeting', ['meetingOn', 'packId', 'changed']),
+  committee_meeting_planned: code('reports', 'committee_meeting', ['reference', 'committeeId', 'meetingOn', 'startsAtTime', 'packId']),
+  committee_meeting_updated: code('reports', 'committee_meeting', ['meetingOn', 'startsAtTime', 'packId', 'changed']),
   committee_attendees_set: code('reports', 'committee_meeting', ['present', 'apologies', 'absent', 'inAttendance', 'outsiders']),
   committee_item_added: code('reports', 'committee_meeting', ['itemId', 'position']),
   committee_item_updated: code('reports', 'committee_meeting', ['itemId', 'changed']),

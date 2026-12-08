@@ -29,7 +29,7 @@ import { dateTimeFormat, dayFormat, fill, languageNameIn, momentFrom, numberForm
 import { isReviewer } from "@/lib/identity";
 import { useCopy } from "@/lib/use-copy";
 import { ItemRecordsDialog, ItemRecordsList, recordTypesOn } from "./item-records";
-import { ArisingList, MeetingPill, useInLang, type CommitteeWords } from "./parts";
+import { ArisingList, ClockTime, MeetingPill, useInLang, type CommitteeWords } from "./parts";
 
 type Open =
   | { kind: "edit" | "attendees" | "send" | "sign" | "return" | "cancel" | "addItem" }
@@ -215,6 +215,7 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         status={<MeetingPill t={t} status={meeting.status} />}
         facts={[
           { label: t.meeting.day, value: day(meeting.meetingOn) },
+          ...(meeting.startsAtTime ? [{ label: t.meeting.time, value: <ClockTime time={meeting.startsAtTime} /> }] : []),
           { label: t.meeting.place, value: inLang(meeting.place) ? <bdi>{inLang(meeting.place)}</bdi> : t.meeting.noPlace },
           {
             label: t.meeting.pack,
@@ -574,10 +575,13 @@ export function MeetingPage({ lang, t, a, signature }: CommitteeWords & { signat
         busyLabel={t.saving}
         explain={explain}
         done={t.meeting.saved}
-        onSubmit={(form) => change("", "PATCH", { meetingOn: form.meetingOn, place: localizedIn(form.place), packId: form.packId || null, ...rev })}
+        onSubmit={(form) => change("", "PATCH", { meetingOn: form.meetingOn, startsAtTime: form.startsAtTime || null, place: localizedIn(form.place), packId: form.packId || null, ...rev })}
       >
         <Field label={t.meeting.day}>
           <input type="date" name="meetingOn" required defaultValue={meeting.meetingOn} dir="ltr" className={`${inputClass} sm:max-w-56`} />
+        </Field>
+        <Field label={t.meeting.time} optional help={fill(t.meeting.timeHelp, { zone: session.tenant.timeZone })}>
+          <input type="time" name="startsAtTime" defaultValue={meeting.startsAtTime ?? ""} dir="ltr" className={`${inputClass} sm:max-w-56`} />
         </Field>
         <LocalizedField label={t.meeting.place} name="place" locales={locales} maxLength={200} value={meeting.place} />
         <Field label={t.meeting.pack} optional>

@@ -549,6 +549,7 @@ export const fr: AuditWording = {
       committeeId: "Comité",
       basis: "Motif de clôture",
       meetingOn: "Réunion",
+      startsAtTime: "Heure de début",
       current: "Niveau actuel",
       target: "Niveau cible",
       controls: "Moyens de maîtrise",

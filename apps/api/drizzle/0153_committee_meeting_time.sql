@@ -1,0 +1,1 @@
+ALTER TABLE "committee_meetings" ADD COLUMN "starts_at_time" time;
