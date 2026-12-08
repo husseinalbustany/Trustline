@@ -676,7 +676,10 @@ export class UsersController {
         const { rows } = await tx.execute<{ has: boolean }>(
           sql`select public.assistant_has_conversations(${tenant.id}::uuid, ${userId}::uuid) as has`,
         );
-        if (holds || rows[0].has) {
+        // So too someone who has two-factor on, must use it, or had it
+        // reset in the last day (security review 46, S3): a link handed to
+        // an administrator who can also reset it would let them in as them.
+        if (holds || rows[0].has || (await this.twoFactor.resetLinkByEmailOnly(tx, userId))) {
           // Refused before any link is made where it could only be kept
           // readable in the outbox, in production.
           await this.resetLinks.assertCanSendFor(tenant.id, tx);

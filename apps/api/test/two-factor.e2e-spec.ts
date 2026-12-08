@@ -5,7 +5,7 @@ import { auditLog, emailOutbox, notifications, twoFactorRecoveryCodes, users, us
 import { EmailWorker } from '../src/email/email-worker.service.js';
 import { COMPULSORY_FOR_EVERYONE } from '../src/email/kinds.js';
 import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
-import { SESSION_CODE_TRIES } from '../src/identity/two-factor.service.js';
+import { RESET_LINK_EMAIL_ONLY_HOURS, SESSION_CODE_TRIES } from '../src/identity/two-factor.service.js';
 import { codeAt, STEP_SECONDS, stepAt } from '../src/security/totp.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -620,6 +620,96 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
       const checked = await http().post('/auth/invite/check').send({ org: a.slug, token }).expect(200);
       expect(checked.body.secondFactor).toBe(false);
       await accept({ token, password: `tf-plain-${run}-password` }).expect(204);
+    });
+  });
+
+  describe('a new-password link from an administrator (security review 46, S3)', () => {
+    const reason = { en: 'Lost phone, identity checked in person' };
+    const ask = (userId: string, cookie = a.cookie) => http().post(`/users/${userId}/invite`).set('Cookie', cookie);
+    const mailsTo = (email: string) =>
+      bench.owner.db
+        .select({ text: emailOutbox.textBody })
+        .from(emailOutbox)
+        .where(and(eq(emailOutbox.tenantId, a.id), eq(emailOutbox.toAddress, email)));
+    /** Emailed to the person, and nothing of the link in the answer. */
+    const expectEmailedOnly = async (res: { status: number; body: Record<string, unknown> }, person: Staff) => {
+      expect(res.status).toBe(202);
+      expect(Object.keys(res.body).sort()).toEqual(['byEmail', 'expiresAt']);
+      expect(res.body.byEmail).toBe(true);
+      const mails = await mailsTo(person.email);
+      const token = /token=([A-Za-z0-9_-]+)/.exec(mails.map((m) => m.text ?? '').join('\n'))?.[1];
+      expect(token).toBeDefined();
+      expect(JSON.stringify(res.body)).not.toContain(token);
+      expect((await lastAudit(a.id, 'sign_in_link_created', person.id)).changes).toEqual({ purpose: 'password_reset', byEmail: true });
+    };
+
+    it('needs a session and users.manage, valid input, and a person of this hospital', async () => {
+      await freshStep();
+      const person = await staff(a);
+      await enrol(person);
+      const plain = await staff(a);
+      await http().post(`/users/${person.id}/invite`).expect(401);
+      await ask(person.id, plain.cookie).expect(403);
+      await ask(person.id).send({ sendByEmail: 'yes' }).expect(400);
+      await ask(person.id, b.cookie).expect(404);
+      expect(await mailsTo(person.email)).toHaveLength(0);
+      expect(await lastAudit(a.id, 'sign_in_link_created', person.id)).toBeUndefined();
+    });
+
+    it('is still handed to the administrator for someone without two-factor, and for a first invitation', async () => {
+      const person = await staff(a);
+      const handed = await ask(person.id).expect(201);
+      expect(handed.body.token).toEqual(expect.any(String));
+      expect(await mailsTo(person.email)).toHaveLength(0);
+      // Invited, never signed in, with a role that requires two-factor: there is no password to take over yet.
+      const invited = await bench.createStaff(a, `p${++n}`, { role: 'tf_manager', orgUnitId: null }, { signIn: false });
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      const first = await ask(invited.id).expect(201);
+      expect(first.body.token).toEqual(expect.any(String));
+    });
+
+    it('is emailed only, never returned, for someone who has two-factor on', async () => {
+      await freshStep();
+      const person = await staff(a);
+      await enrol(person);
+      await expectEmailedOnly(await ask(person.id), person);
+    });
+
+    it('is emailed only for someone whose roles require two-factor', async () => {
+      const manager = await staff(a, 'tf_manager');
+      // Not required while it is not enforced: handed, as before.
+      expect((await ask(manager.id).expect(201)).body.token).toEqual(expect.any(String));
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      await expectEmailedOnly(await ask(manager.id), manager);
+    });
+
+    it('is emailed only for a day after their two-factor was reset, and handed again after it', async () => {
+      await freshStep();
+      const person = await staff(a);
+      await enrol(person);
+      await http().post(`/users/${person.id}/two-factor/reset`).set('Cookie', a.cookie).send({ reason }).expect(204);
+      await expectEmailedOnly(await ask(person.id), person);
+      await bench.owner.db
+        .update(userTwoFactor)
+        .set({ resetAt: new Date(Date.now() - (RESET_LINK_EMAIL_ONLY_HOURS * 60 + 5) * 60_000) })
+        .where(eq(userTwoFactor.userId, person.id));
+      expect((await ask(person.id).expect(201)).body.token).toEqual(expect.any(String));
+    });
+
+    it('is refused, and no link made, where the email could not be sent', async () => {
+      await freshStep();
+      const person = await staff(a);
+      await enrol(person);
+      // In production a link is never kept readable in the outbox.
+      const env = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        expect((await ask(person.id).expect(503)).body).toEqual({ code: 'link_not_sent' });
+      } finally {
+        process.env.NODE_ENV = env;
+      }
+      expect(await mailsTo(person.email)).toHaveLength(0);
+      expect(await lastAudit(a.id, 'sign_in_link_created', person.id)).toBeUndefined();
     });
   });
 

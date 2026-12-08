@@ -60,6 +60,12 @@ export const ENROL_MINUTES = 15;
 export const SESSION_CODE_TRIES = 5;
 export const SESSION_CODE_LOCK_MINUTES = 15;
 
+/**
+ * For how long after someone's two-factor was reset a new-password link for
+ * them is emailed only (security review 46, S3).
+ */
+export const RESET_LINK_EMAIL_ONLY_HOURS = 24;
+
 export const ISSUER = 'Trustline';
 
 type Purpose = 'verify' | 'enrol';
@@ -120,6 +126,24 @@ export class TwoFactorService {
         ),
       );
     return new Set(rows.map((r) => r.id));
+  }
+
+  /**
+   * Whether a new-password link for this person goes to them by email only,
+   * never to the administrator who asked for it (security review 46, S3):
+   * they have two-factor on, or their roles require it, or it was reset in
+   * the last RESET_LINK_EMAIL_ONLY_HOURS. Otherwise one administrator could
+   * reset a colleague's two-factor, take the link, set a password, enrol an
+   * authenticator of their own and act as them.
+   */
+  async resetLinkByEmailOnly(tx: Transaction, userId: string, at = new Date()) {
+    const [row] = await tx
+      .select({ enabledAt: userTwoFactor.enabledAt, resetAt: userTwoFactor.resetAt })
+      .from(userTwoFactor)
+      .where(eq(userTwoFactor.userId, userId));
+    if (row?.enabledAt) return true;
+    if (row?.resetAt && row.resetAt.getTime() > at.getTime() - RESET_LINK_EMAIL_ONLY_HOURS * 3_600_000) return true;
+    return (await this.owingEnrolment(tx, { userId })).size > 0;
   }
 
   /**
