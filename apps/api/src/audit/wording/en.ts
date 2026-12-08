@@ -548,6 +548,7 @@ export const en: AuditWording = {
       committeeId: "Committee",
       basis: "Basis for closing",
       meetingOn: "Meeting",
+      startsAtTime: "Start time",
       current: "Current rating",
       target: "Target rating",
       controls: "Controls",

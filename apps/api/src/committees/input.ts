@@ -10,14 +10,18 @@ import { RECORD_TYPES } from './item-records.js';
  */
 const revision = z.number().int().min(1);
 const day = z.iso.date();
+/** A time of day on the client's clock, `HH:mm` (24 hours); null: none. */
+const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 export const planSchema = z.strictObject({
   meetingOn: day,
+  startsAtTime: timeOfDay.nullable().optional(),
   place: optionalLocalizedText(200).optional(),
   packId: z.uuid().nullable().optional(),
 });
 export const meetingUpdateSchema = z.strictObject({
   meetingOn: day.optional(),
+  startsAtTime: timeOfDay.nullable().optional(),
   place: optionalLocalizedText(200).optional(),
   packId: z.uuid().nullable().optional(),
   revision,

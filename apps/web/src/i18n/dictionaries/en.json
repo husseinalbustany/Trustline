@@ -7710,6 +7710,8 @@
       "title": "Meeting of {date}",
       "committee": "Committee",
       "day": "Date",
+      "time": "Start time",
+      "timeHelp": "In the organization's time: {zone}. Leave it empty if no time is set yet.",
       "place": "Place",
       "noPlace": "Not stated",
       "pack": "Pack presented",

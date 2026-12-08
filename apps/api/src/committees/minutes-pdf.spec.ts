@@ -48,6 +48,11 @@ describe('the minutes PDF’s wording (language review 16)', () => {
     expect(render('fr')).toContain('présidence du comité');
   });
 
+  it('prints the meeting’s time of day beside its day only when it has one, left to right', () => {
+    expect(render('en')).not.toContain('09:30');
+    for (const l of ['en', 'ar', 'fr'] as const) expect(render(l, minutes({ startsAtTime: '09:30' }))).toContain(' · ⁦09:30⁩');
+  });
+
   it('names the records an item discussed by their references, in each language', () => {
     const m = minutes({ items: [{ position: 1, title: { en: 'Falls', ar: 'السقوط', fr: 'Chutes' }, discussion: null, decision: null, records: [{ reference: 'INC-2026-00007' }, { reference: 'RSK-2026-00003' }], actions: [] }] });
     expect(render('en', m)).toContain('Records discussed');

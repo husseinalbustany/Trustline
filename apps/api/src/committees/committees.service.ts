@@ -14,7 +14,7 @@ import { covers } from '../identity/scope.js';
 import { dayOf } from '../i18n/time-zones.js';
 import { packsOfCommittee } from '../reports/packs/committee-packs.js';
 import { risksBeforeCommittee } from '../risks/committee-risks.js';
-import { assertMayNameRoles, cadenceOf, COMMITTEE_ACTION_SOURCE, committeeFields, membersOf, rolesHeld, standingOf } from './access.js';
+import { assertMayNameRoles, cadenceOf, clock, COMMITTEE_ACTION_SOURCE, committeeFields, membersOf, rolesHeld, standingOf } from './access.js';
 import { CommitteeMeetings } from './meetings.service.js';
 
 const OPEN = ['open', 'in_progress'];
@@ -80,10 +80,10 @@ export class CommitteesService implements OnModuleInit {
         if (!standing.reads) continue;
         const open = (await this.meetings.arising(tx, auth.tenant.timeZone, await this.meetings.signedBefore(tx, c.id))).filter((a) => OPEN.includes(a.status));
         const [next] = await tx
-          .select({ id: committeeMeetings.id, meetingOn: committeeMeetings.meetingOn })
+          .select({ id: committeeMeetings.id, meetingOn: committeeMeetings.meetingOn, startsAtTime: clock(committeeMeetings.startsAtTime) })
           .from(committeeMeetings)
           .where(and(eq(committeeMeetings.committeeId, c.id), inArray(committeeMeetings.status, ['planned', 'draft'])))
-          .orderBy(asc(committeeMeetings.meetingOn))
+          .orderBy(asc(committeeMeetings.meetingOn), asc(committeeMeetings.startsAtTime))
           .limit(1);
         items.push({
           id: c.id,

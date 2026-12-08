@@ -15,6 +15,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  time,
   timestamp,
   unique,
   uniqueIndex,
@@ -4620,6 +4621,9 @@ export const committeeMeetings = pgTable(
     // `CMT-2026-00004`.
     reference: text().notNull(),
     meetingOn: date({ mode: 'string' }).notNull(),
+    // When it starts on that day, on the client's clock (the tenant's time
+    // zone, as a training session's time is shown); null: no time given.
+    startsAtTime: time(),
     place: jsonb().$type<Localized>(),
     packId: uuid(),
     // planned, draft, awaiting_signature, signed, cancelled.

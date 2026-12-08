@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { StatePill } from "@/components/actions/parts";
 import { useSession } from "@/components/shell/session";
 import { EmptyState } from "@/components/ui/panel";
@@ -22,6 +23,30 @@ export type CommitteeWords = {
 export function useInLang(lang: string) {
   const session = useSession();
   return (text: Localized | null | undefined) => pick(text, lang, session.tenant.defaultLocale);
+}
+
+/** A time of day (HH:mm, on the client's clock): one piece, left to right in every language. */
+export function ClockTime({ time }: { time: string }) {
+  return (
+    <bdi dir="ltr" className="tabular-nums">
+      {time}
+    </bdi>
+  );
+}
+
+/** A meeting's day, and its time of day when it was given one. */
+export function MeetingWhen({ day, time }: { day: ReactNode; time?: string | null }) {
+  return (
+    <>
+      {day}
+      {time && (
+        <>
+          {" · "}
+          <ClockTime time={time} />
+        </>
+      )}
+    </>
+  );
 }
 
 export function MeetingPill({ t, status }: { t: CommitteesText; status: MeetingStatus }) {

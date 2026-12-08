@@ -31,6 +31,8 @@ import { dayOf } from '../i18n/time-zones.js';
 import { nextReference } from '../incidents/reference.js';
 import { issuedPackOf } from '../reports/packs/committee-packs.js';
 import {
+  clock,
+  clockOf,
   COMMITTEE_ACTION_SOURCE,
   committeeById,
   mayChair,
@@ -135,7 +137,7 @@ export class CommitteeMeetings {
 
   meetingsOf(tx: Transaction, committeeId: string) {
     return tx
-      .select({ id: committeeMeetings.id, reference: committeeMeetings.reference, meetingOn: committeeMeetings.meetingOn, status: committeeMeetings.status })
+      .select({ id: committeeMeetings.id, reference: committeeMeetings.reference, meetingOn: committeeMeetings.meetingOn, startsAtTime: clock(committeeMeetings.startsAtTime), status: committeeMeetings.status })
       .from(committeeMeetings)
       .where(eq(committeeMeetings.committeeId, committeeId))
       .orderBy(desc(committeeMeetings.meetingOn), desc(committeeMeetings.reference));
@@ -153,7 +155,7 @@ export class CommitteeMeetings {
       const committee = await committeeById(tx, meeting.committeeId);
       if (!committee || !standingOf(auth, committee, await rolesHeld(tx, auth.user.id)).reads) return { items: [] };
       return {
-        items: [{ id: meeting.id, reference: meeting.reference, meetingOn: meeting.meetingOn, status: meeting.status as Status, committee: { id: committee.id, code: committee.code, name: committee.name } }],
+        items: [{ id: meeting.id, reference: meeting.reference, meetingOn: meeting.meetingOn, startsAtTime: clockOf(meeting.startsAtTime), status: meeting.status as Status, committee: { id: committee.id, code: committee.code, name: committee.name } }],
       };
     });
   }
@@ -252,6 +254,8 @@ export class CommitteeMeetings {
       reference: meeting.reference,
       committeeId: meeting.committeeId,
       meetingOn: meeting.meetingOn,
+      // Only when given, so that minutes sent or signed before keep their hash.
+      ...(meeting.startsAtTime && { startsAtTime: clockOf(meeting.startsAtTime) }),
       place: meeting.place ?? null,
       pack: pack ? { id: pack.id, number: pack.number, contentHash: pack.contentHash } : null,
       attendees: minutes.attendees,
@@ -356,6 +360,7 @@ export class CommitteeMeetings {
         reference: meeting.reference,
         committee: { id: committee.id, code: committee.code, name: committee.name },
         meetingOn: meeting.meetingOn,
+        startsAtTime: clockOf(meeting.startsAtTime),
         place: null,
         status: meeting.status as Status,
         pack: null,
@@ -404,6 +409,7 @@ export class CommitteeMeetings {
       reference: meeting.reference,
       committee: { id: committee.id, code: committee.code, name: frozenNames.committee },
       meetingOn: meeting.meetingOn,
+      startsAtTime: clockOf(meeting.startsAtTime),
       place: meeting.place,
       status: meeting.status as Status,
       pack: pack ? { id: pack.id, number: pack.number, month: pack.month.slice(0, 7), contentHash: pack.contentHash } : null,
@@ -482,7 +488,7 @@ export class CommitteeMeetings {
   // Planning.
 
   /** Plans a meeting of a committee; its members are told. */
-  plan(auth: AuthContext, committeeId: string, input: { meetingOn: string; place?: Localized | null; packId?: string | null }) {
+  plan(auth: AuthContext, committeeId: string, input: { meetingOn: string; startsAtTime?: string | null; place?: Localized | null; packId?: string | null }) {
     this.assertText(auth, input.place);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { committee, standing } = await this.committeeFor(tx, auth, committeeId);
@@ -497,6 +503,7 @@ export class CommitteeMeetings {
           committeeId,
           reference,
           meetingOn: input.meetingOn,
+          startsAtTime: input.startsAtTime ?? null,
           place: input.place ?? null,
           packId: input.packId ?? null,
           createdBy: auth.user.id,
@@ -506,6 +513,7 @@ export class CommitteeMeetings {
         reference,
         committeeId,
         meetingOn: input.meetingOn,
+        startsAtTime: input.startsAtTime ?? null,
         packId: input.packId ?? null,
       });
       await this.tellMembers(tx, auth, committee, meeting, 'committee_meeting_scheduled');
@@ -513,20 +521,22 @@ export class CommitteeMeetings {
     });
   }
 
-  /** Its day, place or pack; members are told of a new day. */
-  update(auth: AuthContext, id: string, input: { meetingOn?: string; place?: Localized | null; packId?: string | null; revision: number }) {
+  /** Its day, time of day, place or pack; members are told of a new day. */
+  update(auth: AuthContext, id: string, input: { meetingOn?: string; startsAtTime?: string | null; place?: Localized | null; packId?: string | null; revision: number }) {
     this.assertText(auth, input.place);
     return this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { meeting, committee } = await this.writable(tx, auth, id, input.revision);
       if (input.packId && !(await issuedPackOf(tx, input.packId, committee.id))) throw new BadRequestException({ code: 'unknown_pack', field: 'packId' });
       const changes: Record<string, unknown> = {};
       if (input.meetingOn !== undefined && input.meetingOn !== meeting.meetingOn) changes.meetingOn = input.meetingOn;
+      if (input.startsAtTime !== undefined && input.startsAtTime !== clockOf(meeting.startsAtTime)) changes.startsAtTime = input.startsAtTime;
       if (input.place !== undefined && JSON.stringify(input.place) !== JSON.stringify(meeting.place)) changes.place = input.place;
       if (input.packId !== undefined && input.packId !== meeting.packId) changes.packId = input.packId;
       if (Object.keys(changes).length > 0) {
         await this.touch(tx, meeting, changes as Partial<typeof committeeMeetings.$inferInsert>, false);
         await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'committee_meeting_updated', 'committee_meeting', id, {
           ...('meetingOn' in changes && { meetingOn: changes.meetingOn }),
+          ...('startsAtTime' in changes && { startsAtTime: changes.startsAtTime }),
           ...('packId' in changes && { packId: changes.packId }),
           changed: Object.keys(changes).sort(),
         });

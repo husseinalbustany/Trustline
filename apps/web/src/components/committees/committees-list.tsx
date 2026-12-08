@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { DataList, ListEmpty, type Column } from "@/components/ui/data-list";
+import { Filled } from "@/components/ui/filled";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -15,7 +16,7 @@ import { committeePath, type CommitteeRow, type CommitteesText } from "@/lib/com
 import { dayFormat, fill, numberFormat } from "@/lib/format";
 import { isReviewer } from "@/lib/identity";
 import { CommitteeForm } from "./committee-form";
-import { useInLang } from "./parts";
+import { MeetingWhen, useInLang } from "./parts";
 
 /**
  * The committees the reader may read: their own, as a member or chair, or
@@ -52,7 +53,7 @@ export function CommitteesList({ lang, t }: { lang: string; t: CommitteesText })
       <Pill tone="neutral">{t.list.inactive}</Pill>
     ) : (
       <span className="flex flex-wrap items-center gap-2">
-        {c.nextMeeting ? day(c.nextMeeting.meetingOn) : <span className="text-muted">{t.list.noMeeting}</span>}
+        {c.nextMeeting ? <MeetingWhen day={day(c.nextMeeting.meetingOn)} time={c.nextMeeting.startsAtTime} /> : <span className="text-muted">{t.list.noMeeting}</span>}
         {/* Time run out: it has not met within its frequency. */}
         {c.notMet && <Pill tone="danger">{t.list.notMet}</Pill>}
       </span>
@@ -101,7 +102,17 @@ export function CommitteesList({ lang, t }: { lang: string; t: CommitteesText })
                 </span>
               </p>
               <div className="text-meta text-muted">
-                {c.active && <span className="me-2">{fill(t.labelled, { label: t.list.nextMeeting, value: c.nextMeeting ? (day(c.nextMeeting.meetingOn) ?? "") : t.list.noMeeting })}</span>}
+                {c.active && (
+                  <span className="me-2">
+                    <Filled
+                      pattern={t.labelled}
+                      values={{
+                        label: t.list.nextMeeting,
+                        value: c.nextMeeting ? <MeetingWhen day={day(c.nextMeeting.meetingOn)} time={c.nextMeeting.startsAtTime} /> : t.list.noMeeting,
+                      }}
+                    />
+                  </span>
+                )}
                 {(!c.active || c.notMet) && (c.active ? <Pill tone="danger">{t.list.notMet}</Pill> : next(c))}
               </div>
             </div>

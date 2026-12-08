@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql, type AnyColumn } from 'drizzle-orm';
 import { REVIEW_OVERDUE_DAYS } from '../compliance/compliance-check.service.js';
-import { committeeFields, rolesHeld, standingOf } from '../committees/access.js';
+import { clock, committeeFields, rolesHeld, standingOf } from '../committees/access.js';
 import { ComplianceService } from '../compliance/compliance.service.js';
 import { ApprovalEngine } from '../approvals/approval-engine.service.js';
 import { actions, committeeMeetings, committees, controlCheckOccurrences, controlChecks, investigations, trainingSessions, documentAcknowledgements, documents, documentVersions, inventoryCrypto, providers, risks, trainingAssignments, trainingCourses } from '../database/schema.js';
@@ -192,13 +192,13 @@ export class CalendarService {
 
       if (this.wants(auth, ask, 'committee_meeting')) {
         // The committees module's own rule (committees/access.ts): each committee's standing.
-        // A meeting has a day, no time of day.
+        // A meeting has a day and, when one was given, a time of day on the client's clock.
         const held = await rolesHeld(tx, me);
         const standing = new Map((await tx.select(committeeFields).from(committees)).map((c) => [c.id, standingOf(auth, c, held)]));
         const readable = [...standing].filter(([, s]) => s.reads && (!mineOnly || s.member)).map(([id]) => id);
         if (readable.length > 0) {
           const rows = await tx
-            .select({ id: committeeMeetings.id, committeeId: committeeMeetings.committeeId, reference: committeeMeetings.reference, title: committees.name, date: committeeMeetings.meetingOn, status: committeeMeetings.status })
+            .select({ id: committeeMeetings.id, committeeId: committeeMeetings.committeeId, reference: committeeMeetings.reference, title: committees.name, date: committeeMeetings.meetingOn, time: clock(committeeMeetings.startsAtTime), status: committeeMeetings.status })
             .from(committeeMeetings)
             .innerJoin(committees, eq(committees.id, committeeMeetings.committeeId))
             .where(and(inArray(committeeMeetings.committeeId, readable), ne(committeeMeetings.status, 'cancelled'), within(committeeMeetings.meetingOn)))
@@ -206,7 +206,7 @@ export class CalendarService {
             .limit(limit);
           for (const r of rows) {
             const done = r.status === 'awaiting_signature' || r.status === 'signed';
-            items.push({ kind: 'committee_meeting', id: r.id, date: r.date, title: title(r.title), reference: r.reference, state: done ? 'done' : 'scheduled', mine: standing.get(r.committeeId)!.member, path: `/committees/meetings/${r.id}` });
+            items.push({ kind: 'committee_meeting', id: r.id, date: r.date, ...(r.time && { time: r.time }), title: title(r.title), reference: r.reference, state: done ? 'done' : 'scheduled', mine: standing.get(r.committeeId)!.member, path: `/committees/meetings/${r.id}` });
           }
         }
       }
