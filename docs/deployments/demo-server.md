@@ -522,14 +522,25 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
 
 ## What is left
 
-- **PCI features in the fintech demo.** `seed-fintech.ts` makes people,
-  risks, incidents, an investigation, documents and courses. It makes no
-  compliance checks, providers, inventory, attachments or external notices,
-  and sets no requirement references, so the PCI DSS evidence view shows
-  only 12.10.1. The PCI evidence the company keeps was mapped
-  requirement by requirement to what the seed would need, with invented
-  records only. Building that is a change to the seed, then
-  `--reset-fintech` on the server.
+- **PCI features in the fintech demo: built in the seed, not yet on the
+  server.** `seed-fintech.ts` now makes the compliance calendar (the 15
+  starter checks and six of a card programme, with their earlier cycles),
+  the provider register, the PCI inventory, the external notices, the
+  steering group's meetings, a classroom session, risk reviews and small
+  invented evidence files, with requirement references throughout: the
+  PCI DSS evidence view has records under all twelve requirements and the
+  calendar has every kind of date in the next 60 days. The server still
+  has the client as an earlier seed built it: `--reset-fintech` there
+  builds it again (ask first, as under "Demo data").
+- **The seed's evidence files on the server.** `seed-demo.sh` and
+  `seed-client.sh` run the seed in a container of its own with
+  `ATTACHMENT_STORAGE_DIR=/tmp/attachments`, which is thrown away with the
+  container. The files the seed attaches would be listed in the app, and
+  their download would fail: the bytes never reach the API's `attachments`
+  volume. Before `--reset-fintech`, the seed's container must write to
+  that volume, as the user the API reads it as. Not changed here: it
+  touches the container's hardening (`--cap-drop ALL`) and needs trying on
+  the server.
 - **Cloudflare** must stay **DNS only** for this name. Proxied, every
   visitor would reach Caddy from a Cloudflare address, and the limits per
   address would count them all as one. That would need `trusted_proxies`

@@ -23,6 +23,15 @@ Outside production, `TWO_FACTOR_ENFORCEMENT=off` stops requiring it, for
 local work and for the tests of everything else. It is ignored when
 `NODE_ENV=production`. People who turned it on use it either way.
 
+`pnpm db:seed` signs its demonstration people in through the real sign-in,
+so its administrators are enrolled for real and their setup links printed
+once. It checks for the key before it builds anything
+(`ensureTwoFactorKey`, `apps/api/src/database/seed-sign-in.ts`): with
+none set, outside production, it makes a random one and writes it to the
+repository's `.env` (ignored by git), so that the API started next opens
+what the seed sealed; in production, or with no `.env` to keep it in, it
+stops with nothing changed.
+
 ## Codes
 
 - TOTP (RFC 6238): HMAC-SHA-1, 30-second steps, 6 digits. Every common

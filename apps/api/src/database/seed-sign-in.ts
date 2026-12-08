@@ -1,7 +1,59 @@
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { ENV_FILE } from '../env.js';
 import { codeAt, fromBase32, stepAt } from '../security/totp.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Call = <T = any>(method: string, path: string, body?: unknown, cookie?: string) => Promise<T>;
+
+const KEY = 'TWO_FACTOR_KEY';
+/** As security/totp.ts reads it: 32 characters or more. */
+const KEY_LENGTH = 32;
+
+/**
+ * Makes sure, before a seed changes anything, that its administrators can
+ * be enrolled in two-factor sign-in: enrolment seals each secret with
+ * `TWO_FACTOR_KEY` (security/totp.ts), and without it the first
+ * administrator's sign-in answers 503 `two_factor_unavailable`, which used
+ * to leave a client half-built.
+ *
+ * - A key is set: nothing to do.
+ * - Outside production with `TWO_FACTOR_ENFORCEMENT=off`: nobody is
+ *   required to enrol, so none is needed.
+ * - Outside production, no key, and the repository's `.env` exists (local
+ *   work): a random key is made and written to that file, which git
+ *   ignores, so that the API started next (`pnpm dev`) opens the secrets
+ *   this run seals. The key itself is never printed.
+ * - Otherwise (production, or no `.env` to keep it in): refused, with
+ *   nothing changed. A key made for one run would seal enrolments no API
+ *   could open again.
+ */
+export function ensureTwoFactorKey({
+  env = process.env,
+  envFile = ENV_FILE,
+  log = console.log,
+}: { env?: NodeJS.ProcessEnv; envFile?: string; log?: (line: string) => void } = {}): 'set' | 'not_needed' | 'made' {
+  const value = env[KEY]?.trim() ?? '';
+  if (value.length >= KEY_LENGTH) return 'set';
+  const production = env.NODE_ENV === 'production';
+  if (!production && env.TWO_FACTOR_ENFORCEMENT === 'off') return 'not_needed';
+  const why = `${KEY} ${value ? `is shorter than ${KEY_LENGTH} characters` : 'is not set'}: the seed's administrators could not be enrolled in two-factor sign-in (503 two_factor_unavailable). Nothing was changed.`;
+  if (value) throw new Error(`${why} Set one of ${KEY_LENGTH} characters or more.`);
+  if (production) throw new Error(`${why} Run the seed with the API's own key (${KEY} or ${KEY}_FILE).`);
+  if (!existsSync(envFile)) {
+    throw new Error(`${why} Set ${KEY} to the key the API runs with (.env.example says how to make one), or copy .env.example to .env and run the seed again: it then makes one there.`);
+  }
+  const made = randomBytes(32).toString('base64url');
+  const text = readFileSync(envFile, 'utf8');
+  const line = `${KEY}=${made}`;
+  // An empty assignment is filled in; otherwise the key is added at the end.
+  const empty = new RegExp(`^[ \\t]*${KEY}[ \\t]*=[ \\t]*$`, 'm');
+  const note = '# Two-factor sign-in, for local work: made by `pnpm db:seed`. Changing it voids every enrolment.';
+  writeFileSync(envFile, empty.test(text) ? text.replace(empty, line) : `${text}${text.endsWith('\n') || text === '' ? '' : '\n'}${note}\n${line}\n`);
+  env[KEY] = made;
+  log(`${KEY} was not set: a key for local work was made and written to ${envFile} (git ignores it). The API started from this checkout uses it; the key is not shown.`);
+  return 'made';
+}
 
 /**
  * How the demonstration seeds sign their people in: through the real

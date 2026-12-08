@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 // environment win, so CI and production configure the process directly.
 const envFile = resolve(import.meta.dirname, '../../../.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
+/** The repo-root `.env`, whether or not it exists. */
+export const ENV_FILE = envFile;
 
 /**
  * Secrets given as files (Docker secrets, mounted key files): for each of

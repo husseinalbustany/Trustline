@@ -1,12 +1,14 @@
 import { shiftDay } from '../i18n/time-zones.js';
 import type { FintechClient, StoryKey, UnitKey } from './seed-fintech-client.js';
+import { csvFile, pdfFile, type EvidenceFile } from './seed-fintech-evidence.js';
 import { firstDueFor, HISTORY, recordHistory } from './seed-fintech-history.js';
 
 /**
  * The PCI DSS programme of the fintech demonstration client
  * (seed-fintech.ts), through the API: the compliance calendar, the
  * third-party provider register, the PCI inventory, and the external
- * notices of the major incident. Every company, bank, provider and person
+ * notices of the major incident, with the evidence files of each
+ * (seed-fintech-evidence.ts). Every company, bank, provider and person
  * here is invented, and no text holds a card number.
  */
 
@@ -15,8 +17,11 @@ export type Call = <T = any>(method: string, path: string, body?: unknown, cooki
 /** A person as the seed acts as them: their account, their password for signatures, their session. */
 export type Person = { id: string; email: string; password: string; cookie: string };
 export type People = Record<StoryKey, Person>;
+/** A file added to a record, as `POST /attachments` takes one; answers the attachment. */
+export type Upload = (recordType: string, recordId: string, purpose: 'evidence' | 'completion_evidence' | 'supporting', file: EvidenceFile, cookie: string) => Promise<{ id: string }>;
 export type Ctx = {
   call: Call;
+  upload: Upload;
   p: People;
   units: Record<UnitKey, string>;
   today: string;
@@ -24,7 +29,7 @@ export type Ctx = {
   at: (daysAgo: number, hour: number) => string;
   client: FintechClient;
   /** References the story's records are given, for the records that speak of them. */
-  story: { scriptIncident?: string; mailboxIncident?: string; investigation?: string; scriptAction?: string };
+  story: { scriptIncident?: string; mailboxIncident?: string; investigation?: string; scriptAction?: string; riskIds?: string[] };
 };
 
 export const en = (text: string) => ({ en: text });
@@ -57,9 +62,11 @@ type Act = { title: string; description: string; owner: StoryKey; dueIn: number;
  * few days or today performed and signed today; two overdue, each with an
  * action that says why and when it will be done; one performed and
  * waiting for its review; two done with issues, signed with their
- * remediation.
+ * remediation. Each occurrence performed now has its evidence file, added
+ * by its performer before the reviewer signs what is there; of the earlier
+ * cycles, those whose record is a report or a ticket have theirs.
  */
-export async function complianceCalendar({ call, p, today, story }: Ctx) {
+export async function complianceCalendar({ call, upload, p, today, story }: Ctx) {
   const keeper = other(p, ['tomas', 'leila', 'admin'], [])!;
   const starters = (await call<{ items: { code: string; title: { en: string }; description: { en: string }; requirements: string[]; frequencyMonths: number }[] }>('GET', '/compliance/starters', undefined, keeper.cookie)).items;
   const incident = story.scriptIncident ?? 'the payment page incident';
@@ -75,6 +82,8 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
     state: 'open' | 'performed' | 'signed' | 'issues';
     note?: string;
     evidence?: string;
+    /** The evidence file, when it is not the record sheet made from the note. */
+    file?: EvidenceFile;
     review?: string;
     remediation?: string;
     /** On a result with issues: the action that remedies it. On an overdue occurrence: why, and when it will be done. */
@@ -144,6 +153,15 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
       performer: 'priya', reviewer: 'leila', dueIn: -3, state: 'issues',
       note: `Seven scripts on the redemption page. Six are served from our own servers with integrity checks, are in the script inventory and are justified. The seventh, the partner analytics script, was loaded from the partner's content network (Larkspan Content Network, fictional) with no integrity check and was not in the inventory: it is the script changed in ${incident}, and has been off the page since. Tamper detection ran every week; its one alert is that incident. Done three days late, during the incident.`,
       evidence: 'Script inventory of the redemption page, this month',
+      file: csvFile('Script inventory of the redemption page, this month', ['Script', 'Served from', 'Integrity check', 'In inventory', 'Justification', 'Result'], [
+        ['Page framework bundle', 'Own servers', 'Yes', 'Yes', 'Runs the redemption page', 'Authorized'],
+        ['Points balance widget', 'Own servers', 'Yes', 'Yes', 'Shows the member their points', 'Authorized'],
+        ['Top-up form loader', 'Own servers', 'Yes', 'Yes', 'Loads the processor hosted payment fields', 'Authorized'],
+        ['Session keep-alive', 'Own servers', 'Yes', 'Yes', 'Keeps the member signed in during redemption', 'Authorized'],
+        ['Accessibility helper', 'Own servers', 'Yes', 'Yes', 'Keyboard and screen reader support', 'Authorized'],
+        ['Error reporting', 'Own servers', 'Yes', 'Yes', 'Reports page errors to engineering', 'Authorized'],
+        ['Partner analytics script', 'Partner content network (fictional)', 'No', 'No', 'None recorded', 'Not authorized: removed from the page'],
+      ]),
       remediation: `The analytics script stays off the page until it is served from our own servers with an integrity check, as ${investigation} recommends; that action is owned by Engineering${story.scriptAction ? ` (${story.scriptAction})` : ''}. Third-party scripts are being brought into the change procedure.`,
       action: { title: 'No third-party script reaches a payment page without a change record and an inventory entry', description: `As ${investigation} recommends: the change procedure covers scripts loaded from others, and the script inventory is checked at each release.`, owner: 'priya', dueIn: 30, strength: 'intermediate', hierarchy: 'administrative' },
       review: 'Inventory matches the page; the third-party script is off the page and its remediation is tracked in the investigation.',
@@ -172,6 +190,7 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
 
   let made = 0;
   let history = 0;
+  let files = 0;
   const row = { n: 0 };
   const raise = (occurrence: string, by: Person, act: Act) =>
     call('POST', `/compliance/occurrences/${occurrence}/actions`, {
@@ -212,7 +231,9 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
       // Recorded by a compliance manager who is not its reviewer, signed by the reviewer.
       const recorder = other(p, ['tomas', 'leila', 'admin'], [reviewer]);
       if (recorder) {
-        check = await recordHistory(call, p, today, check, past, recorder, reviewer, row);
+        const recorded = await recordHistory(call, upload, p, today, check, past, recorder, reviewer, row, source?.title.en ?? plan.custom!.title);
+        check = recorded.view;
+        files += recorded.files;
         history += past.length;
       }
     }
@@ -230,6 +251,18 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
       note: en(plan.note!),
       evidenceReference: plan.evidence ?? null,
     }, performer.cookie);
+    // The evidence of what was performed, added by its performer: the reviewer signs what is there.
+    const title = source?.title.en ?? plan.custom!.title;
+    const evidence = await upload('control_check_occurrence', occurrence, 'evidence', plan.file ?? pdfFile(plan.evidence ?? title, [
+      ['Control check', title],
+      ['PCI DSS requirements', [...(source?.requirements ?? plan.custom!.requirements), ...(plan.also ?? [])].join(', ')],
+      ['Due', current],
+      ['Performed on', today],
+      ['Result', plan.state === 'issues' ? 'Done with issues' : 'Done'],
+      ['What was done', plan.note!],
+      ...(plan.remediation ? [['Remediation', plan.remediation] as [string, string]] : []),
+    ]), performer.cookie);
+    files += 1;
     if (plan.state === 'performed') continue;
     if (plan.state === 'issues') {
       // Signed only with its remediation (PCI DSS 12.4.2.1).
@@ -240,11 +273,11 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
     await call('POST', `/compliance/occurrences/${occurrence}/sign`, {
       password: reviewer.password,
       performedAt: performed.performedAt,
-      attachmentIds: [],
+      attachmentIds: [evidence.id],
       reviewNote: en(plan.review ?? 'Evidence read.'),
     }, reviewer.cookie);
   }
-  return { checks: made, history };
+  return { checks: made, history, files };
 }
 
 type Responsibility = 'provider' | 'client' | 'shared' | 'not_applicable';
@@ -258,9 +291,11 @@ const matrix = (lines: Record<string, Responsibility>, notes: Record<string, str
  * name among them (the content network that served the changed script,
  * the helpdesk where a card number was found, the code hosting of the
  * phishing). The processor's AOC has run out and the content network and
- * the helpdesk were never assessed, as the risk register says.
+ * the helpdesk were never assessed, as the risk register says. The cloud
+ * host's AOC runs out within weeks, and several yearly reviews fall due in
+ * the next two months. Each review has its record attached.
  */
-export async function providerRegister({ call, p, today, story }: Ctx) {
+export async function providerRegister({ call, upload, p, today, story }: Ctx) {
   const keeper = other(p, ['tomas', 'leila', 'admin'], [])!;
   const day = (n: number) => shiftDay(today, n);
   type Review = [number, 'compliant' | 'not_compliant' | 'no_evidence', string];
@@ -276,6 +311,7 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
     acknowledged?: boolean;
     compliance: 'aoc' | 'in_client_assessment' | 'not_assessed';
     aocDaysAgo?: number;
+    /** The next review, in days from today, where it is sooner than a year after the last one. */
     nextReviewIn?: number;
     lines: Record<string, Responsibility>;
     notes?: Record<string, string>;
@@ -285,6 +321,7 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
   const all = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [String(i + 1), 'not_applicable' as Responsibility]));
   const incident = story.scriptIncident ?? 'the payment page incident';
   const mailbox = story.mailboxIncident ?? 'an incident';
+  let files = 0;
   const specs: Spec[] = [
     {
       name: 'Stratus Harbor Cloud (fictional)',
@@ -292,10 +329,11 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
       accountData: 'handles', owner: 'farah', status: 'active',
       dueDiligence: [-420, 'Security questionnaire, AOC as a service provider and responsibility matrix reviewed before migration.'],
       agreement: [-400, 'MSA-CLOUD-2025-03, security schedule 2'],
-      compliance: 'aoc', aocDaysAgo: 200,
+      // Its AOC runs out in 40 days; the new one is asked for at the yearly review, due just after.
+      compliance: 'aoc', aocDaysAgo: 325,
       lines: { '1': 'shared', '2': 'shared', '3': 'shared', '4': 'shared', '5': 'client', '6': 'client', '7': 'shared', '8': 'shared', '9': 'provider', '10': 'shared', '11': 'shared', '12': 'shared' },
       notes: { '9': 'Physical security of the data centres.', '1': 'The provider secures its network; we keep our security groups.', '3': 'The key service and its HSMs are theirs; our keys and their use are ours.' },
-      reviews: [[-195, 'compliant', 'Current AOC as a service provider read; our responsibilities match the matrix.']],
+      reviews: [[-320, 'compliant', 'Current AOC as a service provider read; our responsibilities match the matrix.']],
     },
     {
       name: 'Pellucid Payments (fictional)',
@@ -387,7 +425,7 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
       agreement: [-370, 'Scanning subscription SS-2025-09'],
       compliance: 'not_assessed',
       lines: { ...all, '11': 'shared' },
-      reviews: [[-100, 'compliant', 'Listing still current; scan reports received each quarter.']],
+      reviews: [[-340, 'compliant', 'Listing still current; scan reports received each quarter.']],
     },
     {
       name: 'Fernpost Messaging (fictional)',
@@ -429,17 +467,37 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
     const lines = matrix(s.lines, s.notes);
     if (lines.length > 0) view = await call('PUT', `/providers/${view.id}/responsibilities`, { lines, revision: view.revision }, keeper.cookie);
     for (const [daysAgo, outcome, note] of s.reviews ?? []) {
-      view = await call('POST', `/providers/${view.id}/reviews`, {
+      const reviewed = await call<{ id: string; revision: number; reference: string; reviews: { id: string; reviewedOn: string }[] }>('POST', `/providers/${view.id}/reviews`, {
         reviewedOn: day(daysAgo),
         outcome,
         ...(aocDate && { aocDate, aocExpiresOn }),
         note: en(note),
         revision: view.revision,
       }, keeper.cookie);
+      view = reviewed;
+      // The review's record (12.8.4): what was read, and what was found.
+      const review = reviewed.reviews.find((r) => r.reviewedOn === day(daysAgo));
+      if (review) {
+        // Named for the provider, not its reference and day: a long run of digits in a file's name is refused as a possible card number.
+        await upload('provider_review', review.id, 'evidence', pdfFile(`Provider review record ${s.name}`, [
+          ['Provider', `${s.name} (${reviewed.reference})`],
+          ['Services', s.services],
+          ['Reviewed on', day(daysAgo)],
+          ['Outcome', { compliant: 'Compliant', not_compliant: 'Not compliant', no_evidence: 'No evidence received' }[outcome]],
+          ...(aocDate ? [['Attestation of compliance', `Dated ${aocDate}, valid until ${aocExpiresOn}`] as [string, string]] : []),
+          ['Agreement', s.agreement?.[1] ?? 'None'],
+          ['Finding', note],
+        ]), keeper.cookie);
+        files += 1;
+      }
+    }
+    // A review sets the next one a year on; where the story has it sooner, the register says so.
+    if (s.nextReviewIn !== undefined && (s.reviews ?? []).length > 0) {
+      view = await call('PATCH', `/providers/${view.id}`, { revision: view.revision, nextReviewOn: day(s.nextReviewIn) }, keeper.cookie);
     }
     if (s.ended) await call('POST', `/providers/${view.id}/end`, { endedOn: day(s.ended[0]), reason: en(s.ended[1]), revision: view.revision }, keeper.cookie);
   }
-  return specs.length;
+  return { providers: specs.length, files };
 }
 
 /**
@@ -494,7 +552,7 @@ export async function pciInventory({ call, p, today }: Ctx) {
     ['Key-encrypting key in the cloud key service', 'Wraps the data-encryption and matching keys; never leaves the hardware security modules.', 'key', 'AES-256, HSM-backed', null, 'Cloud key service', 'leila', 700],
     ['Bank file transfer server certificate', 'Identifies the gateway to the partner banks over mutually authenticated TLS (4.2.1).', 'certificate', 'TLS 1.2 and 1.3, ECDSA P-256', 'Tallow Trust public CA (fictional)', 'Bank file transfer gateway', 'farah', 160],
     ['Redemption site TLS certificate', 'Protects members\' sessions and the payment page in transit (4.2.1).', 'certificate', 'TLS 1.2 and 1.3, ECDHE-RSA-AES256-GCM-SHA384, RSA-2048', 'Tallow Trust public CA (fictional)', 'Points redemption web application', 'farah', 20],
-    ['Processor mutual TLS client certificate', 'Identifies the payment interface to the processor.', 'certificate', 'TLS 1.2, ECDSA P-256', 'Processor\'s private CA', 'Payment interface service', 'priya', 210],
+    ['Processor mutual TLS client certificate', 'Identifies the payment interface to the processor.', 'certificate', 'TLS 1.2, ECDSA P-256', 'Processor\'s private CA', 'Payment interface service', 'priya', 48],
     ['Log forwarding client certificate', 'Authenticates the servers in scope to the central log store.', 'certificate', 'TLS 1.3, RSA-3072', 'Internal CA', 'Central log store', 'jonas', 350],
     ['Bastion SSH certificate authority key', 'Signs short-lived administrator certificates for the bastion hosts.', 'key', 'Ed25519', null, 'Bastion hosts', 'farah', 180],
   ];
