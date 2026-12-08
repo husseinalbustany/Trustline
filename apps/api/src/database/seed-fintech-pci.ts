@@ -1,5 +1,6 @@
 import { shiftDay } from '../i18n/time-zones.js';
 import type { FintechClient, StoryKey, UnitKey } from './seed-fintech-client.js';
+import { evidenceName, evidencePdf, type Upload } from './seed-fintech-evidence.js';
 import { firstDueFor, HISTORY, recordHistory } from './seed-fintech-history.js';
 
 /**
@@ -17,6 +18,8 @@ export type Person = { id: string; email: string; password: string; cookie: stri
 export type People = Record<StoryKey, Person>;
 export type Ctx = {
   call: Call;
+  /** Attaches a file to a record, as its uploader (seed-fintech-evidence.ts). */
+  upload: Upload;
   p: People;
   units: Record<UnitKey, string>;
   today: string;
@@ -59,7 +62,7 @@ type Act = { title: string; description: string; owner: StoryKey; dueIn: number;
  * waiting for its review; two done with issues, signed with their
  * remediation.
  */
-export async function complianceCalendar({ call, p, today, story }: Ctx) {
+export async function complianceCalendar({ call, upload, p, today, story }: Ctx) {
   const keeper = other(p, ['tomas', 'leila', 'admin'], [])!;
   const starters = (await call<{ items: { code: string; title: { en: string }; description: { en: string }; requirements: string[]; frequencyMonths: number }[] }>('GET', '/compliance/starters', undefined, keeper.cookie)).items;
   const incident = story.scriptIncident ?? 'the payment page incident';
@@ -197,10 +200,11 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
     // Its earlier cycles, before Trustline: the first is due that many cycles before the one now due.
     const past = HISTORY[plan.starter ?? plan.custom!.title] ?? [];
     const current = shiftDay(today, plan.dueIn);
+    const requirements = [...(source?.requirements ?? plan.custom!.requirements), ...(plan.also ?? [])];
     let check = await call<CheckView>('POST', '/compliance/checks', {
       title: en(source?.title.en ?? plan.custom!.title),
       description: en(source?.description.en ?? plan.custom!.description),
-      requirements: [...(source?.requirements ?? plan.custom!.requirements), ...(plan.also ?? [])],
+      requirements,
       frequencyMonths,
       performerId: performer.id,
       reviewerId: reviewer.id,
@@ -212,7 +216,7 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
       // Recorded by a compliance manager who is not its reviewer, signed by the reviewer.
       const recorder = other(p, ['tomas', 'leila', 'admin'], [reviewer]);
       if (recorder) {
-        check = await recordHistory(call, p, today, check, past, recorder, reviewer, row);
+        check = await recordHistory(call, p, today, check, past, recorder, reviewer, row, { upload, title: source?.title.en ?? plan.custom!.title, requirements });
         history += past.length;
       }
     }
@@ -230,6 +234,19 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
       note: en(plan.note!),
       evidenceReference: plan.evidence ?? null,
     }, performer.cookie);
+    // The performer attaches the evidence the reference names, which the reviewer then signs as seen.
+    const attachmentIds = plan.evidence
+      ? [await upload({ recordType: 'control_check_occurrence', recordId: occurrence }, {
+        name: evidenceName(plan.evidence),
+        bytes: evidencePdf(plan.evidence, [
+          `Control check: ${source?.title.en ?? plan.custom!.title}`,
+          `PCI DSS requirements: ${requirements.join(', ')}`,
+          `Performed on: ${today}. Result: ${plan.state === 'issues' ? 'done with issues' : 'done'}.`,
+          plan.note!,
+          ...(plan.remediation ? [`Remediation: ${plan.remediation}`] : []),
+        ]),
+      }, performer.cookie)]
+      : [];
     if (plan.state === 'performed') continue;
     if (plan.state === 'issues') {
       // Signed only with its remediation (PCI DSS 12.4.2.1).
@@ -240,7 +257,7 @@ export async function complianceCalendar({ call, p, today, story }: Ctx) {
     await call('POST', `/compliance/occurrences/${occurrence}/sign`, {
       password: reviewer.password,
       performedAt: performed.performedAt,
-      attachmentIds: [],
+      attachmentIds,
       reviewNote: en(plan.review ?? 'Evidence read.'),
     }, reviewer.cookie);
   }
@@ -260,7 +277,7 @@ const matrix = (lines: Record<string, Responsibility>, notes: Record<string, str
  * phishing). The processor's AOC has run out and the content network and
  * the helpdesk were never assessed, as the risk register says.
  */
-export async function providerRegister({ call, p, today, story }: Ctx) {
+export async function providerRegister({ call, upload, p, today, story }: Ctx) {
   const keeper = other(p, ['tomas', 'leila', 'admin'], [])!;
   const day = (n: number) => shiftDay(today, n);
   type Review = [number, 'compliant' | 'not_compliant' | 'no_evidence', string];
@@ -410,7 +427,7 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
     const aocDate = s.aocDaysAgo !== undefined ? day(-s.aocDaysAgo) : null;
     // An AOC stands for a year.
     const aocExpiresOn = s.aocDaysAgo !== undefined ? day(365 - s.aocDaysAgo) : null;
-    let view = await call<{ id: string; revision: number }>('POST', '/providers', {
+    let view = await call<{ id: string; revision: number; reviews?: { id: string }[] }>('POST', '/providers', {
       name: en(s.name),
       services: en(s.services),
       accountData: s.accountData,
@@ -429,6 +446,7 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
     const lines = matrix(s.lines, s.notes);
     if (lines.length > 0) view = await call('PUT', `/providers/${view.id}/responsibilities`, { lines, revision: view.revision }, keeper.cookie);
     for (const [daysAgo, outcome, note] of s.reviews ?? []) {
+      const before = new Set(view.reviews?.map((r) => r.id));
       view = await call('POST', `/providers/${view.id}/reviews`, {
         reviewedOn: day(daysAgo),
         outcome,
@@ -436,6 +454,20 @@ export async function providerRegister({ call, p, today, story }: Ctx) {
         note: en(note),
         revision: view.revision,
       }, keeper.cookie);
+      // The review's record: what was read, as the keeper filed it.
+      const made = view.reviews?.find((r) => !before.has(r.id));
+      if (made) {
+        const title = `Provider review: ${s.name}`;
+        await upload({ recordType: 'provider_review', recordId: made.id }, {
+          name: evidenceName(`Provider review ${s.name.replace(/\s*\(.*\)$/, '')} ${day(daysAgo)}`),
+          bytes: evidencePdf(title, [
+            `Services: ${s.services}`,
+            `Reviewed on: ${day(daysAgo)}. Outcome: ${outcome.replace(/_/g, ' ')}.`,
+            ...(aocDate ? [`Attestation of compliance dated ${aocDate}, valid until ${aocExpiresOn}.`] : ['No attestation of compliance on file.']),
+            note,
+          ]),
+        }, keeper.cookie);
+      }
     }
     if (s.ended) await call('POST', `/providers/${view.id}/end`, { endedOn: day(s.ended[0]), reason: en(s.ended[1]), revision: view.revision }, keeper.cookie);
   }

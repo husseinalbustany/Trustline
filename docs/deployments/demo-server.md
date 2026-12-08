@@ -125,9 +125,11 @@ Trustline has its own database `trustline` and login `trustline`, made by
   recovery codes were not kept, so a lost authenticator means another
   administrator resets it.
 - **Fintech client:** organization `fintech-demo`, people
-  `<name>@fintech-demo.invalid`, same file and password. It does not yet
-  show the PCI features (control checks, providers, inventory, evidence by
-  requirement): see "What is left".
+  `<name>@fintech-demo.invalid`, same file and password. It shows the PCI
+  features with invented records: control checks with their earlier cycles
+  and evidence files, providers with their reviews, the PCI inventory, and
+  records under every requirement of the PCI DSS evidence view. A server
+  seeded before 8 December 2026 needs `seed-demo.sh --reset-fintech` once.
 - **Admin portal** (Trustline's own staff side):
   https://trustline.clinova.me/en/platform, the account in
   `/opt/trustline/platform-admin.txt`.
@@ -183,9 +185,11 @@ against the server's database, with the API's own secrets. It writes the
 demo people's password and their two-factor setup links to
 `/opt/trustline/demo-sign-in.txt`. Running it again leaves the fictional
 clients as they are. To build the showcase hospital or the fintech client
-again from scratch, use the seed's `--reset-showcase` or `--reset-fintech`
-(see `apps/api/scripts/seed-showcase.mjs`). This deletes that demo client's
-data only, and needs the database superuser, so ask first.
+again from scratch, pass `--reset-showcase` or `--reset-fintech` to the same
+script (see `apps/api/scripts/seed-showcase.mjs`). This deletes that demo
+client's data only, and needs the database superuser, so ask first. The
+evidence files the seed attaches are moved into the API's
+`trustline_attachments` volume and given to the API's user when it ends.
 
 ### A client's own mail connection
 
@@ -446,14 +450,10 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
 
 ## What is left
 
-- **PCI features in the fintech demo.** `seed-fintech.ts` makes people,
-  risks, incidents, an investigation, documents and courses. It makes no
-  compliance checks, providers, inventory, attachments or external notices,
-  and sets no requirement references, so the PCI DSS evidence view shows
-  only 12.10.1. The PCI evidence the company keeps was mapped
-  requirement by requirement to what the seed would need, with invented
-  records only. Building that is a change to the seed, then
-  `--reset-fintech` on the server.
+- **PCI features in the fintech demo** (built 6 and 8 December 2026):
+  run `sudo bash .../seed-demo.sh --reset-fintech` once on a server seeded
+  before then, so the fintech client is built again with them. Its new
+  sign-in details are in `demo-sign-in.txt`.
 - **Cloudflare** must stay **DNS only** for this name. Proxied, every
   visitor would reach Caddy from a Cloudflare address, and the limits per
   address would count them all as one. That would need `trusted_proxies`

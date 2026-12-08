@@ -12,6 +12,7 @@ import { TwoFactorService } from '../identity/two-factor.service.js';
 import { createDatabase } from './client.js';
 import { seedSignIn } from './seed-sign-in.js';
 import { assertOutsideRepository, DEFAULT_CLIENT, STORY, type ClientPerson, type FintechClient, type UnitKey } from './seed-fintech-client.js';
+import type { Upload } from './seed-fintech-evidence.js';
 import { complianceCalendar, en, evidenceSummary, pciInventory, providerRegister, type Call, type Ctx, type People, type Person } from './seed-fintech-pci.js';
 import { documents } from './seed-fintech-documents.js';
 import { incidents, risks, training } from './seed-fintech-story.js';
@@ -294,6 +295,18 @@ async function build(db: Db, client: FintechClient, passwords: Passwords) {
       const cookieOut = res.headers.getSetCookie?.()[0]?.split(';')[0];
       return (cookieOut ? { body: parsed, cookie: cookieOut } : parsed) as never;
     };
+    // A file to a record through the attachments route: its bytes as the body, its name in X-File-Name.
+    const upload: Upload = async ({ recordType, recordId }, file, cookie) => {
+      const query = new URLSearchParams({ recordType, recordId, purpose: 'evidence' });
+      const res = await fetch(`${base}/attachments?${query}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name), Cookie: cookie },
+        body: new Uint8Array(file.bytes),
+      });
+      const text = await res.text();
+      if (res.status >= 300) throw new Error(`POST /attachments (${recordType}): ${res.status} ${text}`);
+      return (JSON.parse(text) as { id: string }).id;
+    };
     // Through the real sign-in, two-factor enrolment included (seed-sign-in.ts).
     const { login, printEnrolled } = seedSignIn(call, client.slug, passwords.printed ?? '');
     const passwordOf = (email: string) => passwords.of.get(email)!;
@@ -402,6 +415,7 @@ async function build(db: Db, client: FintechClient, passwords: Passwords) {
 
     const ctx: Ctx = {
       call,
+      upload,
       p,
       units,
       today,

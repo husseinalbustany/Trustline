@@ -46,6 +46,14 @@ fi
 cd "$base/current"
 docker build -q -f apps/api/Dockerfile --target build -t trustline-seed:local . > /dev/null
 
+# The evidence files the seed attaches go where the API reads them: its
+# `trustline_attachments` volume, owned by the API's user (uid 10001,
+# apps/api/Dockerfile). The seed, as root with no capabilities, cannot write
+# there, so it writes to a staging folder of root's, and this script moves
+# the files into the volume and hands them to that user once it has run.
+staging=$(mktemp -d "$base/seed-attachments.XXXXXX")
+trap 'rm -rf "$staging"' EXIT
+
 s=/run/secrets
 # Only the secrets the seed uses, each read-only; no Linux capabilities.
 mounts=()
@@ -70,7 +78,8 @@ docker run --rm --network trustline-db \
   -e EXPORT_STORAGE_KEY_FILE=$s/export_storage_key \
   -e EXPORT_STORAGE_DIR=/tmp/exports \
   -e ATTACHMENT_STORE=local \
-  -e ATTACHMENT_STORAGE_DIR=/tmp/attachments \
+  -v "$staging:/var/lib/trustline/attachments" \
+  -e ATTACHMENT_STORAGE_DIR=/var/lib/trustline/attachments \
   -e ATTACHMENT_STORAGE_KEY_FILE=$s/attachment_storage_key \
   -e SIGNING_PIN_PEPPER_FILE=$s/signing_pin_pepper \
   -e TWO_FACTOR_KEY_FILE=$s/two_factor_key \
@@ -78,10 +87,18 @@ docker run --rm --network trustline-db \
   -e WEB_BASE_URL="https://$(grep -E '^TRUSTLINE_DOMAIN=' "$base/.env.production" | cut -d= -f2-)" \
   -e AI_PROVIDERS=fake \
   --entrypoint sh trustline-seed:local \
-  -c 'umask 077; mkdir -p /tmp/exports /tmp/attachments; pnpm db:seed -- "$@"' sh "${args[@]}" \
+  -c 'umask 077; mkdir -p /tmp/exports; pnpm db:seed -- "$@"' sh "${args[@]}" \
   >> "$log" 2>&1 || status=$?
 chmod 0600 "$log"
 [ -e "$passwords" ] && chmod 0600 "$passwords"
+# Moved even after a failed run: the records the seed made before it
+# stopped are in the database and name their files.
+if [ -n "$(find "$staging" -type f -print -quit)" ]; then
+  volume=$(docker volume inspect -f '{{.Mountpoint}}' trustline_attachments)
+  cp -a "$staging/." "$volume/"
+  chown -R 10001:10001 "$volume"
+  echo "evidence files moved into the attachments volume: $(find "$staging" -type f | wc -l)"
+fi
 # What can be shown: the lines with neither a password nor a two-factor link.
 grep -viE 'password|otpauth|secret' "$log" | tail -15
 echo "seed exit status: $status (full output: $log; passwords, if any: $passwords; both root only)"

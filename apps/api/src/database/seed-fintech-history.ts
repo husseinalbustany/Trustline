@@ -1,6 +1,7 @@
 import { monthsAfter } from '../compliance/compliance.service.js';
 import { shiftDay } from '../i18n/time-zones.js';
 import type { StoryKey } from './seed-fintech-client.js';
+import { evidenceName, evidencePdf, type Upload } from './seed-fintech-evidence.js';
 import { en, type Call, type People, type Person } from './seed-fintech-pci.js';
 
 /**
@@ -136,7 +137,10 @@ const open = (view: CheckView) => view.occurrences.find((o) => o.status === 'ope
  * signed; answers the check, its open occurrence the one now due. Rows
  * of the tracker numbered across the calendar, as one spreadsheet would.
  */
-export async function recordHistory(call: Call, p: People, today: string, view: CheckView, past: Past[], recorder: Person, reviewer: Person, row: { n: number }) {
+export async function recordHistory(
+  call: Call, p: People, today: string, view: CheckView, past: Past[], recorder: Person, reviewer: Person, row: { n: number },
+  files?: { upload: Upload; title: string; requirements: string[] },
+) {
   for (const cycle of past) {
     const occurrence = open(view);
     // A few days early unless late; never before the cycle began, never on or after go-live.
@@ -165,11 +169,24 @@ export async function recordHistory(call: Call, p: People, today: string, view: 
       const action = made.action ?? made;
       await call('POST', `/actions/${action.id}/complete`, { revision: action.revision, note: cycle.fix!.done }, owner.cookie);
     }
+    // The record kept at the time, attached by whoever records the cycle; none for a cycle not done.
+    const attachmentIds = files && cycle.result !== 'not_done'
+      ? [await files.upload({ recordType: 'control_check_occurrence', recordId: occurrence.id }, {
+        name: evidenceName(cycle.evidence),
+        bytes: evidencePdf(cycle.evidence, [
+          `Control check: ${files.title}`,
+          `PCI DSS requirements: ${files.requirements.join(', ')}`,
+          `Due on: ${occurrence.dueOn}. Performed on: ${performedOn}. Result: ${cycle.result === 'done_with_issues' ? 'done with issues' : 'done'}.`,
+          cycle.note,
+          ...(cycle.remediation ? [`Remediation: ${cycle.remediation}`] : []),
+        ]),
+      }, recorder.cookie)]
+      : [];
     const performed = view.occurrences.find((o) => o.id === occurrence.id)!;
     view = await call<CheckView>('POST', `/compliance/occurrences/${occurrence.id}/sign`, {
       password: reviewer.password,
       performedAt: performed.performedAt,
-      attachmentIds: [],
+      attachmentIds,
     }, reviewer.cookie);
   }
   return view;
