@@ -140,7 +140,10 @@ export class PlatformMailController {
    * Edits a connection, or deactivates it (`active: false`) or activates it
    * again. Not deactivated while a client uses it (409 `connection_in_use`,
    * with the `tenantIds`): the client's email would stop. Its server and
-   * login can be mended while clients use it.
+   * login can be mended while clients use it. A change that is only
+   * `active: false` is not refused for a missing login (400
+   * `login_required` in production), so that a connection with none can
+   * always be switched off (security review 47, M1).
    */
   @Patch('connections/:id')
   async update(@Param('id') id: string, @Body() body: unknown, @Req() req: PlatformRequest) {
@@ -156,7 +159,8 @@ export class PlatformMailController {
           .for('update');
         if (!current) throw new NotFoundException();
         const next = { ...current, ...parsed.data } as MailConnectionFields;
-        assertMailConnection(next);
+        const switchingOff = Object.keys(parsed.data).length === 1 && parsed.data.active === false;
+        assertMailConnection(next, process.env, { switchingOff });
         if (next.credentialEnv !== current.credentialEnv) await this.assertCredentialFree(tx, next.credentialEnv, connectionId);
         if (!next.active && current.active) {
           const using = await tx

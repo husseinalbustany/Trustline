@@ -170,6 +170,8 @@ export function heldMessage(route: MailHeld, clientId: string) {
       return `Email: ${which} cannot send: the credential in ${route.credentialEnv ?? 'its credential variable'} belongs to another host (its _HOST line). Its email waits; correct the connection's host, or the credential's _HOST line and restart the API`;
     case 'host_not_allowed':
       return `Email: ${which} cannot send: its host is not one on the internet. Its email waits; correct the connection's host`;
+    case 'login_required':
+      return `Email: ${which} cannot send: it has no login, which a connection must have in production. Its email waits; give the connection a user name and a credential variable, or choose another connection for the client`;
     case 'connection_inactive':
       return `Email: ${which} is deactivated. Its email waits; choose another connection for the client`;
   }

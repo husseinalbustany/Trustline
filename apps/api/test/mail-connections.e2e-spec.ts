@@ -515,6 +515,72 @@ describe('per-client mail delivery', () => {
       }
     });
 
+    it('holds, in production, a connection with no login that was already there: no client is given it, its client’s email is not sent, and it can be switched off (security review 47, M1)', async () => {
+      const own = fake();
+      sending(() => own.sender);
+      const toB = () => own.asked.filter((m) => m.tenantId === b.id);
+      const openPath = () => `/platform/mail/connections/${open.body.id}`;
+      // Made outside production, where a server that asks for no login is
+      // allowed, and given to a client there: as a row from before the rule.
+      const open = await portal('post', '/platform/mail/connections')
+        .send(smtpBody({ name: `${bench.prefix} open relay`, username: null, credentialEnv: null }))
+        .expect(201);
+      const sender = ownSender(open.body.id, { fromAddress: 'quality@client-b.example', fromName: 'Client B Quality', replyTo: null });
+      await portal('put', `/platform/tenants/${b.id}/mail`).send(sender).expect(200);
+      const env = process.env.NODE_ENV;
+      try {
+        // Outside production it sends.
+        await queueOne(b);
+        expect(await work()).toMatchObject({ kept: 1, held: 0 });
+        expect(toB()).toHaveLength(1);
+
+        process.env.NODE_ENV = 'production';
+        // No client is given it, and the one on it is not saved on it again.
+        const settingsOfA = (await portal('get', `/platform/tenants/${a.id}/mail`).expect(200)).body;
+        const logged = (await platformLog('mail_client_settings_updated')).length;
+        expect((await portal('put', `/platform/tenants/${a.id}/mail`).send(ownSender(open.body.id)).expect(400)).body).toEqual({ code: 'login_required' });
+        expect((await portal('put', `/platform/tenants/${b.id}/mail`).send({ ...sender, fromName: 'Client B' }).expect(400)).body.code).toBe('login_required');
+        expect((await portal('get', `/platform/tenants/${a.id}/mail`).expect(200)).body).toEqual(settingsOfA);
+        expect(await platformLog('mail_client_settings_updated')).toHaveLength(logged);
+
+        // The email of the client already on it waits: nothing is sent
+        // through it, by the worker or as a test message.
+        await queueOne(b);
+        await queueOne(a);
+        expect(await work()).toMatchObject({ held: 1, kept: 1 });
+        expect(toB()).toHaveLength(1);
+        expect((await queueOf(b)).map((r) => `${r.status} ${r.attempts}`).sort()).toEqual(['pending 0', 'sent 1']);
+        expect((await portal('get', `/platform/tenants/${b.id}/mail`).expect(200)).body).toMatchObject({
+          delivery: 'held',
+          held: 'login_required',
+          fromName: 'Client B Quality',
+        });
+        expect((await portal('post', `/platform/tenants/${b.id}/mail/test`).send({ to: 'someone@test.example' }).expect(409)).body.code).toBe('login_required');
+        expect(toB()).toHaveLength(1);
+        // A client with a login goes on.
+        expect((await portal('get', `/platform/tenants/${a.id}/mail`).expect(200)).body).toMatchObject({ delivery: 'outbox', held: null });
+
+        // Switched off, once its client is on another service: a change that
+        // is only that is not asked for a login. Anything more still is.
+        expect((await portal('patch', openPath()).send({ active: false }).expect(409)).body.code).toBe('connection_in_use');
+        await portal('put', `/platform/tenants/${b.id}/mail`).send({ connectionId: null }).expect(200);
+        expect((await portal('patch', openPath()).send({ active: false, name: `${bench.prefix} closed relay` }).expect(400)).body.code).toBe('login_required');
+        expect((await portal('patch', openPath()).send({ active: false }).expect(200)).body).toMatchObject({ active: false, credentialEnv: null });
+        expect((await platformLog('mail_connection_updated'))[0].details).toEqual({
+          connectionId: open.body.id,
+          changes: { active: { from: true, to: false } },
+        });
+        expect((await portal('patch', openPath()).send({ active: true }).expect(400)).body.code).toBe('login_required');
+        // What waited goes out through the deployment's service.
+        expect(await work()).toMatchObject({ held: 0, kept: 1 });
+        expect(toB()).toHaveLength(1);
+      } finally {
+        process.env.NODE_ENV = env;
+        routes.drop(open.body.id);
+        await portal('put', `/platform/tenants/${b.id}/mail`).send({ connectionId: null }).expect(200);
+      }
+    });
+
     it('pauses a connection that cannot be reached for a while, its clients only, counting only the attempt made (finding 3)', async () => {
       // nodemailer's own shape of a server that drops the packets.
       const down = fake(() => Object.assign(new Error('Connection timeout'), { code: 'ETIMEDOUT', command: 'CONN' }));

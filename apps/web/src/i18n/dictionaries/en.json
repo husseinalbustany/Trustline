@@ -1928,6 +1928,7 @@
           "credentials_missing": "Its connection's credential variable is not set on the server. Its email waits in the queue, for up to a day, until it is set.",
           "credential_host_mismatch": "Its connection's credential is tied to another server, so it is not used. Its email waits in the queue, for up to a day, until the connection's server or the credential's _HOST line is corrected.",
           "host_not_allowed": "Its connection's server is not one on the internet. Its email waits in the queue, for up to a day, until the server is corrected or another service is chosen.",
+          "login_required": "Its connection has no login, which a connection must have on this server, so nothing is sent through it. Its email waits in the queue, for up to a day, until the connection is given a login or another service is chosen.",
           "connection_inactive": "Its connection is deactivated. Its email waits in the queue, for up to a day, until the connection is activated or another service is chosen.",
           "other": "Its connection cannot send now. Its email waits in the queue, for up to a day."
         },
@@ -1965,6 +1966,7 @@
           "credentials_missing": "Cannot send: the connection's credential variable is not set on the server.",
           "credential_host_mismatch": "Cannot send: the connection's credential is tied to another server, so it was not used and no server was contacted.",
           "host_not_allowed": "Cannot send: the connection's server is not one on the internet.",
+          "login_required": "Cannot send: the connection has no login, which a connection must have on this server. Give it a login, or choose another mail service.",
           "connection_inactive": "Cannot send: the connection is deactivated. Activate it, or choose another mail service.",
           "invalid": "Enter one email address, such as name@example.org."
         }

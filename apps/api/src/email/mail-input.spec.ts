@@ -31,6 +31,14 @@ describe('what a mail connection must be', () => {
     ).toBe('login_required');
   });
 
+  it('is not asked for a login by a change that only switches it off, and for every other rule still (security review 47, M1)', () => {
+    const production = { NODE_ENV: 'production' };
+    expect(codeOf(() => assertMailConnection(noLogin, production, { switchingOff: true }))).toBeNull();
+    expect(codeOf(() => assertMailConnection(noLogin, production, { switchingOff: false }))).toBe('login_required');
+    expect(codeOf(() => assertMailConnection({ ...noLogin, username: 'relay' }, production, { switchingOff: true }))).toBe('login_incomplete');
+    expect(codeOf(() => assertMailConnection({ ...noLogin, host: '10.0.0.5' }, production, { switchingOff: true }))).toBe('host_not_allowed');
+  });
+
   it('is on one of the ports mail is submitted on (security review 45, C1)', () => {
     expect([...MAIL_PORTS]).toEqual([25, 465, 587, 2525]);
     const body = { kind: 'smtp', name: 'Relay', host: 'smtp.mail.example' };

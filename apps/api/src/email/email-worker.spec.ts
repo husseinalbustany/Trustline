@@ -55,10 +55,11 @@ describe('what the worker logs of a mail service that cannot send', () => {
     expect(heldMessage(held('credential_host_mismatch'), clientId)).toContain('belongs to another host');
     expect(heldMessage(held('host_not_allowed'), clientId)).toContain('its host is not one on the internet');
     expect(heldMessage(held('connection_inactive'), clientId)).toContain('is deactivated');
-    for (const reason of ['credentials_missing', 'credential_host_mismatch', 'host_not_allowed'] as const) {
+    expect(heldMessage(held('login_required'), clientId)).toContain('it has no login');
+    for (const reason of ['credentials_missing', 'credential_host_mismatch', 'host_not_allowed', 'login_required'] as const) {
       expect(heldMessage(held(reason), clientId)).not.toContain('deactivated');
     }
-    for (const reason of ['credentials_missing', 'credential_host_mismatch', 'host_not_allowed', 'connection_inactive'] as const) {
+    for (const reason of ['credentials_missing', 'credential_host_mismatch', 'host_not_allowed', 'login_required', 'connection_inactive'] as const) {
       const message = heldMessage(held(reason), clientId);
       expect(message).toContain(connectionId);
       expect(message).toContain(clientId);
