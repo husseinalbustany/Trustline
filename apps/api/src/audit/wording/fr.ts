@@ -1015,6 +1015,8 @@ export const fr: AuditWording = {
       ai_drafted: "Rédigé avec l’assistant",
       written: "Rédigé dans Trustline",
       imported: "Importé",
+      // D’où vient un lien de connexion envoyé par e-mail (revue de sécurité 47, S1).
+      import: "Import du personnel",
       assistant: "L’assistant",
       person: "Une personne",
     },

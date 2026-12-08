@@ -14,8 +14,20 @@ import { hashToken, INVITE_HOURS } from './provisioning.service.js';
 
 /** Links an administrator may have emailed to one person in an hour (security review 45, S2). */
 export const EMAILED_LINKS_PER_PERSON_PER_HOUR = 3;
+/**
+ * Links one administrator may have emailed in an hour, to everyone (security
+ * review 47, S1): fewer than the client's, so that one of them cannot use
+ * up what the others have.
+ */
+export const EMAILED_LINKS_PER_ADMINISTRATOR_PER_HOUR = 10;
 /** Links a client's administrators may have emailed in an hour, to everyone (security review 45, S2). */
 export const EMAILED_LINKS_PER_CLIENT_PER_HOUR = 30;
+/**
+ * What the audit entry of a link holds as `source` when a staff import
+ * emailed it: such an entry is counted in none of the limits above
+ * (security review 47, S1).
+ */
+export const EMAILED_BY_IMPORT = 'import';
 
 /**
  * A link to set a new password, emailed to the person instead of handed to
@@ -91,29 +103,49 @@ export class ResetLinks {
   /**
    * How long, in seconds, before an administrator may have another link
    * emailed to this person, or 0 when one may be sent now (security
-   * review 45, S2): at most EMAILED_LINKS_PER_PERSON_PER_HOUR to one
-   * person and EMAILED_LINKS_PER_CLIENT_PER_HOUR in the client in an hour,
-   * so that nobody's mailbox is filled from here and the client's sender
-   * is not worn out. Counted in the database, in the caller's transaction,
-   * one request at a time per client, from what the audit trail holds of
-   * links emailed (`sign_in_link_created` with `byEmail`): a link's own row
-   * does not say whether an invitation was emailed or handed over, and the
-   * invitations of a staff import have a limit of their own.
+   * review 45, S2; review 47, S1): in an hour, at most
+   * EMAILED_LINKS_PER_PERSON_PER_HOUR to one person,
+   * EMAILED_LINKS_PER_ADMINISTRATOR_PER_HOUR by the administrator asking
+   * (`actorId`), and EMAILED_LINKS_PER_CLIENT_PER_HOUR in the client,
+   * checked in that order, so that nobody's mailbox is filled from here,
+   * the client's sender is not worn out, and one administrator cannot use
+   * up what the others have. Counted in the database, in the caller's
+   * transaction, one request at a time per client, from what the audit
+   * trail holds of links emailed (`sign_in_link_created` with `byEmail`):
+   * a link's own row does not say whether an invitation was emailed or
+   * handed over.
+   *
+   * **The invitations of a staff import are counted in none of the three**:
+   * they have a limit of their own (`MAX_INVITATIONS` a file), and their
+   * entries say where they came from (`source: 'import'`), so that an
+   * import of many people does not stop every administrator's links for
+   * an hour.
    */
-  async emailedLinkWait(tx: Transaction, tenantId: string, userId: string) {
+  async emailedLinkWait(tx: Transaction, tenantId: string, userId: string, actorId: string) {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`emailed_sign_in_links:${tenantId}`}))`);
     const emailed = and(
       eq(auditLog.action, 'sign_in_link_created'),
       sql`${auditLog.changes}->>'byEmail' = 'true'`,
+      sql`${auditLog.changes}->>'source' is distinct from ${EMAILED_BY_IMPORT}`,
       gt(auditLog.occurredAt, new Date(Date.now() - 3_600_000)),
     );
     const [person] = await tx
       .select({ sent: count(), oldest: min(auditLog.occurredAt) })
       .from(auditLog)
       .where(and(emailed, eq(auditLog.entityType, 'user'), eq(auditLog.entityId, userId)));
+    const [actor] = await tx
+      .select({ sent: count(), oldest: min(auditLog.occurredAt) })
+      .from(auditLog)
+      .where(and(emailed, eq(auditLog.actorId, actorId)));
     const [client] = await tx.select({ sent: count(), oldest: min(auditLog.occurredAt) }).from(auditLog).where(emailed);
     const over =
-      person.sent >= EMAILED_LINKS_PER_PERSON_PER_HOUR ? person : client.sent >= EMAILED_LINKS_PER_CLIENT_PER_HOUR ? client : null;
+      person.sent >= EMAILED_LINKS_PER_PERSON_PER_HOUR
+        ? person
+        : actor.sent >= EMAILED_LINKS_PER_ADMINISTRATOR_PER_HOUR
+          ? actor
+          : client.sent >= EMAILED_LINKS_PER_CLIENT_PER_HOUR
+            ? client
+            : null;
     if (!over) return 0;
     // Until the oldest of them is an hour old: one may be sent again then.
     const free = (over.oldest ? new Date(over.oldest).getTime() : Date.now()) + 3_600_000;

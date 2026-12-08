@@ -14,7 +14,7 @@ import { EntitlementsService } from '../subscriptions/entitlements.service.js';
 import type { AuthContext } from './auth.service.js';
 import type { Permission } from './permissions.js';
 import { ProvisioningService, type RoleGrant } from './provisioning.service.js';
-import { ResetLinks } from './reset-links.service.js';
+import { EMAILED_BY_IMPORT, ResetLinks } from './reset-links.service.js';
 import { mayGrant } from './scope.js';
 
 /** The headings of a staff list; `job_role` may be left out. */
@@ -131,7 +131,9 @@ export class StaffImportService {
         if (input.sendInvites) {
           const invite = await this.provisioning.createInvite(tx, tenant.id, user.id, 'invitation');
           const queueId = await this.resetLinks.queue(tx, tenant.id, user.id);
-          await this.provisioning.audit(tx, tenant.id, auth.user.id, 'sign_in_link_created', 'user', user.id, { purpose: 'invitation', byEmail: true });
+          // Marked as the import's (security review 47, S1): not counted in
+          // the limits of the links an administrator has emailed one by one.
+          await this.provisioning.audit(tx, tenant.id, auth.user.id, 'sign_in_link_created', 'user', user.id, { purpose: 'invitation', byEmail: true, source: EMAILED_BY_IMPORT });
           links.push({ userId: user.id, email: user.email, token: invite.token, queueId });
         }
         created.push({ line: row.line, id: user.id, email: user.email, employeeNumber: row.employeeNumber });

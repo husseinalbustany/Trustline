@@ -143,7 +143,9 @@ export const AUDIT_ACTIONS = {
   // A person's job roles, before and after (training, "Job roles").
   user_job_roles_changed: code('accounts', 'user', ['before', 'jobRoles']),
   // `byEmail`: sent to the person, not given to the administrator (security review 22, M3).
-  sign_in_link_created: code('accounts', 'user', ['purpose', 'byEmail']),
+  // `source`: `import` when a staff import emailed it, which the limits of
+  // emailed links leave out (security review 47, S1).
+  sign_in_link_created: code('accounts', 'user', ['purpose', 'byEmail', 'source']),
   role_created: code('accounts', 'role', ['code', 'permissions']),
   role_updated: code('accounts', 'role', ['changed', 'before', 'after']),
   role_deleted: code('accounts', 'role', ['code']),

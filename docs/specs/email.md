@@ -889,6 +889,19 @@ deployment's service and sender.
   whatever organization and address are given; a client with its own
   connection but no deployment SMTP resets passwords through its
   administrators.
+- **Chosen: how many links administrators may have emailed in an hour**
+  (`POST /users/:id/invite`; security review 45, S2, and review 47, S1):
+  at most 3 to one person, 10 by one administrator and 30 in the client,
+  checked in that order. Past one of them: 429 `too_many_requests` with
+  `Retry-After`, no link is made, and the last one emailed still works. A
+  link handed to the administrator is not counted. Counted from the audit
+  trail (`sign_in_link_created` with `byEmail`).
+  - **The invitations of a staff import are not counted** in any of the
+    three: they have their own limit (100 a file), and their audit entries
+    say so (`source: 'import'`). An import of many people does not stop
+    the administrators' links for an hour.
+  - The 10 by one administrator is there so that one of them cannot use
+    up the client's 30 for all the others.
 - `GET /settings/email` answers `delivery: 'smtp'` for a client with its
   own connection, also while it is held, and `outbox` where its email is
   kept.

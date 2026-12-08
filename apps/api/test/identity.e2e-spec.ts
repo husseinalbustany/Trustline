@@ -297,7 +297,7 @@ describe('hospital users, roles and sign-in', () => {
       }
     });
 
-    it('are emailed at most 3 times to one person and 30 times in a client in an hour (security review 45, S2)', async () => {
+    it('are emailed at most 3 times to one person, 10 times by one administrator and 30 times in a client in an hour (security review 45, S2; review 47, S1)', async () => {
       // A client of its own, so that no other test's links count here.
       const c = await createHospital('lim');
       const add = async (h: Hospital, n: number | string) =>
@@ -308,8 +308,19 @@ describe('hospital users, roles and sign-in', () => {
             .send({ name: { en: `Limited ${n}`, ar: `محدود ${n}` }, email: `limited-${n}-${run}@test.invalid`, roles: [] })
             .expect(201)
         ).body as { user: { id: string; email: string }; invite: { token: string } };
-      const ask = (h: Hospital, id: string, sendByEmail = true) =>
+      const ask = (h: { cookie: string }, id: string, sendByEmail = true) =>
         http().post(`/users/${id}/invite`).set('Cookie', h.cookie).send({ sendByEmail });
+      /** Another administrator of the client, signed in. */
+      const administrator = async (h: Hospital, n: number) => {
+        const email = `limited-admin-${n}-${run}@test.invalid`;
+        const created = await http()
+          .post('/users')
+          .set('Cookie', h.cookie)
+          .send({ name: { en: `Administrator ${n}`, ar: `مسؤول ${n}` }, email, roles: [{ roleId: h.roles.administrator, orgUnitId: null }] })
+          .expect(201);
+        await http().post('/auth/invite/accept').send({ org: h.slug, token: created.body.invite.token, password }).expect(204);
+        return { cookie: cookieOf(await login(h.slug, email, password).expect(200)) };
+      };
       const owner = createDatabase(requireEnv('DATABASE_URL'));
       try {
         const emailed = async (userId?: string) =>
@@ -356,15 +367,45 @@ describe('hospital users, roles and sign-in', () => {
         const second = await add(c, 1);
         await ask(c, second.user.id).expect(202);
 
-        // The client's 30: nine more people with three each make 30 with
-        // the four above, less one.
-        for (let n = 2; (await emailed()) < 30; n++) {
-          const person = await add(c, n);
-          for (let i = 0; i < 3 && (await emailed()) < 30; i++) await ask(c, person.user.id).expect(202);
-        }
+        // Three to each new person, by this administrator, until the client
+        // has emailed so many.
+        let people = 2;
+        const fill = async (who: { cookie: string }, upTo: number) => {
+          while ((await emailed()) < upTo) {
+            const person = await add(c, people++);
+            for (let i = 0; i < 3 && (await emailed()) < upTo; i++) await ask(who, person.user.id).expect(202);
+          }
+        };
+
+        // One administrator's 10 (security review 47, S1): six more make 10
+        // with the four above.
+        await fill(c, 10);
+        const eleventh = await add(c, 'eleventh');
+        const spent = await ask(c, eleventh.user.id).expect(429);
+        expect(spent.body).toMatchObject({ code: 'too_many_requests' });
+        expect(Number(spent.headers['retry-after'])).toBeGreaterThan(0);
+        expect(Number(spent.headers['retry-after'])).toBeLessThanOrEqual(3_600);
+        // No link was made, none emailed, nothing audited.
+        expect(await emailed()).toBe(10);
+        expect(await mails(eleventh.user.email)).toHaveLength(0);
+        await http().post('/auth/invite/check').send({ org: c.slug, token: eleventh.invite.token }).expect(200);
+        // Another administrator of the client is not held back by the first:
+        // the same person is emailed their link.
+        const d = await administrator(c, 1);
+        await ask(d, eleventh.user.id).expect(202);
+        expect(await mails(eleventh.user.email)).toHaveLength(1);
+        // The first is still refused, for anyone.
+        await ask(c, second.user.id).expect(429);
+
+        // The client's 30: the first administrator's 10, and 10 each by two
+        // more.
+        await fill(d, 20);
+        await ask(d, second.user.id).expect(429);
+        await fill(await administrator(c, 2), 30);
         expect(await emailed()).toBe(30);
         const next = await add(c, 'next');
-        const full = await ask(c, next.user.id).expect(429);
+        // By an administrator who has emailed none: it is the client's count.
+        const full = await ask(await administrator(c, 3), next.user.id).expect(429);
         expect(full.body).toMatchObject({ code: 'too_many_requests' });
         expect(Number(full.headers['retry-after'])).toBeGreaterThan(0);
         expect(await mails(next.user.email)).toHaveLength(0);

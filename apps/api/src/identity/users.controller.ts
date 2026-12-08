@@ -638,9 +638,11 @@ export class UsersController {
    * `link_not_sent`, before any link is made, where it could not be sent.
    *
    * At most EMAILED_LINKS_PER_PERSON_PER_HOUR links are emailed to one
-   * person in an hour, and EMAILED_LINKS_PER_CLIENT_PER_HOUR in the client
-   * (security review 45, S2): past it, 429 `too_many_requests` with
-   * `Retry-After`, and no link is made.
+   * person in an hour, EMAILED_LINKS_PER_ADMINISTRATOR_PER_HOUR by one
+   * administrator, and EMAILED_LINKS_PER_CLIENT_PER_HOUR in the client
+   * (security review 45, S2; review 47, S1): past it, 429
+   * `too_many_requests` with `Retry-After`, and no link is made. The
+   * invitations of a staff import are not counted.
    */
   @Post(':id/invite')
   @OpenWhileSuspended()
@@ -709,7 +711,7 @@ export class UsersController {
       }
       if (byEmail) {
         // Before any link is made, so that the one they hold stays good.
-        const wait = await this.resetLinks.emailedLinkWait(tx, tenant.id, userId);
+        const wait = await this.resetLinks.emailedLinkWait(tx, tenant.id, userId, actor.id);
         if (wait > 0) throw tooManyRequests(res, wait);
       }
       const invite = await this.provisioning.createInvite(
