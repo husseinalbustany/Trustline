@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, count, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
-import { twoFactorChallenges, twoFactorRecoveryCodes, userTwoFactor } from '../database/schema.js';
+import { roleAssignments, roles, sessions, twoFactorChallenges, twoFactorRecoveryCodes, users, userTwoFactor } from '../database/schema.js';
 import type { Localized } from '../i18n/locales.js';
 import {
   matchStep,
@@ -92,6 +92,57 @@ export class TwoFactorService {
       .from(userTwoFactor)
       .where(and(isNotNull(userTwoFactor.enabledAt), userId ? eq(userTwoFactor.userId, userId) : undefined));
     return new Set(rows.map((r) => r.userId));
+  }
+
+  /**
+   * The staff whose roles require two-factor and who have not set it up:
+   * one person, or the holders of one role. Ids only. Nobody where it is
+   * not enforced. Asked before a change of roles or of a role, for
+   * `endSessionsOfNewlyOwing` after it.
+   */
+  async owingEnrolment(tx: Transaction, among: { userId: string } | { roleId: string }) {
+    if (!enforced()) return new Set<string>();
+    const required = sql`array[${sql.join(TWO_FACTOR_PERMISSIONS.map((p) => sql`${p}`), sql`, `)}]::text[]`;
+    const rows = await tx
+      .selectDistinct({ id: users.id })
+      .from(users)
+      .innerJoin(roleAssignments, eq(roleAssignments.userId, users.id))
+      .innerJoin(roles, eq(roles.id, roleAssignments.roleId))
+      .leftJoin(userTwoFactor, eq(userTwoFactor.userId, users.id))
+      .where(
+        and(
+          eq(users.kind, 'staff'),
+          sql`${roles.permissions} && ${required}`,
+          isNull(userTwoFactor.enabledAt),
+          'userId' in among
+            ? eq(users.id, among.userId)
+            : inArray(users.id, tx.select({ id: roleAssignments.userId }).from(roleAssignments).where(eq(roleAssignments.roleId, among.roleId))),
+        ),
+      );
+    return new Set(rows.map((r) => r.id));
+  }
+
+  /**
+   * After a change of roles or of a role (security review 46, S1): whoever
+   * it made owe two-factor, having not set it up, loses every session and
+   * pending sign-in, in the caller's transaction, so that nothing the change
+   * gave is used on a password alone; at their next sign-in they set it up.
+   * Returns those who had a live session ended, for the caller to audit.
+   */
+  async endSessionsOfNewlyOwing(tx: Transaction, before: Set<string>, among: { userId: string } | { roleId: string }) {
+    const newly = [...(await this.owingEnrolment(tx, among))].filter((id) => !before.has(id));
+    if (newly.length === 0) return [];
+    const now = new Date();
+    await tx
+      .update(twoFactorChallenges)
+      .set({ usedAt: now })
+      .where(and(inArray(twoFactorChallenges.userId, newly), isNull(twoFactorChallenges.usedAt)));
+    const ended = await tx
+      .update(sessions)
+      .set({ revokedAt: now })
+      .where(and(inArray(sessions.userId, newly), isNull(sessions.revokedAt), gt(sessions.expiresAt, now)))
+      .returning({ userId: sessions.userId });
+    return [...new Set(ended.map((e) => e.userId))];
   }
 
   /** A pending sign-in: the challenge for the client to keep. One live per person. */

@@ -210,6 +210,93 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
     });
   });
 
+  describe('a change that newly requires two-factor ends the sessions (security review 46, S1)', () => {
+    const giveRoles = (cookie: string, userId: string, hospital: Hospital, codes: string[]) =>
+      http().put(`/users/${userId}/roles`).set('Cookie', cookie).send({ roles: codes.map((c) => ({ roleId: hospital.roles[c], orgUnitId: null })) });
+    const ended = (userId: string) => lastAudit(a.id, 'two_factor_required_sessions_ended', userId);
+
+    it('needs a session, the permission, valid input and a person of this hospital, and ends nothing otherwise', async () => {
+      const person = await staff(a);
+      const plain = await staff(a);
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      await http().put(`/users/${person.id}/roles`).send({ roles: [{ roleId: a.roles.tf_manager, orgUnitId: null }] }).expect(401);
+      await giveRoles(plain.cookie, person.id, a, ['tf_manager']).expect(403);
+      await http().put(`/users/${person.id}/roles`).set('Cookie', a.cookie).send({ roles: 'tf_manager' }).expect(400);
+      // Hospital B's administrator, with B's own role: not found there.
+      await giveRoles(b.cookie, person.id, b, ['tf_manager']).expect(404);
+      await http().get('/auth/me').set('Cookie', person.cookie).expect(200);
+      expect(await ended(person.id)).toBeUndefined();
+    });
+
+    it('signs out someone given a role that requires it, who has not set it up, and asks them to set it up next', async () => {
+      const person = await staff(a);
+      const second = bench.cookieOf(await passwordStep(a, person).expect(200));
+      const bystander = await staff(a);
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      // A role that does not require it changes nothing.
+      await giveRoles(a.cookie, person.id, a, ['tf_plain']).expect(200);
+      await http().get('/auth/me').set('Cookie', person.cookie).expect(200);
+      expect(await ended(person.id)).toBeUndefined();
+      await giveRoles(a.cookie, person.id, a, ['tf_plain', 'tf_manager']).expect(200);
+      await http().get('/auth/me').set('Cookie', person.cookie).expect(401);
+      await http().get('/auth/me').set('Cookie', second).expect(401);
+      await http().get('/auth/me').set('Cookie', bystander.cookie).expect(200);
+      expect(await ended(person.id)).toEqual({ actorId: a.adminId, changes: null });
+      expect(await ended(bystander.id)).toBeUndefined();
+      const next = await passwordStep(a, person).expect(200);
+      expect(next.body.code).toBe('two_factor_enrolment_required');
+      expect(next.get('Set-Cookie')).toBeUndefined();
+    });
+
+    it('leaves alone someone who has set it up, and someone who already had to', async () => {
+      await freshStep();
+      const enrolled = await staff(a);
+      await enrol(enrolled);
+      // Signed in with a password alone while it was not enforced, already holding such a role.
+      const already = await staff(a, 'tf_manager');
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      await giveRoles(a.cookie, enrolled.id, a, ['tf_manager']).expect(200);
+      await http().get('/auth/me').set('Cookie', enrolled.cookie).expect(200);
+      expect(await ended(enrolled.id)).toBeUndefined();
+      await giveRoles(a.cookie, already.id, a, ['tf_manager', 'tf_mail_log']).expect(200);
+      await http().get('/auth/me').set('Cookie', already.cookie).expect(200);
+      expect(await ended(already.id)).toBeUndefined();
+    });
+
+    it('signs out the holders of a role that is given a permission requiring it, and only those who have not set it up', async () => {
+      await freshStep();
+      const role = `tf_grows_${++n}`;
+      await bench.createRole(a, role, ['reports.view']);
+      await bench.createRole(b, role, ['reports.view']);
+      const holder = await staff(a, role);
+      const enrolledHolder = await staff(a, role);
+      await enrol(enrolledHolder);
+      const notHolder = await staff(a);
+      const elsewhere = await staff(b, role);
+      const widen = (cookie: string, hospital: Hospital, permissions: string[]) =>
+        http().patch(`/roles/${hospital.roles[role]}`).set('Cookie', cookie).send({ permissions });
+      process.env.TWO_FACTOR_ENFORCEMENT = 'on';
+      await http().patch(`/roles/${a.roles[role]}`).send({ permissions: ['reports.view', 'audit.view'] }).expect(401);
+      await widen(notHolder.cookie, a, ['reports.view', 'audit.view']).expect(403);
+      await widen(a.cookie, a, ['reports.view', 'not.a.permission']).expect(400);
+      // Hospital A's role, asked of hospital B: not found there.
+      await http().patch(`/roles/${a.roles[role]}`).set('Cookie', b.cookie).send({ permissions: ['reports.view', 'audit.view'] }).expect(404);
+      await http().get('/auth/me').set('Cookie', holder.cookie).expect(200);
+      // A permission that does not require it ends nothing.
+      await widen(a.cookie, a, ['reports.view', 'incidents.report']).expect(200);
+      await http().get('/auth/me').set('Cookie', holder.cookie).expect(200);
+      await widen(a.cookie, a, ['reports.view', 'audit.view']).expect(200);
+      await http().get('/auth/me').set('Cookie', holder.cookie).expect(401);
+      await http().get('/auth/me').set('Cookie', enrolledHolder.cookie).expect(200);
+      await http().get('/auth/me').set('Cookie', notHolder.cookie).expect(200);
+      await http().get('/auth/me').set('Cookie', elsewhere.cookie).expect(200);
+      expect(await ended(holder.id)).toEqual({ actorId: a.adminId, changes: null });
+      expect(await ended(enrolledHolder.id)).toBeUndefined();
+      expect(await lastAudit(b.id, 'two_factor_required_sessions_ended', elsewhere.id)).toBeUndefined();
+      expect((await passwordStep(a, holder).expect(200)).body.code).toBe('two_factor_enrolment_required');
+    });
+  });
+
   describe('signing in with two-factor', () => {
     it('asks for a code after the password, opens the session on a right one, and refuses a replay', async () => {
       await freshStep();

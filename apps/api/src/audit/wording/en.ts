@@ -16,6 +16,7 @@ export const en: AuditWording = {
     two_factor_recovery_code_used: 'Recovery code used to sign in',
     two_factor_recovery_codes_renewed: 'New recovery codes made',
     two_factor_locked: "Two-factor codes locked after wrong codes",
+    two_factor_required_sessions_ended: "Sessions ended: two-factor sign-in now required",
 
     user_created: 'User added',
     user_updated: "User's details changed",

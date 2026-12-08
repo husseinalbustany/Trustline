@@ -585,6 +585,7 @@ export class UsersController {
         await this.assertGrantUnits(tx, userId, parsed.data.roles);
         // The list before, kept with the new one (audit-trail.md, item 4).
         const before = await this.heldGrants(tx, userId);
+        const owing = await this.twoFactor.owingEnrolment(tx, { userId });
         await this.provisioning.setRoles(
           tx,
           tenant.id,
@@ -592,6 +593,11 @@ export class UsersController {
           parsed.data.roles,
           actor.id,
         );
+        // Made to owe two-factor by this, and not set up: signed out, to set
+        // it up at their next sign-in (security review 46, S1).
+        for (const id of await this.twoFactor.endSessionsOfNewlyOwing(tx, owing, { userId })) {
+          await this.provisioning.audit(tx, tenant.id, actor.id, 'two_factor_required_sessions_ended', 'user', id, null);
+        }
         await this.provisioning.audit(
           tx,
           tenant.id,
