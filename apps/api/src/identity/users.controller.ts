@@ -33,6 +33,7 @@ import { TenantDb } from '../database/tenant-db.service.js';
 import { pgConstraint, pgErrorCode } from '../database/errors.js';
 import { fitsLanguages, localizedText, sameText } from '../i18n/locales.js';
 import { optionalLine } from '../i18n/text.js';
+import { tooManyRequests } from '../incidents/public-limits.js';
 import { JobRolesService } from '../organization/job-roles.service.js';
 import { OrgUnitsService } from '../organization/org-units.service.js';
 import type { Permission } from './permissions.js';
@@ -618,6 +619,11 @@ export class UsersController {
    * any link is made, where it could not be sent now. Without it, the
    * administrator is given the link to pass on, as before, except where the
    * person's chat conversations require email (below).
+   *
+   * At most EMAILED_LINKS_PER_PERSON_PER_HOUR links are emailed to one
+   * person in an hour, and EMAILED_LINKS_PER_CLIENT_PER_HOUR in the client
+   * (security review 45, S2): past it, 429 `too_many_requests` with
+   * `Retry-After`, and no link is made.
    */
   @Post(':id/invite')
   @OpenWhileSuspended()
@@ -676,6 +682,11 @@ export class UsersController {
           await this.resetLinks.assertCanSendFor(tenant.id, tx);
           byEmail = true;
         }
+      }
+      if (byEmail) {
+        // Before any link is made, so that the one they hold stays good.
+        const wait = await this.resetLinks.emailedLinkWait(tx, tenant.id, userId);
+        if (wait > 0) throw tooManyRequests(res, wait);
       }
       const invite = await this.provisioning.createInvite(
         tx,

@@ -2313,6 +2313,7 @@
         "sentEmail": "E-⁠mails envoyés à cette personne",
         "linkEmailed": "Un lien pour définir un nouveau mot de passe lui a été envoyé par e-⁠mail. Il ne fonctionne qu’une fois, dans les 72 heures.",
         "linkNotSent": "L’e-⁠mail n’a pas pu être envoyé. Réessayez plus tard, ou adressez-vous à Trustline.",
+        "linkLimit": "Trop de liens ont été envoyés par e-⁠mail dans la dernière heure : 3 au plus à une même personne et 30 dans l’organisation. Aucun nouveau lien n’a été envoyé ; le dernier envoyé fonctionne toujours. Réessayez plus tard.",
         "emailInvite": "Envoyer l’invitation par e-⁠mail",
         "emailReset": "Envoyer un lien de réinitialisation par e-⁠mail",
         "inviteEmailed": "L’invitation lui a été envoyée par e-⁠mail. Son lien ne fonctionne qu’une fois, dans les 72 heures.",

@@ -2313,6 +2313,7 @@
         "sentEmail": "Emails sent to this person",
         "linkEmailed": "A link to set a new password was emailed to them. It works once, within 72 hours.",
         "linkNotSent": "The email could not be sent. Try again later, or ask Trustline.",
+        "linkLimit": "Too many links were emailed in the last hour: at most 3 to one person and 30 in the organization. No new link was sent; the last one emailed still works. Try again later.",
         "emailInvite": "Email the invitation",
         "emailReset": "Email a reset link",
         "inviteEmailed": "The invitation was emailed to them. Its link works once, within 72 hours.",

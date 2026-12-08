@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { and, count, eq, gt, min, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
-import { emailQueue, userTokens, type tenants, type users } from '../database/schema.js';
+import { auditLog, emailQueue, userTokens, type tenants, type users } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
 import type { MailConfig } from '../email/config.js';
 import { MailLog, routeOf } from '../email/mail-log.js';
@@ -11,6 +11,11 @@ import { classifySmtpError, MAIL_CONFIG, MAIL_SENDER, MailFailure, type MailSend
 import { localeFor } from '../email/wording/index.js';
 import { pickText } from '../i18n/locales.js';
 import { hashToken, INVITE_HOURS } from './provisioning.service.js';
+
+/** Links an administrator may have emailed to one person in an hour (security review 45, S2). */
+export const EMAILED_LINKS_PER_PERSON_PER_HOUR = 3;
+/** Links a client's administrators may have emailed in an hour, to everyone (security review 45, S2). */
+export const EMAILED_LINKS_PER_CLIENT_PER_HOUR = 30;
 
 /**
  * A link to set a new password, emailed to the person instead of handed to
@@ -68,6 +73,38 @@ export class ResetLinks {
     if ('held' in route || this.routes.pauseOf(tenantId, route) || (process.env.NODE_ENV === 'production' && route.sender.mode === 'outbox')) {
       throw new ServiceUnavailableException({ code: 'link_not_sent' });
     }
+  }
+
+  /**
+   * How long, in seconds, before an administrator may have another link
+   * emailed to this person, or 0 when one may be sent now (security
+   * review 45, S2): at most EMAILED_LINKS_PER_PERSON_PER_HOUR to one
+   * person and EMAILED_LINKS_PER_CLIENT_PER_HOUR in the client in an hour,
+   * so that nobody's mailbox is filled from here and the client's sender
+   * is not worn out. Counted in the database, in the caller's transaction,
+   * one request at a time per client, from what the audit trail holds of
+   * links emailed (`sign_in_link_created` with `byEmail`): a link's own row
+   * does not say whether an invitation was emailed or handed over, and the
+   * invitations of a staff import have a limit of their own.
+   */
+  async emailedLinkWait(tx: Transaction, tenantId: string, userId: string) {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`emailed_sign_in_links:${tenantId}`}))`);
+    const emailed = and(
+      eq(auditLog.action, 'sign_in_link_created'),
+      sql`${auditLog.changes}->>'byEmail' = 'true'`,
+      gt(auditLog.occurredAt, new Date(Date.now() - 3_600_000)),
+    );
+    const [person] = await tx
+      .select({ sent: count(), oldest: min(auditLog.occurredAt) })
+      .from(auditLog)
+      .where(and(emailed, eq(auditLog.entityType, 'user'), eq(auditLog.entityId, userId)));
+    const [client] = await tx.select({ sent: count(), oldest: min(auditLog.occurredAt) }).from(auditLog).where(emailed);
+    const over =
+      person.sent >= EMAILED_LINKS_PER_PERSON_PER_HOUR ? person : client.sent >= EMAILED_LINKS_PER_CLIENT_PER_HOUR ? client : null;
+    if (!over) return 0;
+    // Until the oldest of them is an hour old: one may be sent again then.
+    const free = (over.oldest ? new Date(over.oldest).getTime() : Date.now()) + 3_600_000;
+    return Math.max(1, Math.ceil((free - Date.now()) / 1000));
   }
 
   /**

@@ -221,6 +221,11 @@ export function UserForm({
           setMessage({ kind: "error", text: f.linkNotSent, at: "signIn" });
           return;
         }
+        // At most 3 emailed to one person and 30 in the organization an hour.
+        if (statusOf(err) === 429) {
+          setMessage({ kind: "error", text: f.linkLimit, at: "signIn" });
+          return;
+        }
         throw err;
       }
     }, "signIn");
