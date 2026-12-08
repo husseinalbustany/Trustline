@@ -41,9 +41,21 @@ email. Reviewed only on 8 December (security 45, language 25).
   two-factor ends the person's sessions), S3 reset link by email only, S5 30
   sign-ins per 10 minutes per address on each sign-in route, S6 boot check and
   no 500 on an unreadable secret, C2, C4, C7, C6 partly.
-- Reviews saved: security-45, security-46, language-25 (decisions inside).
+- Reviews saved: security-45, security-46, security-47 (of the fixes
+  themselves), language-25, language-26 (applied). Decisions inside each.
 
 ## First jobs next session
+0. Security 47 (review of 8 December's own fixes): M1 a no-login mail
+   connection that already exists still sends in production (fix on branch
+   karim/security-47-m1: check the last lines of this section for whether it
+   was merged); S2 the sign-in ceiling of 30 per 10 minutes counts every
+   request, so a hospital behind one address can be locked out, by nobody or
+   by anybody: change it to a tight count on failures and a loose one on all
+   requests BEFORE any production use; S1 a staff import uses up the client's
+   emailed-link allowance and one administrator can use it up for everyone
+   (mark import rows, add a count per administrator); S3 a retired redaction
+   key can still replace a row it signed before its cut-off (put the body
+   hashes in the audit_entry_redacted entry and compare them); C1-C6.
 1. Security 46 S8: two-factor for platform administrators, always required
    (with 45 M1/M2 this is the weakest sign-in). Then S7 (platform reset of a
    sole administrator, reason, both trails), S4 (four notices: enrolment,
