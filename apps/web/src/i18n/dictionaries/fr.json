@@ -2317,7 +2317,7 @@
         "emailInvite": "Envoyer l’invitation par e-⁠mail",
         "emailReset": "Envoyer un lien de réinitialisation par e-⁠mail",
         "inviteEmailed": "L’invitation lui a été envoyée par e-⁠mail. Son lien ne fonctionne qu’une fois, dans les 72 heures.",
-        "emailHelp": "Envoyé par e-⁠mail, le lien ne va qu’à son adresse et n’est pas affiché ici.",
+        "emailHelp": "Lorsque les e-⁠mails de votre organisation sont envoyés, le lien ne va toujours qu’à son adresse et n’est pas affiché ici. Un lien n’est affiché ici que tant que les e-⁠mails ne peuvent pas être envoyés.",
         "employeeNumberTaken": "Un autre utilisateur a déjà ce matricule."
       },
       "import": {

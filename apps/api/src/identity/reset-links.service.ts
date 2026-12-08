@@ -76,6 +76,19 @@ export class ResetLinks {
   }
 
   /**
+   * Whether the client's email is really sent now (security review 45,
+   * S1): handed to a mail service, the deployment's or its own, which can
+   * send and is not paused; not kept in the outbox. Where it is, a link an
+   * administrator asks for goes to the person and is never shown; where it
+   * is not, the administrator is given the link, so that a client without
+   * mail is not locked out. In the caller's transaction.
+   */
+  async sendsFor(tenantId: string, tx: Transaction) {
+    const route = await this.routes.routeFor(tx, tenantId);
+    return !('held' in route) && !this.routes.pauseOf(tenantId, route) && route.sender.mode === 'smtp';
+  }
+
+  /**
    * How long, in seconds, before an administrator may have another link
    * emailed to this person, or 0 when one may be sent now (security
    * review 45, S2): at most EMAILED_LINKS_PER_PERSON_PER_HOUR to one

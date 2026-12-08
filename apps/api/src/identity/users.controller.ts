@@ -53,7 +53,11 @@ import {
   OpenWhileSuspended,
 } from '../subscriptions/module.decorator.js';
 
-/** What the administrator may ask of a new sign-in link: to have it emailed to the person. */
+/**
+ * What the administrator may ask of a new sign-in link: to have it emailed
+ * to the person. Where the client's mail is sent it is emailed whatever
+ * this says (security review 45, S1).
+ */
 const inviteOptionsSchema = z.strictObject({ sendByEmail: z.boolean().default(false) });
 
 const profile = {
@@ -613,12 +617,19 @@ export class UsersController {
    * Open while the subscription is suspended, so that staff can always get
    * in to report: it changes nothing but the link, and is audited.
    *
-   * With `{ sendByEmail: true }` the link is emailed to the person, through
-   * the client's own mail service, and never shown to the administrator
-   * (202 `{ byEmail: true }`); refused at once, 503 `link_not_sent`, before
-   * any link is made, where it could not be sent now. Without it, the
-   * administrator is given the link to pass on, as before, except where the
-   * person's chat conversations require email (below).
+   * **Where the client's email is sent** (a mail service that can send
+   * now, the deployment's or its own), the link is emailed to the person
+   * and never shown to the administrator, whatever is asked (202
+   * `{ byEmail: true }`; security review 45, S1): a link an administrator
+   * holds would let them sign in as that person. **Where it is not** (no
+   * mail service, or one that cannot send now), the administrator is given
+   * the link to pass on, first invitations and resets alike, so that a
+   * client without mail is not locked out; except where the person's chat
+   * conversations require email (below).
+   *
+   * `{ sendByEmail: true }` asks for the email even where mail is only kept
+   * in the outbox (development); it is refused at once, 503
+   * `link_not_sent`, before any link is made, where it could not be sent.
    *
    * At most EMAILED_LINKS_PER_PERSON_PER_HOUR links are emailed to one
    * person in an hour, and EMAILED_LINKS_PER_CLIENT_PER_HOUR in the client
@@ -662,6 +673,10 @@ export class UsersController {
       if (asked) {
         // Refused before any link is made where it could not be sent.
         await this.resetLinks.assertCanSendFor(tenant.id, tx);
+        byEmail = true;
+      } else if (await this.resetLinks.sendsFor(tenant.id, tx)) {
+        // The client's mail is sent: to the person, never to the
+        // administrator (security review 45, S1).
         byEmail = true;
       } else if (purpose === 'password_reset') {
         const [holds] = await tx

@@ -720,6 +720,70 @@ describe('per-client mail delivery', () => {
     });
   });
 
+  describe('a sign-in link an administrator asks for (security review 45, S1)', () => {
+    afterEach(() => backToOutbox());
+    const add = async (h: Hospital, name: string) => {
+      const email = `${name}-${run}@test.invalid`;
+      const created = await http().post('/users').set('Cookie', h.cookie).send({ name: { en: `Person ${name}` }, email, roles: [] }).expect(201);
+      return { id: created.body.user.id as string, email };
+    };
+    const ask = (h: Hospital, id: string, body: object = {}) => http().post(`/users/${id}/invite`).set('Cookie', h.cookie).send(body);
+
+    it('is emailed and never returned where the client’s mail is sent, and handed over where it is not', async () => {
+      const person = await add(a, 'linked');
+      const other = await add(b, 'linked-b');
+      // Kept in the outbox: nothing is sent, so the administrator is given it.
+      expect((await ask(a, person.id).expect(201)).body).toMatchObject({ token: expect.any(String), org: a.slug });
+
+      const own = fake(undefined, 'smtp');
+      sending(() => own.sender);
+      // Sent through the client's own service: to the person only.
+      const emailed = await ask(a, person.id).expect(202);
+      expect(emailed.body).toEqual({ byEmail: true, expiresAt: expect.any(String) });
+      expect(own.asked).toHaveLength(1);
+      expect(own.asked[0]).toMatchObject({ to: person.email, from: { address: 'quality@client-a.example' } });
+      const token = /\/invite#org=[^&\s]+&token=([A-Za-z0-9_-]+)/.exec(own.asked[0].text)?.[1];
+      expect(token).toBeDefined();
+      await http().post('/auth/invite/check').send({ org: a.slug, token }).expect(200);
+      // Whatever is asked: no way to be handed it instead.
+      const again = await ask(a, person.id, { sendByEmail: false }).expect(202);
+      expect(again.body).toEqual({ byEmail: true, expiresAt: expect.any(String) });
+      expect(JSON.stringify(again.body)).not.toContain('token');
+      expect(own.asked).toHaveLength(2);
+      const entries = await clientLog(a, 'sign_in_link_created');
+      expect(entries.slice(-3).map((e) => e.changes)).toEqual([
+        { purpose: 'invitation' },
+        { purpose: 'invitation', byEmail: true },
+        { purpose: 'invitation', byEmail: true },
+      ]);
+      // Another client, whose email is still kept in the outbox, is handed its link.
+      expect((await ask(b, other.id).expect(201)).body).toMatchObject({ token: expect.any(String), org: b.slug });
+    });
+
+    it('is handed over once the client’s mail service has refused, so that nobody is locked out', async () => {
+      const person = await add(a, 'unsent');
+      const refused = () => Object.assign(new Error('Invalid login: 535 bad'), { code: 'EAUTH', responseCode: 535 });
+      const own = fake(refused, 'smtp');
+      sending(() => own.sender);
+      // Not sent: said so, the link voided, and the service paused.
+      expect((await ask(a, person.id).expect(503)).body).toEqual({ code: 'link_not_sent' });
+      expect(own.asked).toHaveLength(1);
+      // Paused: its mail is not sent now, so the administrator is given the link.
+      const handed = await ask(a, person.id).expect(201);
+      expect(handed.body).toMatchObject({ token: expect.any(String) });
+      expect(own.asked).toHaveLength(1);
+      await http().post('/auth/invite/check').send({ org: a.slug, token: handed.body.token }).expect(200);
+      // And while its credential is missing.
+      worker.pauses.clear();
+      delete process.env[credentialEnv];
+      try {
+        expect((await ask(a, person.id).expect(201)).body).toMatchObject({ token: expect.any(String) });
+      } finally {
+        process.env[credentialEnv] = 'the-relay-password';
+      }
+    });
+  });
+
   describe('a deleted client (security review 45, C4)', () => {
     it('is given no mail settings and no test message; what it had can still be read', async () => {
       const gone = await bench.createHospital('gone');
