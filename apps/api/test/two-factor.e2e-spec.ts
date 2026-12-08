@@ -5,7 +5,12 @@ import { auditLog, emailOutbox, notifications, twoFactorRecoveryCodes, users, us
 import { EmailWorker } from '../src/email/email-worker.service.js';
 import { COMPULSORY_FOR_EVERYONE } from '../src/email/kinds.js';
 import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
-import { SIGN_IN_PER_ADDRESS, SIGN_IN_WINDOW_MINUTES, signInLimits } from '../src/identity/sign-in-limits.js';
+import {
+  SIGN_IN_FAILURES_PER_ADDRESS,
+  SIGN_IN_REQUESTS_PER_ADDRESS,
+  SIGN_IN_WINDOW_MINUTES,
+  signInLimits,
+} from '../src/identity/sign-in-limits.js';
 import { ENROL_MINUTES, RESET_LINK_EMAIL_ONLY_HOURS, SESSION_CODE_TRIES } from '../src/identity/two-factor.service.js';
 import { codeAt, STEP_SECONDS, stepAt } from '../src/security/totp.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
@@ -757,7 +762,7 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
     });
   });
 
-  describe('a ceiling per network address on sign-in (security review 46, S5)', () => {
+  describe('the ceilings per network address on sign-in (security review 46, S5; 47, S2)', () => {
     const routes = [
       '/auth/login',
       '/auth/login/code',
@@ -767,8 +772,8 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
       '/auth/invite/accept',
     ];
 
-    it.each(routes)(`%s takes ${SIGN_IN_PER_ADDRESS} requests from one address in ten minutes, then answers 429 whatever the body`, async (path) => {
-      for (let i = 0; i < SIGN_IN_PER_ADDRESS; i++) await http().post(path).send({}).expect(400);
+    it.each(routes)(`%s refuses ${SIGN_IN_FAILURES_PER_ADDRESS} requests from one address in ten minutes, then answers 429 whatever the body`, async (path) => {
+      for (let i = 0; i < SIGN_IN_FAILURES_PER_ADDRESS; i++) await http().post(path).send({}).expect(400);
       const refused = await http().post(path).send({}).expect(429);
       expect(refused.body).toEqual({ statusCode: 429, code: 'too_many_requests' });
       const wait = Number(refused.get('Retry-After'));
@@ -784,7 +789,7 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
     it('refuses the right password past it, counts each route apart, and lets the address back in when the window has passed', async () => {
       const person = await staff(a);
       signInLimits.forget();
-      for (let i = 0; i < SIGN_IN_PER_ADDRESS; i++) await http().post('/auth/login').send({}).expect(400);
+      for (let i = 0; i < SIGN_IN_FAILURES_PER_ADDRESS; i++) await http().post('/auth/login').send({}).expect(400);
       const refused = await passwordStep(a, person).expect(429);
       expect(refused.get('Set-Cookie')).toBeUndefined();
       // The other routes have counts of their own, and a session is not counted at all.
@@ -798,6 +803,83 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
       signInLimits.forget();
       expect(bench.cookieOf(await passwordStep(a, person).expect(200))).toContain('=');
     });
+  });
+
+  describe('what counts toward them (security review 47, S2)', () => {
+    const tooMany = { statusCode: 429, code: 'too_many_requests' };
+
+    it('lets through more sign-ins that succeed than the ceiling on refused ones, then stops the address at that many refusals, the right password included', async () => {
+      const person = await staff(a);
+      const decoy = await staff(a);
+      signInLimits.forget();
+      // A change of shift behind one address: every one is signed in.
+      for (let i = 0; i <= SIGN_IN_FAILURES_PER_ADDRESS; i++) {
+        expect(bench.cookieOf(await passwordStep(a, person).expect(200))).toContain('=');
+      }
+      // None of them counted as refused: the whole allowance of refusals is
+      // still there, whatever each is refused for, and each is answered as
+      // it always was.
+      const login = (body: Record<string, unknown>) => http().post('/auth/login').send(body);
+      const refusals = [
+        () => login({ org: a.slug, email: `nobody-${run}@test.invalid`, password }).expect(401),
+        () => login({ org: `no-such-hospital-${run}`, email: person.email, password }).expect(401),
+        () => login({}).expect(400),
+      ];
+      const answers: unknown[] = [];
+      // A wrong password for a real account, fewer than would lock it.
+      for (let i = 0; i < 3; i++) answers.push((await login({ org: a.slug, email: decoy.email, password: `wrong-${run}-${i}` }).expect(401)).body);
+      for (let i = 3; i < SIGN_IN_FAILURES_PER_ADDRESS; i++) {
+        const res = await refusals[i % refusals.length]();
+        if (res.status === 401) answers.push(res.body);
+      }
+      // One and the same 401, whatever was wrong.
+      expect(new Set(answers.map((body) => JSON.stringify(body))).size).toBe(1);
+      const refused = await passwordStep(a, person).expect(429);
+      expect(refused.body).toEqual(tooMany);
+      expect(Number(refused.get('Retry-After'))).toBeGreaterThan(0);
+      expect(Number(refused.get('Retry-After'))).toBeLessThanOrEqual(SIGN_IN_WINDOW_MINUTES * 60);
+      expect(refused.get('Set-Cookie')).toBeUndefined();
+      // The 429 itself is not one more refusal, and the other routes are open.
+      await passwordStep(a, person).expect(429);
+      await http().post('/auth/login/two-factor').send({}).expect(400);
+      // The right password was not looked at.
+      const [row] = await bench.owner.db.select({ failedAttempts: users.failedAttempts }).from(users).where(eq(users.id, person.id));
+      expect(row.failedAttempts).toBe(0);
+    });
+
+    it('does not count a step that succeeds between refused ones', async () => {
+      const person = await staff(a);
+      signInLimits.forget();
+      for (let i = 0; i < SIGN_IN_FAILURES_PER_ADDRESS - 1; i++) {
+        await http().post('/auth/login').send({}).expect(400);
+        if (i % 10 === 0) await passwordStep(a, person).expect(200);
+      }
+      // One refusal short of the ceiling: still signed in.
+      await passwordStep(a, person).expect(200);
+      await http().post('/auth/login').send({}).expect(400);
+      await passwordStep(a, person).expect(429);
+    });
+
+    it(`answers 429 past ${SIGN_IN_REQUESTS_PER_ADDRESS} requests of one route from one address, though every one succeeded`, async () => {
+      const person = await staff(a);
+      signInLimits.forget();
+      // Ten at a time: the count is taken as each arrives, not as it is answered.
+      for (let sent = 0; sent < SIGN_IN_REQUESTS_PER_ADDRESS; sent += 10) {
+        await Promise.all(Array.from({ length: 10 }, () => passwordStep(a, person).expect(200)));
+      }
+      const refused = await passwordStep(a, person).expect(429);
+      expect(refused.body).toEqual(tooMany);
+      const wait = Number(refused.get('Retry-After'));
+      expect(wait).toBeGreaterThan(0);
+      expect(wait).toBeLessThanOrEqual(SIGN_IN_WINDOW_MINUTES * 60);
+      expect(refused.get('Set-Cookie')).toBeUndefined();
+      // Whatever the body, and for this route only.
+      expect((await http().post('/auth/login').send({}).expect(429)).body).toEqual(tooMany);
+      await http().post('/auth/login/two-factor').send({}).expect(400);
+      // As after ten minutes, or a restart.
+      signInLimits.forget();
+      await passwordStep(a, person).expect(200);
+    }, 120_000);
   });
 
   describe('what is kept (security review 46, C2 and C4)', () => {

@@ -97,8 +97,10 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    // A ceiling per network address, before anything is read (security
-    // review 46, S5): 429 whatever the body, here and on the routes below.
+    // The ceilings per network address, before anything is read (security
+    // review 46, S5; 47, S2): 429 whatever the body, here and on the routes
+    // below. A request the route then refuses is counted as such when it
+    // is answered (sign-in-limits.ts): nothing to call for it here.
     signInLimits.count('login', req, res);
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException();

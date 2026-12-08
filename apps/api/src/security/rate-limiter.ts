@@ -103,6 +103,19 @@ export class RateLimiter {
   }
 
   /**
+   * What `hit` would answer this key now, without counting anything: 0 if
+   * an attempt would be allowed, otherwise the seconds to wait. For a count
+   * that is checked before a request and added to only after its answer.
+   */
+  waitFor(name: string): number {
+    const now = this.now();
+    const since = now - this.windowMs;
+    const recent = (this.attempts.get(name.slice(0, MAX_KEY_LENGTH)) ?? []).filter((at) => at > since);
+    if (recent.length < this.limit) return 0;
+    return Math.max(Math.ceil((recent[0] + this.windowMs - now) / 1000), 1);
+  }
+
+  /**
    * Once a minute, forgets every key whose attempts have aged out. At the
    * cap, makes room for a key not seen before by forgetting the one used
    * longest ago.
