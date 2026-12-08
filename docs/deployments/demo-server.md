@@ -220,8 +220,9 @@ other secrets; it is never typed into the admin portal.
    authenticated at SendGrid) and send a test message to an address you
    read.
 
-`/opt/trustline/secrets` is not in the nightly backup; keep a copy of the
-key in a secret store, with the others (see "What is left").
+`/opt/trustline/secrets` is not in the nightly backup. Its encrypted
+off-site copy ("Off-site copies") takes the new key the next night. Keep
+the key in your password manager as well.
 
 ### A client's own AI key
 
@@ -352,6 +353,8 @@ internet again, take `outbound` out of the API's networks in
   - Trustline's `exports` and `attachments` volumes as tar files;
   - a checksum file.
 - **Seven days** are kept. Every update makes one more, before migrating.
+- **Off-site:** an encrypted copy of the newest backup, and of the secrets
+  when they change, leaves right after (see "Off-site copies").
 - **Restore test:** `sudo /opt/platform/bin/restore-test.sh` restores the
   newest backup into scratch databases and compares their tables and row
   counts with the live ones. It then drops the scratch databases and
@@ -377,6 +380,183 @@ owner a superuser of the whole cluster.
 
 Then `tl up -d`. The migration step sets the roles' passwords again. Then
 check the audit chain in the admin portal.
+
+## Who may open the admin portal
+
+The admin portal's pages (`/<language>/platform…`) and its API
+(`/api/v1/platform/…`) answer only the addresses listed in
+`/opt/platform/allow/platform-admin.caddy`. Anyone else gets the plain
+404 of an unknown page, so the portal's sign-in page is not even shown.
+Caddy matches any path with a segment `platform`, in any case, so
+spellings such as `/EN/Platform` or `/en/./platform` are caught too. The
+rest of the demo is unchanged.
+
+The list is written by `/opt/platform/bin/platform-admin-allow.sh`,
+never by hand. It checks Caddy's whole configuration with the new list
+and reloads Caddy, or puts the old list back if Caddy refuses it. Without
+the file, Caddy refuses to load at all, so the portal is never open by
+mistake.
+
+From the PC, to open the portal to the address the PC is on now (run it
+again when the portal answers 404 at home, after the internet box
+restarts, or from another place):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\demo-server\pc\Allow-MyAddress.ps1         # this address only
+powershell -ExecutionPolicy Bypass -File deploy\demo-server\pc\Allow-MyAddress.ps1 -Add    # this one as well
+```
+
+It asks the server which address the PC's SSH connection comes from, so
+no outside "what is my IP" site is used. The browser has the same address
+unless it goes through a VPN or proxy that SSH does not. On the server
+itself: `sudo bash /opt/platform/bin/platform-admin-allow.sh --show`, or
+`… 203.0.113.7 198.51.100.0/24` to set the list (ranges wider than /16 for
+IPv4 or /32 for IPv6 are refused). The domain has no AAAA record, so
+browsers reach it over IPv4. If one is ever added, list the PC's IPv6
+address too.
+
+If the address is lost and the PC can't get in, SSH still works (it is
+not affected), so run the script again.
+
+## Off-site copies
+
+Every night, right after the backup, `/opt/platform/bin/offsite.sh`
+(same `platform-backup.service`) sends away:
+
+- `backups/backup-<time>.tar.age`: the newest backup folder, whole;
+- `secrets/secrets-<time>.tar.age`: `/opt/trustline/secrets`,
+  `/opt/trustline/.env.production`, the two sign-in files and
+  `/opt/platform/.env`, **only when one of them changed** (a fingerprint
+  of their contents is kept in `/var/lib/platform-offsite`).
+
+Both are encrypted with [age](https://age-encryption.org) to a **public**
+key only, in `/opt/platform/backup-recipients.txt`. The server can write
+the copies but cannot read them. The private key lives on the PC and in a
+password manager. **Lose the private key and every off-site copy is
+lost with it.** The script refuses to run if a private key is in the
+recipients file.
+
+The destination is any [rclone](https://rclone.org) remote, set as
+`OFFSITE_REMOTE` in `/opt/platform/.env`. The setup below uses
+**Backblaze B2**: 10 GB free, then very cheap, and its Object Lock makes
+an uploaded copy impossible to delete for a set time, even with the
+server's own key. A thief on the server can't wipe the off-site copies.
+The script itself never deletes anything there. The bucket's rules keep
+and expire the copies.
+
+Check a copy (monthly, and after any change): download the newest
+`backup-*.tar.age`, and a `secrets-*.tar.age`, from the bucket (Backblaze
+web page, Browse Files), then on the PC:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\demo-server\pc\Test-OffsiteBackup.ps1 -File $env:USERPROFILE\Downloads\backup-<time>.tar.age
+powershell -ExecutionPolicy Bypass -File deploy\demo-server\pc\Test-OffsiteBackup.ps1 -File $env:USERPROFILE\Downloads\secrets-<time>.tar.age
+```
+
+The first decrypts, unpacks and checks every file against `SHA256SUMS`.
+The second only lists the secrets, unless given `-Unpack`. Delete the
+unpacked folder when done.
+
+**Restoring on a new server** from these: build it as in "How it was
+built", put the secrets back from the secrets copy (`tar -xf` from `/`
+as root, after decrypting on the PC and copying over SSH), then restore
+the database dump from the backup copy as in "Backups".
+
+### Setting both up (once)
+
+Each step is checked before the next. If something fails, stop: nothing
+below breaks the demo by itself, except Caddy's restart in A4, and A4
+says how to undo it.
+
+**A. The admin portal by address**
+
+1. On the PC, in the repository, with this change checked out, send the
+   platform files to a scratch folder on the server:
+
+   ```powershell
+   git -c core.autocrlf=false archive --format=tar.gz HEAD deploy/demo-server/platform | ssh -i $env:USERPROFILE\.ssh\trustline deploy@189.105.53.53 "rm -rf /tmp/platform-new && mkdir /tmp/platform-new && tar -xzf - -C /tmp/platform-new"
+   ```
+
+2. Log in (`ssh -i $env:USERPROFILE\.ssh\trustline deploy@189.105.53.53`)
+   and install the scripts and the backup service, keeping the old files:
+
+   ```bash
+   n=/tmp/platform-new/deploy/demo-server/platform
+   cd /opt/platform
+   sudo cp -p compose.yml compose.yml.before
+   sudo cp -p sites/trustline.caddy sites/trustline.caddy.before
+   sudo install -m 0700 $n/bin/backup.sh $n/bin/offsite.sh $n/bin/platform-admin-allow.sh bin/
+   sudo install -m 0644 $n/systemd/platform-backup.service "$(systemctl show -P FragmentPath platform-backup.service)"
+   sudo systemctl daemon-reload
+   ```
+
+3. Write the list with the address you are logged in from (Caddy doesn't
+   use it yet, so this changes nothing visible):
+
+   ```bash
+   sudo bash bin/platform-admin-allow.sh "${SSH_CLIENT%% *}"
+   ```
+
+4. Switch Caddy to the new rule (a few seconds without service):
+
+   ```bash
+   sudo cp $n/compose.yml compose.yml
+   sudo cp $n/sites/trustline.caddy sites/trustline.caddy
+   sudo docker compose up -d caddy
+   sudo docker compose logs --tail 20 caddy     # no "error"
+   ```
+
+   To undo: `sudo cp compose.yml.before compose.yml && sudo cp
+   sites/trustline.caddy.before sites/trustline.caddy && sudo docker
+   compose up -d caddy`.
+
+5. Check. On the PC, https://trustline.clinova.me/en/platform shows the
+   sign-in page. On a phone **on mobile data** (Wi-Fi off), the same
+   address shows "not found", and https://trustline.clinova.me/en/login
+   still works.
+
+**B. Off-site copies**
+
+1. On the PC, install age and make the key pair:
+
+   ```powershell
+   winget install FiloSottile.age
+   mkdir $env:USERPROFILE\.trustline
+   age-keygen -o $env:USERPROFILE\.trustline\trustline-backup.key
+   ```
+
+   It prints `Public key: age1…`; keep that line for step 4. Put the
+   whole key file's content in your password manager as well.
+2. At Backblaze (backblaze.com, B2 Cloud Storage), with two-factor
+   sign-in on:
+   - **Create a bucket**: a unique name such as
+     `trustline-demo-backups-<random>`, **Private**, **Object Lock
+     enabled**. Then set its default retention to **30 days**.
+   - **Lifecycle settings**: a custom rule that hides files 45 days after
+     upload and deletes them 1 day after that.
+   - **App Keys, Add a New Application Key**: access to that bucket only,
+     **Read and Write**. Note the keyID and applicationKey (shown once).
+3. On the server, install the tools and add the remote. The key is typed
+   at rclone's prompts, so it lands in no shell history:
+
+   ```bash
+   sudo apt-get install -y age rclone
+   sudo rclone config     # n, name: offsite, storage: b2, account: <keyID>, key: <applicationKey>, the rest: Enter
+   sudo rclone lsd offsite:     # lists the bucket
+   ```
+
+4. Give the server the public key and the destination:
+
+   ```bash
+   echo 'age1…' | sudo tee /opt/platform/backup-recipients.txt
+   echo 'OFFSITE_REMOTE=offsite:<bucket name>' | sudo tee -a /opt/platform/.env
+   ```
+
+5. First run, by hand: `sudo /opt/platform/bin/offsite.sh` prints a `sent
+   backups/…` and a `sent secrets/…` line. From then on it runs nightly:
+   `sudo journalctl -u platform-backup` shows it.
+6. Check both copies on the PC, as above. Then delete `/tmp/platform-new`
+   on the server.
 
 ## Remote desktop
 
@@ -458,19 +638,15 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
   visitor would reach Caddy from a Cloudflare address, and the limits per
   address would count them all as one. That would need `trusted_proxies`
   in Caddy and `TRUST_PROXY_HOPS=2`.
-- **Off-site backups.** The backups are on the same disk as the data. Turn
-  on Hostinger's weekly VPS backups, or copy `/var/backups/platform`
-  elsewhere. Encrypt the copy first, as `deploy/scripts/backup.sh` does with
-  age: the dumps here are not encrypted. For made-up data this is a
-  convenience, not a duty.
-- **A copy of the secrets** (`/opt/trustline/secrets`) in a secret store off
-  the server. Without them, a restore elsewhere loses the attachments,
-  exports and two-factor enrolments, and the old audit signatures can no
-  longer be checked.
-- **The admin portal is open to the internet** with a password only (it has
-  no second factor). Restrict `/en/platform*` and `/api/v1/platform/*` by
-  address in `sites/trustline.caddy`, or reach it only through the SSH
-  tunnel, before the demo holds anything but made-up data.
+- **Off-site copies, the secrets copy and the admin portal by address**
+  are written ("Who may open the admin portal", "Off-site copies") but
+  are only in place once "Setting both up (once)" has been run on the
+  server. Until then the backups are on the same disk as the data, there
+  is no copy of the secrets, and the admin portal is open to the internet
+  with a password only.
+- **The admin portal has no second factor.** The address rule keeps
+  strangers away from it, but whoever is on a listed address still needs
+  only the password.
 - **PostgreSQL's own access rules** (`pg_hba.conf`) are the image's default:
   any app network may try any role against any database (passwords still
   apply). Once there is a second app: one line per app, its database and

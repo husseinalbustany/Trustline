@@ -1,10 +1,12 @@
 [Unit]
-Description=Nightly backup of the demo server's databases and volumes
+Description=Nightly backup of the demo server's databases and volumes, and its encrypted off-site copy
 Requires=docker.service
 After=docker.service
 
 [Service]
 Type=oneshot
 ExecStart=/opt/platform/bin/backup.sh
+# Encrypted copy off the server; does nothing until OFFSITE_REMOTE is set.
+ExecStart=/opt/platform/bin/offsite.sh
 Nice=10
 IOSchedulingClass=idle

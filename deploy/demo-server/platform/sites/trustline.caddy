@@ -9,11 +9,30 @@ trustline.clinova.me {
 		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
+	# The admin portal (its pages in every language, and its API) answers
+	# only the addresses in allow/platform-admin.caddy, which defines
+	# @platform_admin_ip (bin/platform-admin-allow.sh writes it). Everyone
+	# else gets the same plain 404 as any unknown page. Any path with a
+	# segment "platform", in any case, counts: no other page or API route
+	# has one, and so /en/./platform, //platform or /EN/Platform, which the
+	# web app or the API might still route, are covered too.
+	import /etc/caddy/allow/platform-admin.caddy
+	@platform path_regexp (?i)(^|/)platform(/|$)
+	handle @platform {
+		route {
+			reverse_proxy @platform_admin_ip trustline-web:3000 {
+				header_up X-Forwarded-For {remote_host}
+			}
+			respond 404
+		}
+	}
 	# The outermost proxy: X-Forwarded-For is the address that connected
 	# here, replacing whatever the sender wrote (README, "In front of the web
 	# app"); Trustline runs with TRUST_PROXY_HOPS=1.
-	reverse_proxy trustline-web:3000 {
-		header_up X-Forwarded-For {remote_host}
+	handle {
+		reverse_proxy trustline-web:3000 {
+			header_up X-Forwarded-For {remote_host}
+		}
 	}
 	log {
 		output stdout

@@ -1,0 +1,6 @@
+# Who may open Trustline's admin portal (sites/trustline.caddy). On the
+# server this is /opt/platform/allow/platform-admin.caddy, written by
+#   sudo bash /opt/platform/bin/platform-admin-allow.sh <address> [<address>...]
+# never edited by hand. Without the file Caddy refuses to load its
+# configuration, so the portal is never open by mistake.
+@platform_admin_ip remote_ip 192.0.2.10
