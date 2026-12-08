@@ -139,8 +139,10 @@ type StaffImportDone = {
 - Audit entries, written in the same transaction as the change:
   - `user_created` for each person;
   - `user_job_roles_changed` for each job role given;
-  - `sign_in_link_created` with `{ purpose: 'invitation', byEmail: true }`
-    for each invitation made.
+  - `sign_in_link_created` with
+    `{ purpose: 'invitation', byEmail: true, source: 'import' }` for each
+    invitation made. `source: 'import'` keeps them out of the limits on the
+    links an administrator has emailed (security review 47, S1).
 - Grants that would interest others (for example `policies.import`) are
   reported as they are for a user added by hand.
 - **`sendInvites: true`** (at most **100 rows**; above that, 400

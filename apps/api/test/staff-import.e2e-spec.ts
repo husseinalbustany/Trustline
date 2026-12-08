@@ -157,8 +157,41 @@ describe('staff import', () => {
       .select({ changes: auditLog.changes })
       .from(auditLog)
       .where(and(eq(auditLog.action, 'sign_in_link_created'), eq(auditLog.entityId, id)));
-    expect(entry.changes).toEqual({ purpose: 'invitation', byEmail: true });
+    // Marked as the import's, which the limits of emailed links leave out.
+    expect(entry.changes).toEqual({ purpose: 'invitation', byEmail: true, source: 'import' });
   });
+
+  it('does not use up the emailed links of the client’s administrators: after 31 invitations, a reset is still emailed, and 3 to one person at most (security review 47, S1)', async () => {
+    // A client of its own, so that no other test's links count here.
+    const lim = await bench.createHospital('lim');
+    const unit = `L${run}`.toUpperCase();
+    const unitId = await bench.createUnit(lim, 'department', unit, null);
+    const known = await bench.createStaff(lim, 'known', { role: 'reporter', orgUnitId: unitId });
+    const text = csv(Array.from({ length: 31 }, (_, i) => [`Many ${i}`, email(`many-${i}`), `E-${run}-m${i}`, unit, 'reporter', '']));
+    const { listHash } = (await check(lim, text).expect(200)).body;
+    const done = (await as(lim).post('/staff-imports').send({ csv: text, listHash, sendInvites: true }).expect(201)).body;
+    expect(done.invitations).toEqual({ sent: 31, notSent: [] });
+    const entries = await bench.owner.db
+      .select({ changes: auditLog.changes, actorId: auditLog.actorId })
+      .from(auditLog)
+      .where(and(eq(auditLog.tenantId, lim.id), eq(auditLog.action, 'sign_in_link_created')));
+    // More than the client's 30 an hour, all by the one administrator.
+    expect(entries.filter((e) => (e.changes as { source?: string }).source === 'import' && e.actorId === lim.adminId)).toHaveLength(31);
+
+    const ask = (id: string) => as(lim).post(`/users/${id}/invite`).send({ sendByEmail: true });
+    // A reset, for someone who has a password: emailed, by the same administrator.
+    expect((await ask(known.id).expect(202)).body).toEqual({ byEmail: true, expiresAt: expect.any(String) });
+    expect(await bench.owner.db.select({ id: emailOutbox.id }).from(emailOutbox).where(eq(emailOutbox.toAddress, known.email))).toHaveLength(1);
+    // The import's own email to a person is not one of their 3 either; the
+    // 3 an administrator has emailed them still hold.
+    const imported = done.created[0].id as string;
+    for (let i = 0; i < 3; i++) await ask(imported).expect(202);
+    const refused = await ask(imported).expect(429);
+    expect(refused.body).toMatchObject({ code: 'too_many_requests' });
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+    // The import's and the three asked for: no fifth.
+    expect(await bench.owner.db.select({ id: emailOutbox.id }).from(emailOutbox).where(eq(emailOutbox.toAddress, email('many-0')))).toHaveLength(4);
+  }, 120_000);
 
   it('refuses to email invitations, adding nobody, while the client’s mail service is paused after a refused login (security review of the email worker, finding 11)', async () => {
     const routes = bench.app.get(MailRoutes);

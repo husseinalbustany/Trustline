@@ -2322,7 +2322,7 @@
         "inviteEmailed": "L’invitation lui a été envoyée par e-⁠mail. Son lien ne fonctionne qu’une fois, dans les 72 heures.",
         "emailHelp": "Tant que les e-⁠mails de votre établissement peuvent être envoyés, le lien est toujours envoyé à sa seule adresse et n’est pas affiché ici. Un lien n’est affiché ici que lorsque les e-⁠mails ne peuvent pas être envoyés.",
         "employeeNumberTaken": "Un autre utilisateur a déjà ce matricule.",
-        "linkLimit": "Trop de liens ont été envoyés par e-⁠mail au cours de la dernière heure : 3 au plus à une même personne et 30 dans l’établissement. Aucun nouveau lien n’a été envoyé ; le dernier envoyé fonctionne toujours. Réessayez plus tard."
+        "linkLimit": "Trop de liens ont été envoyés par e-⁠mail au cours de la dernière heure : 3 au plus à une même personne, 10 par un même administrateur et 30 dans l’établissement. Aucun nouveau lien n’a été envoyé ; le dernier envoyé fonctionne toujours. Réessayez plus tard."
       },
       "import": {
         "open": "Importer du personnel",

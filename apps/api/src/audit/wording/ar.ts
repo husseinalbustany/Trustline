@@ -1014,6 +1014,8 @@ export const ar: AuditWording = {
       ai_drafted: "مُعدّة مع المساعد الذكي",
       written: "مكتوبة في Trustline",
       imported: "مستوردة",
+      // مصدر رابط تسجيل الدخول المرسل بالبريد (المراجعة الأمنية 47، S1).
+      import: "استيراد الموظفين",
       assistant: "المساعد الذكي",
       person: "شخص",
     },
