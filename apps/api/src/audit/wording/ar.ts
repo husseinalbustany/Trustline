@@ -15,6 +15,7 @@ export const ar: AuditWording = {
     two_factor_reset: 'إعادة تعيين تسجيل الدخول بخطوتين بإجراء من مسؤول',
     two_factor_recovery_code_used: 'استخدام رمز استرداد لتسجيل الدخول',
     two_factor_recovery_codes_renewed: 'إنشاء رموز استرداد جديدة',
+    two_factor_locked: "قفل رموز تسجيل الدخول بخطوتين بعد رموز خاطئة",
 
     user_created: 'إضافة مستخدم',
     user_updated: 'تعديل بيانات مستخدم',
@@ -1000,6 +1001,7 @@ export const ar: AuditWording = {
       settings: "الإعدادات",
       severe: "ضرر شديد",
       signing_pin_change: "تغيير رمز التوقيع",
+      two_factor_recovery_codes: "رموز استرداد جديدة",
       superseded: "مستبدَل",
       triaged: "تم الفرز",
       too_many_codes: "طُلب عدد كبير من رموز تسجيل الدخول خلال ساعة",

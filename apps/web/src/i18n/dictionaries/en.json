@@ -2144,6 +2144,7 @@
       "errors": {
         "two_factor_failed": "This code is wrong, already used or expired, or the account is locked. Check the code in your authenticator app, or sign in again.",
         "two_factor_wrong_code": "This code is wrong or already used. Wait for the next code in your authenticator app and try again.",
+        "two_factor_locked": "Too many wrong codes. You were signed out, and new recovery codes cannot be made for 15 minutes. Sign in again and try later. If it was not you, tell your administrator.",
         "two_factor_enabled": "Two-factor sign-in is already on for your account.",
         "two_factor_not_enabled": "Two-factor sign-in is not on for this account.",
         "no_enrolment": "Setup was not started or took too long. Start setting up two-factor sign-in again.",
@@ -4135,6 +4136,7 @@
       "two_factor_reset": "Two-factor sign-in reset by an administrator",
       "two_factor_recovery_code_used": "Recovery code used to sign in",
       "two_factor_recovery_codes_renewed": "New recovery codes made",
+      "two_factor_locked": "Two-factor codes locked after wrong codes",
       "user_created": "User added",
       "user_updated": "User's details changed",
       "user_roles_changed": "User's roles changed",

@@ -42,7 +42,7 @@ import { buildScope, covers, type Scope } from './scope.js';
 import { SecurityNotices } from './security-notices.service.js';
 import { accessOpen } from './external-access.service.js';
 import { SignInCodes } from './sign-in-codes.service.js';
-import { TwoFactorService, twoFactorRequired } from './two-factor.service.js';
+import { SESSION_CODE_TRIES, TwoFactorService, twoFactorRequired } from './two-factor.service.js';
 import { ResetLinks } from './reset-links.service.js';
 import { clientKey, RateLimiter } from '../security/rate-limiter.js';
 import { dayOf, shiftDay, startOfDay } from '../i18n/time-zones.js';
@@ -730,21 +730,43 @@ export class AuthService {
     return { recoveryCodes: result.recoveryCodes };
   }
 
-  /** New recovery codes, the old voided: after the password and a code from the authenticator. */
+  /**
+   * New recovery codes, the old voided: after the password and a code from
+   * the authenticator. Wrong codes are counted on the person's two-factor
+   * row, which the right password before each does not set back (security
+   * review 46, M1): the fifth locks this for SESSION_CODE_LOCK_MINUTES (403
+   * `two_factor_locked`, even for the right code) and ends the session the
+   * guesses came from, as the signing-PIN lock does. Audited.
+   */
   async renewRecoveryCodes(auth: AuthContext, password: string, code: string, ip: string | null) {
     await this.confirmPassword(auth, password, 'two_factor_recovery_codes', ip);
     const result = await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
       const { enabled } = await this.twoFactor.stateOf(tx, auth.user.id);
       if (!enabled) return 'not_enabled' as const;
+      if (await this.twoFactor.sessionCodesLocked(tx, auth.user.id)) return 'locked' as const;
       // Only a code from the authenticator: a recovery code cannot make more.
-      if (!/^\d{6}$/.test(code)) return 'wrong' as const;
-      const passed = await this.twoFactor.verify(tx, auth.tenant.id, auth.user.id, code);
-      if (!passed) return 'wrong' as const;
+      const passed = /^\d{6}$/.test(code) ? await this.twoFactor.verify(tx, auth.tenant.id, auth.user.id, code) : null;
+      if (!passed) {
+        if (!(await this.twoFactor.sessionCodeFailed(tx, auth.user.id))) return 'wrong' as const;
+        // Whoever was guessing loses the session they guessed in.
+        await tx
+          .update(sessions)
+          .set({ revokedAt: new Date() })
+          .where(eq(sessions.tokenHash, hashToken(auth.token)));
+        await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_locked', 'user', auth.user.id, {
+          failures: SESSION_CODE_TRIES,
+          purpose: 'two_factor_recovery_codes',
+        }, ip);
+        return 'locked' as const;
+      }
+      await this.twoFactor.sessionCodePassed(tx, auth.user.id);
       const recoveryCodes = await this.twoFactor.newRecoveryCodes(tx, auth.tenant.id, auth.user.id);
       await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'two_factor_recovery_codes_renewed', 'user', auth.user.id, null, ip);
       return { recoveryCodes };
     });
+    // Thrown after the transaction, so the wrong try stays counted.
     if (result === 'not_enabled') throw new ConflictException({ code: 'two_factor_not_enabled' });
+    if (result === 'locked') throw new ForbiddenException({ code: 'two_factor_locked' });
     if (result === 'wrong') throw new BadRequestException({ code: 'two_factor_wrong_code' });
     return result;
   }

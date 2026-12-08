@@ -9152,6 +9152,11 @@ export const userTwoFactor = pgTable(
     pendingSecretEncrypted: text(),
     pendingCreatedAt: timestamp({ withTimezone: true }),
     pendingAttempts: integer().notNull().default(0),
+    // Wrong codes typed inside a session (new recovery codes), counted apart
+    // from the account's wrong passwords, which a right password sets back
+    // (security review 46, M1): the fifth locks that use until `lockedUntil`.
+    failedAttempts: integer().notNull().default(0),
+    lockedUntil: timestamp({ withTimezone: true }),
     resetAt: timestamp({ withTimezone: true }),
     resetBy: uuid(),
     resetReason: jsonb().$type<Localized>(),

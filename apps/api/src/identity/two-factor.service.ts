@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, count, eq, gt, isNotNull, isNull } from 'drizzle-orm';
+import { and, count, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Transaction } from '../database/client.js';
 import { twoFactorChallenges, twoFactorRecoveryCodes, userTwoFactor } from '../database/schema.js';
 import type { Localized } from '../i18n/locales.js';
@@ -51,6 +51,14 @@ export const CHALLENGE_TRIES = 5;
 export const ENROL_TRIES = 5;
 /** How long a shown secret waits for its first code. */
 export const ENROL_MINUTES = 15;
+
+/**
+ * Wrong codes typed inside a session (for new recovery codes) that lock that
+ * use, and for how long (security review 46, M1). Counted on the person's
+ * two-factor row, which a right password does not set back.
+ */
+export const SESSION_CODE_TRIES = 5;
+export const SESSION_CODE_LOCK_MINUTES = 15;
 
 export const ISSUER = 'Trustline';
 
@@ -250,6 +258,43 @@ export class TwoFactorService {
     return { method: 'recovery_code' as const, recoveryCodesLeft };
   }
 
+  /**
+   * Whether codes typed inside a session are locked for this person now
+   * (security review 46, M1), under a lock on their row, so that guesses at
+   * once are counted one by one.
+   */
+  async sessionCodesLocked(tx: Transaction, userId: string, at = new Date()) {
+    const [row] = await tx
+      .select({ lockedUntil: userTwoFactor.lockedUntil })
+      .from(userTwoFactor)
+      .where(eq(userTwoFactor.userId, userId))
+      .for('update');
+    return !!row?.lockedUntil && row.lockedUntil > at;
+  }
+
+  /**
+   * A wrong code typed inside a session: counted, and the
+   * SESSION_CODE_TRIES-th locks codes there for SESSION_CODE_LOCK_MINUTES.
+   * True when this one locked it. Call after `sessionCodesLocked`.
+   */
+  async sessionCodeFailed(tx: Transaction, userId: string) {
+    const [row] = await tx
+      .update(userTwoFactor)
+      .set({
+        failedAttempts: sql`case when ${userTwoFactor.failedAttempts} + 1 >= ${SESSION_CODE_TRIES} then 0 else ${userTwoFactor.failedAttempts} + 1 end`,
+        lockedUntil: sql`case when ${userTwoFactor.failedAttempts} + 1 >= ${SESSION_CODE_TRIES} then now() + make_interval(mins => ${SESSION_CODE_LOCK_MINUTES}) else ${userTwoFactor.lockedUntil} end`,
+        updatedAt: new Date(),
+      })
+      .where(eq(userTwoFactor.userId, userId))
+      .returning({ lockedUntil: userTwoFactor.lockedUntil });
+    return !!row?.lockedUntil && row.lockedUntil > new Date();
+  }
+
+  /** A right code typed inside a session: its wrong ones counted back to none. */
+  async sessionCodePassed(tx: Transaction, userId: string) {
+    await tx.update(userTwoFactor).set({ failedAttempts: 0, lockedUntil: null }).where(eq(userTwoFactor.userId, userId));
+  }
+
   /** Ten new recovery codes, the old ones voided. Returned once, here. */
   async newRecoveryCodes(tx: Transaction, tenantId: string, userId: string) {
     await tx
@@ -282,6 +327,8 @@ export class TwoFactorService {
         pendingSecretEncrypted: null,
         pendingCreatedAt: null,
         pendingAttempts: 0,
+        failedAttempts: 0,
+        lockedUntil: null,
         resetAt: new Date(),
         resetBy: by,
         resetReason: reason,

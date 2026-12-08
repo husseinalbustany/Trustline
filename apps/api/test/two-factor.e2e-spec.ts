@@ -5,6 +5,7 @@ import { auditLog, emailOutbox, notifications, twoFactorRecoveryCodes, users, us
 import { EmailWorker } from '../src/email/email-worker.service.js';
 import { COMPULSORY_FOR_EVERYONE } from '../src/email/kinds.js';
 import { MAX_FAILED_ATTEMPTS } from '../src/identity/auth.service.js';
+import { SESSION_CODE_TRIES } from '../src/identity/two-factor.service.js';
 import { codeAt, STEP_SECONDS, stepAt } from '../src/security/totp.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -336,6 +337,70 @@ describe('two-factor sign-in', { timeout: 30_000 }, () => {
       const step = await passwordStep(a, person).expect(200);
       await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: recoveryCodes[1] }).expect(401);
       await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: renewed.body.recoveryCodes[0] }).expect(200);
+    });
+  });
+
+  describe('wrong codes for new recovery codes (security review 46, M1)', () => {
+    const renew = (cookie: string, typed: string) =>
+      http().post('/auth/two-factor/recovery-codes').set('Cookie', cookie).send({ password, code: typed });
+    /** A code that is none of the three the secret answers now. */
+    const wrongFor = (secret: Buffer) => {
+      const right = [code(secret, -1), code(secret), code(secret, 1)];
+      return ['000000', '111111', '222222', '333333'].find((c) => !right.includes(c))!;
+    };
+
+    it('locks after five, whatever the right password before each, ends the session they came from, and then refuses the right code', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const { secret } = await enrol(person); // uses step -1
+      for (let i = 0; i < SESSION_CODE_TRIES - 1; i++) {
+        const wrong = await renew(person.cookie, wrongFor(secret)).expect(400);
+        expect(wrong.body.code).toBe('two_factor_wrong_code');
+      }
+      // The right password each time set the account's own count back: these are counted apart.
+      const [account] = await bench.owner.db.select({ failedAttempts: users.failedAttempts, lockedUntil: users.lockedUntil }).from(users).where(eq(users.id, person.id));
+      expect(account).toEqual({ failedAttempts: 0, lockedUntil: null });
+      const [counted] = await bench.owner.db.select({ failedAttempts: userTwoFactor.failedAttempts }).from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(counted.failedAttempts).toBe(SESSION_CODE_TRIES - 1);
+      // The fifth locks it, and ends the session the guesses came from.
+      const fifth = await renew(person.cookie, wrongFor(secret)).expect(403);
+      expect(fifth.body.code).toBe('two_factor_locked');
+      await http().get('/auth/me').set('Cookie', person.cookie).expect(401);
+      await renew(person.cookie, wrongFor(secret)).expect(401);
+      const entry = await lastAudit(a.id, 'two_factor_locked', person.id);
+      expect(entry).toEqual({ actorId: person.id, changes: { failures: SESSION_CODE_TRIES, purpose: 'two_factor_recovery_codes' } });
+      const [row] = await bench.owner.db.select({ lockedUntil: userTwoFactor.lockedUntil }).from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(row.lockedUntil!.getTime()).toBeGreaterThan(Date.now() + 14 * 60_000);
+      // Signing in is not what was locked: a new session, with the code.
+      const step = await passwordStep(a, person).expect(200);
+      const cookie = bench.cookieOf(await http().post('/auth/login/two-factor').send({ org: a.slug, challenge: step.body.challenge, code: code(secret) }).expect(200));
+      // A sixth wrong code there, then the right one: both refused while locked.
+      expect((await renew(cookie, wrongFor(secret)).expect(403)).body.code).toBe('two_factor_locked');
+      expect((await renew(cookie, code(secret, 1)).expect(403)).body.code).toBe('two_factor_locked');
+      // Nothing was made, and the session that only met the lock is kept.
+      expect(await lastAudit(a.id, 'two_factor_recovery_codes_renewed', person.id)).toBeUndefined();
+      await http().get('/auth/me').set('Cookie', cookie).expect(200);
+      // Once the lock has passed, the right code makes them, and the count starts again.
+      await bench.owner.db.update(userTwoFactor).set({ lockedUntil: new Date(Date.now() - 1_000) }).where(eq(userTwoFactor.userId, person.id));
+      const renewed = await renew(cookie, code(secret, 1)).expect(200);
+      expect(renewed.body.recoveryCodes).toHaveLength(10);
+      const [after] = await bench.owner.db.select({ failedAttempts: userTwoFactor.failedAttempts, lockedUntil: userTwoFactor.lockedUntil }).from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(after).toEqual({ failedAttempts: 0, lockedUntil: null });
+    });
+
+    it('counts nothing against another hospital\'s person, and a right code sets the count back', async () => {
+      await freshStep();
+      const person = await staff(a);
+      const other = await staff(b);
+      const { secret } = await enrol(person);
+      await enrol(other);
+      await renew(person.cookie, wrongFor(secret)).expect(400);
+      await renew(person.cookie, wrongFor(secret)).expect(400);
+      const [theirs] = await bench.owner.db.select({ failedAttempts: userTwoFactor.failedAttempts }).from(userTwoFactor).where(eq(userTwoFactor.userId, other.id));
+      expect(theirs.failedAttempts).toBe(0);
+      await renew(person.cookie, code(secret)).expect(200);
+      const [mine] = await bench.owner.db.select({ failedAttempts: userTwoFactor.failedAttempts }).from(userTwoFactor).where(eq(userTwoFactor.userId, person.id));
+      expect(mine.failedAttempts).toBe(0);
     });
   });
 
