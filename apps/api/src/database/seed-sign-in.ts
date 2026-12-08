@@ -1,6 +1,7 @@
 import { appendFileSync, chmodSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { signInLimits } from '../identity/sign-in-limits.js';
 import { codeAt, fromBase32, stepAt } from '../security/totp.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -35,6 +36,11 @@ export function seedSignIn(call: Call, org: string, password: string) {
 
   /** Signs in with the run's password, or with this person's own when they have one. */
   async function login(email: string, own?: string): Promise<string> {
+    // The seed signs all its people in from this machine, through an API of
+    // its own in this process: the ceiling per address on sign-in (security
+    // review 46, S5) is not for it, and a client of more than thirty people
+    // would stop half-built. The running API is another process: untouched.
+    signInLimits.forget();
     const first = await call<{ cookie?: string; code?: string; challenge?: string }>('POST', '/auth/login', { org, email, password: own ?? password });
     if (first.cookie) return first.cookie;
     if (first.code === 'two_factor_enrolment_required') {
