@@ -59,6 +59,9 @@ export function OverdueMark({ t }: { t: CalendarText }) {
   );
 }
 
+/** A Latin reference or a time, kept in its own order inside a tooltip that may be Arabic. */
+const ltr = (value: string) => `\u2066${value}\u2069`;
+
 /**
  * One item as a chip in the month or week grid: the kind's colour and
  * icon, the time and title, a red ring and the word when overdue. The
@@ -69,13 +72,13 @@ export function ItemChip({ item, lang, t }: { item: CalendarItem; lang: string; 
   return (
     <Link
       href={`/${lang}${item.path}`}
-      title={[item.reference, item.title, item.time, overdue ? t.overdue : item.state === "done" ? t.states.done : null].filter(Boolean).join(" · ")}
+      title={[item.reference && ltr(item.reference), item.title, item.time && ltr(item.time), overdue ? t.overdue : item.state === "done" ? t.states.done : null].filter(Boolean).join(" · ")}
       className={`flex w-full min-w-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-5 hover:underline focus-visible:outline-2 focus-visible:outline-focus ${KIND_LOOK[item.kind].className} ${
         overdue ? "ring-2 ring-danger ring-inset" : ""
       } ${item.state === "done" ? "opacity-60" : ""}`}
     >
       <KindIcon kind={item.kind} />
-      <span className="sr-only">{t.kinds[item.kind]}: </span>
+      <span className="sr-only">{t.kinds[item.kind]} </span>
       {item.state === "done" && <Check className="size-3.5 shrink-0" aria-label={t.states.done} />}
       {item.time && (
         <bdi dir="ltr" className="shrink-0 tabular-nums">

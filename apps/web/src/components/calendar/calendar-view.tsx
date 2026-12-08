@@ -39,11 +39,11 @@ const CHIPS = 3;
 /** Phones (under 640 px) open on the list. */
 const PHONE = "(max-width: 639px)";
 /**
- * Very wide screens (Tailwind's `2xl`) show a chosen day beside the grid;
+ * Very wide screens (from 1728 px) show a chosen day beside the grid;
  * narrower ones open it over the page, so the grid keeps its width and the
  * chips stay readable.
  */
-const WIDE = "(min-width: 1536px)";
+const WIDE = "(min-width: 1728px)";
 const subscribeMedia = (done: () => void) => {
   const media = [window.matchMedia(PHONE), window.matchMedia(WIDE)];
   for (const m of media) m.addEventListener("change", done);
@@ -394,15 +394,17 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
       ) : view === "list" ? (
         listView()
       ) : (
-        <div className={`grid items-start gap-4 print:block ${chosen && wide ? "2xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+        <div className={`grid items-start gap-4 print:block ${chosen && wide ? "min-[1728px]:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
           <div className="flex min-w-0 flex-col gap-3">
+            {/* The screen heading is not printed, so the sheet names its own period. */}
+            <p className="hidden text-base font-semibold print:block">{period}</p>
             {gridView()}
             <p className="hidden text-xs text-muted sm:block print:hidden">{t.keyboardHelp}</p>
             {loaded && items.length === 0 && empty()}
           </div>
           {/* A chosen day, beside the grid on very wide screens only: until one is chosen the grid has the whole width. */}
           {chosen && wide && (
-            <aside aria-label={longDay.format(asDate(chosen))} className="hidden rounded-panel border border-line bg-panel p-4 2xl:block print:hidden">
+            <aside aria-label={longDay.format(asDate(chosen))} className="hidden rounded-panel border border-line bg-panel p-4 min-[1728px]:block print:hidden">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-base font-semibold">{longDay.format(asDate(chosen))}</h3>
                 {words && (
@@ -419,8 +421,12 @@ export function CalendarView({ lang, t }: { lang: string; t: CalendarText }) {
               </div>
               <p className="mb-3 text-sm text-muted">
                 {panelItems.length ? fill(plural(t.itemsCount, panelItems.length), { count: numbers.format(panelItems.length) }) : t.noItems}
-                {" · "}
-                {fill(plural(t.overdueCount, panelLate), { count: numbers.format(panelLate) })}
+                {panelLate > 0 && (
+                  <>
+                    {" · "}
+                    {fill(plural(t.overdueCount, panelLate), { count: numbers.format(panelLate) })}
+                  </>
+                )}
               </p>
               {loaded ? dayPanel(chosen, panelItems) : null}
             </aside>
