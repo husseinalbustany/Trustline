@@ -138,9 +138,12 @@ Trustline has its own database `trustline` and login `trustline`, made by
   recovery codes were not kept, so a lost authenticator means another
   administrator resets it.
 - **Fintech client:** organization `fintech-demo`, people
-  `<name>@fintech-demo.invalid`, same file and password. It does not yet
-  show the PCI features (control checks, providers, inventory, evidence by
-  requirement): see "What is left".
+  `<name>@fintech-demo.invalid`, same file and password. Its seed shows the
+  PCI features with invented records: control checks with their earlier
+  cycles and evidence files, providers with their reviews, the PCI
+  inventory, and records under every requirement of the PCI DSS evidence
+  view. A server seeded before 8 December 2026 shows them only after
+  `seed-demo.sh --reset-fintech` has been run once: see "What is left".
 - **Admin portal** (Trustline's own staff side): closed to the internet;
   through the SSH tunnel at http://localhost:8081/en/platform (see "The
   admin portal" below), with the account in
@@ -250,9 +253,11 @@ against the server's database, with the API's own secrets. It writes the
 demo people's password and their two-factor setup links to
 `/opt/trustline/demo-sign-in.txt`. Running it again leaves the fictional
 clients as they are. To build the showcase hospital or the fintech client
-again from scratch, use the seed's `--reset-showcase` or `--reset-fintech`
-(see `apps/api/scripts/seed-showcase.mjs`). This deletes that demo client's
-data only, and needs the database superuser, so ask first.
+again from scratch, pass `--reset-showcase` or `--reset-fintech` to the same
+script (see `apps/api/scripts/seed-showcase.mjs`). This deletes that demo
+client's data only, and needs the database superuser, so ask first. The
+evidence files the seed attaches are moved into the API's
+`trustline_attachments` volume and given to the API's user when it ends.
 
 ### A client's own mail connection
 
@@ -530,17 +535,18 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
   invented evidence files, with requirement references throughout: the
   PCI DSS evidence view has records under all twelve requirements and the
   calendar has every kind of date in the next 60 days. The server still
-  has the client as an earlier seed built it: `--reset-fintech` there
-  builds it again (ask first, as under "Demo data").
-- **The seed's evidence files on the server.** `seed-demo.sh` and
-  `seed-client.sh` run the seed in a container of its own with
-  `ATTACHMENT_STORAGE_DIR=/tmp/attachments`, which is thrown away with the
-  container. The files the seed attaches would be listed in the app, and
-  their download would fail: the bytes never reach the API's `attachments`
-  volume. Before `--reset-fintech`, the seed's container must write to
-  that volume, as the user the API reads it as. Not changed here: it
-  touches the container's hardening (`--cap-drop ALL`) and needs trying on
-  the server.
+  has the client as an earlier seed built it:
+  `sudo bash .../seed-demo.sh --reset-fintech` there builds it again (ask
+  first, as under "Demo data"). Its new sign-in details are then in
+  `demo-sign-in.txt`.
+- **The seed's evidence files on the server: written, not yet tried
+  there.** `seed-demo.sh` and `seed-client.sh` run the seed in a container
+  of its own, which now writes the files it attaches to a staging folder
+  of root's; the script then moves them into the API's
+  `trustline_attachments` volume and gives them to the API's user. After
+  the first `--reset-fintech`, open a control check and a provider review
+  in the fintech client and download a file from each: a file that is
+  listed and does not download means its bytes did not reach the volume.
 - **Cloudflare** must stay **DNS only** for this name. Proxied, every
   visitor would reach Caddy from a Cloudflare address, and the limits per
   address would count them all as one. That would need `trusted_proxies`
