@@ -10,7 +10,7 @@
 #   volume-<v>.tar   each Docker volume named in BACKUP_VOLUMES
 #   SHA256SUMS
 # Root only (0700/0600). Folders older than BACKUP_KEEP_DAYS are deleted.
-# The copies are on this host only: see "What is left" in the doc.
+# offsite.sh, run next by the same service, sends an encrypted copy away.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 setting() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- || true; }

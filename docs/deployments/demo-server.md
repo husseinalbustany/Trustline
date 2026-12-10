@@ -14,7 +14,8 @@ demonstration host: use one made for the demonstration, limited at its
 provider, with a sender address of Trustline's own, never a client's
 production key or domain. A real pilot needs, first: the staff portal
 closed to the internet (done here, see "The admin portal"), encrypted
-off-site backups, and the owner's decision. Until then it runs on a
+off-site backups (written, see "Off-site copies", and not yet set up on
+the server), and the owner's decision. Until then it runs on a
 deployment built from `deploy/README.md`, not here. `seed-client.sh`,
 `add-mail-key.sh` and `add-ai-key.sh` say the same at their top.
 
@@ -299,8 +300,9 @@ connection here names a credential.
    authenticated at SendGrid) and send a test message to an address you
    read.
 
-`/opt/trustline/secrets` is not in the nightly backup; keep a copy of the
-key in a secret store, with the others (see "What is left").
+`/opt/trustline/secrets` is not in the nightly backup. Its encrypted
+off-site copy ("Off-site copies") takes the new key the next night. Keep
+the key in your password manager as well.
 
 ### A client's own AI key
 
@@ -433,6 +435,8 @@ internet again, take `outbound` out of the API's networks in
   - Trustline's `exports` and `attachments` volumes as tar files;
   - a checksum file.
 - **Seven days** are kept. Every update makes one more, before migrating.
+- **Off-site:** an encrypted copy of the newest backup, and of the secrets
+  when they change, leaves right after (see "Off-site copies").
 - **Restore test:** `sudo /opt/platform/bin/restore-test.sh` restores the
   newest backup into scratch databases and compares their tables and row
   counts with the live ones. It then drops the scratch databases and
@@ -458,6 +462,116 @@ owner a superuser of the whole cluster.
 
 Then `tl up -d`. The migration step sets the roles' passwords again. Then
 check the audit chain in the admin portal.
+
+## Off-site copies
+
+Every night, right after the backup, `/opt/platform/bin/offsite.sh`
+(same `platform-backup.service`) sends away:
+
+- `backups/backup-<time>.tar.age`: the newest backup folder, whole;
+- `secrets/secrets-<time>.tar.age`: `/opt/trustline/secrets`,
+  `/opt/trustline/.env.production`, the two sign-in files and
+  `/opt/platform/.env`, **only when one of them changed** (a fingerprint
+  of their contents is kept in `/var/lib/platform-offsite`).
+
+Both are encrypted with [age](https://age-encryption.org) to a **public**
+key only, in `/opt/platform/backup-recipients.txt`. The server can write
+the copies but cannot read them. The private key lives on the PC and in a
+password manager. **Lose the private key and every off-site copy is
+lost with it.** The script refuses to run if a private key is in the
+recipients file.
+
+The destination is any [rclone](https://rclone.org) remote, set as
+`OFFSITE_REMOTE` in `/opt/platform/.env`. The setup below uses
+**Backblaze B2**: 10 GB free, then very cheap, and its Object Lock makes
+an uploaded copy impossible to delete for a set time, even with the
+server's own key. A thief on the server can't wipe the off-site copies.
+The script itself never deletes anything there. The bucket's rules keep
+and expire the copies.
+
+Check a copy (monthly, and after any change): download the newest
+`backup-*.tar.age`, and a `secrets-*.tar.age`, from the bucket (Backblaze
+web page, Browse Files), then on the PC:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\demo-server\pc\Test-OffsiteBackup.ps1 -File $env:USERPROFILE\Downloads\backup-<time>.tar.age
+powershell -ExecutionPolicy Bypass -File deploy\demo-server\pc\Test-OffsiteBackup.ps1 -File $env:USERPROFILE\Downloads\secrets-<time>.tar.age
+```
+
+The first decrypts, unpacks and checks every file against `SHA256SUMS`.
+The second only lists the secrets, unless given `-Unpack`. Delete the
+unpacked folder when done.
+
+**Restoring on a new server** from these: build it as in "How it was
+built", put the secrets back from the secrets copy (`tar -xf` from `/`
+as root, after decrypting on the PC and copying over SSH), then restore
+the database dump from the backup copy as in "Backups".
+
+### Setting it up (once)
+
+Each step is checked before the next. If something fails, stop: nothing
+below changes what the demo serves.
+
+1. On the PC, in the repository, with this change checked out, send the
+   platform files to a scratch folder on the server:
+
+   ```powershell
+   git -c core.autocrlf=false archive --format=tar.gz HEAD deploy/demo-server/platform | ssh -i $env:USERPROFILE\.ssh\trustline deploy@189.105.53.53 "rm -rf /tmp/platform-new && mkdir /tmp/platform-new && tar -xzf - -C /tmp/platform-new"
+   ```
+
+2. Log in (`ssh -i $env:USERPROFILE\.ssh\trustline deploy@189.105.53.53`)
+   and install the two scripts and the backup service. Until
+   `OFFSITE_REMOTE` is set (step 6), `offsite.sh` says so and does
+   nothing:
+
+   ```bash
+   n=/tmp/platform-new/deploy/demo-server/platform
+   cd /opt/platform
+   sudo install -m 0700 $n/bin/backup.sh $n/bin/offsite.sh bin/
+   sudo install -m 0644 $n/systemd/platform-backup.service "$(systemctl show -P FragmentPath platform-backup.service)"
+   sudo systemctl daemon-reload
+   ```
+
+3. On the PC, install age and make the key pair:
+
+   ```powershell
+   winget install FiloSottile.age
+   mkdir $env:USERPROFILE\.trustline
+   age-keygen -o $env:USERPROFILE\.trustline\trustline-backup.key
+   ```
+
+   It prints `Public key: age1…`; keep that line for step 6. Put the
+   whole key file's content in your password manager as well.
+4. At Backblaze (backblaze.com, B2 Cloud Storage), with two-factor
+   sign-in on:
+   - **Create a bucket**: a unique name such as
+     `trustline-demo-backups-<random>`, **Private**, **Object Lock
+     enabled**. Then set its default retention to **30 days**.
+   - **Lifecycle settings**: a custom rule that hides files 45 days after
+     upload and deletes them 1 day after that.
+   - **App Keys, Add a New Application Key**: access to that bucket only,
+     **Read and Write**. Note the keyID and applicationKey (shown once).
+5. On the server, install the tools and add the remote. The key is typed
+   at rclone's prompts, so it lands in no shell history:
+
+   ```bash
+   sudo apt-get install -y age rclone
+   sudo rclone config     # n, name: offsite, storage: b2, account: <keyID>, key: <applicationKey>, the rest: Enter
+   sudo rclone lsd offsite:     # lists the bucket
+   ```
+
+6. Give the server the public key and the destination:
+
+   ```bash
+   echo 'age1…' | sudo tee /opt/platform/backup-recipients.txt
+   echo 'OFFSITE_REMOTE=offsite:<bucket name>' | sudo tee -a /opt/platform/.env
+   ```
+
+7. First run, by hand: `sudo /opt/platform/bin/offsite.sh` prints a `sent
+   backups/…` and a `sent secrets/…` line. From then on it runs nightly:
+   `sudo journalctl -u platform-backup` shows it.
+8. Check both copies on the PC, as above. Then delete `/tmp/platform-new`
+   on the server.
 
 ## Remote desktop
 
@@ -551,15 +665,15 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
   visitor would reach Caddy from a Cloudflare address, and the limits per
   address would count them all as one. That would need `trusted_proxies`
   in Caddy and `TRUST_PROXY_HOPS=2`.
-- **Off-site backups.** The backups are on the same disk as the data. Turn
-  on Hostinger's weekly VPS backups, or copy `/var/backups/platform`
-  elsewhere. Encrypt the copy first, as `deploy/scripts/backup.sh` does with
-  age: the dumps here are not encrypted. For made-up data this is a
-  convenience, not a duty.
-- **A copy of the secrets** (`/opt/trustline/secrets`) in a secret store off
-  the server. Without them, a restore elsewhere loses the attachments,
-  exports and two-factor enrolments, and the old audit signatures can no
-  longer be checked.
+- **Off-site copies and the secrets copy: written, not yet on the
+  server.** `bin/offsite.sh` sends an encrypted copy of each night's
+  backup, and of the secrets when they change, off the server ("Off-site
+  copies"). It is only in place once "Setting it up (once)" has been run
+  there. Until then the backups are on the same disk as the data and are
+  not encrypted, and there is no copy of the secrets
+  (`/opt/trustline/secrets`): without them, a restore elsewhere loses the
+  attachments, exports and two-factor enrolments, and the old audit
+  signatures can no longer be checked.
 - **The admin portal's closing must be put on the server and checked.**
   The rule is in the repository (`sites/trustline.caddy`, `compose.yml`:
   404 from outside, the SSH tunnel on 8081); copy both to `/opt/platform`,
@@ -567,11 +681,13 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
   admin portal" from outside. The Caddy file was written without a Caddy
   to check it with: run
   `sudo docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`
-  after copying it, before relying on it. The portal still has a password
-  only, no second factor.
-- **Before any real client or pilot:** encrypted off-site backups (below),
-  the portal closed and checked (above), and the owner's decision. Until
-  then, made-up data only.
+  after copying it, before relying on it.
+- **The admin portal has no second factor.** The closing keeps strangers
+  away from it, but whoever comes through the tunnel, or from an address
+  in `PLATFORM_ALLOWED_IPS`, still needs only the password.
+- **Before any real client or pilot:** the off-site copies set up and a
+  copy checked, the portal closed and checked (both above), and the
+  owner's decision. Until then, made-up data only.
 - **PostgreSQL's own access rules** (`pg_hba.conf`) are the image's default:
   any app network may try any role against any database (passwords still
   apply). Once there is a second app: one line per app, its database and
