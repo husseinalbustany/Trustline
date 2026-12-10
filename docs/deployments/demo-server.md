@@ -13,7 +13,8 @@ password only, and a mail or AI key put here (below) is a real key on a
 demonstration host: use one made for the demonstration, limited at its
 provider, with a sender address of Trustline's own, never a client's
 production key or domain. A real pilot needs, first: the staff portal
-closed to the internet (done here, see "The admin portal"), encrypted
+closed to the internet (not done here, by the owner's decision: see "The
+admin portal"), encrypted
 off-site backups (written, see "Off-site copies", and not yet set up on
 the server), and the owner's decision. Until then it runs on a
 deployment built from `deploy/README.md`, not here. `seed-client.sh`,
@@ -145,9 +146,8 @@ Trustline has its own database `trustline` and login `trustline`, made by
   inventory, and records under every requirement of the PCI DSS evidence
   view. A server seeded before 8 December 2026 shows them only after
   `seed-demo.sh --reset-fintech` has been run once: see "What is left".
-- **Admin portal** (Trustline's own staff side): closed to the internet;
-  through the SSH tunnel at http://localhost:8081/en/platform (see "The
-  admin portal" below), with the account in
+- **Admin portal** (Trustline's own staff side):
+  https://trustline.clinova.me/en/platform, the account in
   `/opt/trustline/platform-admin.txt`.
 
 ## Updating to a newer commit
@@ -196,55 +196,24 @@ update command above for the same commit; it builds again.
 ### The admin portal
 
 The staff portal sees every client's settings, mail and subscription, and
-signs in with a password only. On this server it is **closed to the
-internet** (security review 45, M2): at https://trustline.clinova.me, its
-screens (`/en/platform`, `/ar/platform`, `/fr/platform` and what is under
-them) and its API (`/api/v1/platform/...`) answer 404, as a page that does
-not exist, to everyone whose address is not allowed. Nobody's is, unless
-`PLATFORM_ALLOWED_IPS` says so. The rule is in
-`deploy/demo-server/platform/sites/trustline.caddy`.
+signs in with a password only, no second factor. On this server it is
+**open to the internet**, at https://trustline.clinova.me/en/platform,
+like the rest of the demo: anyone may reach its sign-in page, and the
+password is all that stands in front of it.
 
-**Through the SSH tunnel (the default).** Caddy also serves Trustline on
-port 8081, which is published on the server's own loopback address only
-(`127.0.0.1:8081`), so only someone logged in over SSH can reach it:
+This is the owner's decision of 10 December 2026. Security review 45
+(finding M2) asked for the portal to be closed to the internet, and a rule
+for it was written (404 from outside, an SSH tunnel on port 8081, named
+addresses in `PLATFORM_ALLOWED_IPS`); it was never put on the server, and
+was taken out of the repository on that day. The finding stays open, as an
+accepted risk of a demonstration server. It is one of the reasons this
+server is not fit for a real client or a pilot.
 
-```powershell
-ssh -i $env:USERPROFILE\.ssh\trustline -N -L 8081:127.0.0.1:8081 deploy@189.105.53.53
-```
-
-Leave that window open and browse to **http://localhost:8081/en/platform**.
-It is plain HTTP inside the tunnel, which SSH encrypts. Use Chrome, Edge or
-Firefox: they keep a sign-in cookie on `http://localhost`, Safari does not.
-Close the window when done. ufw does not open 8081, and nothing answers on
-it from outside.
-
-**From named addresses (optional).** To open the portal at the public
-address to an office's fixed address, set the variable in
-`/opt/platform/.env` (root only), addresses or CIDR ranges separated by
-spaces, then make Caddy again so that it reads it:
-
-```bash
-sudo sh -c 'echo "PLATFORM_ALLOWED_IPS=203.0.113.7 198.51.100.0/28" >> /opt/platform/.env'
-cd /opt/platform && sudo docker compose up -d caddy
-```
-
-(Those are example addresses: use your own, as https://ifconfig.me shows
-it from the office.) Empty or missing means nobody from outside. A reload
-is not enough: the container reads its environment when it is made. A home
-connection's address changes; prefer the tunnel. To close it again, remove
-the line and run the same `up -d caddy`.
-
-**After changing** `sites/trustline.caddy` or `compose.yml` in the
-repository, copy them to `/opt/platform/` (they are not part of a release)
-and run `cd /opt/platform && sudo docker compose up -d caddy`. Then check
-from outside, with no tunnel: both must answer 404.
-
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://trustline.clinova.me/en/platform
-curl -s -o /dev/null -w '%{http_code}\n' https://trustline.clinova.me/api/v1/platform/auth/me
-```
-
-And `https://trustline.clinova.me/en/login` must still answer 200.
+What limits the risk meanwhile: a long password made on the server
+(`/opt/trustline/platform-admin.txt`, root only), the account's lock for
+15 minutes after repeated wrong passwords, and made-up data. To close the portal again, the rule is in the
+repository's history: commit `f731f67c`,
+`deploy/demo-server/platform/sites/trustline.caddy` and `compose.yml`.
 
 ### Demo data
 
@@ -674,19 +643,12 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
   (`/opt/trustline/secrets`): without them, a restore elsewhere loses the
   attachments, exports and two-factor enrolments, and the old audit
   signatures can no longer be checked.
-- **The admin portal's closing must be put on the server and checked.**
-  The rule is in the repository (`sites/trustline.caddy`, `compose.yml`:
-  404 from outside, the SSH tunnel on 8081); copy both to `/opt/platform`,
-  run `docker compose up -d caddy`, and run the two `curl` checks of "The
-  admin portal" from outside. The Caddy file was written without a Caddy
-  to check it with: run
-  `sudo docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`
-  after copying it, before relying on it.
-- **The admin portal has no second factor.** The closing keeps strangers
-  away from it, but whoever comes through the tunnel, or from an address
-  in `PLATFORM_ALLOWED_IPS`, still needs only the password.
+- **The admin portal is open to the internet, with a password only and no
+  second factor** (security review 45, M2, left open by the owner's
+  decision: see "The admin portal"). It needs closing, or a second
+  factor, before the server holds anything but made-up data.
 - **Before any real client or pilot:** the off-site copies set up and a
-  copy checked, the portal closed and checked (both above), and the
+  copy checked, the portal closed to the internet (both above), and the
   owner's decision. Until then, made-up data only.
 - **PostgreSQL's own access rules** (`pg_hba.conf`) are the image's default:
   any app network may try any role against any database (passwords still
