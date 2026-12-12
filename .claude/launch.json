@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "trustline-dev",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set PATH=%LOCALAPPDATA%\\trustline-node\\node-v22.23.5-win-x64;%PATH% && corepack pnpm -r --parallel dev"],
+      "port": 3000
+    }
+  ]
+}
