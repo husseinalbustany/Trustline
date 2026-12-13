@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
 
 jobs:
@@ -26,6 +26,12 @@ jobs:
       DATABASE_URL: postgres://trustline:trustline@localhost:5432/trustline
       APP_DATABASE_URL: postgres://trustline_app:trustline_app@localhost:5432/trustline
       PLATFORM_DATABASE_URL: postgres://trustline_platform:trustline_platform@localhost:5432/trustline
+      # The PDF tests print with the runner's own Chrome. The runner does not
+      # allow the user namespaces Chrome's sandbox needs, so it runs without
+      # it here, as on Azure App Service (apps/api/src/policies/pdf/renderer.ts):
+      # it prints only pages the tests wrote, with no network.
+      PDF_BROWSER: /usr/bin/google-chrome
+      PDF_BROWSER_NO_SANDBOX: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -33,6 +39,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Browser and faces for the PDFs
+        run: |
+          test -x "$PDF_BROWSER" || { echo "No browser at $PDF_BROWSER: the PDF tests would answer 503"; exit 1; }
+          "$PDF_BROWSER" --version
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || { sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core; }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
