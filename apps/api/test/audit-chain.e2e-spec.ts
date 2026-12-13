@@ -1,3 +1,4 @@
+import { inject } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { createPublicKey, generateKeyPairSync, randomBytes, verify } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -389,7 +390,8 @@ describe('the audit chain', () => {
       await status(quality.cookie).expect(200);
     });
 
-    it('says, for a client that existed before the seal, how many entries were recorded before it', async () => {
+    // Needs a client from before migration 0058: a test database copied from development (test/global-setup.ts).
+    it.runIf(inject('clientsBeforeMigrations'))('says, for a client that existed before the seal, how many entries were recorded before it', async () => {
       const [demo] = await bench.owner.db
         .select({ changes: auditLog.changes, tenantId: auditLog.tenantId })
         .from(auditLog)
@@ -417,6 +419,8 @@ describe('the audit chain', () => {
         where t.slug like 'demo-%' and r.is_system and r.code in ('administrator', 'quality_officer')`);
       expect(rows.length).toBeGreaterThan(0);
       expect(rows.filter((r) => !r.permissions.includes('audit.view'))).toEqual([]);
+      // Who had it given by migration 0059 needs clients from before it (test/global-setup.ts).
+      if (!inject('clientsBeforeMigrations')) return;
       const { rows: audited } = await bench.owner.db.execute<{ n: number }>(sql`
         select count(distinct a.tenant_id)::int as n from audit_log a join tenants t on t.id = a.tenant_id
         where t.slug like 'demo-%' and a.action = 'built_in_roles_changed_by_system'
