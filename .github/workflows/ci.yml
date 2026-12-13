@@ -26,6 +26,11 @@ jobs:
       DATABASE_URL: postgres://trustline:trustline@localhost:5432/trustline
       APP_DATABASE_URL: postgres://trustline_app:trustline_app@localhost:5432/trustline
       PLATFORM_DATABASE_URL: postgres://trustline_platform:trustline_platform@localhost:5432/trustline
+      # Nothing to copy into the test database here: the development one is
+      # empty. (The runner's pg_dump is newer than this Postgres 16, and its
+      # dump does not restore into it.) The test database is made new,
+      # migrated and seeded (apps/api/test/global-setup.ts).
+      TEST_SOURCE_DATABASE_URL: ''
       # The PDF tests print with the runner's own Chrome. The runner does not
       # allow the user namespaces Chrome's sandbox needs, so it runs without
       # it here, as on Azure App Service (apps/api/src/policies/pdf/renderer.ts):
