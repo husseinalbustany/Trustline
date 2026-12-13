@@ -48,24 +48,30 @@ jobs:
         run: |
           test -x "$PDF_BROWSER" || { echo "::error title=browser::No browser at $PDF_BROWSER: the PDF tests would answer 503"; exit 1; }
           "$PDF_BROWSER" --version
-          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || { sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core; }
+          # The faces the PDFs embed, and pdftotext, which the PDF tests read them with.
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends fonts-dejavu-core poppler-utils
+          # One print before the tests: a first start builds the font cache and
+          # can outlast the 30 seconds one PDF is given.
+          "$PDF_BROWSER" --headless=new --no-sandbox --disable-gpu --no-first-run --print-to-pdf=/tmp/warm.pdf 'data:text/html,<p>warm</p>'
+          test -s /tmp/warm.pdf
+          pdftotext -v
       - name: install
         run: |
           set -o pipefail
-          pnpm install --frozen-lockfile 2>&1 | tee /tmp/step.log || { echo "::error title=install::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          pnpm install --frozen-lockfile 2>&1 | tee /tmp/step.log || { echo "::error title=install::$({ grep -E 'FAIL|Error:' /tmp/step.log | sort -u | head -n 40; tail -n 12 /tmp/step.log; } | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: lint
         run: |
           set -o pipefail
-          pnpm lint 2>&1 | tee /tmp/step.log || { echo "::error title=lint::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          pnpm lint 2>&1 | tee /tmp/step.log || { echo "::error title=lint::$({ grep -E 'FAIL|Error:' /tmp/step.log | sort -u | head -n 40; tail -n 12 /tmp/step.log; } | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: typecheck
         run: |
           set -o pipefail
-          pnpm typecheck 2>&1 | tee /tmp/step.log || { echo "::error title=typecheck::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          pnpm typecheck 2>&1 | tee /tmp/step.log || { echo "::error title=typecheck::$({ grep -E 'FAIL|Error:' /tmp/step.log | sort -u | head -n 40; tail -n 12 /tmp/step.log; } | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: test
         run: |
           set -o pipefail
-          pnpm test 2>&1 | tee /tmp/step.log || { echo "::error title=test::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          pnpm test 2>&1 | tee /tmp/step.log || { echo "::error title=test::$({ grep -E 'FAIL|Error:' /tmp/step.log | sort -u | head -n 40; tail -n 12 /tmp/step.log; } | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: build
         run: |
           set -o pipefail
-          pnpm build 2>&1 | tee /tmp/step.log || { echo "::error title=build::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          pnpm build 2>&1 | tee /tmp/step.log || { echo "::error title=build::$({ grep -E 'FAIL|Error:' /tmp/step.log | sort -u | head -n 40; tail -n 12 /tmp/step.log; } | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
