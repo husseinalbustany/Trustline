@@ -41,11 +41,26 @@ jobs:
           cache: pnpm
       - name: Browser and faces for the PDFs
         run: |
-          test -x "$PDF_BROWSER" || { echo "No browser at $PDF_BROWSER: the PDF tests would answer 503"; exit 1; }
+          test -x "$PDF_BROWSER" || { echo "::error title=browser::No browser at $PDF_BROWSER: the PDF tests would answer 503"; exit 1; }
           "$PDF_BROWSER" --version
           test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || { sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core; }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - name: install
+        run: |
+          set -o pipefail
+          pnpm install --frozen-lockfile 2>&1 | tee /tmp/step.log || { echo "::error title=install::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      - name: lint
+        run: |
+          set -o pipefail
+          pnpm lint 2>&1 | tee /tmp/step.log || { echo "::error title=lint::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      - name: typecheck
+        run: |
+          set -o pipefail
+          pnpm typecheck 2>&1 | tee /tmp/step.log || { echo "::error title=typecheck::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      - name: test
+        run: |
+          set -o pipefail
+          pnpm test 2>&1 | tee /tmp/step.log || { echo "::error title=test::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      - name: build
+        run: |
+          set -o pipefail
+          pnpm build 2>&1 | tee /tmp/step.log || { echo "::error title=build::$(tail -n 40 /tmp/step.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
