@@ -86,6 +86,9 @@ export function IncidentReport(props: ViewProps) {
         {incident.channel === "public" && (
           <span className="block text-muted">{d.sentPublicly}</span>
         )}
+        {incident.channel === "whatsapp" && (
+          <span className="block text-muted">{d.sentOnWhatsApp}</span>
+        )}
       </>,
     ],
     [d.harmLevel, t.harm[incident.harmLevel]],
