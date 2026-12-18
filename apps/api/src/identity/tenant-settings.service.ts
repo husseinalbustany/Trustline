@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, eq, ne } from 'drizzle-orm';
 import { tenants } from '../database/schema.js';
 import { TenantDb } from '../database/tenant-db.service.js';
-import type { AuthContext } from './auth.service.js';
+import type { AuthContext, HospitalLook } from './auth.service.js';
 import { ProvisioningService } from './provisioning.service.js';
 
 /**
@@ -50,5 +50,35 @@ export class TenantSettingsService {
       );
     });
     return { publicReporting, slug: tenant.slug };
+  }
+
+  /**
+   * Sets how the hospital's screens look, for everyone in it
+   * (docs/specs/hospital-looks.md). As for reporting without sign-in: one
+   * statement reads the old value and writes the new, inside the hospital's
+   * own transaction, and the same value again writes nothing.
+   */
+  async setLook(auth: AuthContext, look: HospitalLook, ip: string | null) {
+    const { tenant, user } = auth;
+    await this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const [before] = await tx
+        .select({ look: tenants.look })
+        .from(tenants)
+        .where(eq(tenants.id, tenant.id))
+        .for('update');
+      if (!before || before.look === look) return;
+      await tx.update(tenants).set({ look }).where(eq(tenants.id, tenant.id));
+      await this.provisioning.audit(
+        tx,
+        tenant.id,
+        user.id,
+        'hospital_look_changed',
+        'tenant',
+        tenant.id,
+        { from: before.look, to: look },
+        ip,
+      );
+    });
+    return { look };
   }
 }

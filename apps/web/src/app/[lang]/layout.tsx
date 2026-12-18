@@ -4,7 +4,7 @@ import { direction, hasLocale, locales } from "@/i18n/config";
 import { themeScript } from "@/components/shell/theme-script";
 import { RequiredMessages } from "@/components/ui/required-messages";
 import { getDictionary } from "@/i18n/dictionaries";
-import { inter, plexArabic } from "../fonts";
+import { inter, jakarta, manrope, plexArabic } from "../fonts";
 import "../globals.css";
 
 // The phone's browser bars match the page, in either theme.
@@ -40,7 +40,7 @@ export default async function RootLayout({
   return (
     // The theme script sets data-theme before the first paint, so the
     // server's <html> and the one React finds differ by design.
-    <html lang={lang} dir={direction(lang)} className={`h-full antialiased ${inter.variable} ${plexArabic.variable}`} suppressHydrationWarning>
+    <html lang={lang} dir={direction(lang)} className={`h-full antialiased ${inter.variable} ${plexArabic.variable} ${jakarta.variable} ${manrope.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

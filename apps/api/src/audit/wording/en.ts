@@ -34,6 +34,7 @@ export const en: AuditWording = {
     org_unit_updated: 'Facility, department or unit changed',
     org_unit_moved: 'Department or unit moved',
     public_reporting_changed: 'Reporting without sign-in switched on or off',
+    hospital_look_changed: 'Look of the screens changed',
     response_rules_changed: 'Triage and closure deadlines changed',
     email_setting_changed: 'Email switched on or off for the organization',
     notification_preferences_changed: 'Email preferences changed',
@@ -857,6 +858,9 @@ export const en: AuditWording = {
       action_text_corrected: { versionId: "Earlier cycle" },
     },
     values: {
+      calm: "Calm clinical",
+      bright: "Bright and open",
+      night: "Night shift",
       onboarding: "Onboarding",
       ended: "Ended",
       handles: "Stores, processes or transmits account data",

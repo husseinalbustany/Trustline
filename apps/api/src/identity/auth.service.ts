@@ -144,6 +144,10 @@ const LOCK_MINUTES = 15;
 export const SESSION_HOURS = 8;
 export const MIN_PASSWORD_LENGTH = 12;
 
+/** The looks a hospital may choose for its screens (docs/specs/hospital-looks.md). */
+export const HOSPITAL_LOOKS = ['calm', 'bright', 'night'] as const;
+export type HospitalLook = (typeof HOSPITAL_LOOKS)[number];
+
 /** The themes a person may choose: the system's, light or dark. */
 export const USER_THEMES = ['system', 'light', 'dark'] as const;
 export type UserTheme = (typeof USER_THEMES)[number];
@@ -173,6 +177,11 @@ export type AuthContext = {
      * evidence (docs/specs/demonstration-clients.md). Set by Trustline only.
      */
     demonstration: boolean;
+    /**
+     * How the hospital's screens look, for everyone in it
+     * (docs/specs/hospital-looks.md). Chosen by its administrators.
+     */
+    look: HospitalLook;
     /**
      * The modules the client's subscription has on now. Core is not listed:
      * every client has it.
@@ -935,6 +944,7 @@ export class AuthService {
         publicReporting: tenant.publicReporting,
         timeZone: tenant.timeZone,
         demonstration: tenant.demonstration,
+        look: tenant.look as HospitalLook,
         // No subscription (there should be none without): core only. In
         // the exit window, none: only the export routes answer.
         modules: exit ? [] : (entitlements?.modules ?? []),
