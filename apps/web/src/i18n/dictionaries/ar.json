@@ -4162,6 +4162,13 @@
       "notification_preferences_changed": "تغيير تفضيلات البريد الإلكتروني",
       "audit_chain_started": "بدء ختم سجل التدقيق",
       "incident_reported": "تقديم بلاغ",
+      "whatsapp_report_confirmed": "تأكيد بلاغ واتساب كحادث",
+      "whatsapp_report_rejected": "رفض بلاغ واتساب",
+      "whatsapp_voice_played": "تشغيل رسالة صوتية من واتساب",
+      "whatsapp_number_linked": "ربط رقم واتساب",
+      "whatsapp_number_unlinked": "إلغاء ربط رقم واتساب",
+      "whatsapp_settings_changed": "تعديل إعدادات الإبلاغ عبر واتساب",
+      "whatsapp_channel_connected": "توصيل رقم واتساب",
       "incident_triaged": "فرز حادث",
       "incident_status_changed": "تغيير حالة حادث",
       "incident_commented": "إضافة تعليق على حادث",
@@ -4425,6 +4432,7 @@
       "inventory": "جرد PCI"
     },
     "entities": {
+      "whatsapp_report": "بلاغ واتساب",
       "user": "شخص",
       "role": "دور",
       "tenant": "المنشأة",

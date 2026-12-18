@@ -4162,6 +4162,13 @@
       "notification_preferences_changed": "Modification des préférences d’e-⁠mail",
       "audit_chain_started": "Début du scellement du journal d’audit",
       "incident_reported": "Déclaration d’un incident",
+      "whatsapp_report_confirmed": "Confirmation d’un signalement WhatsApp comme incident",
+      "whatsapp_report_rejected": "Rejet d’un signalement WhatsApp",
+      "whatsapp_voice_played": "Écoute d’une note vocale WhatsApp",
+      "whatsapp_number_linked": "Association d’un numéro WhatsApp",
+      "whatsapp_number_unlinked": "Dissociation d’un numéro WhatsApp",
+      "whatsapp_settings_changed": "Modification des réglages du signalement WhatsApp",
+      "whatsapp_channel_connected": "Connexion d’un numéro WhatsApp",
       "incident_triaged": "Tri d’un incident",
       "incident_status_changed": "Changement de statut d’un incident",
       "incident_commented": "Ajout d’un commentaire à un incident",
@@ -4425,6 +4432,7 @@
       "inventory": "Inventaire PCI"
     },
     "entities": {
+      "whatsapp_report": "Signalement WhatsApp",
       "user": "Personne",
       "role": "Rôle",
       "tenant": "Établissement",

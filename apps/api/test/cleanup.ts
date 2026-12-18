@@ -4,6 +4,12 @@ import { join, resolve } from 'node:path';
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import { createDatabase } from '../src/database/client.js';
 import {
+  whatsappChannels,
+  whatsappLinkCodes,
+  whatsappMessages,
+  whatsappNumbers,
+  whatsappOutbox,
+  whatsappReports,
   assistantUsage,
   assistantActions,
   assistantConversations,
@@ -462,6 +468,14 @@ export async function removeTestData(slugPrefix: string, adminEmail: string) {
         documentTypes,
         documentCategories,
         incidentResponseRules,
+        // WhatsApp reports point at their incident and people; messages and
+        // answers at their report.
+        whatsappOutbox,
+        whatsappMessages,
+        whatsappReports,
+        whatsappLinkCodes,
+        whatsappNumbers,
+        whatsappChannels,
         incidentEvents,
         incidentComments,
         incidents,

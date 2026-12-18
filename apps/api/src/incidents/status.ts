@@ -69,7 +69,7 @@ export const callsForSignOff = (incident: Gravity, profile?: IndustryProfile) =>
  * trigger on `incidents` (migration 0030) holds the same rule.
  */
 export const gradedByStaff = (incident: {
-  channel: 'app' | 'public';
+  channel: 'app' | 'public' | 'whatsapp';
   firstTriagedAt: Date | null;
 }) => incident.channel !== 'public' || incident.firstTriagedAt !== null;
 

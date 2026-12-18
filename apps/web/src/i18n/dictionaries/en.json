@@ -4162,6 +4162,13 @@
       "notification_preferences_changed": "Email preferences changed",
       "audit_chain_started": "Audit trail sealing started",
       "incident_reported": "Incident reported",
+      "whatsapp_report_confirmed": "WhatsApp report confirmed as an incident",
+      "whatsapp_report_rejected": "WhatsApp report rejected",
+      "whatsapp_voice_played": "WhatsApp voice note played",
+      "whatsapp_number_linked": "WhatsApp number linked",
+      "whatsapp_number_unlinked": "WhatsApp number unlinked",
+      "whatsapp_settings_changed": "WhatsApp reporting settings changed",
+      "whatsapp_channel_connected": "WhatsApp number connected",
       "incident_triaged": "Incident triaged",
       "incident_status_changed": "Incident status changed",
       "incident_commented": "Comment added to an incident",
@@ -4425,6 +4432,7 @@
       "inventory": "PCI inventory"
     },
     "entities": {
+      "whatsapp_report": "WhatsApp report",
       "user": "Person",
       "role": "Role",
       "tenant": "Organization",
