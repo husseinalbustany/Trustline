@@ -27,7 +27,8 @@ incident's number either way.
      has it transcribed, when a transcription provider is set up;
    - routes the message: a link code links the number; a linked member of
      staff's message starts or joins their report (messages within 30
-     minutes of each other are one report); "anonymous" starts an anonymous
+     minutes of each other are one report, even once it has been read, until
+     it is decided: it is then read again); "anonymous" starts an anonymous
      report, where the hospital allows it; anything else from a number not
      linked is held for 72 hours and the sender is told how to link;
    - answers the sender at once with the report's code (`WA-XXXXXX`) and
@@ -91,6 +92,9 @@ number exists at all.
   decision stay; the incident keeps what the reviewer confirmed.
 - Messages held from a number not linked: 72 hours.
 - Answers sent: 30 days. Link codes: when they expire.
+- A full data export leaves the WhatsApp tables out, each with its reason
+  (`exports/coverage.ts`): a confirmed report is exported as its incident,
+  and what WhatsApp delivered is only held for review.
 
 ## Answers after 24 hours
 

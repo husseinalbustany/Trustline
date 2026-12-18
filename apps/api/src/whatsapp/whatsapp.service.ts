@@ -429,7 +429,11 @@ export class WhatsAppService {
     throw new ServiceUnavailableException();
   }
 
-  /** The report still collecting this sender's messages, if one was written to in the last 30 minutes. */
+  /**
+   * The report this sender's message belongs to: one still open (collecting,
+   * or read and waiting for review but not yet decided) that they wrote to
+   * in the last 30 minutes, as their first answer promised.
+   */
   async openReportOf(tx: Transaction, senderHash: string, now: Date) {
     const [report] = await tx
       .select()
@@ -437,7 +441,7 @@ export class WhatsAppService {
       .where(
         and(
           eq(whatsappReports.senderHash, senderHash),
-          eq(whatsappReports.status, 'collecting'),
+          inArray(whatsappReports.status, ['collecting', 'pending_review']),
           gt(whatsappReports.lastMessageAt, new Date(now.getTime() - 30 * 60_000)),
         ),
       )

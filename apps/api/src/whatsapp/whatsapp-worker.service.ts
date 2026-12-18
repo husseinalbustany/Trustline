@@ -278,9 +278,11 @@ export class WhatsAppWorker implements OnModuleDestroy {
       return;
     }
     await done({ reportId: report.id, replyTo: null });
+    // A report already read goes back to collecting: it is read again, with
+    // this message, once the sender is quiet.
     await tx
       .update(whatsappReports)
-      .set({ lastMessageAt: sql`greatest(${whatsappReports.lastMessageAt}, ${now})` })
+      .set({ status: 'collecting', lastMessageAt: sql`greatest(${whatsappReports.lastMessageAt}, ${now})` })
       .where(eq(whatsappReports.id, report.id));
   }
 
