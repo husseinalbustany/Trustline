@@ -160,7 +160,7 @@ export class WhatsAppWorker implements OnModuleDestroy {
       const rows = await tx
         .select()
         .from(whatsappMessages)
-        .where(and(eq(whatsappMessages.state, 'queued'), lte(whatsappMessages.nextAttemptAt, now)))
+        .where(and(eq(whatsappMessages.state, 'queued'), or(isNull(whatsappMessages.nextAttemptAt), lte(whatsappMessages.nextAttemptAt, now))))
         .orderBy(asc(whatsappMessages.sentAt), asc(whatsappMessages.receivedAt))
         .limit(50)
         .for('update', { skipLocked: true });
@@ -382,7 +382,7 @@ export class WhatsAppWorker implements OnModuleDestroy {
       const rows = await tx
         .select()
         .from(whatsappOutbox)
-        .where(and(eq(whatsappOutbox.state, 'queued'), lte(whatsappOutbox.nextAttemptAt, now)))
+        .where(and(eq(whatsappOutbox.state, 'queued'), or(isNull(whatsappOutbox.nextAttemptAt), lte(whatsappOutbox.nextAttemptAt, now))))
         .orderBy(asc(whatsappOutbox.createdAt))
         .limit(20)
         .for('update', { skipLocked: true });

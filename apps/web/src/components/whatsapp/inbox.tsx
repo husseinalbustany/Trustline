@@ -25,25 +25,26 @@ export function WhatsAppInbox({ lang, t }: { lang: string; t: Text }) {
   const [status, setStatus] = useState<WhatsAppStatus>("pending_review");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [list, setList] = useState<WhatsAppList | null>(null);
-  const [problem, setProblem] = useState(false);
   const [round, setRound] = useState(0);
+  // What came back, with the query it answers: anything else is loading.
+  const [result, setResult] = useState<{ key: string; list?: WhatsAppList; problem?: boolean } | null>(null);
+  const query = new URLSearchParams({ status, page: String(page), pageSize: String(pageSize) }).toString();
+  const key = `${query}#${round}`;
+  const list = result?.key === key ? (result.list ?? null) : null;
+  const problem = result?.key === key && result.problem === true;
   const n = numberFormat(lang);
   const when = dateTimeFormat(lang, session.tenant.timeZone, { dateStyle: "medium", timeStyle: "short" });
 
   useEffect(() => {
     let current = true;
-    setList(null);
-    setProblem(false);
-    const query = new URLSearchParams({ status, page: String(page), pageSize: String(pageSize) });
     api<WhatsAppList>(`/whatsapp/reports?${query}`).then(
-      (x) => current && setList(x),
-      () => current && setProblem(true),
+      (x) => current && setResult({ key, list: x }),
+      () => current && setResult({ key, problem: true }),
     );
     return () => {
       current = false;
     };
-  }, [status, page, pageSize, round]);
+  }, [query, key]);
 
   const choose = (next: WhatsAppStatus) => {
     setStatus(next);

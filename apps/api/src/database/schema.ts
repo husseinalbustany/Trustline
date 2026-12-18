@@ -9255,6 +9255,16 @@ export const whatsappChannels = pgTable(
     check('whatsapp_channels_display_number', sql`${t.displayNumber} ~ '^\\+[1-9][0-9]{7,14}$'`),
     check('whatsapp_channels_token_env', sql`${t.tokenEnv} ~ '^WHATSAPP_TOKEN_[A-Z0-9_]{1,50}$'`),
     tenantIsolation(),
+    // The application reads every client's number, as it reads every
+    // client record: a message from Meta names the number it was sent to
+    // before any client is known. Nothing here is secret (the token is in
+    // the environment); changes stay the client's own.
+    pgPolicy('whatsapp_channels_app_read', {
+      as: 'permissive',
+      for: 'select',
+      to: appRole,
+      using: sql`true`,
+    }),
     pgPolicy('whatsapp_channels_platform', {
       as: 'permissive',
       for: 'all',
@@ -9392,7 +9402,8 @@ export const whatsappMessages = pgTable(
     transcript: text(),
     state: text().notNull().default('queued'),
     attempts: integer().notNull().default(0),
-    nextAttemptAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Null: due at once, whatever the clock; else not before this.
+    nextAttemptAt: timestamp({ withTimezone: true }),
     sentAt: timestamp({ withTimezone: true }).notNull(),
     receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     reportId: uuid(),
@@ -9427,7 +9438,8 @@ export const whatsappOutbox = pgTable(
     body: text().notNull(),
     state: text().notNull().default('queued'),
     attempts: integer().notNull().default(0),
-    nextAttemptAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Null: due at once, whatever the clock; else not before this.
+    nextAttemptAt: timestamp({ withTimezone: true }),
     waMessageId: text(),
     delivery: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

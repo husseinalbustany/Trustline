@@ -8,7 +8,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
-import { Pill } from "@/components/ui/pill";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { textareaClass } from "@/components/incidents/types";
 import { api, codeOf, statusOf } from "@/lib/api";

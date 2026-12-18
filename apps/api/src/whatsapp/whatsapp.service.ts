@@ -59,8 +59,8 @@ export class WhatsAppService {
   async receive(messages: InboundMessage[], statuses: DeliveryStatus[]) {
     const ids = [...new Set([...messages, ...statuses].map((m) => m.phoneNumberId))];
     if (ids.length === 0) return 0;
-    // The owner's connection: which client a number belongs to is not
-    // known yet, so no client's view can be used.
+    // Which client a number belongs to is not known yet: the application
+    // reads every client's number (policy whatsapp_channels_app_read).
     const channels = await this.db
       .select({ tenantId: whatsappChannels.tenantId, phoneNumberId: whatsappChannels.phoneNumberId })
       .from(whatsappChannels)
