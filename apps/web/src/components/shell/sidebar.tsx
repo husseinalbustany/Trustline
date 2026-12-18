@@ -3,6 +3,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { focusBack } from "@/components/ui/focus-back";
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/ui/hint";
+import type { HospitalLook } from "@/lib/identity";
+import { SectionFlyout } from "./section-flyout";
 import {
   navigation,
   type NavGroupKey,
@@ -26,6 +29,10 @@ export type SidebarLabels = {
   toggleSection: string;
   groups: Record<NavGroupKey, string>;
   items: Record<NavItemKey, string>;
+  /** Hover help: what each section and page holds (hospital-looks.md). */
+  hints: { groups: Record<NavGroupKey, string>; items: Record<NavItemKey, string> };
+  /** Hover help on the top bar's buttons, and on a section's button. */
+  barHints: { search: string; reportIncident: string; notifications: string; account: string; more: string };
 };
 
 // Paths that belong to a menu item without being under its own path.
@@ -86,12 +93,12 @@ export function activeItem(lang: string, pathname: string, items: NavItem[]): Na
  * How many things wait on the person behind a menu item: a small count,
  * red when any of them is late. Its sentence is read, not the bare number.
  */
-function CountPill({ value, labels }: { value: NavCount; labels: SidebarLabels }) {
+export function CountPill({ value, labels }: { value: NavCount; labels: SidebarLabels }) {
   const text = value.count > 99 ? "99+" : String(value.count);
   return (
     <span
       className={`inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-micro font-semibold tabular-nums ${
-        value.urgent ? "bg-critical text-critical-fg" : "bg-neutral-soft text-neutral"
+        value.urgent ? "bg-critical text-critical-fg" : "bg-nav-icon text-nav"
       }`}
     >
       <span aria-hidden dir="ltr">
@@ -120,7 +127,15 @@ export function Sidebar({
   modules,
   only,
   counts = {},
+  look = "calm",
 }: {
+  /**
+   * The hospital's look (hospital-looks.md): calm draws this menu down the
+   * side; night draws a slim column of icons; bright draws none on a wide
+   * screen, its menu runs across the top (top-nav.tsx). Below the desktop
+   * width every look opens this one as a drawer.
+   */
+  look?: HospitalLook;
   lang: Locale;
   pathname: string;
   labels: SidebarLabels;
@@ -186,7 +201,7 @@ export function Sidebar({
   const content = (inDrawer: boolean) => (
     <>
         <div className="flex h-14 shrink-0 items-center justify-between px-4">
-          <Link href={`/${lang}/dashboard`} onClick={onClose} className="flex items-center gap-2 font-semibold tracking-tight">
+          <Link href={`/${lang}/dashboard`} onClick={onClose} className="flex items-center gap-2 font-semibold tracking-tight text-nav-strong">
             <span className="flex size-7 items-center justify-center rounded-md bg-accent text-sm text-accent-fg" aria-hidden>
               T
             </span>
@@ -197,14 +212,14 @@ export function Sidebar({
             ref={inDrawer ? closer : undefined}
             onClick={onClose}
             aria-label={labels.closeMenu}
-            className="rounded-md p-2 text-muted hover:bg-hover hover:text-foreground lg:hidden"
+            className="rounded-md p-2 text-nav-muted hover:bg-nav-hover hover:text-nav-strong lg:hidden"
           >
             <X className="size-5" aria-hidden />
           </button>
         </div>
 
         <nav aria-label={labels.navigation} className="flex-1 overflow-y-auto px-3 pb-6">
-          <p className="truncate px-2 pt-1 pb-2 text-meta text-muted">{organization}</p>
+          <p className="truncate px-2 pt-1 pb-2 text-meta text-nav-muted">{organization}</p>
           <ul className="flex flex-col gap-0.5">
             {sections.map((section) => {
               const Icon = section.icon;
@@ -216,34 +231,41 @@ export function Sidebar({
               return (
                 <li key={section.key}>
                   <div className="flex items-center gap-0.5">
-                    <Link
-                      href={`/${lang}${hrefOf(first)}`}
-                      onClick={onClose}
-                      aria-current={single && here ? "page" : undefined}
-                      className={`flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-control border-s-[3px] px-2 text-sm ${
-                        single && here
-                          ? "border-accent bg-accent-soft font-semibold text-accent-text"
-                          : here
-                            ? "border-transparent font-semibold text-foreground hover:bg-hover"
-                            : "border-transparent text-foreground hover:bg-hover"
-                      }`}
+                    <Hint
+                      text={single ? labels.hints.items[first.key] : labels.hints.groups[section.key]}
+                      title={name}
+                      side="end"
+                      className="flex min-w-0 flex-1"
                     >
-                      <Icon className={`size-4 shrink-0 ${here ? "" : "text-muted"}`} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate">{name}</span>
-                      {single && first.phase === 2 && <Badge>{labels.phase2}</Badge>}
-                      {/* One item: its own count. A closed section: the sum of its items'. */}
-                      {(() => {
-                        const value = single ? (counts[first.key] ?? null) : expanded ? null : groupCount(section.items, counts);
-                        return value && <CountPill value={value} labels={labels} />;
-                      })()}
-                    </Link>
+                      <Link
+                        href={`/${lang}${hrefOf(first)}`}
+                        onClick={onClose}
+                        aria-current={single && here ? "page" : undefined}
+                        className={`flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-control border-s-[3px] px-2 text-sm ${
+                          single && here
+                            ? "border-nav-icon bg-nav-active font-semibold text-nav-strong"
+                            : here
+                              ? "border-transparent font-semibold text-nav-strong hover:bg-nav-hover"
+                              : "border-transparent text-nav-fg hover:bg-nav-hover hover:text-nav-strong"
+                        }`}
+                      >
+                        <Icon className={`size-4 shrink-0 ${here ? "text-nav-icon" : "text-nav-muted"}`} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{name}</span>
+                        {single && first.phase === 2 && <Badge>{labels.phase2}</Badge>}
+                        {/* One item: its own count. A closed section: the sum of its items'. */}
+                        {(() => {
+                          const value = single ? (counts[first.key] ?? null) : expanded ? null : groupCount(section.items, counts);
+                          return value && <CountPill value={value} labels={labels} />;
+                        })()}
+                      </Link>
+                    </Hint>
                     {!single && (
                       <button
                         type="button"
                         onClick={() => toggle(section.key)}
                         aria-expanded={expanded}
                         aria-label={labels.toggleSection.replace("{section}", name)}
-                        className="flex size-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-control text-nav-muted hover:bg-nav-hover hover:text-nav-strong"
                       >
                         <ChevronDown
                           className={`size-4 transition-transform duration-[var(--motion-fast)] ${expanded ? "" : "-rotate-90 rtl:rotate-90"}`}
@@ -253,25 +275,27 @@ export function Sidebar({
                     )}
                   </div>
                   {!single && expanded && (
-                    <ul className="ms-[1.15rem] mt-0.5 mb-1 flex flex-col gap-0.5 border-s border-line ps-2">
+                    <ul className="ms-[1.15rem] mt-0.5 mb-1 flex flex-col gap-0.5 border-s border-nav-line ps-2">
                       {section.items.map((item) => {
                         const active = item === current;
                         return (
                           <li key={item.key}>
-                            <Link
-                              href={`/${lang}${hrefOf(item)}`}
-                              onClick={onClose}
-                              aria-current={active ? "page" : undefined}
-                              className={`flex min-h-9 items-center gap-2 rounded-control border-s-[3px] px-2 text-sm ${
-                                active
-                                  ? "border-accent bg-accent-soft font-medium text-accent-text"
-                                  : "border-transparent text-foreground hover:bg-hover"
-                              }`}
-                            >
-                              <span className="min-w-0 flex-1 truncate">{labels.items[item.key]}</span>
-                              {item.phase === 2 && <Badge>{labels.phase2}</Badge>}
-                              {counts[item.key] && <CountPill value={counts[item.key]!} labels={labels} />}
-                            </Link>
+                            <Hint text={labels.hints.items[item.key]} title={labels.items[item.key]} side="end" className="flex">
+                              <Link
+                                href={`/${lang}${hrefOf(item)}`}
+                                onClick={onClose}
+                                aria-current={active ? "page" : undefined}
+                                className={`flex min-h-9 w-full items-center gap-2 rounded-control border-s-[3px] px-2 text-sm ${
+                                  active
+                                    ? "border-nav-icon bg-nav-active font-medium text-nav-strong"
+                                    : "border-transparent text-nav-fg hover:bg-nav-hover hover:text-nav-strong"
+                                }`}
+                              >
+                                <span className="min-w-0 flex-1 truncate">{labels.items[item.key]}</span>
+                                {item.phase === 2 && <Badge>{labels.phase2}</Badge>}
+                                {counts[item.key] && <CountPill value={counts[item.key]!} labels={labels} />}
+                              </Link>
+                            </Hint>
                           </li>
                         );
                       })}
@@ -282,13 +306,94 @@ export function Sidebar({
             })}
           </ul>
         </nav>
-        {footer && <div className="shrink-0 border-t border-line px-3 py-3 lg:hidden">{footer}</div>}
+        {/* The person's own settings, on the page's own colours whatever the menu's. */}
+        {footer && <div className="shrink-0 border-t border-line bg-panel px-3 py-3 text-foreground lg:hidden">{footer}</div>}
     </>
+  );
+
+  /*
+   * The night look's slim column (hospital-looks.md): each section an icon
+   * with a short word; one page opens at once, several open their list
+   * beside it.
+   */
+  const rail = (
+    <nav aria-label={labels.navigation} className="flex flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pb-4">
+      {sections.map((section) => {
+        const Icon = section.icon;
+        const first = section.items[0];
+        const here = section.key === currentSection;
+        const single = section.items.length === 1;
+        const name = labels.groups[section.key];
+        const count = single ? (counts[first.key] ?? null) : groupCount(section.items, counts);
+        const cls = `relative flex w-[4.25rem] flex-col items-center gap-1 rounded-control px-1 py-2 text-[0.6875rem] leading-tight font-semibold ${
+          here ? "bg-nav-active text-nav-strong" : "text-nav-fg hover:bg-nav-hover hover:text-nav-strong"
+        }`;
+        const face = (
+          <>
+            <Icon className="size-5 shrink-0" aria-hidden />
+            <span className="w-full truncate text-center">{name}</span>
+            {count && (
+              <span className="absolute end-1 top-1">
+                <CountPill value={count} labels={labels} />
+              </span>
+            )}
+          </>
+        );
+        if (single) {
+          return (
+            <Hint key={section.key} text={labels.hints.items[first.key]} title={name} side="end" className="flex">
+              <Link href={`/${lang}${hrefOf(first)}`} aria-current={here ? "page" : undefined} className={cls}>
+                {face}
+              </Link>
+            </Hint>
+          );
+        }
+        return (
+          <SectionFlyout
+            key={section.key}
+            label={name}
+            hint={labels.hints.groups[section.key]}
+            side="end"
+            current={here}
+            className={cls}
+            items={section.items.map((item) => ({
+              key: item.key,
+              href: `/${lang}${hrefOf(item)}`,
+              label: labels.items[item.key],
+              hint: labels.hints.items[item.key],
+              active: item === current,
+              extra: (
+                <>
+                  {item.phase === 2 && <Badge>{labels.phase2}</Badge>}
+                  {counts[item.key] && <CountPill value={counts[item.key]!} labels={labels} />}
+                </>
+              ),
+            }))}
+          >
+            {face}
+          </SectionFlyout>
+        );
+      })}
+    </nav>
   );
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-line bg-sunken lg:sticky lg:top-0 lg:flex lg:h-dvh print:hidden!">{content(false)}</aside>
+      {look === "calm" && (
+        <aside className="hidden w-64 shrink-0 flex-col border-e border-nav-line bg-nav text-nav-fg lg:sticky lg:top-0 lg:flex lg:h-dvh print:hidden!">{content(false)}</aside>
+      )}
+      {look === "night" && (
+        <aside className="hidden w-[5.25rem] shrink-0 flex-col items-center border-e border-nav-line bg-nav text-nav-fg lg:sticky lg:top-0 lg:flex lg:h-dvh print:hidden!">
+          <Link
+            href={`/${lang}/dashboard`}
+            aria-label={`${labels.appName}, ${organization}`}
+            className="mt-3 mb-3 flex size-10 shrink-0 items-center justify-center rounded-control bg-accent text-base font-semibold text-accent-fg"
+          >
+            <span aria-hidden>T</span>
+          </Link>
+          {rail}
+        </aside>
+      )}
       <dialog
         ref={drawer}
         aria-label={labels.navigation}
@@ -300,7 +405,7 @@ export function Sidebar({
         onClick={(e) => {
           if (e.target === drawer.current) onClose();
         }}
-        className="ms-0 me-auto my-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-e border-line bg-sunken p-0 text-foreground shadow-e3 backdrop:bg-scrim lg:hidden print:hidden!"
+        className="ms-0 me-auto my-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-e border-nav-line bg-nav p-0 text-nav-fg shadow-e3 backdrop:bg-scrim lg:hidden print:hidden!"
       >
         {open && <div className="flex h-full flex-col">{content(true)}</div>}
       </dialog>

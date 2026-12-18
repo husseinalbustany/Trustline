@@ -69,7 +69,14 @@
       "menu": "Menu"
     },
     "waiting": "{count} en attente de votre part",
-    "waitingUrgent": "{count} en attente de votre part, dont certains en retard"
+    "waitingUrgent": "{count} en attente de votre part, dont certains en retard",
+    "barHints": {
+      "search": "Trouver un dossier par sa référence ou son nom, ou aller à n’importe quelle page.",
+      "reportIncident": "Ouvre le formulaire de déclaration. Votre déclaration va aux personnes chargées du tri des incidents, et vous pouvez la suivre dans Incidents.",
+      "notifications": "Ce qui s’est passé sur vos dossiers et ce qui vous attend. Un nombre en rouge signale un retard.",
+      "account": "Vos préférences, la langue, le mode clair ou sombre, et la déconnexion.",
+      "more": "Ouvrir les pages de cette rubrique."
+    }
   },
   "nav": {
     "groups": {
@@ -119,6 +126,56 @@
       "starter": "Contenu de départ",
       "inventory": "Inventaire PCI",
       "calendar": "Calendrier"
+    },
+    "hints": {
+      "groups": {
+        "home": "Votre travail du jour, votre calendrier et l’assistant.",
+        "incidents": "Les incidents, les enquêtes à leur sujet et les actions qui suivent.",
+        "documents": "Politiques et procédures, du brouillon à l’approbation et à la prise de connaissance par le personnel.",
+        "risks": "Le registre des risques et le travail autour : revues, évaluations, contrôles de conformité et prestataires.",
+        "training": "Formations, sessions et qui a suivi quoi.",
+        "reports": "Rapports prêts à l’emploi, dossiers de preuves et comités.",
+        "administration": "Personnes, rôles, structure de l’organisation, paramètres et journal d’audit."
+      },
+      "items": {
+        "dashboard": "Votre travail du jour : ce qui vous attend, les chiffres clés et les incidents récents.",
+        "calendar": "Toutes vos échéances : revues, délais, sessions de formation et réunions de comité.",
+        "assistant": "Posez vos questions sur les données de votre organisation en langage courant. Les réponses renvoient aux dossiers d’où elles viennent.",
+        "incidents": "Chaque incident, presque-incident et danger, du tri à une clôture signée.",
+        "investigations": "Analyse des causes des incidents graves : équipe, chronologie, cinq pourquoi, diagramme d’Ishikawa et rapport signé.",
+        "actions": "Actions correctives et préventives, avec responsables, échéances et vérification de leur efficacité.",
+        "policies": "Politiques et procédures : rédaction, circuit d’approbation, prise de connaissance et dates de revue.",
+        "policiesAwaiting": "Les documents qui vous attendent : à approuver, à relire ou à confirmer comme lus.",
+        "policiesOverdue": "Les personnes qui n’ont pas confirmé avoir lu un document à temps.",
+        "policiesStepsOverdue": "Les étapes d’approbation en retard, et qui chacune attend.",
+        "policiesSettings": "Types de documents, catégories et circuits d’approbation.",
+        "risks": "Chaque risque avec sa cotation, son responsable et ses mesures de maîtrise.",
+        "risksMine": "Les risques dont vous êtes responsable et les actions qui vous reviennent.",
+        "risksHeatMap": "La place de vos risques selon la probabilité et l’impact, d’un coup d’œil.",
+        "risksAssessments": "Évaluations des risques structurées, de la première revue à la validation.",
+        "risksReviews": "Les risques à revoir, l’échéance la plus proche en premier.",
+        "risksSettings": "Échelles de cotation, seuils de tolérance et qui signe l’acceptation d’un risque.",
+        "compliance": "Les contrôles de conformité récurrents : leur échéance et ce qui a été constaté.",
+        "providers": "Les prestataires tiers, ce qu’ils font pour vous et la date de leur prochaine revue.",
+        "inventory": "Les systèmes et composants qui traitent des données de carte, et leurs flux.",
+        "training": "Vos formations, ce qui est à faire et vos certificats.",
+        "trainingCourses": "Toutes les formations proposées par votre organisation, et à qui elles s’adressent.",
+        "trainingSessions": "Sessions en présentiel : dates, lieux, présences et émargement.",
+        "trainingCompliance": "La part des formations obligatoires suivies, par unité et par fonction.",
+        "trainingMatrix": "Qui a suivi chaque formation obligatoire, et qui doit la renouveler.",
+        "trainingAssignments": "Formations attribuées à des personnes ou à des fonctions, avec leur échéance.",
+        "trainingImports": "Dossiers de formation importés depuis un tableur.",
+        "trainingSettings": "Rappels, périodes de renouvellement et règles de formation.",
+        "reports": "Rapports prêts à l’emploi et dossiers de preuves pour une inspection ou une visite de certification.",
+        "committees": "Les comités, leurs réunions, les procès-verbaux à signer et les actions décidées.",
+        "organization": "Établissements, services et unités, avec le lien de déclaration et le code QR de chacun.",
+        "users": "Qui peut se connecter, et les rôles qui fixent ce que chacun peut faire.",
+        "audit": "Chaque modification dans Trustline : qui l’a faite, ce qui a changé et quand.",
+        "dataExport": "Télécharger une copie complète des données de votre organisation.",
+        "starter": "Politiques, risques et formations prêts à l’emploi pour démarrer.",
+        "settings": "Le fonctionnement de Trustline pour votre organisation : déclaration, délais, e-mail et apparence des écrans.",
+        "sentEmail": "Chaque e-mail envoyé par Trustline pour votre organisation, et s’il a été remis."
+      }
     }
   },
   "dashboard": {
@@ -576,7 +633,20 @@
       "revisionHelp": "Votre décision porte sur l’incident tel que cette page l’affiche. Si quelqu’un l’a modifié entre-temps, rien n’est enregistré et la page affiche sa dernière version pour que vous la vérifiiez.",
       "confirm": "Confirmer",
       "cancel": "Annuler",
-      "done": "Statut modifié."
+      "done": "Statut modifié.",
+      "hints": {
+        "triage": "Vérifiez la catégorie et la gravité, et choisissez qui traite l’incident. Il lui est alors confié.",
+        "start": "Indique que l’incident est en cours de traitement.",
+        "close": "Clôt l’incident. Vous indiquez ce qui a été constaté et ce qui a été fait.",
+        "reject": "Met fin à la déclaration sans y donner suite. Vous indiquez pourquoi.",
+        "reopen": "Rouvre l’incident. Vous indiquez pourquoi, et il repasse en traitement.",
+        "request_sign_off": "Propose la clôture. La demande va à une seconde personne, qui la valide ou la renvoie.",
+        "sign_off": "Confirme par votre signature le résumé de clôture proposé, et l’incident est clos.",
+        "send_back": "Remet l’incident en traitement. Vous indiquez ce qui manque encore.",
+        "withdraw": "Retire la demande de validation. L’incident repasse en traitement.",
+        "print": "Télécharge cet incident en PDF, tel que vous le voyez.",
+        "auditTrail": "Chaque modification de cet incident : qui l’a faite, ce qui a changé et quand."
+      }
     },
     "errors": {
       "invalid": "Vérifiez les champs puis réessayez.",
@@ -2660,7 +2730,31 @@
         "incidentNotices": "Notifications externes",
         "sentEmail": "E-⁠mails envoyés"
       },
-      "moduleSettings": "Paramètres de chaque module"
+      "moduleSettings": "Paramètres de chaque module",
+      "look": {
+        "title": "Apparence des écrans",
+        "what": "Choisissez l’apparence de Trustline pour toute votre organisation. Chacun la voit au prochain chargement d’une page.",
+        "personal": "Chacun garde le choix du mode clair ou sombre pour lui-même, dans le menu de son compte.",
+        "inUse": "En service",
+        "use": "Utiliser cette apparence",
+        "useHint": "Change l’apparence pour toute votre organisation. Vous pouvez revenir en arrière à tout moment.",
+        "saved": "L’apparence est changée pour tout le monde.",
+        "error": "Impossible de changer l’apparence. Vérifiez votre connexion et réessayez.",
+        "options": {
+          "calm": {
+            "name": "Calme clinique",
+            "description": "Un menu latéral sombre et le bleu-vert de Trustline. Sobre et familier, avec de la place pour chaque module."
+          },
+          "bright": {
+            "name": "Clair et aéré",
+            "description": "Un menu blanc en haut de page, de l’indigo, des boutons arrondis et beaucoup d’espace."
+          },
+          "night": {
+            "name": "Garde de nuit",
+            "description": "Des écrans sombres, un menu d’icônes étroit et des pages compactes. Qui a choisi le mode clair le garde."
+          }
+        }
+      }
     },
     "permissions": {
       "incidents.report": "Déclarer des incidents",

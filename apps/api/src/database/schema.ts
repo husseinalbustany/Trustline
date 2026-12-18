@@ -151,9 +151,17 @@ export const tenants = pgTable(
     // Trustline's staff from the admin portal, or by a seed; never by the
     // client, whose role may not write the column.
     demonstration: boolean().notNull().default(false),
+    // How the hospital's screens look, for everyone in it
+    // (docs/specs/hospital-looks.md): `calm` (the dark side menu and
+    // Trustline's teal, the default), `bright` (a white menu across the top,
+    // indigo, roomy) or `night` (dark, a slim icon menu, compact). Chosen by
+    // the hospital's own administrators; a migration grants the application
+    // this column alone besides public_reporting.
+    look: text().notNull().default('calm'),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    check('tenants_look', sql`${t.look} in ('calm', 'bright', 'night')`),
     // What the API stores, kept by the database too, so that a script or a
     // mistake cannot leave a hospital on a clock nothing can read: `UTC`, or
     // a name of the form Area/Location (one more part at most), each part

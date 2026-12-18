@@ -27,7 +27,9 @@ import { navCounts, type Waiting } from "@/lib/waiting";
 import { CommandPalette, type PaletteLabels } from "./command-palette";
 import { MobileNav, type MobileNavLabels } from "./mobile-nav";
 import { LanguageList, UserMenu, type UserMenuLabels } from "./user-menu";
-import { applyTheme, currentTheme, keepThemeOnAccount, ThemeControl } from "./theme";
+import { applyLook, applyTheme, currentTheme, keepThemeOnAccount, ThemeControl } from "./theme";
+import { TopNav } from "./top-nav";
+import { Hint } from "@/components/ui/hint";
 import {
   can,
   SessionContext,
@@ -258,6 +260,14 @@ export function AppShell({
     return () => keepThemeOnAccount(null);
   }, [signedIn]);
 
+  // The hospital's look (hospital-looks.md), as the session gives it: put in
+  // force at once, and again whenever an administrator changes it and the
+  // session is read again.
+  const look = session?.tenant.look ?? "calm";
+  useEffect(() => {
+    if (signedIn) applyLook(look);
+  }, [signedIn, look]);
+
   // Ctrl+K or ⌘K opens the command palette from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -359,6 +369,7 @@ export function AppShell({
                 modules={session.tenant.modules}
                 only={exit ? ["dataExport"] : undefined}
                 counts={counts}
+                look={look}
                 footer={
                   // In the drawer: the person's own settings, theme, language and the way out.
                   <div className="flex flex-col gap-3">
@@ -406,7 +417,20 @@ export function AppShell({
                     <Menu className="size-5" aria-hidden />
                   </button>
                   <span className="min-w-0 flex-1 truncate font-semibold tracking-tight lg:hidden">{labels.appName}</span>
+                  {/* The bright look has no side menu: its name and the hospital's lead the bar. */}
+                  {look === "bright" && (
+                    <Link href={`/${lang}/dashboard`} className="me-2 hidden min-w-0 items-center gap-2.5 lg:flex">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-accent text-sm font-semibold text-accent-fg" aria-hidden>
+                        T
+                      </span>
+                      <span className="flex min-w-0 flex-col leading-tight">
+                        <span className="font-semibold tracking-tight">{labels.appName}</span>
+                        <span className="max-w-56 truncate text-micro text-muted">{inLang(session.tenant.name)}</span>
+                      </span>
+                    </Link>
+                  )}
                   {/* Search or jump to…: opens the command palette. */}
+                  <Hint text={labels.barHints.search} side="below" className="flex">
                   <button
                     type="button"
                     onClick={() => setPaletteOpen(true)}
@@ -425,21 +449,22 @@ export function AppShell({
                       className="rounded border border-line px-1.5 font-sans text-micro text-muted after:content-[attr(data-keys)] max-lg:hidden [@media(pointer:coarse)]:hidden"
                     />
                   </button>
+                  </Hint>
                   <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
                     {canReport && (
-                      <span className="max-lg:hidden">
+                      <Hint text={labels.barHints.reportIncident} side="below" className="max-lg:hidden">
                         <ButtonLink href={`/${lang}/incidents/new`}>
                           <Plus className="size-4" aria-hidden />
                           {labels.reportIncident}
                         </ButtonLink>
-                      </span>
+                      </Hint>
                     )}
                     {/* The count is in the link's name; the figure on the bell
                     is for the eye. */}
+                    <Hint text={labels.barHints.notifications} title={bellLabel} side="below" className="flex">
                     <Link
                       href={notificationsPath}
                       aria-label={bellLabel}
-                      title={bellLabel}
                       aria-current={pathname === notificationsPath ? "page" : undefined}
                       className="relative flex size-11 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-foreground aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text lg:size-9"
                     >
@@ -455,6 +480,7 @@ export function AppShell({
                         </span>
                       )}
                     </Link>
+                    </Hint>
                     {problem === "signOut" && (
                       <span role="alert" className="text-sm text-danger">
                         {labels.signOutFailed}
@@ -468,22 +494,37 @@ export function AppShell({
                         email={session.user.email}
                         labels={labels.user}
                         onSignOut={signOut}
+                        hint={labels.barHints.account}
                       />
                     </div>
                   </div>
                 </header>
+                {look === "bright" && (
+                  <TopNav
+                    lang={lang}
+                    pathname={pathname}
+                    labels={labels}
+                    permissions={session.permissions}
+                    modules={session.tenant.modules}
+                    only={exit ? ["dataExport"] : undefined}
+                    counts={counts}
+                  />
+                )}
 
                 <main
                   id="main"
                   // On a phone the end of a page clears the bottom bar, and the
                   // record's action bar above it when there is one.
-                  className={`flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:pb-6 print:p-0 ${
+                  className={`flex-1 px-4 sm:px-6 print:p-0 ${
+                    // Roomier in the bright look, tighter in the night one.
+                    look === "bright" ? "py-6 lg:px-10 lg:py-8" : look === "night" ? "py-4 lg:px-6 lg:pb-4" : "py-6 lg:px-8 lg:pb-6"
+                  } ${
                     phoneBar
                       ? "pb-[calc(9rem+env(safe-area-inset-bottom))]"
                       : "pb-[calc(6rem+env(safe-area-inset-bottom))]"
                   }`}
                 >
-                  <div className="mx-auto w-full max-w-6xl">
+                  <div className={`mx-auto w-full ${look === "night" ? "max-w-7xl" : "max-w-6xl"}`}>
                     <Breadcrumbs
                       lang={lang}
                       pathname={pathname}

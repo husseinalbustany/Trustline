@@ -69,7 +69,14 @@
       "menu": "Menu"
     },
     "waiting": "{count} waiting for you",
-    "waitingUrgent": "{count} waiting for you, some overdue"
+    "waitingUrgent": "{count} waiting for you, some overdue",
+    "barHints": {
+      "search": "Find a record by its reference or name, or jump to any page.",
+      "reportIncident": "Opens the report form. Your report goes to the people who triage incidents, and you can follow it under Incidents.",
+      "notifications": "What happened on your records and what waits for you. A red count means something is late.",
+      "account": "Your preferences, language, light or dark, and sign out.",
+      "more": "Open the pages of this section."
+    }
   },
   "nav": {
     "groups": {
@@ -119,6 +126,56 @@
       "starter": "Starter content",
       "inventory": "PCI inventory",
       "calendar": "Calendar"
+    },
+    "hints": {
+      "groups": {
+        "home": "Your work for today, your calendar and the assistant.",
+        "incidents": "Incidents, the investigations into them and the actions that follow.",
+        "documents": "Policies and procedures, from draft to approval and staff acknowledgement.",
+        "risks": "The risk register and the work around it: reviews, assessments, compliance checks and providers.",
+        "training": "Courses, sessions and who has completed what.",
+        "reports": "Ready-made reports, evidence packs and committees.",
+        "administration": "People, roles, the organization's structure, settings and the audit trail."
+      },
+      "items": {
+        "dashboard": "Your work for today: what waits for you, key figures and recent incidents.",
+        "calendar": "Every date you own: reviews, deadlines, training sessions and committee meetings.",
+        "assistant": "Ask about your organization's data in plain words. Answers point to the records they come from.",
+        "incidents": "Every incident, near miss and hazard, from triage to a signed closure.",
+        "investigations": "Root-cause work on serious incidents: team, timeline, five whys, fishbone and a signed report.",
+        "actions": "Corrective and preventive actions, with owners, due dates and a check that they worked.",
+        "policies": "Policies and procedures: drafting, the approval route, staff acknowledgement and review dates.",
+        "policiesAwaiting": "Documents waiting for you: to approve, to review or to confirm you have read.",
+        "policiesOverdue": "People who have not confirmed reading a document by its date.",
+        "policiesStepsOverdue": "Approval steps past their date, and who each one waits on.",
+        "policiesSettings": "Document types, categories and approval routes.",
+        "risks": "Every risk with its rating, owner and controls.",
+        "risksMine": "The risks you own and the actions on them that are yours.",
+        "risksHeatMap": "Where your risks sit by likelihood and impact, at a glance.",
+        "risksAssessments": "Structured risk assessments, from first review to sign-off.",
+        "risksReviews": "Risks due for review, nearest date first.",
+        "risksSettings": "Rating scales, tolerance and who signs to accept a risk.",
+        "compliance": "Recurring compliance checks: when each is due and what was found.",
+        "providers": "Third-party providers, what they do for you and when each is next reviewed.",
+        "inventory": "Systems and components that handle card data, and how it flows.",
+        "training": "Your own courses, what is due and your certificates.",
+        "trainingCourses": "Every course your organization offers, and who it is for.",
+        "trainingSessions": "Classroom sessions: dates, places, attendance and check-in.",
+        "trainingCompliance": "How much of the required training is complete, by unit and job role.",
+        "trainingMatrix": "Who has completed each required course, and who is due to renew.",
+        "trainingAssignments": "Courses given to people or job roles, with their due dates.",
+        "trainingImports": "Training records brought in from a spreadsheet.",
+        "trainingSettings": "Reminders, renewal periods and rules for training.",
+        "reports": "Ready-made reports and evidence packs for an inspection or a survey.",
+        "committees": "Committees, their meetings, minutes to sign and the actions they agree.",
+        "organization": "Facilities, departments and units, with the report link and QR code of each.",
+        "users": "Who can sign in, and the roles that set what each person may do.",
+        "audit": "Every change made in Trustline: who made it, what changed and when.",
+        "dataExport": "Download a full copy of your organization's data.",
+        "starter": "Ready-made policies, risks and courses to start from.",
+        "settings": "How Trustline works for your organization: reporting, deadlines, email and the look of the screens.",
+        "sentEmail": "Every email Trustline sent for your organization, and whether it was delivered."
+      }
     }
   },
   "dashboard": {
@@ -576,7 +633,20 @@
       "revisionHelp": "Your decision is recorded for the incident as this page shows it. If someone has changed the incident since you opened this page, nothing is saved and the page shows the latest version for you to check.",
       "confirm": "Confirm",
       "cancel": "Cancel",
-      "done": "Status changed."
+      "done": "Status changed.",
+      "hints": {
+        "triage": "Check the category and how serious it is, and choose who handles it. The incident then goes to them.",
+        "start": "Marks the incident as being worked on.",
+        "close": "Closes the incident. You write what was found and what was done.",
+        "reject": "Ends the report without taking it forward. You write why.",
+        "reopen": "Opens the incident again. You write why, and it goes back to being worked on.",
+        "request_sign_off": "Proposes the closure. It goes to a second person, who signs it off or sends it back.",
+        "sign_off": "Confirms the proposed closure summary with your signature, and the incident is closed.",
+        "send_back": "Returns the incident to being worked on. You write what is still needed.",
+        "withdraw": "Takes back the request for sign-off. The incident goes back to being worked on.",
+        "print": "Downloads this incident as a PDF, as you see it.",
+        "auditTrail": "Every change to this incident: who made it, what changed and when."
+      }
     },
     "errors": {
       "invalid": "Check the fields and try again.",
@@ -2660,7 +2730,31 @@
         "incidentNotices": "External notifications",
         "sentEmail": "Sent email"
       },
-      "moduleSettings": "Settings of each module"
+      "moduleSettings": "Settings of each module",
+      "look": {
+        "title": "Look of the screens",
+        "what": "Choose how Trustline looks for everyone in your organization. The change shows for each person the next time a page loads.",
+        "personal": "Each person still chooses light or dark for themselves, in their account menu.",
+        "inUse": "In use",
+        "use": "Use this look",
+        "useHint": "Switches the look for everyone in your organization. You can switch back at any time.",
+        "saved": "The look is changed for everyone.",
+        "error": "Could not change the look. Check your connection and try again.",
+        "options": {
+          "calm": {
+            "name": "Calm clinical",
+            "description": "A dark side menu and Trustline's teal. Quiet and familiar, with room for every module."
+          },
+          "bright": {
+            "name": "Bright and open",
+            "description": "A white menu across the top, indigo, rounded buttons and plenty of space."
+          },
+          "night": {
+            "name": "Night shift",
+            "description": "Dark screens, a slim icon menu and compact pages. Anyone who chose light keeps light."
+          }
+        }
+      }
     },
     "permissions": {
       "incidents.report": "Report incidents",

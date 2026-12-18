@@ -27,6 +27,11 @@ export type Session = {
      * before it: not one.
      */
     demonstration?: boolean;
+    /**
+     * How the hospital's screens look, for everyone in it, chosen by its
+     * administrators (docs/specs/hospital-looks.md). Calm when not given.
+     */
+    look?: HospitalLook;
     /** The modules switched on for this client. Core is never listed. */
     modules: ModuleCode[];
     subscription: {
@@ -142,3 +147,7 @@ export const followUpUrl = (slug: string) =>
 /** Whether the person is an external reviewer, who may only read. */
 export const isReviewer = (session: Session) =>
   session.user.kind === "external_reviewer";
+
+/** The three looks a hospital may choose for its screens. */
+export const hospitalLooks = ["calm", "bright", "night"] as const;
+export type HospitalLook = (typeof hospitalLooks)[number];

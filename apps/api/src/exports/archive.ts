@@ -530,6 +530,8 @@ export class ArchiveBuilder {
         publicReporting: tenant.public_reporting,
         timeZone: tenant.time_zone,
         demonstration: tenant.demonstration,
+        // The screens' look plays no part in an export.
+        look: 'calm',
         // Every module: a module switched off is still exported (spec).
         modules: [...MODULES],
         subscription: { status: 'active', notice: null },

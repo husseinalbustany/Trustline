@@ -34,6 +34,7 @@ export const fr: AuditWording = {
     org_unit_updated: 'Modification d’un site, d’un service ou d’une unité',
     org_unit_moved: 'Déplacement d’un service ou d’une unité',
     public_reporting_changed: 'Activation ou désactivation de la déclaration sans authentification',
+    hospital_look_changed: 'Apparence des écrans modifiée',
     response_rules_changed: 'Modification des délais de tri et de clôture',
     email_setting_changed: 'Activation ou désactivation de l’e-⁠mail pour l’établissement',
     notification_preferences_changed: 'Modification des préférences d’e-⁠mail',
@@ -857,6 +858,9 @@ export const fr: AuditWording = {
       action_text_corrected: { versionId: "Cycle antérieur" },
     },
     values: {
+      calm: "Calme clinique",
+      bright: "Clair et aéré",
+      night: "Garde de nuit",
       onboarding: "En cours de référencement",
       ended: "Terminé",
       handles: "Stocke, traite ou transmet des données de compte",
