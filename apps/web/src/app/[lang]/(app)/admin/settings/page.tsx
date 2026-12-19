@@ -1,4 +1,5 @@
 import { SettingsView } from "@/components/admin/settings-view";
+import { WhatsAppSettingsPanel } from "@/components/whatsapp/settings";
 import { getSessionDictionary } from "@/i18n/dictionaries";
 import { resolveLocale, type LangParams } from "@/i18n/locale";
 
@@ -6,6 +7,7 @@ export default async function Page({ params }: { params: LangParams }) {
   const lang = await resolveLocale(params);
   const dict = await getSessionDictionary(lang);
   return (
+    <>
     <SettingsView
       lang={lang}
       t={dict.admin}
@@ -20,5 +22,9 @@ export default async function Page({ params }: { params: LangParams }) {
         investigationsSettings: dict.investigations.settings.title,
       }}
     />
+    <div className="mt-6 max-w-3xl">
+      <WhatsAppSettingsPanel t={dict.whatsapp.settings} />
+    </div>
+    </>
   );
 }

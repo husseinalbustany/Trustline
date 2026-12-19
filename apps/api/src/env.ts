@@ -30,6 +30,10 @@ const SECRET_VARIABLES = new Set([
   'SMTP_PASSWORD',
   'ATTACHMENT_STORAGE_KEY',
   'PLATFORM_ADMIN_PASSWORD',
+  'WHATSAPP_KEY',
+  'WHATSAPP_APP_SECRET',
+  'WHATSAPP_VERIFY_TOKEN',
+  'TRANSCRIPTION_CREDENTIAL',
 ]);
 /** A mail connection's credential (docs/specs/email.md, "Per-client mail delivery"). */
 const MAIL_CREDENTIAL = /^MAIL_CREDENTIAL_[A-Z0-9_]{1,50}$/;
@@ -41,8 +45,11 @@ const MAIL_CREDENTIAL = /^MAIL_CREDENTIAL_[A-Z0-9_]{1,50}$/;
  * connection may name only a credential of its own kind.
  */
 export const AI_CREDENTIAL = /^AI_CREDENTIAL_(?=(?:ANTHROPIC|BEDROCK)_[A-Z0-9_]+$)[A-Z0-9_]{1,50}$/;
-/** Trustline's secrets that may come from a file: those above, and the AI and mail credentials. */
-const takesFile = (name: string) => SECRET_VARIABLES.has(name) || AI_CREDENTIAL.test(name) || MAIL_CREDENTIAL.test(name);
+/** A WhatsApp number's access token (docs/specs/whatsapp-reporting.md), named by its channel. */
+const WHATSAPP_TOKEN = /^WHATSAPP_TOKEN_[A-Z0-9_]{1,50}$/;
+/** Trustline's secrets that may come from a file: those above, and the AI, mail and WhatsApp credentials. */
+const takesFile = (name: string) =>
+  SECRET_VARIABLES.has(name) || AI_CREDENTIAL.test(name) || MAIL_CREDENTIAL.test(name) || WHATSAPP_TOKEN.test(name);
 
 /**
  * Reads a file of `<NAME>=value` lines into `env`, each name matching

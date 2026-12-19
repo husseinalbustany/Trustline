@@ -110,7 +110,7 @@ export type IncidentListItem = {
    */
   access: "full" | "reporter";
   /** How it arrived. Null unless the caller is told who reported it. */
-  channel: "app" | "public" | null;
+  channel: "app" | "public" | "whatsapp" | null;
   /** In the list: the reference of the incident kept, for a duplicate. */
   duplicateOf?: string | null;
 } & Deadlines;

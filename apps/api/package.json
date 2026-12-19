@@ -20,7 +20,8 @@
     "db:seed": "tsx src/database/seed.ts && node scripts/seed-showcase.mjs",
     "platform:create-admin": "tsx src/platform/create-admin.ts",
     "platform:redact-audit-entry": "tsx src/platform/redact-audit-entry.ts",
-    "platform:delete-client": "tsx src/platform/delete-client.ts"
+    "platform:delete-client": "tsx src/platform/delete-client.ts",
+    "platform:connect-whatsapp": "tsx src/platform/connect-whatsapp.ts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.1.3",

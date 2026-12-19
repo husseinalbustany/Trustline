@@ -5,6 +5,7 @@ import { DatabaseErrorFilter } from './database/database-error.filter.js';
 import { AuthService } from './identity/auth.service.js';
 import { importBodyParser } from './security/import-body.js';
 import { uploadBodyParser } from './attachments/upload-body.js';
+import { webhookBodyParser } from './whatsapp/webhook-body.js';
 
 /**
  * How many proxies in front of the web app write the X-Forwarded-For header:
@@ -175,6 +176,9 @@ export function setupApp(
       resolve: (token) => auth.resolve(token),
     }),
   );
+  // And WhatsApp's webhook: Meta signs the bytes it sends, so they are kept
+  // as sent for the route to check before it acts (whatsapp/webhook-body.ts).
+  app.use(webhookBodyParser({ prefix: options.prefix ?? '' }));
   app.use(
     importBodyParser({
       prefix: options.prefix ?? '',

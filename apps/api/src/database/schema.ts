@@ -785,9 +785,10 @@ export const incidentEventKind = pgEnum('incident_event_kind', [
   'duplicate_separated',
 ]);
 
-// How a report arrived: from a signed-in member of staff, or through the
-// hospital's public link, which is always anonymous.
-export const incidentChannel = pgEnum('incident_channel', ['app', 'public']);
+// How a report arrived: from a signed-in member of staff, through the
+// hospital's public link, which is always anonymous, or on WhatsApp, where a
+// reviewer checked it and confirmed it (docs/specs/whatsapp-reporting.md).
+export const incidentChannel = pgEnum('incident_channel', ['app', 'public', 'whatsapp']);
 
 export const incidentCommentVisibility = pgEnum('incident_comment_visibility', [
   'everyone',
@@ -9231,6 +9232,234 @@ export const twoFactorChallenges = pgTable(
     foreignKey({ name: 'two_factor_challenges_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }).onDelete('cascade'),
     check('two_factor_challenges_purpose', sql`${t.purpose} in ('verify', 'enrol')`),
     check('two_factor_challenges_client', sql`${t.client} in ('web', 'mobile')`),
+    tenantIsolation(),
+  ],
+);
+
+// WhatsApp and voice reporting (docs/specs/whatsapp-reporting.md).
+
+// The client's WhatsApp number: the Meta phone number id that messages are
+// sent to, the number as people dial it, and the variable that holds its
+// access token (WHATSAPP_TOKEN_<NAME>), never the token. Written by
+// Trustline's staff (`pnpm --filter api platform:connect-whatsapp`); the
+// client's administrators switch anonymous reports on or off. No row, or
+// `active` false: the client has no WhatsApp reporting.
+export const whatsappChannels = pgTable(
+  'whatsapp_channels',
+  {
+    tenantId: uuid()
+      .primaryKey()
+      .references(() => tenants.id),
+    phoneNumberId: text().notNull().unique(),
+    displayNumber: text().notNull(),
+    tokenEnv: text().notNull(),
+    active: boolean().notNull().default(true),
+    anonymousAllowed: boolean().notNull().default(true),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('whatsapp_channels_phone_number_id', sql`${t.phoneNumberId} ~ '^[0-9]{5,30}$'`),
+    check('whatsapp_channels_display_number', sql`${t.displayNumber} ~ '^\\+[1-9][0-9]{7,14}$'`),
+    check('whatsapp_channels_token_env', sql`${t.tokenEnv} ~ '^WHATSAPP_TOKEN_[A-Z0-9_]{1,50}$'`),
+    tenantIsolation(),
+    // The application reads every client's number, as it reads every
+    // client record: a message from Meta names the number it was sent to
+    // before any client is known. Nothing here is secret (the token is in
+    // the environment); changes stay the client's own.
+    pgPolicy('whatsapp_channels_app_read', {
+      as: 'permissive',
+      for: 'select',
+      to: appRole,
+      using: sql`true`,
+    }),
+    pgPolicy('whatsapp_channels_platform', {
+      as: 'permissive',
+      for: 'all',
+      to: platformRole,
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+  ],
+);
+
+// A member of staff's WhatsApp number, linked by a code they sent from it.
+// Kept as a keyed hash and its last four digits, never the number: the hash
+// is what an incoming message's sender is matched against. One per person.
+export const whatsappNumbers = pgTable(
+  'whatsapp_numbers',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    numberHash: text().notNull(),
+    last4: text().notNull(),
+    linkedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('whatsapp_numbers_number_key').on(t.tenantId, t.numberHash),
+    unique('whatsapp_numbers_user_key').on(t.tenantId, t.userId),
+    foreignKey({ name: 'whatsapp_numbers_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }),
+    check('whatsapp_numbers_hash', sql`${t.numberHash} ~ '^[0-9a-f]{64}$'`),
+    check('whatsapp_numbers_last4', sql`${t.last4} ~ '^[0-9]{4}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// The code a person sends from WhatsApp to link their number: its hash,
+// until it expires or is used. One at a time per person.
+export const whatsappLinkCodes = pgTable(
+  'whatsapp_link_codes',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    userId: uuid().notNull(),
+    codeHash: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.userId] }),
+    unique('whatsapp_link_codes_code_key').on(t.tenantId, t.codeHash),
+    foreignKey({ name: 'whatsapp_link_codes_user_fk', columns: [t.tenantId, t.userId], foreignColumns: [users.tenantId, users.id] }),
+    check('whatsapp_link_codes_hash', sql`${t.codeHash} ~ '^[0-9a-f]{64}$'`),
+    tenantIsolation(),
+  ],
+);
+
+// A report taking shape on WhatsApp: the messages of one sender, until a
+// reviewer confirms it as an incident or rejects it. Never an incident by
+// itself. `replyTo` is the sender's number sealed with WHATSAPP_KEY, for
+// the answers it is sent; reviewers are never shown it. Purged
+// (`purgeAfter`) once decided: its messages, voice notes and number.
+export const whatsappReportStatus = pgEnum('whatsapp_report_status', [
+  // Messages still arriving; read once the sender has been quiet a minute.
+  'collecting',
+  'pending_review',
+  'confirmed',
+  'rejected',
+]);
+
+export const whatsappReports = pgTable(
+  'whatsapp_reports',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    // WA-XXXXXX: random, so it tells nobody how many reports there are.
+    code: text().notNull(),
+    status: whatsappReportStatus().notNull().default('collecting'),
+    senderHash: text().notNull(),
+    // The linked member of staff who sent it; null when sent anonymously.
+    reporterId: uuid(),
+    anonymous: boolean().notNull(),
+    replyTo: text(),
+    // What the AI read in it (fields with confidence and evidence), or null
+    // until read or when it could not be.
+    extraction: jsonb().$type<Record<string, unknown>>(),
+    extractionFailed: boolean().notNull().default(false),
+    incidentId: uuid(),
+    decidedBy: uuid(),
+    decidedAt: timestamp({ withTimezone: true }),
+    rejectReason: text(),
+    lastMessageAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    purgeAfter: timestamp({ withTimezone: true }),
+    purgedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    unique('whatsapp_reports_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('whatsapp_reports_code_key').on(t.tenantId, t.code),
+    index('whatsapp_reports_status_idx').on(t.tenantId, t.status, t.lastMessageAt),
+    foreignKey({ name: 'whatsapp_reports_reporter_fk', columns: [t.tenantId, t.reporterId], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'whatsapp_reports_decided_by_fk', columns: [t.tenantId, t.decidedBy], foreignColumns: [users.tenantId, users.id] }),
+    foreignKey({ name: 'whatsapp_reports_incident_fk', columns: [t.tenantId, t.incidentId], foreignColumns: [incidents.tenantId, incidents.id] }),
+    check('whatsapp_reports_code', sql`${t.code} ~ '^WA-[A-Z2-9]{6}$'`),
+    check('whatsapp_reports_sender_hash', sql`${t.senderHash} ~ '^[0-9a-f]{64}$'`),
+    check('whatsapp_reports_anonymous', sql`${t.anonymous} = (${t.reporterId} is null)`),
+    check('whatsapp_reports_confirmed', sql`(${t.status} = 'confirmed') = (${t.incidentId} is not null)`),
+    check('whatsapp_reports_reject_reason', sql`${t.rejectReason} is null or length(${t.rejectReason}) between 1 and 1000`),
+    tenantIsolation(),
+  ],
+);
+
+// A message received on the client's WhatsApp number, once, by Meta's id.
+// Held (`state` held) when its sender is neither linked nor reporting
+// anonymously, and deleted after 72 hours if they never link. A voice note
+// is downloaded at once (Meta's link expires), stored encrypted with the
+// attachments, and transcribed.
+export const whatsappMessages = pgTable(
+  'whatsapp_messages',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    waMessageId: text().notNull(),
+    senderHash: text().notNull(),
+    replyTo: text(),
+    kind: text().notNull(),
+    body: text(),
+    mediaId: text(),
+    mediaType: text(),
+    storageKey: text(),
+    transcript: text(),
+    state: text().notNull().default('queued'),
+    attempts: integer().notNull().default(0),
+    // Null: due at once, whatever the clock; else not before this.
+    nextAttemptAt: timestamp({ withTimezone: true }),
+    sentAt: timestamp({ withTimezone: true }).notNull(),
+    receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    reportId: uuid(),
+  },
+  (t) => [
+    unique('whatsapp_messages_wa_id_key').on(t.tenantId, t.waMessageId),
+    index('whatsapp_messages_state_idx').on(t.tenantId, t.state, t.nextAttemptAt),
+    index('whatsapp_messages_report_idx').on(t.tenantId, t.reportId),
+    foreignKey({ name: 'whatsapp_messages_report_fk', columns: [t.tenantId, t.reportId], foreignColumns: [whatsappReports.tenantId, whatsappReports.id] }),
+    check('whatsapp_messages_wa_id', sql`length(${t.waMessageId}) between 1 and 200`),
+    check('whatsapp_messages_sender_hash', sql`${t.senderHash} ~ '^[0-9a-f]{64}$'`),
+    check('whatsapp_messages_kind', sql`${t.kind} in ('text', 'audio', 'other')`),
+    check('whatsapp_messages_state', sql`${t.state} in ('queued', 'done', 'held', 'failed')`),
+    check('whatsapp_messages_body', sql`${t.body} is null or length(${t.body}) <= 4096`),
+    check('whatsapp_messages_transcript', sql`${t.transcript} is null or length(${t.transcript}) <= 20000`),
+    tenantIsolation(),
+  ],
+);
+
+// What Trustline sends on WhatsApp, queued in the transaction that decided
+// it and sent by the worker; with what Meta said became of it.
+export const whatsappOutbox = pgTable(
+  'whatsapp_outbox',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    reportId: uuid(),
+    // The number, sealed as `replyTo`; null once sent or given up.
+    toSealed: text(),
+    body: text().notNull(),
+    state: text().notNull().default('queued'),
+    attempts: integer().notNull().default(0),
+    // Null: due at once, whatever the clock; else not before this.
+    nextAttemptAt: timestamp({ withTimezone: true }),
+    waMessageId: text(),
+    delivery: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index('whatsapp_outbox_state_idx').on(t.tenantId, t.state, t.nextAttemptAt),
+    index('whatsapp_outbox_wa_id_idx').on(t.tenantId, t.waMessageId),
+    foreignKey({ name: 'whatsapp_outbox_report_fk', columns: [t.tenantId, t.reportId], foreignColumns: [whatsappReports.tenantId, whatsappReports.id] }),
+    check('whatsapp_outbox_body', sql`length(${t.body}) between 1 and 4096`),
+    check('whatsapp_outbox_state', sql`${t.state} in ('queued', 'sent', 'failed')`),
+    check('whatsapp_outbox_delivery', sql`${t.delivery} is null or ${t.delivery} in ('sent', 'delivered', 'read', 'failed')`),
     tenantIsolation(),
   ],
 );

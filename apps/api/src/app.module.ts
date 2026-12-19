@@ -9,6 +9,7 @@ import { MailModule } from './email/mail.module.js';
 import { HealthController } from './health/health.controller.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { IncidentsModule } from './incidents/incidents.module.js';
+import { WhatsAppModule } from './whatsapp/whatsapp.module.js';
 import { InsightsModule } from './insights/insights.module.js';
 import { AssistantModule } from './assistant/assistant.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
@@ -39,6 +40,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
     MailModule,
     OrganizationModule,
     IncidentsModule,
+    WhatsAppModule,
     PoliciesModule,
     RisksModule,
     ActionTrackerModule,

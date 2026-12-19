@@ -73,7 +73,8 @@ export type AuditEntityType =
   | 'provider'
   | 'control_check'
   | 'inventory_component'
-  | 'inventory_crypto';
+  | 'inventory_crypto'
+  | 'whatsapp_report';
 
 /**
  * The module an entry belongs to: one of a module the client does not have
@@ -234,6 +235,15 @@ export const AUDIT_ACTIONS = {
   incident_duplicate_joined: code('incidents', 'incident', ['duplicateId', 'duplicateReference', 'reason']),
   incident_duplicate_separated: code('incidents', 'incident', ['duplicateId', 'duplicateReference', 'reason']),
   incident_sign_off_carried_over: code('incidents', 'incident', ['duplicateId', 'duplicateReference']),
+  // WhatsApp reporting (docs/specs/whatsapp-reporting.md). A sender's
+  // number is never written here, only its last four digits.
+  whatsapp_report_confirmed: code('incidents', 'whatsapp_report', ['code', 'incidentId', 'reference', 'anonymous', 'changed']),
+  whatsapp_report_rejected: code('incidents', 'whatsapp_report', ['code', 'reason']),
+  whatsapp_voice_played: code('incidents', 'whatsapp_report', ['code', 'messageId']),
+  whatsapp_number_linked: code('incidents', 'user', ['last4']),
+  whatsapp_number_unlinked: code('incidents', 'user', ['last4']),
+  whatsapp_settings_changed: code('incidents', 'tenant', ['anonymousAllowed']),
+  whatsapp_channel_connected: code('incidents', 'tenant', ['displayNumber', 'active'], { by: 'platform' }),
   incident_commented: code('incidents', 'incident', ['commentId', 'visibility', 'byReporter', 'draftedWithAssistant'], { maskActor: true }),
   incident_deadlines_filled: code('incidents', 'incident', ['triageDueAt', 'closeDueAt']),
   public_reporting_limit_reached: code('incidents', 'tenant', ['limit', 'perMinutes']),
