@@ -18,8 +18,12 @@ import { WhatsAppService } from './whatsapp.service.js';
  * Which hospital a message is for comes only from the number it was sent
  * to (its phone_number_id), never from anything the sender wrote.
  */
+// Core: Meta's one address for every client's number, named in no
+// hospital's URL, so it cannot answer as a hospital without incidents
+// would. What a message may become is decided per client by the worker,
+// which takes it only from a client with the incidents module.
 @Controller('integrations/whatsapp')
-@ForModule('incidents')
+@ForModule('core')
 export class WhatsAppWebhookController {
   private readonly log = new Logger(WhatsAppWebhookController.name);
 
