@@ -119,6 +119,83 @@ Trustline has its own database `trustline` and login `trustline`, made by
 - Nobody else may connect to `trustline` (CONNECT is taken from PUBLIC).
   No app login may connect to the `postgres` or `template1` databases.
 
+## The information page
+
+Prepared on 19 December 2026, **not switched on yet**. Until it is, the app
+stays at https://trustline.clinova.me as described below.
+
+Once switched:
+
+| Address | What it serves |
+|---|---|
+| https://trustline.clinova.me | the public information page, `landing/` in the repository, served by Caddy from `/opt/platform/www/trustline` |
+| https://app.trustline.clinova.me | the Trustline app (sign-in, the admin portal, the API) |
+
+Old links to the app (`/en/...`, `/ar/...`, `/fr/...`, `/api/...`) on the
+main address are redirected (308) to the same path on `app.`, so sign-in
+links, public report links and their QR codes keep working. Sessions are
+per address, so everyone signs in again once.
+
+`release.sh` copies `landing/` for every release (`trustline/landing.sh`);
+to update only the page: `sudo /opt/trustline/landing.sh /opt/trustline/current/landing`.
+
+### Switching on
+
+In this order, so the app is never without an address:
+
+1. **DNS** (Cloudflare, zone `clinova.me`): add an `A` record `app.trustline`
+   to `189.105.53.53`, **DNS only** (grey cloud), no AAAA. Wait until
+   `nslookup app.trustline.clinova.me` answers with that address.
+2. **Release** the commit with `landing/` (from the PC, as in "Updating to a
+   newer commit"). This installs `/opt/trustline/landing.sh` and copies the
+   page to `/opt/platform/www/trustline`. Nothing visible changes yet.
+3. **Caddy**: copy `deploy/demo-server/platform/compose.yml` and
+   `deploy/demo-server/platform/sites/trustline.caddy` from that release over
+   the ones in `/opt/platform`, then recreate Caddy so it gets the `www`
+   folder:
+
+   ```bash
+   sudo cp /opt/trustline/current/deploy/demo-server/platform/compose.yml /opt/platform/compose.yml
+   sudo cp /opt/trustline/current/deploy/demo-server/platform/sites/trustline.caddy /opt/platform/sites/trustline.caddy
+   cd /opt/platform && sudo docker compose up -d caddy
+   sudo docker compose logs --tail 50 caddy    # a certificate obtained for app.trustline.clinova.me
+   ```
+
+   If `/opt/platform/compose.yml` on the server differs from the repository's
+   (check with `sudo diff` first), add only the `./www:/srv/www:ro` line to
+   Caddy's volumes instead of copying the file.
+
+   From here the page is at the main address and the app at `app.`.
+4. **The app's own address**, used in the links its emails carry: in
+   `/opt/trustline/.env.production` set
+   `TRUSTLINE_DOMAIN=app.trustline.clinova.me`, then restart:
+
+   ```bash
+   sudo sed -i 's/^TRUSTLINE_DOMAIN=.*/TRUSTLINE_DOMAIN=app.trustline.clinova.me/' /opt/trustline/.env.production
+   cd /opt/trustline/current/deploy && sudo docker compose -f docker-compose.production.yml -f demo-server/trustline/compose.demo.yml --env-file .env.production up -d
+   ```
+
+5. **Check**:
+
+   ```bash
+   curl -sI https://trustline.clinova.me | head -1                       # 200
+   curl -sI https://trustline.clinova.me/en/login | grep -i location      # https://app.trustline.clinova.me/en/login
+   curl -s https://app.trustline.clinova.me/api/v1/health                # ok
+   ```
+
+   Then sign in once at https://app.trustline.clinova.me/en/login and open
+   the admin portal at https://app.trustline.clinova.me/en/platform.
+6. Update the addresses in this file ("Signing in to the demo" and below),
+   and anything already sent out with the old sign-in address still works
+   through the redirect.
+
+**Going back:** copy `sites/trustline-app-only.caddy.previous` over
+`/opt/platform/sites/trustline.caddy` (without its first three comment
+lines it is the old file exactly), reload Caddy
+(`cd /opt/platform && sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`),
+and set `TRUSTLINE_DOMAIN` back to `trustline.clinova.me`, then restart as
+in step 4. The `app.` record can stay.
+
 ## Signing in to the demo
 
 - **Hospital screens:** https://trustline.clinova.me/en/login, organization

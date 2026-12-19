@@ -48,8 +48,12 @@ ln -sfn "$dir" "$base/current"
 "${compose[@]}" up -d --remove-orphans --wait --wait-timeout 300
 "${compose[@]}" ps --format 'table {{.Service}}\t{{.Status}}'
 
+# The public information page (landing/), served by Caddy itself.
+[ -x demo-server/trustline/landing.sh ] && demo-server/trustline/landing.sh "$dir/landing"
+
 # This script, from the release just installed, for the next one.
 install -m 0750 demo-server/trustline/release.sh "$base/release.sh"
+install -m 0750 demo-server/trustline/landing.sh "$base/landing.sh"
 # The three newest releases are kept; never the one running.
 current=$(readlink -f "$base/current")
 find "$base/releases" -mindepth 1 -maxdepth 1 -type d ! -name '*.partial' -printf '%T@ %p\n' | sort -rn | tail -n +4 | cut -d' ' -f2- |
