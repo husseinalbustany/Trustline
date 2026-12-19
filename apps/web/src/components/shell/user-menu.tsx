@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "@/components/ui/hint";
 import { Check, ChevronDown, LogOut, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
@@ -59,6 +60,7 @@ export function UserMenu({
   email,
   labels,
   onSignOut,
+  hint,
 }: {
   lang: Locale;
   pathname: string;
@@ -66,6 +68,8 @@ export function UserMenu({
   email: string;
   labels: UserMenuLabels;
   onSignOut: () => void;
+  /** Hover help on the button: what the menu holds. */
+  hint?: string;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -101,6 +105,7 @@ export function UserMenu({
         if (open && e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
+      <Hint text={hint ?? ""} title={labels.userMenu} side="below" className="flex">
       <button
         ref={button}
         type="button"
@@ -117,6 +122,7 @@ export function UserMenu({
         <span className="sr-only">{labels.userMenu}</span>
         <ChevronDown className="size-4 text-muted" aria-hidden />
       </button>
+      </Hint>
       {open && (
         <div id={panel} className="absolute end-0 top-full z-50 mt-2 flex w-72 flex-col gap-3 rounded-panel border border-line bg-raised p-3 shadow-e2">
           <div className="min-w-0 px-1">

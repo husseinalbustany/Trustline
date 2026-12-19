@@ -3,7 +3,8 @@
 import { fill } from "@/lib/format";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useId, useSyncExternalStore } from "react";
-import { THEME_KEY as KEY } from "./theme-script";
+import { LOOK_KEY, THEME_KEY as KEY } from "./theme-script";
+import type { HospitalLook } from "@/lib/identity";
 
 /** The three choices: follow the system, or keep one. */
 export const themeChoices = ["system", "light", "dark"] as const;
@@ -41,7 +42,11 @@ export function applyTheme(choice: ThemeChoice, fromAccount = false) {
   }
   root.setAttribute("data-theme-switching", "");
   root.setAttribute("data-theme-choice", choice);
-  const dark = choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  // Under the night look, following the system means dark (hospital-looks.md).
+  const dark =
+    choice === "dark" ||
+    (choice === "system" &&
+      (root.getAttribute("data-look") === "night" || window.matchMedia("(prefers-color-scheme: dark)").matches));
   root.setAttribute("data-theme", dark ? "dark" : "light");
   requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute("data-theme-switching")));
   if (!fromAccount) saveToAccount?.(choice);
@@ -116,4 +121,26 @@ export function ThemeQuick({ t }: { t: ThemeWords }) {
       <Icon className="size-4" aria-hidden />
     </button>
   );
+}
+
+/**
+ * Puts the hospital's look in force (docs/specs/hospital-looks.md): on
+ * <html> as `data-look` ("calm" is the absence of it, so a page drawn before
+ * any session is calm), kept in this browser for the next first paint, and
+ * the light or dark theme worked out again, since the night look changes
+ * what "follow the system" means.
+ */
+export function applyLook(look: HospitalLook) {
+  const root = document.documentElement;
+  const was = root.getAttribute("data-look") ?? "calm";
+  try {
+    if (look === "calm") localStorage.removeItem(LOOK_KEY);
+    else localStorage.setItem(LOOK_KEY, look);
+  } catch {
+    // Storage refused: the look holds for this page.
+  }
+  if (was === look) return;
+  if (look === "calm") root.removeAttribute("data-look");
+  else root.setAttribute("data-look", look);
+  applyTheme(currentTheme(), true);
 }

@@ -119,6 +119,70 @@ Trustline has its own database `trustline` and login `trustline`, made by
 - Nobody else may connect to `trustline` (CONNECT is taken from PUBLIC).
   No app login may connect to the `postgres` or `template1` databases.
 
+## The information page
+
+Prepared on 19 December 2026, **not switched on yet**.
+
+Once switched on, https://trustline.clinova.me (the home page, `/`, only)
+shows the public information page, `landing/` in the repository, served by
+Caddy from `/opt/platform/www/trustline`. Every other path still goes to the
+app exactly as before: `/en/login`, `/en/platform`, the public report forms
+and their QR codes, `/api/...`. The app only ever redirected `/` to
+`/<language>`, so nothing in it changes, its address (`TRUSTLINE_DOMAIN`)
+stays `trustline.clinova.me`, and no DNS record is added. The page's "Sign
+in" button opens `/en/login`.
+
+`release.sh` copies `landing/` for every release (`trustline/landing.sh`);
+to update only the page: `sudo /opt/trustline/landing.sh /opt/trustline/current/landing`.
+
+### Switching on
+
+1. **Release** the commit with `landing/` from the PC, as in "Updating to a
+   newer commit". Nothing visible changes yet. The server runs the
+   `release.sh` it already has, which installs the new one only at its end,
+   so this first time copy the page by hand:
+
+   ```bash
+   sudo /opt/trustline/current/deploy/demo-server/trustline/landing.sh /opt/trustline/current/landing
+   ```
+
+   From the next release on, `release.sh` does this itself.
+2. **Caddy**: give it the `www` folder and the new site file, then recreate
+   it (a few seconds without service):
+
+   ```bash
+   sudo diff /opt/platform/compose.yml /opt/trustline/current/deploy/demo-server/platform/compose.yml
+   ```
+
+   If the only difference is the `./www:/srv/www:ro` line, copy the file;
+   otherwise add only that line to Caddy's `volumes` by hand.
+
+   ```bash
+   sudo cp /opt/trustline/current/deploy/demo-server/platform/compose.yml /opt/platform/compose.yml
+   sudo cp /opt/platform/sites/trustline.caddy /opt/platform/sites/trustline.caddy.before-info-page
+   sudo cp /opt/trustline/current/deploy/demo-server/platform/sites/trustline.caddy /opt/platform/sites/trustline.caddy
+   cd /opt/platform && sudo docker compose up -d caddy
+   sudo docker compose logs --tail 30 caddy     # no errors
+   ```
+
+3. **Check**:
+
+   ```bash
+   curl -s https://trustline.clinova.me/ | grep -o '<title>[^<]*'       # Trustline: quality, safety and compliance in one platform
+   curl -s -o /dev/null -w '%{http_code}\n' https://trustline.clinova.me/en/login   # 200
+   curl -s https://trustline.clinova.me/api/v1/health                   # ok
+   ```
+
+   Then open https://trustline.clinova.me in a browser, press "Sign in", and
+   sign in to the demo as usual.
+
+**Going back:** copy `trustline.caddy.before-info-page` back over
+`/opt/platform/sites/trustline.caddy` (the repository keeps the same file as
+`sites/trustline-app-only.caddy.previous`, with three comment lines added)
+and reload Caddy:
+`cd /opt/platform && sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+The `www` folder can stay.
+
 ## Signing in to the demo
 
 - **Hospital screens:** https://trustline.clinova.me/en/login, organization

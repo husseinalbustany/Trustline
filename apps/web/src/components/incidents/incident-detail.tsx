@@ -45,6 +45,7 @@ import { AttachmentsPanel } from "@/components/attachments/attachments-panel";
 import { IncidentNotices } from "./notices";
 import { AlsoReportedAs, DuplicateOfNotice } from "./duplicates";
 import { MoveDrawer, moveKey, moveLabel, type Doing } from "./triage-panel";
+import { Hint } from "@/components/ui/hint";
 import {
   explain,
   forReporter,
@@ -219,18 +220,22 @@ export function IncidentDetail({
 
   // What the API lets this user do now; nothing when that is nothing, and
   // nothing for someone who may only read. Triage first, then the moves.
-  const offered: { key: NonNullable<Doing>; label: string }[] = reviewer
+  // Each with its hover help: what it does, and where the incident goes next.
+  const hints: Record<string, string> = t.actions.hints;
+  const offered: { key: NonNullable<Doing>; label: string; hint: string }[] = reviewer
     ? []
     : [
         ...(incident.canRetriage
-          ? [{ key: "triage" as const, label: incident.status === "new" ? t.triage.title : t.triage.retitle }]
+          ? [{ key: "triage" as const, label: incident.status === "new" ? t.triage.title : t.triage.retitle, hint: hints.triage }]
           : []),
-        ...incident.moves.map((m) => ({ key: moveKey(m), label: moveLabel(t, m) })),
+        ...incident.moves.map((m) => ({ key: moveKey(m), label: moveLabel(t, m), hint: hints[m.kind] ?? "" })),
       ];
   const button = (o: (typeof offered)[number], variant: "primary" | "secondary") => (
-    <Button key={o.key} variant={variant} aria-haspopup="dialog" onClick={() => setDoing(o.key)}>
-      {o.label}
-    </Button>
+    <Hint key={o.key} text={o.hint} title={o.label} side="below" className="inline-flex">
+      <Button variant={variant} aria-haspopup="dialog" onClick={() => setDoing(o.key)}>
+        {o.label}
+      </Button>
+    </Hint>
   );
 
   return (
@@ -278,18 +283,22 @@ export function IncidentDetail({
           <>
             {/* Its entries in the trail, for whoever may read the trail. */}
             {session.scope?.["audit.view"] === "all" && (
+              <Hint text={t.actions.hints.auditTrail} side="below" className="inline-flex">
               <Link
                 href={auditPathFor(lang, "incident", incident.id)}
                 className="inline-flex h-9 items-center rounded-control border border-line-strong bg-panel px-3 text-sm font-medium hover:bg-hover"
               >
                 {d.auditTrail}
               </Link>
+              </Hint>
             )}
             {/* The incident as a PDF, as this reader sees it, in their language when the client uses it. */}
-            <Button variant="secondary" busy={printing} onClick={() => void printPdf()}>
-              <Printer className="size-4" aria-hidden />
-              {printing ? d.printing : d.print}
-            </Button>
+            <Hint text={t.actions.hints.print} side="below" className="inline-flex">
+              <Button variant="secondary" busy={printing} onClick={() => void printPdf()}>
+                <Printer className="size-4" aria-hidden />
+                {printing ? d.printing : d.print}
+              </Button>
+            </Hint>
           </>
         }
       />

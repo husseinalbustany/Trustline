@@ -27,7 +27,8 @@ import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { api, statusOf } from "@/lib/api";
 import { numberFormat } from "@/lib/format";
-import { followUpUrl, publicReportUrl } from "@/lib/identity";
+import { followUpUrl, hospitalLooks, publicReportUrl, type HospitalLook } from "@/lib/identity";
+import { Hint } from "@/components/ui/hint";
 import { harmLevels, type HarmLevel } from "@/lib/incidents";
 import { sentEmailPath } from "@/lib/sent-email";
 import { pick, readForm, type Localized } from "@/lib/localized";
@@ -160,6 +161,7 @@ export function SettingsView(props: Props) {
       {/* One panel per setting, one under the other. */}
       <div className="mt-6 flex max-w-3xl flex-col gap-6">
         <ModuleSettings lang={props.lang} t={s.moduleSettings} names={props.moduleSettings} />
+        {wholeOrganization && <LookPanel {...props} />}
         {reporting && <ReportingPanel {...props} />}
         {deadlines && (
           <DeadlinesPanel {...props} editable={wholeOrganization} />
@@ -169,6 +171,134 @@ export function SettingsView(props: Props) {
         {wholeOrganization && <SubscriptionPanel {...props} />}
       </div>
     </>
+  );
+}
+
+/**
+ * A small drawing of each look, for the eye only: its menu, its colour and
+ * its surfaces, the same in either theme.
+ */
+const lookDrawings: Record<HospitalLook, { canvas: string; menu: string; accent: string; line: string; card: string; top: boolean; rail: boolean }> = {
+  calm: { canvas: "#f3f5f7", menu: "#0e1318", accent: "#0f6b6b", line: "#d3dbe1", card: "#ffffff", top: false, rail: false },
+  bright: { canvas: "#f6f7fb", menu: "#ffffff", accent: "#4338ca", line: "#e3e7ef", card: "#ffffff", top: true, rail: false },
+  night: { canvas: "#0b0f14", menu: "#070a0e", accent: "#2dd4bf", line: "#1f2a37", card: "#121821", top: false, rail: true },
+};
+
+function LookDrawing({ look }: { look: HospitalLook }) {
+  const d = lookDrawings[look];
+  return (
+    <div
+      aria-hidden
+      className={`flex h-24 overflow-hidden rounded-control border border-line ${d.top ? "flex-col" : "flex-row"}`}
+      style={{ background: d.canvas }}
+    >
+      <div
+        className={d.top ? "flex h-5 shrink-0 items-center gap-1.5 px-2" : `flex shrink-0 flex-col gap-1.5 p-2 ${d.rail ? "w-6 items-center" : "w-16"}`}
+        style={{ background: d.menu, borderBottom: d.top ? `1px solid ${d.line}` : undefined }}
+      >
+        <span className="size-2.5 shrink-0 rounded-sm" style={{ background: d.accent }} />
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={d.top ? "h-1 w-6 rounded-full" : d.rail ? "size-2 rounded-sm" : "h-1 w-10 rounded-full"}
+            style={{ background: i === 0 ? d.accent : d.top ? "#cbd2dd" : "#3a4652" }}
+          />
+        ))}
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-2">
+        <span className="h-1.5 w-1/2 rounded-full" style={{ background: d.top ? "#0f172a" : look === "night" ? "#e6edf3" : "#16202a" }} />
+        <div className="flex flex-1 gap-1.5">
+          {[0, 1].map((i) => (
+            <span
+              key={i}
+              className={`flex-1 border ${look === "bright" ? "rounded-md" : "rounded-sm"}`}
+              style={{ background: d.card, borderColor: d.line }}
+            />
+          ))}
+        </div>
+        <span className={`h-2.5 w-10 ${look === "bright" ? "rounded-full" : "rounded-sm"}`} style={{ background: d.accent }} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * How the screens look for everyone in the organization
+ * (docs/specs/hospital-looks.md): one of three, chosen here by an
+ * administrator of the whole organization. The session carries the look,
+ * so it is read again after a change and the new look shows at once.
+ */
+function LookPanel({ t }: Props) {
+  const session = useSession();
+  const refresh = useRefreshSession();
+  const refusal = useSubscriptionRefusal();
+  const toast = useToast();
+  const [busy, setBusy] = useState<HospitalLook | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const w = t.settings.look;
+  const inUse = session.tenant.look ?? "calm";
+
+  useLayoutEffect(() => () => setMessage(null), []);
+
+  async function choose(look: HospitalLook) {
+    setBusy(look);
+    setMessage(null);
+    try {
+      await api<{ look: HospitalLook }>("/settings/look", { method: "PUT", body: { look } });
+      await refresh();
+      toast(w.saved);
+    } catch (err) {
+      setMessage({
+        kind: "error",
+        text: refusal(err) ?? (statusOf(err) === 403 ? t.settings.wholeOrganization : w.error),
+      });
+    }
+    setBusy(null);
+  }
+
+  return (
+    <Panel title={w.title}>
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-1 text-sm">
+          <p>{w.what}</p>
+          <p className="text-muted">{w.personal}</p>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {hospitalLooks.map((look) => {
+            const option = w.options[look];
+            const current = look === inUse;
+            return (
+              <li
+                key={look}
+                className={`flex flex-col gap-2 rounded-panel border p-3 ${current ? "border-accent bg-accent-soft/40" : "border-line"}`}
+              >
+                <LookDrawing look={look} />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold">{option.name}</h3>
+                  {current && <Pill tone="good">{w.inUse}</Pill>}
+                </div>
+                <p className="flex-1 text-meta text-muted">{option.description}</p>
+                {!current && (
+                  <Hint text={w.useHint} title={option.name}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      busy={busy === look}
+                      disabled={busy !== null}
+                      onClick={() => choose(look)}
+                      aria-label={`${w.use}: ${option.name}`}
+                    >
+                      {w.use}
+                    </Button>
+                  </Hint>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <Said message={message} />
+      </div>
+    </Panel>
   );
 }
 

@@ -1,5 +1,5 @@
 -- WhatsApp and voice reporting (docs/specs/whatsapp-reporting.md): what the
--- application and the admin portal may do on the tables of migration 0155.
+-- application and the admin portal may do on the tables of migration 0156.
 -- A client's number is written by Trustline's staff; the application reads
 -- every client's number (a message names the number before any client is
 -- known) and changes only its own client's anonymous setting. The rest is

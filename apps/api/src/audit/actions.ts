@@ -170,6 +170,8 @@ export const AUDIT_ACTIONS = {
   job_role_created: code('organization', 'job_role', ['code', 'name']),
   job_role_updated: code('organization', 'job_role', ['name', 'active']),
   public_reporting_changed: code('organization', 'tenant', ['from', 'to']),
+  // The hospital's look for its screens (docs/specs/hospital-looks.md).
+  hospital_look_changed: code('organization', 'tenant', ['from', 'to']),
   response_rules_changed: code('organization', 'tenant', ['none', 'mild', 'moderate', 'severe', 'death']),
   email_setting_changed: code('organization', 'tenant', ['enabled']),
   // The person's theme for the screens (UI refresh, step 1b).

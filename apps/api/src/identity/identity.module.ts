@@ -13,6 +13,7 @@ import { PeopleController, PeopleSearchLimit } from './people.controller.js';
 import { RolesController } from './roles.controller.js';
 import { SessionGuard } from './session.guard.js';
 import { TenantSettingsService } from './tenant-settings.service.js';
+import { LookController } from './look.controller.js';
 import { TwoFactorService } from './two-factor.service.js';
 import { UsersController } from './users.controller.js';
 import { StaffImportController } from './staff-import.controller.js';
@@ -25,7 +26,7 @@ import { StaffImportService } from './staff-import.service.js';
   imports: [OrganizationModule],
   // The external reviewers' routes before the users' own, whose `:id`
   // would otherwise take `external`.
-  controllers: [AuthController, SigningPinController, TwoFactorController, ExternalAccessController, UsersController, RolesController, PeopleController, StaffImportController],
+  controllers: [AuthController, SigningPinController, TwoFactorController, ExternalAccessController, UsersController, RolesController, PeopleController, StaffImportController, LookController],
   providers: [
     AccessService,
     AuthService,

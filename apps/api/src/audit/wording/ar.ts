@@ -34,6 +34,7 @@ export const ar: AuditWording = {
     org_unit_updated: 'تعديل مرفق أو قسم أو وحدة',
     org_unit_moved: 'نقل قسم أو وحدة في الهيكل التنظيمي',
     public_reporting_changed: 'تفعيل الإبلاغ دون تسجيل الدخول أو إلغاء تفعيله',
+    hospital_look_changed: 'تغيير مظهر الشاشات',
     response_rules_changed: 'تعديل المواعيد النهائية للفرز والإغلاق',
     email_setting_changed: 'تفعيل البريد الإلكتروني للمنشأة أو إيقافه',
     notification_preferences_changed: 'تغيير تفضيلات البريد الإلكتروني',
@@ -868,6 +869,9 @@ export const ar: AuditWording = {
       action_text_corrected: { versionId: "الدورة السابقة" },
     },
     values: {
+      calm: "هادئ سريري",
+      bright: "مشرق ومفتوح",
+      night: "المناوبة الليلية",
       onboarding: "قيد التأهيل",
       ended: "منتهٍ",
       handles: "يخزّن بيانات الحسابات أو يعالجها أو ينقلها",

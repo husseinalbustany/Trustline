@@ -70,6 +70,9 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./sites:/etc/caddy/sites:ro
+      # Static pages Caddy serves itself, such as Trustline's information page
+      # (written by /opt/trustline/landing.sh).
+      - ./www:/srv/www:ro
       - caddy-data:/data
       - caddy-config:/config
     networks:

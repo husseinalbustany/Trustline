@@ -158,6 +158,192 @@
   color-scheme: dark;
 }
 
+/*
+ * The hospital's look (docs/specs/hospital-looks.md), chosen by its
+ * administrators for everyone in it, set on <html> as `data-look`:
+ *
+ * - calm (no attribute, the default): the tokens above, Inter, the dark
+ *   side menu below.
+ * - bright: indigo, a white menu across the top, rounder and roomier.
+ * - night: darker surfaces, bright teal, a slim icon menu, compact. Under
+ *   it "follow the system" means dark (theme-script.ts); a person who
+ *   chose light keeps light, in the same teal.
+ *
+ * Each look changes only token values, the face and the radii: every
+ * screen keeps using the same utilities.
+ */
+:root {
+  --control-radius: 0.5rem;
+  --panel-radius: 0.75rem;
+  /* The menu: dark in the calm look, in either theme. */
+  --nav: #0e1318;
+  --nav-fg: #c3ced6;
+  --nav-muted: #8796a3;
+  --nav-strong: #ffffff;
+  --nav-hover: #1a252e;
+  --nav-active: #1d2a33;
+  --nav-icon: #5fd0c2;
+  --nav-line: #26323c;
+  /* Hover help on buttons: a dark tip in light, a light one in dark. */
+  --hint: #0e1318;
+  --hint-fg: #eef2f5;
+  --hint-strong: #7fe0d4;
+}
+@supports (color: light-dark(#000, #fff)) {
+  :root {
+    --nav: light-dark(#0e1318, #090d11);
+    --nav-hover: light-dark(#1a252e, #151d24);
+    --nav-active: light-dark(#1d2a33, #1b252e);
+    --nav-line: light-dark(#26323c, #1f2a33);
+    --hint: light-dark(#0e1318, #e6ecf0);
+    --hint-fg: light-dark(#eef2f5, #0e1318);
+    --hint-strong: light-dark(#7fe0d4, #0c5f5f);
+  }
+}
+
+:root[data-look="bright"] {
+  font-family: var(--font-jakarta), var(--font-plex-arabic), ui-sans-serif, system-ui, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+  --control-radius: 0.625rem;
+  --panel-radius: 1.125rem;
+  --canvas: #f6f7fb;
+  --foreground: #0f172a;
+  --muted: #475569;
+  --subtle: #5b6779;
+  --line: #e3e7ef;
+  --line-strong: #7c879a;
+  --hover: #eef1f7;
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-fg: #ffffff;
+  --accent-text: #4338ca;
+  --accent-soft: #e0e7ff;
+  --focus: #4338ca;
+  --chart-1: #4338ca;
+  --nav: #ffffff;
+  --nav-fg: #475569;
+  --nav-muted: #64748b;
+  --nav-strong: #312e81;
+  --nav-hover: #f1f3f9;
+  --nav-active: #eef0ff;
+  --nav-icon: #4338ca;
+  --nav-line: #e3e7ef;
+  --hint: #1e1b4b;
+  --hint-fg: #eef0ff;
+  --hint-strong: #a5b4fc;
+}
+@supports (color: light-dark(#000, #fff)) {
+  :root[data-look="bright"] {
+    --canvas: light-dark(#f6f7fb, #0f1117);
+    --panel: light-dark(#ffffff, #171a24);
+    --raised: light-dark(#ffffff, #1f2330);
+    --sunken: light-dark(#eef1f7, #0b0d12);
+    --foreground: light-dark(#0f172a, #e8eaf3);
+    --muted: light-dark(#475569, #a6adc2);
+    --subtle: light-dark(#5b6779, #9099b0);
+    --line: light-dark(#e3e7ef, #2a2f3e);
+    --line-strong: light-dark(#7c879a, #6d7590);
+    --hover: light-dark(#eef1f7, #252a38);
+    --accent: light-dark(#4338ca, #a5b4fc);
+    --accent-hover: light-dark(#3730a3, #c7d2fe);
+    --accent-fg: light-dark(#ffffff, #1e1b4b);
+    --accent-text: light-dark(#4338ca, #b4c0fd);
+    --accent-soft: light-dark(#e0e7ff, #262a52);
+    --focus: light-dark(#4338ca, #a5b4fc);
+    --chart-1: light-dark(#4338ca, #a5b4fc);
+    --nav: light-dark(#ffffff, #171a24);
+    --nav-fg: light-dark(#475569, #b3bad0);
+    --nav-muted: light-dark(#64748b, #9099b0);
+    --nav-strong: light-dark(#312e81, #ffffff);
+    --nav-hover: light-dark(#f1f3f9, #252a38);
+    --nav-active: light-dark(#eef0ff, #262a52);
+    --nav-icon: light-dark(#4338ca, #a5b4fc);
+    --nav-line: light-dark(#e3e7ef, #2a2f3e);
+    --hint: light-dark(#1e1b4b, #e0e7ff);
+    --hint-fg: light-dark(#eef0ff, #1e1b4b);
+    --hint-strong: light-dark(#a5b4fc, #4338ca);
+  }
+}
+
+:root[data-look="night"] {
+  font-family: var(--font-manrope), var(--font-plex-arabic), ui-sans-serif, system-ui, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+  --control-radius: 0.5rem;
+  --panel-radius: 0.625rem;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-text: #0f766e;
+  --focus: #0f766e;
+  --nav: #070a0e;
+  --nav-fg: #8b9aab;
+  --nav-muted: #8b9aab;
+  --nav-strong: #2dd4bf;
+  --nav-hover: #17202b;
+  --nav-active: #17202b;
+  --nav-icon: #2dd4bf;
+  --nav-line: #1a2330;
+}
+@supports (color: light-dark(#000, #fff)) {
+  :root[data-look="night"] {
+    --canvas: light-dark(#f5f7f9, #0b0f14);
+    --panel: light-dark(#ffffff, #121821);
+    --sunken: light-dark(#ecf0f3, #070a0e);
+    --raised: light-dark(#ffffff, #1c2633);
+    --hover: light-dark(#e4e9ed, #17202b);
+    --foreground: light-dark(#16202a, #e6edf3);
+    --muted: light-dark(#52606c, #a3b1c0);
+    --subtle: light-dark(#5f6c78, #94a3b3);
+    --line: light-dark(#d3dbe1, #1f2a37);
+    --line-strong: light-dark(#7b8894, #5b6b7d);
+    --accent: light-dark(#0f766e, #2dd4bf);
+    --accent-hover: light-dark(#115e59, #5eead4);
+    --accent-fg: light-dark(#ffffff, #04201c);
+    --accent-text: light-dark(#0f766e, #2dd4bf);
+    --accent-soft: light-dark(#dcefed, #0d2e2b);
+    --focus: light-dark(#0f766e, #2dd4bf);
+    --chart-1: light-dark(#0f766e, #2dd4bf);
+    --hint: light-dark(#0e1318, #f1f5f9);
+    --hint-fg: light-dark(#eef2f5, #0b0f14);
+    --hint-strong: light-dark(#7fe0d4, #0f766e);
+  }
+}
+
+/*
+ * Hover help (components/ui/hint.tsx): a short tip on what a button does
+ * and where its item goes next, shown on hover and on keyboard focus, placed
+ * by the component in the window (fixed), so that no scrolling menu cuts it
+ * off. It is also the control's description for a screen reader, so nothing
+ * is lost where there is no pointer.
+ */
+.hint-tip {
+  position: fixed;
+  z-index: 70;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 16px));
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--hint);
+  color: var(--hint-fg);
+  box-shadow: var(--elev-2);
+  font-size: 0.78125rem;
+  line-height: 1.45;
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
+  pointer-events: none;
+}
+:root:lang(ar) .hint-tip {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.hint-tip b {
+  color: var(--hint-strong);
+  font-weight: 600;
+}
+@media print {
+  .hint-tip {
+    display: none;
+  }
+}
+
 /* For the rare class that must differ by theme and cannot be a token. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -207,9 +393,21 @@
   --color-chart-4: var(--foreground);
   --color-chart-grid: var(--line);
   --color-chart-target: var(--muted);
+  --color-nav: var(--nav);
+  --color-nav-fg: var(--nav-fg);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-strong: var(--nav-strong);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-active: var(--nav-active);
+  --color-nav-icon: var(--nav-icon);
+  --color-nav-line: var(--nav-line);
+  --color-hint: var(--hint);
+  --color-hint-fg: var(--hint-fg);
+  --color-hint-strong: var(--hint-strong);
 
-  --radius-control: 0.5rem;
-  --radius-panel: 0.75rem;
+  /* Set per look (hospital-looks.md), so read from :root, not inlined. */
+  --radius-control: var(--control-radius);
+  --radius-panel: var(--panel-radius);
   --shadow-e1: var(--elev-1);
   --shadow-e2: var(--elev-2);
   --shadow-e3: var(--elev-3);
