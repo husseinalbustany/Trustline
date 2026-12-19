@@ -266,7 +266,7 @@ const ic=(n,c='')=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true"
 const C={
  nav:[['Platform','platform'],['How it works','how'],['Features','features'],['Safeguards','safeguards'],['About','about']],
  kick:'The quality and patient safety platform for healthcare',
- h1:'Run quality, patient safety and compliance in one place.',
+ h1:'Healthcare quality, patient safety and compliance in one place.',
  lead:'Trustline brings your whole quality programme together: incident reporting, investigations, corrective actions, policies, risks, training, committees and compliance checks. Staff know what is expected of them, quality teams can run and prove their work, and leaders see care getting safer. Built for hospitals, clinics and healthcare providers. In English, Arabic and French.',
  mods:[['report','Incidents','Report incidents, near misses and hazards'],['search','Investigations','Find root causes with 5 Whys and fishbone'],['check','Actions','Track every fix to an owner and a date'],['doc','Policies','Approve, publish and get them acknowledged'],['grid','Risks','Keep a live risk register and matrix'],['learn','Training','Courses, quizzes and certificates'],['cal','Committees','Meetings, minutes and compliance checks'],['chart','Reports','Measures and dashboards for leaders']],
  facts:[['globe','English, Arabic and French'],['shield','Made with JCI and CBAHI in mind'],['eye','Anonymous reporting']],
@@ -286,7 +286,7 @@ const C={
   ['check','Act','Fix it, with owners and dates','Corrective actions get an owner, a due date and reminders. Serious cases need a second person to sign off before they close.'],
   ['learn','Learn','Make the fix stick','Update policies and collect acknowledgements, assign training with quizzes and certificates, and watch the measures move.']
  ],
- featT:'Everything the quality team needs, in one place',
+ featT:'Everything a healthcare quality team needs',
  featS:'Each hospital or clinic switches on the modules it uses. Each one follows the same roles, languages and audit trail.',
  feat:[
   ['big','report','Incident reporting','Incidents, near misses and hazards, with harm levels, sentinel flags, deadlines per harm level, comments for the reporter or the team, and reopening with a new deadline.'],
@@ -516,7 +516,7 @@ const d1=()=>`${header('d1','calm')}
 </div></section>
 
 <section class="mods" id="d1-platform"><div class="wrap">
- <div class="mh"><div class="eyebrow">The platform</div><h2>One system for the whole quality and patient safety programme</h2><p class="sub">Each module shares the same people, departments, roles, languages and audit trail, so work flows from one to the next instead of being copied between tools.</p></div>
+ <div class="mh"><div class="eyebrow">The platform</div><h2>One system for your whole healthcare quality programme</h2><p class="sub">Each module shares the same people, departments, roles, languages and audit trail, so work flows from one to the next instead of being copied between tools.</p></div>
  <div class="mg">${C.mods.map(([i,h,t])=>`<a href="#d1-features" class="mod"><span class="dot">${ic(i)}</span><b>${h}</b><span>${t}</span></a>`).join('')}</div>
 </div></section>
 <section class="b" id="d1-problem"><div class="wrap">${secHead('d1','problem','The problem',C.probT,C.probS)}<div class="prob">${probs()}</div></div></section>
