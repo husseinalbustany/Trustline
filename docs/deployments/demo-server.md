@@ -138,8 +138,15 @@ to update only the page: `sudo /opt/trustline/landing.sh /opt/trustline/current/
 ### Switching on
 
 1. **Release** the commit with `landing/` from the PC, as in "Updating to a
-   newer commit". This installs `/opt/trustline/landing.sh` and copies the
-   page to `/opt/platform/www/trustline`. Nothing visible changes yet.
+   newer commit". Nothing visible changes yet. The server runs the
+   `release.sh` it already has, which installs the new one only at its end,
+   so this first time copy the page by hand:
+
+   ```bash
+   sudo /opt/trustline/current/deploy/demo-server/trustline/landing.sh /opt/trustline/current/landing
+   ```
+
+   From the next release on, `release.sh` does this itself.
 2. **Caddy**: give it the `www` folder and the new site file, then recreate
    it (a few seconds without service):
 
