@@ -124,7 +124,8 @@ Trustline has its own database `trustline` and login `trustline`, made by
 Prepared on 19 December 2026, **not switched on yet**.
 
 Once switched on, https://trustline.clinova.me (the home page, `/`, only)
-shows the public information page, `landing/` in the repository, served by
+shows the public information page for healthcare, and
+https://trustline.clinova.me/business/ the one for other businesses, `landing/` in the repository, served by
 Caddy from `/opt/platform/www/trustline`. Every other path still goes to the
 app exactly as before: `/en/login`, `/en/platform`, the public report forms
 and their QR codes, `/api/...`. The app only ever redirected `/` to
@@ -134,6 +135,18 @@ in" button opens `/en/login`.
 
 `release.sh` copies `landing/` for every release (`trustline/landing.sh`);
 to update only the page: `sudo /opt/trustline/landing.sh /opt/trustline/current/landing`.
+
+### Adding the business page (after the home page is live)
+
+The site file now also serves `/business/`. After a release that has
+`landing/business/`, copy the site file and reload Caddy (no restart):
+
+```bash
+sudo cp /opt/platform/sites/trustline.caddy /opt/platform/sites/trustline.caddy.before-business-page
+sudo cp /opt/trustline/current/deploy/demo-server/platform/sites/trustline.caddy /opt/platform/sites/trustline.caddy
+cd /opt/platform && sudo docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+curl -s https://trustline.clinova.me/business/ | grep -o '<title>[^<]*'   # Trustline: quality, risk and compliance for businesses
+```
 
 ### Switching on
 

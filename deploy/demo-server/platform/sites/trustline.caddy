@@ -1,7 +1,8 @@
 # Trustline on the demo server (same rules as deploy/Caddyfile, Trustline's own).
 #
 # One address, https://trustline.clinova.me:
-#   /             the public information page (landing/ in the repository,
+#   /             the public information page for healthcare, and
+#   /business/    the one for other businesses (landing/ in the repository,
 #                 copied to /opt/platform/www/trustline by trustline/landing.sh)
 #   everything else  the Trustline app, as before: /en/..., /ar/..., /fr/...,
 #                 /api/..., so sign-in links, public report links and their
@@ -19,19 +20,23 @@ trustline.clinova.me {
 		-Server
 	}
 
-	# The information page: the home page only.
-	@info path / /index.html
+	# The information pages: the home page (healthcare) and /business/.
+	# The app never uses these paths: it sends every path without a
+	# language to /<language>/..., so it loses nothing.
+	redir /business /business/ 308
+	@info path / /index.html /business/ /business/index.html
 	handle @info {
 		header {
 			X-Frame-Options DENY
 			Permissions-Policy "camera=(), microphone=(), geolocation=()"
-			# The page's own script and styles are inline; fonts come from
+			# The pages' own script and styles are inline; fonts come from
 			# Google Fonts. A form endpoint on another host must be added to
 			# connect-src.
 			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self' mailto:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 		}
 		root * /srv/www/trustline
-		rewrite * /index.html
+		rewrite /business/ /business/index.html
+		rewrite / /index.html
 		file_server
 	}
 

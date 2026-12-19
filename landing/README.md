@@ -1,9 +1,16 @@
-# Trustline information page
+# Trustline information pages
 
-The public page at **https://trustline.clinova.me**: what Trustline is, who
-it is for, how it works, its modules and safeguards, and a request-a-demo
-form. One self-contained `index.html` (inline styles, script and drawings;
-fonts from Google Fonts), English, with a light and dark mode.
+Two public pages in the same design, each one self-contained (inline styles,
+script and drawings; fonts from Google Fonts), English, with a light and dark
+mode and a request-a-demo form:
+
+- `index.html`, **https://trustline.clinova.me**: Trustline for healthcare
+  (hospitals, clinics and healthcare providers).
+- `business/index.html`, **https://trustline.clinova.me/business/**: Trustline
+  for other regulated businesses (information security, PCI DSS, ISO 27001
+  references).
+
+A bar at the top of each page links to the other.
 
 It is not part of the Next.js app. On the demo server Caddy serves it as the
 home page (`/`) of the same address, and every other path still goes to the
@@ -13,7 +20,7 @@ report links and QR codes are unchanged. Switching over is in
 
 ## Before it goes live
 
-Settings are the `CONFIG` object at the top of the page's script:
+Settings are the `CONFIG` object at the top of each page's script (set the same values in both):
 
 | Setting | What it does |
 |---|---|

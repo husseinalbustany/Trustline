@@ -227,8 +227,12 @@ main[data-mode=dark] #d1{--bg:#0b1717;--bg2:#0f2020;--card:#112424;--ink:#e6f2f0
 #d1 .who h3{font-size:20px}#d1 .who p{margin:0;color:var(--mut)}
 #d1 .whol{color:var(--mut);margin:16px 0 0;font-size:15px}
 @media(max-width:760px){#d1 .who{grid-template-columns:minmax(0,1fr)}}
-.signin{font-size:15px;color:var(--mut);text-decoration:none;font-weight:500}.signin:hover{color:var(--ink)}
-@media(max-width:520px){.signin{display:none}}
+.sector{background:var(--band);color:var(--bmut);font-size:14px}
+.sector .wrap{display:flex;gap:6px;align-items:center;justify-content:flex-end;min-height:38px;flex-wrap:wrap}
+.sector span{margin-inline-end:6px}
+.sector a{color:var(--bmut);text-decoration:none;padding:4px 12px;border-radius:999px}
+.sector a:hover{color:#fff}
+.sector a[aria-current=true]{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
 </style>
 </head>
 <body id="top">
@@ -237,6 +241,7 @@ main[data-mode=dark] #d1{--bg:#0b1717;--bg2:#0f2020;--card:#112424;--ink:#e6f2f0
 </main>
 <script>
 {
+const SITE={here:'health',health:'index.html',biz:'business/index.html'};
 const I={
  report:'<path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/>',
  triage:'<path d="M3 6h18"/><path d="M6 12h12"/><path d="M10 18h4"/>',
@@ -268,6 +273,7 @@ const C={
  kick:'The quality and patient safety platform for healthcare',
  h1:'Healthcare quality, patient safety and compliance in one place.',
  lead:'Trustline brings your whole quality programme together: incident reporting, investigations, corrective actions, policies, risks, training, committees and compliance checks. Staff know what is expected of them, quality teams can run and prove their work, and leaders see care getting safer. Built for hospitals, clinics and healthcare providers. In English, Arabic and French.',
+ platT:'One system for your whole healthcare quality programme',
  mods:[['report','Incidents','Report incidents, near misses and hazards'],['search','Investigations','Find root causes with 5 Whys and fishbone'],['check','Actions','Track every fix to an owner and a date'],['doc','Policies','Approve, publish and get them acknowledged'],['grid','Risks','Keep a live risk register and matrix'],['learn','Training','Courses, quizzes and certificates'],['cal','Committees','Meetings, minutes and compliance checks'],['chart','Reports','Measures and dashboards for leaders']],
  facts:[['globe','English, Arabic and French'],['shield','Made with JCI and CBAHI in mind'],['eye','Anonymous reporting']],
  probT:'Healthcare quality work is still scattered',
@@ -451,7 +457,7 @@ const stepArt=['report','triage','fish','act','learn'];
 const navL=p=>C.nav.map(([t,id])=>`<a href="#${p}-${id}">${t}</a>`).join('');
 const look=k=>`<div class="lk ${k}" aria-hidden="true">${k==='bright'?'<div class="tb"><i></i><i></i><i></i><i></i></div>':'<div class="sb"><i></i><i></i><i></i><i></i><i></i></div>'}<div class="mn"><i class="h"></i><i style="width:80%"></i><div class="row"><span></span><span></span><span></span></div><i style="width:65%"></i><i class="b2"></i></div></div>`;
 const logo=h=>`<a class="logo" href="#top" aria-label="Trustline home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I.mark}</svg>Trustline</a>`;
-const header=(p,h)=>`<header class="top"><div class="wrap">${logo(h)}<nav aria-label="Sections">${navL(p)}</nav><button type="button" class="mode" id="mode" aria-pressed="false" aria-label="Dark mode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button><a class="signin" href="${CONFIG.appUrl}/en/login">Sign in</a><a class="btn p" href="#${p}-about">Request a demo</a></div></header>`;
+const header=(p,h)=>`<div class="sector"><div class="wrap"><span>Trustline for</span><a href="${SITE.health}" aria-current="${SITE.here==='health'}">Healthcare</a><a href="${SITE.biz}" aria-current="${SITE.here==='biz'}">Businesses</a></div></div><header class="top"><div class="wrap">${logo(h)}<nav aria-label="Sections">${navL(p)}</nav><button type="button" class="mode" id="mode" aria-pressed="false" aria-label="Dark mode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button><a class="signin" href="${CONFIG.appUrl}/en/login">Sign in</a><a class="btn p" href="#${p}-about">Request a demo</a></div></header>`;
 const form=p=>`<form class="form" id="${p}-form" novalidate>
  <label>Full name<input id="${p}-name" name="name" autocomplete="name" required></label>
  <label>Work email<input id="${p}-email" name="email" type="email" autocomplete="email" required></label>
@@ -516,7 +522,8 @@ const d1=()=>`${header('d1','calm')}
 </div></section>
 
 <section class="mods" id="d1-platform"><div class="wrap">
- <div class="mh"><div class="eyebrow">The platform</div><h2>One system for your whole healthcare quality programme</h2><p class="sub">Each module shares the same people, departments, roles, languages and audit trail, so work flows from one to the next instead of being copied between tools.</p></div>
+ <div class="mh"><div class="eyebrow">The platform</div><h2>${C.platT}</h2><p class="sub">Each module shares the same people, departments, roles, languages and audit trail, so work flows from one to the next instead of being copied between tools.</p></div>
+ ${C.who?`<div class="who">${C.who.map(([i,h,t])=>`<div><span class="dot">${ic(i)}</span><h3>${h}</h3><p>${t}</p></div>`).join('')}</div><p class="whol">${C.whoL}</p>`:''}
  <div class="mg">${C.mods.map(([i,h,t])=>`<a href="#d1-features" class="mod"><span class="dot">${ic(i)}</span><b>${h}</b><span>${t}</span></a>`).join('')}</div>
 </div></section>
 <section class="b" id="d1-problem"><div class="wrap">${secHead('d1','problem','The problem',C.probT,C.probS)}<div class="prob">${probs()}</div></div></section>
@@ -565,5 +572,6 @@ for(const f of document.querySelectorAll('form.form'))f.addEventListener('submit
 
 }
 </script>
+
 </body>
 </html>
