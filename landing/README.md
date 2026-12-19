@@ -5,9 +5,10 @@ it is for, how it works, its modules and safeguards, and a request-a-demo
 form. One self-contained `index.html` (inline styles, script and drawings;
 fonts from Google Fonts), English, with a light and dark mode.
 
-It is not part of the Next.js app. On the demo server Caddy serves it as
-static files (`deploy/demo-server/platform/sites/trustline.caddy`), and the
-app moves to **https://app.trustline.clinova.me**. Switching over is in
+It is not part of the Next.js app. On the demo server Caddy serves it as the
+home page (`/`) of the same address, and every other path still goes to the
+app (`deploy/demo-server/platform/sites/trustline.caddy`), so sign-in links,
+report links and QR codes are unchanged. Switching over is in
 `docs/deployments/demo-server.md`, "The information page".
 
 ## Before it goes live
@@ -16,7 +17,7 @@ Settings are the `CONFIG` object at the top of the page's script:
 
 | Setting | What it does |
 |---|---|
-| `appUrl` | Where "Sign in" points. `https://app.trustline.clinova.me`. |
+| `appUrl` | Where "Sign in" points (its `/en/login`). `https://trustline.clinova.me`, the same address. |
 | `demoEmail` | A sales address. The form then opens the visitor's mail app with the request filled in. Nothing is stored or sent by the page itself. |
 | `formEndpoint` | A URL that takes a JSON `POST` of `{name, email, org, role}` and answers 2xx. Used before `demoEmail`. Its host must be added to `connect-src` in the site's Content-Security-Policy. |
 
