@@ -1,14 +1,14 @@
 # Trustline on the demo server (same rules as deploy/Caddyfile, Trustline's own).
 #
-#   trustline.clinova.me      the public information page (landing/ in the
-#                             repository, copied to /opt/platform/www/trustline
-#                             by trustline/landing.sh)
-#   app.trustline.clinova.me  the Trustline app itself (the demo)
-#
-# Links to the app at the old address (sign-in pages, public report forms
-# and their QR codes, API calls) are sent on to the app's address.
-# docs/deployments/demo-server.md, "The information page", says how to
-# switch to this file.
+# One address, https://trustline.clinova.me:
+#   /             the public information page (landing/ in the repository,
+#                 copied to /opt/platform/www/trustline by trustline/landing.sh)
+#   everything else  the Trustline app, as before: /en/..., /ar/..., /fr/...,
+#                 /api/..., so sign-in links, public report links and their
+#                 QR codes keep working unchanged.
+# The app itself only ever redirected / to /<language>, so it loses nothing.
+# docs/deployments/demo-server.md, "The information page", says how to switch
+# to this file and how to go back (sites/trustline-app-only.caddy.previous).
 
 trustline.clinova.me {
 	encode zstd gzip
@@ -16,40 +16,37 @@ trustline.clinova.me {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		X-Frame-Options DENY
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		# The page's own script and styles are inline; fonts come from Google
-		# Fonts. A form endpoint on another host must be added to connect-src.
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self' mailto:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 		-Server
 	}
-	@app path /en /en/* /ar /ar/* /fr /fr/* /api/* /_next/*
-	redir @app https://app.trustline.clinova.me{uri} 308
-	root * /srv/www/trustline
-	try_files {path} /index.html
-	file_server
-	log {
-		output stdout
-		format json
-	}
-}
 
-app.trustline.clinova.me {
-	encode zstd gzip
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		# A demonstration: kept out of search engines.
-		X-Robots-Tag "noindex, nofollow"
-		-Server
+	# The information page: the home page only.
+	@info path / /index.html
+	handle @info {
+		header {
+			X-Frame-Options DENY
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			# The page's own script and styles are inline; fonts come from
+			# Google Fonts. A form endpoint on another host must be added to
+			# connect-src.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self' mailto:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		}
+		root * /srv/www/trustline
+		rewrite * /index.html
+		file_server
 	}
-	# The outermost proxy: X-Forwarded-For is the address that connected
-	# here, replacing whatever the sender wrote (README, "In front of the web
-	# app"); Trustline runs with TRUST_PROXY_HOPS=1.
-	reverse_proxy trustline-web:3000 {
-		header_up X-Forwarded-For {remote_host}
+
+	# Everything else: the app, exactly as before.
+	handle {
+		# A demonstration: the app is kept out of search engines.
+		header X-Robots-Tag "noindex, nofollow"
+		# The outermost proxy: X-Forwarded-For is the address that connected
+		# here, replacing whatever the sender wrote (README, "In front of the
+		# web app"); Trustline runs with TRUST_PROXY_HOPS=1.
+		reverse_proxy trustline-web:3000 {
+			header_up X-Forwarded-For {remote_host}
+		}
 	}
+
 	log {
 		output stdout
 		format json
