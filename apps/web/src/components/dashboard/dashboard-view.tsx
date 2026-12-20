@@ -92,18 +92,49 @@ function spansOf(n: number, most: number): number[] {
 }
 
 /**
- * The tiles' grid: two to a row on phones and tablets, as always; from
- * 1024 pixels a 60-column grid that each tile spans its share of, so every
- * row is full. `lg` and `wide` are the most tiles to a row from 1024 and
- * from 1536 pixels.
+ * Where each module's figures go on wide screens, on one 60-column grid for
+ * the whole page. Modules are laid side by side in their order, as many to
+ * a row as their tiles fit in `most` (four from 1024 pixels, six from
+ * 1536), each as wide as its share of the row, so every tile in a row is
+ * the same width. A module with more tiles than fit has rows of its own,
+ * as even as can be. A short last row is not stretched past `most` × 2/3
+ * tiles, so one figure never runs the width of the screen.
  */
-function TileGrid({ tiles, lg, wide, render }: { tiles: Tile[]; lg: number; wide: number; render: (tile: Tile, span: CSSProperties) => ReactNode }) {
-  const atLg = spansOf(tiles.length, lg);
-  const atWide = spansOf(tiles.length, wide);
+function placeGroups(counts: number[], most: number): { span: number; tiles: number[] }[] {
+  const out: { span: number; tiles: number[] }[] = [];
+  const least = Math.ceil((most * 2) / 3);
+  let row: number[] = [];
+  const close = () => {
+    const used = row.reduce((sum, n) => sum + counts[n], 0);
+    const room = Math.max(used, least);
+    for (const n of row) {
+      out[n] = { span: (60 * counts[n]) / room, tiles: Array.from({ length: counts[n] }, () => 60 / counts[n]) };
+    }
+    row = [];
+  };
+  counts.forEach((count, n) => {
+    if (count > most) {
+      close();
+      out[n] = { span: 60, tiles: spansOf(count, most) };
+      return;
+    }
+    if (row.reduce((sum, m) => sum + counts[m], 0) + count > most) close();
+    row.push(n);
+  });
+  close();
+  return out;
+}
+
+/**
+ * The tiles' grid: two to a row on phones and tablets, as always; from
+ * 1024 pixels a 60-column grid that each tile spans its given share of
+ * (`lg` from 1024 pixels, `wide` from 1536), so every row is full.
+ */
+function TileGrid({ tiles, lg, wide, render }: { tiles: Tile[]; lg: number[]; wide: number[]; render: (tile: Tile, span: CSSProperties) => ReactNode }) {
   return (
-    <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-60 lg:gap-4">
+    <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(60,minmax(0,1fr))] lg:gap-4">
       {tiles.map((tile, n) =>
-        render(tile, { "--span-lg": atLg[n], "--span-wide": atWide[n] } as CSSProperties),
+        render(tile, { "--span-lg": lg[n], "--span-wide": wide[n] } as CSSProperties),
       )}
     </dl>
   );
@@ -589,6 +620,8 @@ export function DashboardView({
       tiles: tiles.filter((x) => !attention.includes(x) && dashboardTiles.find((d) => d.key === x.key)?.group === key),
     }))
     .filter((g) => g.tiles.length > 0);
+  const placedLg = placeGroups(groups.map((g) => g.tiles.length), 4);
+  const placedWide = placeGroups(groups.map((g) => g.tiles.length), 6);
 
   const pendingText = (key: DashboardTileKey, live?: boolean) =>
     live
@@ -623,7 +656,7 @@ export function DashboardView({
     return (
       <div
         style={span}
-        className={`group relative flex min-h-32 flex-col rounded-panel border p-4 lg:col-span-(--span-lg) lg:p-5 2xl:col-span-(--span-wide) ${
+        className={`group relative flex min-h-32 flex-col rounded-panel border p-4 lg:[grid-column:span_var(--span-lg)/span_var(--span-lg)] lg:p-5 2xl:[grid-column:span_var(--span-wide)/span_var(--span-wide)] ${
           alert ? "border-danger/60 bg-danger-soft" : "border-line bg-panel"
         } ${
           href
@@ -748,7 +781,7 @@ export function DashboardView({
           {attention.length > 0 ? (
             // Up to four to a row from 1024 pixels, six from 1536: six
             // tiles are one row on a big screen, not four and then two.
-            <TileGrid tiles={attention} lg={4} wide={6} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
+            <TileGrid tiles={attention} lg={spansOf(attention.length, 4)} wide={spansOf(attention.length, 6)} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
           ) : (
             <p className="mt-3 flex items-center gap-2 rounded-panel border border-line bg-panel px-4 py-3 text-sm text-good">
               <CircleCheck className="size-4" aria-hidden />
@@ -760,66 +793,64 @@ export function DashboardView({
 
       {/* 2. The reader's own dates in the next two weeks, from the
           calendar, their work, and recent incidents. On phones and tablets
-          one under the other, as before. From 1024 pixels the dates and the
-          work share the first column and recent incidents runs beside them;
-          from 1536 pixels the three stand side by side, the same height. */}
-      <div className={`mt-8 grid gap-6 lg:grid-cols-2 ${showRecent && showTasks ? "2xl:grid-cols-3" : ""}`}>
-        <div className={`flex flex-col [&>section]:flex-1 ${showRecent || showTasks ? "max-lg:mb-2" : ""}`}>
+          one under the other, with the spacing as before. From 1024 pixels
+          two columns of the page's width: the dates with the work under
+          them, and recent incidents beside them. Each box is as tall as
+          what it holds, never stretched to its neighbour. */}
+      <div className={`mt-8 grid lg:grid-cols-2 lg:items-start lg:gap-6 ${showTasks ? "gap-6" : "gap-8"}`}>
+        <div className="flex flex-col gap-8 lg:gap-6">
           <CalendarCard lang={lang} t={t.calendarCard} kinds={c} />
-        </div>
-        {/* What is waiting for this person: the open incidents assigned to
-          them, and their risk reviews, actions and signatures. */}
-        {showTasks && (
-          <Panel title={t.myTasks}>
-            {incidentsOn &&
-              (problem ? (
-                <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
-              ) : !summary ? (
-                <p className="px-4 py-3 text-sm text-muted">{i.loading}</p>
-              ) : summary.assignedToMe > 0 ? (
-                <div className="flex flex-col gap-3 p-4">
+          {/* What is waiting for this person: the open incidents assigned to
+            them, and their risk reviews, actions and signatures. */}
+          {showTasks && (
+            <Panel title={t.myTasks}>
+              {incidentsOn &&
+                (problem ? (
+                  <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
+                ) : !summary ? (
+                  <p className="px-4 py-3 text-sm text-muted">{i.loading}</p>
+                ) : summary.assignedToMe > 0 ? (
+                  <div className="flex flex-col gap-3 p-4">
+                    <p className="flex items-baseline gap-3">
+                      <span className="text-display font-semibold tabular-nums">
+                        {numbers.format(summary.assignedToMe)}
+                      </span>
+                      <span className="text-sm text-muted">{t.assignedToMe}</span>
+                    </p>
+                    <p className="text-sm">
+                      <Link
+                        href={incidentsPath(lang, {
+                          open: true,
+                          assignedToMe: true,
+                        })}
+                        className="text-accent-text hover:underline"
+                      >
+                        {t.viewTasks}
+                      </Link>
+                    </p>
+                  </div>
+                ) : null)}
+              {triageWaiting > 0 && (
+                <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
                   <p className="flex items-baseline gap-3">
-                    <span className="text-display font-semibold tabular-nums">
-                      {numbers.format(summary.assignedToMe)}
-                    </span>
-                    <span className="text-sm text-muted">{t.assignedToMe}</span>
+                    <span className="text-display font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
+                    <span className="text-sm text-muted">{t.triageWaiting}</span>
                   </p>
                   <p className="text-sm">
-                    <Link
-                      href={incidentsPath(lang, {
-                        open: true,
-                        assignedToMe: true,
-                      })}
-                      className="text-accent-text hover:underline"
-                    >
-                      {t.viewTasks}
+                    <Link href={incidentsPath(lang, { status: "new", sort: "oldest" })} className="text-accent-text hover:underline">
+                      {t.viewTriage}
                     </Link>
                   </p>
                 </div>
-              ) : null)}
-            {triageWaiting > 0 && (
-              <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
-                <p className="flex items-baseline gap-3">
-                  <span className="text-display font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
-                  <span className="text-sm text-muted">{t.triageWaiting}</span>
-                </p>
-                <p className="text-sm">
-                  <Link href={incidentsPath(lang, { status: "new", sort: "oldest" })} className="text-accent-text hover:underline">
-                    {t.viewTriage}
-                  </Link>
-                </p>
-              </div>
-            )}
-            <ActionTasks lang={lang} t={t.actionTasks} onCount={setActionTasks} />
-            {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
-            {nothingWaits && <EmptyState kind="clear">{t.noTasksAny}</EmptyState>}
-          </Panel>
-        )}
+              )}
+              <ActionTasks lang={lang} t={t.actionTasks} onCount={setActionTasks} />
+              {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
+              {nothingWaits && <EmptyState kind="clear">{t.noTasksAny}</EmptyState>}
+            </Panel>
+          )}
+        </div>
         {showRecent && (
-          <Panel
-            title={t.recentIncidents}
-            className="lg:col-start-2 lg:row-span-2 lg:row-start-1 2xl:col-start-auto 2xl:row-span-1 2xl:row-start-auto"
-          >
+          <Panel title={t.recentIncidents}>
             {problem ? (
               <EmptyState>{t.loadError}</EmptyState>
             ) : !data ? (
@@ -881,17 +912,29 @@ export function DashboardView({
         )}
       </div>
 
-      {/* 3. The figures, under their module's heading. From 1536 pixels the
-          modules run in two balanced columns, so a short one does not leave
-          a full-width row half empty. */}
-      <div className="2xl:mt-8 2xl:columns-2 2xl:gap-8">
-        {groups.map((g) => (
-          <section key={g.key} aria-label={t.groups[g.key]} className="mt-8 break-inside-avoid 2xl:mt-0 2xl:mb-8">
-            <GroupHeading group={g.key}>{t.groups[g.key]}</GroupHeading>
-            <TileGrid tiles={g.tiles} lg={4} wide={3} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
-          </section>
-        ))}
-      </div>
+      {/* 3. The figures, under their module's heading. On phones and
+          tablets one module under the other, as before. From 1024 pixels
+          the modules share rows of one grid, in the same width as the rest
+          of the page (placeGroups). */}
+      {groups.length > 0 && (
+        <div className="lg:mt-8 lg:grid lg:grid-cols-[repeat(60,minmax(0,1fr))] lg:gap-x-6 lg:gap-y-8 2xl:gap-x-8">
+          {groups.map((g, n) => {
+            const atLg = placedLg[n];
+            const atWide = placedWide[n];
+            return (
+              <section
+                key={g.key}
+                aria-label={t.groups[g.key]}
+                style={{ "--group-lg": atLg.span, "--group-wide": atWide.span } as CSSProperties}
+                className="mt-8 lg:[grid-column:span_var(--group-lg)/span_var(--group-lg)] lg:mt-0 2xl:[grid-column:span_var(--group-wide)/span_var(--group-wide)]"
+              >
+                <GroupHeading group={g.key}>{t.groups[g.key]}</GroupHeading>
+                <TileGrid tiles={g.tiles} lg={atLg.tiles} wide={atWide.tiles} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
+              </section>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
