@@ -72,72 +72,37 @@ const GROUP_ICON: Record<DashboardGroup, LucideIcon> = {
 };
 
 /**
- * Rows for `n` tiles, at most `most` to a row and as even as can be
- * (5 → 3 + 2, 7 → 4 + 3), so a grid never ends in a hole.
+ * The dashboard's one column grid, shared by every part of the page from
+ * 1024 pixels wide, so that cards line up from top to bottom: three
+ * columns on a laptop (with the side menu open, about 1050 pixels of
+ * content at 1366), four from 1440, five from 1800, six from 2100. Each
+ * card is then at least about 280 pixels wide, so a label takes two lines
+ * at most. Phones and tablets keep two cards to a row. Plain grid tracks
+ * (minmax(0, 1fr)) with one gap between cards: nothing can run past the
+ * page's edge at any width.
  */
-function rowSizes(n: number, most: number): number[] {
-  if (n <= 0) return [];
-  const rows = Math.ceil(n / most);
-  const size = Math.floor(n / rows);
-  const extra = n % rows;
-  return Array.from({ length: rows }, (_, r) => size + (r < extra ? 1 : 0));
-}
+const COLUMNS = "lg:grid-cols-3 min-[1440px]:grid-cols-4 min-[1800px]:grid-cols-5 min-[2100px]:grid-cols-6";
+/** The four column counts above, in order. */
+const COUNTS = [3, 4, 5, 6] as const;
 
 /**
- * Each tile's share of a 60-column row (60 divides by 1 to 6): in a row of
- * three each takes 20, in a row of two 30. Fuller rows come first.
+ * How many columns a part of the grid spans at each of the four column
+ * counts, as the CSS variables the classes below read.
  */
-function spansOf(n: number, most: number): number[] {
-  return rowSizes(n, most).flatMap((size) => Array.from({ length: size }, () => 60 / size));
+function spanVars(spans: readonly number[]): CSSProperties {
+  return Object.fromEntries(spans.map((n, k) => [`--span-${COUNTS[k]}`, Math.max(1, Math.min(n, COUNTS[k]))])) as CSSProperties;
 }
+const SPAN =
+  "lg:[grid-column:span_var(--span-3)/span_var(--span-3)] min-[1440px]:[grid-column:span_var(--span-4)/span_var(--span-4)] min-[1800px]:[grid-column:span_var(--span-5)/span_var(--span-5)] min-[2100px]:[grid-column:span_var(--span-6)/span_var(--span-6)]";
 
 /**
- * Where each module's figures go on wide screens, on one 60-column grid for
- * the whole page. Modules are laid side by side in their order, as many to
- * a row as their tiles fit in `most` (four from 1024 pixels, six from
- * 1536), each as wide as its share of the row, so every tile in a row is
- * the same width. A module with more tiles than fit has rows of its own,
- * as even as can be. A short last row is not stretched past `most` × 2/3
- * tiles, so one figure never runs the width of the screen.
+ * Columns for the dates, the work and recent incidents at 3, 4, 5 and 6
+ * columns: side by side, recent incidents the widest.
  */
-function placeGroups(counts: number[], most: number): { span: number; tiles: number[] }[] {
-  const out: { span: number; tiles: number[] }[] = [];
-  const least = Math.ceil((most * 2) / 3);
-  let row: number[] = [];
-  const close = () => {
-    const used = row.reduce((sum, n) => sum + counts[n], 0);
-    const room = Math.max(used, least);
-    for (const n of row) {
-      out[n] = { span: (60 * counts[n]) / room, tiles: Array.from({ length: counts[n] }, () => 60 / counts[n]) };
-    }
-    row = [];
-  };
-  counts.forEach((count, n) => {
-    if (count > most) {
-      close();
-      out[n] = { span: 60, tiles: spansOf(count, most) };
-      return;
-    }
-    if (row.reduce((sum, m) => sum + counts[m], 0) + count > most) close();
-    row.push(n);
-  });
-  close();
-  return out;
-}
-
-/**
- * The tiles' grid: two to a row on phones and tablets, as always; from
- * 1024 pixels a 60-column grid that each tile spans its given share of
- * (`lg` from 1024 pixels, `wide` from 1536), so every row is full.
- */
-function TileGrid({ tiles, lg, wide, render }: { tiles: Tile[]; lg: number[]; wide: number[]; render: (tile: Tile, span: CSSProperties) => ReactNode }) {
-  return (
-    <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(60,minmax(0,1fr))] lg:gap-4">
-      {tiles.map((tile, n) =>
-        render(tile, { "--span-lg": lg[n], "--span-wide": wide[n] } as CSSProperties),
-      )}
-    </dl>
-  );
+function middleSpans(tasks: boolean, recent: boolean): { dates: number[]; tasks: number[]; recent: number[] } {
+  if (tasks && recent) return { dates: [1, 1, 2, 2], tasks: [1, 1, 1, 2], recent: [1, 2, 2, 2] };
+  if (tasks || recent) return { dates: [1, 2, 2, 3], tasks: [2, 2, 3, 3], recent: [2, 2, 3, 3] };
+  return { dates: [3, 4, 5, 6], tasks: [], recent: [] };
 }
 
 /**
@@ -620,8 +585,7 @@ export function DashboardView({
       tiles: tiles.filter((x) => !attention.includes(x) && dashboardTiles.find((d) => d.key === x.key)?.group === key),
     }))
     .filter((g) => g.tiles.length > 0);
-  const placedLg = placeGroups(groups.map((g) => g.tiles.length), 4);
-  const placedWide = placeGroups(groups.map((g) => g.tiles.length), 6);
+  const middle = middleSpans(showTasks, showRecent);
 
   const pendingText = (key: DashboardTileKey, live?: boolean) =>
     live
@@ -647,7 +611,7 @@ export function DashboardView({
    * figure and, for a share, a bar with the target on it; it lifts under
    * the pointer. On phones and tablets it is drawn as it always was.
    */
-  function TileCard({ tile, span }: { tile: Tile; span?: CSSProperties }) {
+  function TileCard({ tile }: { tile: Tile }) {
     const { key, figure, live, help, href, alert, measure, meter } = tile;
     const quiet = !alert && (!figure || figure === noFigure || !/[1-9]/.test(figure));
     const group = dashboardTiles.find((d) => d.key === key)?.group;
@@ -655,8 +619,7 @@ export function DashboardView({
     const bar = meter ? Math.max(0, Math.min(100, meter.value)) : 0;
     return (
       <div
-        style={span}
-        className={`group relative flex min-h-32 flex-col rounded-panel border p-4 lg:[grid-column:span_var(--span-lg)/span_var(--span-lg)] lg:p-5 2xl:[grid-column:span_var(--span-wide)/span_var(--span-wide)] ${
+        className={`group relative flex min-h-32 flex-col rounded-panel border p-4 lg:min-h-0 lg:p-5 lg:shadow-e1 ${
           alert ? "border-danger/60 bg-danger-soft" : "border-line bg-panel"
         } ${
           href
@@ -664,7 +627,9 @@ export function DashboardView({
             : ""
         } ${href && !alert ? "lg:hover:border-accent/40 lg:hover:bg-panel lg:focus-within:bg-panel" : ""}`}
       >
-        <dt className="flex items-center gap-2.5 pe-8 text-sm text-muted">
+        {/* From 1024 pixels the label has room for two lines, so every
+            figure in a row starts at the same height. */}
+        <dt className="flex items-center gap-2.5 pe-8 text-sm text-muted lg:min-h-10 lg:items-start">
           {Mark && (
             <span
               aria-hidden
@@ -677,11 +642,11 @@ export function DashboardView({
           )}
           {href ? (
             // The whole tile is the link; its name is the label.
-            <Link href={href} className="after:absolute after:inset-0 after:rounded-panel hover:underline">
+            <Link href={href} className="min-w-0 break-words after:absolute after:inset-0 after:rounded-panel hover:underline">
               {t.tiles[key]}
             </Link>
           ) : (
-            t.tiles[key]
+            <span className="min-w-0 break-words">{t.tiles[key]}</span>
           )}
         </dt>
         <dd
@@ -779,9 +744,13 @@ export function DashboardView({
         <section aria-label={t.attention} className="mt-6">
           <GroupHeading>{t.attention}</GroupHeading>
           {attention.length > 0 ? (
-            // Up to four to a row from 1024 pixels, six from 1536: six
-            // tiles are one row on a big screen, not four and then two.
-            <TileGrid tiles={attention} lg={spansOf(attention.length, 4)} wide={spansOf(attention.length, 6)} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
+            // On the page's column grid, so these cards line up with every
+            // card below them.
+            <dl className={`mt-3 grid grid-cols-2 gap-3 lg:gap-4 ${COLUMNS}`}>
+              {attention.map((tile) => (
+                <TileCard key={tile.key} tile={tile} />
+              ))}
+            </dl>
           ) : (
             <p className="mt-3 flex items-center gap-2 rounded-panel border border-line bg-panel px-4 py-3 text-sm text-good">
               <CircleCheck className="size-4" aria-hidden />
@@ -794,16 +763,17 @@ export function DashboardView({
       {/* 2. The reader's own dates in the next two weeks, from the
           calendar, their work, and recent incidents. On phones and tablets
           one under the other, with the spacing as before. From 1024 pixels
-          two columns of the page's width: the dates with the work under
-          them, and recent incidents beside them. Each box is as tall as
-          what it holds, never stretched to its neighbour. */}
-      <div className={`mt-8 grid lg:grid-cols-2 lg:items-start lg:gap-6 ${showTasks ? "gap-6" : "gap-8"}`}>
-        <div className="flex flex-col gap-8 lg:gap-6">
+          side by side on the page's column grid (middleSpans), each box as
+          tall as what it holds. */}
+      <div className={`mt-8 grid gap-6 lg:items-start lg:gap-4 ${COLUMNS}`}>
+        <div style={spanVars(middle.dates)} className={`${SPAN} lg:[&>section]:shadow-e1 ${showRecent || showTasks ? "max-lg:mb-2" : ""}`}>
           <CalendarCard lang={lang} t={t.calendarCard} kinds={c} />
+        </div>
           {/* What is waiting for this person: the open incidents assigned to
             them, and their risk reviews, actions and signatures. */}
           {showTasks && (
-            <Panel title={t.myTasks}>
+            <div style={spanVars(middle.tasks)} className={SPAN}>
+            <Panel title={t.myTasks} className="lg:shadow-e1">
               {incidentsOn &&
                 (problem ? (
                   <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
@@ -847,10 +817,11 @@ export function DashboardView({
               {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
               {nothingWaits && <EmptyState kind="clear">{t.noTasksAny}</EmptyState>}
             </Panel>
+            </div>
           )}
-        </div>
         {showRecent && (
-          <Panel title={t.recentIncidents}>
+          <div style={spanVars(middle.recent)} className={SPAN}>
+          <Panel title={t.recentIncidents} className="lg:shadow-e1">
             {problem ? (
               <EmptyState>{t.loadError}</EmptyState>
             ) : !data ? (
@@ -879,6 +850,9 @@ export function DashboardView({
                           isSentinel={item.isSentinel}
                         />
                       </div>
+                      {/* Where the box is wide, what and where on one
+                          line with the date at its end: shorter rows. */}
+                      <div className="min-[1440px]:flex min-[1440px]:items-baseline min-[1440px]:justify-between min-[1440px]:gap-4">
                       <p className="mt-1 text-sm">
                         {i.type[item.type]}
                         <span className="text-muted"> · </span>
@@ -890,11 +864,12 @@ export function DashboardView({
                           )}
                         </bdi>
                       </p>
-                      <p className="mt-0.5 text-meta text-muted">
+                      <p className="mt-0.5 text-meta text-muted min-[1440px]:shrink-0">
                         {fill(i.list.reported, {
                           date: dates.format(new Date(item.reportedAt)),
                         })}
                       </p>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -909,30 +884,36 @@ export function DashboardView({
               </>
             )}
           </Panel>
+          </div>
         )}
       </div>
 
       {/* 3. The figures, under their module's heading. On phones and
           tablets one module under the other, as before. From 1024 pixels
-          the modules share rows of one grid, in the same width as the rest
-          of the page (placeGroups). */}
+          every module sits on the page's column grid: it spans as many
+          columns as it has figures (a full row at most, more rows inside it
+          when it has more), and its cards take those columns exactly
+          (subgrid), so they line up with every card above. A short module
+          fills a gap left in an earlier row where it fits. */}
       {groups.length > 0 && (
-        <div className="lg:mt-8 lg:grid lg:grid-cols-[repeat(60,minmax(0,1fr))] lg:gap-x-6 lg:gap-y-8 2xl:gap-x-8">
-          {groups.map((g, n) => {
-            const atLg = placedLg[n];
-            const atWide = placedWide[n];
-            return (
-              <section
-                key={g.key}
-                aria-label={t.groups[g.key]}
-                style={{ "--group-lg": atLg.span, "--group-wide": atWide.span } as CSSProperties}
-                className="mt-8 lg:[grid-column:span_var(--group-lg)/span_var(--group-lg)] lg:mt-0 2xl:[grid-column:span_var(--group-wide)/span_var(--group-wide)]"
-              >
-                <GroupHeading group={g.key}>{t.groups[g.key]}</GroupHeading>
-                <TileGrid tiles={g.tiles} lg={atLg.tiles} wide={atWide.tiles} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
-              </section>
-            );
-          })}
+        <div className={`lg:mt-8 lg:grid lg:grid-flow-row-dense lg:gap-x-4 lg:gap-y-8 ${COLUMNS}`}>
+          {groups.map((g) => (
+            <section
+              key={g.key}
+              aria-label={t.groups[g.key]}
+              style={spanVars(COUNTS.map(() => g.tiles.length))}
+              className={`mt-8 lg:mt-0 lg:grid lg:grid-cols-subgrid lg:content-start ${SPAN}`}
+            >
+              <GroupHeading group={g.key} className="lg:col-span-full">
+                {t.groups[g.key]}
+              </GroupHeading>
+              <dl className="mt-3 grid grid-cols-2 gap-3 lg:col-span-full lg:grid-cols-subgrid lg:gap-4">
+                {g.tiles.map((tile) => (
+                  <TileCard key={tile.key} tile={tile} />
+                ))}
+              </dl>
+            </section>
+          ))}
         </div>
       )}
     </>
@@ -940,10 +921,10 @@ export function DashboardView({
 }
 
 /** A module's heading over its figures; its mark beside it on wide screens. */
-function GroupHeading({ group, children }: { group?: DashboardGroup; children: ReactNode }) {
+function GroupHeading({ group, children, className = "" }: { group?: DashboardGroup; children: ReactNode; className?: string }) {
   const Mark = group ? GROUP_ICON[group] : null;
   return (
-    <h2 className="flex items-center gap-2 text-section font-semibold">
+    <h2 className={`flex items-center gap-2 text-section font-semibold ${className}`}>
       {Mark && <Mark className="hidden size-5 text-accent-text lg:block" aria-hidden />}
       {children}
     </h2>
