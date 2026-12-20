@@ -495,6 +495,14 @@ html {
   outline-offset: 2px;
 }
 
+/* A page's heading takes focus after a move to another page
+   (focus-on-navigation.ts), so the keyboard and a screen reader go on from
+   there. It is not a control, so it gets no ring: that ring was the stray
+   box drawn round the title. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* For one frame while the theme changes, so colours do not fade one by one. */
 :root[data-theme-switching] *,
 :root[data-theme-switching] *::before,
