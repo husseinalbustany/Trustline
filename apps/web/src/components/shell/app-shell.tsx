@@ -26,6 +26,7 @@ import { useExtras } from "./trail";
 import { navCounts, type Waiting } from "@/lib/waiting";
 import { CommandPalette, type PaletteLabels } from "./command-palette";
 import { MobileNav, type MobileNavLabels } from "./mobile-nav";
+import { pageWidth } from "./page-width";
 import { LanguageList, UserMenu, type UserMenuLabels } from "./user-menu";
 import { applyLook, applyTheme, currentTheme, keepThemeOnAccount, ThemeControl } from "./theme";
 import { TopNav } from "./top-nav";
@@ -311,7 +312,7 @@ export function AppShell({
         <div className="hidden w-64 shrink-0 border-e border-line bg-sunken lg:block" aria-hidden />
         <div className="flex min-w-0 flex-1 flex-col" aria-hidden>
           <div className="h-14 border-b border-line bg-panel" />
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className={`mx-auto w-full ${pageWidth.calm} px-4 py-6 sm:px-6 lg:px-8`}>
             <div className="h-8 w-64 max-w-full rounded-control bg-sunken motion-safe:animate-pulse" />
             <div className="mt-6 h-40 rounded-panel border border-line bg-panel" />
           </div>
@@ -524,7 +525,7 @@ export function AppShell({
                       : "pb-[calc(6rem+env(safe-area-inset-bottom))]"
                   }`}
                 >
-                  <div className={`mx-auto w-full ${look === "night" ? "max-w-7xl" : "max-w-6xl"}`}>
+                  <div className={`mx-auto w-full ${look === "night" ? pageWidth.night : pageWidth.calm}`}>
                     <Breadcrumbs
                       lang={lang}
                       pathname={pathname}

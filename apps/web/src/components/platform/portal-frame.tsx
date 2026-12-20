@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
+import { pageWidth } from "@/components/shell/page-width";
 import { ThemeQuick } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/ui/toast";
@@ -77,7 +78,7 @@ export function PortalFrame({
       <header className="border-b border-line bg-sunken">
         {/* Closer together on a phone, as in the app's bar, so that the
             product's name, the languages and the way out fit in 390 pixels. */}
-        <div className="mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:gap-4 sm:px-6">
+        <div className={`mx-auto flex min-h-14 w-full ${pageWidth.calm} flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:gap-4 sm:px-6`}>
           {/* The title gives way on a phone, so the buttons stay on screen. */}
           <Link
             href={`/${lang}/platform/clients`}
@@ -118,7 +119,7 @@ export function PortalFrame({
         </div>
         <nav
           aria-label={t.nav.label}
-          className="mx-auto flex w-full max-w-6xl gap-1 px-4 sm:px-6"
+          className={`mx-auto flex w-full ${pageWidth.calm} gap-1 px-4 sm:px-6`}
         >
           {(["clients", "plans", "ai", "mail"] as const).map((area) => {
             const href = `/${lang}/platform/${area}`;
@@ -142,7 +143,7 @@ export function PortalFrame({
         </nav>
       </header>
       <main className="flex-1 px-4 py-6 sm:px-6">
-        <div className="mx-auto w-full max-w-6xl">{children}</div>
+        <div className={`mx-auto w-full ${pageWidth.calm}`}>{children}</div>
       </main>
     </div>
     </ToastProvider>

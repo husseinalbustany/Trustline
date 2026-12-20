@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { pageWidth } from "@/components/shell/page-width";
 import { usePhoneBar, useTrail, type Crumb } from "@/components/shell/trail";
 import { useBarSpace } from "./bar-space";
 import { Menu, type MenuItem } from "./menu";
@@ -117,7 +118,7 @@ export function RecordHeader({
       {/* Scrolled away: what you are looking at, and its next step. */}
       {away && (
         <div ref={slim} data-bar="record-top" className="fixed inset-x-0 top-14 z-10 border-b border-line bg-panel/95 shadow-e1 backdrop-blur max-lg:hidden lg:start-64 print:hidden">
-          <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-8">
+          <div className={`mx-auto flex h-12 ${pageWidth.calm} items-center gap-3 px-8`}>
             <p className="flex min-w-0 flex-1 items-baseline gap-2 text-sm font-medium">
               {/* Two boxes side by side, so neither runs into the other. */}
               {reference && (

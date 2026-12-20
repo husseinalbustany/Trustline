@@ -1,8 +1,8 @@
 "use client";
 
-import { TriangleAlert } from "lucide-react";
+import { FileText, GraduationCap, ListChecks, SearchCheck, ShieldAlert, TriangleAlert, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
 import { ActionTasks } from "./action-tasks";
 import { CalendarCard } from "./calendar-card";
@@ -54,7 +54,60 @@ type Tile = {
   alert?: boolean;
   /** Where the figure stands against the target the business set. */
   measure?: { met: boolean | null; text: string };
+  /**
+   * A share drawn as a bar under the figure, on wide screens, with the
+   * target marked on it: for shares where more is better. Out of 100.
+   */
+  meter?: { value: number; target?: number; met?: boolean | null };
 };
+
+/** Each module's mark, beside its figures and its heading on wide screens. */
+const GROUP_ICON: Record<DashboardGroup, LucideIcon> = {
+  incidents: TriangleAlert,
+  investigations: SearchCheck,
+  actions: ListChecks,
+  documents: FileText,
+  risks: ShieldAlert,
+  training: GraduationCap,
+};
+
+/**
+ * Rows for `n` tiles, at most `most` to a row and as even as can be
+ * (5 → 3 + 2, 7 → 4 + 3), so a grid never ends in a hole.
+ */
+function rowSizes(n: number, most: number): number[] {
+  if (n <= 0) return [];
+  const rows = Math.ceil(n / most);
+  const size = Math.floor(n / rows);
+  const extra = n % rows;
+  return Array.from({ length: rows }, (_, r) => size + (r < extra ? 1 : 0));
+}
+
+/**
+ * Each tile's share of a 60-column row (60 divides by 1 to 6): in a row of
+ * three each takes 20, in a row of two 30. Fuller rows come first.
+ */
+function spansOf(n: number, most: number): number[] {
+  return rowSizes(n, most).flatMap((size) => Array.from({ length: size }, () => 60 / size));
+}
+
+/**
+ * The tiles' grid: two to a row on phones and tablets, as always; from
+ * 1024 pixels a 60-column grid that each tile spans its share of, so every
+ * row is full. `lg` and `wide` are the most tiles to a row from 1024 and
+ * from 1536 pixels.
+ */
+function TileGrid({ tiles, lg, wide, render }: { tiles: Tile[]; lg: number; wide: number; render: (tile: Tile, span: CSSProperties) => ReactNode }) {
+  const atLg = spansOf(tiles.length, lg);
+  const atWide = spansOf(tiles.length, wide);
+  return (
+    <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-60 lg:gap-4">
+      {tiles.map((tile, n) =>
+        render(tile, { "--span-lg": atLg[n], "--span-wide": atWide[n] } as CSSProperties),
+      )}
+    </dl>
+  );
+}
 
 /**
  * The dashboard. Incident figures are live; the rest is not built yet.
@@ -264,6 +317,7 @@ export function DashboardView({
                   : percent(onTime),
             help: t.triagedOnTimeHelp,
             href: last30Days,
+            meter: typeof onTime === "number" ? { value: onTime } : undefined,
           },
           {
             key: "timeToReport" as const,
@@ -317,6 +371,10 @@ export function DashboardView({
             help: t.trainingComplianceHelp,
             href: `/${lang}/training/compliance`,
             alert: training?.met === false,
+            meter:
+              training && training.value !== null
+                ? { value: training.value, target: training.target, met: training.met }
+                : undefined,
             measure: training
               ? { met: training.met, text: fill(t.trainingTarget, { target: share(training.target) }) }
               : undefined,
@@ -477,6 +535,14 @@ export function DashboardView({
             }),
             href: `/${lang}/policies/overdue`,
             alert: policies.acknowledgement.met === false,
+            meter:
+              policies.acknowledgement.percent === null
+                ? undefined
+                : {
+                    value: policies.acknowledgement.percent,
+                    target: policies.acknowledgement.target,
+                    met: policies.acknowledgement.met,
+                  },
             measure: {
               met: policies.acknowledgement.met,
               text: fill(t.acknowledgementTarget, {
@@ -543,17 +609,39 @@ export function DashboardView({
    * A tile (ui-refresh 5.2): label, figure, a target chip. The help sentence
    * waits behind an info button, so tiles are the same height. A zero or
    * "nothing to measure" is drawn quietly; the whole tile is a link.
+   *
+   * From 1024 pixels wide it also carries its module's mark, a larger
+   * figure and, for a share, a bar with the target on it; it lifts under
+   * the pointer. On phones and tablets it is drawn as it always was.
    */
-  function TileCard({ tile }: { tile: Tile }) {
-    const { key, figure, live, help, href, alert, measure } = tile;
+  function TileCard({ tile, span }: { tile: Tile; span?: CSSProperties }) {
+    const { key, figure, live, help, href, alert, measure, meter } = tile;
     const quiet = !alert && (!figure || figure === noFigure || !/[1-9]/.test(figure));
+    const group = dashboardTiles.find((d) => d.key === key)?.group;
+    const Mark = group ? GROUP_ICON[group] : null;
+    const bar = meter ? Math.max(0, Math.min(100, meter.value)) : 0;
     return (
       <div
-        className={`group relative flex min-h-32 flex-col rounded-panel border p-4 ${
+        style={span}
+        className={`group relative flex min-h-32 flex-col rounded-panel border p-4 lg:col-span-(--span-lg) lg:p-5 2xl:col-span-(--span-wide) ${
           alert ? "border-danger/60 bg-danger-soft" : "border-line bg-panel"
-        } ${href ? "hover:bg-hover focus-within:bg-hover" : ""}`}
+        } ${
+          href
+            ? "hover:bg-hover focus-within:bg-hover lg:transition-[box-shadow,border-color,background-color] lg:duration-(--motion-base) lg:hover:shadow-e2 lg:focus-within:shadow-e2"
+            : ""
+        } ${href && !alert ? "lg:hover:border-accent/40 lg:hover:bg-panel lg:focus-within:bg-panel" : ""}`}
       >
-        <dt className="pe-8 text-sm text-muted">
+        <dt className="flex items-center gap-2.5 pe-8 text-sm text-muted">
+          {Mark && (
+            <span
+              aria-hidden
+              className={`hidden size-8 shrink-0 items-center justify-center rounded-control lg:inline-flex ${
+                alert ? "bg-danger/10 text-danger" : "bg-accent-soft text-accent-text"
+              }`}
+            >
+              <Mark className="size-4" />
+            </span>
+          )}
           {href ? (
             // The whole tile is the link; its name is the label.
             <Link href={href} className="after:absolute after:inset-0 after:rounded-panel hover:underline">
@@ -564,7 +652,7 @@ export function DashboardView({
           )}
         </dt>
         <dd
-          className={`mt-2 flex flex-wrap items-center gap-2 text-display font-semibold tabular-nums ${
+          className={`mt-2 flex flex-wrap items-center gap-2 text-display font-semibold tabular-nums lg:mt-3 lg:text-[2.25rem] lg:leading-[2.5rem] ltr:lg:tracking-tight ${
             alert ? "text-danger" : quiet ? "text-muted" : ""
           }`}
         >
@@ -576,6 +664,21 @@ export function DashboardView({
             </>
           )}
         </dd>
+        {meter && (
+          // The figure above says the share in words; the bar is for the eye.
+          <dd aria-hidden className="relative mt-3 h-1.5 rounded-full bg-sunken max-lg:hidden">
+            <span
+              className={`block h-full rounded-full ${meter.met === false ? "bg-danger" : "bg-accent"}`}
+              style={{ width: `${bar}%` }}
+            />
+            {meter.target !== undefined && (
+              <span
+                className="absolute -top-1 h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-chart-target rtl:translate-x-1/2"
+                style={{ insetInlineStart: `${Math.max(0, Math.min(100, meter.target))}%` }}
+              />
+            )}
+          </dd>
+        )}
         {measure && (
           <dd className="mt-auto pt-2">
             <span
@@ -641,15 +744,11 @@ export function DashboardView({
           waits for them. With none, one calm line. */}
       {tiles.length > 0 && (
         <section aria-label={t.attention} className="mt-6">
-          <h2 className="text-section font-semibold">
-            {t.attention}
-          </h2>
+          <GroupHeading>{t.attention}</GroupHeading>
           {attention.length > 0 ? (
-            <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {attention.map((tile) => (
-                <TileCard key={tile.key} tile={tile} />
-              ))}
-            </dl>
+            // Up to four to a row from 1024 pixels, six from 1536: six
+            // tiles are one row on a big screen, not four and then two.
+            <TileGrid tiles={attention} lg={4} wide={6} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
           ) : (
             <p className="mt-3 flex items-center gap-2 rounded-panel border border-line bg-panel px-4 py-3 text-sm text-good">
               <CircleCheck className="size-4" aria-hidden />
@@ -659,141 +758,152 @@ export function DashboardView({
         </section>
       )}
 
-      {/* The reader's own dates in the next two weeks, from the calendar. */}
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
-        <CalendarCard lang={lang} t={t.calendarCard} kinds={c} />
-      </div>
-
-      {/* 2. My work, beside recent incidents. */}
-      {(showRecent || showTasks) && (
-        <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
-          {/* What is waiting for this person: the open incidents assigned to
-            them, and their risk reviews, actions and signatures. */}
-          {showTasks && (
-            <Panel title={t.myTasks}>
-              {incidentsOn &&
-                (problem ? (
-                  <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
-                ) : !summary ? (
-                  <p className="px-4 py-3 text-sm text-muted">{i.loading}</p>
-                ) : summary.assignedToMe > 0 ? (
-                  <div className="flex flex-col gap-3 p-4">
-                    <p className="flex items-baseline gap-3">
-                      <span className="text-display font-semibold tabular-nums">
-                        {numbers.format(summary.assignedToMe)}
-                      </span>
-                      <span className="text-sm text-muted">{t.assignedToMe}</span>
-                    </p>
-                    <p className="text-sm">
-                      <Link
-                        href={incidentsPath(lang, {
-                          open: true,
-                          assignedToMe: true,
-                        })}
-                        className="text-accent-text hover:underline"
-                      >
-                        {t.viewTasks}
-                      </Link>
-                    </p>
-                  </div>
-                ) : null)}
-              {triageWaiting > 0 && (
-                <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
+      {/* 2. The reader's own dates in the next two weeks, from the
+          calendar, their work, and recent incidents. On phones and tablets
+          one under the other, as before. From 1024 pixels the dates and the
+          work share the first column and recent incidents runs beside them;
+          from 1536 pixels the three stand side by side, the same height. */}
+      <div className={`mt-8 grid gap-6 lg:grid-cols-2 ${showRecent && showTasks ? "2xl:grid-cols-3" : ""}`}>
+        <div className={`flex flex-col [&>section]:flex-1 ${showRecent || showTasks ? "max-lg:mb-2" : ""}`}>
+          <CalendarCard lang={lang} t={t.calendarCard} kinds={c} />
+        </div>
+        {/* What is waiting for this person: the open incidents assigned to
+          them, and their risk reviews, actions and signatures. */}
+        {showTasks && (
+          <Panel title={t.myTasks}>
+            {incidentsOn &&
+              (problem ? (
+                <p className="px-4 py-3 text-sm text-muted">{t.loadError}</p>
+              ) : !summary ? (
+                <p className="px-4 py-3 text-sm text-muted">{i.loading}</p>
+              ) : summary.assignedToMe > 0 ? (
+                <div className="flex flex-col gap-3 p-4">
                   <p className="flex items-baseline gap-3">
-                    <span className="text-display font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
-                    <span className="text-sm text-muted">{t.triageWaiting}</span>
+                    <span className="text-display font-semibold tabular-nums">
+                      {numbers.format(summary.assignedToMe)}
+                    </span>
+                    <span className="text-sm text-muted">{t.assignedToMe}</span>
                   </p>
                   <p className="text-sm">
-                    <Link href={incidentsPath(lang, { status: "new", sort: "oldest" })} className="text-accent-text hover:underline">
-                      {t.viewTriage}
+                    <Link
+                      href={incidentsPath(lang, {
+                        open: true,
+                        assignedToMe: true,
+                      })}
+                      className="text-accent-text hover:underline"
+                    >
+                      {t.viewTasks}
                     </Link>
                   </p>
                 </div>
-              )}
-              <ActionTasks lang={lang} t={t.actionTasks} onCount={setActionTasks} />
-              {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
-              {nothingWaits && <EmptyState kind="clear">{t.noTasksAny}</EmptyState>}
-            </Panel>
-          )}
-          {showRecent && (
-            <Panel title={t.recentIncidents}>
-              {problem ? (
-                <EmptyState>{t.loadError}</EmptyState>
-              ) : !data ? (
-                <EmptyState>{i.loading}</EmptyState>
-              ) : data.recent.items.length === 0 ? (
-                <EmptyState>{t.noIncidents}</EmptyState>
-              ) : (
-                <>
-                  <ul>
-                    {data.recent.items.map((item) => (
-                      <li
-                        key={item.id}
-                        className="border-b border-line px-4 py-3"
-                      >
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                          <Link
-                            href={`/${lang}/incidents/${item.id}`}
-                            className="font-medium text-accent-text hover:underline"
-                          >
-                            <bdi dir="ltr">{item.reference}</bdi>
-                          </Link>
-                          <IncidentPills
-                            t={i}
-                            status={item.status}
-                            harmLevel={item.harmLevel}
-                            isSentinel={item.isSentinel}
-                          />
-                        </div>
-                        <p className="mt-1 text-sm">
-                          {i.type[item.type]}
-                          <span className="text-muted"> · </span>
-                          <bdi>
-                            {pick(
-                              item.orgUnit.name,
-                              lang,
-                              session.tenant.defaultLocale,
-                            )}
-                          </bdi>
-                        </p>
-                        <p className="mt-0.5 text-meta text-muted">
-                          {fill(i.list.reported, {
-                            date: dates.format(new Date(item.reportedAt)),
-                          })}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="px-4 py-3 text-sm">
-                    <Link
-                      href={incidentsPath(lang)}
-                      className="text-accent-text hover:underline"
+              ) : null)}
+            {triageWaiting > 0 && (
+              <div className="flex flex-col gap-3 border-t border-line p-4 first:border-t-0">
+                <p className="flex items-baseline gap-3">
+                  <span className="text-display font-semibold tabular-nums">{numbers.format(triageWaiting)}</span>
+                  <span className="text-sm text-muted">{t.triageWaiting}</span>
+                </p>
+                <p className="text-sm">
+                  <Link href={incidentsPath(lang, { status: "new", sort: "oldest" })} className="text-accent-text hover:underline">
+                    {t.viewTriage}
+                  </Link>
+                </p>
+              </div>
+            )}
+            <ActionTasks lang={lang} t={t.actionTasks} onCount={setActionTasks} />
+            {risksOn && <RiskTasks lang={lang} t={t.riskTasks} onCount={setRiskTasks} />}
+            {nothingWaits && <EmptyState kind="clear">{t.noTasksAny}</EmptyState>}
+          </Panel>
+        )}
+        {showRecent && (
+          <Panel
+            title={t.recentIncidents}
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1 2xl:col-start-auto 2xl:row-span-1 2xl:row-start-auto"
+          >
+            {problem ? (
+              <EmptyState>{t.loadError}</EmptyState>
+            ) : !data ? (
+              <EmptyState>{i.loading}</EmptyState>
+            ) : data.recent.items.length === 0 ? (
+              <EmptyState>{t.noIncidents}</EmptyState>
+            ) : (
+              <>
+                <ul>
+                  {data.recent.items.map((item) => (
+                    <li
+                      key={item.id}
+                      className="border-b border-line px-4 py-3"
                     >
-                      {t.viewAll}
-                    </Link>
-                  </p>
-                </>
-              )}
-            </Panel>
-          )}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <Link
+                          href={`/${lang}/incidents/${item.id}`}
+                          className="font-medium text-accent-text hover:underline"
+                        >
+                          <bdi dir="ltr">{item.reference}</bdi>
+                        </Link>
+                        <IncidentPills
+                          t={i}
+                          status={item.status}
+                          harmLevel={item.harmLevel}
+                          isSentinel={item.isSentinel}
+                        />
+                      </div>
+                      <p className="mt-1 text-sm">
+                        {i.type[item.type]}
+                        <span className="text-muted"> · </span>
+                        <bdi>
+                          {pick(
+                            item.orgUnit.name,
+                            lang,
+                            session.tenant.defaultLocale,
+                          )}
+                        </bdi>
+                      </p>
+                      <p className="mt-0.5 text-meta text-muted">
+                        {fill(i.list.reported, {
+                          date: dates.format(new Date(item.reportedAt)),
+                        })}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="px-4 py-3 text-sm">
+                  <Link
+                    href={incidentsPath(lang)}
+                    className="text-accent-text hover:underline"
+                  >
+                    {t.viewAll}
+                  </Link>
+                </p>
+              </>
+            )}
+          </Panel>
+        )}
+      </div>
 
-        </div>
-      )}
-
-      {/* 3. The figures, under their module's heading. */}
-      {groups.map((g) => (
-        <section key={g.key} aria-label={t.groups[g.key]} className="mt-8">
-          <h2 className="text-section font-semibold">
-            {t.groups[g.key]}
-          </h2>
-          <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {g.tiles.map((tile) => (
-              <TileCard key={tile.key} tile={tile} />
-            ))}
-          </dl>
-        </section>
-      ))}
+      {/* 3. The figures, under their module's heading. From 1536 pixels the
+          modules run in two balanced columns, so a short one does not leave
+          a full-width row half empty. */}
+      <div className="2xl:mt-8 2xl:columns-2 2xl:gap-8">
+        {groups.map((g) => (
+          <section key={g.key} aria-label={t.groups[g.key]} className="mt-8 break-inside-avoid 2xl:mt-0 2xl:mb-8">
+            <GroupHeading group={g.key}>{t.groups[g.key]}</GroupHeading>
+            <TileGrid tiles={g.tiles} lg={4} wide={3} render={(tile, span) => <TileCard key={tile.key} tile={tile} span={span} />} />
+          </section>
+        ))}
+      </div>
     </>
+  );
+}
+
+/** A module's heading over its figures; its mark beside it on wide screens. */
+function GroupHeading({ group, children }: { group?: DashboardGroup; children: ReactNode }) {
+  const Mark = group ? GROUP_ICON[group] : null;
+  return (
+    <h2 className="flex items-center gap-2 text-section font-semibold">
+      {Mark && <Mark className="hidden size-5 text-accent-text lg:block" aria-hidden />}
+      {children}
+    </h2>
   );
 }
 
