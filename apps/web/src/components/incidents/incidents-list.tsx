@@ -15,6 +15,7 @@ import { Field, inputClass } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { DataList, DensityToggle, ListEmpty } from "@/components/ui/data-list";
 import { FilterSheet } from "@/components/ui/filter-sheet";
 import { Pagination } from "@/components/ui/pagination";
@@ -271,6 +272,15 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
       <PageHeader
         title={t.title}
         description={t.description}
+        actions={
+          // Reports sent on WhatsApp wait here to be checked, for whoever
+          // triages for the whole organization.
+          session.tenant.modules.includes("incidents") && session.scope?.["incidents.triage"] === "all" ? (
+            <ButtonLink href={`/${lang}/incidents/whatsapp`} variant="secondary">
+              {l.whatsAppReports}
+            </ButtonLink>
+          ) : undefined
+        }
       />
 
       {handOff && (
@@ -439,6 +449,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                   <option value="">{l.all}</option>
                   <option value="app">{l.channelApp}</option>
                   <option value="public">{l.channelPublic}</option>
+                  <option value="whatsapp">{l.channelWhatsApp}</option>
                 </select>
               </Field>
             )}
@@ -707,6 +718,9 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                         {/* Only to those told who reported it. */}
                         {item.channel === "public" && (
                           <Pill tone="neutral">{l.publicLink}</Pill>
+                        )}
+                        {item.channel === "whatsapp" && (
+                          <Pill tone="neutral">{l.whatsApp}</Pill>
                         )}
                       </div>
                       {/* Each dot stays with the piece after it when the line

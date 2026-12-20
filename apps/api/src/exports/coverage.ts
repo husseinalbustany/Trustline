@@ -299,6 +299,15 @@ export const COVERAGE: Record<string, Coverage> = {
   // (security review 22, M2). What was done through it is in the audit
   // trail.
   assistant_settings: exported('ai/assistant_settings'),
+  // WhatsApp reporting (docs/specs/whatsapp-reporting.md, "Privacy"). A
+  // confirmed report is exported as its incident; what WhatsApp delivered is
+  // held for review only, and deleted 90 days after the decision.
+  whatsapp_channels: excluded('Which WhatsApp number Trustline connected for the client, and the variable its access token is in: Trustline’s set-up, shown on the settings page.'),
+  whatsapp_numbers: excluded('Staff WhatsApp numbers, kept only as a keyed fingerprint and the last four digits, to know who sent a report: of no use outside Trustline.'),
+  whatsapp_link_codes: excluded(SECRET),
+  whatsapp_reports: excluded('WhatsApp reports waiting for review or decided: a confirmed one is exported as its incident, and its messages are deleted 90 days after the decision.'),
+  whatsapp_messages: excluded('The messages and voice notes as WhatsApp delivered them, held for review only and deleted 90 days after the report is decided.'),
+  whatsapp_outbox: excluded('Replies waiting to be sent on WhatsApp, to send each once: what was decided is in the audit trail.'),
   assistant_actions: excluded('What the chat assistant proposed in a person’s own conversation, done or not: part of the conversation, which nobody else reads (decision 4). What was done through it is in the audit trail.'),
   assistant_conversations: excluded('A person’s own conversations with the chat assistant, which nobody else at the organization reads, its administrators included (decision 4).'),
   assistant_usage: excluded('How many messages a person sent the chat assistant in an hour, for its hourly limit: part of their own use, which nobody else reads (decision 4), removed after two hours.'),

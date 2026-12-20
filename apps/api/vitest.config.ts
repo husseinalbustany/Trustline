@@ -77,6 +77,12 @@ export default defineConfig({
       // the fake one (ai/providers.ts), which is also what a test run gets
       // whatever is set, and a real adapter built under test throws.
       AI_PROVIDERS: 'fake',
+      // WhatsApp reporting's secrets, for the tests only
+      // (docs/specs/whatsapp-reporting.md): Meta is never called under test
+      // (whatsapp/cloud-api.ts), and the tests sign their own webhook posts.
+      WHATSAPP_KEY: 'test-only-key-for-whatsapp-numbers-000000000',
+      WHATSAPP_APP_SECRET: 'test-only-whatsapp-app-secret',
+      WHATSAPP_VERIFY_TOKEN: 'test-only-whatsapp-verify-token',
     },
   },
 });

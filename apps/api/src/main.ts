@@ -30,6 +30,10 @@ import { TrainingCheck } from './training/training-check.service.js';
 import { CommitteeCheck } from './committees/committee-check.service.js';
 import { InvestigationCheck } from './investigations/investigation-check.service.js';
 
+import { WhatsAppWorker } from './whatsapp/whatsapp-worker.service.js';
+import { whatsappBootProblem } from './whatsapp/keys.js';
+import { transcriptionFromEnvironment } from './whatsapp/transcription.js';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   // In production, the audit trail's checkpoints are signed or the API
@@ -71,6 +75,15 @@ async function bootstrap() {
   const auditKeyId = app.get(AuditKeys, { strict: false }).signer?.keyId;
   if (auditKeyId && auditKeyId === app.get(ExportKeys, { strict: false }).signer?.keyId) {
     throw new Error(`${EXPORT_SIGNING_KEY_VARIABLE} must not be the key of ${SIGNING_KEY_VARIABLE}`);
+  }
+  // WhatsApp reporting (docs/specs/whatsapp-reporting.md): set up whole or
+  // not at all, and a transcription provider that can be used.
+  const whatsappProblem = whatsappBootProblem();
+  const transcriptionProblem = transcriptionFromEnvironment().problem;
+  for (const problem of [whatsappProblem, transcriptionProblem]) {
+    if (!problem) continue;
+    if (process.env.NODE_ENV === 'production') throw new Error(problem);
+    Logger.warn(`WhatsApp: ${problem}`, 'Bootstrap');
   }
   // The prefix, so that what is matched by path is matched whole.
   setupApp(app, { prefix: `/${API_PREFIX}` });
@@ -130,6 +143,11 @@ async function bootstrap() {
   // (docs/specs/ai-conversational-assistant.md), every hour. Safe in every
   // process.
   app.get(AssistantCheck, { strict: false }).start();
+  // WhatsApp reports (docs/specs/whatsapp-reporting.md): voice notes
+  // fetched and transcribed, reports read by the AI once the sender goes
+  // quiet, answers sent, and what is past its time removed, every 15
+  // seconds. Safe in every process: each row is claimed once.
+  app.get(WhatsAppWorker, { strict: false }).start();
   // The notices 90, 30 and 7 days before a contract ends, every hour.
   app.get(ContractNotices, { strict: false }).start();
   // What the PDFs lack here, said once (docs/specs/document-pdf.md).

@@ -34,7 +34,7 @@ export type IncidentFilters = {
    * who may see who reported something, and it finds only the incidents
    * whose reporter they are told of.
    */
-  channel: "app" | "public" | "";
+  channel: "app" | "public" | "whatsapp" | "";
   /**
    * Days of reporting, `2026-11-25`, both included. They are days on the
    * hospital's calendar: the API counts them in the hospital's time zone.
@@ -111,7 +111,7 @@ export function readFilters(params: {
     sentinel: oneOf(["true", "false"] as const, params.get("sentinel")),
     orgUnitId: idOrNothing(params.get("orgUnitId")),
     categoryId: idOrNothing(params.get("categoryId")),
-    channel: oneOf(["app", "public"] as const, params.get("channel")),
+    channel: oneOf(["app", "public", "whatsapp"] as const, params.get("channel")),
     from: day(params.get("from")),
     to: day(params.get("to")),
     reference: (params.get("reference") ?? "").trim().slice(0, 20),

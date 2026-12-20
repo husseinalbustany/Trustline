@@ -564,6 +564,24 @@ export class IncidentsService {
   }
 
   /**
+   * A report sent on WhatsApp, as a reviewer confirmed it
+   * (docs/specs/whatsapp-reporting.md): in the reviewer's transaction, so
+   * that the incident and the report's decision are one. Checked as any
+   * report is. With no reporter it is anonymous and gets a follow-up code.
+   * The harm level is the reviewer's, a member of staff, so a death calls
+   * for sign-off from the start as one reported in the app does.
+   */
+  async reportFromWhatsApp(
+    tx: Transaction,
+    tenant: Hospital,
+    input: PublicReportInput,
+    reporterId: string | null,
+  ) {
+    await this.assertReportable(tx, input);
+    return this.store(tx, tenant, input, reporterId, 'whatsapp');
+  }
+
+  /**
    * Refuses a report for what it says: harm that does not fit its type, a
    * category or a unit that is not one of this hospital's in use. 400 with a
    * `code`. Reads only; nothing is locked or stored.
@@ -734,11 +752,12 @@ export class IncidentsService {
         followUpCodeHash: followUpCode && hashFollowUpCode(followUpCode),
         reportedAt: now,
         reportStartedAt: believable ? startedAt : null,
-        // A death reported by a member of staff needs a second person to
-        // close it from the start, whatever triage makes of it later. One
-        // sent through the public link does not until a triager confirms
-        // it: anyone with the link can choose "Death".
-        signOffNeeded: channel === 'app' && callsForSignOff(gravity),
+        // A death reported by a member of staff, or graded by the reviewer
+        // of a WhatsApp report, needs a second person to close it from the
+        // start, whatever triage makes of it later. One sent through the
+        // public link does not until a triager confirms it: anyone with
+        // the link can choose "Death".
+        signOffNeeded: channel !== 'public' && callsForSignOff(gravity),
         triageDueAt: triageDueAt(now, gravity, rules),
         closeDueAt: closeDueAt(now, gravity, rules, tenant.timeZone),
       })
@@ -762,7 +781,7 @@ export class IncidentsService {
         reference,
         type: input.type,
         anonymous: reporterId === null,
-        ...(channel === 'public' && { channel }),
+        ...(channel !== 'app' && { channel }),
       },
     );
     // Everyone who may triage the unit where it happened. A named reporter
