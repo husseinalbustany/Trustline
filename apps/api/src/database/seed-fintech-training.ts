@@ -35,9 +35,11 @@ export const JUNE_ROUND: Record<StoryKey, string> = {
   elena: '2026-06-09',
 };
 /** The day the round's other courses were taken: by developers, by people managers, by the incident response team. */
-const JUNE_CODING = '2026-06-10';
-const JUNE_MANAGERS = '2026-06-11';
-const JUNE_RESPONDERS = '2026-06-15';
+export const JUNE_CODING = '2026-06-10';
+export const JUNE_MANAGERS = '2026-06-11';
+export const JUNE_RESPONDERS = '2026-06-15';
+/** The sheets those groups signed, one per course; everyone's awareness form is their own. */
+export const SHEETS = { coding: 'TA-2026-06/SC', managers: 'TA-2026-06/PM', responders: 'TA-2026-06/IR' };
 
 export const DEVELOPERS: StoryKey[] = ['priya', 'marco'];
 export const MANAGERS: StoryKey[] = ['priya', 'farah', 'nour'];
@@ -73,14 +75,14 @@ export async function publishCourse({ call }: Ctx, code: CourseCode, owner: Pers
 }
 
 /** Past training brought in from the paper forms: checked, then imported and signed, by someone other than its person. */
-export async function importRecords({ call, p, client }: Ctx, rows: { who: StoryKey; course: string; on: string }[]) {
+export async function importRecords({ call, p, client }: Ctx, rows: { who: StoryKey; course: string; on: string; sheet?: string }[]) {
   const importers = [p.tomas, p.leila];
   for (const importer of importers) {
     const theirs = rows.filter((r) => (other(p, ['tomas', 'leila'], [p[r.who]]) ?? p.tomas).id === importer.id);
     if (theirs.length === 0) continue;
     const csv = ['employee_number,course_code,completed_on,reference', ...theirs.map((r) => {
       const number = employeeNumber(client.codePrefix, r.who);
-      return `${number},${r.course},${r.on},HR form TA-2026-06/${number}`;
+      return `${number},${r.course},${r.on},HR ${r.sheet ? `sign-off sheet ${r.sheet}` : `form TA-2026-06/${number}`}`;
     })].join('\n');
     const checked = await call<{ listHash: string; problems: number; rows: { problems: string[] }[] }>('POST', '/training/records/imports/check', { csv }, importer.cookie);
     if (checked.problems > 0) throw new Error(`Training records of June 2026: ${JSON.stringify(checked.rows.filter((r) => r.problems.length > 0))}`);
@@ -126,8 +128,8 @@ export async function training(ctx: Ctx, assignRequired: () => Promise<unknown>)
   for (const key of STORY_KEYS) await call('PATCH', `/users/${p[key].id}`, { employeeNumber: employeeNumber(client.codePrefix, key) }, p.admin.cookie);
   const imported = await importRecords(ctx, [
     ...STORY_KEYS.flatMap((who) => [awareness, phishing].map((course) => ({ who, course: course.code, on: JUNE_ROUND[who] }))),
-    ...DEVELOPERS.map((who) => ({ who, course: coding.code, on: JUNE_CODING })),
-    ...MANAGERS.map((who) => ({ who, course: managing.code, on: JUNE_MANAGERS })),
+    ...DEVELOPERS.map((who) => ({ who, course: coding.code, on: JUNE_CODING, sheet: SHEETS.coding })),
+    ...MANAGERS.map((who) => ({ who, course: managing.code, on: JUNE_MANAGERS, sheet: SHEETS.managers })),
   ]);
   await assignRequired();
 
@@ -145,7 +147,7 @@ export async function training(ctx: Ctx, assignRequired: () => Promise<unknown>)
 /** The incident response team's course: asked of the team, with its round of June 2026 for the built-in client. */
 export async function responders(ctx: Ctx, course: { id: string; code: string }) {
   const team = await jobRole(ctx, 'incident_responder', 'Incident response team', RESPONDERS);
-  const imported = ctx.client.fromFile ? 0 : await importRecords(ctx, RESPONDERS.map((who) => ({ who, course: course.code, on: JUNE_RESPONDERS })));
+  const imported = ctx.client.fromFile ? 0 : await importRecords(ctx, RESPONDERS.map((who) => ({ who, course: course.code, on: JUNE_RESPONDERS, sheet: SHEETS.responders })));
   await ctx.call('POST', '/training/requirements', { courseId: course.id, orgUnitId: null, jobRoleId: team, kind: 'mandatory', dueDays: 30 }, ctx.p.leila.cookie);
   return imported;
 }

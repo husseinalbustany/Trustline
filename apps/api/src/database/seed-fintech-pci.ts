@@ -197,15 +197,15 @@ export async function complianceCalendar({ call, upload, p, today, story, client
       file: csvFile('Vulnerability register, this month', ['Finding', 'Found by', 'Rank', 'System', 'Owner', 'Found', 'Due', 'Closed', 'Proof of closure'], ([
         ['VR-031 Outdated library in the web server', 'Internal scan', 'Critical', 'Redemption site', 'Head of engineering', -74, -44, -66, 'Clean rescan'],
         ['VR-032 Missing security update on the bastion hosts', 'Vendor advisory', 'High', 'Bastion hosts', 'IT and cloud operations lead', -70, -40, -52, 'Patch record and clean rescan'],
-        ['VR-033 Weak session timeout', 'Penetration test', 'Medium', 'Redemption site', 'Head of engineering', -60, 30, -31, 'Retest letter'],
+        ['VR-033 Weak session timeout', 'Internal scan', 'Medium', 'Redemption site', 'Head of engineering', -60, 30, -31, 'Clean rescan'],
         ['VR-034 Cross-site scripting in a search field', 'External ASV scan', 'High', 'Support portal', 'Customer support lead', -50, -20, -12, 'Passing ASV rescan'],
-        ['VR-035 Container base image near end of support', 'Technology review', 'Medium', 'Card transaction intake service', 'Head of engineering', -45, 45, -20, 'Release record with the new image'],
+        ['VR-035 Container base image near end of support', 'Component check in the build', 'Medium', 'Card transaction intake service', 'Head of engineering', -45, 45, -20, 'Release record with the new image'],
         ['VR-036 Vulnerable logging component', 'Component check in the build', 'High', 'Payment interface', 'Head of engineering', -28, 2, -15, 'Clean component check'],
         ['VR-037 Verbose error page', 'Internal scan', 'Low', 'Office network', 'IT and cloud operations lead', -20, 70, null, 'Open'],
         ['VR-038 Database engine security update', 'Vendor advisory', 'High', 'Card-linked data store', 'IT and cloud operations lead', -9, 21, null, 'Open: change approved, in test'],
       ] as [string, string, string, string, string, number, number, number | null, string][]).map(([finding, by, rank, system, owner, found, due, closed, proof]) => [finding, by, rank, system, owner, shiftDay(today, found), shiftDay(today, due), closed === null ? '' : shiftDay(today, closed), proof])),
       remediation: 'Findings on the support portal now go straight to the team that owns it (see the quarterly scans). The open high finding has an action with its due date.',
-      action: { title: 'Install the database engine security update on the card-linked data store (VR-038)', description: 'High finding from a vendor advisory. The change is approved and in test; it is closed with the patch record and a clean rescan, within one month of the update (6.3.3).', owner: 'farah', dueIn: 21, strength: 'stronger', hierarchy: 'engineering' },
+      action: { title: 'Install the database engine security update on the card-linked data store (VR-038)', description: 'High finding from a vendor advisory. The change is approved and in test; it is closed with the patch record and a clean rescan, within the one month our policy sets for high findings.', owner: 'farah', dueIn: 21, strength: 'stronger', hierarchy: 'engineering' },
       review: 'Register compared with the scan reports and the patch records: complete.',
     },
     {

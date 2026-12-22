@@ -75,6 +75,9 @@ const ORIGINALS: Record<string, Original> = {
   '21': { approvedDaysAgo: 325, label: 'Issue 1', approvedBy: STEERING, nextReviewIn: 40 },
 };
 
+/** Said to be approved only in the built-in client. In a client from a people file they are drafts, for its own people to approve. */
+const INVENTED_ONLY = new Set(['4', '16', '22', '23']);
+
 /** Who owns a starter document in the story, by the first of its suggested owners. */
 const OWNER_OF: Partial<Record<InfosecGroup, StoryKey>> = {
   ciso: 'leila',
@@ -138,7 +141,8 @@ export async function documents({ call, upload, p, units, today, client }: Ctx) 
   };
 
   // The documents approved before Trustline, in one batch under one signature.
-  const imported = INFOSEC_STARTER_DOCUMENTS.filter((d) => d.number in ORIGINALS);
+  const isImported = (number: string) => number in ORIGINALS && !(client.fromFile && INVENTED_ONLY.has(number));
+  const imported = INFOSEC_STARTER_DOCUMENTS.filter((d) => isImported(d.number));
   const batch = await call<{ documents: { index: number; id: string; versionId: string }[] }>('POST', '/policies/imports', {
     password: importer.password,
     documents: imported.map((source) => {
@@ -196,7 +200,7 @@ export async function documents({ call, upload, p, units, today, client }: Ctx) 
   }
 
   // Every other starter document: a draft being written in Trustline.
-  for (const source of INFOSEC_STARTER_DOCUMENTS.filter((d) => !(d.number in ORIGINALS))) {
+  for (const source of INFOSEC_STARTER_DOCUMENTS.filter((d) => !isImported(d.number))) {
     const { body } = base(source);
     const doc = await call<{ id: string; inProgress: { id: string } }>('POST', '/policies/documents', {
       ...body,

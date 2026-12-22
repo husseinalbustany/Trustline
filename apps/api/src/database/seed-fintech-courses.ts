@@ -181,7 +181,7 @@ Nobody booked the visit. Keep them at reception, and check with the person who m
       },
       {
         heading: 'Review and release',
-        text: `- Every change is reviewed before release by someone other than its author, who knows secure coding.
+        text: `- Every change is reviewed before release by someone other than its author, who knows secure coding, and approved by management.
 - Read what the static analysis, the dependency check and the secret scan report. Fix a finding, or record why it does not apply. Never switch a check off to get a build through.
 - Every change to a system in scope has a change record: its reason, its security impact, its approval, its tests and its way back.`,
       },
@@ -189,9 +189,9 @@ Nobody booked the visit. Keep them at reception, and check with the person who m
     questions: [
       { ask: 'What is the right way to put a value from a form into a database query?', right: 'As a parameter of the query', wrong: ['Joined into the query after removing quotes', 'Joined into the query if the field is numeric', 'Joined into the query if the form checked it in the browser'], why: 'Parameters keep the data apart from the command.' },
       { ask: 'A secret was committed to a repository by mistake. What is needed?', right: 'Replace the secret and report it', wrong: ['Delete the line in a new commit', 'Make the repository private', 'Rewrite the history and carry on'], why: 'Anyone may have a copy already. Only a new secret makes the old one useless.' },
-      { ask: 'Who may approve a change to our own code before release?', right: 'Someone other than its author, who knows secure coding', wrong: ['Its author, if the tests pass', 'Any member of the company', 'Nobody, if the change is small'], why: 'PCI DSS 6.2.3 asks for a review by someone other than the author.' },
+      { ask: 'Who reviews a change to our own code before release?', right: 'Someone other than its author, who knows secure coding', wrong: ['Its author, if the tests pass', 'Any member of the company', 'Nobody, if the change is small'], why: 'PCI DSS 6.2.3.1 asks for a review by someone other than the author, and for management to approve it before release.' },
       { ask: 'Marketing asks for an analytics script on the page where members type card details. What is needed first?', right: 'A change record, an entry in the script inventory and an integrity check', wrong: ['Nothing, if it is loaded from the vendor', 'An email from Marketing', 'A test in one browser'], why: 'Every script on a payment page is authorised, justified and checked (6.4.3).' },
-      { ask: 'How soon is a library with a critical vulnerability updated?', right: 'Within one month of the fix', wrong: ['At the next major release', 'Within one year', 'When a customer asks'], why: 'Critical and high patches are applied within one month (6.3.3).' },
+      { ask: 'How soon is a library with a critical vulnerability updated?', right: 'Within one month of the fix', wrong: ['At the next major release', 'Within one year', 'When a customer asks'], why: 'PCI DSS 6.3.3 gives critical vulnerabilities one month. Our own policy holds high ones to the same time.' },
     ],
   },
 

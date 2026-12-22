@@ -260,7 +260,7 @@ Security operations read vendor advisories, the national vulnerability database 
 Critical: exploitable remotely in a system in scope, or scored 9.0 or more. High: scored 7.0 to 8.9, or critical on a system connected to the CDE. Others: medium and low.
 
 ## 3. Fix
-- Critical and high security patches within one month of release (6.3.3).
+- Critical security patches within one month of release (6.3.3). High ones within the same month: our own rule.
 - Others within the time set by targeted risk analysis TRA-05 (11.3.1.1).
 - Bespoke and third-party software components are inventoried with every build (6.3.2) and checked against the same sources.
 
@@ -302,7 +302,7 @@ Open critical and high findings are reported to the Information Security Officer
 - **Significant change**: a new system, a network change, or a change to authentication or to how account data is handled.`,
     policy_statements: `## Secure development (6.2)
 - Software is written to secure coding standards, against the common attack types (6.2.1, 6.2.4); developers are trained every year (6.2.2).
-- Every change to bespoke code is reviewed before release by someone other than its author, with security checks in the pipeline (6.2.3).
+- Every change to bespoke code is reviewed before release by someone other than its author, approved by management, with security checks in the pipeline (6.2.3, 6.2.3.1).
 - Bespoke and third-party software components are inventoried with every build (6.3.2).
 
 ## Public-facing web applications (6.4)

@@ -2,7 +2,7 @@ import { shiftDay } from '../i18n/time-zones.js';
 import { STORY_KEYS, type StoryKey } from './seed-fintech-client.js';
 import { csvFile, pdfFile, type EvidenceFile } from './seed-fintech-evidence.js';
 import { en, type Ctx } from './seed-fintech-pci.js';
-import { employeeNumber, JUNE_ROUND } from './seed-fintech-training.js';
+import { DEVELOPERS, employeeNumber, JUNE_CODING, JUNE_MANAGERS, JUNE_RESPONDERS, JUNE_ROUND, MANAGERS, RESPONDERS, SHEETS } from './seed-fintech-training.js';
 
 /**
  * HR's part of the fintech demonstration client's PCI DSS programme
@@ -30,10 +30,10 @@ const HIRED: Record<StoryKey, { on: string; screened: string }> = {
   elena: { on: '2026-04-13', screened: '2026-04-02' },
 };
 
-/** Two invented people who left, who have no account in Trustline. */
+/** Two invented people who took the June round and left after it. They have no account in Trustline. */
 const LEAVERS = [
-  { number: '011', name: 'Ruben Halloway', job: 'Support agent', last: '2026-08-28', at: '16:40', returned: '2026-08-28', secrets: 'None known to them' },
-  { number: '012', name: 'Ingrid Sørli', job: 'Software developer', last: '2026-10-16', at: '17:05', returned: '2026-10-19', secrets: 'Two deployment keys replaced the same day' },
+  { number: '011', name: 'Ruben Halloway', job: 'Support agent', trained: '2026-06-08', coding: null, last: '2026-08-28', at: '16:40', returned: '2026-08-28', secrets: 'None known to them' },
+  { number: '012', name: 'Ingrid Solberg', job: 'Software developer', trained: '2026-06-09', coding: JUNE_CODING, last: '2026-10-16', at: '17:05', returned: '2026-10-19', secrets: 'Two deployment keys replaced the same day' },
 ];
 
 type CheckView = { id: string; occurrences: { id: string; status: string; performedAt: string | null }[] };
@@ -47,6 +47,27 @@ export async function hrChecks({ call, upload, p, today, client }: Ctx) {
   const nameOf = (key: StoryKey) => client.people.find((x) => x.plays.includes(key))!;
   const number = (key: StoryKey) => employeeNumber(client.codePrefix, key);
 
+  // Everyone employed in June 2026, those who left since included.
+  const round: { number: string; name: string; job: string; on: string; coding: string | null; managers: string | null; responders: string | null }[] = [
+    ...STORY_KEYS.map((k) => ({
+      number: number(k),
+      name: nameOf(k).name,
+      job: nameOf(k).jobTitle ?? 'Administrator',
+      on: JUNE_ROUND[k],
+      coding: DEVELOPERS.includes(k) ? JUNE_CODING : null,
+      managers: MANAGERS.includes(k) ? JUNE_MANAGERS : null,
+      responders: RESPONDERS.includes(k) ? JUNE_RESPONDERS : null,
+    })),
+    ...LEAVERS.map((l) => ({ number: `${client.codePrefix}-${l.number}`, name: l.name, job: l.job, on: l.trained, coding: l.coding, managers: null, responders: null })),
+  ];
+  const sheet = (reference: string, course: string, on: string, group: 'coding' | 'managers' | 'responders') => pdfFile(`Sign-off sheet ${course} June 2026`, [
+    ['Sheet', reference],
+    ['Course', course],
+    ['Statement', 'I have taken this training and understood it, and I will apply it in my work.'],
+    ...round.filter((r) => r[group]).map((r): [string, string] => [r.number, `${r.name}, ${r.job} (invented person): signed ${on}`]),
+    ['Received by HR', on],
+  ]);
+
   const checks: { title: string; description: string; requirements: string[]; frequencyMonths: number; note: string; reference: string; review: string; closed?: string; files: () => EvidenceFile[] }[] = [
     {
       title: 'HR: yearly awareness training and policy sign-off',
@@ -54,21 +75,24 @@ export async function hrChecks({ call, upload, p, today, client }: Ctx) {
       requirements: ['12.6.1', '12.6.3', '12.6.3.1', '12.6.3.2', '12.1.3', '12.2.1'],
       frequencyMonths: 12,
       closed: ROUND_CLOSED,
-      note: 'June 2026 round: all ten members of staff took both courses and signed the form. Nobody is missing. New staff take both before they work with account data.',
-      reference: 'HR forms TA-2026-06, one per person; training log of June 2026',
-      review: 'Staff list, training log and the ten signed forms compared: complete.',
+      note: 'June 2026 round: all twelve people then on the staff took both courses and signed the form. Developers, people managers and the incident response team also took their own courses and signed for them. Two of the twelve have left since and have no account in Trustline. New staff take both before they work with account data.',
+      reference: 'HR forms TA-2026-06, one per person; three sign-off sheets; training log of June 2026',
+      review: 'Staff list of June, training log, the twelve signed forms and the three sign-off sheets compared: complete.',
       files: () => [
-        csvFile('Training log and sign-off June 2026', ['Employee number', 'Name', 'Job title', 'Security awareness', 'Phishing and social engineering', 'Policies signed', 'Form'],
-          STORY_KEYS.map((k) => [number(k), nameOf(k).name, nameOf(k).jobTitle ?? 'Administrator', JUNE_ROUND[k], JUNE_ROUND[k], JUNE_ROUND[k], `TA-2026-06/${number(k)}`])),
-        ...STORY_KEYS.map((k) => pdfFile(`Signed form ${number(k)} awareness and policies June 2026`, [
-          ['Form', `TA-2026-06/${number(k)}`],
-          ['Employee', `${nameOf(k).name}, ${nameOf(k).jobTitle ?? 'Administrator'} (invented person)`],
+        csvFile('Training log and sign-off June 2026', ['Employee number', 'Name', 'Job title', 'Security awareness', 'Phishing and social engineering', 'Policies signed', 'Form', 'Secure coding', 'Managers', 'Incident response'],
+          round.map((r) => [r.number, r.name, r.job, r.on, r.on, r.on, `TA-2026-06/${r.number}`, r.coding ?? '', r.managers ?? '', r.responders ?? ''])),
+        ...round.map((r) => pdfFile(`Signed form ${r.number} awareness and policies June 2026`, [
+          ['Form', `TA-2026-06/${r.number}`],
+          ['Employee', `${r.name}, ${r.job} (invented person)`],
           ['Training taken', 'Security awareness; Phishing and social engineering'],
           ['Policies read', 'Information Security Policy; Acceptable Use of End-User Technologies, in the issues in force on the day of signing'],
           ['Statement', 'I have taken this training and understood it. I have read these policies, I understand my part in protecting account data, and I will follow them. I will report any suspected incident at once.'],
-          ['Signed', `${nameOf(k).name}, ${JUNE_ROUND[k]}`],
-          ['Received by HR', JUNE_ROUND[k]],
+          ['Signed', `${r.name}, ${r.on}`],
+          ['Received by HR', r.on],
         ])),
+        sheet(SHEETS.coding, 'Secure coding', JUNE_CODING, 'coding'),
+        sheet(SHEETS.managers, 'Managers', JUNE_MANAGERS, 'managers'),
+        sheet(SHEETS.responders, 'Incident response', JUNE_RESPONDERS, 'responders'),
       ],
     },
     {
@@ -80,8 +104,8 @@ export async function hrChecks({ call, upload, p, today, client }: Ctx) {
       reference: 'HR screening register',
       review: 'Dates of screening and first day compared for the six: in order.',
       files: () => [
-        csvFile('Screening results sample', ['Employee number', 'Name', 'Identity', 'Work history', 'References', 'Criminal record, where the law allows', 'Screening ended', 'First day', 'Result'],
-          (['elena', 'marco', 'jonas', 'farah', 'priya', 'tomas'] as const).map((k) => [number(k), nameOf(k).name, 'Checked', 'Checked', 'Two received', 'Nothing found', HIRED[k].screened, HIRED[k].on, 'Cleared'])),
+        csvFile('Screening results sample', ['Employee number', 'Name', 'Identity', 'Work history', 'References', 'Criminal record check, where the law allows', 'Screening ended', 'First day', 'Result'],
+          (['elena', 'marco', 'jonas', 'farah', 'priya', 'nour'] as const).map((k) => [number(k), nameOf(k).name, 'Checked', 'Checked', 'Two received', 'Completed', HIRED[k].screened, HIRED[k].on, 'Cleared'])),
       ],
     },
     {
@@ -89,7 +113,7 @@ export async function hrChecks({ call, upload, p, today, client }: Ctx) {
       description: 'The checklist of everyone who joined or left since the last check: access approved by role for joiners; for leavers, every account disabled by the end of the last day, shared secrets changed and equipment returned.',
       requirements: ['7.2.2', '7.2.3', '8.2.4', '8.2.5', '9.3.1.1'],
       frequencyMonths: 6,
-      note: 'One joiner and two leavers. Access was approved by role for the joiner. Both leavers\' accounts were disabled on their last day. One laptop came back on the next working day; its owner\'s account was already disabled and its disk is encrypted.',
+      note: 'First check in Trustline: it covers everyone who joined or left in 2026, one joiner and two leavers. Access was approved by role for the joiner. Both leavers\' accounts were disabled on their last day. One laptop and authenticator came back on the next working day; their owner\'s account was already disabled and the disk is encrypted.',
       reference: 'HR checklists JL-2026',
       review: 'Checklists compared with the identity provider\'s log: both accounts disabled on the last day.',
       files: () => [
