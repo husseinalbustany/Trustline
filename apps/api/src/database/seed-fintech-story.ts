@@ -1,5 +1,5 @@
 import { shiftDay } from '../i18n/time-zones.js';
-import { INFOSEC_STARTER_COURSES, INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
+import { INFOSEC_STARTER_RISKS } from '../identity/infosec-content.js';
 import type { StoryKey, UnitKey } from './seed-fintech-client.js';
 import { pci } from './seed-fintech-documents.js';
 import { pdfFile, textFile } from './seed-fintech-evidence.js';
@@ -7,8 +7,9 @@ import { en, incidentNotices, once, type Ctx } from './seed-fintech-pci.js';
 
 /**
  * The fintech demonstration client's story (seed-fintech.ts): risks,
- * incidents and the investigation of the major one, and two courses (the
- * documents are in seed-fintech-documents.ts). Invented throughout; no text holds a card number.
+ * incidents and the investigation of the major one (the documents are in
+ * seed-fintech-documents.ts, the courses in seed-fintech-training.ts).
+ * Invented throughout; no text holds a card number.
  */
 
 /** The parts of the starter list's requirements a risk is about, named besides them. */
@@ -316,37 +317,4 @@ export async function incidents(ctx: Ctx) {
   }, lead);
   ctx.story = { ...ctx.story, scriptIncident: script.reference, mailboxIncident: mailbox.reference, investigation: opened.reference, scriptAction: scriptAction.action.reference };
   return { incidents: 6, notices, files };
-}
-
-/** Two of the starter courses, required in the training matrix, with a few completions. */
-export async function training({ call, p, units }: Ctx, assignRequired: () => Promise<unknown>) {
-  const starter = (code: string) => INFOSEC_STARTER_COURSES.find((c) => c.code === code)!;
-  const course = async (code: string, short: string, minutes: number) => {
-    const source = starter(code);
-    const made = await call<{ id: string; revision: number }>('POST', '/training/courses', {
-      code: short,
-      name: en(source.name.en),
-      delivery: 'online',
-      ownerId: p.leila.id,
-      ownerUnitId: null,
-      durationMinutes: minutes,
-      renewalMonths: source.renewalMonths,
-      locales: ['en'],
-      references: pci(source.requirements),
-    }, p.leila.cookie);
-    const draft = await call<{ revision: number }>('PUT', `/training/courses/${made.id}/versions/draft`, { content: [{ heading: null, text: en(source.description.en) }], revision: made.revision }, p.leila.cookie);
-    await call('POST', `/training/courses/${made.id}/versions/draft/publish`, { retrainingNeeded: false, password: p.leila.password, revision: draft.revision }, p.leila.cookie);
-    return made.id;
-  };
-  const awareness = await course('security_awareness', 'SEC-AWARE', 30);
-  const coding = await course('secure_coding', 'SEC-CODE', 60);
-  // Required in the training matrix, so that compliance has something to count:
-  // awareness of everyone, secure coding of Engineering.
-  await call('POST', '/training/requirements', { courseId: awareness, orgUnitId: null, kind: 'mandatory', dueDays: 21 }, p.leila.cookie);
-  await call('POST', '/training/requirements', { courseId: coding, orgUnitId: units.ENG, kind: 'mandatory', dueDays: 30 }, p.leila.cookie);
-  await assignRequired();
-  for (const who of once((['tomas', 'jonas', 'priya', 'nour'] as const).map((k) => p[k]))) {
-    await call('POST', `/training/courses/${awareness}/complete`, { password: who.password }, who.cookie);
-  }
-  await call('POST', `/training/courses/${coding}/complete`, { password: p.priya.password }, p.priya.cookie);
 }

@@ -66,7 +66,7 @@ type Act = { title: string; description: string; owner: StoryKey; dueIn: number;
  * by its performer before the reviewer signs what is there; of the earlier
  * cycles, those whose record is a report or a ticket have theirs.
  */
-export async function complianceCalendar({ call, upload, p, today, story }: Ctx) {
+export async function complianceCalendar({ call, upload, p, today, story, client }: Ctx) {
   const keeper = other(p, ['tomas', 'leila', 'admin'], [])!;
   const starters = (await call<{ items: { code: string; title: { en: string }; description: { en: string }; requirements: string[]; frequencyMonths: number }[] }>('GET', '/compliance/starters', undefined, keeper.cookie)).items;
   const incident = story.scriptIncident ?? 'the payment page incident';
@@ -88,6 +88,8 @@ export async function complianceCalendar({ call, upload, p, today, story }: Ctx)
     remediation?: string;
     /** On a result with issues: the action that remedies it. On an overdue occurrence: why, and when it will be done. */
     action?: Act;
+    /** Only scheduled in a client from a people file: nothing is recorded in a real person's name. */
+    inventedOnly?: true;
   };
   const plans: Plan[] = [
     {
@@ -186,6 +188,65 @@ export async function complianceCalendar({ call, upload, p, today, story }: Ctx)
       },
       performer: 'tomas', reviewer: 'leila', dueIn: 80, state: 'open',
     },
+    // Vulnerability management (requirements 5, 6 and 11).
+    {
+      custom: { title: 'Vulnerability register review', description: 'New vulnerabilities from vendor advisories, scans and tests are ranked and entered in the register, each with its owner, its due date and the proof of its closure. The review confirms that nothing is missing, late or closed without proof.', requirements: ['6.3.1', '6.3.3', '11.3.1.1', '11.3.1.3', '11.4.4'], frequencyMonths: 1 },
+      performer: 'jonas', reviewer: 'leila', dueIn: 0, state: 'issues', inventedOnly: true,
+      note: 'Eight findings in the register: six closed, each with its proof, and two open within their time. One closed finding was late: the high one on the support portal, fixed eight days after its due date.',
+      evidence: 'Vulnerability register, this month',
+      file: csvFile('Vulnerability register, this month', ['Finding', 'Found by', 'Rank', 'System', 'Owner', 'Found', 'Due', 'Closed', 'Proof of closure'], ([
+        ['VR-031 Outdated library in the web server', 'Internal scan', 'Critical', 'Redemption site', 'Head of engineering', -74, -44, -66, 'Clean rescan'],
+        ['VR-032 Missing security update on the bastion hosts', 'Vendor advisory', 'High', 'Bastion hosts', 'IT and cloud operations lead', -70, -40, -52, 'Patch record and clean rescan'],
+        ['VR-033 Weak session timeout', 'Internal scan', 'Medium', 'Redemption site', 'Head of engineering', -60, 30, -31, 'Clean rescan'],
+        ['VR-034 Cross-site scripting in a search field', 'External ASV scan', 'High', 'Support portal', 'Customer support lead', -50, -20, -12, 'Passing ASV rescan'],
+        ['VR-035 Container base image near end of support', 'Component check in the build', 'Medium', 'Card transaction intake service', 'Head of engineering', -45, 45, -20, 'Release record with the new image'],
+        ['VR-036 Vulnerable logging component', 'Component check in the build', 'High', 'Payment interface', 'Head of engineering', -28, 2, -15, 'Clean component check'],
+        ['VR-037 Verbose error page', 'Internal scan', 'Low', 'Office network', 'IT and cloud operations lead', -20, 70, null, 'Open'],
+        ['VR-038 Database engine security update', 'Vendor advisory', 'High', 'Card-linked data store', 'IT and cloud operations lead', -9, 21, null, 'Open: change approved, in test'],
+      ] as [string, string, string, string, string, number, number, number | null, string][]).map(([finding, by, rank, system, owner, found, due, closed, proof]) => [finding, by, rank, system, owner, shiftDay(today, found), shiftDay(today, due), closed === null ? '' : shiftDay(today, closed), proof])),
+      remediation: 'Findings on the support portal now go straight to the team that owns it (see the quarterly scans). The open high finding has an action with its due date.',
+      action: { title: 'Install the database engine security update on the card-linked data store (VR-038)', description: 'High finding from a vendor advisory. The change is approved and in test; it is closed with the patch record and a clean rescan, within the one month our policy sets for high findings.', owner: 'farah', dueIn: 21, strength: 'stronger', hierarchy: 'engineering' },
+      review: 'Register compared with the scan reports and the patch records: complete.',
+    },
+    {
+      custom: { title: 'Patch status and software component inventory', description: 'Every system in scope compared with the vendors\' current releases: critical and high patches in place within one month, no software past its end of support. The inventory of our own and third-party software components is current with the last release.', requirements: ['6.3.2', '6.3.3', '12.3.4'], frequencyMonths: 1 },
+      performer: 'farah', reviewer: 'tomas', dueIn: 0, state: 'signed', inventedOnly: true,
+      note: 'All systems in scope compared. Every critical and high patch released more than a month ago is in place. No unsupported software. The component inventory matches the last release of each application.',
+      evidence: 'Patch status and component inventory, this month',
+      file: csvFile('Patch status and component inventory, this month', ['Component', 'Kind', 'Used in', 'Vendor support', 'Critical and high patches older than a month', 'Result'], [
+        ['Card transaction intake service', 'Own software', 'Cardholder data environment', 'Maintained by Engineering', 'None missing', 'In order'],
+        ['Redemption site', 'Own software', 'Payment page', 'Maintained by Engineering', 'None missing', 'In order'],
+        ['Web framework', 'Third-party component', 'Redemption site', 'Supported', 'None missing', 'In order'],
+        ['Cryptography library', 'Third-party component', 'Card transaction intake service', 'Supported', 'None missing', 'In order'],
+        ['Database engine', 'Third-party software', 'Card-linked data store', 'Supported', 'None missing; a newer one is in test (VR-038)', 'In order'],
+        ['Server operating system', 'Third-party software', 'Bastion hosts', 'Supported', 'None missing', 'In order'],
+      ]),
+      review: 'Three systems compared with the scanner\'s own list: they agree.',
+    },
+    {
+      custom: { title: 'Protective controls: anti-malware, web application firewall, intrusion detection and file integrity', description: 'Each control confirmed running on every system that needs it, up to date, not switched off by users, and sending its alerts: anti-malware, the web application firewall in front of public applications, intrusion detection, and the weekly file integrity comparison.', requirements: ['5.2.1', '5.2.2', '5.3.1', '5.3.2', '5.3.5', '6.4.2', '11.5.1', '11.5.2'], frequencyMonths: 1 },
+      performer: 'jonas', reviewer: 'tomas', dueIn: 0, state: 'signed', inventedOnly: true,
+      note: 'Anti-malware on every server and laptop, definitions of the day. The web application firewall is in blocking mode on the redemption site and the support portal. Intrusion detection watches the edge of the cardholder data environment and its critical points. File integrity comparisons ran every week. A test alert from each of the four reached the on-call responder.',
+      evidence: 'Protective controls check sheet, this month',
+      review: 'Test alerts found in the alert log at the times given.',
+    },
+    // Logging and incident response (requirements 10 and 12.10).
+    {
+      custom: { title: 'Log reviews, retention and failures of critical controls', description: 'The daily log reviews were done every day and their exceptions followed up; logs are kept for 12 months, the last three ready to search; every failure of a critical security control was detected, answered and its cause fixed.', requirements: ['10.4.1', '10.4.1.1', '10.4.3', '10.5.1', '10.7.2', '10.7.3'], frequencyMonths: 1 },
+      performer: 'farah', reviewer: 'leila', dueIn: 0, state: 'issues', inventedOnly: true,
+      note: 'Daily reviews done every day. Twelve months of logs are kept, the last three ready to search. One failure of a critical control: log forwarding from the payment interface servers stopped for about eight hours when a certificate ran out, and no alert was raised. The logs of that night were recovered from the servers and reviewed: nothing unusual.',
+      evidence: 'Log review record, this month',
+      remediation: 'Certificate replaced and entered in the inventory with its end date. An alert on a silent log source is being added.',
+      action: { title: 'Raise an alert within 15 minutes when a log source stops sending', description: 'The failure of log forwarding was found at the morning check, not by an alert (10.7.2). The alert goes to the on-call responder.', owner: 'farah', dueIn: 14, strength: 'stronger', hierarchy: 'engineering' },
+      review: 'The incident, its recovered logs and the remediation read; agreed.',
+    },
+    {
+      custom: { title: 'Incident response readiness: responders around the clock and alert handling', description: 'The on-call roster covers every hour of the quarter with a trained responder and a deputy; a test call was answered in time; alerts from monitoring tools were handled as the plan says.', requirements: ['12.10.3', '12.10.4', '12.10.5'], frequencyMonths: 3 },
+      performer: 'jonas', reviewer: 'leila', dueIn: 0, state: 'signed', inventedOnly: true,
+      note: 'Roster complete for the quarter, with a deputy for each week. Everyone on it took the incident response course in June 2026. A test call at 02:10 was answered in six minutes. Four alerts sampled: each opened within the hour and closed with a reason.',
+      evidence: 'On-call roster and alert handling sample, this quarter',
+      review: 'Roster compared with the training records.',
+    },
   ];
 
   let made = 0;
@@ -202,7 +263,8 @@ export async function complianceCalendar({ call, upload, p, today, story }: Ctx)
       strength: act.strength,
       hierarchy: act.hierarchy,
     }, by.cookie);
-  for (const plan of plans) {
+  for (const planned of plans) {
+    const plan: Plan = planned.inventedOnly && client.fromFile ? { ...planned, dueIn: 30, state: 'open', action: undefined } : planned;
     const source = plan.starter ? starters.find((s) => s.code === plan.starter) : null;
     if (plan.starter && !source) throw new Error(`No starter check "${plan.starter}"`);
     const performer = p[plan.performer];

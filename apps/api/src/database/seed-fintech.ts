@@ -15,7 +15,9 @@ import { assertOutsideRepository, DEFAULT_CLIENT, STORY, type ClientPerson, type
 import { complianceCalendar, en, evidenceSummary, pciInventory, providerRegister, type Call, type Ctx, type People, type Person, type Upload } from './seed-fintech-pci.js';
 import { calendarSummary, incidentResponseSession, riskReviews, steeringGroup, STEERING_ROLE_OF, STEERING_ROLES } from './seed-fintech-programme.js';
 import { documents } from './seed-fintech-documents.js';
-import { incidents, risks, training } from './seed-fintech-story.js';
+import { hrChecks } from './seed-fintech-hr.js';
+import { incidents, risks } from './seed-fintech-story.js';
+import { training } from './seed-fintech-training.js';
 import { AttachmentsService } from '../attachments/attachments.service.js';
 import { auditLog, emailQueue, emailSettings, plans, roles, sessions, subscriptions, tenants, twoFactorRecoveryCodes, users, userTwoFactor } from './schema.js';
 import { TrainingCheck } from '../training/training-check.service.js';
@@ -35,7 +37,8 @@ export { FINTECH_SLUG, readClientFile } from './seed-fintech-client.js';
  * its investigation and its external notices, risks from the starter list
  * with their ratings, every starter document with its PCI DSS references
  * (the PCI-critical ones written in full and imported as approved before
- * Trustline, some acknowledged; the rest drafts), two courses, the compliance calendar
+ * Trustline, acknowledged; the rest drafts), five courses with their quizzes and the training round
+ * of June 2026, HR's checks with their sampled employee records, the compliance calendar
  * (every starter check and the custom ones of a card programme), the
  * third-party provider register and the PCI inventory: so that the PCI DSS
  * evidence view has records under most requirements; and, so that the
@@ -49,14 +52,16 @@ export { FINTECH_SLUG, readClientFile } from './seed-fintech-client.js';
  * documents in seed-fintech-documents.ts (their text in
  * seed-fintech-texts.ts), the PCI areas in seed-fintech-pci.ts, the
  * steering group, the session and the risk reviews in
- * seed-fintech-programme.ts.
+ * seed-fintech-programme.ts, the training in seed-fintech-training.ts
+ * (its text in seed-fintech-courses.ts), HR's checks in seed-fintech-hr.ts.
  *
  * Its dates are honest: the company used Trustline from the day it is
  * built. What was approved or done before is not recorded as done in
  * Trustline: documents approved before come in by import, with the day
  * and the body that approved them; the compliance calendar's earlier
  * cycles come in as checks recorded later, with the day each was
- * performed and where its record is kept, shown as recorded later; only
+ * performed and where its record is kept, shown as recorded later; the
+ * training of June 2026 comes in from its paper forms, marked imported; only
  * the occurrences due from the last few days are performed now.
  *
  * It works in English only. The client itself is made here, as the portal
@@ -434,7 +439,11 @@ async function build(db: Db, client: FintechClient, passwords: Passwords, reset:
       p,
       units,
       today,
-      at: (daysAgo, hour) => new Date(Date.parse(`${shiftDay(today, -daysAgo)}T${String(hour).padStart(2, '0')}:00:00Z`)).toISOString(),
+      at: (daysAgo, hour) => {
+        const moment = Date.parse(`${shiftDay(today, -daysAgo)}T${String(hour).padStart(2, '0')}:00:00Z`);
+        // Today at an hour still to come: a few minutes ago, whatever time of day the seed runs.
+        return new Date(daysAgo >= 0 ? Math.min(moment, Date.now() - 5 * 60_000) : moment).toISOString();
+      },
       client,
       story: {},
     };
@@ -444,9 +453,10 @@ async function build(db: Db, client: FintechClient, passwords: Passwords, reset:
       documents: await documents(ctx),
     };
     // The daily training check, run now for this client alone: it assigns what the matrix requires.
-    await training(ctx, () => app.get(TrainingCheck).run(new Date(), [tenant.id]));
+    const trained = await training(ctx, () => app.get(TrainingCheck).run(new Date(), [tenant.id]));
     const pciCounts = {
       checks: await complianceCalendar(ctx),
+      hr: await hrChecks(ctx),
       providers: await providerRegister(ctx),
       inventory: await pciInventory(ctx),
     };
@@ -457,10 +467,10 @@ async function build(db: Db, client: FintechClient, passwords: Passwords, reset:
       riskReviews: await riskReviews(ctx),
     };
     const { files: documentFiles, ...documentCounts } = counts.documents;
-    const files = counts.incidents.files + documentFiles + pciCounts.checks.files + pciCounts.providers.files + (programme.riskReviews > 0 ? 1 : 0);
+    const files = counts.incidents.files + documentFiles + pciCounts.checks.files + pciCounts.hr.files + pciCounts.providers.files + (programme.riskReviews > 0 ? 1 : 0);
     const evidence = await evidenceSummary(ctx, p.leila);
     const calendar = await calendarSummary(ctx, p.leila);
-    console.log(`  ${client.slug}: ${counts.risks} risks (${programme.riskReviews} reviewed after the incident), ${counts.incidents.incidents} incidents (${counts.incidents.notices} external notices on the major one), documents ${JSON.stringify(documentCounts)}, ${pciCounts.checks.checks} compliance checks (${pciCounts.checks.history} earlier cycles recorded later), ${pciCounts.providers.providers} providers, ${pciCounts.inventory.components} components and ${pciCounts.inventory.crypto} keys and certificates, ${programme.steering.meetings} steering group meetings (${programme.steering.signed} with signed minutes), ${programme.sessions} classroom session planned, ${files} evidence files.`);
+    console.log(`  ${client.slug}: ${counts.risks} risks (${programme.riskReviews} reviewed after the incident), ${counts.incidents.incidents} incidents (${counts.incidents.notices} external notices on the major one), documents ${JSON.stringify(documentCounts)}, ${trained} training records of the four online courses, ${pciCounts.checks.checks + pciCounts.hr.checks} compliance checks (${pciCounts.checks.history} earlier cycles recorded later), ${pciCounts.providers.providers} providers, ${pciCounts.inventory.components} components and ${pciCounts.inventory.crypto} keys and certificates, ${programme.steering.meetings} steering group meetings (${programme.steering.signed} with signed minutes), ${programme.sessions} classroom session planned, ${files} evidence files.`);
     // Outside production an API with no attachment store keeps files under a key of its own
     // process (attachments/store.ts): said here, since the files of this run could then not be opened again.
     const storeProblem = app.get(AttachmentsService).problem;
