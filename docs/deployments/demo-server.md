@@ -676,7 +676,10 @@ again. Then `ssh -p <port> -i ~/.ssh/trustline deploy@<server>`.
 
 - **PCI features in the fintech demo: built in the seed, not yet on the
   server.** `seed-fintech.ts` now makes the compliance calendar (the 15
-  starter checks and six of a card programme, with their earlier cycles),
+  starter checks and eleven of a card programme, with their earlier cycles),
+  HR's three checks with sampled employee records (screening, signed forms,
+  joiner and leaver checklists), five courses with the training round of
+  1 to 15 June 2026,
   the provider register, the PCI inventory, the external notices, the
   steering group's meetings, a classroom session, risk reviews and small
   invented evidence files, with requirement references throughout: the

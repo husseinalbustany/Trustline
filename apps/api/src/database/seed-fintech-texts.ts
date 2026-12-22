@@ -372,4 +372,107 @@ The register is reviewed every quarter; risks above the appetite are treated wit
     records: `The TRAs above with their approvals, and the yearly TRA review in the compliance calendar.`,
     references: `PCI DSS v4.0.1, requirements 12.3.1 and 12.3.2`,
   }),
+
+  // Acceptable Use of End-User Technologies
+  '4': (c) => ({
+    purpose: `What everyone at ${c} may and may not do with the company's devices, accounts and services, so that account data and the systems that hold it stay safe (12.2.1).`,
+    scope: `Everyone who works for ${c}, employees, contractors and temporary staff, and every end-user technology they use for work: laptops, phones, tablets, removable media, email, chat, internet access, remote access and online tools.`,
+    policy_statements: `## Approval (12.2.1)
+- Devices and services are used for company work only once they are on the approved list, kept by Operations and IT. Each use not on the list is approved in writing by the Head of Operations and IT.
+- Only software on the approved list is installed.
+
+## Everyday use
+- Each person uses their own account and never shares a password or a one-time code.
+- Screens are locked when left. Devices are encrypted, kept up to date and never left unattended in public.
+- Company data is not moved to personal accounts, personal storage devices or online tools that are not approved, public AI assistants among them.
+- Remote work goes through the company VPN with multi-factor authentication.
+
+## Account data
+- Card numbers are never typed, sent, pasted, photographed or kept in email, chat, tickets, documents or notes.
+- Account data is not copied to a local disk or removable media when it is reached remotely (3.4.2).
+
+## Reporting
+Lost devices, suspicious messages and mistakes are reported in Trustline at once. Nobody is penalised for reporting an honest mistake.
+
+## Use is monitored
+Company systems are logged and watched for security, within the law. A breach of this policy may lead to disciplinary action.
+
+## Signing
+Everyone signs this policy when they join and every 12 months, with the awareness training (12.6.3, 12.6.3.2).`,
+    responsibilities: `- **Information Security Officer**: owns this policy.
+- **Head of Operations and IT**: the approved list of devices, services and software.
+- **HR**: the signature of everyone who joins, and the yearly round.
+- **Everyone**: follows it.`,
+    references: `PCI DSS v4.0.1, requirements 12.2.1, 12.6.3.2 and 3.4.2; Information Security Policy`,
+  }),
+
+  // Security Awareness and Training Program
+  '22': (c) => ({
+    purpose: `How ${c} makes sure that everyone knows the security policy and their part in protecting account data (12.6.1).`,
+    scope: `Everyone who works for ${c}, contractors and temporary staff included.`,
+    policy_statements: `## Who takes what, and when
+- **Everyone, at hire and every 12 months**: Security awareness, and Phishing and social engineering (12.6.3, 12.6.3.1). The awareness course covers acceptable use (12.6.3.2).
+- **Developers, every 12 months**: Secure coding and software security (6.2.2).
+- **People managers, every 12 months**: Manager responsibilities.
+- **The incident response team, at the frequency of TRA-07**: roles and tabletop exercise (12.10.4).
+
+New staff take the courses for everyone before they work with account data.
+
+## How awareness is kept up
+Training is not the only message: practice phishing emails every quarter, posters, and a note after each incident worth learning from. Whoever is caught by a phishing message takes that course again.
+
+## Signing
+Everyone signs that they have taken and understood each course, and once a year that they have read the Information Security Policy and the Acceptable Use policy.
+
+## Yearly review (12.6.2)
+The programme is reviewed every 12 months, and updated for new threats.`,
+    responsibilities: `- **Information Security Officer**: the content of the courses and the yearly review.
+- **HR**: the yearly round, the staff list and the signed records.
+- **Managers**: give their teams the time, and follow up what is overdue.`,
+    references: `PCI DSS v4.0.1, requirements 12.6.1 to 12.6.3.2, 6.2.2 and 12.10.4`,
+  }),
+
+  // Personnel Screening Procedure
+  '23': (c) => ({
+    purpose: `How ${c} screens people before they are given access to the cardholder data environment, to lower the risk from inside (12.7.1).`,
+    scope: `Everyone who will have access to the CDE, before they are hired or moved to such a role: employees, contractors and temporary staff.`,
+    responsibilities: `- **HR**: owns this procedure, orders the screening and keeps its results.
+- **Hiring manager**: asks for no access before HR has recorded the result.
+- **Information Security Officer**: decides with HR when a result needs a decision.`,
+    steps: `1. Tell the candidate what is checked and why, and obtain their consent where the law asks for it.
+2. Check, within the limits of local law: identity, work history, two references, and criminal record.
+3. Record the result and its date in the screening register: cleared, or to be decided. The reports stay with HR and are not attached elsewhere.
+4. For a result to be decided, HR and the Information Security Officer decide together, and record the reason.
+5. Give access to the CDE only once the result is recorded as cleared.
+6. Every six months, compare a sample of staff with the register, every recent hire among them.`,
+    records: `The screening register, and the six-monthly check in the compliance calendar.`,
+    references: `PCI DSS v4.0.1, requirement 12.7.1; Access Control and Identity Management Policy`,
+  }),
+
+  // Logging, Monitoring and Log Review Procedure
+  '16': (c) => ({
+    purpose: `How ${c} records what happens in its systems in scope, reviews it, and responds when a security control stops working.`,
+    scope: `Every system component in or connected to the CDE, and the critical security controls: network security controls, intrusion detection, file integrity monitoring, anti-malware, access controls, logging, segmentation, and the tools that review logs and code.`,
+    responsibilities: `- **Security operations lead**: owns this procedure.
+- **Managed security service**: watches alerts around the clock and does the daily review.
+- **Head of Operations and IT**: log forwarding, time synchronisation and retention.`,
+    steps: `## 1. Record (10.2)
+Every system in scope logs access to account data, administrator actions, failed sign-ins, changes to accounts, and the start and stop of logging. Logs are sent at once to the central log store, where they cannot be changed (10.3).
+
+## 2. Review (10.4)
+- Every day, with automated tools: security events, systems that hold account data, critical systems and security servers (10.4.1, 10.4.1.1).
+- Every week: all other systems, as TRA-06 sets (10.4.2, 10.4.2.1).
+- Exceptions are followed up and recorded (10.4.3).
+
+## 3. Keep (10.5)
+Logs are kept for 12 months, the last three months ready to search (10.5.1).
+
+## 4. When a critical control fails (10.7)
+1. Detect and alert at once (10.7.2).
+2. Restore the control, and record how long it was down and why.
+3. Check whether anything happened while it was down.
+4. Fix the cause, so that it does not happen again (10.7.3).`,
+    records: `The daily review record, the exceptions and their follow-up, and the monthly check in the compliance calendar.`,
+    references: `PCI DSS v4.0.1, requirement 10; TRA-06`,
+  }),
 };

@@ -1,6 +1,6 @@
 import { shiftDay } from '../i18n/time-zones.js';
 import { INFOSEC_STARTER_DOCUMENTS, type InfosecGroup } from '../identity/infosec-content.js';
-import { STORY, type StoryKey } from './seed-fintech-client.js';
+import { STORY, STORY_KEYS, type StoryKey } from './seed-fintech-client.js';
 import { pdfFile } from './seed-fintech-evidence.js';
 import { en, once, other, type Ctx, type Person } from './seed-fintech-pci.js';
 import { TEXTS } from './seed-fintech-texts.js';
@@ -62,6 +62,10 @@ const ORIGINALS: Record<string, Original> = {
   '13': { approvedDaysAgo: 65, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 295 },
   '14': { approvedDaysAgo: 65, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 295 },
   '20': { approvedDaysAgo: 65, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 295 },
+  '4': { approvedDaysAgo: 230, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 135 },
+  '16': { approvedDaysAgo: 150, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 210 },
+  '22': { approvedDaysAgo: 230, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 135 },
+  '23': { approvedDaysAgo: 230, label: 'Issue 1', approvedBy: STEERING, nextReviewIn: 135 },
   '5': { approvedDaysAgo: 120, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 240 },
   '18': { approvedDaysAgo: 200, label: 'Issue 3', approvedBy: STEERING, nextReviewIn: 160 },
   '18a': { approvedDaysAgo: 200, label: 'Issue 2', approvedBy: STEERING, nextReviewIn: 160 },
@@ -88,8 +92,10 @@ const OWNER_OF: Partial<Record<InfosecGroup, StoryKey>> = {
   head_of_engineering: 'priya',
 };
 
-/** Acknowledged by some of those asked, waited for from the others. */
-const ACKNOWLEDGED: Record<string, StoryKey[]> = {
+/** Documents staff acknowledge. In the built-in client everyone has. */
+const STAFF_DOCUMENTS = new Set(['1', '4', '9']);
+/** In a client from a people file, acknowledged by some of those asked, waited for from the others. */
+const ACKNOWLEDGED_BY_SOME: Record<string, StoryKey[]> = {
   '1': ['priya', 'marco', 'farah', 'jonas', 'nour', 'samir', 'tomas'],
   '9': ['nour', 'elena', 'marco', 'priya', 'jonas'],
 };
@@ -146,7 +152,7 @@ export async function documents({ call, upload, p, units, today, client }: Ctx) 
         effectiveOn: day(-original.approvedDaysAgo + 7),
         nextReviewOn: day(original.nextReviewIn),
         content: { en: TEXTS[source.number](company) },
-        acknowledgementRequired: source.number in ACKNOWLEDGED,
+        acknowledgementRequired: STAFF_DOCUMENTS.has(source.number),
       };
     }),
   }, importer.cookie);
@@ -158,13 +164,13 @@ export async function documents({ call, upload, p, units, today, client }: Ctx) 
     const owner = p[ownerKey];
     const path = `/policies/documents/${made.id}`;
     // Staff acknowledge the policy again every year (12.6.3).
-    const reacknowledgeMonths = source.reacknowledgeMonths ?? (source.number in ACKNOWLEDGED ? REACKNOWLEDGE_MONTHS : null);
+    const reacknowledgeMonths = source.reacknowledgeMonths ?? (STAFF_DOCUMENTS.has(source.number) ? REACKNOWLEDGE_MONTHS : null);
     if (reacknowledgeMonths) {
       const doc = await call<Version>('GET', path, undefined, importer.cookie);
       await call('PATCH', path, { reacknowledgeMonths, revision: doc.revision }, importer.cookie);
     }
     // A supporting file: the record of the approval the import states, never the document's own text.
-    if (source.number in ACKNOWLEDGED || source.number === '18') {
+    if (STAFF_DOCUMENTS.has(source.number) || source.number === '18') {
       const original = ORIGINALS[source.number];
       await upload('document', made.id, 'supporting', pdfFile(`Approval record ${source.title.en} ${original.label}`, [
         ['Document', `${source.title.en}, ${original.label}`],
@@ -181,7 +187,8 @@ export async function documents({ call, upload, p, units, today, client }: Ctx) 
       await call('POST', `${path}/confirm-import`, { password: owner.password, revision: doc.revision }, owner.cookie);
       counts.confirmed += 1;
     }
-    for (const reader of once((ACKNOWLEDGED[source.number] ?? []).map((k) => p[k]))) {
+    const readers = client.fromFile ? (ACKNOWLEDGED_BY_SOME[source.number] ?? []) : STAFF_DOCUMENTS.has(source.number) ? STORY_KEYS : [];
+    for (const reader of once(readers.map((k) => p[k]))) {
       await call('POST', `${path}/versions/${made.versionId}/acknowledge`, { password: reader.password }, reader.cookie);
       counts.acknowledgements += 1;
     }

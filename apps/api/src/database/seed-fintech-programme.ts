@@ -1,9 +1,8 @@
 import { shiftDay } from '../i18n/time-zones.js';
-import { INFOSEC_STARTER_COURSES } from '../identity/infosec-content.js';
 import type { StoryKey } from './seed-fintech-client.js';
-import { pci } from './seed-fintech-documents.js';
 import { pdfFile } from './seed-fintech-evidence.js';
 import { en, once, other, type Ctx, type Person } from './seed-fintech-pci.js';
+import { publishCourse, responders, RESPONDERS } from './seed-fintech-training.js';
 
 /**
  * How the fintech demonstration client (seed-fintech.ts) runs its
@@ -139,26 +138,15 @@ export async function steeringGroup({ call, p, today, story }: Ctx, roleIds: Rec
 /**
  * The incident response team's classroom session: the starter course on
  * incident response roles and the tabletop exercise (12.10.4), published,
- * with a session in twelve days, ahead of the check of the team's training
+ * asked of the team, with a session in twelve days, ahead of the check of the team's training
  * in the compliance calendar. The security officer leads it; the team is
  * on its list.
  */
-export async function incidentResponseSession({ call, p, at }: Ctx) {
-  const source = INFOSEC_STARTER_COURSES.find((c) => c.code === 'incident_response')!;
+export async function incidentResponseSession(ctx: Ctx) {
+  const { call, p, at } = ctx;
   const trainer = p.leila;
-  const made = await call<{ id: string; revision: number }>('POST', '/training/courses', {
-    code: 'IR-TABLETOP',
-    name: en(source.name.en),
-    delivery: 'classroom',
-    ownerId: trainer.id,
-    ownerUnitId: null,
-    durationMinutes: 120,
-    renewalMonths: source.renewalMonths,
-    locales: ['en'],
-    references: pci(source.requirements),
-  }, trainer.cookie);
-  const draft = await call<{ revision: number }>('PUT', `/training/courses/${made.id}/versions/draft`, { content: [{ heading: null, text: en(source.description.en) }], revision: made.revision }, trainer.cookie);
-  await call('POST', `/training/courses/${made.id}/versions/draft/publish`, { retrainingNeeded: false, password: trainer.password, revision: draft.revision }, trainer.cookie);
+  const made = await publishCourse(ctx, 'incident_response', trainer, { delivery: 'classroom', durationMinutes: 120 });
+  await responders(ctx, made);
   const session = await call<{ id: string; revision: number }>('POST', '/training/sessions', {
     courseId: made.id,
     orgUnitId: null,
@@ -170,7 +158,7 @@ export async function incidentResponseSession({ call, p, at }: Ctx) {
     trainerIds: [trainer.id],
     capacity: 12,
   }, trainer.cookie);
-  const team = once((['tomas', 'jonas', 'farah', 'priya', 'samir', 'nour'] as const).map((k) => p[k])).filter((x) => x.id !== trainer.id);
+  const team = once(RESPONDERS.map((k) => p[k])).filter((x) => x.id !== trainer.id);
   if (team.length > 0) await call('PUT', `/training/sessions/${session.id}/people`, { add: team.map((x) => x.id), remove: [], fromAssignments: false, revision: session.revision }, trainer.cookie);
   return 1;
 }
