@@ -29,6 +29,8 @@ const reportFields = {
 export const reportSchema = z.strictObject({
   ...reportFields,
   anonymous: z.boolean(),
+  // The same report sent again carries the same one: see `report()`.
+  submissionId: z.uuid().optional(),
 });
 
 /** A public report is always anonymous, so it may not say either way. */

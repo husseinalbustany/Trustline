@@ -10,14 +10,14 @@ import { Screen } from '../ui/screen';
 import { useSheet } from '../ui/sheet';
 
 export function Account() {
-  const { t, theme, name, session, settings, change, signOut, waiting, lock, rtl } = useApp();
+  const { t, theme, name, session, settings, change, signOut, waiting, returned, lock, rtl } = useApp();
   const go = useGo();
   const sheet = useSheet();
   const Forward = rtl ? ChevronLeft : ChevronRight;
   const leave = () =>
     sheet.open(t('signOut'), (close) => (
       <>
-        {waiting > 0 && <Txt color="danger">{t('signOutWaiting')}</Txt>}
+        {(waiting > 0 || returned.length > 0) && <Txt color="danger">{t('signOutWaiting')}</Txt>}
         <Button title={t('signOut')} kind="danger" icon={LogOut} onPress={() => { close(); void signOut(); }} />
         <Button title={t('cancel')} kind="secondary" onPress={close} />
       </>

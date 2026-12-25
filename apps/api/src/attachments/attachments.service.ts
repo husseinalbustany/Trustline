@@ -101,11 +101,11 @@ export class AttachmentsService {
   }
 
   /** The record as its module answers for this caller; 404 for what they may not see. */
-  private async access(tx: Transaction, auth: AuthContext, type: AttachmentRecordType, recordId: string): Promise<AttachmentAccess> {
+  private async access(tx: Transaction, auth: AuthContext, type: AttachmentRecordType, recordId: string, adding = false): Promise<AttachmentAccess> {
     const resolver = this.registry.resolverOf(type);
     if (!resolver) throw new NotFoundException();
     const found = await resolver(tx, auth, recordId);
-    if (!found || !found.canSee) throw new NotFoundException();
+    if (!found || !(found.canSee || (adding && found.addsUnseen))) throw new NotFoundException();
     const { modules, subscription } = auth.tenant;
     if (!allows({ modules, status: subscription.status }, found.module)) throw new NotFoundException();
     return found;
@@ -137,7 +137,7 @@ export class AttachmentsService {
     let stored = false;
     try {
       return await this.tenantDb.withTenant(auth.tenant.id, async (tx) => {
-        const record = await this.access(tx, auth, input.recordType, input.recordId);
+        const record = await this.access(tx, auth, input.recordType, input.recordId, true);
         if (!record.canAdd) throw new ForbiddenException({ code: 'missing_permission' });
         if (!record.purposes.includes(input.purpose)) throw new BadRequestException({ code: 'purpose_not_allowed' });
         if (!record.open) throw new ConflictException({ code: 'record_closed' });

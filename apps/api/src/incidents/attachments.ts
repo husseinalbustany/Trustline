@@ -10,6 +10,8 @@ import { seenInFull, visibleTo } from './visibility.js';
  * see it in full (its handlers; never its reporter as such), added by those
  * who may triage it and its assignee, removed by whoever added one or may
  * triage it, while it is not closed, set aside or a duplicate.
+ * Whoever reported it by name may add to it until it is triaged, and is not
+ * shown what is there: the photos taken with the report, from the mobile app.
  */
 @Injectable()
 export class IncidentAttachments implements OnModuleInit {
@@ -22,12 +24,26 @@ export class IncidentAttachments implements OnModuleInit {
           orgUnitId: incidents.orgUnitId,
           ownerUnitId: incidents.ownerUnitId,
           assignedTo: incidents.assignedTo,
+          reportedBy: incidents.reportedBy,
           status: incidents.status,
           full: sql<boolean>`${seenInFull(auth)}`,
         })
         .from(incidents)
         .where(and(eq(incidents.id, id), visibleTo(auth)));
-      if (!row || !row.full) return null;
+      if (!row) return null;
+      if (!row.full) {
+        if (row.reportedBy !== auth.user.id) return null;
+        return {
+          module: 'incidents',
+          canSee: false,
+          addsUnseen: true,
+          canAdd: true,
+          canRemoveAny: false,
+          open: row.status === 'new',
+          purposes: ['evidence'],
+          auditEntity: { type: 'incident', id },
+        };
+      }
       const triages = covers(auth, 'incidents.triage', row.orgUnitId) || (row.ownerUnitId !== null && covers(auth, 'incidents.triage', row.ownerUnitId));
       return {
         module: 'incidents',

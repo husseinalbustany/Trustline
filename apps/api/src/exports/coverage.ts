@@ -116,7 +116,10 @@ export const COVERAGE: Record<string, Coverage> = {
 
   // Incidents.
   incidents: exported('incidents/incidents', {
-    omit: { follow_up_code_hash: 'The secret an anonymous reporter follows their report with.' },
+    omit: {
+      follow_up_code_hash: 'The secret an anonymous reporter follows their report with.',
+      submission_id: 'The number a device gave its report, to send it once: says nothing about the incident.',
+    },
   }),
   incident_events: exported('incidents/events'),
   incident_comments: exported('incidents/comments'),

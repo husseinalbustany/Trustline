@@ -6,7 +6,7 @@ import type { Photo } from '../api/client';
 import type { HarmLevel, IncidentCategory, IncidentType, OrgUnit } from '../api/types';
 import { dayOf, momentText, timeText } from '../lib/format';
 import { device } from '../native/device';
-import { useGo } from '../nav';
+import { useGo, useParams } from '../nav';
 import { useApp, useData } from '../state/app';
 import type { ReportBody, Sent } from '../state/outbox';
 import { Button, Card, Chips, Field, IconButton, Press, Row, Txt, useBottom } from '../ui/base';
@@ -35,21 +35,24 @@ export function Report() {
   const categories = useData<IncidentCategory[]>('/incident-categories');
   const units = useData<OrgUnit[]>('/org-units');
 
-  const [step, setStep] = useState(0);
-  const [type, setType] = useState<IncidentType | null>(null);
-  const [text, setText] = useState('');
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [unit, setUnit] = useState<string | null>(session!.user.orgUnitId);
-  const [category, setCategory] = useState<string | null>(null);
-  const [at, setAt] = useState<Date | null>(null);
-  const [harm, setHarm] = useState<HarmLevel | null>(null);
-  const [done, setDone] = useState('');
+  // One the server would not take, opened again as it was written.
+  const again = useParams<'Report'>()?.again;
+  const [old] = useState(() => app.returned.find((w) => w.body.submissionId === again));
+  const [step, setStep] = useState(old ? 1 : 0);
+  const [type, setType] = useState<IncidentType | null>((old?.body.type as IncidentType) ?? null);
+  const [text, setText] = useState(old?.body.description ?? '');
+  const [photos, setPhotos] = useState<Photo[]>(old?.photos ?? []);
+  const [unit, setUnit] = useState<string | null>(old?.body.orgUnitId ?? session!.user.orgUnitId);
+  const [category, setCategory] = useState<string | null>(old?.body.categoryId ?? null);
+  const [at, setAt] = useState<Date | null>(old ? new Date(old.body.occurredAt) : null);
+  const [harm, setHarm] = useState<HarmLevel | null>((old?.body.harmLevel as HarmLevel) ?? null);
+  const [done, setDone] = useState(old?.body.immediateAction ?? '');
   const [anonymous, setAnonymous] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Sent | 'kept' | null>(null);
   const [opened] = useState(() => new Date());
   // One number for this report, whatever happens on the way: sent twice, it is filed once.
-  const [submissionId] = useState(() => device.uuid());
+  const [submissionId] = useState(() => old?.body.submissionId ?? device.uuid());
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const slide = useRef(new Animated.Value(0)).current;
 
@@ -66,7 +69,7 @@ export function Report() {
       <>
         <Txt color="muted">{t('leaveReportHelp')}</Txt>
         <Button title={t('stay')} onPress={close} />
-        <Button title={t('leave')} kind="danger" onPress={() => (close(), go.goBack())} />
+        <Button title={t('leave')} kind="danger" onPress={() => { close(); if (old) void app.dropReport(submissionId); go.goBack(); }} />
       </>
     ));
   };

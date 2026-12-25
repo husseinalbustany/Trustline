@@ -133,7 +133,9 @@ describe('evidence file attachments', () => {
     expect(list.items.map((i: Attachment) => i.id)).toContain(png.id);
     // Its reporter, who sees it only as such: as if there were none.
     await as(nurse).get(`/attachments?recordType=incident&recordId=${incident.id}`).expect(404);
-    await upload(nurse, onIncident(), PNG, 'mine.png').expect(404);
+    // They may add the photos taken with it until it is triaged, still without seeing any (the mobile app).
+    await upload(nurse, onIncident(), PNG, 'mine.png').expect(201);
+    await as(nurse).get(`/attachments?recordType=incident&recordId=${incident.id}`).expect(404);
     await as(nurse).get(`/attachments/${png.id}/download`).expect(404);
     // A viewer of another department sees nothing of it.
     await as(d2Viewer).get(`/attachments?recordType=incident&recordId=${incident.id}`).expect(404);

@@ -9,7 +9,7 @@ import { device } from '../native/device';
 import { makeTheme, type Theme } from '../theme';
 import { langs, translate, type Lang, type T, type WordKey } from '../words';
 import { pick } from '../lib/format';
-import { Outbox, sendReport, type ReportBody, type Sent } from './outbox';
+import { Outbox, sendReport, type ReportBody, type Sent, type Waiting } from './outbox';
 import type { Photo } from '../api/client';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -51,6 +51,9 @@ export type App = {
   fileSource(id: string): { uri: string; headers?: Record<string, string> };
   report(body: ReportBody, photos: Photo[]): Promise<Sent | 'kept'>;
   waiting: number;
+  /** Reports the server would not take, for their writer to correct. */
+  returned: Waiting[];
+  dropReport(submissionId: string): Promise<void>;
   online: boolean;
 
   locked: boolean;
@@ -87,11 +90,19 @@ export function AppProvider({ children, transport: given, start, look }: {
   const [locked, setLocked] = useState(false);
   const [online, setOnline] = useState(true);
   const [waiting, setWaiting] = useState(0);
+  const [returned, setReturned] = useState<Waiting[]>([]);
   const [toast, setToast] = useState<Toast | null>(null);
 
   const transport = useMemo(() => given ?? liveTransport(apiUrl, () => token.current), [given]);
   const store = useMemo(() => new Store(() => transport), [transport]);
   const outbox = useMemo(() => new Outbox(device.sealed('waiting')), []);
+  const recount = useCallback(
+    async (owner: string) => {
+      setWaiting(await outbox.count(owner));
+      setReturned(await outbox.returned(owner));
+    },
+    [outbox],
+  );
   const t = useMemo(() => translate(settings.lang), [settings.lang]);
   const rtl = settings.lang === 'ar';
 
@@ -119,6 +130,7 @@ export function AppProvider({ children, transport: given, start, look }: {
       setSession(null);
       setLocked(false);
       setWaiting(0);
+      setReturned([]);
       setWhy(reason ?? null);
     },
     [transport, outbox, store],
@@ -153,8 +165,8 @@ export function AppProvider({ children, transport: given, start, look }: {
     }
     setSession(me);
     setWhy(null);
-    setWaiting(await outbox.count(me.user.id));
-  }, [transport, outbox, store]);
+    await recount(me.user.id);
+  }, [transport, recount, store]);
 
   // Opening the app: settings first, then the session it was left with, behind the lock.
   const opened = useRef(false);
@@ -253,33 +265,49 @@ export function AppProvider({ children, transport: given, start, look }: {
   const flush = useCallback(async () => {
     if (!session) return;
     const { sent } = await outbox.flush(session.user.id, transport).catch(() => ({ sent: [] }));
-    setWaiting(await outbox.count(session.user.id));
+    await recount(session.user.id);
     if (sent.length) {
       store.changed();
       say(t(sent.some((s) => s.photosFailed) ? 'e_photo' : 'outboxSent'));
     }
-  }, [session, outbox, transport, store, say, t]);
+  }, [session, outbox, recount, transport, store, say, t]);
+
+  const dropReport = useCallback(
+    async (submissionId: string) => {
+      await outbox.drop(submissionId);
+      if (session) await recount(session.user.id);
+    },
+    [outbox, recount, session],
+  );
 
   const report = useCallback<App['report']>(
     async (body, photos) => {
       const keep = async () => {
+        // Written again after it was refused: this one takes its place.
+        await outbox.drop(body.submissionId);
         await outbox.add({ owner: session!.user.id, body, photos });
-        setWaiting(await outbox.count(session!.user.id));
+        await recount(session!.user.id);
         return 'kept' as const;
       };
       // An anonymous report's follow-up code is shown once: it is never sent unseen, behind the person's back.
       if (!online && !body.anonymous) return keep();
       try {
         const sent = await sendReport(transport, body, photos);
+        await dropReport(body.submissionId);
         store.changed();
         return sent;
       } catch (err) {
         if (wordsOf(err) === 'e_network' && !body.anonymous) return keep();
-        if (sessionOver(err)) await signOut('sessionEnded');
+        if (sessionOver(err)) {
+          // The session ended while it was being written: it waits for its writer to sign in again.
+          const kept = body.anonymous ? null : await keep();
+          await signOut('sessionEnded');
+          if (kept) return kept;
+        }
         throw err;
       }
     },
-    [online, outbox, session, transport, store, signOut],
+    [online, outbox, recount, dropReport, session, transport, store, signOut],
   );
 
   useEffect(() => device.onConnection(setOnline), []);
@@ -340,6 +368,8 @@ export function AppProvider({ children, transport: given, start, look }: {
     fileSource: (id) => transport.picture(id),
     report,
     waiting,
+    returned,
+    dropReport,
     online,
     locked,
     lock: () => setLocked(true),

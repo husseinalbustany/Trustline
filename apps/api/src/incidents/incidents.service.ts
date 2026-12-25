@@ -147,10 +147,12 @@ export type ReportInput = {
   anonymous: boolean;
   /** When the reporter opened the form, by their own clock. */
   startedAt?: Date;
+  /** The number the sender's phone gave it, to know it again if it is sent twice. */
+  submissionId?: string;
 };
 
 /** A report through the public link: always anonymous, so it does not say. */
-export type PublicReportInput = Omit<ReportInput, 'anonymous'>;
+export type PublicReportInput = Omit<ReportInput, 'anonymous' | 'submissionId'>;
 
 /**
  * What one reader is to one incident: what they may do to it, how much of it
@@ -546,11 +548,27 @@ export class IncidentsService {
    * A report by a signed-in member of staff. Reported anonymously, it is
    * stored with no trace of who made it and answered with the follow-up code
    * that is the only way back to it.
+   *
+   * A phone that lost the answer sends the report again, with the number it
+   * gave it (`submissionId`). A named report already stored under that number
+   * for this person is answered as the first time, and nothing is stored or
+   * told again. The number of an anonymous report is dropped unread: it would
+   * tie the report to the phone that kept it.
    */
   report(auth: AuthContext, input: ReportInput) {
     const { tenant, user } = auth;
-    const { anonymous, ...report } = input;
+    const { anonymous, submissionId, ...report } = input;
     return this.tenantDb.withTenant(tenant.id, async (tx) => {
+      const known = anonymous ? undefined : submissionId;
+      if (known) {
+        // Two sendings at the same moment: the second waits, then finds it.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('trustline.submission'), hashtext(${known}))`);
+        const [before] = await tx
+          .select({ id: incidents.id, reference: incidents.reference })
+          .from(incidents)
+          .where(and(eq(incidents.reportedBy, user.id), eq(incidents.submissionId, known)));
+        if (before) return before;
+      }
       await this.assertReportable(tx, report);
       const { id, reference, followUpCode } = await this.store(
         tx,
@@ -558,6 +576,7 @@ export class IncidentsService {
         report,
         anonymous ? null : user.id,
         'app',
+        known,
       );
       return followUpCode ? { id, reference, followUpCode } : { id, reference };
     });
@@ -720,6 +739,7 @@ export class IncidentsService {
     input: PublicReportInput,
     reporterId: string | null,
     channel: IncidentChannel,
+    submissionId?: string,
   ) {
     const tenantId = tenant.id;
     const { startedAt, ...fields } = input;
@@ -752,6 +772,7 @@ export class IncidentsService {
         followUpCodeHash: followUpCode && hashFollowUpCode(followUpCode),
         reportedAt: now,
         reportStartedAt: believable ? startedAt : null,
+        submissionId: submissionId ?? null,
         // A death reported by a member of staff, or graded by the reviewer
         // of a WhatsApp report, needs a second person to close it from the
         // start, whatever triage makes of it later. One sent through the

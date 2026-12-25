@@ -776,8 +776,20 @@ export class TrainingSessionsService {
         .orderBy(desc(trainingSessions.startsAt))
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize);
-      return { items, total };
+      const mine = await this.mineOf(tx, auth, items.map((s) => s.id));
+      return { items: items.map((s) => ({ ...s, me: mine.get(s.id) ?? null })), total };
     });
+  }
+
+  /** The caller's own place on each of these sessions, and their signature once given; none for one they are not on. */
+  private async mineOf(tx: Transaction, auth: AuthContext, ids: string[]) {
+    if (!ids.length) return new Map<string, { state: string; attendance: { signedAt: Date } | null }>();
+    const rows = await tx
+      .select({ sessionId: trainingSessionPeople.sessionId, state: trainingSessionPeople.state, signedAt: trainingAttendance.signedAt })
+      .from(trainingSessionPeople)
+      .leftJoin(trainingAttendance, and(eq(trainingAttendance.sessionId, trainingSessionPeople.sessionId), eq(trainingAttendance.userId, trainingSessionPeople.userId)))
+      .where(and(inArray(trainingSessionPeople.sessionId, ids), eq(trainingSessionPeople.userId, auth.user.id)));
+    return new Map(rows.map((r) => [r.sessionId, { state: r.state, attendance: r.signedAt && { signedAt: r.signedAt } }]));
   }
 
   get(auth: AuthContext, id: string) {

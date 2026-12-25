@@ -1,15 +1,17 @@
 import { CircleCheck, CircleX } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
-import type { Breakdown, BreakdownBy, HeatMap, Measure, MeasureSeries, TrainingCompliance } from '../api/types';
+import type { Breakdown, BreakdownBy, HeatMap, Measure, MeasureSeries, OrgUnit, TrainingCompliance } from '../api/types';
 import { addMonths, dayOf, monthText, numberText } from '../lib/format';
 import { harmTone } from '../lib/incident';
+import { figuresOf } from '../lib/today';
 import { useGo } from '../nav';
 import { useApp, useData } from '../state/app';
 import { bandColors } from '../theme';
 import { wordFor, type WordKey } from '../words';
 import { Card, Pill, Press, Row, Section, Segments, Txt } from '../ui/base';
 import { Bars, Meter, Spark, TrendLine } from '../ui/charts';
+import { Picker } from '../ui/form';
 import { HeaderTools } from '../ui/header';
 import { Pending, Screen } from '../ui/screen';
 
@@ -26,12 +28,15 @@ const measureWord: Record<string, WordKey> = {
 
 /** The manager's view: how reporting runs, how the hospital stands against its own targets, and where the risk is. */
 export function Figures() {
-  const { t, lang, name, timeZone, has, can, store } = useApp();
+  const { t, lang, name, timeZone, has, can, store, session } = useApp();
+  const [asked, setAsked] = useState<string | null>(null);
+  const scope = figuresOf(session!, asked);
+  const units = useData<OrgUnit[]>('/org-units').data?.filter((u) => u.active && (!scope.units || scope.units.includes(u.id))) ?? [];
   const [span, setSpan] = useState<'3' | '6' | '12'>('6');
   const [by, setBy] = useState<'category' | 'unit' | 'harm'>('category');
   const month = dayOf(new Date(), timeZone).slice(0, 7);
-  const range = `from=${addMonths(month, 1 - Number(span))}&to=${month}`;
-  const incidents = has('incidents');
+  const range = `from=${addMonths(month, 1 - Number(span))}&to=${month}${scope.query}`;
+  const incidents = has('incidents') && scope.incidents;
   const months = useData<Breakdown>(incidents ? `/reports/incidents?${range}&by=month` : null);
   const parts = useData<Breakdown>(incidents ? `/reports/incidents?${range}&by=${by}` : null);
   const series = useData<MeasureSeries>(`/reports/measures?${range}`);
@@ -43,6 +48,7 @@ export function Figures() {
       right={<HeaderTools />}
       refresh={() => store.refreshWatched()}
     >
+      {units.length > 1 && <Picker label={t('department')} value={scope.unit} onChange={setAsked} none={scope.units ? undefined : t('wholeOrg')} options={units.map((u) => ({ value: u.id, label: name(u.name) }))} />}
       <Segments value={span} onChange={setSpan} options={[{ value: '3', label: t('months3') }, { value: '6', label: t('months6') }, { value: '12', label: t('months12') }]} />
       {incidents && (
         <Section title={t('reportsPerMonth')}>
@@ -65,7 +71,7 @@ export function Figures() {
       )}
       {incidents && (
         <Section title={t('reportsInPeriod')}>
-          <Segments<'category' | 'unit' | 'harm'> value={by} onChange={setBy} options={[{ value: 'category', label: t('category') }, { value: 'unit', label: t('department') }, { value: 'harm', label: t('harmShort') }]} />
+          <Segments<'category' | 'unit' | 'harm'> value={by} onChange={setBy} options={[{ value: 'category', label: t('category') }, ...(scope.unit ? [] : [{ value: 'unit' as const, label: t('department') }]), { value: 'harm', label: t('harmShort') }]} />
           <Card pad={18}>
             {!parts.data ? (
               <Pending of={parts} rows={1} height={200} />

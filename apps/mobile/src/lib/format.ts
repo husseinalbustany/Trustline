@@ -1,5 +1,5 @@
 import type { Localized } from '../../../web/src/lib/localized';
-import type { Lang } from '../words';
+import { times, type Lang } from '../words';
 
 /**
  * Dates, times and numbers in the reader's language, on the hospital's own
@@ -24,9 +24,9 @@ function dateFormat(lang: Lang, options: Intl.DateTimeFormatOptions) {
 
 /** The day a moment falls on, "2026-12-25", on a clock. */
 export function dayOf(at: Date | string, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(at));
-  const get = (type: string) => parts.find((p) => p.type === type)!.value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
+  // Read back from "25/12/2026": formatToParts is not on every phone.
+  const [, d, m, y] = /(\d+)\D+(\d+)\D+(\d+)/.exec(new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at)))!;
+  return `${y}-${m}-${d}`;
 }
 
 export const addDays = (day: string, n: number) => {
@@ -65,15 +65,18 @@ export const weekdayText = (day: string, lang: Lang) =>
 export const numberText = (n: number, lang: Lang, digits = 0) =>
   new Intl.NumberFormat(tagOf(lang), { maximumFractionDigits: digits }).format(n);
 
-/** "3 days ago", "in 2 hours": the largest unit that fits. */
+/** "3 days ago", "in 2 hours": the largest unit that fits. In words of our own: the phones' JavaScript engine has no RelativeTimeFormat. */
 export function agoText(at: string | Date, lang: Lang, now = new Date()) {
   const seconds = (new Date(at).getTime() - now.getTime()) / 1000;
-  const units: [Intl.RelativeTimeFormatUnit, number][] = [['day', 86_400], ['hour', 3600], ['minute', 60]];
-  // Hermes on some phones has no RelativeTimeFormat: the date then says it.
-  if (typeof Intl.RelativeTimeFormat !== 'function') return momentText(at, lang, 'UTC');
-  const f = new Intl.RelativeTimeFormat(tagOf(lang), { numeric: 'auto' });
-  for (const [unit, size] of units) if (Math.abs(seconds) >= size) return f.format(Math.trunc(seconds / size), unit);
-  return f.format(0, 'minute');
+  const past = seconds < 0;
+  const w = times[lang];
+  for (const [unit, size] of [['day', 86_400], ['hour', 3600], ['minute', 60]] as const) {
+    const n = Math.trunc(Math.abs(seconds) / size);
+    if (n < 1) continue;
+    if (unit === 'day' && n === 1) return past ? w.yesterday : w.tomorrow;
+    return (past ? w.past : w.future).replace('{x}', w.count(n, unit));
+  }
+  return w.now;
 }
 
 export const addMonths = (month: string, by: number) => {

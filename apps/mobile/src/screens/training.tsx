@@ -3,6 +3,7 @@ import { Award, CalendarClock, Check, CircleX, ListChecks, MapPin, PenLine, QrCo
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '../api/client';
 import type { Assignment, Attempt, AttemptResult, Course, QuizState, TrainingSession } from '../api/types';
 import { isPreview, sampleCode } from '../config';
 import { dayText, momentText, numberText, timeText } from '../lib/format';
@@ -280,15 +281,30 @@ export function SessionScreen() {
   const sign = useSign();
   const page = useData<TrainingSession>(`/training/sessions/${id}`);
   const s = page.data;
+  const signed = s?.me?.attendance;
+  const attend = () =>
+    sign({ title: t('signTitle'), says: t('signSession', { name: name(s!.course.name) }), confirm: t('signAttendance'), submit: (password) => send('/training/check-in', { body: { sessionId: id, code, password } }).catch((err: unknown) => {
+        // The trainer's code changes every half minute: an old one is not found.
+        if (err instanceof ApiError && err.status === 404) throw Object.assign(new Error('old code'), { word: 'e_codeOld' });
+        throw err;
+      }),
+      done: t('attended'),
+    });
+  // Straight from the camera to the signature: the code does not wait.
+  const asked = useRef(false);
+  const ready = !!code && !signed && s?.status === 'signing';
+  useEffect(() => {
+    if (ready && !asked.current) {
+      asked.current = true;
+      attend();
+    }
+  });
   if (!s)
     return (
       <Screen back>
         <Pending of={page} rows={3} height={110} />
       </Screen>
     );
-  const signed = s.me?.attendance;
-  const attend = () =>
-    sign({ title: t('signTitle'), says: t('signSession', { name: name(s.course.name) }), confirm: t('signAttendance'), submit: (password) => send('/training/check-in', { body: { sessionId: id, code, password } }), done: t('attended') });
   return (
     <Screen
       back

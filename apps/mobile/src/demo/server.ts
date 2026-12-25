@@ -165,7 +165,7 @@ export class DemoServer implements Transport {
       user: { ...who, email: `${this.role}@preview.invalid`, orgUnitId: seed.units[seed.unitOf[this.role]].id, theme: 'system' },
       permissions: seed.permissions[this.role].split(' '),
       signingMethod: 'password',
-      scope: {},
+      scope: Object.fromEntries(seed.permissions[this.role].split(' ').map((p) => [p, 'all'])),
     };
   }
   private names = () => ({ people: Object.fromEntries(Object.values(seed.people).map((x) => [x.id, x.name])), units: Object.fromEntries(Object.values(seed.units).map((x) => [x.id, x.name])) });

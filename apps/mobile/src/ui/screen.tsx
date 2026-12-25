@@ -1,10 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft, ArrowRight, CloudOff, RefreshCw, type LucideIcon } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, CloudOff, LockKeyhole, RefreshCw, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/app';
-import { Button, IconButton, Row, Txt, useBottom, type IconType } from './base';
+import { useGo } from '../nav';
+import { ApiError } from '../api/client';
+import { Button, IconButton, Press, Row, Txt, useBottom, type IconType } from './base';
 import { ProgressLine } from './line';
 
 /** Content never runs wider than this: on a tablet it stays readable, in the middle. */
@@ -38,7 +40,7 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
   /** Shows on the deck how much of the page has been read. */
   reading?: boolean;
 }) {
-  const { theme, t, online, waiting } = useApp();
+  const { theme, t, online, waiting, returned } = useApp();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const [busy, setBusy] = useState(false);
@@ -115,6 +117,7 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
           </View>
         </View>
         {(!online || waiting > 0) && <Connection />}
+        {returned.length > 0 && <Returned id={returned[0].body.submissionId} />}
         <View style={[wide, { flexGrow: 1, paddingHorizontal: 16, paddingTop: 20, paddingBottom: footer ? 24 : bottom + 20, gap: 26 }]}>{children}</View>
       </ScrollView>
       {footer && (
@@ -144,6 +147,22 @@ function Connection() {
         </View>
       </Row>
     </View>
+  );
+}
+
+/** A report the server would not take is never lost quietly: it is opened again, as it was written. */
+function Returned({ id }: { id: string }) {
+  const { theme, t } = useApp();
+  const go = useGo();
+  return (
+    <Press onPress={() => go.navigate('Report', { again: id })} style={{ backgroundColor: theme.c.dangerSoft }}>
+      <Row gap={10} style={[wide, { paddingHorizontal: 16, paddingVertical: 12 }]}>
+        <TriangleAlert size={19} color={theme.c.danger} />
+        <Txt size="label" color="danger" style={{ flex: 1 }}>
+          {t('outboxReturned')}
+        </Txt>
+      </Row>
+    </Press>
   );
 }
 
@@ -193,6 +212,7 @@ export function Empty({ icon: Icon, title, help, action, onAction }: { icon: Ico
 /** What stands in for a page's data while there is none: loading, or why it could not come. */
 export function Pending({ of, rows, height }: { of: { data?: unknown; error?: unknown; reload: () => Promise<void> }; rows?: number; height?: number }) {
   const { t, online } = useApp();
+  if (of.error instanceof ApiError && (of.error.status === 403 || of.error.status === 404)) return <Empty icon={LockKeyhole} title={t('e_permission')} />;
   if (of.error) return <Empty icon={online ? RefreshCw : CloudOff} title={t(online ? 'loadFailed' : 'offline')} help={t(online ? 'loadFailedHelp' : 'offlineHelp')} action={t('retry')} onAction={() => void of.reload()} />;
   return <Skeleton rows={rows} height={height} />;
 }

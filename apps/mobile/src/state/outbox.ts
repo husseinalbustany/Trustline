@@ -21,7 +21,7 @@ export type ReportBody = {
   startedAt: string;
   anonymous: boolean;
 };
-export type Waiting = { owner: string; body: ReportBody; photos: Photo[] };
+export type Waiting = { owner: string; body: ReportBody; photos: Photo[]; /** The server will not take it as it is: its writer must look at it again. */ refused?: boolean };
 export type Sent = { report: ReportSent; photosFailed: boolean };
 
 /** Sends one report, then its photos. A photo that fails never loses the report. */
@@ -59,29 +59,31 @@ export class Outbox {
   }
   private keep = (items: Waiting[]) => (items.length ? this.sealed.write(JSON.stringify(items)) : this.sealed.clear());
 
-  count = (owner: string) => this.inTurn(async () => (await this.all()).filter((w) => w.owner === owner).length);
+  count = (owner: string) => this.inTurn(async () => (await this.all()).filter((w) => w.owner === owner && !w.refused).length);
+  /** What the server refused, for its writer to correct. */
+  returned = (owner: string) => this.inTurn(async () => (await this.all()).filter((w) => w.owner === owner && w.refused));
+  drop = (submissionId: string) => this.inTurn(async () => this.keep((await this.all()).filter((w) => w.body.submissionId !== submissionId)));
   add = (item: Waiting) => this.inTurn(async () => this.keep([...(await this.all()), item]));
   clear = () => this.inTurn(() => this.sealed.clear());
 
-  /** Sends what waits for this person. Stops at the first sign of no connection; what the server refuses for good is given back. */
+  /** Sends what waits for this person. Stops at the first sign of no connection; what the server will not take stays, marked, for its writer. */
   flush = (owner: string, transport: Transport) =>
     this.inTurn(async () => {
       const sent: Sent[] = [];
-      const refused: Waiting[] = [];
       for (const item of await this.all()) {
-        if (item.owner !== owner) continue;
+        if (item.owner !== owner || item.refused) continue;
         try {
           sent.push(await sendReport(transport, item.body, item.photos));
         } catch (err) {
-          const forGood = err instanceof ApiError && err.status === 400;
-          if (!forGood) {
-            if (err instanceof OfflineError || err instanceof ApiError) break;
-            throw err;
+          if (err instanceof ApiError && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status)) {
+            await this.keep((await this.all()).map((w) => (w.body.submissionId === item.body.submissionId ? { ...w, refused: true } : w)));
+            continue;
           }
-          refused.push(item);
+          if (err instanceof OfflineError || err instanceof ApiError) break;
+          throw err;
         }
         await this.keep((await this.all()).filter((w) => w.body.submissionId !== item.body.submissionId));
       }
-      return { sent, refused };
+      return { sent };
     });
 }

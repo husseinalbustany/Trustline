@@ -75,6 +75,15 @@ export function workOf(a: TodayAnswers, session: Session, now = new Date()): Wor
   return out.sort((x, y) => rank(x) - rank(y) || (x.due ?? '9').localeCompare(y.due ?? '9') || x.key.localeCompare(y.key));
 }
 
+/** Whose figures to ask for: the whole organization, or, for someone who answers for some departments, one of those. */
+export function figuresOf(session: Session, asked?: string | null) {
+  const reach = session.scope['reports.view'];
+  const mine = Array.isArray(reach) ? reach : null;
+  const unit = asked && (!mine || mine.includes(asked)) ? asked : mine ? (session.user.orgUnitId && mine.includes(session.user.orgUnitId) ? session.user.orgUnitId : (mine[0] ?? null)) : null;
+  const covers = (p: string) => session.scope[p] === 'all' || (unit !== null && Array.isArray(session.scope[p]) && (session.scope[p] as string[]).includes(unit));
+  return { unit, units: mine, query: unit ? `&unitId=${unit}` : '', incidents: covers('incidents.view') || covers('incidents.triage') };
+}
+
 /** What the list of work already holds. */
 const listed = ['policy_acknowledgement', 'action', 'training_due'];
 /** The next dates that are not already on the list of work. */

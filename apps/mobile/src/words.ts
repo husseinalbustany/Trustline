@@ -37,6 +37,7 @@ export const words = {
   loadFailedHelp: ['Check your connection, then try again.', 'تحقق من اتصالك ثم حاول مرة أخرى.', 'Vérifiez votre connexion, puis réessayez.'],
   offline: ['No connection', 'لا يوجد اتصال', 'Hors connexion'],
   offlineHelp: ['You can still report. It is sent when you are back online.', 'يمكنك الإبلاغ الآن، ويُرسَل البلاغ عند عودة الاتصال.', 'Vous pouvez toujours signaler : l’envoi se fera au retour de la connexion.'],
+  outboxReturned: ['A report could not be sent as it is. Open it, check it and send it again.', 'تعذّر إرسال أحد البلاغات كما هو. افتحه وراجعه ثم أرسله مجددًا.', 'Un signalement n’a pas pu être envoyé tel quel. Ouvrez-le, vérifiez-le et renvoyez-le.'],
   outboxWaiting: ['Reports waiting to be sent: {n}', 'بلاغات بانتظار الإرسال: {n}', 'Signalements en attente d’envoi : {n}'],
   asOf: ['As of {time}', 'حتى {time}', 'À {time}'],
   noPersonal: ['Do not type or photograph names, faces or patient numbers.', 'لا تكتب الأسماء أو أرقام المرضى ولا تصوّر الوجوه.', 'N’écrivez ni ne photographiez de noms, de visages ou de numéros de patients.'],
@@ -520,6 +521,7 @@ export const words = {
   e_generic: ['Something went wrong and nothing was changed. Try again.', 'حدث خطأ ولم يتغيّر شيء. حاول مرة أخرى.', 'Une erreur est survenue, rien n’a changé. Réessayez.'],
   e_noteRequired: ['Write a note first.', 'اكتب ملاحظة أولًا.', 'Écrivez d’abord une note.'],
   e_photo: ['The photo was not sent. You can add it from the incident.', 'لم تُرسَل الصورة. يمكنك إضافتها من صفحة الحادث.', 'La photo n’est pas partie. Ajoutez-la depuis l’incident.'],
+  e_codeOld: ['This code has changed since. Scan the one shown now.', 'تغيّر هذا الرمز. امسح الرمز المعروض الآن.', 'Ce code a changé. Scannez celui qui est affiché.'],
   e_card: ['This looks like a card number, so it was not saved.', 'يبدو هذا رقم بطاقة، فلم يُحفظ.', 'Cela ressemble à un numéro de carte : non enregistré.'],
 
   // Preview only
@@ -539,6 +541,26 @@ export const words = {
   role_quality: ['Quality manager', 'إدارة الجودة', 'Responsable qualité'],
   role_director: ['Medical director', 'الإدارة الطبية', 'Direction médicale'],
 } as const satisfies Record<string, Words>;
+
+/** How long ago, or until when. */
+type Times = { now: string; yesterday: string; tomorrow: string; past: string; future: string; count(n: number, unit: 'minute' | 'hour' | 'day'): string };
+const plural = (one: Record<'minute' | 'hour' | 'day', string>) => (n: number, unit: 'minute' | 'hour' | 'day') => `${n} ${one[unit]}${n === 1 ? '' : 's'}`;
+export const times: Record<Lang, Times> = {
+  en: { now: 'just now', yesterday: 'yesterday', tomorrow: 'tomorrow', past: '{x} ago', future: 'in {x}', count: plural({ minute: 'minute', hour: 'hour', day: 'day' }) },
+  ar: {
+    now: 'الآن',
+    yesterday: 'أمس',
+    tomorrow: 'غدًا',
+    past: 'قبل {x}',
+    future: 'خلال {x}',
+    count: (n, unit) => {
+      const [one, two, few, many] = { minute: ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'], hour: ['ساعة', 'ساعتين', 'ساعات', 'ساعة'], day: ['يوم', 'يومين', 'أيام', 'يومًا'] }[unit];
+      const rest = n % 100;
+      return n === 1 ? one : n === 2 ? two : `${n} ${rest >= 3 && rest <= 10 ? few : many}`;
+    },
+  },
+  fr: { now: 'à l’instant', yesterday: 'hier', tomorrow: 'demain', past: 'il y a {x}', future: 'dans {x}', count: plural({ minute: 'minute', hour: 'heure', day: 'jour' }) },
+};
 
 export type WordKey = keyof typeof words;
 export type T = (key: WordKey, params?: Record<string, string | number>) => string;

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "To photograph evidence for a report and to scan training session codes.",
+    "NSPhotoLibraryUsageDescription": "To add a photo you choose to a report.",
+    "NSMicrophoneUsageDescription": "To write what you say into a report. The sound is not kept.",
+    "NSSpeechRecognitionUsageDescription": "To turn what you say into text, on this device.",
+    "NSFaceIDUsageDescription": "To unlock Trustline with your face."
+  }
+}

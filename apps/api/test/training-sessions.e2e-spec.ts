@@ -171,7 +171,12 @@ describe('training: sessions and signed attendance', () => {
     await as(a3).post('/training/check-in').send({ sessionId: randomUUID(), code, password }).expect(404);
     await http().post('/training/check-in').set('Cookie', otherQuality.cookie).send({ sessionId: session.id, code, password }).expect(404);
     expect((await as(outsider).post('/training/check-in').send({ sessionId: session.id, code, password }).expect(403)).body.code).toBe('not_on_list');
+    // The list says where the reader stands on each session, and nobody else (the mobile app's day).
+    const mine = async (who: Staff) => (await as(who).get('/training/sessions?mine=true').expect(200)).body.items.find((x: { id: string }) => x.id === session.id);
+    expect((await mine(a3)).me).toEqual({ state: 'invited', attendance: null });
     expect((await as(a3).post('/training/check-in').send({ sessionId: session.id, code, password }).expect(201)).body.how).toBe('qr');
+    expect((await mine(a3)).me).toMatchObject({ attendance: { signedAt: expect.any(String) } });
+    expect((await mine(trainer)).me).toBeNull();
   });
 
   it('stops a shared device after three wrong passwords for one person in ten minutes', async () => {

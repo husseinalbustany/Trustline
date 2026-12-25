@@ -9,7 +9,7 @@ export type Routes = {
   Figures: undefined;
   Dates: undefined;
   Calendar: undefined;
-  Report: { again?: number } | undefined;
+  Report: { again?: string } | undefined;
   Incident: { id: string };
   Document: { id: string };
   Approval: { id: string; versionId: string; kind: 'review' | 'approve' };

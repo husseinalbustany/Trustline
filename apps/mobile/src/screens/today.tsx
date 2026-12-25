@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { ActionList, ApprovalItem, Assignment, CalendarAnswer, DocumentList, IncidentList, IncidentSummary, Measure, MeasureSeries, SessionInList } from '../api/types';
 import { addDays, addMonths, dayOf, dayText, numberText } from '../lib/format';
 import { stagesOf } from '../lib/incident';
-import { comingUp, workOf, type TodayAnswers, type Work } from '../lib/today';
+import { comingUp, figuresOf, workOf, type TodayAnswers, type Work } from '../lib/today';
 import { useGo, useOpen } from '../nav';
 import { useApp, useData } from '../state/app';
 import { Card, Press, Row, Section, Txt, type IconType } from '../ui/base';
@@ -65,7 +65,8 @@ export function Today() {
   const failed = asked.filter((e) => e.error && !e.data);
   const work = workOf(Object.fromEntries(Object.entries(answers).map(([k, e]) => [k, e.data])) as TodayAnswers, session!);
   const late = work.filter((w) => w.late).length;
-  const dates = comingUp(calendar.data, 14).slice(0, 4);
+  const signed = new Set((answers.sessions.data?.items ?? []).filter((s) => s.me?.attendance).map((s) => s.id));
+  const dates = comingUp(calendar.data, 14).filter((d) => !signed.has(d.id)).slice(0, 4);
 
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hour12: false }).format(new Date()));
   const first = name(session!.user.name).split(' ').filter((w) => !/^(dr|د)\.?$/i.test(w))[0];
@@ -193,11 +194,11 @@ function WorkRow({ w, today, last }: { w: Work; today: string; last: boolean }) 
 
 /** The figures that matter today, for those who handle incidents or answer for a department. */
 function Glance() {
-  const { t, theme, has, can, lang, timeZone } = useApp();
+  const { t, theme, has, can, lang, timeZone, session } = useApp();
   const go = useGo();
   const summary = useData<IncidentSummary>(has('incidents') ? '/incidents/summary' : null).data;
   const month = dayOf(new Date(), timeZone).slice(0, 7);
-  const series = useData<MeasureSeries>(can('reports.view') ? `/reports/measures?from=${addMonths(month, -5)}&to=${month}` : null).data;
+  const series = useData<MeasureSeries>(can('reports.view') ? `/reports/measures?from=${addMonths(month, -5)}&to=${month}${figuresOf(session!).query}` : null).data;
   const months = (code: string) => series?.measures.find((m: Measure) => m.code === code)?.months.map((m) => m.value).filter((v): v is number => v !== null) ?? [];
   if (!summary) return <Skeleton rows={1} height={150} />;
   const tiles = [

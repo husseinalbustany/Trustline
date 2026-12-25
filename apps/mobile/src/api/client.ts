@@ -26,15 +26,17 @@ export interface Transport {
 }
 
 const TIMEOUT_MS = 20_000;
+/** A photo over a ward's weak signal takes longer. */
+const UPLOAD_TIMEOUT_MS = 90_000;
 
 /**
  * The real server. The session is a bearer token: the server hands it to a
  * phone once (`client: "mobile"`), and never sets a cookie for it.
  */
 export function liveTransport(base: string, token: () => string | null, fetcher: typeof fetch = fetch): Transport {
-  async function send<R>(path: string, init: RequestInit): Promise<R> {
+  async function send<R>(path: string, init: RequestInit, wait = TIMEOUT_MS): Promise<R> {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => abort.abort(), wait);
     const bearer = token();
     let res: Response;
     try {
@@ -52,8 +54,8 @@ export function liveTransport(base: string, token: () => string | null, fetcher:
     }
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { code?: unknown };
-      const wait = Number(res.headers.get('Retry-After'));
-      throw new ApiError(res.status, typeof data?.code === 'string' ? data.code : undefined, wait > 0 ? wait : undefined);
+      const after = Number(res.headers.get('Retry-After'));
+      throw new ApiError(res.status, typeof data?.code === 'string' ? data.code : undefined, after > 0 ? after : undefined);
     }
     return (res.status === 204 ? undefined : await res.json()) as R;
   }
@@ -74,7 +76,7 @@ export function liveTransport(base: string, token: () => string | null, fetcher:
         method: 'POST',
         body: blob,
         headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(photo.name) },
-      });
+      }, UPLOAD_TIMEOUT_MS);
     },
     picture: (id) => ({ uri: `${base}/attachments/${id}/download`, headers: { Authorization: `Bearer ${token() ?? ''}` } }),
   };
