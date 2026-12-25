@@ -4,7 +4,7 @@ import { initials } from '../lib/format';
 import { useGo } from '../nav';
 import { useApp } from '../state/app';
 import { langNames, langs } from '../words';
-import { Avatar, Button, Card, Press, Row, Section, Segments, Txt, turned } from '../ui/base';
+import { Avatar, Button, Card, Press, Row, Section, Segments, Txt, Glyph } from '../ui/base';
 import { Toggle } from '../ui/form';
 import { Screen } from '../ui/screen';
 import { useSheet } from '../ui/sheet';
@@ -42,7 +42,7 @@ export function Account() {
       <Card pad={4}>
         {([[ListChecks, t('myActions'), 'Actions'], [Bell, t('notifications'), 'Notifications']] as const).map(([Icon, word, to], i) => (
           <Press key={to} onPress={() => go.navigate(to)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, minHeight: 56, borderTopWidth: i ? 1 : 0, borderColor: theme.c.line }}>
-            <Icon size={21} color={theme.c.accentText} style={turned(Icon, rtl)} />
+            <Glyph icon={Icon} size={21} color={theme.c.accentText} />
             <Txt weight={500} style={{ flex: 1 }}>
               {word}
             </Txt>

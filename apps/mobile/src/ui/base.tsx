@@ -7,7 +7,7 @@ import { bandColors, toneColors, type Band, type ColorToken, type Tone, type Wei
 import { device } from '../native/device';
 import { isStill } from './motion';
 
-export type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number; style?: StyleProp<ViewStyle> }>;
+export type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
 const sizes = {
   hero: [40, 46, 700],
@@ -23,7 +23,16 @@ export type TextSize = keyof typeof sizes;
 
 /** Icons that point along the line of text turn with it in Arabic, as on the web. */
 const turning = new Set<unknown>([Send, Undo2, LogOut, ListChecks]);
-export const turned = (icon: unknown, rtl: boolean) => (rtl && turning.has(icon) ? { transform: [{ scaleX: -1 }] } : undefined);
+export function Glyph({ icon: Icon, ...props }: { icon: IconType; size: number; color: string; strokeWidth?: number }) {
+  const { rtl } = useApp();
+  return rtl && turning.has(Icon) ? (
+    <View style={{ transform: [{ scaleX: -1 }] }}>
+      <Icon {...props} />
+    </View>
+  ) : (
+    <Icon {...props} />
+  );
+}
 
 /** All text goes through here: the look's face, the person's size, and Arabic's taller lines. */
 export function Txt({ size = 'body', color = 'foreground', weight, center, lines, style, children, header, tabular, live }: {
@@ -110,7 +119,7 @@ export function Button({ title, onPress, kind = 'primary', icon: Icon, busy, dis
   style?: StyleProp<ViewStyle>;
   small?: boolean;
 }) {
-  const { theme, rtl } = useApp();
+  const { theme } = useApp();
   const { c } = theme;
   const look = {
     primary: { bg: c.accent, fg: c.accentFg, edge: c.accent },
@@ -143,7 +152,7 @@ export function Button({ title, onPress, kind = 'primary', icon: Icon, busy, dis
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={look.fg} /> : Icon ? <Icon size={small ? 17 : 20} color={look.fg} strokeWidth={2.2} style={turned(Icon, rtl)} /> : null}
+      {busy ? <ActivityIndicator color={look.fg} /> : Icon ? <Glyph icon={Icon} size={small ? 17 : 20} color={look.fg} strokeWidth={2.2} /> : null}
       <Txt size={small ? 'label' : 'body'} weight={600} color={look.fg} style={{ flexShrink: 1 }} center>
         {title}
       </Txt>
@@ -160,10 +169,10 @@ export function IconButton({ icon: Icon, label, onPress, color, bg, size = 44, b
   size?: number;
   badge?: number;
 }) {
-  const { theme, lang, rtl } = useApp();
+  const { theme, lang } = useApp();
   return (
     <Press onPress={onPress} label={badge ? `${label}, ${badge}` : label} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: bg }}>
-      <Icon size={22} color={color ?? theme.c.foreground} strokeWidth={2} style={turned(Icon, rtl)} />
+      <Glyph icon={Icon} size={22} color={color ?? theme.c.foreground} strokeWidth={2} />
       {!!badge && (
         <View style={{ position: 'absolute', top: 3, end: 1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: theme.c.thread, alignItems: 'center', justifyContent: 'center' }}>
           <Txt size="micro" color="#06201f" style={{ fontSize: 11, lineHeight: 14 }} key={lang}>
