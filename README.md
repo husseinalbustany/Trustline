@@ -12,6 +12,7 @@ tenant isolation, and the bilingual web shell.
 | --- | --- |
 | `apps/api` | NestJS API. Postgres through Drizzle, migrations in `apps/api/drizzle`. |
 | `apps/web` | Next.js web app, in English, Arabic (right-to-left) and French. |
+| `apps/mobile` | Expo (React Native) app for Android and iOS, in the same three languages: [docs/specs/mobile-app.md](docs/specs/mobile-app.md). |
 | `docker-compose.yml` | Postgres for local development. |
 
 ## Web app structure

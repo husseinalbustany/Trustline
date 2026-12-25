@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/app';
 import { bandColors, toneColors, type Band, type ColorToken, type Tone, type Weight } from '../theme';
 import { device } from '../native/device';
+import { isStill } from './motion';
 
 export type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -72,7 +73,7 @@ export function Press({ onPress, children, style, label, role = 'button', select
   disabled?: boolean;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 50, bounciness: 0 }).start();
+  const to = (v: number) => isStill() || Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 50, bounciness: 0 }).start();
   return (
     <Pressable
       accessibilityRole={role}

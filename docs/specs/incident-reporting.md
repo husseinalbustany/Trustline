@@ -99,6 +99,10 @@ for a unit covers that unit and every unit beneath it in the tree. So:
   (a near miss or hazard with harm other than `none`), `unknown_category`, `unknown_org_unit`.
   `startedAt` (ISO date-time) is stored only if it lies within the 24 hours before now and
   not more than 5 minutes ahead; otherwise it is ignored, never refused: a wrong phone clock must not block a report.
+  `submissionId` (uuid, optional): the number the device gave this report. The same person sending it
+  again gets the first answer back (201, the same reference) and nothing is written twice, so a phone that lost the
+  answer can send again. It is dropped from an anonymous report, where it would tie two reports to one device,
+  and the public report form does not take it. It is left out of exports.
 - `GET /incidents?status=&mine=true&page=&pageSize=` → `{ items, total }`,
   only incidents the caller may see. `mine=true` limits to ones they reported.
   Further optional filters, all applied inside what the caller may see, with `total` to match:

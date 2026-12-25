@@ -25,6 +25,7 @@ import { CourseScreen, Quiz, Scan, SessionScreen } from './screens/training';
 import { AppProvider, useApp } from './state/app';
 import { Press, Txt, useBottom, type IconType } from './ui/base';
 import { useFaces } from './ui/fonts';
+import { isStill, ms } from './ui/motion';
 import { SheetHost } from './ui/sheet';
 
 const Stack = createNativeStackNavigator<Routes>();
@@ -102,7 +103,7 @@ function Enter({ children, up }: { children: ReactNode; up?: boolean }) {
   const { rtl } = useApp();
   const at = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    Animated.timing(at, { toValue: 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(at, { toValue: 0, duration: ms(280), easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [at]);
   const from = at.interpolate({ inputRange: [0, 1], outputRange: [0, up ? 90 : rtl ? -70 : 70] });
   return <Animated.View style={{ flex: 1, opacity: at.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [up ? { translateY: from } : { translateX: from }] }}>{children}</Animated.View>;
@@ -122,7 +123,7 @@ function Screens() {
       {session ? (
         <NavigationContainer documentTitle={{ enabled: false }} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.c.canvas, card: theme.c.panel, text: theme.c.foreground, border: theme.c.line, primary: theme.c.accent } }}>
           <Stack.Navigator
-            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.c.canvas } }}
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.c.canvas }, ...(isStill() && { animation: 'fade' as const }) }}
             screenLayout={Platform.OS === 'web' ? ({ children, route }) => (route.name === 'Tabs' ? <>{children}</> : <Enter up={route.name === 'Report' || route.name === 'Scan'}>{children}</Enter>) : undefined}
           >
             <Stack.Screen name="Tabs" component={Tabs} />

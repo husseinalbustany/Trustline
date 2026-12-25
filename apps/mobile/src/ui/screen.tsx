@@ -8,6 +8,7 @@ import { useGo } from '../nav';
 import { ApiError } from '../api/client';
 import { Button, IconButton, Press, Row, Txt, useBottom, type IconType } from './base';
 import { ProgressLine } from './line';
+import { isStill } from './motion';
 
 /** Content never runs wider than this: on a tablet it stays readable, in the middle. */
 export const MAX = 720;
@@ -171,6 +172,7 @@ export function Skeleton({ rows = 3, height = 92 }: { rows?: number; height?: nu
   const { theme, t } = useApp();
   const glow = useRef(new Animated.Value(0.45)).current;
   useEffect(() => {
+    if (isStill()) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(glow, { toValue: 1, duration: 700, useNativeDriver: true }),

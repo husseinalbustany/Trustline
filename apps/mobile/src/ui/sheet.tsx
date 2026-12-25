@@ -6,6 +6,7 @@ import { useApp } from '../state/app';
 import type { T } from '../words';
 import { IconButton, Row, Txt, useBottom } from './base';
 import { MAX } from './screen';
+import { isStill, ms } from './motion';
 
 /** A sheet comes up over the page, which does not move; dragging it down, the back button or a tap beside it closes it. */
 type Title = string | ((t: T) => string);
@@ -23,13 +24,13 @@ export function SheetHost({ children }: { children: ReactNode }) {
   const y = useRef(new Animated.Value(1)).current;
 
   const close = useCallback(() => {
-    Animated.timing(y, { toValue: 1, duration: 190, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setSheet(null));
+    Animated.timing(y, { toValue: 1, duration: ms(190), easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setSheet(null));
   }, [y]);
   const open = useCallback<Sheets['open']>(
     (title, body) => {
       setSheet({ title, body });
       y.setValue(1);
-      Animated.timing(y, { toValue: 0, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      Animated.timing(y, { toValue: 0, duration: ms(300), easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       AccessibilityInfo.announceForAccessibility?.(typeof title === 'string' ? title : title(t));
     },
     [y, t],
@@ -45,7 +46,7 @@ export function SheetHost({ children }: { children: ReactNode }) {
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => g.dy > 6,
         onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy) / height),
-        onPanResponderRelease: (_, g) => (g.dy > 110 || g.vy > 0.9 ? close() : Animated.spring(y, { toValue: 0, useNativeDriver: true, bounciness: 3 }).start()),
+        onPanResponderRelease: (_, g) => (g.dy > 110 || g.vy > 0.9 ? close() : Animated.spring(y, { toValue: 0, useNativeDriver: true, bounciness: isStill() ? 0 : 3 }).start()),
       }),
     [y, height, close],
   );

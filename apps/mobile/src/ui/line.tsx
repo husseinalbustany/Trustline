@@ -4,6 +4,7 @@ import { Animated, Easing, View } from 'react-native';
 import { useApp } from '../state/app';
 import { toneColors, type Tone } from '../theme';
 import { Txt, type IconType } from './base';
+import { ms } from './motion';
 
 /**
  * The line: what makes the app Trustline's. One unbroken line joins the
@@ -50,7 +51,7 @@ export function StageLine({ stages, at, ended, onDeck, labels = true }: { stages
   const grow = useRef(new Animated.Value(0)).current;
   const share = stages.length > 1 ? at / (stages.length - 1) : 0;
   useEffect(() => {
-    const run = Animated.timing(grow, { toValue: share, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    const run = Animated.timing(grow, { toValue: share, duration: ms(650), easing: Easing.out(Easing.cubic), useNativeDriver: false });
     run.start();
     return () => run.stop();
   }, [grow, share]);
@@ -91,7 +92,7 @@ export function ProgressLine({ share, color, track, height = 4 }: { share: numbe
   const { theme } = useApp();
   const at = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const run = Animated.timing(at, { toValue: Math.max(0, Math.min(1, share)), duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    const run = Animated.timing(at, { toValue: Math.max(0, Math.min(1, share)), duration: ms(320), easing: Easing.out(Easing.cubic), useNativeDriver: false });
     run.start();
     return () => run.stop();
   }, [at, share]);

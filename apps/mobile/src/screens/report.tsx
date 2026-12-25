@@ -14,6 +14,7 @@ import { Choice, Picker, Toggle } from '../ui/form';
 import { ProgressLine, StageLine } from '../ui/line';
 import { BackIcon, Pending, wide } from '../ui/screen';
 import { useSheet } from '../ui/sheet';
+import { isStill, ms } from '../ui/motion';
 
 const typeIcons = { incident: TriangleAlert, near_miss: Eye, hazard: ShieldAlert };
 const harms: HarmLevel[] = ['none', 'mild', 'moderate', 'severe', 'death'];
@@ -60,7 +61,7 @@ export function Report() {
     slide.setValue(next > step ? 1 : -1);
     setStep(next);
     scroller.current?.scrollTo({ y: 0, animated: false });
-    Animated.timing(slide, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(slide, { toValue: 0, duration: ms(260), easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   };
   const started = !!(type || text || photos.length);
   const leave = () => {
@@ -238,7 +239,7 @@ function Tell({ value, onChange }: { value: string; onChange: (v: string) => voi
   const wave = useRef(new Animated.Value(0)).current;
   const before = useRef('');
   useEffect(() => {
-    if (!stop) return;
+    if (!stop || isStill()) return;
     const loop = Animated.loop(Animated.sequence([Animated.timing(wave, { toValue: 1, duration: 620, useNativeDriver: true }), Animated.timing(wave, { toValue: 0, duration: 620, useNativeDriver: true })]));
     loop.start();
     return () => loop.stop();
@@ -373,7 +374,7 @@ function Done({ result, code }: { result: Sent | 'kept'; code?: string }) {
   const sent = kept ? null : result.report;
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(rise, { toValue: 1, useNativeDriver: true, bounciness: 9, speed: 9 }).start();
+    Animated.spring(rise, { toValue: 1, useNativeDriver: true, bounciness: isStill() ? 0 : 9, speed: isStill() ? 100 : 9 }).start();
   }, [rise]);
   const Icon = kept ? CloudOff : CircleCheck;
   return (
