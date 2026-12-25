@@ -30,7 +30,7 @@ sees. The attachments area never reads another area's tables.
 
 | Record | See and download | Add | Remove (record still open) | Open while |
 |---|---|---|---|---|
-| Incident | whoever sees the incident **in full** (its handlers). Its reporter, if they see it only because they reported it, does not. | whoever may triage it, and its assignee. Its named reporter too while it is still `new`, so that a photo can follow the report (the mobile app); they still see and remove nothing | whoever added the file, or anyone who may triage it | not `closed`, `rejected` or `duplicate` |
+| Incident | whoever sees the incident **in full** (its handlers). Its reporter, if they see it only because they reported it, does not. | whoever may triage it, and its assignee. Its named reporter too while it is still `new`, so that a photo can follow the report (the mobile app); they still see and remove nothing, and only those told who reported see who added these files (`uploadedBy` is null for the others, and the audit trail says "The reporter") | whoever added the file, or anyone who may triage it | not `closed`, `rejected` or `duplicate` |
 | Action | whoever may read the action | its owner, and anyone who manages it | whoever added it, or a manager | `open` or `in_progress`; `completion_evidence` is also accepted in the call that completes it (see below) |
 | Investigation | whoever may read it | its lead, its team, and whoever manages investigations covering it | whoever added it, the lead, or a manager | `open` or `in_review` |
 | Document | whoever may manage the document | its owner, and `policies.manage` covering it | whoever added it, or the owner | not `retired` |

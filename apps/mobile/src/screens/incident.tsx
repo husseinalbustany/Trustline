@@ -1,5 +1,5 @@
 import { Camera, CircleDot, Clock, Lock, MessageSquare, OctagonAlert, Play, Send, SquareCheckBig, TriangleAlert, Undo2, Users, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import type { AssignableUser, AttachmentList, HarmLevel, Incident, IncidentEvent, OrgUnit, StatusMove } from '../api/types';
 import { agoText, initials, momentText } from '../lib/format';
@@ -382,10 +382,17 @@ function Comments({ i, post }: { i: Incident; post: (body: string, visibility: '
 }
 
 function FileTile({ id, name, image }: { id: string; name: string; image: boolean }) {
-  const { theme, fileSource } = useApp();
-  const source = image ? fileSource(id) : null;
-  return source ? (
-    <Image accessibilityLabel={name} source={source} style={{ width: 104, height: 104, borderRadius: theme.radius.control, backgroundColor: theme.c.sunken }} />
+  const { theme, picture } = useApp();
+  const [uri, setUri] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (image) picture(id).then((found) => on && setUri(found), () => {});
+    return () => {
+      on = false;
+    };
+  }, [id, image, picture]);
+  return uri ? (
+    <Image accessibilityLabel={name} source={{ uri }} style={{ width: 104, height: 104, borderRadius: theme.radius.control, backgroundColor: theme.c.sunken }} />
   ) : (
     <View style={{ width: 104, height: 104, borderRadius: theme.radius.control, backgroundColor: theme.c.sunken, padding: 10, justifyContent: 'flex-end' }}>
       <Txt size="meta" lines={3}>

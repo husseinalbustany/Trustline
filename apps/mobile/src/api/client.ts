@@ -21,8 +21,8 @@ export interface Transport {
   request<R>(path: string, init?: Request): Promise<R>;
   /** A file as the raw body, its name in a header, as the API takes it. */
   upload<R>(path: string, photo: Photo): Promise<R>;
-  /** Where a picture kept as evidence is read from, with what proves who asks. */
-  picture(id: string): { uri: string; headers?: Record<string, string> };
+  /** A picture kept as evidence, as a data URI: held in memory, where an address would leave it in the phone's image cache. */
+  picture(id: string): Promise<string>;
 }
 
 const TIMEOUT_MS = 20_000;
@@ -34,7 +34,7 @@ const UPLOAD_TIMEOUT_MS = 90_000;
  * phone once (`client: "mobile"`), and never sets a cookie for it.
  */
 export function liveTransport(base: string, token: () => string | null, fetcher: typeof fetch = fetch): Transport {
-  async function send<R>(path: string, init: RequestInit, wait = TIMEOUT_MS): Promise<R> {
+  async function send<R>(path: string, init: RequestInit, wait = TIMEOUT_MS, read: (res: Response) => Promise<unknown> = (res) => res.json()): Promise<R> {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), wait);
     const bearer = token();
@@ -57,7 +57,7 @@ export function liveTransport(base: string, token: () => string | null, fetcher:
       const after = Number(res.headers.get('Retry-After'));
       throw new ApiError(res.status, typeof data?.code === 'string' ? data.code : undefined, after > 0 ? after : undefined);
     }
-    return (res.status === 204 ? undefined : await res.json()) as R;
+    return (res.status === 204 ? undefined : await read(res)) as R;
   }
   return {
     request: (path, init) =>
@@ -78,7 +78,15 @@ export function liveTransport(base: string, token: () => string | null, fetcher:
         headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(photo.name) },
       }, UPLOAD_TIMEOUT_MS);
     },
-    picture: (id) => ({ uri: `${base}/attachments/${id}/download`, headers: { Authorization: `Bearer ${token() ?? ''}` } }),
+    async picture(id) {
+      const blob = await send<Blob>(`/attachments/${id}/download`, { method: 'GET' }, UPLOAD_TIMEOUT_MS, (res) => res.blob());
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).replace(/^data:[^;,]*/, 'data:image/jpeg'));
+        reader.onerror = () => reject(new OfflineError());
+        reader.readAsDataURL(blob);
+      });
+    },
   };
 }
 
@@ -90,8 +98,9 @@ export function wordsOf(err: unknown): WordKey {
     case 'wrong_password':
       return 'e_password';
     case 'password_locked':
-    case 'signing_pin_locked':
       return 'e_locked';
+    case 'signing_pin_locked':
+      return 'e_pinLocked';
     case 'same_person':
       return 'e_samePerson';
     case 'investigation_required':

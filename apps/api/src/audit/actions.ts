@@ -225,7 +225,7 @@ export const AUDIT_ACTIONS = {
   // Evidence file attachments (docs/specs/attachments.md), filed under the
   // record they are attached to (a risk review's: its risk): each carries
   // the file's SHA-256, never its content.
-  attachment_added: code('organization', null, ['recordType', 'recordId', 'purpose', 'fileName', 'contentType', 'sizeBytes', 'sha256'], { module: 'core' }),
+  attachment_added: code('organization', null, ['recordType', 'recordId', 'purpose', 'fileName', 'contentType', 'sizeBytes', 'sha256', 'byReporter'], { module: 'core', maskActor: true }),
   attachment_downloaded: code('organization', null, ['recordType', 'recordId', 'sha256'], { module: 'core' }),
   attachment_removed: code('organization', null, ['recordType', 'recordId', 'sha256', 'reason'], { module: 'core' }),
   attachment_scanned: code('organization', null, ['recordType', 'recordId', 'sha256', 'result'], { module: 'core' }),

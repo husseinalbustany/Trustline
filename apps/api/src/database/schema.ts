@@ -9132,6 +9132,8 @@ export const attachments = pgTable(
     scanStatus: attachmentScanStatus().notNull(),
     scanCheckedAt: timestamp({ withTimezone: true }),
     uploadedBy: uuid().notNull(),
+    /** Added by an incident's reporter as such, with their report: who that is, is told only to those told the reporter. */
+    byReporter: boolean().notNull().default(false),
     uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     removedBy: uuid(),
     removedAt: timestamp({ withTimezone: true }),

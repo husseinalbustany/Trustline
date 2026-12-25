@@ -46,6 +46,7 @@ const fields = {
   scanStatus: attachments.scanStatus,
   uploadedAt: attachments.uploadedAt,
   uploadedBy: { id: uploader.id, name: uploader.name },
+  byReporter: attachments.byReporter,
   removedAt: attachments.removedAt,
   removedBy: { id: remover.id, name: remover.name },
   removeReason: attachments.removeReason,
@@ -163,6 +164,7 @@ export class AttachmentsService {
           storageKey,
           scanStatus: this.scanMode === 'none' ? 'not_scanned' : 'pending',
           uploadedBy: auth.user.id,
+          byReporter: record.addsUnseen === true,
         });
         await this.provisioning.audit(tx, auth.tenant.id, auth.user.id, 'attachment_added', record.auditEntity.type, record.auditEntity.id, {
           recordType: input.recordType,
@@ -172,11 +174,12 @@ export class AttachmentsService {
           contentType: kind.contentType,
           sizeBytes: bytes.length,
           sha256,
+          ...(record.addsUnseen && { byReporter: true }),
         }, ip);
         // The bytes last: a refusal above stores nothing.
         await this.store.put(storageKey, bytes);
         stored = true;
-        return this.one(tx, id);
+        return this.one(tx, id, record);
       });
     } catch (error) {
       if (stored) await this.store.delete(storageKey).catch(() => undefined);
@@ -184,14 +187,14 @@ export class AttachmentsService {
     }
   }
 
-  private async one(tx: Transaction, id: string) {
+  private async one(tx: Transaction, id: string, record: AttachmentAccess) {
     const [row] = await tx
       .select(fields)
       .from(attachments)
       .innerJoin(uploader, eq(uploader.id, attachments.uploadedBy))
       .leftJoin(remover, eq(remover.id, attachments.removedBy))
       .where(eq(attachments.id, id));
-    return shape(row);
+    return shape(row, record);
   }
 
   /** `GET /attachments`: a record's files, removed ones marked, newest first. */
@@ -209,7 +212,7 @@ export class AttachmentsService {
         canAdd: record.canAdd && record.open,
         purposes: record.purposes,
         items: rows.map(({ uploadedById, ...row }) => ({
-          ...shape(row),
+          ...shape(row, record),
           canRemove: record.open && row.removedAt === null && (uploadedById === auth.user.id || record.canRemoveAny),
         })),
       };
@@ -297,7 +300,7 @@ export class AttachmentsService {
         sha256: row.sha256,
         reason,
       }, ip);
-      return { key: row.storageKey, shown: await this.one(tx, id) };
+      return { key: row.storageKey, shown: await this.one(tx, id, record) };
     });
     // After the commit: a removal that did not commit keeps its bytes.
     await this.store.delete(result.key).catch((error: Error) => this.logger.error(`Removed attachment's bytes not deleted: ${error.message}`));
@@ -307,13 +310,18 @@ export class AttachmentsService {
 
 type Row = {
   uploadedBy: { id: string; name: unknown } | null;
+  byReporter: boolean;
   removedAt: Date | null;
   removedBy: { id: string; name: unknown } | null;
   removeReason: string | null;
 } & Record<string, unknown>;
 
-/** Removed: who, when and why together; null otherwise. */
-function shape<T extends Row>(row: T) {
-  const { removedAt, removedBy, removeReason, ...rest } = row;
-  return { ...rest, removed: removedAt ? { at: removedAt, by: removedBy, reason: removeReason } : null };
+/**
+ * Removed: who, when and why together; null otherwise. Who added it is
+ * null where that would name an incident's reporter to someone not told it.
+ */
+function shape<T extends Row>(row: T, record: AttachmentAccess) {
+  const { removedAt, removedBy, removeReason, byReporter, uploadedBy, ...rest } = row;
+  const hidden = byReporter && record.toldReporter === false;
+  return { ...rest, uploadedBy: hidden ? null : uploadedBy, removed: removedAt ? { at: removedAt, by: removedBy, reason: removeReason } : null };
 }

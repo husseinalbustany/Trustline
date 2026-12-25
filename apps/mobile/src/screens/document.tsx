@@ -181,7 +181,7 @@ export function Approval() {
                     confirm: t(approve ? 'approve' : 'confirmReview'),
                     comment: { label: t('note_start') },
                     submit: (password, comment) => send(`${path}/approve`, { body: { password, ...(comment && { comment }), revision: v.revision } }),
-                    done: t('approved'),
+                    done: t(approve ? 'approved' : 'reviewSigned'),
                     after: () => go.goBack(),
                   })
                 }
@@ -247,7 +247,7 @@ export function Approval() {
                   <View style={{ paddingTop: 16, gap: 1 }}>
                     <Txt weight={600}>{who}</Txt>
                     <Txt size="meta" color="muted">
-                      {[t(s.kind === 'approve' ? 'todoApprove' : 'todoReview'), s.decidedAt ? momentText(s.decidedAt, lang, timeZone) : ''].filter(Boolean).join(' · ')}
+                      {[t(s.kind === 'approve' ? 'stepApprove' : 'stepReview'), s.decidedAt ? momentText(s.decidedAt, lang, timeZone) : ''].filter(Boolean).join(' · ')}
                     </Txt>
                   </View>
                 </Node>

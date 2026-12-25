@@ -64,7 +64,8 @@ export const device: Device = {
     };
   },
   biometrics: {
-    available: async () => (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync()),
+    // A face, a fingerprint, or only the phone's own code.
+    available: async () => (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE,
     ask: async (reason, cancel) => (await LocalAuthentication.authenticateAsync({ promptMessage: reason, cancelLabel: cancel })).success,
   },
   async photo(from) {
@@ -73,18 +74,24 @@ export const device: Device = {
     const picked = await (from === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'], exif: false, quality: 1 });
     const asset = picked.canceled ? null : picked.assets[0];
     if (!asset) return null;
-    const context = ImageManipulator.manipulate(asset.uri);
-    if (Math.max(asset.width, asset.height) > 1600) context.resize(asset.width >= asset.height ? { width: 1600 } : { height: 1600 });
-    const saved = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
-    // Kept in memory only: neither copy stays in the app's folder.
-    for (const uri of [saved.uri, asset.uri]) {
-      try {
-        if (uri.startsWith('file:') && (from === 'camera' || uri === saved.uri)) new File(uri).delete();
-      } catch {
-        // Already gone.
+    // Kept in memory only. The picker and the resizing each leave a copy in the app's own cache, the first with its
+    // location: both go, whatever happens. The person's own photo is not touched.
+    const copies = [asset.uri];
+    try {
+      const context = ImageManipulator.manipulate(asset.uri);
+      if (Math.max(asset.width, asset.height) > 1600) context.resize(asset.width >= asset.height ? { width: 1600 } : { height: 1600 });
+      const saved = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
+      copies.push(saved.uri);
+      return { uri: `data:image/jpeg;base64,${saved.base64}`, name: `photo-${Date.now()}.jpg` };
+    } finally {
+      for (const uri of copies) {
+        try {
+          if (uri.startsWith(Paths.cache.uri)) new File(uri).delete();
+        } catch {
+          // Already gone.
+        }
       }
     }
-    return { uri: `data:image/jpeg;base64,${saved.base64}`, name: `photo-${Date.now()}.jpg` };
   },
   async listen(lang, heard, ended) {
     // On the phone only: what a member of staff says about an incident is not sent to a speech company.

@@ -48,7 +48,7 @@ export type App = {
   /** Sends a change and refreshes what is on screen. Refusals are thrown for the screen to say. */
   send<R>(path: string, init: { method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown }): Promise<R>;
   uploadPhoto(path: string, photo: Photo): Promise<void>;
-  fileSource(id: string): { uri: string; headers?: Record<string, string> };
+  picture(id: string): Promise<string>;
   report(body: ReportBody, photos: Photo[]): Promise<Sent | 'kept'>;
   waiting: number;
   /** Reports the server would not take, for their writer to correct. */
@@ -116,6 +116,10 @@ export function AppProvider({ children, transport: given, start, look }: {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // Whose session it is, and whether the server has said so since the app opened.
+  const who = useRef<string | null>(null);
+  const confirmed = useRef(false);
+
   const signOut = useCallback(
     async (reason?: WordKey) => {
       const had = token.current;
@@ -124,7 +128,8 @@ export function AppProvider({ children, transport: given, start, look }: {
       token.current = null;
       await device.secret.remove('trustline.token').catch(() => {});
       // Reports still waiting are the person's own: a session that ended by itself keeps them, signing out does not.
-      if (!reason) await outbox.clear().catch(() => {});
+      if (!reason && who.current) await outbox.clear(who.current).catch(() => {});
+      who.current = null;
       if (!reason) await device.sealed('basics').clear().catch(() => {});
       store.clear();
       setSession(null);
@@ -149,6 +154,7 @@ export function AppProvider({ children, transport: given, start, look }: {
     let me: Session;
     try {
       me = await transport.request<Session>('/auth/me');
+      confirmed.current = true;
       void Promise.all(basicPaths.map((path) => transport.request(path))).then(
         (lists) => {
           lists.forEach((data, i) => store.prime(basicPaths[i], data));
@@ -161,8 +167,10 @@ export function AppProvider({ children, transport: given, start, look }: {
       const saved = JSON.parse(kept) as { me: Session; lists: unknown[] };
       saved.lists.forEach((data, i) => store.prime(basicPaths[i], data));
       me = saved.me;
+      confirmed.current = false;
       setOnline(false);
     }
+    who.current = me.user.id;
     setSession(me);
     setWhy(null);
     await recount(me.user.id);
@@ -170,6 +178,7 @@ export function AppProvider({ children, transport: given, start, look }: {
 
   // Opening the app: settings first, then the session it was left with, behind the lock.
   const opened = useRef(false);
+  const lockable = useRef(false);
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
@@ -184,7 +193,8 @@ export function AppProvider({ children, transport: given, start, look }: {
         if (device.setDirection(next.lang === 'ar')) return device.restart();
         token.current ??= await device.secret.get('trustline.token');
         if (token.current) {
-          if (!start && next.lock && (await device.biometrics.available())) setLocked(true);
+          lockable.current = await device.biometrics.available();
+          if (!start && next.lock && lockable.current) setLocked(true);
           await begin();
         }
       } catch (err) {
@@ -213,6 +223,8 @@ export function AppProvider({ children, transport: given, start, look }: {
   const keepSession = useCallback(
     async (answer: { token?: string }, who: { org: string; email: string }) => {
       if (!answer.token) throw new Error('no session');
+      // Someone may have been signed in before, on a shared phone: what was kept of them must not stand in for this person.
+      await device.sealed('basics').clear().catch(() => {});
       token.current = answer.token;
       await device.secret.set('trustline.token', answer.token);
       setRemembered(who);
@@ -264,13 +276,26 @@ export function AppProvider({ children, transport: given, start, look }: {
 
   const flush = useCallback(async () => {
     if (!session) return;
+    // Opened without a connection, on what was kept: the server says who this is before anything is sent as them.
+    if (!confirmed.current) {
+      try {
+        const me = await transport.request<Session>('/auth/me');
+        confirmed.current = true;
+        who.current = me.user.id;
+        setSession(me);
+        if (me.user.id !== session.user.id) return;
+      } catch (err) {
+        if (sessionOver(err)) await signOut('sessionEnded');
+        return;
+      }
+    }
     const { sent } = await outbox.flush(session.user.id, transport).catch(() => ({ sent: [] }));
     await recount(session.user.id);
     if (sent.length) {
       store.changed();
       say(t(sent.some((s) => s.photosFailed) ? 'e_photo' : 'outboxSent'));
     }
-  }, [session, outbox, recount, transport, store, say, t]);
+  }, [session, outbox, recount, transport, store, say, t, signOut]);
 
   const dropReport = useCallback(
     async (submissionId: string) => {
@@ -321,12 +346,15 @@ export function AppProvider({ children, transport: given, start, look }: {
   const left = useRef<number | null>(null);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') left.current = Date.now();
+      if (state === 'background') {
+        left.current = Date.now();
+        void device.biometrics.available().then((yes) => (lockable.current = yes), () => {});
+      }
       if (state === 'active' && left.current !== null) {
         const away = Date.now() - left.current;
         left.current = null;
-        if (!isPreview && token.current && settings.lock && away > LOCK_AFTER_MS)
-          void device.biometrics.available().then((yes) => yes && setLocked(true));
+        // At once, before anything is drawn.
+        if (!isPreview && token.current && settings.lock && lockable.current && away > LOCK_AFTER_MS) setLocked(true);
         void store.refreshWatched();
         void flush();
       }
@@ -365,7 +393,7 @@ export function AppProvider({ children, transport: given, start, look }: {
     store,
     send,
     uploadPhoto: (path, photo) => transport.upload(path, photo),
-    fileSource: (id) => transport.picture(id),
+    picture: transport.picture,
     report,
     waiting,
     returned,

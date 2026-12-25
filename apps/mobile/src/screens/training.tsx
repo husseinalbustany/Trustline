@@ -324,7 +324,7 @@ export function SessionScreen() {
           <Txt color="muted">{t('attendedOn', { time: timeText(signed.signedAt, lang, timeZone) })}</Txt>
         </Card>
       ) : (
-        s.status === 'cancelled' && <Empty icon={CircleX} title={t('act_cancelled')} />
+        s.status === 'cancelled' && <Empty icon={CircleX} title={t('sessionCancelled')} />
       )}
       <Card style={{ gap: 14 }}>
         {(

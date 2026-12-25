@@ -117,8 +117,12 @@ function Screens() {
     if (shown) void SplashScreen.hideAsync().catch(() => {});
   }, [shown]);
   if (!shown) return <View accessibilityLabel={t('loading')} style={{ flex: 1, backgroundColor: theme.c.deck }} />;
+  // Report and Scan are pushed, not presented as iOS modals: those are drawn over the whole app, the sheets and the lock included.
+  const under = !!session && locked;
   return (
-    <SheetHost>
+    <>
+      <View style={{ flex: 1 }} aria-hidden={under} accessibilityElementsHidden={under} importantForAccessibility={under ? 'no-hide-descendants' : 'auto'}>
+    <SheetHost key={session?.user.id ?? 'signed out'}>
       <StatusBar style="light" />
       {session ? (
         <NavigationContainer documentTitle={{ enabled: false }} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.c.canvas, card: theme.c.panel, text: theme.c.foreground, border: theme.c.line, primary: theme.c.accent } }}>
@@ -127,13 +131,13 @@ function Screens() {
             screenLayout={Platform.OS === 'web' ? ({ children, route }) => (route.name === 'Tabs' ? <>{children}</> : <Enter up={route.name === 'Report' || route.name === 'Scan'}>{children}</Enter>) : undefined}
           >
             <Stack.Screen name="Tabs" component={Tabs} />
-            <Stack.Screen name="Report" component={Report} options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+            <Stack.Screen name="Report" component={Report} options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
             <Stack.Screen name="Incident" component={IncidentScreen} />
             <Stack.Screen name="Document" component={DocumentScreen} />
             <Stack.Screen name="Approval" component={Approval} />
             <Stack.Screen name="Course" component={CourseScreen} />
             <Stack.Screen name="Quiz" component={Quiz} />
-            <Stack.Screen name="Scan" component={Scan} options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="Scan" component={Scan} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="Session" component={SessionScreen} />
             <Stack.Screen name="Actions" component={Actions} />
             <Stack.Screen name="Action" component={ActionScreen} />
@@ -147,8 +151,10 @@ function Screens() {
       ) : (
         <SignIn />
       )}
-      {session && locked && <Lock />}
     </SheetHost>
+      </View>
+      {under && <Lock />}
+    </>
   );
 }
 

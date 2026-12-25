@@ -2,14 +2,15 @@
 jest.mock('../native/device', () => {
   const kept = new Map<string, string>();
   const connection = new Set();
-  return {
+  const phone = {
+    canLock: false,
     kept,
     connection,
     device: {
       feel: jest.fn(),
       secret: { get: async (k: string) => kept.get(k) ?? null, set: async (k: string, v: string) => void kept.set(k, v), remove: async (k: string) => void kept.delete(k) },
       sealed: (name: string) => ({ read: async () => kept.get(name) ?? null, write: async (text: string) => void kept.set(name, text), clear: async () => void kept.delete(name) }),
-      biometrics: { available: async () => false, ask: async () => true },
+      biometrics: { available: async () => phone.canLock, ask: async () => false },
       photo: async () => ({ uri: 'data:image/jpeg;base64,AA==', name: 'photo.jpg' }),
       listen: async () => null,
       onConnection: (changed: unknown) => {
@@ -22,6 +23,7 @@ jest.mock('../native/device', () => {
       uuid: () => `00000000-0000-4000-8000-${String(Math.random()).slice(2, 14).padEnd(12, '0')}`,
     },
   };
+  return phone;
 });
 jest.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true }, jest.fn()] }));
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context/jest/mock').default }));

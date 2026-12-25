@@ -10,6 +10,9 @@ import { wide } from '../ui/screen';
 import { PasswordField } from '../ui/sign';
 import { Mark } from '../ui/mark';
 
+/** Codes and addresses are written left to right in every language. */
+const ltr = { writingDirection: 'ltr' } as const;
+
 export function SignIn() {
   const { t, theme, settings, change, signIn, signInCode, signedOutWhy, remembered } = useApp();
   const insets = useSafeAreaInsets();
@@ -67,11 +70,11 @@ export function SignIn() {
             </View>
           )}
           {step ? (
-            <Field label={t('code')} help={t(step.kind === 'email' ? 'codeEmail' : 'codeApp')} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus onSubmitEditing={() => void go()} />
+            <Field label={t('code')} help={t(step.kind === 'email' ? 'codeEmail' : 'codeApp')} value={code} onChangeText={setCode} style={ltr} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus onSubmitEditing={() => void go()} />
           ) : (
             <>
-              <Field label={t('orgId')} value={org} onChangeText={setOrg} autoCapitalize="none" autoCorrect={false} returnKeyType="next" />
-              <Field label={t('email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
+              <Field style={ltr} label={t('orgId')} value={org} onChangeText={setOrg} autoCapitalize="none" autoCorrect={false} returnKeyType="next" />
+              <Field style={ltr} label={t('email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
               <PasswordField label={t('password')} value={password} onChange={setPassword} onSubmit={() => void go()} />
             </>
           )}
@@ -95,7 +98,9 @@ export function SignIn() {
 
 /** Over everything while the app is locked; the face or fingerprint is asked for at once. */
 export function Lock() {
-  const { t, theme, unlock, signOut } = useApp();
+  const { t, theme, unlock, signOut, waiting, returned } = useApp();
+  const [sure, setSure] = useState(false);
+  const lost = waiting > 0 || returned.length > 0;
   const insets = useSafeAreaInsets();
   const bottom = useBottom(16);
   useEffect(() => {
@@ -113,7 +118,12 @@ export function Lock() {
       </View>
       <View style={[wide, { maxWidth: 480, gap: 10 }]}>
         <Button kind="deck" icon={ScanFace} title={t('unlock')} onPress={() => void unlock()} />
-        <Button kind="deckQuiet" title={t('signOut')} onPress={() => void signOut()} />
+        {sure && (
+          <Txt size="label" center color="deckFg" live>
+            {t('signOutWaiting')}
+          </Txt>
+        )}
+        <Button kind="deckQuiet" title={t(sure ? 'signOutAnyway' : 'signOut')} onPress={() => (lost && !sure ? setSure(true) : void signOut())} />
       </View>
     </View>
   );

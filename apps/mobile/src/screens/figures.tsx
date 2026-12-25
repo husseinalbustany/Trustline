@@ -210,7 +210,7 @@ export function RiskMap() {
               </Txt>
             ))}
           </Row>
-          <Txt size="micro" color="muted" style={{ textAlign: 'right' }}>
+          <Txt size="micro" color="muted" style={{ alignSelf: 'flex-end' }}>
             {t('impact')}
           </Txt>
         </View>

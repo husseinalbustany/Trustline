@@ -21,7 +21,7 @@ function server(rules: Record<string, () => never> = {}) {
       return { id: `i-${init.body.submissionId}`, reference: 'INC' };
     },
     upload: async (path: string) => (rules.upload?.(), photos.push(path), {}),
-    picture: () => ({ uri: '' }),
+    picture: async () => '',
   } as unknown as Transport;
   return { transport, got, photos };
 }
@@ -101,6 +101,13 @@ describe('reports written without a connection', () => {
     await outbox.add({ owner: 'me', body: body(1), photos: [] });
     await outbox.flush('colleague', s.transport);
     expect([s.got, await outbox.count('colleague'), await outbox.count('me')]).toEqual([[], 0, 1]);
+  });
+  it('are deleted for the one who signs out only', async () => {
+    const { outbox } = box();
+    await outbox.add({ owner: 'me', body: body(1), photos: [] });
+    await outbox.add({ owner: 'colleague', body: body(2), photos: [] });
+    await outbox.clear('me');
+    expect([await outbox.count('me'), await outbox.count('colleague')]).toEqual([0, 1]);
   });
   it('are not lost when a photo fails', async () => {
     const { outbox } = box();

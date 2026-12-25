@@ -64,7 +64,8 @@ export class Outbox {
   returned = (owner: string) => this.inTurn(async () => (await this.all()).filter((w) => w.owner === owner && w.refused));
   drop = (submissionId: string) => this.inTurn(async () => this.keep((await this.all()).filter((w) => w.body.submissionId !== submissionId)));
   add = (item: Waiting) => this.inTurn(async () => this.keep([...(await this.all()), item]));
-  clear = () => this.inTurn(() => this.sealed.clear());
+  /** One person's, never a colleague's on the same phone. */
+  clear = (owner: string) => this.inTurn(async () => this.keep((await this.all()).filter((w) => w.owner !== owner)));
 
   /** Sends what waits for this person. Stops at the first sign of no connection; what the server will not take stays, marked, for its writer. */
   flush = (owner: string, transport: Transport) =>

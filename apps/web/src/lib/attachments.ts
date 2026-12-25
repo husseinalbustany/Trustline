@@ -17,7 +17,8 @@ export type Attachment = {
   sizeBytes: number;
   sha256: string;
   scanStatus: ScanStatus;
-  uploadedBy: Named;
+  /** Null where it would name an incident’s reporter to someone who is not told. */
+  uploadedBy: Named | null;
   uploadedAt: string;
   removed: { at: string; by: Named; reason: string | null } | null;
   canRemove: boolean;

@@ -59,11 +59,14 @@ Signatures ask for the password or the signing PIN each time, as on the web.
   reports waiting to be sent, and the lists the report form needs (the
   hospital's departments and categories, and who is signed in).
 - The app asks for the face, fingerprint or phone code when it opens and
-  after a minute away, where the phone has one.
+  after a minute away, where the phone has one. The lock covers everything,
+  open sheets included.
 - Records are hidden from the app switcher and, on Android, from
   screenshots.
 - Photos are made again as JPEGs of at most 1600 px, which removes where
-  and on what phone they were taken. They are not saved to the gallery.
+  and on what phone they were taken. They are not saved to the gallery,
+  and the copies the picker makes are deleted. Evidence is shown from
+  memory, never from the phone's image cache.
 - Speech is turned into text on the phone itself. Where the phone cannot,
   the microphone button says so: nothing said is sent to a speech service.
 
@@ -71,9 +74,10 @@ Signatures ask for the password or the signing PIN each time, as on the web.
 
 A report can be written with no signal. It waits, encrypted, under the
 account that wrote it, and is sent once when the connection is back
-(`submissionId`, incident-reporting.md). One the server refuses is given
+(`submissionId`, incident-reporting.md), after the server has said that the
+same person is signed in. One the server refuses is given
 back to its writer to correct. A session that ends keeps it; signing out
-deletes it, after a warning. An anonymous report is never kept: its
+deletes that person's, after a warning, and never a colleague's. An anonymous report is never kept: its
 follow-up code is shown once, so it is sent only while the person looks.
 Everything else needs the connection and says so.
 
@@ -85,8 +89,9 @@ is built for phones does not contain it.
 
 ## Which server
 
-`EXPO_PUBLIC_API_URL`, set when the app is built. Without it, the app
-speaks to the demonstration server.
+`EXPO_PUBLIC_API_URL`, set when the app is built. A build for people stops
+without it (`metro.config.js`), and the preview cannot be built for a
+phone. In development the app speaks to the API on the same computer.
 
 ## Building for Android on a PC
 
@@ -100,6 +105,7 @@ pnpm install
 cd apps/mobile
 npx expo prebuild --platform android
 cd android
+set EXPO_PUBLIC_API_URL=https://<the server>/api/v1
 gradlew assembleRelease
 ```
 

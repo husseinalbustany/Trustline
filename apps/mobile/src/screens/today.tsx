@@ -175,7 +175,7 @@ function WorkRow({ w, today, last }: { w: Work; today: string; last: boolean }) 
   const { t, name, theme } = useApp();
   const open = useOpen();
   const dayWord = useDayWord();
-  const when = w.now ? t('whenNow') : w.due === null ? null : w.late ? (w.due === today ? t('overdue') : t('wasDue', { date: dayWord(w.due, today) })) : dayWord(w.due, today);
+  const when = w.now ? t('whenNow') : w.due === null ? null : w.late ? (w.due === today ? t('overdue') : t('wasDue', { date: dayWord(w.due, today) })) : dayWord(w.due, today, true);
   const title = typeof w.title === 'string' ? w.title : name(w.title);
   return (
     <Node icon={icons[w.icon]} tone={w.now ? 'good' : w.late ? 'danger' : w.tone} last={last} gap={10} color={theme.c.accent}>

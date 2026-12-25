@@ -81,7 +81,7 @@ export class DemoServer implements Transport {
   private may = (p: string) => seed.permissions[this.role].split(' ').includes(p);
   private today = () => dayOf(new Date(), TZ);
 
-  picture = (id: string) => ({ uri: this.photos.get(id) ?? samplePhoto });
+  picture = async (id: string) => this.photos.get(id) ?? samplePhoto;
 
   async upload<R>(path: string, photo: Photo): Promise<R> {
     await wait(this.pace);
