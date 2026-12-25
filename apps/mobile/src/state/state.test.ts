@@ -37,6 +37,20 @@ describe('the server link', () => {
     expect(asked.map((i) => (i.headers as Record<string, string>).Authorization)).toEqual([undefined, 'Bearer T']);
     expect(asked.every((i) => i.credentials === 'omit')).toBe(true);
   });
+  it('sends a photo as its bytes, and reads one back, without a data address going to fetch', async () => {
+    const photo = Uint8Array.from({ length: 70_001 }, (_, i) => (i * 31) % 256);
+    const asked: [string, RequestInit][] = [];
+    const link = liveTransport('https://x/api', () => 'T', (async (url: string, init: RequestInit) => {
+      asked.push([url, init]);
+      return { ...answer(200, {}), arrayBuffer: async () => photo.buffer };
+    }) as never);
+    const uri = await link.picture('p');
+    expect(Buffer.from(uri.split(',')[1], 'base64').equals(Buffer.from(photo))).toBe(true);
+    await link.upload('/attachments', { uri, name: 'صورة.jpg' });
+    expect(asked.map(([url]) => url)).toEqual(['https://x/api/attachments/p/download', 'https://x/api/attachments']);
+    expect(Buffer.from(asked[1][1].body as unknown as Uint8Array).equals(Buffer.from(photo))).toBe(true);
+    expect(asked[1][1].headers).toMatchObject({ 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('صورة.jpg') });
+  });
   it('tells no connection from a refusal, and a refused signature from a session that ended', async () => {
     const link = (f: () => Promise<Response>) => liveTransport('', () => null, f as never).request('/a').catch((e: unknown) => e);
     expect(await link(async () => Promise.reject(new TypeError('Network request failed')))).toBeInstanceOf(OfflineError);

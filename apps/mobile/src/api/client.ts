@@ -1,3 +1,4 @@
+import { fromBase64, toBase64 } from '../lib/bytes';
 import type { WordKey } from '../words';
 
 /** What the server refused, with its own code (`stale_incident`, `wrong_password`…). */
@@ -66,26 +67,17 @@ export function liveTransport(base: string, token: () => string | null, fetcher:
         ...(init?.body !== undefined && { body: JSON.stringify(init.body), headers: { 'Content-Type': 'application/json' } }),
       }),
     async upload(path, photo) {
-      let blob: Blob;
-      try {
-        blob = await (await fetcher(photo.uri)).blob();
-      } catch {
-        throw new OfflineError();
-      }
+      // As bytes: on Android the app's fetch cannot read a data address.
+      const body = fromBase64(photo.uri.slice(photo.uri.indexOf(',') + 1)) as unknown as BodyInit;
       return send(path, {
         method: 'POST',
-        body: blob,
+        body,
         headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(photo.name) },
       }, UPLOAD_TIMEOUT_MS);
     },
     async picture(id) {
-      const blob = await send<Blob>(`/attachments/${id}/download`, { method: 'GET' }, UPLOAD_TIMEOUT_MS, (res) => res.blob());
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).replace(/^data:[^;,]*/, 'data:image/jpeg'));
-        reader.onerror = () => reject(new OfflineError());
-        reader.readAsDataURL(blob);
-      });
+      const bytes = await send<ArrayBuffer>(`/attachments/${id}/download`, { method: 'GET' }, UPLOAD_TIMEOUT_MS, (res) => res.arrayBuffer());
+      return `data:image/jpeg;base64,${toBase64(new Uint8Array(bytes))}`;
     },
   };
 }

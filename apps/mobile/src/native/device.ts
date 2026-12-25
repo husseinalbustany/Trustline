@@ -10,17 +10,11 @@ import * as ScreenCapture from 'expo-screen-capture';
 import * as SecureStore from 'expo-secure-store';
 import { ExpoSpeechRecognitionModule as Speech } from 'expo-speech-recognition';
 import { I18nManager, Platform } from 'react-native';
+import { toBase64 } from '../lib/bytes';
 import type { Device } from './device.types';
 
 const options: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const KEY = 'trustline.sealing.key';
-
-const toBase64 = (text: string) => {
-  const bytes = new TextEncoder().encode(text);
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(out);
-};
 
 async function sealingKey(make: boolean) {
   const held = await SecureStore.getItemAsync(KEY, options);
@@ -52,7 +46,7 @@ export const device: Device = {
         return new TextDecoder().decode(bytes);
       },
       async write(text) {
-        const sealed = await aesEncryptAsync(toBase64(text), (await sealingKey(true))!);
+        const sealed = await aesEncryptAsync(toBase64(new TextEncoder().encode(text)), (await sealingKey(true))!);
         const f = file();
         if (!f.exists) f.create();
         f.write(await sealed.combined('base64'));
