@@ -1,0 +1,104 @@
+{
+  "expo": {
+    "name": "Trustline",
+    "slug": "trustline",
+    "scheme": "trustline",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0c3537",
+    "icon": "./assets/icon.png",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "locales": {
+      "en": "./locales/en.json",
+      "ar": "./locales/ar.json",
+      "fr": "./locales/fr.json"
+    },
+    "extra": {
+      "supportsRTL": true
+    },
+    "ios": {
+      "bundleIdentifier": "me.clinova.trustline",
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": [
+          "en",
+          "ar",
+          "fr"
+        ]
+      }
+    },
+    "android": {
+      "package": "me.clinova.trustline",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-monochrome.png",
+        "backgroundColor": "#0c3537"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
+      ]
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-localization",
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 140,
+          "backgroundColor": "#0c3537"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "To photograph evidence for a report and to scan training session codes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "To add a photo you choose to a report.",
+          "cameraPermission": "To photograph evidence for a report and to scan training session codes.",
+          "microphonePermission": "To write what you say into a report. The sound is not kept."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "To write what you say into a report. The sound is not kept.",
+          "speechRecognitionPermission": "To turn what you say into text, on this device."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "To unlock Trustline with your face."
+        }
+      ]
+    ]
+  }
+}

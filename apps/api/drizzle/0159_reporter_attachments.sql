@@ -1,0 +1,1 @@
+ALTER TABLE "attachments" ADD COLUMN "by_reporter" boolean DEFAULT false NOT NULL;

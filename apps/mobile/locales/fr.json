@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Pour photographier une preuve à joindre à une déclaration et scanner le code d’une session de formation.",
+    "NSPhotoLibraryUsageDescription": "Pour joindre à une déclaration une photo que vous choisissez.",
+    "NSMicrophoneUsageDescription": "Pour écrire ce que vous dites dans une déclaration. Le son n’est pas conservé.",
+    "NSSpeechRecognitionUsageDescription": "Pour transformer vos paroles en texte, sur cet appareil.",
+    "NSFaceIDUsageDescription": "Pour déverrouiller Trustline avec votre visage."
+  }
+}

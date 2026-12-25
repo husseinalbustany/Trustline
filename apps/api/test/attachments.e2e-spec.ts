@@ -133,13 +133,19 @@ describe('evidence file attachments', () => {
     expect(list.items.map((i: Attachment) => i.id)).toContain(png.id);
     // Its reporter, who sees it only as such: as if there were none.
     await as(nurse).get(`/attachments?recordType=incident&recordId=${incident.id}`).expect(404);
-    await upload(nurse, onIncident(), PNG, 'mine.png').expect(404);
+    // They may add the photos taken with it until it is triaged, still without seeing any (the mobile app).
+    await upload(nurse, onIncident(), PNG, 'mine.png').expect(201);
+    await as(nurse).get(`/attachments?recordType=incident&recordId=${incident.id}`).expect(404);
     await as(nurse).get(`/attachments/${png.id}/download`).expect(404);
     // A viewer of another department sees nothing of it.
     await as(d2Viewer).get(`/attachments?recordType=incident&recordId=${incident.id}`).expect(404);
     // A viewer of its department sees it, may not add or remove.
     const seen = (await as(d1Viewer).get(`/attachments?recordType=incident&recordId=${incident.id}`).expect(200)).body;
     expect(seen.canAdd).toBe(false);
+    // Who sent the reporter's photo is told only to those told who reported: not to this viewer, nor by their list.
+    expect(seen.items.find((i: Attachment) => i.fileName === 'mine.png').uploadedBy).toBeNull();
+    expect(JSON.stringify(seen)).not.toContain(nurse.id);
+    expect(seen.items.find((i: Attachment) => i.id === png.id).uploadedBy.id).toBe(quality.id);
     expect(seen.items.find((i: Attachment) => i.id === png.id).canRemove).toBe(false);
     expect((await upload(d1Viewer, onIncident(), PNG, 'x.png').expect(403)).body.code).toBe('missing_permission');
     expect((await as(d1Viewer).post(`/attachments/${png.id}/remove`).send({ reason: 'x' }).expect(403)).body.code).toBe('missing_permission');

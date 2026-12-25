@@ -18,6 +18,13 @@ export type AttachmentAccess = {
   module: ModuleKey;
   /** May see and download its files. False: answered as if it did not exist. */
   canSee: boolean;
+  /**
+   * May add files here though it is not shown them: a reporter's own photos,
+   * sent with the report. Every other request is answered by `canSee`.
+   */
+  addsUnseen?: boolean;
+  /** False: files its reporter added as such are shown without who added them. */
+  toldReporter?: boolean;
   /** May add files (while it is open). */
   canAdd: boolean;
   /** May remove files someone else added (while it is open). Whoever added a file may remove it. */

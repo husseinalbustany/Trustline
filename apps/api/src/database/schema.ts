@@ -858,6 +858,10 @@ export const incidents = pgTable(
     // how long reporting takes. Null when not sent or not believable. It is
     // a time only: it says nothing about who reported.
     reportStartedAt: timestamp({ withTimezone: true }),
+    // The number the reporter's phone gave the report, so that one sent again
+    // because the answer was lost is not stored twice. Kept for a named report
+    // only: an anonymous one must carry nothing its sender's phone also has.
+    submissionId: uuid(),
     // Set by the reporter, corrected at triage.
     harmLevel: incidentHarmLevel().notNull(),
     isSentinel: boolean().notNull().default(false),
@@ -966,6 +970,9 @@ export const incidents = pgTable(
     // A report is found by its follow-up code alone, so within a hospital no
     // two reports may share one. (Reports without a code do not collide.)
     unique('incidents_follow_up_code_key').on(t.tenantId, t.followUpCodeHash),
+    // A report its phone sent twice is one incident. Per person, so that nobody can take another's number.
+    unique('incidents_submission_key').on(t.tenantId, t.reportedBy, t.submissionId),
+    check('incidents_submission_named', sql`${t.submissionId} is null or ${t.reportedBy} is not null`),
     foreignKey({
       name: 'incidents_category_fk',
       columns: [t.tenantId, t.categoryId],
@@ -9125,6 +9132,8 @@ export const attachments = pgTable(
     scanStatus: attachmentScanStatus().notNull(),
     scanCheckedAt: timestamp({ withTimezone: true }),
     uploadedBy: uuid().notNull(),
+    /** Added by an incident's reporter as such, with their report: who that is, is told only to those told the reporter. */
+    byReporter: boolean().notNull().default(false),
     uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     removedBy: uuid(),
     removedAt: timestamp({ withTimezone: true }),

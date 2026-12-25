@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist-preview/
+ios/
+android/
+*.keystore
+*.jks
+*.p8
+*.p12
+coverage/

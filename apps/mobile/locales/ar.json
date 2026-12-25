@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "لتصوير دليل يُرفق بالبلاغ ولمسح رمز الجلسة التدريبية.",
+    "NSPhotoLibraryUsageDescription": "لإضافة صورة تختارها إلى البلاغ.",
+    "NSMicrophoneUsageDescription": "لكتابة ما تقوله في البلاغ. لا يُحفظ الصوت.",
+    "NSSpeechRecognitionUsageDescription": "لتحويل كلامك إلى نص على هذا الجهاز.",
+    "NSFaceIDUsageDescription": "لفتح Trustline بالتعرّف على وجهك."
+  }
+}

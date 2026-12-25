@@ -715,6 +715,17 @@ describe('the audit trail', () => {
       }
     });
 
+    it('does not name who sent a photo with their report from the mobile app, nor find it by their name', async () => {
+      const own = await report(quality);
+      const file = { recordType: 'incident', recordId: own.id, purpose: 'evidence', fileName: 'p.jpg', contentType: 'image/jpeg', sizeBytes: 1, sha256: 'a'.repeat(64) };
+      const entry = (changes: object) => ({ tenantId: a.id, actorId: quality.id, action: 'attachment_added' as const, entityType: 'incident', entityId: own.id, changes });
+      await bench.owner.db.insert(auditLog).values([entry({ ...file, byReporter: true }), entry(file)]);
+      const shown = (await entries(auditor.cookie, `?entityType=incident&entityId=${own.id}&actions=attachment_added`)).items.map((e) => e.actor);
+      expect(shown).toHaveLength(2);
+      expect(shown).toContainEqual({ kind: 'reporter' });
+      expect((await entries(auditor.cookie, `?actorId=${quality.id}&entityType=incident&entityId=${own.id}&actions=attachment_added`)).items).toHaveLength(1);
+    });
+
     it('words the details in the caller’s language, field first, with no arrow in Arabic', async () => {
       const h = await bench.createHospital('words', { locales: ['en', 'ar'] });
       const person = await bench.createStaff(h, 'worded', { role: 'reporter', orgUnitId: null });
