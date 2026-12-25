@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Trustline",
+    "slug": "trustline",
+    "scheme": "trustline",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android", "web"],
+    "web": { "output": "single", "bundler": "metro" }
+  }
+}
