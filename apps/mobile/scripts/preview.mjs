@@ -27,7 +27,7 @@ writeFileSync(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trustline mobile app preview</title>
-<meta name="claude:search" content="A clickable phone preview of the Trustline mobile app for hospitals, on invented data. Tap through the day's work, report an incident in four steps, follow it to its close, read and sign documents, take training and see figures and a risk map. Options switch the person, language, hospital look and dark mode. Also known as an app prototype or mockup.">
+<meta name="claude:search" content="A clickable phone preview of the Trustline mobile app for hospitals, on invented data. Tap through the day's work, report an incident in four steps, follow it to its close, read and sign documents, take training and see figures and a risk map. Options switch the person, language, theme and dark mode. Also known as an app prototype or mockup.">
 <style>
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#0c3336}

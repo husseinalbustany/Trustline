@@ -6,15 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api/client';
 import type { Assignment, Attempt, AttemptResult, Course, QuizState, TrainingSession } from '../api/types';
 import { isPreview, sampleCode } from '../config';
-import { dayText, momentText, numberText, timeText } from '../lib/format';
+import { countRing, stagesRing } from '../lib/ring';
+import { dayOf, dayText, momentText, numberText, timeText } from '../lib/format';
 import { device } from '../native/device';
 import { useGo, useParams } from '../nav';
 import { useApp, useData } from '../state/app';
-import { Button, Card, Pill, Press, Row, Txt, useBottom } from '../ui/base';
+import { Button, Card, Press, Row, Txt, useBottom } from '../ui/base';
 import { Facts } from '../ui/form';
-import { ProgressLine } from '../ui/line';
 import { Prose } from '../ui/prose';
 import { Empty, Pending, Screen } from '../ui/screen';
+import { useRings } from '../ui/rings';
 import { useSign } from '../ui/sign';
 import { useDayWord } from '../ui/words';
 
@@ -31,6 +32,7 @@ export function CourseScreen() {
   const { t, name, lang } = useApp();
   const go = useGo();
   const dayWord = useDayWord();
+  const rings = useRings();
   const [seen, setSeen] = useState(false);
   const page = useData<Course>(`/training/courses/${id}`);
   const mine = useData<{ today: string; items: Assignment[] }>('/training/me');
@@ -57,11 +59,11 @@ export function CourseScreen() {
       title={name(c.name)}
       reading
       onEnd={() => !seen && setSeen(true)}
-      deck={
-        <Txt size="label" weight={400} color="deckMuted">
-          {[t(`dl_${c.delivery}`), t('minutes', { n: c.durationMinutes })].join(' · ')}
-        </Txt>
-      }
+      head={{
+        ring: open ? rings.time({ from: task.assignedAt, due: task.dueOn, mine: true }) : rings.done,
+        title: open ? t(task.state === 'due' ? 'due' : 'wasDue', { date: dayWord(task.dueOn, mine.data!.today) }) : t(task ? 'tr_completed' : `dl_${c.delivery}`),
+        lines: [[t(`dl_${c.delivery}`), t('minutes', { n: c.durationMinutes })].join(' · '), task?.completedAt && dayText(task.completedAt.slice(0, 10), lang, mine.data!.today)],
+      }}
       footer={
         !open ? undefined : !online ? (
           <>
@@ -82,11 +84,6 @@ export function CourseScreen() {
         )
       }
     >
-      {task && (
-        <Pill tone={task.state === 'completed' ? 'good' : task.state === 'due' ? 'info' : 'danger'} icon={task.state === 'completed' ? Award : undefined}>
-          {task.state === 'completed' ? `${t('tr_completed')}${task.completedAt ? ` · ${dayText(task.completedAt.slice(0, 10), lang, mine.data!.today)}` : ''}` : t(task.state === 'due' ? 'due' : 'wasDue', { date: dayWord(task.dueOn, mine.data!.today) })}
-        </Pill>
-      )}
       {c.description && <Txt color="muted">{name(c.description)}</Txt>}
       {(v?.content ?? []).map((part, n) => (
         <View key={n} style={{ gap: 10 }}>
@@ -184,17 +181,13 @@ export function Quiz() {
     <Screen
       back={() => (at ? setAt(at - 1) : go.goBack())}
       eyebrow={t('question', { n: at + 1, of: attempt.questions.length })}
-      deck={
-        <View style={{ gap: 16 }}>
-          <ProgressLine share={(at + 1) / attempt.questions.length} />
-          <Txt size="title" header color="deckFg" live>
-            {name(question.prompt)}
-          </Txt>
-        </View>
-      }
+      head={{
+        ring: { mood: 'calm', arcs: countRing(attempt.questions.map((x) => !!answers[x.id]?.length)), big: numberText(at + 1, lang), small: t('ofMost', { n: attempt.questions.length }) },
+        title: name(question.prompt),
+        lines: [many && t('chooseAll')],
+      }}
       footer={<Button title={last ? t('submitQuiz') : t('next')} busy={busy} disabled={!chosen.length} onPress={() => (last ? void submit() : setAt(at + 1))} />}
     >
-      {many && <Txt color="muted">{t('chooseAll')}</Txt>}
       <View style={{ gap: 11 }}>
         {question.options.map((o) => {
           const on = chosen.includes(o.key);
@@ -279,6 +272,7 @@ export function SessionScreen() {
   const { t, name, lang, theme, timeZone, send } = useApp();
   const go = useGo();
   const sign = useSign();
+  const rings = useRings();
   const page = useData<TrainingSession>(`/training/sessions/${id}`);
   const s = page.data;
   const signed = s?.me?.attendance;
@@ -310,6 +304,15 @@ export function SessionScreen() {
       back
       eyebrow={s.reference}
       title={name(s.course.name)}
+      head={
+        s.status === 'cancelled'
+          ? undefined
+          : {
+              ring: signed ? rings.done : s.status === 'planned' ? rings.stages({ at: 0, of: 3, due: s.startsAt, mine: false }) : { mood: s.status === 'signing' ? 'waiting' : 'calm', arcs: stagesRing(s.status === 'signing' ? 1 : 2, 3), big: timeText(s.startsAt, lang, timeZone) },
+              title: signed ? t('attended') : s.status === 'signing' ? t('whenNow') : dayText(dayOf(s.startsAt, timeZone), lang),
+              lines: [`${timeText(s.startsAt, lang, timeZone)} – ${timeText(s.endsAt, lang, timeZone)}`, name(s.place)],
+            }
+      }
       refresh={page.reload}
       footer={signed || s.status !== 'signing' ? undefined : code ? <Button icon={PenLine} title={t('signAttendance')} onPress={attend} /> : <Button icon={QrCode} title={t('scan')} onPress={() => go.navigate('Scan')} />}
     >

@@ -8,6 +8,7 @@ import { useApp, useData } from '../state/app';
 import type { Tone } from '../theme';
 import { Button, Card, Field, Pill, Row, Section, Segments, Txt, type IconType } from '../ui/base';
 import { HeaderTools } from '../ui/header';
+import { useRings } from '../ui/rings';
 import { Empty, Pending, Screen } from '../ui/screen';
 import { useDayWord } from '../ui/words';
 
@@ -19,8 +20,11 @@ export function Library() {
   useEffect(() => {
     if (given) setTab(given);
   }, [given]);
+  const rings = useRings();
+  const training = useData<{ today: string; items: Assignment[] }>(tab === 'training' ? '/training/me' : null);
+  const mine = (training.data?.items ?? []).filter((x) => x.state !== 'withdrawn');
   return (
-    <Screen title={t('library')} right={<HeaderTools />} refresh={() => store.refreshWatched()}>
+    <Screen title={t('library')} right={<HeaderTools />} refresh={() => store.refreshWatched()} head={mine.length ? { ring: rings.count({ items: mine.map((x) => x.state === 'completed'), late: mine.some((x) => x.state === 'overdue' || x.state === 'expired') }), title: t('myTraining'), lines: [t('doneOf', { n: mine.filter((x) => x.state === 'completed').length, of: mine.length })] } : undefined}>
       {has('policies') && has('training') && (
         <Segments value={tab} onChange={setTab} options={[{ value: 'documents', label: t('documents') }, { value: 'training', label: t('training') }]} />
       )}

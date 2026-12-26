@@ -15,7 +15,8 @@ import type { Photo } from '../api/client';
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type TextSize = 'normal' | 'large' | 'larger';
 export type Toast = { id: number; text: string; bad?: boolean };
-type Settings = { lang: Lang; theme: ThemeChoice; text: TextSize; lock: boolean };
+/** `looks`: the look each person chose for themselves, by their id: a ward's phone is shared. */
+type Settings = { lang: Lang; theme: ThemeChoice; text: TextSize; lock: boolean; looks?: Record<string, HospitalLook> };
 export type SignInStep = { kind: 'app' | 'email'; challenge: string; org: string };
 
 const LOCK_AFTER_MS = 60_000;
@@ -38,6 +39,9 @@ export type App = {
   scale: number;
   lang: Lang;
   rtl: boolean;
+  /** The hospital's look, which each person sees until they choose their own on this phone. */
+  hospitalLook: HospitalLook;
+  chooseLook(look: HospitalLook): void;
   t: T;
   name(text: Localized | null | undefined): string;
   can(...permissions: string[]): boolean;
@@ -367,7 +371,19 @@ export function AppProvider({ children, transport: given, start, look }: {
   }, [t]);
 
   const dark = settings.theme === 'system' ? system === 'dark' : settings.theme === 'dark';
-  const theLook = look ?? session?.tenant.look ?? 'calm';
+  const hospitalLook = look ?? session?.tenant.look ?? 'calm';
+  const theLook = (session && settings.looks?.[session.user.id]) || hospitalLook;
+  const chooseLook = useCallback<App['chooseLook']>(
+    (chosen) => {
+      if (!session) return;
+      const { [session.user.id]: _, ...others } = settings.looks ?? {};
+      // The hospital's own is no choice: whoever takes it follows the hospital if it changes. The keychain holds
+      // little, so a shared phone remembers the last twenty people.
+      const kept = Object.entries(others).slice(-19);
+      change({ looks: Object.fromEntries(chosen === hospitalLook ? kept : [...kept, [session.user.id, chosen]]) });
+    },
+    [session, settings.looks, hospitalLook, change],
+  );
   // Under the night look, "system" means dark, as on the web.
   const theme = useMemo(() => makeTheme(theLook, dark || (theLook === 'night' && settings.theme === 'system'), rtl), [theLook, dark, rtl, settings.theme]);
 
@@ -385,6 +401,8 @@ export function AppProvider({ children, transport: given, start, look }: {
     scale: scaleOf[settings.text],
     lang: settings.lang,
     rtl,
+    hospitalLook,
+    chooseLook,
     t,
     name: (text) => pick(text, settings.lang, session?.tenant.defaultLocale),
     can: (...p) => !!session && p.some((x) => session.permissions.includes(x)),

@@ -2,6 +2,7 @@ import type { ActionList, ApprovalItem, CalendarAnswer, DocumentList, IncidentLi
 import type { Tone } from '../theme';
 import type { WordKey } from '../words';
 import type { Target } from '../nav';
+import type { Mood } from '../light';
 import { daysBetween, dayOf } from './format';
 
 export type Work = {
@@ -11,6 +12,9 @@ export type Work = {
   sub?: string;
   /** The day it is due; null for what has none. */
   due: string | null;
+  /** The hour it is due, where the hour counts; and the moment it began. For its line on the time axis. */
+  at?: string | null;
+  born?: string | null;
   now?: boolean;
   late: boolean;
   tone: Tone;
@@ -45,14 +49,14 @@ export function workOf(a: TodayAnswers, session: Session, now = new Date()): Wor
 
   for (const s of a.sessions?.items ?? []) {
     if (s.status === 'cancelled' || s.status === 'held' || s.me?.attendance || day(s.endsAt)! < today || daysBetween(today, day(s.startsAt)!) > 14) continue;
-    add({ key: `s${s.id}`, what: 'todoSession', title: s.course.name, due: day(s.startsAt), now: s.status === 'signing', late: false, tone: 'info', icon: 'session', go: { name: 'Session', params: { id: s.id } } });
+    add({ key: `s${s.id}`, what: 'todoSession', title: s.course.name, due: day(s.startsAt), at: s.startsAt, now: s.status === 'signing', late: false, tone: 'info', icon: 'session', go: { name: 'Session', params: { id: s.id } } });
   }
   for (const d of a.documents?.items ?? [])
     if (d.myAcknowledgement)
       add({ key: `d${d.id}`, what: 'todoRead', title: d.title, sub: d.number, due: d.myAcknowledgement.dueOn, late: d.myAcknowledgement.overdue, tone: 'info', icon: 'read', go: { name: 'Document', params: { id: d.id } } });
   for (const x of a.training?.items ?? [])
     if (x.state !== 'completed' && x.state !== 'withdrawn')
-      add({ key: `t${x.id}`, what: 'todoTraining', title: x.course.name, due: x.dueOn, late: x.state !== 'due', tone: 'info', icon: 'learn', go: { name: 'Course', params: { id: x.course.id } } });
+      add({ key: `t${x.id}`, what: 'todoTraining', title: x.course.name, due: x.dueOn, born: x.assignedAt, late: x.state !== 'due', tone: 'info', icon: 'learn', go: { name: 'Course', params: { id: x.course.id } } });
   for (const x of a.actions?.items ?? [])
     if (x.ownerId === session.user.id && (x.status === 'open' || x.status === 'in_progress'))
       add({ key: `a${x.id}`, what: 'todoAction', title: x.title, sub: x.reference, due: x.dueOn, late: x.overdue, tone: 'warn', icon: 'action', go: { name: 'Action', params: { id: x.id } } });
@@ -60,7 +64,7 @@ export function workOf(a: TodayAnswers, session: Session, now = new Date()): Wor
     if (x.ownerId !== session.user.id && x.awaitingCheck)
       add({ key: `c${x.id}`, what: 'todoCheck', title: x.title, sub: x.reference, due: x.checkDueOn ?? null, late: !!x.checkOverdue, tone: 'info', icon: 'check', go: { name: 'Action', params: { id: x.id } } });
   for (const x of a.approvals?.items ?? [])
-    add({ key: `p${x.stepId}`, what: x.kind === 'approve' ? 'todoApprove' : 'todoReview', title: x.document.title, sub: x.document.number, due: day(x.dueAt), late: x.overdue, tone: 'info', icon: 'approve', go: { name: 'Approval', params: { id: x.document.id, versionId: x.version.id, kind: x.kind } } });
+    add({ key: `p${x.stepId}`, what: x.kind === 'approve' ? 'todoApprove' : 'todoReview', title: x.document.title, sub: x.document.number, due: day(x.dueAt), at: x.dueAt, late: x.overdue, tone: 'info', icon: 'approve', go: { name: 'Approval', params: { id: x.document.id, versionId: x.version.id, kind: x.kind } } });
   for (const [list, what, icon] of [
     [a.toSignOff, 'todoSignOff', 'sign'],
     [a.toTriage, 'todoTriage', 'incident'],
@@ -68,12 +72,17 @@ export function workOf(a: TodayAnswers, session: Session, now = new Date()): Wor
   ] as const)
     for (const i of list?.items ?? []) {
       if (out.some((w) => w.key === `i${i.id}`)) continue;
-      add({ key: `i${i.id}`, what, title: i.descriptionExcerpt, sub: i.reference, due: day(i.status === 'new' ? i.triageDueAt : i.closeDueAt), late: !!i.overdue, tone: i.isSentinel || i.harmLevel === 'severe' || i.harmLevel === 'death' ? 'critical' : 'warn', icon, go: { name: 'Incident', params: { id: i.id } } });
+      add({ key: `i${i.id}`, what, title: i.descriptionExcerpt, sub: i.reference, due: day(i.status === 'new' ? i.triageDueAt : i.closeDueAt), at: i.status === 'new' ? i.triageDueAt : i.closeDueAt, born: i.reportedAt, late: !!i.overdue, tone: i.isSentinel || i.harmLevel === 'severe' || i.harmLevel === 'death' ? 'critical' : 'warn', icon, go: { name: 'Incident', params: { id: i.id } } });
     }
 
   const rank = (w: Work) => (w.now ? 0 : w.late ? 1 : 2);
   return out.sort((x, y) => rank(x) - rank(y) || (x.due ?? '9').localeCompare(y.due ?? '9') || x.key.localeCompare(y.key));
 }
+
+/** How it stands: late; to do now or within the week; or in good time. */
+export const moodOf = (w: Work, today: string): Mood => (w.late ? 'late' : w.now || (w.due !== null && daysBetween(today, w.due) <= 7) ? 'waiting' : 'calm');
+/** The light's own: that of the most pressing thing in it. */
+export const moodOfAll = (work: Work[], today: string): Mood => (['late', 'waiting'] as const).find((m) => work.some((w) => moodOf(w, today) === m)) ?? 'calm';
 
 /** Whose figures to ask for: the whole organization, or, for someone who answers for some departments, one of those. */
 export function figuresOf(session: Session, asked?: string | null) {

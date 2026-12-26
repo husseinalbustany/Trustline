@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fieldOf, ink, inkFg, lit, soft } from './light';
 import { tokens, type ColorToken } from './theme';
 
 const css = readFileSync(join(__dirname, '../../web/src/app/globals.css'), 'utf8');
@@ -42,5 +43,24 @@ describe('the app’s colours', () => {
       text.flatMap(([on, under]) => [0, 1].filter((i) => contrast(c[on][i], c[under][i]) < 4.5).map((i) => `${look} ${i ? 'dark' : 'light'}: ${on} on ${under} ${contrast(c[on][i], c[under][i]).toFixed(2)}`)),
     );
     expect(poor).toEqual([]);
+  });
+  it('keep words readable in the light, whatever its mood', () => {
+    const poor = (['calm', 'bright', 'night'] as const).flatMap((look) =>
+      (['late', 'waiting', 'calm'] as const).flatMap((mood) =>
+        Object.entries(fieldOf(mood, look)).flatMap(([part, color]) =>
+          [['white', '#ffffff'], ['soft', soft], ['late', '#ffc4b5'], ['waiting', '#ffe0a3']]
+            // The brightest cloud is let through by 0.6 at most, over the middle one: words other than white never stand on all of it.
+            .filter(([word, on]) => contrast(on, color) < (part === 'high' && word !== 'white' ? 3 : 4.5))
+            .map(([word]) => `${look} ${mood} ${part}: ${word}`),
+        ),
+      ),
+    );
+    expect(poor).toEqual([]);
+  });
+  it('keep the arcs seen in the light, and the flags on paper', () => {
+    for (const mood of ['late', 'waiting', 'calm'] as const) {
+      for (const look of ['calm', 'bright', 'night'] as const) expect(contrast(lit(mood, look), fieldOf(mood, look).mid)).toBeGreaterThan(3);
+      for (const dark of [false, true]) expect(contrast(inkFg(mood, dark), ink(mood, dark))).toBeGreaterThan(3);
+    }
   });
 });

@@ -8,6 +8,7 @@ import { Avatar, Button, Card, Press, Row, Section, Segments, Txt, Glyph } from 
 import { Toggle } from '../ui/form';
 import { Screen } from '../ui/screen';
 import { useSheet } from '../ui/sheet';
+import { ThemePicker } from '../ui/themes';
 
 export function Account() {
   const { t, theme, name, session, settings, change, signOut, waiting, returned, lock, rtl } = useApp();
@@ -53,11 +54,14 @@ export function Account() {
       <Section title={t('language')}>
         <Segments value={settings.lang} onChange={(lang) => change({ lang })} options={langs.map((l) => ({ value: l, label: langNames[l] }))} />
       </Section>
-      <Section title={t('appearance')}>
-        <Segments value={settings.theme} onChange={(x) => change({ theme: x })} options={(['system', 'light', 'dark'] as const).map((x) => ({ value: x, label: t(`th_${x}`) }))} />
+      <Section title={t('myTheme')}>
         <Txt size="meta" color="muted">
-          {t('lookNote', { look: t(`look_${theme.look}`) })}
+          {t('myThemeHelp')}
         </Txt>
+        <ThemePicker />
+      </Section>
+      <Section title={t('brightness')}>
+        <Segments value={settings.theme} onChange={(x) => change({ theme: x })} options={(['system', 'light', 'dark'] as const).map((x) => ({ value: x, label: t(`th_${x}`) }))} />
       </Section>
       <Section title={t('textSize')}>
         <Segments value={settings.text} onChange={(text) => change({ text })} options={(['normal', 'large', 'larger'] as const).map((x) => ({ value: x, label: t(`ts_${x}`) }))} />

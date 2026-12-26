@@ -1,17 +1,21 @@
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, ArrowRight, CloudOff, LockKeyhole, RefreshCw, TriangleAlert, type LucideIcon } from 'lucide-react-native';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { Animated, KeyboardAvoidingView, Platform, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/app';
+import { soft } from '../light';
 import { useGo } from '../nav';
 import { ApiError } from '../api/client';
 import { Button, IconButton, Press, Row, Txt, useBottom, type IconType } from './base';
+import { HeadLight, WIDEST } from './light';
 import { ProgressLine } from './line';
+import { Ring, type RecordRing } from './ring';
 import { isStill } from './motion';
 
-/** Content never runs wider than this: on a tablet it stays readable, in the middle. */
-export const MAX = 720;
+export const MAX = WIDEST;
+/** What a page asks of its own list, to go to a place in it. */
+export type Scroller = { scrollTo(to: { y: number; animated?: boolean }): void };
 export const wide = { width: '100%', maxWidth: MAX, alignSelf: 'center' } as const;
 
 export function BackIcon(props: { size?: number; color?: string; strokeWidth?: number }) {
@@ -25,10 +29,12 @@ export function BackIcon(props: { size?: number; color?: string; strokeWidth?: n
  * page holds under it. The deck's own content (`deck`) scrolls with the
  * page, so a long title is never cut and never covers anything.
  */
-export function Screen({ title, eyebrow, deck, children, back, right, footer, refresh, scroll, onEnd, reading }: {
+export function Screen({ title, eyebrow, deck, head, children, back, right, footer, refresh, scroll, onEnd, reading, moving }: {
   title?: string;
   eyebrow?: string;
   deck?: ReactNode;
+  /** The one thing this page is about, in the light: its ring, and what stands beside it. */
+  head?: Head;
   children: ReactNode;
   back?: boolean | (() => void);
   right?: ReactNode;
@@ -40,6 +46,8 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
   onEnd?: () => void;
   /** Shows on the deck how much of the page has been read. */
   reading?: boolean;
+  /** For a page whose parts move with the finger: how far it is scrolled, what lies behind its deck and over all of it, and where its paper starts. */
+  moving?: { at: Animated.Value; list: Ref<Scroller>; behind: ReactNode; over: ReactNode; onPaper: (y: number) => void; onRoom: (page: number, view: number) => void };
 }) {
   const { theme, t, online, waiting, returned } = useApp();
   const insets = useSafeAreaInsets();
@@ -47,7 +55,16 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
   const [busy, setBusy] = useState(false);
   const [read, setRead] = useState(0);
   const bottom = useBottom();
+  const [headAt, setHeadAt] = useState<number | null>(null);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    if (contentOffset.y + layoutMeasurement.height > contentSize.height - 90) onEnd?.();
+    if (reading) setRead(Math.round(50 * Math.min(1, (contentOffset.y + layoutMeasurement.height) / Math.max(1, contentSize.height))) / 50);
+  };
+  const at = moving?.at;
+  const follow = useMemo(() => (at ? Animated.event([{ nativeEvent: { contentOffset: { y: at } } }], { useNativeDriver: true }) : null), [at]);
   const size = useRef({ page: 0, view: 0 });
+  const room = () => size.current.page > 0 && size.current.view > 0 && moving?.onRoom(size.current.page, size.current.view);
   const seen = () => size.current.page > 0 && size.current.view > 0 && size.current.page <= size.current.view + 24 && onEnd?.();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.c.canvas }}>
@@ -73,24 +90,23 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
           </View>
         )}
       </View>
-      <ScrollView
+      <Animated.ScrollView
+        ref={moving?.list as never}
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={64}
+        scrollEventThrottle={moving ? 16 : 64}
         onLayout={(e) => {
           size.current.view = e.nativeEvent.layout.height;
           seen();
+          room();
         }}
         onContentSizeChange={(_, h) => {
           size.current.page = h;
           seen();
+          room();
         }}
-        onScroll={(e) => {
-          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-          if (contentOffset.y + layoutMeasurement.height > contentSize.height - 90) onEnd?.();
-          if (reading) setRead(Math.round(50 * Math.min(1, (contentOffset.y + layoutMeasurement.height) / Math.max(1, contentSize.height))) / 50);
-        }}
+        onScroll={follow ?? onScroll}
         refreshControl={
           refresh ? (
             <RefreshControl
@@ -107,7 +123,9 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
       >
         {/* The deck's colour goes on above the page when it is pulled down. */}
         <View style={{ position: 'absolute', top: -600, start: 0, end: 0, height: 600, backgroundColor: theme.c.deck }} />
-        <View style={{ backgroundColor: theme.c.deck, paddingBottom: deck || title ? 20 : 0 }}>
+        <View style={{ backgroundColor: theme.c.deck, paddingBottom: deck || title || head ? 20 : 0 }}>
+          {moving?.behind}
+          {head && <HeadLight mood={head.ring.mood} middle={headAt === null ? null : headAt + RING / 2} size={RING} />}
           <View style={[wide, { paddingHorizontal: 16, gap: 12 }]}>
             {title ? (
               <Txt size="display" header color="deckFg">
@@ -115,12 +133,28 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
               </Txt>
             ) : null}
             {deck}
+            {head && (
+              <View onLayout={(e) => setHeadAt(e.nativeEvent.layout.y)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 18, minHeight: RING, marginTop: 6 }}>
+                <Ring ring={head.ring} size={RING} />
+                <View style={{ flex: 1, gap: 3, minHeight: RING, justifyContent: 'center' }}>
+                  <Txt size="section" color="#ffffff">
+                    {head.title}
+                  </Txt>
+                  {head.lines?.filter(Boolean).map((line) => (
+                    <Txt key={line as string} size="label" weight={400} color={soft}>
+                      {line}
+                    </Txt>
+                  ))}
+                </View>
+              </View>
+            )}
           </View>
         </View>
         {(!online || waiting > 0) && <Connection />}
         {returned.length > 0 && <Returned id={returned[0].body.submissionId} />}
-        <View style={[wide, { flexGrow: 1, paddingHorizontal: 16, paddingTop: 20, paddingBottom: footer ? 24 : bottom + 20, gap: 26 }]}>{children}</View>
-      </ScrollView>
+        <View onLayout={moving && ((e) => moving.onPaper(e.nativeEvent.layout.y))} style={[wide, { flexGrow: 1, paddingHorizontal: 16, paddingTop: 20, paddingBottom: footer ? 24 : bottom + 20, gap: 26 }]}>{children}</View>
+        {moving?.over}
+      </Animated.ScrollView>
       {footer && (
         <View style={{ backgroundColor: theme.c.panel, borderTopWidth: 1, borderColor: theme.c.line, paddingBottom: bottom, paddingTop: 12 }}>
           <View style={[wide, { paddingHorizontal: 16, gap: 10 }]}>{footer}</View>
@@ -129,6 +163,10 @@ export function Screen({ title, eyebrow, deck, children, back, right, footer, re
     </KeyboardAvoidingView>
   );
 }
+
+/** What a page says beside its ring. */
+export type Head = { ring: RecordRing; title: string; lines?: (string | null | undefined | false)[] };
+const RING = 112;
 
 function Connection() {
   const { theme, t, online, waiting } = useApp();

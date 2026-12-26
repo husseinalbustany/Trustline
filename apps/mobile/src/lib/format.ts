@@ -49,6 +49,9 @@ export function dayText(day: string, lang: Lang, today?: string, style: 'short' 
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
+/** A day without its weekday: "4 Jan". */
+export const dateText = (day: string, lang: Lang) => dateFormat(lang, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${day}T00:00:00Z`));
+
 export const timeText = (at: string | Date, lang: Lang, timeZone: string) =>
   dateFormat(lang, { timeZone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at));
 
