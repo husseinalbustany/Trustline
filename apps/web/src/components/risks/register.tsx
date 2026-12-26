@@ -1,5 +1,6 @@
 "use client";
 
+import { RiskLine } from "@/components/now/lines";
 import { FileDown, Grid3x3, Plus, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -477,7 +478,14 @@ export function Register({ lang, t }: RisksProps) {
                 header: t.ratingKind.current,
                 sort: "score",
                 cell: (risk) =>
-                  risk.current ? <RatingPill rating={risk.current} word={word} lang={lang} /> : <span className="text-muted">{t.notRated}</span>,
+                  risk.current ? (
+                    <>
+                      <RatingPill rating={risk.current} word={word} lang={lang} />
+                      <RiskLine ratings={{ inherent: risk.inherent, current: risk.current, target: risk.target }} words={t.ratingKind} />
+                    </>
+                  ) : (
+                    <span className="text-muted">{t.notRated}</span>
+                  ),
               },
               {
                 key: "standing",

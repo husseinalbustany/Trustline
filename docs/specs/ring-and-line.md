@@ -32,6 +32,13 @@ deployed. The owner chose this direction from design previews on 25 December
   something waits for them, calm otherwise, in the colours of the hospital's
   look. It never says anything the words beside it do not say.
 
+## In the lists
+
+- Reports list: under the status, how far the report has come, as five stops
+  (`StageLine`). None for a report not taken forward or a duplicate.
+- Risk register: under the score, the risk's line from its inherent rating
+  through today's to its target (`RiskLine`), the scores read out.
+
 ## Kept to
 
 - Words: `dashboard.now` in the three dictionaries. Layout mirrors.
@@ -48,5 +55,5 @@ deployed. The owner chose this direction from design previews on 25 December
 
 ## Next
 
-The same light, ring and lines on the other screens: a report's story and
-its investigation, the reports list, risks, documents and training.
+The light and the ring on the other screens: a report's story and its
+investigation, risks, documents and training.
