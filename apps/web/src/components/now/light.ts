@@ -19,10 +19,17 @@ const BASE: Record<HospitalLook, [Vec3, Vec3, Vec3]> = {
 const HEAT: Record<Mood, number> = { calm: 0, waiting: 0.5, late: 1 };
 
 const VERTEX = "attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }";
-const FRAGMENT = `precision mediump float;
+const FRAGMENT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 r; uniform vec3 ring, k1, k2, k3; uniform float t, heat, beat, near, quiet;
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
-float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+/* Soft clouds with no grid to be seen in them: each corner gives a slope, on a grid turned off the upright, so no edge runs straight down or across the page. */
+float s(vec2 i, vec2 f){ float a=h(i)*6.2832; return dot(vec2(cos(a),sin(a)),f); }
+float n(vec2 p){ p=mat2(.8,.6,-.6,.8)*p*.56; vec2 i=floor(p), f=fract(p), u=f*f*f*(f*(f*6.-15.)+10.); return clamp(.5+.8*mix(mix(s(i,f),s(i+vec2(1,0),f-vec2(1,0)),u.x),mix(s(i+vec2(0,1),f-vec2(0,1)),s(i+vec2(1,1),f-vec2(1,1)),u.x),u.y),0.,1.); }
 void main(){
   vec2 p=gl_FragCoord.xy/r.y; float a=t*.09;
   vec2 q=vec2(n(p*2.1+a),n(p*2.1-a+7.)); float f=n(p*2.6+q*1.9+vec2(a,-a*.7)), g=n(p*1.5-q*1.4+a*.6+3.);
