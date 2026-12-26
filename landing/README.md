@@ -96,5 +96,8 @@ settled yet. Before option 2 or 3 takes real requests, add a privacy notice
 
 - The figure (`Spark`) never draws more than 2.2 million dots per picture. Larger screens get the same picture, stretched a little.
 - It draws about 60 pictures a second on faster screens, and rests when it has faded out, is off screen, or the visitor asked for less motion.
-- If a computer stays under 45 pictures a second for about two seconds, the figure drops one level of detail, twice at most. It never goes back up during a visit, so it cannot flicker.
+- If a computer stays under 45 pictures a second for about two seconds, the figure drops one level of detail, three times at most; the last level draws 30 pictures a second. It never goes back up during a visit, so it cannot flicker.
 - On very large windows the figure grows more slowly than the window.
+- The figure's shapes are worked out while the page is idle, not in the middle of a scroll.
+- With a mouse the page scrolls freely; with a finger it still lands on one step at a time.
+- The steps fade on the graphics card, and the light behind them holds still while the page moves.
