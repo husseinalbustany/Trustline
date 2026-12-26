@@ -64,11 +64,18 @@ export class ComplianceService {
    * own routes say: compliance readers and managers for the whole
    * organization, the check's performer and its reviewer. A condition, so
    * that the tables stay this module's.
+   *
+   * The id asked about stays outside the query of the caller's own
+   * occurrences: inside it, an id of a query that itself reads
+   * `control_check_occurrences` (the calendar's) would name the inner row,
+   * be compared with itself, and let one check of theirs open every other.
+   * Never null.
    */
   readsOccurrence(auth: AuthContext, occurrenceId: AnyColumn | SQL): SQL {
     if (this.reads(auth)) return sql`true`;
-    return sql`exists (select from ${controlCheckOccurrences} join ${controlChecks} on ${controlChecks.id} = ${controlCheckOccurrences.checkId}
-      where ${controlCheckOccurrences.id} = ${occurrenceId} and (${controlChecks.performerId} = ${auth.user.id}::uuid or ${controlChecks.reviewerId} = ${auth.user.id}::uuid))`;
+    return sql`coalesce(${occurrenceId} in (
+      select o.id from ${controlCheckOccurrences} o join ${controlChecks} c on c.id = o.check_id
+      where c.performer_id = ${auth.user.id}::uuid or c.reviewer_id = ${auth.user.id}::uuid), false)`;
   }
 
   private assertText(auth: AuthContext, required: (Localized | undefined)[], optional: (Localized | null | undefined)[]) {
