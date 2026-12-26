@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@import "../components/now/now-board.css";
+@import "../components/now/wall.css";
+@import "../components/now/lines.css";
 @import "../components/now/light-head.css";
 
 /*

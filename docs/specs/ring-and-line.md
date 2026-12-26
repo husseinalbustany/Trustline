@@ -1,9 +1,9 @@
 # The ring and the line
 
-Status: first screen, record pages, risk map, my training and the quiz built
-on `feature/ring-and-line`. Not merged, not
-deployed. The owner chose this direction from design previews on 25 December
-2026 ("Pulse" and "Horizon", joined).
+Status: record pages, risk map, my training and the quiz are live. The first
+screen has moved on to the live wall ([live-wall.md](live-wall.md)). The owner
+chose this direction from design previews on 25 December 2026 ("Pulse" and
+"Horizon", joined).
 
 ## The rule of the design
 
@@ -14,36 +14,11 @@ deployed. The owner chose this direction from design previews on 25 December
 - The ring and the lines are the same things: an arc on the ring is a line
   on the axis. Each turns into the other.
 
-## The first screen (`components/now`)
+## The first screen
 
-- It opens on what Trustline is and what it does (`features.tsx`), in the
-  owner's order of 26 December 2026: a headline and two sentences, then the
-  features by name, each with one sentence and a way in, then the ring.
-  Which features: the menu's own rule (`visibleSections`), so only what the
-  client has and the reader may open is named, in the two sentences too. The
-  words are `dashboard.about`; the infosec profile has its own.
-- Phone: the features hang on one line that runs down to the ring, six of
-  them and "Show all"; tablets have two columns; from 64rem all of them stand
-  in rows across the page (four columns, six from 80rem). A client without
-  the incidents module has the same opening above its figures.
-- Beside the ring, two sentences say what an arc is and what a decision is
-  (`dashboard.now.ring`, `decision`). Nobody has to guess.
-- The ring and the lines open the dashboard's work where the client has the incidents module; the
-  figures, dates and tasks follow it. It replaces "Recent incidents".
-- It asks `GET /incidents?open=true&sort=due&pageSize=24`, so it shows only
-  what the reader may see. Above 24 it says how many there are and links to
-  the list.
-- What waits for the reader (`matters.ts`): a new report for who may triage,
-  one awaiting sign-off for who may sign off, one assigned to them. The API
-  checks again when they act. Someone who sees a report only as its reporter
-  is sent no deadline, and none is drawn.
-- Phone: the light fills the screen between the bars, and scrolling unrolls
-  each arc into its line. From 64rem: the light at the start, the lines
-  beside it, the unrolling played once, and a thread from the chosen arc to
-  its line.
-- The light is red while something of the reader's is late, amber while
-  something waits for them, calm otherwise, in the colours of the hospital's
-  look. It never says anything the words beside it do not say.
+Was the ring and the lines of the open reports from 26 December 2026. The
+owner did not like it on a wide screen with little open, and chose the live
+wall in its place the same day: [live-wall.md](live-wall.md).
 
 ## In the lists
 
@@ -102,7 +77,7 @@ record has something to close:
 
 ## Kept to
 
-- Words: `dashboard.now` in the three dictionaries. Layout mirrors.
+- Words are in the three dictionaries. Layout mirrors.
 - Contrast: the light is held dark enough for white text everywhere but on
   the ring itself (`light.ts`).
 - Reduced motion: no unrolling, no turning, the light stands still.
