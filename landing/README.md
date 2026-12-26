@@ -52,23 +52,24 @@ app (`deploy/demo-server/platform/sites/trustline.caddy`), so sign-in links,
 report links and QR codes are unchanged. Switching over is in
 `docs/deployments/demo-server.md`, "The information page".
 
-## Before it goes live
+## The demo form
 
 Settings are the `CONFIG` object at the top of the page's first script:
 
 | Setting | What it does |
 |---|---|
 | `appUrl` | Where "Sign in" points (`/en/login`, `/ar/login` or `/fr/login`, after the language chosen). `https://trustline.clinova.me`, the same address. |
-| `demoEmail` | A sales address. The form then opens the visitor's mail app with the request filled in. Nothing is stored or sent by the page itself. |
+| `demoEmail` | `support@clinova.me`. The form opens the visitor's mail app with the request filled in, and the visitor sends it. The same words, the address and a copy button stay on the page for whoever has no mail app. Nothing is stored or sent by the page itself, and it says so under the button. |
 | `formEndpoint` | A URL that takes a JSON `POST` of `{name, email, org}` and answers 2xx. Used before `demoEmail`. Its host must be added to `connect-src` in the site's Content-Security-Policy. |
 
-With both left empty the form says that demo requests are not switched on,
-and sends nothing.
+The demo server needs no setting for this: its Content-Security-Policy already
+allows `mailto:`. With both left empty the form says that demo requests are not
+switched on, and sends nothing.
 
-What a working form needs, in order of effort:
+The ways to receive requests, in order of effort:
 
-1. **A sales address in `demoEmail`.** No server work. The visitor sends the
-   mail from their own mail app, so it can be lost if they have none set up.
+1. **An address in `demoEmail`** (in use). No server work. The visitor sends the
+   mail from their own mail app, so a request they never send is lost.
 2. **A form service** (any that accepts JSON) in `formEndpoint`, plus its host
    in the CSP. It holds the visitors' names and work emails: check where it
    stores them.
@@ -77,15 +78,16 @@ What a working form needs, in order of effort:
    with the same rate limits and abuse checks as the public report form. Not
    built: it needs its own spec.
 
-Whichever is used, the page collects names and work emails, so add a short
-privacy notice (what is kept, why, for how long, who to ask to delete it)
-before the form takes real requests.
+With an email address the page itself keeps nothing. How long the requests are
+kept in that mailbox, and who reads them, is not said on the page: it is not
+settled yet. Before option 2 or 3 takes real requests, add a privacy notice
+(what is kept, why, for how long, who to ask to delete it).
 
 ## Content rules
 
 - Every feature claim matches what the code does today. Planned or
-  switched-off work (WhatsApp and voice reporting, readiness score, the phone
-  app) is left out until it is available.
+  switched-off work (WhatsApp reporting, readiness score) is left out until it
+  is available. The phone app is shown only as a test version.
 - The hospital, its people and its reports are invented, and the page says so.
   No customer names, logos, testimonials, prices or certifications.
 - The audit trail is "tamper-evident", never "cannot be altered".

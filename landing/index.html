@@ -192,6 +192,10 @@ button.pill { font-weight: 600; }
 #form label { display: grid; gap: 5px; font-weight: 500; }
 #form input { width: 100%; min-height: 54px; padding: 8px 18px; font-size: max(1.0625rem, 16px); border-radius: 18px; border: 1px solid #ffffff73; background: #041213a6; color: #fff; }
 #form .pill { min-height: 54px; }
+#form .keeps { margin: 0; font-size: 0.9375rem; color: #ffffffd9; }
+#byhand:not([hidden]) { display: grid; gap: 10px; justify-items: start; }
+#byhand a { font-weight: 600; font-size: 1.125rem; padding: 6px 0; color: var(--mint); }
+#byhand pre { width: 100%; margin: 0; padding: 12px 16px; font: inherit; font-size: 1rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 16px; background: #041213a6; }
 #formsay { min-height: 2.9em; margin: 0 !important; font-size: 1rem !important; }
 
 /* Four of the app's screens, in the app's own colours */
@@ -312,7 +316,8 @@ button.pill { font-weight: 600; }
   #form { grid-template-columns: 1fr 1fr; max-width: none; margin-top: 10px; gap: 10px 16px; }
   #form input, #form .pill { min-height: 46px; }
   #form .pill { align-self: end; }
-  #formsay { grid-column: 1 / 3; min-height: 1.5em; }
+  #formsay, .keeps, #byhand { grid-column: 1 / 3; }
+  #formsay { min-height: 1.5em; }
   .step.full:not(.try, .see) > * { width: 100%; }
   .tabs { margin-top: 12px; }
   .glass:not(.hand), .hand { zoom: 0.78; }
@@ -330,13 +335,6 @@ button.pill { font-weight: 600; }
 </header>
 <main id="main" tabindex="-1"><h1 class="h1">Quality and patient safety, in one place.</h1><p>Trustline is software for hospitals and clinics. Staff report incidents and accidents, keep documents up to date and complete their training.</p></main>
 <script>
-/* Settings to fill in before go-live (landing/README.md). */
-const CONFIG = {
-  appUrl: 'https://trustline.clinova.me', // where the Trustline app lives (same address; the app is under /en, /ar, /fr)
-  demoEmail: '',    // a sales address: the form then opens the visitor's mail app, filled in
-  formEndpoint: '', // or a URL that accepts a JSON POST {name, email, org}; used before demoEmail
-};
-
 /* Every word that is drawn by script, in the three languages: English, Arabic, French. */
 const L = (en, ar, fr) => ({ en, ar, fr });
 const UNIT = {
@@ -357,13 +355,23 @@ const REPORTS = [
   { unit: 'lab', kind: 'hand', due: 380, title: L('Blood sample sent without a label', 'عينة دم أُرسلت دون ملصق', 'Prélèvement sanguin sans étiquette') },
   { unit: 'pharmacy', kind: 'hand', due: 500, title: L('Two strengths mixed in one bin', 'تركيزان مختلفان في درج واحد', 'Deux dosages dans le même bac') },
 ];
+
+/* Settings (landing/README.md). */
+const CONFIG = {
+  appUrl: 'https://trustline.clinova.me', // where the Trustline app lives (same address; the app is under /en, /ar, /fr)
+  demoEmail: 'support@clinova.me', // demo requests go here: the form writes the email, the visitor sends it from their own mail
+  formEndpoint: '', // or a URL that accepts a JSON POST {name, email, org}; used before demoEmail
+};
 const FORM = {
   need: L('Please add your name and a work email address.', 'أضف اسمك وبريد عمل صحيحًا من فضلك.', 'Indiquez votre nom et une adresse e-mail professionnelle.'),
+  keeps: L('This opens an email for you to send. This page keeps nothing you type.', 'يفتح هذا رسالة بريد لترسلها أنت. ولا تحتفظ هذه الصفحة بأي شيء تكتبه.', 'Ceci ouvre un e-mail que vous envoyez vous-même. Cette page ne garde rien de ce que vous écrivez.'),
+  mail: L('Not sent yet: press Send in the email that just opened. If none opened, copy the request and send it to this address.', 'لم يُرسَل الطلب بعد: اضغط على إرسال في الرسالة التي فُتحت. وإن لم تُفتح رسالة، فانسخ الطلب وأرسله إلى هذا العنوان.', 'Pas encore envoyé : appuyez sur Envoyer dans l’e-mail qui vient de s’ouvrir. Si rien ne s’est ouvert, copiez la demande et envoyez-la à cette adresse.'),
+  copy: L('Copy the request', 'انسخ الطلب', 'Copier la demande'), copied: L('Copied', 'تم النسخ', 'Copié'), pressed: L('Selected: copy it now', 'تم التحديد: انسخه الآن', 'Sélectionné : copiez-le'),
+  hello: L('I would like to see a demo of Trustline.', 'أودّ مشاهدة عرض لـ Trustline.', 'Je souhaite voir une démo de Trustline.'),
   off: L('Demo requests are not switched on yet. Nothing was sent.', 'طلبات العرض غير مفعّلة بعد. لم يُرسَل شيء.', 'Les demandes de démo ne sont pas encore activées. Rien n’a été envoyé.'),
   going: L('Sending…', 'جارٍ الإرسال…', 'Envoi…'),
   sent: L('Thank you. We will be in touch soon.', 'شكرًا لك. سنتواصل معك قريبًا.', 'Merci. Nous vous répondrons bientôt.'),
   failed: L('Sorry, that did not go through. Please try again in a moment.', 'عذرًا، لم يصل الطلب. حاول مرة أخرى بعد قليل.', 'Désolé, l’envoi a échoué. Réessayez dans un instant.'),
-  mail: L('Your mail app should open with the request filled in. If it does not, write to {to}.', 'سيُفتح تطبيق البريد لديك والطلب مكتوب فيه. إن لم يُفتح، فاكتب إلى {to}.', 'Votre messagerie devrait s’ouvrir avec la demande déjà remplie. Sinon, écrivez à {to}.'),
 };
 </script>
 <script>
@@ -697,7 +705,7 @@ const points = (k) => `<ul class="pts">${MORE[k].map(([b, p]) => `<li><b>${t(b)}
 const line = (i, n, p) => `${i ? ico(i) : ''}<span><b>${t(n)}</b>${p ? `<small>${t(p)}</small>` : ''}</span>`, people = (set) => `<div class="rows">${set.map(([k, n, p, i, a]) => fold(k, line(i, n, p), ticks(a))).join('')}</div>`;
 const key = (more = '') => `<h2>${t(W.keyH)}</h2><p>${t(W.keyP)}</p><ul class="keys">${W.keys.map(([c, n, p]) => `<li><svg viewBox="0 0 96 40" fill="none" style="stroke:var(--${c === 'late' ? 'bad' : c})" ${c === 'late' ? 'stroke-dasharray="9 17"' : ''} aria-hidden="true"><path d="M6 34C28 8 68 8 90 34"/></svg><div><b>${t(n)}</b><span>${t(p)}</span></div></li>`).join('')}</ul>${more}`;
 const tryRing = (more = '') => `<div class="ringbox"></div><div class="card" aria-live="polite"></div>${more}<p class="note">${t(W.sample)}</p>`;
-const ask4 = () => `<h2>${t(W.demoH)}</h2><p>${t(W.demoP)}</p><form id="form" novalidate><label>${t(W.name)}<input id="f-name" name="name" autocomplete="name"></label><label>${t(W.mail)}<input id="f-mail" name="email" type="email" autocomplete="email" dir="ltr"></label><label>${t(W.org)}<input id="f-org" name="org" autocomplete="organization"></label><button class="pill" type="submit">${t(W.demo)}</button><p id="formsay" role="status"></p></form>`;
+const ask4 = () => `<h2>${t(W.demoH)}</h2><p>${t(W.demoP)}</p><form id="form" novalidate><label>${t(W.name)}<input id="f-name" name="name" autocomplete="name"></label><label>${t(W.mail)}<input id="f-mail" name="email" type="email" autocomplete="email" dir="ltr"></label><label>${t(W.org)}<input id="f-org" name="org" autocomplete="organization"></label><button class="pill" type="submit">${t(W.demo)}</button>${CONFIG.demoEmail && !CONFIG.formEndpoint ? `<p class="keeps">${t(FORM.keeps)}</p>` : ''}<p id="formsay" role="status"></p><div id="byhand" hidden><a dir="ltr"></a><pre tabindex="0"></pre><button class="pill ghost" type="button" data-copy></button></div></form>`;
 
 /* ---- The ring: two plain questions for each report ---- */
 const foot = () => `<footer class="foot"><span>© 2026 Clinova</span><span>${t(W.foot)}</span><span>${t(W.made)}</span></footer>`, waits = () => S.reports.filter((r) => r.kind === 'ask');
@@ -776,19 +784,24 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('tour' in d) enter(); else if ('leave' in d) leave(); else if (d.go) turn(+d.go);
   else if (d.pick) pick(+d.pick); else if ('again' in d) { fresh(); ring(); } else if ('demo' in d || b.id === 'todemo') toDemo();
-  else if (d.fold) unfold(b, d.fold); else if (d.view) look(+d.view);
+  else if (d.fold) unfold(b, d.fold); else if (d.view) look(+d.view); else if ('copy' in d) copy(b);
 });
 document.addEventListener('submit', async (e) => {
-  e.preventDefault(); const f = e.target, n = Q('#f-name'), m = Q('#f-mail'), note = Q('#formsay'), d = { name: n.value.trim(), email: m.value.trim(), org: Q('#f-org').value.trim() };
+  e.preventDefault(); const f = e.target, n = Q('#f-name'), m = Q('#f-mail'), note = Q('#formsay'), hand = Q('#byhand'), d = { name: n.value.trim(), email: m.value.trim(), org: Q('#f-org').value.trim() }; hand.hidden = true;
   if (!d.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { note.textContent = T(FORM.need); (d.name ? m : n).focus(); return; }
   if (CONFIG.formEndpoint) {
     const b = Q('[type="submit"]', f); b.disabled = true; note.textContent = T(FORM.going);
     try { const r = await fetch(CONFIG.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); if (!r.ok) throw new Error(String(r.status)); note.textContent = T(FORM.sent); f.reset(); } catch { note.textContent = T(FORM.failed); }
     b.disabled = false;
   } else if (CONFIG.demoEmail) {
-    location.href = `mailto:${CONFIG.demoEmail}?subject=${encodeURIComponent('Trustline demo request')}&body=${encodeURIComponent(`Name: ${d.name}\nWork email: ${d.email}\nHospital or clinic: ${d.org}`)}`; note.textContent = T(FORM.mail, { to: CONFIG.demoEmail });
+    // The visitor sends it from their own mail. The same words stay on the page, for a phone or computer with no mail app.
+    const text = [T(FORM.hello), '', `${T(W.name)}: ${d.name}`, `${T(W.mail)}: ${d.email}`, ...(d.org ? [`${T(W.org)}: ${d.org}`] : [])].join('\r\n'), to = `mailto:${CONFIG.demoEmail}?subject=${encodeURIComponent('Trustline demo request')}&body=${encodeURIComponent(text)}`;
+    note.textContent = T(FORM.mail); hand.hidden = false; const a = Q('a', hand); a.textContent = CONFIG.demoEmail; a.href = to; Q('pre', hand).textContent = text.replace(/\r/g, ''); Q('button', hand).textContent = T(FORM.copy); measure(); location.href = to;
   } else note.textContent = T(FORM.off);
 });
+async function copy(b) {
+  const pre = Q('#byhand pre'); try { await navigator.clipboard.writeText(pre.textContent); b.textContent = T(FORM.copied); } catch { getSelection().selectAllChildren(pre); b.textContent = T(FORM.pressed); }
+}
 Q('#tongue').addEventListener('change', (e) => { S.lang = e.target.value; try { localStorage.setItem('trustline.lang', S.lang); } catch { /* not remembered */ } speak(); });
 let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; const o = odd; odd = false; along(o); }); }, { passive: true });
 { let w0 = 0, h0 = 0; new ResizeObserver(() => { if (innerWidth !== w0 || Math.abs(innerHeight - h0) > 120) { w0 = innerWidth; h0 = innerHeight; place(); } }).observe(document.documentElement); } document.fonts?.ready.then(place);
