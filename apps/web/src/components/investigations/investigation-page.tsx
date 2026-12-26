@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { FormDialog, areaClass, localizedIn, useExplain, usePeopleOptions, useUnits } from "@/components/actions/parts";
+import { useRings } from "@/components/now/use-ring";
 import { useSession } from "@/components/shell/session";
 import type { SignatureWords } from "@/components/signing/signature-prompt";
 import { Banner } from "@/components/ui/banner";
@@ -77,6 +78,7 @@ export function InvestigationPage({
   const [unlinking, setUnlinking] = useState<{ id: string; reference: string } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const units = useUnits();
+  const rings = useRings(lang);
 
   useEffect(() => {
     let current = true;
@@ -146,6 +148,17 @@ export function InvestigationPage({
       <RecordHeader
         aside={<AuditTrailLink reference={inv.reference} />}
         reference={inv.reference}
+        ring={
+          inv.status === "cancelled"
+            ? null
+            : rings?.stages({
+                at: ["open", "in_review", "approved"].indexOf(inv.status),
+                of: 3,
+                due: { on: inv.dueOn },
+                mine: may("analyse") || may("submit") || may("decide"),
+                word: t.status[inv.status],
+              })
+        }
         title={inLang(inv.title)}
         status={<InvestigationPills t={t} item={inv} />}
         facts={[

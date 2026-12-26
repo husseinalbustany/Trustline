@@ -1,8 +1,9 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { FormDialog, areaClass, localizedIn } from "@/components/actions/parts";
+import { Story } from "@/components/now/story";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -13,7 +14,7 @@ import { EmptyState, Panel } from "@/components/ui/panel";
 import { Tag } from "@/components/ui/tag";
 import { useUiWords } from "@/components/ui/words";
 import { hasLocale, localeNames } from "@/i18n/config";
-import { fill } from "@/lib/format";
+import { fill, numberFormat } from "@/lib/format";
 import { noteKinds, timelineSources, type Analysis, type Chain, type InvestigationsText, type Note, type TimelineEntry } from "@/lib/investigations";
 import type { Localized } from "@/lib/localized";
 import { todayIn } from "@/lib/policies";
@@ -100,9 +101,14 @@ export function Timeline({ c, analysis }: { c: Ctx; analysis: Analysis }) {
       {analysis.timeline.length === 0 ? (
         <EmptyState>{w.empty}</EmptyState>
       ) : (
-        <ol className="flex flex-col gap-4 p-4 lg:p-5">
-          {analysis.timeline.map((e) => (
-            <li key={e.id} className="flex items-start gap-2 border-s-2 border-line ps-3">
+        <Story
+          lang={c.lang}
+          stops={analysis.timeline.map((e) => ({
+            id: e.id,
+            // Only between two moments known to the minute can the time between be said.
+            at: e.precision === "minute" ? e.at : null,
+            children: (
+            <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <p className="text-meta font-medium text-muted">{when(e)}</p>
                 <p className="text-sm break-words whitespace-pre-wrap">
@@ -122,9 +128,10 @@ export function Timeline({ c, analysis }: { c: Ctx; analysis: Analysis }) {
                   ]}
                 />
               )}
-            </li>
-          ))}
-        </ol>
+            </div>
+            ),
+          }))}
+        />
       )}
       <FormDialog
         open={!!form}
@@ -350,14 +357,15 @@ export function Whys({ c, analysis }: { c: Ctx; analysis: Analysis }) {
               <li key={ch.id} className="flex items-start gap-2 border-b border-line px-4 py-4 last:border-b-0 lg:px-5">
                 <div className="min-w-0 flex-1">
                   <p className="text-meta text-muted">{w.problem}</p>
-                  <p className="text-sm font-medium break-words">
+                  <p className="text-base font-semibold break-words">
                     <bdi>{c.inLang(ch.problem)}</bdi>
                   </p>
-                  <ol className="mt-2 flex flex-col gap-2 border-s-2 border-line ps-3">
+                  <ol className="whys">
                     {ch.whys.map((why, i) => (
-                      <li key={i}>
-                        <p className="text-meta text-muted">{fill(w.why, { n: i + 1 })}</p>
-                        <p className="text-sm break-words">
+                      <li key={i} style={{ "--n": i } as CSSProperties}>
+                        <span aria-hidden className="why-at">{numberFormat(c.lang).format(i + 1)}</span>
+                        <p className="why-said self-center text-sm break-words">
+                          <span className="sr-only">{fill(w.why, { n: i + 1 })} </span>
                           <bdi>{c.inLang(why)}</bdi>
                         </p>
                       </li>

@@ -11,11 +11,13 @@ import { can, useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Banner } from "@/components/ui/banner";
+import { useRings } from "@/components/now/use-ring";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { api, download, statusOf } from "@/lib/api";
 import { dateTimeFormat, fill, numberFormat } from "@/lib/format";
 import type { OrgUnit } from "@/lib/identity";
+import { liveDeadline, wordFor } from "@/lib/incidents";
 import type {
   AssignableUser,
   Incident,
@@ -77,6 +79,7 @@ export function IncidentDetail({
 }) {
   const session = useSession();
   const reviewer = isReviewer(session);
+  const rings = useRings(lang);
   const { id } = useParams<{ id: string }>();
   // The incident as last read, and when: what "due in 5 hours" counts from.
   const [loaded, setLoaded] = useState<{ incident: Incident; at: Date } | null>(
@@ -218,6 +221,21 @@ export function IncidentDetail({
           })
         : d.awaitingNoName;
 
+  // The ring: its stages closed so far, and the time left for the one it is in.
+  const stops = ["new", "triaged", "in_progress", "awaiting_sign_off", "closed"];
+  const live = liveDeadline(incident, loaded.at);
+  const reached = stops.indexOf(incident.status);
+  const ring =
+    reached < 0
+      ? null
+      : (rings?.stages({
+          at: reached,
+          of: stops.length,
+          due: live && { at: live.due, late: live.late },
+          mine: !reviewer && (incident.canRetriage || incident.moves.length > 0),
+          word: wordFor(words.status, incident.status, words.statusOther),
+        }) ?? null);
+
   // What the API lets this user do now; nothing when that is nothing, and
   // nothing for someone who may only read. Triage first, then the moves.
   // Each with its hover help: what it does, and where the incident goes next.
@@ -242,6 +260,7 @@ export function IncidentDetail({
     <>
       <RecordHeader
         reference={incident.reference}
+        ring={ring}
         primary={offered[0] && button(offered[0], "primary")}
         secondary={offered.slice(1, 3).map((o) => button(o, "secondary"))}
         more={[

@@ -11,6 +11,8 @@ import { SignaturePrompt } from "@/components/signing/signature-prompt";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
+import { useRings } from "@/components/now/use-ring";
+import { RecordHeader } from "@/components/ui/record-header";
 import { PageHeader } from "@/components/ui/page-header";
 import { PersonSelect } from "@/components/ui/person-select";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -256,6 +258,7 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const toast = useToast();
   const [blocks, setBlocks] = useState<number>(1);
+  const rings = useRings(lang);
   const [retrain, setRetrain] = useState(false);
   // An open assignment of this course for the reader: online, they complete it here.
   const [asked, setAsked] = useState<Assignment | null>(null);
@@ -338,15 +341,12 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
 
   return (
     <>
-      <PageHeader
-        title={
-          <span className="flex flex-wrap items-baseline gap-x-3">
-            <bdi dir="ltr" className="text-muted">{course.code}</bdi>
-            <bdi>{inLang(course.name)}</bdi>
-          </span>
-        }
-        description={
-          <span className="mt-1 flex flex-wrap items-center gap-2">
+      <RecordHeader
+        reference={course.code}
+        title={inLang(course.name)}
+        ring={asked && rings ? rings.time({ from: asked.assignedAt, on: asked.dueOn, mine: true }) : null}
+        status={
+          <>
             <Pill tone="neutral">{t.delivery[course.delivery]}</Pill>
             {course.published ? (
               <Pill tone="good">{fill(c.versionPublished, { version: numberFormat(lang).format(course.published.version) })}</Pill>
@@ -354,8 +354,13 @@ export function CoursePage({ lang, t }: { lang: string; t: TrainingText }) {
               <Pill tone="warn">{c.unpublished}</Pill>
             )}
             {course.draft && <Pill tone="neutral">{c.draftInProgress}</Pill>}
-          </span>
+          </>
         }
+        facts={[
+          { label: c.owner, value: <bdi>{person(course.ownerId)}</bdi> },
+          { label: c.length, value: durationFormat(lang)(course.durationMinutes, "minute") },
+          { label: c.renewalLabel, value: course.renewalMonths ? durationFormat(lang)(course.renewalMonths, "month") : c.noRenewal },
+        ]}
       />
       {said && (
         <p role={said.ok ? "status" : "alert"} className={`mt-4 rounded-md border px-3 py-2 text-sm ${said.ok ? "border-accent bg-accent-soft" : "border-danger bg-danger-soft"}`}>

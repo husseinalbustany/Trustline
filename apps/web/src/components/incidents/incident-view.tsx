@@ -1,16 +1,19 @@
 import { AiMark } from "@/components/ai/ai-mark";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { Story } from "@/components/now/story";
 import { Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
-import { dateTimeFormat, fill, momentFrom } from "@/lib/format";
+import { dateTimeFormat, deadlineFormat, fill, momentFrom } from "@/lib/format";
 import {
+  liveDeadline,
   wordFor,
   type IncidentView,
   type IncidentEvent,
   type Was,
 } from "@/lib/incidents";
 import { pick, type Localized } from "@/lib/localized";
+import { useMinute } from "@/lib/use-minute";
 import type { TimeZone } from "@/lib/time-zone";
 import type { IncidentsProps } from "./types";
 
@@ -153,6 +156,8 @@ export function IncidentTimeline(props: ViewProps) {
   const { lang, t, incident, fallback, timeZone } = props;
   const d = t.detail;
   const dates = dateTimeFormat(lang, timeZone);
+  const now = useMinute();
+  const live = now && liveDeadline(incident, now);
   const inLang = (text: Localized | null | undefined) =>
     pick(text, lang, fallback);
   // The incident carries the name of everything its timeline mentions,
@@ -294,12 +299,17 @@ export function IncidentTimeline(props: ViewProps) {
 
   return (
     <Panel title={t.timeline.title}>
-      <ol className="flex flex-col gap-4 p-4">
-        {incident.events.map((event) => {
-          const [headline, changes] = describe(event);
-          const note = noteOf(event);
-          return (
-            <li key={event.id} className="border-s-2 border-line ps-3 text-sm">
+      <Story
+        lang={lang}
+        stops={[
+          ...incident.events.map((event) => {
+            const [headline, changes] = describe(event);
+            const note = noteOf(event);
+            return {
+              id: event.id,
+              at: event.occurredAt,
+              children: (
+            <div className="text-sm">
               <p className="font-medium">{headline}</p>
               {changes.length > 0 && (
                 <ul className="mt-0.5 flex flex-col gap-0.5">
@@ -345,10 +355,27 @@ export function IncidentTimeline(props: ViewProps) {
                   date: dates.format(new Date(event.occurredAt)),
                 })}
               </p>
-            </li>
-          );
-        })}
-      </ol>
+            </div>
+              ),
+            };
+          }),
+          // What it is held to next, at the end of the line.
+          ...(live && now
+            ? [
+                {
+                  id: "next",
+                  at: null,
+                  tone: live.late ? ("late" as const) : ("next" as const),
+                  children: (
+                    <p className={`text-sm font-medium ${live.late ? "text-danger" : ""}`}>
+                      {fill(t.deadline[live.late ? "late" : "due"][live.kind], { when: deadlineFormat(lang)(live.due, now) })}
+                    </p>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
     </Panel>
   );
 }

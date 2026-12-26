@@ -423,7 +423,7 @@ The input is `dir="auto"`. The shortcut hint is hidden on touch devices.
 
 | | Before | After | Why |
 |---|---|---|---|
-| Order | Tiles first, "My tasks" last (A4) | 1. **Needs your attention**, 2. **My work** beside **Recent incidents**, 3. figures by module. | The page answers "what must I do" before "how are we doing". |
+| Order | Tiles first, "My tasks" last (A4) | 1. **Needs your attention**, 2. **My work**, 3. figures by module. Since December 2026 the page opens on the ring and the lines of the open reports, in place of Recent incidents (`ring-and-line.md`). | The page answers "what must I do" before "how are we doing". |
 | Needs your attention | Does not exist | A strip showing only tiles that are in alert or count something waiting for this person. With none, one calm line with a check icon. | Position and scarcity carry the message; a red tile among fourteen does not. |
 | Figures | Fifteen equal tiles in module order with no headings | Grouped under headings (Incidents, Documents, Risks, Training), four across at desktop, two on a phone. | A director finds "risks" without reading fifteen labels. |
 | A tile | Label, figure, one to three lines of help, target line | Label, figure (`text-display`), a target chip ("Target met" with a check, "Target not met" with a triangle). The help sentence moves behind an info button (a popover on desktop, an expanding line on a phone); same words. | Tiles are the same height and can be scanned. |
@@ -485,6 +485,7 @@ session and a committee pack.
 |---|---|---|---|
 | Header | Reference and title, then up to six pills on two lines (A9) | Breadcrumb; reference and title; one status pill and, where it applies, one severity or band pill; then a row of four key facts as label and value (for a risk: owner, unit, next review, open actions). | State at a glance; facts as facts. |
 | Header on scroll | Scrolls away | A slim sticky version: reference, title, the status pill, the primary action. | On a 2,200-pixel page you always know what you are looking at. |
+| The light (26 December 2026) | Plain, on the canvas | In the light, beside a ring: [ring-and-line.md](ring-and-line.md). | The one thing in front of the reader stands out from what is said about it. |
 | Actions | Up to eight buttons of similar weight in a wrapping row (A9) | One primary (the next step for this record in its present state), at most two secondary, the rest in "More actions". Rare or final ones ("Ask for closure") live in the menu. Sticky under the header on desktop; a sticky bottom bar on a phone. | The same actions as today, under the same rules; only their order and weight change. |
 | Body | One long column of panels plus a side column | Sections, with a sticky row of links to them under the header ("The risk, Ratings, Controls, Treatment and actions, Reviews, History") that marks the one in view. On a phone each section collapses, with a count in its heading; the first is open. | Not tabs: a committee reader goes top to bottom, Ctrl+F must find everything, and print must show it all. |
 | Side column | History and linked records at the inline end | Kept at desktop; after the main sections on a phone. | |

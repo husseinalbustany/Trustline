@@ -55,6 +55,7 @@ import {
 import { pick, type Localized } from "@/lib/localized";
 import { unitOptions } from "@/lib/org-units";
 import { zoneLabel } from "@/lib/time-zone";
+import { StageLine } from "@/components/now/lines";
 import { IncidentPills } from "./pills";
 import { forReporter, type IncidentsProps } from "./types";
 
@@ -599,6 +600,7 @@ export function IncidentsList({ lang, t }: IncidentsProps) {
                       harmLevel={item.harmLevel}
                       isSentinel={item.isSentinel}
                     />
+                    <StageLine status={item.status} late={!!item.overdue} />
                     {/* A duplicate says which incident it was joined to. */}
                     {item.duplicateOf && (
                       <p className="mt-1 text-meta text-muted">

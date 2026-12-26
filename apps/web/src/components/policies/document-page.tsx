@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -20,6 +21,9 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Field } from "@/components/ui/field";
 import { Banner } from "@/components/ui/banner";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { ReadingRing } from "@/components/now/reading-ring";
+import { useRings } from "@/components/now/use-ring";
+import { stagesRing } from "@/lib/record-ring";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
@@ -206,11 +210,29 @@ function DocumentView({
   const shownIn = published
     ? shownLanguage(published.languages, asked, lang)
     : null;
+  const text = useRef<HTMLDivElement>(null);
+  const rings = useRings(lang);
+  // The ring is its review: it closes as the day comes nearer.
+  const signs = !!published?.moves.includes("acknowledge");
+  const ring =
+    rings &&
+    (doc.status === "active" && doc.nextReviewOn
+      ? rings.time({
+          from: doc.lastReviewedOn ?? published?.publishedAt ?? null,
+          on: doc.nextReviewOn,
+          small: rings.words.toReview,
+          late: rings.words.reviewLate,
+          mine: signs || doc.review === "due",
+        })
+      : published
+        ? { mood: "calm" as const, arcs: stagesRing(0, 1), big: numbers.format(published.version), small: rings.words.version }
+        : null);
 
   return (
     <>
       <RecordHeader
         reference={doc.number}
+        ring={ring}
         title={headingTitle(doc.title, lang, shownIn, session.tenant.defaultLocale)}
         status={<DocumentStatusPill t={t} status={doc.status} />}
         tags={
@@ -373,13 +395,24 @@ function DocumentView({
                   shown={shownIn}
                 />
               </div>
-              <ControlledDocument
-                lang={lang}
-                t={t}
-                document={doc}
-                version={published}
-                shown={shownIn}
-              />
+              {/* What to read for, before the text, for whoever is asked to sign that they have. */}
+              {signs && published.version > 1 && published.changeSummary && (
+                <Panel title={t.review.changeSummary} className="border-warn print:hidden">
+                  <p dir="auto" className="p-4 text-base whitespace-pre-line lg:px-5">
+                    {inLang(published.changeSummary)}
+                  </p>
+                </Panel>
+              )}
+              <div ref={text} className="rounded-panel border border-line bg-panel p-4 sm:p-6 lg:p-8 print:border-0 print:p-0">
+                <ControlledDocument
+                  lang={lang}
+                  t={t}
+                  document={doc}
+                  version={published}
+                  shown={shownIn}
+                />
+              </div>
+              <ReadingRing text={text} />
               {(published.moves.includes("acknowledge") ||
                 published.myAcknowledgement?.acknowledgedAt) && (
                 <Acknowledge
@@ -889,7 +922,7 @@ function Acknowledge({
   return (
     <section
       aria-label={a.title}
-      className="flex flex-col gap-3 rounded-lg border border-accent p-4 print:hidden"
+      className="flex flex-col gap-3 rounded-panel border-2 border-accent bg-panel p-4 lg:p-6 print:hidden"
     >
       <h2 className="text-base font-semibold">{a.title}</h2>
       {given ? (

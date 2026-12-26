@@ -13,6 +13,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Banner } from "@/components/ui/banner";
 import { PageHeader } from "@/components/ui/page-header";
 import { Drawer } from "@/components/ui/drawer";
+import { scoreRing } from "@/lib/record-ring";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -219,6 +220,25 @@ export function RiskPage({ lang, t, discussed }: RisksProps & { discussed: Discu
     <>
       <RecordHeader
         reference={risk.reference}
+        ring={
+          risk.current && risk.status !== "rejected"
+            ? {
+                // Red for the worst band or a review missed, amber while something is to be done about it.
+                mood:
+                  risk.status !== "open"
+                    ? "calm"
+                    : risk.current.band === "extreme" || risk.review === "overdue"
+                      ? "late"
+                      : risk.standing === "above_not_addressed" || risk.review === "due" || risk.current.band === "high"
+                        ? "waiting"
+                        : "calm",
+                arcs: scoreRing({ was: risk.inherent?.score ?? null, now: risk.current.score, goal: risk.target?.score ?? null }, 25),
+                big: numbers.format(risk.current.score),
+                small: word(risk.current.band),
+                label: `${t.ratingKind.current} ${numbers.format(risk.current.score)}, ${word(risk.current.band)}`,
+              }
+            : null
+        }
         title={inLang(risk.title)}
         // Two pills (ui-refresh 5.5): where it stands, then its current
         // rating. On the register, where it stands is its standing.

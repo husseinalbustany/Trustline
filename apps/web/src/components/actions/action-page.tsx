@@ -16,6 +16,8 @@ import type { MenuItem } from "@/components/ui/menu";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { PersonSelect } from "@/components/ui/person-select";
 import { Pill } from "@/components/ui/pill";
+import { Story } from "@/components/now/story";
+import { useRings } from "@/components/now/use-ring";
 import { RecordHeader } from "@/components/ui/record-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { Tag } from "@/components/ui/tag";
@@ -39,6 +41,7 @@ type Open = "complete" | "verify" | "due" | "reassign" | "edit" | "cancel" | "re
 export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; base: ActionBase }) {
   const session = useSession();
   const toast = useToast();
+  const rings = useRings(lang);
   const { id } = useParams<{ id: string }>();
   const [action, setAction] = useState<ActionDetail | null>(null);
   const [problem, setProblem] = useState<"missing" | "failed" | null>(null);
@@ -201,6 +204,12 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
     <>
       <RecordHeader
         reference={action.reference}
+        // Its time, closing until the day it is due; done, there is nothing left to close.
+        ring={
+          action.status === "open" || action.status === "in_progress"
+            ? rings?.time({ from: action.events[0]?.occurredAt ?? null, on: action.dueOn, mine: !!primaryMove })
+            : null
+        }
         title={inLang(action.title)}
         status={<StatePill t={t} action={action} />}
         // "Not effective" is the state pill itself; "Effective" is said beside it.
@@ -368,12 +377,16 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
           {action.events.length === 0 ? (
             <EmptyState>{t.timelineEmpty}</EmptyState>
           ) : (
-            <ol className="flex flex-col gap-3 p-4 lg:p-5">
-              {action.events.map((event) => {
+            <Story
+              lang={lang}
+              stops={action.events.map((event) => {
                 const d = event.details ?? {};
                 const words = t.events as Record<string, string>;
-                return (
-                  <li key={event.id} className="border-s-2 border-line ps-3">
+                return {
+                  id: event.id,
+                  at: event.occurredAt,
+                  children: (
+                  <>
                     <p className="text-sm font-medium">
                       {fill(words[event.kind] ?? words.other, {
                         from: day(d.from as string | undefined) ?? "",
@@ -418,10 +431,11 @@ export function ActionPage({ lang, t, base }: { lang: string; t: ActionsText; ba
                     <p className="text-meta text-muted">
                       {fill(t.byline, { name: person(event.actorId), date: moment(event.occurredAt) })}
                     </p>
-                  </li>
-                );
+                  </>
+                  ),
+                };
               })}
-            </ol>
+            />
           )}
         </Panel>
 

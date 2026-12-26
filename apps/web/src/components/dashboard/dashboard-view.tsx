@@ -7,17 +7,16 @@ import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
 import { ActionTasks } from "./action-tasks";
 import { CalendarCard } from "./calendar-card";
 import { RiskTasks } from "./risk-tasks";
-import { IncidentPills } from "@/components/incidents/pills";
+import { Features } from "@/components/now/features";
+import { NowBoard } from "@/components/now/now-board";
 import type { IncidentsText } from "@/components/incidents/types";
 import { can, useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
 import {
-  dashboardPanels,
   dashboardTiles,
   type DashboardGroup,
   type DashboardTileKey,
 } from "@/config/navigation";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/states";
 import { useUiWords } from "@/components/ui/words";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -26,19 +25,16 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { api } from "@/lib/api";
 import {
   clockOf,
-  dateTimeFormat,
   fill,
   numberFormat,
   percentFormat,
 } from "@/lib/format";
 import { incidentsPath } from "@/lib/incident-filters";
-import type { IncidentList, IncidentSummary } from "@/lib/incidents";
+import type { IncidentSummary } from "@/lib/incidents";
 import { libraryPath, type PolicySummary } from "@/lib/policies";
 import { registerPath, type RiskSummaryFigures } from "@/lib/risks";
 import { isReviewer } from "@/lib/identity";
-import { pick } from "@/lib/localized";
-
-type Loaded = { summary: IncidentSummary; recent: IncidentList };
+import { pageWidth } from "@/components/shell/page-width";
 
 type Tile = {
   key: DashboardTileKey;
@@ -95,18 +91,13 @@ function spanVars(spans: readonly number[]): CSSProperties {
 const SPAN =
   "lg:[grid-column:span_var(--span-3)/span_var(--span-3)] min-[1440px]:[grid-column:span_var(--span-4)/span_var(--span-4)] min-[1800px]:[grid-column:span_var(--span-5)/span_var(--span-5)] min-[2100px]:[grid-column:span_var(--span-6)/span_var(--span-6)]";
 
-/**
- * Columns for the dates, the work and recent incidents at 3, 4, 5 and 6
- * columns: side by side, recent incidents the widest.
- */
-function middleSpans(tasks: boolean, recent: boolean): { dates: number[]; tasks: number[]; recent: number[] } {
-  if (tasks && recent) return { dates: [1, 1, 2, 2], tasks: [1, 1, 1, 2], recent: [1, 2, 2, 2] };
-  if (tasks || recent) return { dates: [1, 2, 2, 3], tasks: [2, 2, 3, 3], recent: [2, 2, 3, 3] };
-  return { dates: [3, 4, 5, 6], tasks: [], recent: [] };
-}
+/** Columns for the dates and the work at 3, 4, 5 and 6 columns: side by side, or the dates alone. */
+const middleSpans = (tasks: boolean): { dates: number[]; tasks: number[] } =>
+  tasks ? { dates: [1, 2, 2, 3], tasks: [2, 2, 3, 3] } : { dates: [3, 4, 5, 6], tasks: [] };
 
 /**
- * The dashboard. Incident figures are live; the rest is not built yet.
+ * The dashboard: the ring and the lines of the open reports (NowBoard), then
+ * the figures. Incident figures are live; the rest is not built yet.
  * Each tile and panel shows only while its module is on.
  */
 export function DashboardView({
@@ -125,12 +116,10 @@ export function DashboardView({
   const ui = useUiWords();
   // One mark for "no figure", in every tile.
   const noFigure = ui?.noFigure ?? "";
-  const [data, setData] = useState<Loaded | null>(null);
+  const [summary, setSummary] = useState<IncidentSummary | null>(null);
   const [problem, setProblem] = useState(false);
   const numbers = numberFormat(lang);
   const percent = percentFormat(lang);
-  // On the hospital's clock, not this device's.
-  const dates = dateTimeFormat(lang, session.tenant.timeZone);
   // A clock figure with its unit beside it: "1:36 min".
   const duration = (seconds: number) => {
     const { unit, time } = clockOf(seconds);
@@ -226,13 +215,10 @@ export function DashboardView({
     // Nothing to ask for when the client has no incidents.
     if (!incidentsOn) return;
     let current = true;
-    Promise.all([
-      api<IncidentSummary>("/incidents/summary"),
-      api<IncidentList>("/incidents?page=1&pageSize=5"),
-    ])
-      .then(([summary, recent]) => {
+    api<IncidentSummary>("/incidents/summary")
+      .then((next) => {
         if (!current) return;
-        setData({ summary, recent });
+        setSummary(next);
         setProblem(false);
       })
       .catch(() => current && setProblem(true));
@@ -241,7 +227,6 @@ export function DashboardView({
     };
   }, [incidentsOn]);
 
-  const summary = data?.summary;
   const count = (n: number | undefined) =>
     n === undefined ? undefined : numbers.format(n);
   const median = summary?.medianSecondsToReport;
@@ -555,7 +540,6 @@ export function DashboardView({
       (Array.isArray(module) ? module : [module]).some((m) => hasModule(session, m)),
     )
     .flatMap(({ key }) => drawn.filter((tile) => tile.key === key));
-  const showRecent = hasModule(session, dashboardPanels.recentIncidents);
   // The incidents assigned to the reader, and their risk work.
   // Actions are worked by their owners whatever the modules, so everyone
   // who works here has this panel; a reviewer from outside does not.
@@ -585,7 +569,7 @@ export function DashboardView({
       tiles: tiles.filter((x) => !attention.includes(x) && dashboardTiles.find((d) => d.key === x.key)?.group === key),
     }))
     .filter((g) => g.tiles.length > 0);
-  const middle = middleSpans(showTasks, showRecent);
+  const middle = middleSpans(showTasks);
 
   const pendingText = (key: DashboardTileKey, live?: boolean) =>
     live
@@ -714,27 +698,37 @@ export function DashboardView({
   // The page is drawn once its figures are in (or failed), not section by
   // section as each arrives: nothing then moves under the reader's eye.
   const settled =
-    (!incidentsOn || !!data || problem) &&
+    (!incidentsOn || !!summary || problem) &&
     (!risksOn || !!risks || risksProblem) &&
     (!policiesOn || !!policies || policiesProblem) &&
     (!trainingOn || trainingDone) &&
     (!investigationsOn || investigationsDone);
-  if (!settled) {
-    return (
+  // With incidents the page opens on the ring and the lines, drawn at once
+  // and to the page's edges; the figures follow with their own margins.
+  const framed = (figures: ReactNode) =>
+    incidentsOn ? (
       <>
-        <PageHeader title={t.title} description={t.description} />
-        <div className="mt-6 -mx-4">
-          <Skeleton label={i.loading} shape="tiles" rows={8} />
-        </div>
+        <NowBoard lang={lang} title={t.title} about={t.about} t={t.now} i={i} />
+        <div className={`mx-auto w-full px-4 sm:px-6 lg:px-8 ${pageWidth.calm}`}>{figures}</div>
       </>
+    ) : (
+      <>
+        <Features lang={lang} t={t.about} />
+        {figures}
+      </>
+    );
+  if (!settled) {
+    return framed(
+      <div className="mt-6 -mx-4">
+        <Skeleton label={i.loading} shape="tiles" rows={8} />
+      </div>,
     );
   }
 
-  return (
+  return framed(
     <>
-      <PageHeader title={t.title} description={t.description} />
 
-      {tiles.length === 0 && !showRecent && !showTasks && (
+      {tiles.length === 0 && !incidentsOn && !showTasks && (
         <EmptyState>{t.nothing}</EmptyState>
       )}
 
@@ -761,12 +755,12 @@ export function DashboardView({
       )}
 
       {/* 2. The reader's own dates in the next two weeks, from the
-          calendar, their work, and recent incidents. On phones and tablets
-          one under the other, with the spacing as before. From 1024 pixels
+          calendar, and their work. On phones and tablets one under the
+          other, with the spacing as before. From 1024 pixels
           side by side on the page's column grid (middleSpans), each box as
           tall as what it holds. */}
       <div className={`mt-8 grid gap-6 lg:items-start lg:gap-4 ${COLUMNS}`}>
-        <div style={spanVars(middle.dates)} className={`${SPAN} lg:[&>section]:shadow-e1 ${showRecent || showTasks ? "max-lg:mb-2" : ""}`}>
+        <div style={spanVars(middle.dates)} className={`${SPAN} lg:[&>section]:shadow-e1 ${showTasks ? "max-lg:mb-2" : ""}`}>
           <CalendarCard lang={lang} t={t.calendarCard} kinds={c} />
         </div>
           {/* What is waiting for this person: the open incidents assigned to
@@ -819,73 +813,6 @@ export function DashboardView({
             </Panel>
             </div>
           )}
-        {showRecent && (
-          <div style={spanVars(middle.recent)} className={SPAN}>
-          <Panel title={t.recentIncidents} className="lg:shadow-e1">
-            {problem ? (
-              <EmptyState>{t.loadError}</EmptyState>
-            ) : !data ? (
-              <EmptyState>{i.loading}</EmptyState>
-            ) : data.recent.items.length === 0 ? (
-              <EmptyState>{t.noIncidents}</EmptyState>
-            ) : (
-              <>
-                <ul>
-                  {data.recent.items.map((item) => (
-                    <li
-                      key={item.id}
-                      className="border-b border-line px-4 py-3"
-                    >
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                        <Link
-                          href={`/${lang}/incidents/${item.id}`}
-                          className="font-medium text-accent-text hover:underline"
-                        >
-                          <bdi dir="ltr">{item.reference}</bdi>
-                        </Link>
-                        <IncidentPills
-                          t={i}
-                          status={item.status}
-                          harmLevel={item.harmLevel}
-                          isSentinel={item.isSentinel}
-                        />
-                      </div>
-                      {/* Where the box is wide, what and where on one
-                          line with the date at its end: shorter rows. */}
-                      <div className="min-[1440px]:flex min-[1440px]:items-baseline min-[1440px]:justify-between min-[1440px]:gap-4">
-                      <p className="mt-1 text-sm">
-                        {i.type[item.type]}
-                        <span className="text-muted"> · </span>
-                        <bdi>
-                          {pick(
-                            item.orgUnit.name,
-                            lang,
-                            session.tenant.defaultLocale,
-                          )}
-                        </bdi>
-                      </p>
-                      <p className="mt-0.5 text-meta text-muted min-[1440px]:shrink-0">
-                        {fill(i.list.reported, {
-                          date: dates.format(new Date(item.reportedAt)),
-                        })}
-                      </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <p className="px-4 py-3 text-sm">
-                  <Link
-                    href={incidentsPath(lang)}
-                    className="text-accent-text hover:underline"
-                  >
-                    {t.viewAll}
-                  </Link>
-                </p>
-              </>
-            )}
-          </Panel>
-          </div>
-        )}
       </div>
 
       {/* 3. The figures, under their module's heading. On phones and
