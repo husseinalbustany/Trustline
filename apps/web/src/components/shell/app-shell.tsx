@@ -330,6 +330,9 @@ export function AppShell({
   const pageModule = moduleOfPath(pathname.slice(`/${lang}`.length) || "/");
   const included = hasModule(session, pageModule);
   const exit = session.tenant.exit ?? null;
+  // The first screen, with its ring and lines, runs to the edges of the
+  // page and keeps its own margins (docs/specs/ring-and-line.md).
+  const edge = pathname === `/${lang}/dashboard` && included && !exit && hasModule(session, "incidents");
   const onExportPage = pathname.startsWith(`/${lang}/admin/data-export`);
   const canReport = !exit && hasModule(session, features.reportButton) && can(session, "incidents.report");
   const sections = visibleSections({
@@ -516,16 +519,17 @@ export function AppShell({
                   id="main"
                   // On a phone the end of a page clears the bottom bar, and the
                   // record's action bar above it when there is one.
-                  className={`flex-1 px-4 sm:px-6 print:p-0 ${
+                  className={`flex-1 print:p-0 ${edge ? "" : "px-4 sm:px-6"} ${
                     // Roomier in the bright look, tighter in the night one.
-                    look === "bright" ? "py-6 lg:px-10 lg:py-8" : look === "night" ? "py-4 lg:px-6 lg:pb-4" : "py-6 lg:px-8 lg:pb-6"
+                    edge ? "lg:pb-6" : look === "bright" ? "py-6 lg:px-10 lg:py-8" : look === "night" ? "py-4 lg:px-6 lg:pb-4" : "py-6 lg:px-8 lg:pb-6"
                   } ${
                     phoneBar
                       ? "pb-[calc(9rem+env(safe-area-inset-bottom))]"
                       : "pb-[calc(6rem+env(safe-area-inset-bottom))]"
                   }`}
                 >
-                  <div className={`mx-auto w-full ${look === "night" ? pageWidth.night : pageWidth.calm}`}>
+                  <div className={edge ? "w-full" : `mx-auto w-full ${look === "night" ? pageWidth.night : pageWidth.calm}`}>
+                    <div className={edge ? "px-4 pt-4 empty:hidden sm:px-6 lg:px-8" : "contents"}>
                     <Breadcrumbs
                       lang={lang}
                       pathname={pathname}
@@ -565,6 +569,7 @@ export function AppShell({
                         title={fill(labels.exitTitle, { day: dayFormat(lang)(exit.until) ?? "" })}
                       />
                     )}
+                    </div>
                     {exit && !onExportPage ? (
                       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
                         <p className="text-sm text-muted">{labels.exitOnly}</p>

@@ -211,14 +211,11 @@
       "minutes": "{time} min",
       "hours": "{time} hr"
     },
-    "recentIncidents": "Recent incidents",
     "myTasks": "My tasks",
     "assignedToMe": "Open incidents assigned to you",
     "noTasks": "No open incidents are assigned to you.",
     "viewTasks": "View these incidents",
     "loadError": "Could not load incidents. Reload the page.",
-    "noIncidents": "No incidents to show yet.",
-    "viewAll": "View all incidents",
     "nothing": "Nothing to show here yet for the parts of Trustline your organization uses.",
     "pastReviewHelp": "{percent} of current documents ({of})",
     "pastReviewTarget": "Target: under {target}",
@@ -293,6 +290,53 @@
       "empty": "Nothing of yours is due in the next 14 days.",
       "open": "Open the calendar",
       "loadError": "Your dates could not be loaded."
+    },
+    "now": {
+      "waits": {
+        "one": "decision waits for you",
+        "two": "decisions wait for you",
+        "few": "decisions wait for you",
+        "many": "decisions wait for you",
+        "other": "decisions wait for you"
+      },
+      "clear": "All clear",
+      "clearHelp": "Nothing waits for you. Every open report is in someone’s hands.",
+      "none": "No report is open.",
+      "loadError": "The open reports could not be loaded. Reload the page.",
+      "triage": "Triage",
+      "sign": "Sign",
+      "handle": "Yours",
+      "decide": "Decide",
+      "review": "Review and sign",
+      "open": "Open it",
+      "previous": "The one before",
+      "next": "The next one",
+      "report": "Report something",
+      "late": {
+        "one": "One is late.",
+        "two": "Two are late.",
+        "few": "{count} are late.",
+        "many": "{count} are late.",
+        "other": "{count} are late."
+      },
+      "lateNone": "Nothing is late.",
+      "soon": {
+        "one": "One is due in two days.",
+        "two": "Two are due in two days.",
+        "few": "{count} are due in two days.",
+        "many": "{count} are due in two days.",
+        "other": "{count} are due in two days."
+      },
+      "soonNone": "Nothing is due in two days.",
+      "toLines": "Between the ring and the time line",
+      "range": "How far ahead",
+      "ranges": {
+        "day": "2 days",
+        "week": "Week",
+        "month": "Month"
+      },
+      "all": "Every open report",
+      "allOf": "{shown} of {total} shown. See every open report"
     }
   },
   "reportIncident": {

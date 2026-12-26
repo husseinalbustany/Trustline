@@ -211,14 +211,11 @@
       "minutes": "{time} min",
       "hours": "{time} h"
     },
-    "recentIncidents": "Incidents récents",
     "myTasks": "Mes tâches",
     "assignedToMe": "Incidents ouverts qui vous sont attribués",
     "noTasks": "Aucun incident ouvert ne vous est attribué.",
     "viewTasks": "Voir ces incidents",
     "loadError": "Impossible de charger les incidents. Rechargez la page.",
-    "noIncidents": "Aucun incident à afficher pour l’instant.",
-    "viewAll": "Voir tous les incidents",
     "nothing": "Rien à afficher ici pour l’instant pour les parties de Trustline qu’utilise votre établissement.",
     "pastReviewHelp": "{percent} des documents en vigueur ({of})",
     "pastReviewTarget": "Objectif : moins de {target}",
@@ -293,6 +290,53 @@
       "empty": "Rien ne vous attend dans les 14 prochains jours.",
       "open": "Ouvrir le calendrier",
       "loadError": "Vos échéances n’ont pas pu être chargées."
+    },
+    "now": {
+      "waits": {
+        "one": "décision vous attend",
+        "two": "décisions vous attendent",
+        "few": "décisions vous attendent",
+        "many": "décisions vous attendent",
+        "other": "décisions vous attendent"
+      },
+      "clear": "Tout est réglé",
+      "clearHelp": "Rien ne vous attend. Chaque signalement ouvert est suivi par quelqu’un.",
+      "none": "Aucun signalement ouvert.",
+      "loadError": "Les signalements ouverts n’ont pas pu être chargés. Rechargez la page.",
+      "triage": "Tri",
+      "sign": "Signature",
+      "handle": "À vous",
+      "decide": "Décider",
+      "review": "Relire et signer",
+      "open": "Ouvrir",
+      "previous": "Le précédent",
+      "next": "Le suivant",
+      "report": "Faire un signalement",
+      "late": {
+        "one": "Un signalement est en retard.",
+        "two": "Deux signalements sont en retard.",
+        "few": "{count} signalements sont en retard.",
+        "many": "{count} signalements sont en retard.",
+        "other": "{count} signalements sont en retard."
+      },
+      "lateNone": "Rien n’est en retard.",
+      "soon": {
+        "one": "Un signalement arrive à échéance sous deux jours.",
+        "two": "Deux arrivent à échéance sous deux jours.",
+        "few": "{count} arrivent à échéance sous deux jours.",
+        "many": "{count} arrivent à échéance sous deux jours.",
+        "other": "{count} arrivent à échéance sous deux jours."
+      },
+      "soonNone": "Rien n’arrive à échéance sous deux jours.",
+      "toLines": "Entre l’anneau et la ligne de temps",
+      "range": "Horizon",
+      "ranges": {
+        "day": "2 jours",
+        "week": "Semaine",
+        "month": "Mois"
+      },
+      "all": "Tous les signalements ouverts",
+      "allOf": "{shown} affichés sur {total}. Voir tous les signalements ouverts"
     }
   },
   "reportIncident": {

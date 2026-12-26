@@ -7,8 +7,7 @@
  * Where each module shows itself is said once:
  * - menu items and the pages under them: `module` on the item in
  *   `navigation.ts`;
- * - dashboard tiles and panels: `dashboardTiles` and `dashboardPanels` in
- *   `navigation.ts`;
+ * - dashboard tiles: `dashboardTiles` in `navigation.ts`;
  * - anything else that belongs to a module (a settings panel, a button in
  *   the top bar): `features` below.
  * A module that is off shows none of them, and its pages show that it is

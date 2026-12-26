@@ -423,7 +423,7 @@ The input is `dir="auto"`. The shortcut hint is hidden on touch devices.
 
 | | Before | After | Why |
 |---|---|---|---|
-| Order | Tiles first, "My tasks" last (A4) | 1. **Needs your attention**, 2. **My work** beside **Recent incidents**, 3. figures by module. | The page answers "what must I do" before "how are we doing". |
+| Order | Tiles first, "My tasks" last (A4) | 1. **Needs your attention**, 2. **My work**, 3. figures by module. Since December 2026 the page opens on the ring and the lines of the open reports, in place of Recent incidents (`ring-and-line.md`). | The page answers "what must I do" before "how are we doing". |
 | Needs your attention | Does not exist | A strip showing only tiles that are in alert or count something waiting for this person. With none, one calm line with a check icon. | Position and scarcity carry the message; a red tile among fourteen does not. |
 | Figures | Fifteen equal tiles in module order with no headings | Grouped under headings (Incidents, Documents, Risks, Training), four across at desktop, two on a phone. | A director finds "risks" without reading fifteen labels. |
 | A tile | Label, figure, one to three lines of help, target line | Label, figure (`text-display`), a target chip ("Target met" with a check, "Target not met" with a triangle). The help sentence moves behind an info button (a popover on desktop, an expanding line on a phone); same words. | Tiles are the same height and can be scanned. |

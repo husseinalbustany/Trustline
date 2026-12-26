@@ -483,10 +483,3 @@ export const dashboardTiles: {
   { key: "awaitingMyAcknowledgement", module: "policies", group: "documents" },
   { key: "acknowledgementCompletion", module: "policies", group: "documents" },
 ];
-
-/** The dashboard's panels under the figures. */
-export const dashboardPanels = {
-  recentIncidents: "incidents",
-  // The incidents assigned to the reader; risk work joins it with the risks module.
-  myTasks: "incidents",
-} as const satisfies Record<string, ModuleOrCore>;

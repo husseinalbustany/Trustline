@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/now/now-board.css";
 
 /*
  * Tokens (docs/specs/ui-refresh.md, section 3). Three layers: the values
