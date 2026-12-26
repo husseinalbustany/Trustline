@@ -182,6 +182,36 @@ describe('the app', () => {
     }
   });
 
+  it('lets each person choose their own theme, kept for them alone on this phone', async () => {
+    const server = await open('youssef');
+    await press('My account');
+    const chosen = () => looks.filter((l) => screen.getByRole('radio', { name: new RegExp(names[l]) }).props.accessibilityState.checked);
+    const looks = ['calm', 'bright', 'night'] as const;
+    const names = { calm: 'Calm clinical', bright: 'Bright and open', night: 'Night shift' };
+    await shows('Your hospital’s theme');
+    expect(chosen()).toEqual(['calm']);
+    await press(/Bright and open/);
+    expect(chosen()).toEqual(['bright']);
+    const { user } = await server.request<{ user: { id: string } }>('/auth/me');
+    const kept = () => (JSON.parse(phone.kept.get('trustline.settings')!) as { looks: object }).looks;
+    expect(kept()).toEqual({ [user.id]: 'bright' });
+    // The hospital's own is followed, not kept.
+    await press(/Calm clinical/);
+    expect(chosen()).toEqual(['calm']);
+    expect(kept()).toEqual({});
+  });
+
+  it('shows a colleague on the same phone the hospital’s theme, not someone else’s choice', async () => {
+    const server = new DemoServer();
+    server.pace = 0;
+    server.look = 'night';
+    const youssef = await server.request<{ user: { id: string } }>('/auth/me');
+    server.role = 'sara';
+    render(<AppProvider transport={server} start={{ token: 'preview', settings: { looks: { [youssef.user.id]: 'bright' } } }}><Inside /></AppProvider>);
+    await press('My account');
+    expect((await screen.findByRole('radio', { name: /Night shift/ })).props.accessibilityState.checked).toBe(true);
+  });
+
   it('says so when nothing answers, and tries again', async () => {
     const server = await open('sara');
     const request = server.request.bind(server);

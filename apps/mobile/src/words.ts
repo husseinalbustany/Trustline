@@ -472,7 +472,6 @@ export const words = {
 
   // Account
   language: ['Language', 'اللغة', 'Langue'],
-  appearance: ['Appearance', 'المظهر', 'Apparence'],
   th_system: ['Automatic', 'تلقائي', 'Automatique'],
   th_light: ['Light', 'فاتح', 'Clair'],
   th_dark: ['Dark', 'داكن', 'Sombre'],
@@ -492,7 +491,10 @@ export const words = {
   signOut: ['Sign out', 'تسجيل الخروج', 'Se déconnecter'],
   signOutAnyway: ['Delete them and sign out', 'حذفها وتسجيل الخروج', 'Les supprimer et se déconnecter'],
   signOutWaiting: ['Reports still waiting will be deleted from this phone.', 'ستُحذف البلاغات المنتظرة من هذا الهاتف.', 'Les déclarations en attente seront supprimées de ce téléphone.'],
-  lookNote: ['Your hospital chooses the look: {look}', 'تختار منشأتك المظهر: {look}', 'Votre établissement choisit le style : {look}'],
+  myTheme: ['Your theme', 'مظهرك', 'Votre thème'],
+  myThemeHelp: ['Only you see it, on this phone.', 'يظهر لك وحدك، على هذا الهاتف.', 'Vous seul le voyez, sur ce téléphone.'],
+  hospitalTheme: ['Your hospital’s theme', 'مظهر منشأتك', 'Thème de votre établissement'],
+  brightness: ['Light or dark', 'فاتح أو داكن', 'Clair ou sombre'],
   look_calm: ['Calm clinical', 'هادئ سريري', 'Clinique apaisé'],
   look_bright: ['Bright and open', 'مشرق ومفتوح', 'Clair et ouvert'],
   look_night: ['Night shift', 'المناوبة الليلية', 'Garde de nuit'],
@@ -539,7 +541,6 @@ export const words = {
   pv_bar: ['Preview · invented data', 'معاينة · بيانات وهمية', 'Aperçu · données inventées'],
   pv_options: ['Options', 'خيارات', 'Options'],
   pv_role: ['See it as', 'اعرضه بصفة', 'Voir en tant que'],
-  pv_look: ['Hospital look', 'مظهر المنشأة', 'Style de l’établissement'],
   pv_offline: ['Without a connection', 'دون اتصال', 'Sans connexion'],
   pv_restart: ['Start again', 'البدء من جديد', 'Recommencer'],
   role_nurse: ['Staff nurse', 'طاقم التمريض', 'Soins infirmiers'],

@@ -32,6 +32,14 @@ of every screen (`deck`) and the line that runs through the product from it
 (`thread`). The line is the app's one idea: a case, a course and a day are
 each drawn as stops on it.
 
+**Each person's own theme.** Someone who has chosen nothing sees the look their
+hospital chose. In My account they can take any of the three for themselves.
+The choice is kept on the phone by person, so on a shared phone each keeps
+their own, and it changes nothing for anyone else or on the web. Taking the
+hospital's own look removes the choice: they follow the hospital again. The
+server knows nothing of it; to follow a person to another phone it would
+need a column beside `theme` and a line in `PUT /me/theme`.
+
 Text comes in three sizes, on top of the phone's own setting. Arabic mirrors
 the layout. Motion is short, and off where the phone asks for less.
 

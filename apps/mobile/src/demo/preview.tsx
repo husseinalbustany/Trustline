@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Inside } from '../App';
-import type { HospitalLook } from '../api/types';
 import { initials } from '../lib/format';
 import { previewConnection } from '../native/device.web';
 import { AppProvider, useApp, type App } from '../state/app';
@@ -11,13 +10,13 @@ import { langNames, langs } from '../words';
 import { Avatar, Button, Press, Row, Segments, Txt } from '../ui/base';
 import { Toggle } from '../ui/form';
 import { SheetHost, useSheet } from '../ui/sheet';
+import { looks } from '../ui/themes';
 import { people, roles, type Role } from './data';
 import { DemoServer } from './server';
 
 /**
  * The preview: the app itself on the invented server, with what a phone
- * cannot show by itself beside it: whose phone it is, which look, no
- * connection. One server for every role, so that a report sent by one
+ * cannot show by itself beside it: whose phone it is, no connection. One server for every role, so that a report sent by one
  * person is there for the next to triage.
  */
 const WORD = { youssef: 'role_nurse', sara: 'role_manager', rami: 'role_quality', hana: 'role_director' } as const;
@@ -30,16 +29,14 @@ export function Preview() {
   server.current ??= new DemoServer();
   const [run, setRun] = useState(0);
   // A new version of the page reloads it: whose phone it was, and how it was set, are put back.
-  const [before] = useState(() => (hot()?.data ?? {}) as { role?: Role; look?: HospitalLook; settings?: Partial<App['settings']> });
+  const [before] = useState(() => (hot()?.data ?? {}) as { role?: Role; settings?: Partial<App['settings']> });
   const [role, setRole] = useState<Role>(before.role ?? 'youssef');
-  const [look, setLook] = useState<HospitalLook>(before.look ?? 'calm');
   const settings = useRef<Partial<App['settings']>>({ lang: 'en', theme: 'system', text: 'normal', lock: true, ...before.settings });
   const kept = useRef({});
-  kept.current = { role, look, settings: settings.current };
+  kept.current = { role, settings: settings.current };
   useEffect(() => hot()?.snapshot?.(() => ({ ...kept.current, settings: settings.current })), []);
   const [offline, setOffline] = useState(false);
   server.current.role = role;
-  server.current.look = look;
   server.current.lang = () => settings.current.lang ?? 'en';
   const connect = (on: boolean) => {
     server.current.offline = !on;
@@ -49,8 +46,6 @@ export function Preview() {
   const controls = {
     role,
     setRole,
-    look,
-    setLook,
     offline,
     connect,
     restart: () => {
@@ -61,12 +56,12 @@ export function Preview() {
     },
   };
   return (
-    <AppProvider key={`${run}${role}`} transport={server.current} start={{ token: 'preview', settings: settings.current }} look={look}>
+    <AppProvider key={`${run}${role}`} transport={server.current} start={{ token: 'preview', settings: settings.current }}>
       <Shell controls={controls} settings={settings} />
     </AppProvider>
   );
 }
-type Controls = { role: Role; setRole: (r: Role) => void; look: HospitalLook; setLook: (l: HospitalLook) => void; offline: boolean; connect: (on: boolean) => void; restart: () => void };
+type Controls = { role: Role; setRole: (r: Role) => void; offline: boolean; connect: (on: boolean) => void; restart: () => void };
 
 function Shell({ controls, settings }: { controls: Controls; settings: { current: Partial<App['settings']> } }) {
   const app = useApp();
@@ -128,10 +123,9 @@ function OptionsBar({ controls }: { controls: Controls }) {
 }
 
 function Options({ controls, picked }: { controls: Controls; picked?: () => void }) {
-  const { t, theme, name, settings, change } = useApp();
+  const { t, theme, name, settings, change, chooseLook } = useApp();
   // A sheet keeps the function it was opened with: what is chosen here is remembered here too.
   const [offline, setOffline] = useState(controls.offline);
-  const [look, setLook] = useState(controls.look);
   const label = (word: Parameters<typeof t>[0]) => (
     <Txt size="label" weight={600}>
       {t(word)}
@@ -166,11 +160,11 @@ function Options({ controls, picked }: { controls: Controls; picked?: () => void
         <Segments value={settings.lang} onChange={(l) => change({ lang: l })} options={langs.map((l) => ({ value: l, label: langNames[l] }))} />
       </View>
       <View style={{ gap: 8 }}>
-        {label('pv_look')}
-        <Segments value={look} onChange={(l) => { setLook(l); controls.setLook(l); }} options={(['calm', 'bright', 'night'] as const).map((l) => ({ value: l, label: t(`lookShort_${l}`) }))} />
+        {label('myTheme')}
+        <Segments value={theme.look} onChange={chooseLook} options={looks.map((l) => ({ value: l, label: t(`lookShort_${l}`) }))} />
       </View>
       <View style={{ gap: 8 }}>
-        {label('appearance')}
+        {label('brightness')}
         <Segments value={settings.theme} onChange={(x) => change({ theme: x })} options={(['system', 'light', 'dark'] as const).map((x) => ({ value: x, label: t(`th_${x}`) }))} />
       </View>
       <Toggle label={t('pv_offline')} value={offline} onChange={(on) => { setOffline(on); controls.connect(!on); }} />
