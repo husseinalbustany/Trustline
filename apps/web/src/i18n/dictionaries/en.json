@@ -211,14 +211,11 @@
       "minutes": "{time} min",
       "hours": "{time} hr"
     },
-    "recentIncidents": "Recent incidents",
     "myTasks": "My tasks",
     "assignedToMe": "Open incidents assigned to you",
     "noTasks": "No open incidents are assigned to you.",
     "viewTasks": "View these incidents",
     "loadError": "Could not load incidents. Reload the page.",
-    "noIncidents": "No incidents to show yet.",
-    "viewAll": "View all incidents",
     "nothing": "Nothing to show here yet for the parts of Trustline your organization uses.",
     "pastReviewHelp": "{percent} of current documents ({of})",
     "pastReviewTarget": "Target: under {target}",
@@ -293,6 +290,115 @@
       "empty": "Nothing of yours is due in the next 14 days.",
       "open": "Open the calendar",
       "loadError": "Your dates could not be loaded."
+    },
+    "about": {
+      "title": "Quality and patient safety, in one place.",
+      "whole": "Trustline is software for hospitals and clinics. Staff report incidents and accidents, find out why they happened, keep documents up to date and show who has been trained.",
+      "reporting": "Trustline is software for hospitals and clinics. Staff report incidents and accidents, and each one is followed until it is closed.",
+      "other": "Trustline is software for hospitals and clinics. These are the parts you can open.",
+      "list": "What you can do in Trustline",
+      "more": "Show all {count}",
+      "fewer": "Show fewer",
+      "features": {
+        "incidents": {
+          "name": "Incidents and accidents",
+          "text": "Report what went wrong, or nearly did, and follow it until it is closed."
+        },
+        "policies": {
+          "name": "Documents",
+          "text": "Policies and procedures, approved and confirmed as read by staff."
+        },
+        "training": {
+          "name": "Training",
+          "text": "Courses, quizzes and certificates, and who still needs them."
+        },
+        "investigations": {
+          "name": "Investigations",
+          "text": "Find the real cause with the 5 Whys and a fishbone diagram."
+        },
+        "actions": {
+          "name": "Actions",
+          "text": "Give every fix an owner and a due date, then check it worked."
+        },
+        "risks": {
+          "name": "Risks",
+          "text": "What could go wrong, how serious it is, and what is being done."
+        },
+        "committees": {
+          "name": "Committees",
+          "text": "Meetings, signed minutes and what came of each decision."
+        },
+        "reports": {
+          "name": "Reports",
+          "text": "Your measures month by month, against your targets."
+        },
+        "compliance": {
+          "name": "Compliance checks",
+          "text": "Regular checks: when each is due and what was found."
+        },
+        "providers": {
+          "name": "Outside providers",
+          "text": "What each company does for you, and its next review."
+        },
+        "inventory": {
+          "name": "Card data systems",
+          "text": "The systems, keys and certificates that protect card data."
+        },
+        "assistant": {
+          "name": "Assistant",
+          "text": "Ask about your records in plain words."
+        }
+      }
+    },
+    "now": {
+      "heading": "Open reports",
+      "ring": "Each arc is one open report; a red one is late.",
+      "decision": "A decision is a report that needs you: sort a new one, work on yours, or sign one so it can close.",
+      "waits": {
+        "one": "decision waits for you",
+        "two": "decisions wait for you",
+        "few": "decisions wait for you",
+        "many": "decisions wait for you",
+        "other": "decisions wait for you"
+      },
+      "clear": "All clear",
+      "clearHelp": "Nothing waits for you. Every open report is in someone’s hands.",
+      "none": "No report is open.",
+      "loadError": "The open reports could not be loaded. Reload the page.",
+      "triage": "Triage",
+      "sign": "Sign",
+      "handle": "Yours",
+      "decide": "Decide",
+      "review": "Review and sign",
+      "open": "Open it",
+      "previous": "The one before",
+      "next": "The next one",
+      "report": "Report something",
+      "late": {
+        "one": "One is late.",
+        "two": "Two are late.",
+        "few": "{count} are late.",
+        "many": "{count} are late.",
+        "other": "{count} are late."
+      },
+      "lateNone": "Nothing is late.",
+      "soon": {
+        "one": "One is due in two days.",
+        "two": "Two are due in two days.",
+        "few": "{count} are due in two days.",
+        "many": "{count} are due in two days.",
+        "other": "{count} are due in two days."
+      },
+      "soonNone": "Nothing is due in two days.",
+      "toLines": "Between the ring and the time line",
+      "range": "How far ahead",
+      "ranges": {
+        "day": "2 days",
+        "week": "Week",
+        "month": "Month"
+      },
+      "all": "Every open report",
+      "allOf": "{shown} of {total} shown. See every open report"
     }
   },
   "reportIncident": {
@@ -7447,6 +7553,18 @@
       "copyHashOf": "Copy the SHA-256 of {name}",
       "copied": "Copied",
       "chooseFile": "Choose a file"
+    },
+    "ring": {
+      "left": "left",
+      "late": "late",
+      "today": "due today",
+      "stage": "stage {at} of {of}",
+      "version": "version",
+      "toReview": "to its review",
+      "reviewLate": "late for review",
+      "toDo": "to do",
+      "allDone": "all done",
+      "later": "{time} later"
     }
   },
   "actions": {

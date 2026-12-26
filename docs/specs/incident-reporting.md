@@ -169,6 +169,7 @@ Events shown to the reporter: reported, triaged (without assignee), status chang
   box to add one (visibility choice only for full access), and for triagers a triage panel
   and the status actions that are valid from the current status.
 - Dashboard: the "Open incidents" and "Awaiting triage" tiles and the "Recent incidents"
-  panel show real data. The other tiles stay as they are.
+  panel show real data (the panel gave way to the ring and the lines of the open
+  reports, `ring-and-line.md`). The other tiles stay as they are.
 - All text in en.json, ar.json and fr.json with identical keys. Category and unit names via `pick()`.
 - Dates and times are shown in the reader's language with Western digits.

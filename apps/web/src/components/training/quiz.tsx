@@ -1,8 +1,11 @@
 "use client";
 
 import { useToast } from "@/components/ui/toast";
-import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
+import { LightHead } from "@/components/now/light-head";
+import { useUiWords } from "@/components/ui/words";
+import { countRing } from "@/lib/record-ring";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { LocalizedField } from "@/components/ui/localized-field";
@@ -206,13 +209,28 @@ function TakeAttempt({ lang, t, attempt, onDone }: { lang: string; t: TrainingTe
   const session = useSession();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The question in the light, and which have an answer.
+  const [at, setAt] = useState(0);
+  const [answered, setAnswered] = useState<boolean[]>(() => attempt.questions.map(() => false));
+  const form = useRef<HTMLFormElement>(null);
   const explain = useExplain(t);
+  const ui = useUiWords();
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const moments = dateTimeFormat(lang, session.tenant.timeZone, { timeStyle: "short" });
+  const numbers = numberFormat(lang);
   const q = t.quiz;
+  const last = attempt.questions.length - 1;
+
+  /** Shows a question and puts the reader at its start: what they were on is gone from the page. */
+  const go = (to: number) => {
+    setAt(to);
+    requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[data-question="${to}"]`)?.focus());
+  };
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Enter on an answer goes on to the next question; only the last one sends.
+    if (at < last) return go(at + 1);
     const data = new FormData(e.currentTarget);
     const answers = Object.fromEntries(
       attempt.questions.map((x) => [
@@ -235,38 +253,75 @@ function TakeAttempt({ lang, t, attempt, onDone }: { lang: string; t: TrainingTe
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 p-4">
-      <p className="text-sm text-muted">
-        {fill(q.attemptLine, { n: numberFormat(lang).format(attempt.number) })}
-        {attempt.deadlineAt && <> · {fill(q.deadline, { time: moments.format(momentFrom(attempt.deadlineAt) ?? new Date()) })}</>}
-      </p>
-      {attempt.questions.map((x, i) => (
-        <fieldset key={x.id} className="flex flex-col gap-2 rounded-md border border-line p-3">
-          <legend className="px-1 text-sm font-medium">{fill(q.question, { n: numberFormat(lang).format(i + 1) })}</legend>
-          <p dir="auto" className="text-sm whitespace-pre-line">{inLang(x.prompt)}</p>
-          {x.kind === "multiple" && <p className="text-meta text-muted">{q.chooseAll}</p>}
-          {x.options.map((o) => (
-            <label key={o.key} className="flex min-h-9 items-start gap-2 text-sm">
-              {x.kind === "multiple" ? (
-                <input type="checkbox" name={`a-${x.id}-${o.key}`} className="mt-0.5 size-4 shrink-0 accent-accent" />
-              ) : (
-                <input type="radio" name={`a-${x.id}`} value={o.key} className="mt-0.5 size-4 shrink-0 accent-accent" />
-              )}
-              <bdi>{inLang(o.label)}</bdi>
-            </label>
+    <form
+      ref={form}
+      onSubmit={submit}
+      onChange={(e) => {
+        const data = new FormData(e.currentTarget);
+        setAnswered(attempt.questions.map((x) => (x.kind === "multiple" ? x.options.some((o) => data.get(`a-${x.id}-${o.key}`) === "on") : data.has(`a-${x.id}`))));
+      }}
+      className="p-2 lg:p-4"
+    >
+      <LightHead
+        className="quiz-stage"
+        ring={{
+          mood: "calm",
+          arcs: countRing(answered),
+          big: `${numbers.format(at + 1)}/${numbers.format(last + 1)}`,
+          small: q.title,
+          label: fill(q.question, { n: `${numbers.format(at + 1)}/${numbers.format(last + 1)}` }),
+        }}
+      >
+        <div className="light-words">
+          <p className="text-sm text-muted">
+            {fill(q.attemptLine, { n: numbers.format(attempt.number) })}
+            {attempt.deadlineAt && <> · {fill(q.deadline, { time: moments.format(momentFrom(attempt.deadlineAt) ?? new Date()) })}</>}
+          </p>
+          {/* Every question stays in the form, so an answer given is kept; one is shown. */}
+          {attempt.questions.map((x, i) => (
+            <fieldset key={x.id} hidden={i !== at}>
+              <legend data-question={i} tabIndex={-1} className="mt-2 outline-none">
+                <span className="block text-sm font-medium text-muted">{fill(q.question, { n: numbers.format(i + 1) })}</span>
+                <span dir="auto" className="mt-1 block text-xl font-semibold whitespace-pre-line lg:text-2xl">{inLang(x.prompt)}</span>
+              </legend>
+              {x.kind === "multiple" && <p className="mt-1 text-sm text-muted">{q.chooseAll}</p>}
+              <div className="light-facts mt-4 grid gap-2.5 lg:clear-none">
+                {x.options.map((o) => (
+                  <label key={o.key} className="quiz-answer">
+                    {x.kind === "multiple" ? (
+                      <input type="checkbox" name={`a-${x.id}-${o.key}`} className="mt-0.5 size-5 shrink-0 accent-accent" />
+                    ) : (
+                      <input type="radio" name={`a-${x.id}`} value={o.key} className="mt-0.5 size-5 shrink-0 accent-accent" />
+                    )}
+                    <bdi>{inLang(o.label)}</bdi>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           ))}
-        </fieldset>
-      ))}
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      <div>
-        <Button type="submit" disabled={busy}>
-          {q.submit}
-        </Button>
-      </div>
+          {error && (
+            <p role="alert" className="mt-4 text-sm font-medium">
+              {error}
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2">
+            {at > 0 && (
+              <Button variant="secondary" size="lg" onClick={() => go(at - 1)}>
+                {ui?.previous}
+              </Button>
+            )}
+            {at < last ? (
+              <Button key="next" size="lg" onClick={() => go(at + 1)}>
+                {ui?.next}
+              </Button>
+            ) : (
+              <Button key="send" type="submit" size="lg" disabled={busy}>
+                {q.submit}
+              </Button>
+            )}
+          </div>
+        </div>
+      </LightHead>
     </form>
   );
 }

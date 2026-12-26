@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { pageWidth } from "@/components/shell/page-width";
+import { LightHead, type RecordRing } from "@/components/now/light-head";
 import { usePhoneBar, useTrail, type Crumb } from "@/components/shell/trail";
 import { useBarSpace } from "./bar-space";
 import { Menu, type MenuItem } from "./menu";
@@ -11,9 +12,10 @@ import { useUiWords } from "./words";
  * The head of a record (ui-refresh 5.5): reference and title; one status
  * pill and, where it applies, one severity or band pill; then up to four
  * key facts as label and value. Its actions: one primary, at most two
- * secondary, the rest in "More actions". When it scrolls away, a slim
- * version stays under the top bar; on a phone the actions sit in a bar at
- * the bottom.
+ * secondary, the rest in "More actions". It stands in the light, beside a
+ * ring where the record has something to close (ring-and-line.md). When it
+ * scrolls away, a slim version stays under the top bar; on a phone the
+ * actions sit in a bar at the bottom.
  */
 export function RecordHeader({
   reference,
@@ -27,6 +29,7 @@ export function RecordHeader({
   more = [],
   aside,
   trail = [],
+  ring,
 }: {
   reference?: string;
   title: ReactNode;
@@ -38,10 +41,12 @@ export function RecordHeader({
   primary?: ReactNode;
   secondary?: ReactNode;
   more?: MenuItem[];
-  /** At the inline end of the title: print, edit. */
+  /** At the inline end of the actions: print, edit. */
   aside?: ReactNode;
   /** What the record sits under, for the breadcrumb: a committee, before its meeting. */
   trail?: Crumb[];
+  /** How far the record has come, or how much of its time is left. */
+  ring?: RecordRing | null;
 }) {
   const w = useUiWords();
   const head = useRef<HTMLDivElement>(null);
@@ -79,41 +84,46 @@ export function RecordHeader({
 
   return (
     <>
-      <div ref={head} className="flex flex-col gap-3 border-b border-line pb-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="min-w-0 text-title font-semibold ltr:tracking-tight">
-            {/* The margin is set outside the reference, so it follows the
-                page's direction, not the reference's. */}
-            {/* The reference on its own line: beside a title written in the
-                other direction, it would land in the middle of it. */}
-            {reference && (
-              <span className="mb-0.5 block text-sm font-medium whitespace-nowrap text-muted">
-                <bdi dir="ltr">{reference}</bdi>
-              </span>
-            )}
-            <bdi>{title}</bdi>
-          </h1>
-          {/* Never wider than the page: on a phone its buttons wrap among themselves (three of them in French are wider than the screen). */}
-          {aside && <div className="flex max-w-full shrink-0 flex-wrap gap-2 print:hidden">{aside}</div>}
-        </div>
-        {(status || severity || tags) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {status}
-            {severity}
-            {tags}
-          </div>
-        )}
-        {facts.length > 0 && (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-            {facts.slice(0, 4).map((f) => (
-              <div key={f.label} className="min-w-0">
-                <dt className="text-meta text-muted">{f.label}</dt>
-                <dd className="truncate text-sm">{f.value}</dd>
+      <div ref={head}>
+        <LightHead ring={ring}>
+          {/* A plain block, so that on a phone the words run round the ring. */}
+          <div className="light-words">
+            <h1 className="text-title font-semibold text-balance break-words lg:text-3xl lg:leading-tight ltr:tracking-tight">
+              {/* The reference on its own line: beside a title written in the
+                  other direction, it would land in the middle of it. */}
+              {reference && (
+                <span className="mb-1 block text-sm font-medium tracking-normal whitespace-nowrap text-muted">
+                  <bdi dir="ltr">{reference}</bdi>
+                </span>
+              )}
+              <bdi>{title}</bdi>
+            </h1>
+            {(status || severity || tags) && (
+              <div className="light-solid mt-3 [&>*]:me-2 [&>*]:mb-1.5">
+                {status}
+                {severity}
+                {tags}
               </div>
-            ))}
-          </dl>
-        )}
-        {actions && <div className="max-lg:hidden print:hidden">{actions}</div>}
+            )}
+            {facts.length > 0 && (
+              <dl className="light-facts grid grid-cols-2 gap-x-6 gap-y-3 pt-3 sm:grid-cols-4 lg:clear-none">
+                {facts.slice(0, 4).map((f) => (
+                  <div key={f.label} className="min-w-0">
+                    <dt className="text-meta text-muted">{f.label}</dt>
+                    <dd className="text-sm font-medium break-words">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {/* Never wider than the page: on a phone its buttons wrap among themselves (three of them in French are wider than the screen). */}
+            {(actions || aside) && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 empty:hidden print:hidden">
+                {actions && <div className="max-lg:hidden">{actions}</div>}
+                {aside && <div className="flex max-w-full flex-wrap gap-2">{aside}</div>}
+              </div>
+            )}
+          </div>
+        </LightHead>
       </div>
       {/* Scrolled away: what you are looking at, and its next step. */}
       {away && (

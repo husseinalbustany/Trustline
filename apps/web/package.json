@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint && node scripts/check-dictionaries.mjs",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
     "check:dictionaries": "node scripts/check-dictionaries.mjs"
   },
   "dependencies": {

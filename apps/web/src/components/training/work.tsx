@@ -4,6 +4,12 @@ import { ErrorState, Skeleton } from "@/components/ui/states";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/shell/session";
+import { Settings } from "lucide-react";
+import { LightHead } from "@/components/now/light-head";
+import { DueLine } from "@/components/now/lines";
+import { useRings } from "@/components/now/use-ring";
+import { ButtonLink } from "@/components/ui/button-link";
+import { useMinute } from "@/lib/use-minute";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
@@ -32,6 +38,8 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
   const day = dayFormat(lang);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const m = t.mine;
+  const now = useMinute();
+  const rings = useRings(lang);
 
   useEffect(() => {
     let current = true;
@@ -44,13 +52,24 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
   }, []);
 
   const sorted = [...(items ?? [])].sort((a, b) => order[a.state] - order[b.state] || a.dueOn.localeCompare(b.dueOn));
+  // One arc for each course asked for; one withdrawn is no longer asked.
+  const counted = sorted.filter((a) => a.state !== "withdrawn");
   return (
     <>
-      <PageHeader
-        title={m.title}
-        description={m.description}
-        settings={session.scope?.["training.manage"] && !isReviewer(session) ? { href: `/${lang}/training/settings`, label: t.settingsButton } : undefined}
-      />
+      <LightHead ring={rings && items ? rings.count({ items: counted.map((a) => a.state === "completed"), late: counted.some((a) => a.state === "overdue" || a.state === "expired") }) : null}>
+        <div className="light-words">
+          <h1 className="text-title font-semibold lg:text-3xl ltr:tracking-tight">{m.title}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted">{m.description}</p>
+          {session.scope?.["training.manage"] && !isReviewer(session) && (
+<div className="mt-4 print:hidden">
+            <ButtonLink variant="secondary" href={`/${lang}/training/settings`}>
+              <Settings className="size-4" aria-hidden />
+              {t.settingsButton}
+            </ButtonLink>
+</div>
+          )}
+        </div>
+      </LightHead>
       <div className="mt-6 flex flex-col gap-4">
         <Panel>
           {failed ? (
@@ -81,6 +100,7 @@ export function MyTraining({ lang, t }: { lang: string; t: TrainingText }) {
                       <> · {a.reasons.flatMap((r) => (r in t.reasons ? [t.reasons[r as keyof typeof t.reasons]] : [])).join(t.separator)}</>
                     )}
                   </p>
+                  {(a.state === "due" || a.state === "overdue") && <DueLine from={a.assignedAt} on={a.dueOn} now={now} late={a.state === "overdue"} />}
                   {(a.state === "due" || a.state === "overdue" || a.state === "expired") && (
                     <p className="mt-0.5 text-meta text-muted">{m.how[a.course.delivery]}</p>
                   )}

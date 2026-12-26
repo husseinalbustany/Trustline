@@ -51,6 +51,11 @@ export function durationFormat(lang: string) {
       unit: "minute",
       unitDisplay: "long",
     }),
+    hour: new Intl.NumberFormat(withWesternDigits(lang), {
+      style: "unit",
+      unit: "hour",
+      unitDisplay: "long",
+    }),
     day: new Intl.NumberFormat(withWesternDigits(lang), {
       style: "unit",
       unit: "day",
@@ -145,6 +150,28 @@ export function deadlineFormat(lang: string) {
     const hours = Math.floor(minutes / 60);
     if (hours < 48) return counted.format(sign * hours, "hour");
     return counted.format(sign * Math.floor(hours / 24), "day");
+  };
+}
+
+/**
+ * How long until a deadline, or since it, in as few signs as the reader's
+ * language allows: "5h", "3d", «5 س», « 3j », and months once days no longer
+ * say anything: "29 mths". For the middle of a ring,
+ * with a word under it that says which of the two it is.
+ */
+export function shortSpanFormat(lang: string) {
+  const format = (count: number, unit: "minute" | "hour" | "day") =>
+    new Intl.NumberFormat(withWesternDigits(lang), { style: "unit", unit, unitDisplay: "narrow" }).format(count);
+  return (due: Date, now: Date) => {
+    const minutes = Math.max(1, Math.floor(Math.abs(due.getTime() - now.getTime()) / 60_000));
+    if (minutes < 60) return format(minutes, "minute");
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    if (hours < 48) return format(hours, "hour");
+    // A narrow month is written like a minute: the longer form says which.
+    return days < 100
+      ? format(days, "day")
+      : new Intl.NumberFormat(withWesternDigits(lang), { style: "unit", unit: "month", unitDisplay: "short" }).format(Math.floor(days / 30.44));
   };
 }
 
