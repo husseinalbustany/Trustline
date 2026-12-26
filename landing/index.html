@@ -130,13 +130,33 @@ button.pill { font-weight: 600; }
 .shot ol.ask { display: grid; gap: 10px; }
 .shot ol.ask b { display: block; color: #0b7a47; font-weight: 600; font-size: 0.9375rem; }
 
-/* The other parts, as plain rows */
+/* What opens in place: the other parts, the people, the questions */
+.fold button { display: flex; gap: 14px; align-items: center; width: 100%; text-align: start; }
+.fold button > svg:last-child { width: 22px; height: 22px; flex: none; margin-inline-start: auto; color: #ffffffc0; transition: transform 0.3s var(--ease); }
+.fold [aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.body:not([hidden]) { animation: up 0.4s var(--ease); }
 .rows { margin-top: 12px; max-width: 34rem; }
-.rows button { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; min-height: 60px; padding: 8px 0; border-top: 1px solid #ffffff33; line-height: 1.3; }
-.rows svg { width: 27px; height: 27px; color: var(--mint); }
+.rows .fold { border-top: 1px solid #ffffff33; }
+.rows button { min-height: 60px; padding: 8px 0; line-height: 1.3; }
+.rows button > svg:first-child { width: 27px; height: 27px; flex: none; color: var(--mint); }
 .rows b { display: block; font-weight: 500; font-size: 1.125rem; }
 .rows small { font-size: 0.9375rem; color: #ffffffd9; }
-.rows [aria-pressed="true"] b { color: var(--mint); }
+.rows [aria-expanded="true"] b { color: var(--mint); }
+.rows .body { padding: 2px 0 18px; }
+.rows .body p { margin: 0; font-size: 1.0625rem; }
+.step h3 { margin-top: 30px; font-size: 1.375rem; font-weight: 500; }
+.deep { margin-top: 14px; max-width: 30rem; }
+.deep button { width: fit-content; min-height: 46px; padding: 0 18px; gap: 8px; border: 1px solid #ffffff73; border-radius: 23px; font-weight: 600; }
+.deep button > svg:last-child { color: inherit; }
+.deep .body { padding: 18px 0 6px; }
+.pts { display: grid; gap: 14px; }
+.pts li { padding-inline-start: 16px; border-inline-start: 2px solid var(--mint); line-height: 1.4; }
+.pts b { display: block; font-weight: 600; font-size: 1.0625rem; color: #fff !important; }
+.pts span { color: #ffffffe6; font-size: 1rem; }
+.ticks { display: grid; gap: 10px; }
+.ticks li { display: flex; gap: 10px; line-height: 1.4; }
+.ticks svg { width: 21px; height: 21px; flex: none; color: var(--mint); margin-top: 1px; }
+:root:lang(ar) :is(.pts span, .ticks span) { line-height: 1.6; }
 .keys { margin-top: 14px; max-width: 32rem; }
 .keys li { display: flex; align-items: center; gap: 18px; padding: 5px 0; line-height: 1.35; }
 .keys svg { width: 70px; height: 30px; flex: none; stroke-width: 9; stroke-linecap: round; }
@@ -173,6 +193,72 @@ button.pill { font-weight: 600; }
 #form input { width: 100%; min-height: 54px; padding: 8px 18px; font-size: max(1.0625rem, 16px); border-radius: 18px; border: 1px solid #ffffff73; background: #041213a6; color: #fff; }
 #form .pill { min-height: 54px; }
 #formsay { min-height: 2.9em; margin: 0 !important; font-size: 1rem !important; }
+
+/* Four of the app's screens, in the app's own colours */
+.num { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--mint); color: var(--mint); font-style: normal; font-weight: 600; font-size: 0.9375rem; line-height: 27px; text-align: center; }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; margin-top: 14px; max-width: 30rem; }
+.tabs button { min-height: 44px; padding: 4px 6px; border-radius: 22px; background: #ffffff1f; font-weight: 500; font-size: 0.9375rem; text-align: center; }
+.tabs [aria-pressed="true"] { background: #fff; color: #0a2317; font-weight: 600; }
+.step .says { font-size: 1rem; min-height: 4.4em; margin-top: 12px; }
+.glass { color-scheme: light; position: relative; height: 448px; overflow: hidden; border-radius: 22px; background: #f5f7f9; color: #16202a; box-shadow: 0 0 0 1px #ffffff30, 0 18px 60px #0008; font-size: 13px; line-height: 1.35; animation: up 0.4s var(--ease); }
+.glass > div { padding: 0 14px 14px; }
+.glass small { display: block; font-size: 12px; color: #52606c; }
+.glass h4 { margin: 12px 0 8px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.glass h5 { margin: 12px 0 8px; font-size: 13px; font-weight: 600; }
+.glass i, .glass em { font-style: normal; }
+.g-top { display: flex; align-items: center; gap: 8px; margin: 0 -14px; padding: 9px 14px; background: #fff; border-bottom: 1px solid #d3dbe1; }
+.g-top i { width: 22px; height: 22px; border-radius: 6px; background: #0f6b6b; color: #fff; font-weight: 700; text-align: center; line-height: 22px; }
+.g-top b { font-weight: 600; }
+.g-top em { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 50%; background: #dcefed; color: #0c5f5f; font-weight: 600; font-size: 12px; line-height: 24px; text-align: center; }
+.g-kinds { display: grid; gap: 5px; margin: 5px 0 8px; }
+.g-kinds > div { display: flex; gap: 9px; padding: 5px 10px; border: 1px solid #d3dbe1; border-radius: 12px; background: #fff; }
+.g-kinds .on { border-color: #0f6b6b; background: #dcefed; }
+.g-kinds i { flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%; border: 1.5px solid #7b8894; }
+.g-kinds .on i { border: 5px solid #0f6b6b; }
+.g-kinds b { display: block; font-weight: 600; }
+.g-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g-in { margin-bottom: 9px; }
+.g-in span { display: block; margin-top: 3px; padding: 7px 10px; border: 1px solid #7b8894; border-radius: 9px; background: #fff; }
+.g-end { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.g-end span { display: flex; align-items: center; gap: 7px; }
+.g-end i { width: 15px; height: 15px; border: 1.5px solid #7b8894; border-radius: 4px; background: #fff; }
+.g-go { padding: 9px 16px; border-radius: 10px; background: #0f6b6b; color: #fff; font-weight: 600; text-align: center; }
+.g-pills { display: flex; gap: 6px; margin: 0 0 10px !important; }
+.g-pills span { padding: 2px 9px; border-radius: 10px; background: #e1ecf9; color: #1d5a9e; font-size: 12px; font-weight: 500; }
+.g-pills span + span { background: #e6ebef; color: #47545f; }
+.g-panel { margin-bottom: 8px; padding: 9px 12px; border: 1px solid #d3dbe1; border-radius: 12px; background: #fff; }
+.g-panel > * { display: block; }
+.g-panel b { font-weight: 600; margin-top: 2px; }
+.g-panel em { width: fit-content; margin-top: 4px; padding: 1px 9px; border-radius: 10px; background: #d5f0e6; color: #0b6650; font-size: 12px; font-weight: 500; }
+.glass ol { display: grid; gap: 7px; }
+.glass li { position: relative; padding-inline-start: 18px; }
+.glass li::before { content: ""; position: absolute; inset-inline-start: 1px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: #0f6b6b; }
+.glass li b { font-weight: 500; }
+.dusk { background: linear-gradient(160deg, #0f4648, #07292c 70%); color: #fff; }
+.dusk .g-top { color: #16202a; }
+.dusk small { color: #cfe4e3; }
+.g-map > div { display: grid; grid-template-columns: 16px repeat(5, 1fr); gap: 5px; margin: 5px 0; align-items: center; text-align: center; }
+.g-map > small:last-child { text-align: center; }
+.g-map b { height: 46px; border-radius: 10px; font-size: 20px; font-weight: 500; line-height: 46px; opacity: 0.42; }
+.g-map .on { opacity: 1; box-shadow: 0 0 0 1.5px #ffffff8c; }
+.b0 { background: #e3f1e6; color: #1f4d2c; }
+.b1 { background: #f4de83; color: #4a3900; }
+.b2 { background: #efa35e; color: #431f00; }
+.b3 { background: #a3221b; color: #fff; }
+.g-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0 !important; font-size: 12px !important; }
+.g-key span { display: flex; align-items: center; gap: 5px; }
+.g-key i { width: 13px; height: 13px; border-radius: 4px; }
+.hand { width: 268px; margin-inline: auto; border-radius: 34px; box-shadow: 0 0 0 6px #0a0f0d, 0 0 0 7px #ffffff40, 0 18px 60px #0008; font-size: 14px; }
+.g-deck { margin: 0 -14px 14px; padding: 22px 16px 16px; background: #0c3537; color: #fff; }
+.g-deck small { color: #b4d0cf; text-align: center; }
+.g-deck h4 { margin: 10px 0 0; font-size: 23px; }
+.g-deck i { display: block; height: 3px; margin-top: 10px; border-radius: 2px; background: linear-gradient(#5fd0c2, #5fd0c2) 0 0 / 50% 100% no-repeat, #ffffff30; }
+:root[dir="rtl"] .g-deck i { background-position: 100% 0, 0 0; }
+.g-text { min-height: 108px; padding: 10px 12px; border: 1px solid #7b8894; border-radius: 12px; background: #fff; }
+.g-speak { display: flex; align-items: center; gap: 11px; margin: 10px 0; padding: 10px 14px; border-radius: 16px; background: #dcefed; color: #0c5f5f; }
+.g-speak svg { width: 22px; height: 22px; }
+.hand .g-duo b { padding: 8px 6px; border: 1px solid #7b8894; border-radius: 12px; background: #fff; font-weight: 600; font-size: 12px; text-align: center; }
+.hand .g-go { display: block; margin-top: 12px; padding: 12px; }
 @media (min-width: 900px), (min-width: 600px) and (max-height: 560px) {
   .scene::after { background: linear-gradient(90deg, #04190f99, transparent 60%); }
   :root[dir="rtl"] .scene::after { background: linear-gradient(270deg, #04190f99, transparent 60%); }
@@ -184,7 +270,14 @@ button.pill { font-weight: 600; }
   .cta { margin-top: 32px; }
   .shot { margin-top: 30px; padding: 24px 28px; font-size: 1.125rem; }
   .rows { margin-top: 24px; }
-  .rows button { min-height: 72px; }
+  .rows button { min-height: 68px; }
+  .pts { gap: 18px; }
+  .step.see { flex-direction: row; align-items: center; gap: 6vw; }
+  .step.see > * { flex: 1 1 0; width: auto; min-width: 0; }
+  .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 26px; }
+  .glass { max-width: 460px; margin-inline: auto; }
+  .glass:not(.hand) { zoom: 1.15; }
+  .hand { zoom: 1.25; }
   .step.try { display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 0 5vw; }
   .step.try > * { width: 100%; }
   .step.try .note { grid-column: 1 / 3; }
@@ -220,7 +313,9 @@ button.pill { font-weight: 600; }
   #form input, #form .pill { min-height: 46px; }
   #form .pill { align-self: end; }
   #formsay { grid-column: 1 / 3; min-height: 1.5em; }
-  .step.full:not(.try) > * { width: 100%; }
+  .step.full:not(.try, .see) > * { width: 100%; }
+  .tabs { margin-top: 12px; }
+  .glass:not(.hand), .hand { zoom: 0.78; }
 }
 </style>
 </head>
@@ -318,6 +413,124 @@ const W = {
   risk: L('Two patients with the same name', 'مريضان بالاسم نفسه', 'Deux patients de même nom'), likely: L('Likely', 'محتمل', 'Probable'), serious: L('serious', 'شديد', 'grave'), grade: L('How serious', 'مدى الخطورة', 'Gravité'), looks: L('Looks into it', 'يتابعه', 'Suivi par'), mark: L('Birth date added to the list', 'أُضيف تاريخ الميلاد إلى القائمة', 'Date de naissance ajoutée à la liste'),
   demoH: L('See it with your own departments.', 'شاهده مع أقسامك أنت.', 'Voyez-le avec vos propres services.'), demoP: L('Tell us where you work, and we will show you Trustline the way your hospital would use it.', 'أخبرنا أين تعمل، ونعرض لك Trustline كما سيستخدمه مستشفاك.', 'Dites-nous où vous travaillez, et nous vous montrerons Trustline tel que votre hôpital l’utiliserait.'), name: L('Your name', 'الاسم', 'Votre nom'), org: L('Hospital or clinic', 'المستشفى أو العيادة', 'Hôpital ou clinique'), made: L('Names, reports and figures on this page are examples.', 'الأسماء والبلاغات والأرقام في هذه الصفحة أمثلة.', 'Les noms, signalements et chiffres de cette page sont des exemples.'), foot: L('Trustline is a Clinova product.', 'Trustline من منتجات Clinova.', 'Trustline est un produit Clinova.'), mail: L('Work email', 'بريد العمل', 'E-mail professionnel'),
 };
+
+/* The detail a visitor opens: three or four plain facts for each part, each one something Trustline does today. */
+const MORE = {
+  incidents: [
+    [L('From any phone or computer', 'من أي هاتف أو حاسوب', 'Depuis un téléphone ou un ordinateur'), L('Staff sign in, or scan a QR code without an account, if the hospital allows it.', 'يسجّل الموظف دخوله، أو يمسح رمز QR من دون حساب إذا سمح المستشفى بذلك.', 'Le personnel se connecte, ou scanne un QR code sans compte, si l’hôpital le permet.')],
+    [L('With or without a name', 'بالاسم أو من دونه', 'Avec ou sans nom'), L('Without a name, none is saved. A private code lets the person come back and read the reply.', 'من دون اسم، لا يُحفظ أي اسم. ويتيح رمز خاص لصاحب البلاغ أن يعود ويقرأ الرد.', 'Sans nom, aucun n’est enregistré. Un code privé permet de revenir lire la réponse.')],
+    [L('A date for each step', 'موعد لكل خطوة', 'Une date pour chaque étape'), L('The more serious the harm, the sooner it must be looked at and closed. Late reports stand out.', 'كلما زادت شدة الضرر، وجبت مراجعة البلاغ وإغلاقه أسرع. والمتأخر يظهر بوضوح.', 'Plus le dommage est grave, plus vite il faut l’examiner et le clore. Les retards se voient.')],
+    [L('Two people for the worst events', 'شخصان لأخطر الأحداث', 'Deux personnes pour les plus graves'), L('A death or another very serious event is closed only after a second person signs.', 'لا تُغلق حالة وفاة أو حدث جسيم آخر إلا بعد توقيع شخص ثانٍ.', 'Un décès ou un autre événement très grave n’est clos qu’après la signature d’une deuxième personne.')],
+  ],
+  documents: [
+    [L('The right people approve', 'يعتمدها الأشخاص المناسبون', 'Les bonnes personnes approuvent'), L('You choose the steps. Each person signs, and nobody approves a version they prepared.', 'أنت تحدّد الخطوات. يوقّع كل شخص بنفسه، ولا يعتمد أحد نسخة أعدّها.', 'Vous choisissez les étapes. Chacun signe, et personne n’approuve une version qu’il a préparée.')],
+    [L('You see who has read it', 'تعرف من قرأها', 'Vous voyez qui l’a lu'), L('By person and by department, with who is late.', 'لكل شخص ولكل قسم، مع بيان من تأخّر.', 'Par personne et par service, avec les retards.')],
+    [L('You see what changed', 'ترى ما تغيّر', 'Vous voyez ce qui a changé'), L('Compare a new version with the last one, section by section, and see when the next review is due.', 'قارن النسخة الجديدة بالسابقة قسمًا بقسم، واعرف موعد المراجعة التالية.', 'Comparez la nouvelle version à la précédente, section par section, et voyez la date de la prochaine révision.')],
+  ],
+  training: [
+    [L('The right course for each job', 'الدورة المناسبة لكل وظيفة', 'Le bon cours pour chaque métier'), L('Choose which courses each job needs in each unit. Staff then get them automatically.', 'حدّد الدورات التي تحتاج إليها كل وظيفة في كل وحدة، فتصل إلى الموظفين تلقائيًا.', 'Choisissez les cours nécessaires à chaque métier dans chaque unité. Le personnel les reçoit automatiquement.')],
+    [L('Attendance signed on the spot', 'توقيع الحضور في الجلسة', 'Présence signée sur place'), L('At the session, staff scan a code with their phone and sign there.', 'أثناء الجلسة، يمسح الموظفون رمزًا بهواتفهم ويوقّعون عليها.', 'Pendant la session, chacun scanne un code avec son téléphone et signe.')],
+    [L('Reminders before it expires', 'تذكير قبل انتهاء الصلاحية', 'Des rappels avant l’expiration'), L('Staff are reminded first. Their manager is told if training stays overdue.', 'يصل التذكير إلى الموظف أولًا، ثم يُبلَّغ مديره إذا بقي التدريب متأخرًا.', 'La personne est prévenue d’abord. Son responsable l’est aussi si le retard dure.')],
+  ],
+  investigations: [
+    [L('The whole story in one place', 'القصة كاملة في مكان واحد', 'Toute l’histoire au même endroit'), L('The team, a timeline, interviews and evidence files.', 'الفريق وتسلسل الأحداث والمقابلات وملفات الأدلة.', 'L’équipe, la chronologie, les entretiens et les pièces.')],
+    [L('Two ways to find the cause', 'طريقتان لمعرفة السبب', 'Deux façons de trouver la cause'), L('Ask “why” step by step, or sort the causes on a fishbone diagram.', 'اسأل «لماذا» خطوة بعد خطوة، أو رتّب الأسباب على مخطط عظم السمكة.', 'Demandez « pourquoi » pas à pas, ou classez les causes sur un diagramme en arêtes de poisson.')],
+    [L('A signature from outside the team', 'توقيع من خارج الفريق', 'Une signature hors de l’équipe'), L('Nobody who prepared the report can approve it.', 'لا يستطيع أحد ممن أعدّوا التقرير أن يعتمده.', 'Aucune personne ayant préparé le rapport ne peut l’approuver.')],
+  ],
+  actions: [
+    [L('One list for everything', 'قائمة واحدة لكل شيء', 'Une seule liste pour tout'), L('Actions from incidents, investigations, risks and committees sit together.', 'تجتمع فيها إجراءات الحوادث والتحقيقات والمخاطر واللجان.', 'Les actions issues des incidents, des enquêtes, des risques et des comités sont réunies.')],
+    [L('Reminders on time', 'تذكير في الوقت المناسب', 'Des rappels à temps'), L('The owner is reminded before the date. The manager is told if it stays overdue.', 'يُذكَّر المسؤول قبل الموعد، ويُبلَّغ المدير إذا بقي الإجراء متأخرًا.', 'Le responsable de l’action est prévenu avant la date, et son supérieur si le retard dure.')],
+    [L('Weak fixes are pointed out', 'تنبيه إلى الحلول الضعيفة', 'Les corrections faibles sont signalées'), L('If every fix is only a reminder or a training, Trustline says so.', 'إذا كانت كل الحلول مجرد تذكير أو تدريب، ينبّهك Trustline إلى ذلك.', 'Si tout repose sur un rappel ou une formation, Trustline le dit.')],
+    [L('Did it work?', 'هل نجح الحلّ؟', 'Est-ce que cela a marché ?'), L('Someone else checks later. If it did not work, the action can be reopened.', 'يتحقق شخص آخر لاحقًا. وإذا لم ينجح، يمكن إعادة فتح الإجراء.', 'Une autre personne vérifie plus tard. Si ce n’est pas le cas, l’action peut être rouverte.')],
+  ],
+  risks: [
+    [L('A clear score', 'درجة واضحة', 'Une note claire'), L('How likely and how serious, on a five by five grid that you can adapt.', 'مدى الاحتمال ومدى الشدة، على شبكة من خمسة في خمسة يمكنك تعديلها.', 'Probabilité et gravité, sur une grille de cinq sur cinq que vous pouvez adapter.')],
+    [L('Regular reviews', 'مراجعات منتظمة', 'Des révisions régulières'), L('The higher the risk, the sooner it is looked at again.', 'كلما ارتفع الخطر، اقترب موعد مراجعته.', 'Plus le risque est élevé, plus vite il est revu.')],
+    [L('High risks need a signature', 'المخاطر العالية تحتاج إلى توقيع', 'Un risque élevé demande une signature'), L('Above the limit you set, keeping a risk needs a signed approval with an end date.', 'فوق الحد الذي تحدده، لا يُقبل الخطر إلا بموافقة موقّعة لها تاريخ انتهاء.', 'Au-delà de la limite fixée, garder un risque exige un accord signé, avec une date de fin.')],
+  ],
+  committees: [
+    [L('Meetings', 'الاجتماعات', 'Les réunions'), L('Plan the day, and the members are told.', 'حدّد اليوم، فيُبلَّغ الأعضاء به.', 'Fixez le jour, et les membres sont prévenus.')],
+    [L('Signed minutes', 'محاضر موقّعة', 'Des procès-verbaux signés'), L('The chair signs them. A later change to a single word would show.', 'يوقّعها رئيس اللجنة. وأي تغيير لاحق ولو في كلمة واحدة سيظهر.', 'La présidence les signe. Un seul mot changé ensuite se verrait.')],
+    [L('Decisions that are followed', 'قرارات تُتابَع', 'Des décisions suivies'), L('A decision can become an action, with an owner and a date.', 'يمكن أن يصبح القرار إجراءً له مسؤول وموعد.', 'Une décision peut devenir une action, avec un responsable et une date.')],
+  ],
+  reports: [
+    [L('Month by month', 'شهرًا بشهر', 'Mois par mois'), L('Each measure against its target, for the whole hospital or for one unit.', 'كل مؤشر مقارنةً بهدفه، للمستشفى كله أو لوحدة واحدة.', 'Chaque indicateur face à son objectif, pour tout l’hôpital ou une seule unité.')],
+    [L('What waits for you', 'ما ينتظرك', 'Ce qui vous attend'), L('The first page shows each person what is late and what they have to do.', 'تُظهر الصفحة الأولى لكل شخص ما تأخّر وما عليه إنجازه.', 'La première page montre à chacun ce qui est en retard et ce qu’il a à faire.')],
+    [L('Ready for the meeting', 'جاهزة للاجتماع', 'Prêt pour la réunion'), L('A monthly report with your comments, signed by the chair and saved as a PDF.', 'تقرير شهري مع تعليقاتك، يوقّعه رئيس اللجنة ويُحفظ بصيغة PDF.', 'Un rapport mensuel avec vos commentaires, signé par la présidence et enregistré en PDF.')],
+  ],
+};
+/* Who does what on a normal day. Each line opens. */
+const DAY = [
+  ['staff', L('Staff', 'الموظفون', 'Le personnel'), L('Nurses, doctors, pharmacists, support staff', 'التمريض والأطباء والصيادلة وفرق الدعم', 'Soins, médecine, pharmacie, services de soutien'), '<path d="M12 21s-7.5-4.600-7.500-10.500A4.300 4.300 0 0 1 12 7.700a4.300 4.300 0 0 1 7.500 2.800C19.500 16.400 12 21 12 21z"/>', [
+    L('Report a problem in about two minutes', 'الإبلاغ عن مشكلة في نحو دقيقتين', 'Signaler un problème en deux minutes environ'), L('Follow their own reports and read the replies', 'متابعة بلاغاتهم وقراءة الردود', 'Suivre leurs signalements et lire les réponses'), L('Confirm the documents that apply to them', 'تأكيد قراءة الوثائق التي تخصّهم', 'Confirmer la lecture des documents qui les concernent'), L('Take their courses and keep their certificates', 'إكمال دوراتهم والاحتفاظ بشهاداتهم', 'Suivre leurs cours et garder leurs attestations')]],
+  ['heads', L('Heads of department', 'رؤساء الأقسام', 'Les responsables de service'), L('One ward or one department', 'جناح واحد أو قسم واحد', 'Une unité ou un service'), '<path d="M4 21V6l8-3 8 3v15M9 21v-5h6v5M8.500 9.500h.01M12 9.500h.01M15.500 9.500h.01M8.500 13h.01M12 13h.01M15.500 13h.01"/>', [
+    L('See the reports from their area, and what is late', 'رؤية بلاغات منطقتهم وما تأخّر منها', 'Voir les signalements de leur secteur et les retards'), L('Write down what was found and what was changed', 'تدوين ما تبيّن وما تغيّر', 'Noter ce qui a été trouvé et changé'), L('See who still needs training', 'معرفة من لا يزال يحتاج إلى تدريب', 'Voir qui doit encore être formé'), L('Keep the risks of their area up to date', 'إبقاء مخاطر منطقتهم محدَّثة', 'Tenir à jour les risques de leur secteur')]],
+  ['quality', L('The quality team', 'فريق الجودة', 'L’équipe qualité'), L('The whole hospital', 'المستشفى كله', 'Tout l’hôpital'), '<path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>', [
+    L('Decide how serious each report is, and who looks into it', 'تحديد خطورة كل بلاغ ومن يتابعه', 'Décider de la gravité de chaque signalement et de qui s’en occupe'), L('Lead investigations and check that fixes worked', 'قيادة التحقيقات والتحقق من نجاح الحلول', 'Mener les enquêtes et vérifier que les corrections marchent'), L('Manage documents and training', 'إدارة الوثائق والتدريب', 'Gérer les documents et les formations'), L('Prepare the committees and their minutes', 'إعداد اللجان ومحاضرها', 'Préparer les comités et leurs procès-verbaux')]],
+  ['directors', L('Directors', 'الإدارة العليا', 'La direction'), L('The last word on what matters most', 'الكلمة الأخيرة في الأمور الأهم', 'Le dernier mot sur l’essentiel'), '<path d="M4 20h16M6 20v-6M12 20V9M18 20V4"/><path d="m4 10 6-5 4 2 5-5"/>', [
+    L('Give documents their final approval', 'الاعتماد النهائي للوثائق', 'Donner l’accord final aux documents'), L('Sign when a high risk is kept', 'التوقيع عند قبول خطر مرتفع', 'Signer quand un risque élevé est gardé'), L('Can be told at once about the most serious events', 'إمكان إبلاغهم فورًا بأخطر الأحداث', 'Peuvent être prévenus aussitôt des événements les plus graves'), L('Follow the measures each month', 'متابعة المؤشرات كل شهر', 'Suivre les indicateurs chaque mois')]],
+];
+const WHO = [
+  ['hospitals', L('Hospitals and clinics', 'المستشفيات والعيادات', 'Hôpitaux et cliniques'), L('Quality and patient safety', 'الجودة وسلامة المرضى', 'Qualité et sécurité des patients'), '<path d="M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4"/>', [
+    L('One clinic, or several sites with their departments and units', 'عيادة واحدة، أو عدة مواقع بأقسامها ووحداتها', 'Une clinique, ou plusieurs sites avec leurs services et unités'), L('Harm levels and very serious events, in the words hospitals use', 'مستويات الضرر والأحداث الجسيمة بلغة المستشفيات', 'Niveaux de dommage et événements graves, avec les mots de l’hôpital'), L('A surveyor can be given read-only access for a limited time', 'يمكن منح المقيّم الخارجي حق الاطلاع فقط لمدة محدودة', 'Un accès en lecture seule, limité dans le temps, pour les auditeurs externes')]],
+  ['security', L('Information security teams', 'فرق أمن المعلومات', 'Équipes de sécurité de l’information'), L('Security incidents, risks and card data', 'الحوادث الأمنية والمخاطر وبيانات البطاقات', 'Incidents, risques et données de cartes'), '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.500v2.500"/>', [
+    L('The same parts, in the words of information security', 'الأجزاء نفسها بلغة أمن المعلومات', 'Les mêmes parties, avec les mots de la sécurité'), L('Regular checks, outside providers and the systems that protect card data', 'الفحوص الدورية ومقدّمو الخدمات الخارجيون والأنظمة التي تحمي بيانات البطاقات', 'Contrôles réguliers, prestataires et systèmes qui protègent les données de cartes'), L('Your records listed under each PCI DSS requirement they name', 'سجلاتك مرتّبة تحت كل متطلب تشير إليه من متطلبات PCI DSS', 'Vos dossiers classés sous chaque exigence PCI DSS qu’ils citent'), L('Trustline keeps the proof in order. It does not say that a requirement is met.', 'ينظّم Trustline الأدلة، ولا يقرّر أن المتطلب قد استُوفي.', 'Trustline range les preuves. Il ne dit pas qu’une exigence est remplie.')]],
+];
+const KNOW = [
+  ['parts', L('Do we have to take every part?', 'هل علينا أن نأخذ كل الأجزاء؟', 'Faut-il prendre toutes les parties ?'), L('No. Choose the parts you need. They share the same people, departments and records.', 'لا. اختر الأجزاء التي تحتاج إليها، وهي تتشارك الأشخاص والأقسام والسجلات نفسها.', 'Non. Choisissez celles dont vous avez besoin. Elles partagent les mêmes personnes, services et dossiers.')],
+  ['see', L('Who can see a report?', 'من يستطيع رؤية البلاغ؟', 'Qui peut voir un signalement ?'), L('People see only the areas they are responsible for. Only those you authorize can see who reported.', 'يرى كل شخص المناطق المسؤول عنها فقط. ولا يعرف مُرسِل البلاغ إلا من تخوّلهم أنت.', 'Chacun voit seulement les secteurs dont il est responsable. Seules les personnes que vous autorisez voient qui a signalé.')],
+  ['safe', L('How is our data protected?', 'كيف تُحمى بياناتنا؟', 'Comment nos données sont-elles protégées ?'), L('Each organization’s records are kept apart inside the database. People who manage access need a second step to sign in, and a sealed log shows who did what.', 'تُفصل سجلات كل مؤسسة داخل قاعدة البيانات. ويحتاج من يدير الصلاحيات إلى خطوة ثانية لتسجيل الدخول، ويُظهر سجل مختوم من فعل ماذا.', 'Les dossiers de chaque organisation sont séparés dans la base de données. Qui gère les accès passe une deuxième étape pour se connecter, et un journal scellé montre qui a fait quoi.')],
+  ['tongues', L('Which languages does it speak?', 'ما اللغات المتاحة؟', 'Quelles langues parle-t-il ?'), L('English, Arabic and French. Each person chooses, and Arabic reads from right to left.', 'العربية والإنجليزية والفرنسية. يختار كل شخص لغته، وتُقرأ العربية من اليمين إلى اليسار.', 'L’anglais, l’arabe et le français. Chacun choisit, et l’arabe se lit de droite à gauche.')],
+];
+const N = {
+  open: L('More detail', 'تفاصيل أكثر', 'Plus de détails'), shut: L('Less detail', 'تفاصيل أقل', 'Moins de détails'),
+  dayH: L('Who does what on a normal day.', 'من يفعل ماذا في يوم عادي.', 'Qui fait quoi, un jour ordinaire.'), dayP: L('Each person sees only their part. Reminders come in Trustline and by email.', 'يرى كل شخص ما يخصّه فقط. وتصل التذكيرات داخل Trustline وبالبريد.', 'Chacun ne voit que sa partie. Les rappels arrivent dans Trustline et par e-mail.'),
+  whoH: L('Who it is for', 'لمن هذا البرنامج؟', 'Pour qui ?'), knowH: L('Good to know', 'أسئلة شائعة', 'Bon à savoir'),
+};
+for (const f of [...DAY, ...WHO]) f[3] = f[3].replace(/(\.\d)00/g, '$1');
+
+/* Four of Trustline's own screens, drawn here from the app's layout, colours and words, so they stay sharp, load at once
+   and speak all three languages. What they hold is invented. When a screen or a word changes in the app, change it here. */
+const G = {
+  seeH: L('See it inside.', 'شاهده من الداخل.', 'Voyez-le de l’intérieur.'), seeP: L('Four of Trustline’s screens, redrawn here with sample data.', 'أربع من شاشات Trustline، مُعاد رسمها هنا ببيانات تجريبية.', 'Quatre écrans de Trustline, redessinés ici avec des données d’exemple.'), sample: L('Sample data', 'بيانات تجريبية', 'Données d’exemple'),
+  views: [
+    [L('Report', 'الإبلاغ', 'Signaler'), L('The report form. It asks only what is needed, on a phone or a computer.', 'نموذج البلاغ. لا يسأل إلا عمّا يلزم، على الهاتف أو الحاسوب.', 'Le formulaire. Il ne demande que le nécessaire, sur téléphone ou ordinateur.')],
+    [L('Follow', 'المتابعة', 'Suivre'), L('One report: its date to be closed, and everything that happened to it.', 'بلاغ واحد: موعد إغلاقه وكل ما جرى بشأنه.', 'Un signalement : sa date de clôture et tout ce qui s’est passé depuis.')],
+    [L('Risks', 'المخاطر', 'Risques'), L('The risk map. The number in a square is how many risks sit there.', 'خريطة المخاطر. الرقم في كل خانة هو عدد المخاطر فيها.', 'La carte des risques. Le chiffre d’une case est le nombre de risques qui s’y trouvent.')],
+    [L('Phone app', 'تطبيق الهاتف', 'Appli mobile'), L('The phone app: say what happened, or add a photo. It is a test version, not in the app stores yet.', 'تطبيق الهاتف: قل ما حدث أو أضف صورة. هذه نسخة تجريبية ليست في متاجر التطبيقات بعد.', 'L’appli mobile : dites ce qui s’est passé ou ajoutez une photo. C’est une version de test, pas encore dans les boutiques.')],
+  ],
+  // the app's own words, as its dictionaries have them
+  report: L('Report an incident', 'الإبلاغ عن حادث', 'Déclarer un incident'), what: L('What are you reporting?', 'ما الذي تريد الإبلاغ عنه؟', 'Que souhaitez-vous déclarer ?'),
+  types: [[L('Incident', 'حادث', 'Incident'), L('Something went wrong and reached a person.', 'حدث غير مرغوب فيه وصل أثره إلى شخص.', 'Un problème est survenu et a touché une personne.')], [L('Near miss', 'حادث وشيك', 'Presque-accident'), L('Something went wrong but was caught in time.', 'حدث غير مرغوب فيه اكتُشف في الوقت المناسب.', 'Un problème est survenu mais a été arrêté à temps.')], [L('Hazard', 'مصدر خطر', 'Danger'), L('A condition that could cause harm.', 'وضع قد يسبّب ضررًا.', 'Une situation qui pourrait causer un préjudice.')]],
+  cat: L('Category', 'التصنيف', 'Catégorie'), where: L('Where it happened', 'مكان الوقوع', 'Lieu de l’événement'), told: L('What happened', 'ماذا حدث', 'Ce qui s’est passé'), ident: L('Patient identification', 'تحديد هوية المريض', 'Identification du patient'), anon: L('Report anonymously', 'الإبلاغ دون ذكر الاسم', 'Déclarer anonymement'), send: L('Send report', 'إرسال البلاغ', 'Envoyer la déclaration'),
+  event: L('Two patients with the same family name waited together, and the wrong wristband was printed.', 'انتظر مريضان يحملان اسم العائلة نفسه معًا، فطُبع سوار التعريف الخطأ.', 'Deux patients de même nom attendaient ensemble, et le mauvais bracelet a été imprimé.'),
+  doing: L('In progress', 'قيد المعالجة', 'En cours'), ends: L('Closure deadline', 'الموعد النهائي للإغلاق', 'Échéance de clôture'), left: L('Closure due {when}', 'الإغلاق مطلوب {when}', 'Échéance de clôture {when}'), now: L('Current deadline', 'الموعد الساري', 'Échéance en cours'), line: L('Timeline', 'التسلسل الزمني', 'Chronologie'),
+  steps: [[2, L('Reported', 'الإبلاغ', 'Déclaration')], [1.9, L('Handed to {u} and assigned to {n}', 'التحويل إلى {u} وتكليف {n}', 'Transmission à {u}, attribution à {n}')], [0.8, L('Comment added', 'إضافة تعليق', 'Commentaire ajouté')]],
+  map: L('Heat map', 'خريطة المخاطر', 'Cartographie des risques'), likely: L('Likelihood', 'الاحتمالية', 'Vraisemblance'), impact: L('Impact', 'الأثر', 'Impact'), bands: [L('Low', 'منخفض', 'Faible'), L('Medium', 'متوسط', 'Moyen'), L('High', 'مرتفع', 'Élevé'), L('Extreme', 'بالغ الخطورة', 'Extrême')],
+  step: L('Step {n} of {m}', 'الخطوة {n} من {m}', 'Étape {n} sur {m}'), tell: L('What happened?', 'ماذا حدث؟', 'Que s’est-il passé ?'), speak: L('Speak instead', 'تحدّث بدلًا من الكتابة', 'Dicter'), photo: L('Take a photo', 'التقاط صورة', 'Prendre une photo'), choose: L('Choose from photos', 'اختيار من الصور', 'Choisir dans les photos'), go: L('Continue', 'متابعة', 'Continuer'),
+  brake: L('The brake on a wheelchair by the main entrance does not hold. A colleague caught it in time and nobody was hurt.', 'مكبح كرسي متحرك عند المدخل الرئيسي لا يثبت. أمسكه أحد الزملاء في الوقت المناسب ولم يُصب أحد.', 'Le frein d’un fauteuil roulant près de l’entrée principale ne tient pas. Un collègue l’a retenu à temps et personne n’a été blessé.'),
+};
+const HEAT = { '2,2': 3, '3,2': 2, '2,3': 4, '3,3': 2, '4,2': 1, '1,4': 1, '3,4': 2, '4,4': 1, '1,1': 2 }, bandOf = (s) => (s <= 3 ? 0 : s <= 6 ? 1 : s <= 12 ? 2 : 3);
+const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>';
+const ago = (days, o) => new Intl.DateTimeFormat({ en: 'en-GB', ar: 'ar-u-nu-latn', fr: 'fr-FR' }[S.lang], o).format(new Date(Date.now() - days * 864e5)), DAYS = { day: 'numeric', month: 'long' }, HOURS = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+const crown = (title) => `<div class="g-top"><i>T</i><b>Trustline</b><em>N</em></div><h4>${t(title)}</h4>`, box = (n, v) => `<div class="g-in"><small>${t(n)}</small><span>${t(v)}</span></div>`;
+const VIEW = [
+  () => `${crown(G.report)}<small>${t(G.what)}</small><div class="g-kinds">${G.types.map(([n, p], i) => `<div class="${i === 1 ? 'on' : ''}"><i></i><span><b>${t(n)}</b><small>${t(p)}</small></span></div>`).join('')}</div><div class="g-duo">${box(G.cat, G.ident)}${box(G.where, UNIT.er)}</div>${box(G.told, G.event)}<div class="g-end"><span><i></i>${t(G.anon)}</span><b class="g-go">${t(G.send)}</b></div>`,
+  () => `<div class="g-top"><i>T</i><b>Trustline</b><em>N</em></div><h4 dir="ltr">INC-2026-00053</h4><p class="g-pills"><span>${t(G.doing)}</span><span>${t(G.types[1][0])}</span></p><div class="g-panel"><small>${t(G.ends)}</small><span>${ago(-9, DAYS)}</span><b>${t(G.left, { when: new Intl.RelativeTimeFormat(S.lang === 'ar' ? 'ar-u-nu-latn' : S.lang).format(9, 'day') })}</b><em>${t(G.now)}</em></div><div class="g-panel"><small>${t(G.told)}</small><span>${t(G.event)}</span></div><h5>${t(G.line)}</h5><ol>${G.steps.map(([d, w]) => `<li><b>${t(w, { u: T(UNIT.er), n: T(W.whos[1]) })}</b><small>${ago(d, HOURS)}</small></li>`).join('')}</ol>`,
+  () => `${crown(G.map)}<div class="g-map"><small>${t(G.likely)}</small><div>${[5, 4, 3, 2, 1].map((l) => `<i>${l}</i>${[1, 2, 3, 4, 5].map((c) => { const n = HEAT[`${l},${c}`]; return `<b class="b${bandOf(l * c)}${n ? ' on' : ''}">${n || ''}</b>`; }).join('')}`).join('')}<i></i>${[1, 2, 3, 4, 5].map((c) => `<i>${c}</i>`).join('')}</div><small>${t(G.impact)}</small></div><p class="g-key">${G.bands.map((b, i) => `<span><i class="b${i}"></i>${t(b)}</span>`).join('')}</p>`,
+  () => `<div class="g-deck"><small>${t(G.step, { n: 2, m: 4 })}</small><i></i><h4>${t(G.tell)}</h4></div><div class="g-text">${t(G.brake)}</div><div class="g-speak">${ico(MIC)}<b>${t(G.speak)}</b></div><div class="g-duo"><b>${t(G.photo)}</b><b>${t(G.choose)}</b></div><b class="g-go">${t(G.go)}</b>`,
+];
+const glass = () => `<div class="glass ${S.view === 3 ? 'hand' : S.view === 2 ? 'dusk' : ''}" role="img" aria-label="${t(G.views[S.view][1])} ${t(G.sample)}."><div aria-hidden="true">${VIEW[S.view]()}</div></div>`;
+const inside = () => `<div class="talk"><h2>${t(G.seeH)}</h2><p>${t(G.seeP)}</p><div class="tabs">${G.views.map(([n], i) => `<button type="button" data-view="${i}" aria-pressed="${i === S.view}">${t(n)}</button>`).join('')}</div><p class="says" aria-live="polite">${t(G.views[S.view][1])}</p></div><div class="stand">${glass()}</div>`;
+/* How a hospital gets started. Time, price and who does the setting up are not said here: nobody has settled them yet. */
+const START = [
+  [L('Choose the parts you need', 'اختر الأجزاء التي تحتاج إليها', 'Choisissez les parties utiles'), L('Your hospital gets its own space, with its languages, its time zone and the parts it will use.', 'يحصل مستشفاك على مساحته الخاصة، بلغاته ومنطقته الزمنية والأجزاء التي سيستخدمها.', 'Votre hôpital a son propre espace, avec ses langues, son fuseau horaire et les parties qu’il utilisera.')],
+  [L('Add your departments and people', 'أضف أقسامك وموظفيك', 'Ajoutez vos services et vos équipes'), L('Enter your sites, departments and units, then bring in the staff list from a file. Each person gets a role, and sets their own password through a private link.', 'أدخل مواقعك وأقسامك ووحداتك، ثم استورد قائمة الموظفين من ملف. يحصل كل شخص على دور، ويضع كلمة مروره بنفسه عبر رابط خاص.', 'Saisissez vos sites, services et unités, puis importez la liste du personnel depuis un fichier. Chacun reçoit un rôle et crée son mot de passe par un lien privé.')],
+  [L('Say who decides', 'حدّد من يقرّر', 'Dites qui décide'), L('Choose who approves documents, how soon a report must be closed and which risks need a signature. Starting settings are already there to change.', 'حدّد من يعتمد الوثائق، ومتى يجب إغلاق البلاغ، وأي المخاطر تحتاج إلى توقيع. الإعدادات الأولية جاهزة ويمكنك تعديلها.', 'Choisissez qui approuve les documents, sous quel délai clore un signalement et quels risques exigent une signature. Des réglages de départ sont déjà là, à adapter.')],
+  [L('Bring what you already have', 'انقل ما لديك', 'Reprenez l’existant'), L('Approved documents and past training records can be brought in from files. Each file is checked before anything is saved.', 'يمكن استيراد الوثائق المعتمدة وسجلات التدريب السابقة من ملفات، ويُفحص كل ملف قبل حفظ أي شيء.', 'Les documents approuvés et les formations passées s’importent depuis des fichiers. Chaque fichier est vérifié avant tout enregistrement.')],
+  [L('Practise, then start', 'تدرّب ثم ابدأ', 'Entraînez-vous, puis commencez'), L('A separate practice space can hold invented reports, so your real records start clean. Then print a QR code for each unit, if you want reports without an account.', 'يمكن أن تضم مساحة تدريب منفصلة بلاغات مختلقة، فتبدأ سجلاتك الحقيقية نظيفة. ثم اطبع رمز QR لكل وحدة إن أردت بلاغات من دون حساب.', 'Un espace d’essai séparé peut accueillir des signalements inventés : vos vrais dossiers partent de zéro. Imprimez ensuite un QR code par unité, si vous voulez des signalements sans compte.')],
+];
+const startH = L('How a hospital gets started.', 'كيف يبدأ المستشفى؟', 'Comment un hôpital démarre.');
 </script>
 <script>
 /* The product's living light. One drawing context, copied small into each lit
@@ -327,14 +540,14 @@ const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 const Light = (() => {
   const src = document.createElement('canvas'); let gl = null; try { gl = src.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); } catch { gl = null; }
   const FS = `
-  #ifdef GL_FRAGMENT_PRECISION_HIGH
   precision highp float;
-  #else
-  precision mediump float;
-  #endif
   uniform vec2 r; uniform vec3 ring; uniform float t, heat, done, beat; uniform vec3 hue, k1, k2, k3;
-  /* Soft clouds with no grid in them: each corner gives a slope, turned off the upright, so no edge runs straight down the page. */
-  float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float s(vec2 i,vec2 f){float a=h(i)*6.2832;return dot(vec2(cos(a),sin(a)),f);} float n(vec2 p){p=mat2(.8,.6,-.6,.8)*p*.56;vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);return clamp(.56+.8*mix(mix(s(i,f),s(i+vec2(1,0),f-vec2(1,0)),u.x),mix(s(i+vec2(0,1),f-vec2(0,1)),s(i+vec2(1,1),f-vec2(1,1)),u.x),u.y),0.,1.);}
+  /* Soft clouds: each corner of a turned grid gives a slope. The corners are numbered in whole numbers only, because a graphics card may round the
+     same sum two ways, and then two neighbours disagree about the corner they share and the light breaks along a hard edge. */
+  float m(float x){return x-floor((x+.5)/289.)*289.;} float o(float x){return m((34.*x+10.)*x);}
+  float s(vec2 i,vec2 f){float a=o(m(o(m(i.x))+i.y))*.0217411;return dot(vec2(cos(a),sin(a)),f);}
+  float n(vec2 p){p=mat2(.8,.6,-.6,.8)*p*.56;vec2 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.);return clamp(.56+.8*mix(mix(s(i,f),s(i+vec2(1,0),f-vec2(1,0)),u.x),mix(s(i+vec2(0,1),f-vec2(0,1)),s(i+vec2(1,1),f-vec2(1,1)),u.x),u.y),0.,1.);}
+  float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
   void main(){ vec2 p=gl_FragCoord.xy/r.y, c=ring.xy; float a=t*.09;
     vec2 q=vec2(n(p*2.1+a),n(p*2.1-a+7.)); float f=n(p*2.6+q*1.9+vec2(a,-a*.7)); float g=n(p*1.5-q*1.4+a*.6+3.);
     float w1=smoothstep(0.,.5,heat), w2=smoothstep(.5,1.,heat); /* What waits deepens the look's own colour; it never becomes another one. */ vec3 deep=k1*mix(mix(1.,.72,w1),.5,w2)*(1.+.5*done), mid=k2*mix(mix(1.,.8,w1),.62,w2)*(1.+.25*done), hi=k3*mix(mix(1.,.9,w1),.8,w2);
@@ -462,7 +675,7 @@ const Spark = (() => {
 <script>
 /* One page to scroll, and a tour through it for whoever wants to be led. */
 const Q = (s, el = document) => el.querySelector(s), QQ = (s, el = document) => [...el.querySelectorAll(s)];
-const S = { lang: 'en', tour: 0, reports: [], grade: -1 }, wide = matchMedia('(min-width: 900px), (min-width: 600px) and (max-height: 560px)');
+const S = { lang: 'en', tour: 0, reports: [], grade: -1, open: '', view: 0 }, wide = matchMedia('(min-width: 900px), (min-width: 600px) and (max-height: 560px)');
 const T = (o, v = {}) => (o[S.lang] ?? o.en).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? ''), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), t = (o, v) => esc(T(o, v));
 const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, TICK = ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), GO = ico('<path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>'), feat = (k) => FEATS.find((f) => f[0] === k), form = (k) => FEATS.findIndex((f) => f[0] === k) + 1;
 
@@ -477,7 +690,11 @@ const SHOT = {
   committees: () => `<b>${t(REPORTS[0].title)}</b><dl><div><dt>${t(W.grade)}</dt><dd>${t(W.grades[0])}</dd></div><div><dt>${t(W.looks)}</dt><dd>${t(W.whos[0])}</dd></div></dl>`,
 };
 const shot = (k) => (SHOT[k] ? `<div class="shot">${SHOT[k]()}</div>` : ''), demo = () => `<button class="pill" type="button" data-demo>${t(W.demo)}</button>`;
-const part = (k, more = '') => `<h2>${t(feat(k)[1])}</h2><p>${t(feat(k)[2])}</p>${shot(k)}${more}`;
+const part = (k) => `<h2>${t(feat(k)[1])}</h2><p>${t(feat(k)[2])}</p>${shot(k)}${fold(k, `<span>${t(S.open === k ? N.shut : N.open)}</span>`, points(k), 'deep', `${T(N.open)}: ${T(feat(k)[1])}`)}`;
+/* Whatever has more to say opens in place, one at a time, so the page stays short for whoever only skims it. */
+const fold = (k, head, body, kind = '', name = '') => `<div class="fold ${kind}"><button type="button" data-fold="${k}" aria-expanded="${S.open === k}" aria-controls="d-${k}"${name ? ` aria-label="${esc(name)}"` : ''}>${head}${ico('<path d="m6 9.5 6 6 6-6"/>')}</button><div class="body" id="d-${k}"${S.open === k ? '' : ' hidden'}>${body}</div></div>`;
+const points = (k) => `<ul class="pts">${MORE[k].map(([b, p]) => `<li><b>${t(b)}</b><span>${t(p)}</span></li>`).join('')}</ul>`, ticks = (a) => `<ul class="ticks">${a.map((x) => `<li>${TICK}<span>${t(x)}</span></li>`).join('')}</ul>`;
+const line = (i, n, p) => `${i ? ico(i) : ''}<span><b>${t(n)}</b>${p ? `<small>${t(p)}</small>` : ''}</span>`, people = (set) => `<div class="rows">${set.map(([k, n, p, i, a]) => fold(k, line(i, n, p), ticks(a))).join('')}</div>`;
 const key = (more = '') => `<h2>${t(W.keyH)}</h2><p>${t(W.keyP)}</p><ul class="keys">${W.keys.map(([c, n, p]) => `<li><svg viewBox="0 0 96 40" fill="none" style="stroke:var(--${c === 'late' ? 'bad' : c})" ${c === 'late' ? 'stroke-dasharray="9 17"' : ''} aria-hidden="true"><path d="M6 34C28 8 68 8 90 34"/></svg><div><b>${t(n)}</b><span>${t(p)}</span></div></li>`).join('')}</ul>${more}`;
 const tryRing = (more = '') => `<div class="ringbox"></div><div class="card" aria-live="polite"></div>${more}<p class="note">${t(W.sample)}</p>`;
 const ask4 = () => `<h2>${t(W.demoH)}</h2><p>${t(W.demoP)}</p><form id="form" novalidate><label>${t(W.name)}<input id="f-name" name="name" autocomplete="name"></label><label>${t(W.mail)}<input id="f-mail" name="email" type="email" autocomplete="email" dir="ltr"></label><label>${t(W.org)}<input id="f-org" name="org" autocomplete="organization"></label><button class="pill" type="submit">${t(W.demo)}</button><p id="formsay" role="status"></p></form>`;
@@ -496,17 +713,20 @@ function pick(i) { if (S.grade < 0) S.grade = i; else { waits()[0].kind = 'hand'
 function fresh() { S.reports = REPORTS.map((r) => ({ ...r })); S.grade = -1; }
 
 /* ---- The page: one thing to a screen, the light follows the finger ---- */
-const ROAD = [0, form('incidents'), form('documents'), form('training'), form('reports'), form('committees'), form('committees'), 0];
+const REST = 4, SEE = 5, KEY = 7, RING = 8, ROAD = [0, form('incidents'), form('documents'), form('training'), form('reports'), form('reports'), form('committees'), form('committees'), form('committees'), 0, 0];
 const scrollPage = () => [
   `<h1 class="h1">${t(W.h1)}</h1><p>${t(W.sub)}</p><div class="cta"><button class="pill" type="button" data-tour>${t(W.tourIt)}</button></div><p class="hint">${ico('<path d="M12 5v14M6 13l6 6 6-6"/>')}${t(W.down)}</p>`, part('incidents'), part('documents'), part('training'),
-  `<h2>${t(W.rest)}</h2><div class="rows">${FEATS.slice(3).map(([k, n, , i]) => `<button type="button" data-row="${k}" aria-pressed="false">${ico(i)}<span><b>${t(n)}</b><small>${t(W.rests[k])}</small></span></button>`).join('')}</div>`,
-  key(), tryRing(), ask4() + foot(),
-].map((h, i) => `<section class="step ${i === 6 ? 'try full' : i === 7 ? 'full' : ''}" id="s${i}">${h}</section>`).join('');
+  `<h2>${t(W.rest)}</h2><div class="rows">${FEATS.slice(3).map(([k, n, , i]) => fold(k, line(i, n, W.rests[k]), points(k))).join('')}</div>`,
+  inside(), `<h2>${t(N.dayH)}</h2><p>${t(N.dayP)}</p>${people(DAY)}<h3>${t(N.whoH)}</h3>${people(WHO)}`, key(), tryRing(),
+  `<h2>${t(startH)}</h2><div class="rows">${START.map(([n, a], i) => fold(`go${i + 1}`, `<i class="num">${i + 1}</i>${line('', n)}`, `<p>${t(a)}</p>`)).join('')}</div><h3>${t(N.knowH)}</h3><div class="rows">${KNOW.map(([k, q, a]) => fold(k, line('', q), `<p>${t(a)}</p>`)).join('')}</div>`, ask4() + foot(),
+].map((h, i) => `<section class="step ${i === RING ? 'try full' : i === SEE ? 'see full' : i > RING ? 'full' : ''}" id="s${i}">${h}</section>`).join('');
 let tops = [], rooms = [], stand = () => {};
 function along(jump) {
-  if (S.tour || !tops.length) return; const y = scrollY; let i = 0; while (i < tops.length - 1 && y >= tops[i + 1]) i++; const p = i + Math.min(1, Math.max(0, (y - tops[i]) / ((tops[i + 1] ?? tops[i] + innerHeight) - tops[i]))); const at = Math.min(ROAD.length - 1, p);
+  if (S.tour || !tops.length) return; const y = scrollY, H = innerHeight; let i = 0; while (i < tops.length - 1 && y >= tops[i + 1]) i++;
+  // a step taller than the screen is read to its end before the next one starts to arrive
+  const end = tops[i + 1] ?? Infinity, p = i + Math.min(1, Math.max(0, (y - Math.max(tops[i], end - H)) / Math.min(H, end - tops[i]))), at = Math.min(ROAD.length - 1, p), inside = Math.min(y, end - H) - tops[i], over = wide.matches ? 0 : Math.min(1, Math.max(0, inside) / (H * 0.16));
   const e = Math.min(1, Math.max(0, (p - i - 0.25) / 0.5)); stand(rooms[i] + ((rooms[i + 1] ?? rooms[i]) - rooms[i]) * e);
-  if (jump) Spark.follow(ROAD, at); else Spark.along(at); Spark.leave(at > 5.55 ? 1 : 0); Light.mood('open', at > 5.5 && at < 6.6 ? 0.2 : 0.7);
+  if (jump) Spark.follow(ROAD, at); else Spark.along(at); Spark.leave((at > SEE - 0.45 && at < SEE + 0.55) || at > KEY + 0.55 && !(wide.matches && H > 560 && at > RING + 0.6) ? 1 : over); Light.mood('open', at > KEY + 0.5 && at < RING + 0.6 ? 0.2 : 0.7);
   QQ('.step').forEach((s, k) => { const d = Math.abs(p - k); s.style.opacity = quiet.matches ? 1 : Math.max(0, Math.min(1, 1.45 - d * 2.1)).toFixed(2); });
 }
 
@@ -527,13 +747,14 @@ function turn(d) { const n = Math.max(1, Math.min(LEN, S.tour + d)); if (n === S
 function figure() { // which form the light takes, when the page is not what decides it
   if (!S.tour) return; const k = W.tour[S.tour - 1]?.[0] ?? ['key', 'ring', 'demo'][S.tour - 7], none = k === 'ring' || k === 'demo'; Spark.leave(none ? 1 : 0); if (!none) Spark.show(form(k === 'key' ? 'committees' : k)); Light.mood('open', k === 'ring' ? 0.2 : 0.7);
 }
+const measure = () => { tops = QQ('.step').map((s) => s.getBoundingClientRect().top + scrollY); };
 function place() {
   const w = Q('.scene').clientWidth || innerWidth, h = Math.max(innerHeight, Q('.scene').clientHeight || 0), H = innerHeight, bar = Q('#bar').offsetHeight || 60, big = wide.matches; Light.size();
   // the figure takes the room above the words, whatever their length
   const lead = S.tour ? 44 : 0; rooms = QQ('.step').map((s) => Math.max(110, Math.min(H * 0.4, s.children[0].getBoundingClientRect().top - s.getBoundingClientRect().top - bar - lead + 6)));
   stand = (room) => (big ? Spark.size(w, h, w * (S.lang === 'ar' ? 0.26 : 0.75), H * 0.47, Math.min((H - bar - 90) / 2.75, (w * 0.42) / 2.5)) : Spark.size(w, h, w / 2, bar + lead + room * 0.45, Math.min(room / 2.8, w / 2.6))); stand(rooms[0]);
   const b = Q('.ringbox')?.getBoundingClientRect(), on = b && S.tour > 0; if (on) Light.ring('open', b.x + b.width / 2, b.y + b.height / 2, b.width * 0.44); else Light.ring('open', w / 2, h + 40 + w, w);
-  tops = QQ('.step').map((s) => s.getBoundingClientRect().top + scrollY); along(true);
+  measure(); along(true);
 }
 function page(keep) {
   const m = Q('#main'), y = keep ? scrollY : 0; m.className = S.tour ? 'touring' : ''; m.innerHTML = S.tour ? tourPage() : scrollPage(); if (Q('.ringbox')) ring(); scrollTo({ top: y, behavior: 'instant' }); figure(); place();
@@ -542,12 +763,20 @@ function speak() {
   const h = document.documentElement; h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; Q('#tongue').value = S.lang; Spark.rtl(S.lang === 'ar'); Q('#skip').textContent = T(W.skip); Q('#signin').textContent = T(W.signin); Q('#signin').href = `${CONFIG.appUrl}/${S.lang}/login`; Q('#todemo .short').textContent = T(W.short); Q('#todemo .full').textContent = T(W.demo);
   page(true);
 }
-function toDemo() { if (S.tour) turn(LEN); else Q('#s7').scrollIntoView({ behavior: quiet.matches ? 'auto' : 'smooth' }); }
+let odd = false; // the light shows what was opened, until the page moves again
+function unfold(b, k) {
+  const y = b.getBoundingClientRect().top; S.open = S.open === k ? '' : k;
+  QQ('[data-fold]').forEach((x) => { const on = x.dataset.fold === S.open; x.setAttribute('aria-expanded', on); x.nextElementSibling.hidden = !on; if (x.parentNode.classList.contains('deep')) Q('span', x).textContent = T(on ? N.shut : N.open); });
+  if (FEATS.slice(3).some((f) => f[0] === k)) { ROAD[REST] = form(k); Spark.show(form(k)); odd = true; }
+  scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' }); measure(); if (!odd) along();
+}
+function look(i) { S.view = i; QQ('[data-view]').forEach((x, k) => x.setAttribute('aria-pressed', k === i)); Q('.says').textContent = T(G.views[i][1]); Q('.stand').innerHTML = glass(); }
+function toDemo() { if (S.tour) turn(LEN); else Q('.step:last-child').scrollIntoView({ behavior: quiet.matches ? 'auto' : 'smooth' }); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('tour' in d) enter(); else if ('leave' in d) leave(); else if (d.go) turn(+d.go);
   else if (d.pick) pick(+d.pick); else if ('again' in d) { fresh(); ring(); } else if ('demo' in d || b.id === 'todemo') toDemo();
-  else if (d.row) { QQ('[data-row]').forEach((x) => x.setAttribute('aria-pressed', x === b)); Spark.show(form(d.row)); }
+  else if (d.fold) unfold(b, d.fold); else if (d.view) look(+d.view);
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, n = Q('#f-name'), m = Q('#f-mail'), note = Q('#formsay'), d = { name: n.value.trim(), email: m.value.trim(), org: Q('#f-org').value.trim() };
@@ -561,7 +790,7 @@ document.addEventListener('submit', async (e) => {
   } else note.textContent = T(FORM.off);
 });
 Q('#tongue').addEventListener('change', (e) => { S.lang = e.target.value; try { localStorage.setItem('trustline.lang', S.lang); } catch { /* not remembered */ } speak(); });
-let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; const on = Q('[data-row][aria-pressed="true"]'); on?.setAttribute('aria-pressed', false); along(!!on); }); }, { passive: true });
+let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; const o = odd; odd = false; along(o); }); }, { passive: true });
 { let w0 = 0, h0 = 0; new ResizeObserver(() => { if (innerWidth !== w0 || Math.abs(innerHeight - h0) > 120) { w0 = innerWidth; h0 = innerHeight; place(); } }).observe(document.documentElement); } document.fonts?.ready.then(place);
 { // a swipe turns the tour's pages, the way stories do
   let x0 = null; const m = Q('#main'); m.addEventListener('touchstart', (e) => { x0 = S.tour ? e.touches[0].clientX : null; }, { passive: true }); m.addEventListener('touchend', (e) => { if (x0 === null) return; const d = (e.changedTouches[0].clientX - x0) * (S.lang === 'ar' ? -1 : 1); x0 = null; if (Math.abs(d) > 60) turn(d < 0 ? 1 : -1); }, { passive: true });

@@ -12,9 +12,23 @@ The page is read by scrolling, one thing to a screen:
 1. **What Trustline is**, with "Take a tour".
 2. **Incidents and accidents, documents, training**, each with an example.
 3. **The five other parts**, one line each.
-4. **What a decision is**, then the ring, where a visitor settles three sample
+4. **Four of the app's screens**: the report form, one report, the risk map and
+   the phone app, shown one at a time.
+5. **Who does what on a normal day**, and who it is for.
+6. **What a decision is**, then the ring, where a visitor settles three sample
    reports with plain buttons.
-5. **Request a demo.**
+7. **How a hospital gets started**, and four common questions.
+8. **Request a demo.**
+
+The screens are drawn in HTML from the app's layout, colours and words, with
+invented data, so they stay sharp and load with the page. When one of them
+changes in the app, change it here. The phone app is marked as a test version:
+take that away only once it is in the stores. How long setting up takes, what
+it costs and who does it are left out until they are decided.
+
+More detail opens in place, one item at a time, so the page stays short for
+whoever only skims it. Each fact there is something Trustline does today:
+check it against the code before changing it, and change it when the code does.
 
 "Take a tour" follows one problem in nine steps, from the first report to
 staff training. Leaving it (its button, Escape or the browser's Back) returns
@@ -22,10 +36,14 @@ to the same place on the page. `/#tour` opens it directly.
 
 The points of light are WebGL (`Spark`), as is the slow light behind them
 (`Light`). Without WebGL the words and the ring still stand on their own, and
-with "reduce motion" on, nothing moves by itself.
+with "reduce motion" on, nothing moves by itself. In
+`Light`, the corners of the clouds are numbered in whole numbers only. The
+usual `fract(sin(x) * 43758.5)` can round two ways on a graphics card, and the
+light then breaks into hard-edged blocks.
 
 All wording is in the scripts, one line per text with the three languages side
-by side (`FORM`, `FEATS`, `SHOWN`, `W`). Change all three together. The heading
+by side (`FORM`, `FEATS`, `SHOWN`, `W`, `MORE`, `DAY`, `WHO`,
+`KNOW`, `N`, `G`, `START`). Change all three together. The heading
 and first sentence are also in the HTML, for readers without scripts.
 
 It is not part of the Next.js app. On the demo server Caddy serves it as the
