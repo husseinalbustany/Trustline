@@ -54,12 +54,23 @@ export const words = {
   step: ['Step {n} of {of}', 'الخطوة {n} من {of}', 'Étape {n} sur {of}'],
 
   // What Trustline is: the words of the public front page and the web's first screen
-  whatTitle: ['Quality and patient safety, in one place.', 'الجودة وسلامة المرضى في مكان واحد.', 'La qualité et la sécurité des patients, au même endroit.'],
-  whatText: [
+  whatTitle: ['Quality and patient safety, in one place.', 'الجودة وسلامة المرضى في مكان واحد.', 'Qualité et sécurité des patients, au même endroit.'],
+  whatWhole: [
     'Trustline is software for hospitals and clinics. Staff report incidents and accidents, find out why they happened, keep documents up to date and show who has been trained.',
-    'Trustline برنامج للمستشفيات والعيادات. فيه يبلّغ الموظفون عن الحوادث، ويعرفون سبب وقوعها، ويحدّثون الوثائق، ويوضّحون من أتمّ تدريبه.',
-    'Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel y signale incidents et accidents, comprend pourquoi ils sont arrivés, tient les documents à jour et montre qui a été formé.',
+    'Trustline برنامج للمستشفيات والعيادات. يبلّغ الموظفون عن الحوادث، ويعرفون سبب وقوعها، ويُبقون الوثائق محدّثة، ويُظهرون من تلقّى التدريب.',
+    'Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel signale les incidents et accidents, en cherche la cause, tient les documents à jour et montre qui a été formé.',
   ],
+  whatReporting: [
+    'Trustline is software for hospitals and clinics. Staff report incidents and accidents, and each one is followed until it is closed.',
+    'Trustline برنامج للمستشفيات والعيادات. يبلّغ الموظفون عن الحوادث، وتُتابَع كل حادثة حتى إغلاقها.',
+    'Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel signale les incidents et accidents, et chacun est suivi jusqu’à sa clôture.',
+  ],
+  whatOther: [
+    'Trustline is software for hospitals and clinics. These are the parts you can open.',
+    'Trustline برنامج للمستشفيات والعيادات. هذه هي الأقسام التي يمكنك فتحها.',
+    'Trustline est un logiciel pour les hôpitaux et les cliniques. Voici ce que vous pouvez ouvrir.',
+  ],
+  ringHelp: ['Each arc is one thing waiting for you. Scroll, and they become lines with their dates.', 'كل قوس أمر واحد بانتظارك. مرّر الصفحة لتتحول الأقواس إلى خطوط بمواعيدها.', 'Chaque arc est une chose qui vous attend. Faites défiler : ils deviennent des lignes datées.'],
   ft_incidents: ['Incidents and accidents', 'الحوادث والبلاغات', 'Incidents et accidents'],
   fx_incidents: ['Report what went wrong, or nearly did', 'أبلغ عمّا وقع أو كاد يقع', 'Signalez ce qui est arrivé, ou a failli'],
   ft_documents: ['Documents', 'الوثائق', 'Documents'],
@@ -70,8 +81,7 @@ export const words = {
   fx_actions: ['Every fix has an owner and a due date', 'لكل حلّ مسؤول وموعد', 'Chaque correction a un responsable et une échéance'],
   ft_risks: ['Risks', 'المخاطر', 'Risques'],
   fx_risks: ['What could go wrong, and what is being done', 'ما قد يحدث وما يُتخذ حياله', 'Ce qui pourrait arriver, et ce qui est fait'],
-  ft_figures: ['Dashboards', 'لوحات المعلومات', 'Tableaux de bord'],
-  fx_figures: ['Your measures, month by month', 'مؤشراتك شهرًا بشهر', 'Vos indicateurs, mois par mois'],
+  fx_figures: ['Your measures month by month, against your targets', 'مؤشراتك شهرًا بشهر مقارنةً بأهدافك', 'Vos indicateurs mois par mois, face à vos objectifs'],
   ft_dates: ['Calendar', 'التقويم', 'Calendrier'],
   fx_dates: ['Everything with a date, day by day', 'كل ما له موعد، يومًا بيوم', 'Tout ce qui a une date, jour par jour'],
   onComputer: ['Investigations and committees are in Trustline on a computer.', 'التحقيقات واللجان متاحة في Trustline على الحاسوب.', 'Les enquêtes et les comités sont dans Trustline sur ordinateur.'],

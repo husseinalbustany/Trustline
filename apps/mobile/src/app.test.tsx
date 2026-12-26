@@ -187,7 +187,7 @@ describe('the app', () => {
     await shows('Quality and patient safety, in one place.');
     for (const part of [/^Incidents and accidents\. Report/, /^Documents\. .*Waiting for you: 2/, /^Training\. /, /^Actions\. /, /^Calendar\. /]) expect(screen.getByRole('button', { name: part })).toBeTruthy();
     // A nurse has no register of risks and no figures, so neither is offered.
-    expect(screen.queryByRole('button', { name: /^Risks\. |^Dashboards\. / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Risks\. |^Figures\. / })).toBeNull();
     await press(/^Training\. /);
     await shows('Scan the session code');
   });

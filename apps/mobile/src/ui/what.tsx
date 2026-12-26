@@ -1,6 +1,6 @@
 import { ArrowDown, CalendarDays, ChartLine, FileText, GraduationCap, ListChecks, ShieldAlert, TriangleAlert } from 'lucide-react-native';
 import { View } from 'react-native';
-import { featuresOf, moreOnComputer, waitingIn, type FeatureKey } from '../lib/features';
+import { aboutOf, featuresOf, moreOnComputer, waitingIn, type FeatureKey } from '../lib/features';
 import { numberText } from '../lib/format';
 import type { Work } from '../lib/today';
 import { glass, lit } from '../light';
@@ -27,7 +27,7 @@ export function What({ work, toRing }: { work: Work[] | null; toRing: () => void
       <Txt size="display" header color="#ffffff" style={{ marginTop: 2 }}>
         {t('whatTitle')}
       </Txt>
-      <Txt color="deckFg">{t('whatText')}</Txt>
+      <Txt color="deckFg">{t(aboutOf(app.has))}</Txt>
       {!!work?.length && (
         <Press onPress={toRing} label={`${t('waitingForYou')}: ${work.length}`} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, minHeight: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: glass.lift }}>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: lit(work.some((w) => w.late) ? 'late' : 'waiting', theme.look) }} />

@@ -83,6 +83,11 @@ export function Today() {
             <Txt size="label" weight={400} color={soft} center>
               {dayText(today, lang, today, 'long')}
             </Txt>
+            {work.length > 1 && (
+              <Txt size="label" weight={400} color="#ffffff" center style={{ marginTop: 8, maxWidth: 320, alignSelf: 'center' }}>
+                {t('ringHelp')}
+              </Txt>
+            )}
           </View>
           {board.dial}
         </View>

@@ -53,7 +53,7 @@ export function SignIn() {
               {t('whatTitle')}
             </Txt>
             <Txt size="label" weight={400} color="deckMuted">
-              {t('whatText')}
+              {t('whatWhole')}
             </Txt>
           </View>
         </View>

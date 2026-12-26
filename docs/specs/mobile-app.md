@@ -39,8 +39,8 @@ a line on the time axis.
 
 - **The first screen** says what Trustline is, then what it does: a tile for
   each part this person may open, in plain words, with how many things wait
-  in it (`lib/features.ts`, `ui/what.tsx`). The words are the public front
-  page's. Then the ring, then the lines.
+  in it (`lib/features.ts`, `ui/what.tsx`). The words are the web's first
+  screen's (`dashboard.about`). Then the ring, then the lines.
 - **The ring** (`ui/board.tsx`) holds what waits for this person from every
   part, not only reports: at most 24, the first in the order to do them
   facing the card that opens it. Its arcs are red when late, amber when due
