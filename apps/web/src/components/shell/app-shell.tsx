@@ -330,9 +330,9 @@ export function AppShell({
   const pageModule = moduleOfPath(pathname.slice(`/${lang}`.length) || "/");
   const included = hasModule(session, pageModule);
   const exit = session.tenant.exit ?? null;
-  // The first screen, with its ring and lines, runs to the edges of the
-  // page and keeps its own margins (docs/specs/ring-and-line.md).
-  const edge = pathname === `/${lang}/dashboard` && included && !exit && hasModule(session, "incidents");
+  // The first screen, the live wall, runs to the edges of the page and
+  // keeps its own margins (docs/specs/live-wall.md).
+  const edge = pathname === `/${lang}/dashboard` && included && !exit;
   const onExportPage = pathname.startsWith(`/${lang}/admin/data-export`);
   const canReport = !exit && hasModule(session, features.reportButton) && can(session, "incidents.report");
   const sections = visibleSections({

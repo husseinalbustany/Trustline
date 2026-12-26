@@ -7,8 +7,7 @@ import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
 import { ActionTasks } from "./action-tasks";
 import { CalendarCard } from "./calendar-card";
 import { RiskTasks } from "./risk-tasks";
-import { Features } from "@/components/now/features";
-import { NowBoard } from "@/components/now/now-board";
+import { LiveWall } from "@/components/now/wall";
 import type { IncidentsText } from "@/components/incidents/types";
 import { can, useSession } from "@/components/shell/session";
 import { hasModule } from "@/components/shell/subscription";
@@ -22,12 +21,13 @@ import { useUiWords } from "@/components/ui/words";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { api } from "@/lib/api";
+import { readOnce } from "@/lib/reads";
 import {
   clockOf,
   fill,
   numberFormat,
   percentFormat,
+  shareFormat,
 } from "@/lib/format";
 import { incidentsPath } from "@/lib/incident-filters";
 import type { IncidentSummary } from "@/lib/incidents";
@@ -96,8 +96,7 @@ const middleSpans = (tasks: boolean): { dates: number[]; tasks: number[] } =>
   tasks ? { dates: [1, 2, 2, 3], tasks: [2, 2, 3, 3] } : { dates: [3, 4, 5, 6], tasks: [] };
 
 /**
- * The dashboard: the ring and the lines of the open reports (NowBoard), then
- * the figures. Incident figures are live; the rest is not built yet.
+ * The dashboard: the live wall (LiveWall), then the figures. Incident figures are live; the rest is not built yet.
  * Each tile and panel shows only while its module is on.
  */
 export function DashboardView({
@@ -105,12 +104,15 @@ export function DashboardView({
   t,
   i,
   c,
+  m,
 }: {
   lang: Locale;
   t: Dictionary["dashboard"];
   i: IncidentsText;
   /** The calendar's words, for the "Next 14 days" card. */
   c: Dictionary["calendar"];
+  /** The names of the measures, for the wall's Reports panel. */
+  m: Dictionary["reports"]["measures"];
 }) {
   const session = useSession();
   const ui = useUiWords();
@@ -142,8 +144,8 @@ export function DashboardView({
     if (!investigationsOn) return;
     let current = true;
     Promise.all([
-      api<{ items: { pastDeadline: boolean }[]; total: number }>("/investigations/sentinel-events"),
-      api<{ total: number }>("/investigations?overdue=true&pageSize=1"),
+      readOnce<{ items: { pastDeadline: boolean }[]; total: number }>("/investigations/sentinel-events"),
+      readOnce<{ total: number }>("/investigations?overdue=true&pageSize=1"),
     ]).then(
       ([sentinel, overdue]) => {
         if (!current) return;
@@ -161,7 +163,7 @@ export function DashboardView({
   useEffect(() => {
     if (!trainingOn) return;
     let current = true;
-    api<{ measure: { value: number | null; target: number; met: boolean | null }; total: { expiring: number } }>("/training/compliance?by=unit").then(
+    readOnce<{ measure: { value: number | null; target: number; met: boolean | null }; total: { expiring: number } }>("/training/compliance?by=unit").then(
       (next) => {
         if (!current) return;
         setTraining({ ...next.measure, expiring: next.total.expiring });
@@ -182,7 +184,7 @@ export function DashboardView({
   useEffect(() => {
     if (!risksOn) return;
     let current = true;
-    api<RiskSummaryFigures>("/risks/summary")
+    readOnce<RiskSummaryFigures>("/risks/summary")
       .then((next) => {
         if (!current) return;
         setRisks(next);
@@ -199,7 +201,7 @@ export function DashboardView({
   useEffect(() => {
     if (!policiesOn) return;
     let current = true;
-    api<PolicySummary>("/policies/summary")
+    readOnce<PolicySummary>("/policies/summary")
       .then((next) => {
         if (!current) return;
         setPolicies(next);
@@ -215,7 +217,7 @@ export function DashboardView({
     // Nothing to ask for when the client has no incidents.
     if (!incidentsOn) return;
     let current = true;
-    api<IncidentSummary>("/incidents/summary")
+    readOnce<IncidentSummary>("/incidents/summary")
       .then((next) => {
         if (!current) return;
         setSummary(next);
@@ -244,11 +246,7 @@ export function DashboardView({
   const looksAfterDocuments =
     can(session, "policies.manage") || can(session, "policies.view_all");
   // The API's shares come to one decimal place: "4.5%".
-  const share = (value: number) =>
-    new Intl.NumberFormat(
-      new Intl.Locale(lang, { numberingSystem: "latn" }).toString(),
-      { style: "percent", maximumFractionDigits: 1 },
-    ).format(value / 100);
+  const share = shareFormat(lang);
 
   const drawn: Tile[] = [
     // Each count links to the list of exactly the incidents it counts.
@@ -703,20 +701,14 @@ export function DashboardView({
     (!policiesOn || !!policies || policiesProblem) &&
     (!trainingOn || trainingDone) &&
     (!investigationsOn || investigationsDone);
-  // With incidents the page opens on the ring and the lines, drawn at once
-  // and to the page's edges; the figures follow with their own margins.
-  const framed = (figures: ReactNode) =>
-    incidentsOn ? (
-      <>
-        <NowBoard lang={lang} title={t.title} about={t.about} t={t.now} i={i} />
-        <div className={`mx-auto w-full px-4 sm:px-6 lg:px-8 ${pageWidth.calm}`}>{figures}</div>
-      </>
-    ) : (
-      <>
-        <Features lang={lang} t={t.about} />
-        {figures}
-      </>
-    );
+  // The page opens on the live wall, drawn at once and to the page's edges;
+  // the figures follow with their own margins.
+  const framed = (figures: ReactNode) => (
+    <>
+      <LiveWall lang={lang} title={t.title} about={t.about} t={t.wall} clock={t.clock} measureNames={m} kinds={c.kinds} loading={i.loading} />
+      <div className={`mx-auto w-full px-4 sm:px-6 lg:px-8 ${pageWidth.calm}`}>{figures}</div>
+    </>
+  );
   if (!settled) {
     return framed(
       <div className="mt-6 -mx-4">

@@ -184,6 +184,12 @@ export const percentFormat = (lang: string) => {
   return (wholePercentage: number) => percent.format(wholePercentage / 100);
 };
 
+/** A measured share as the API gives it, to one decimal: "94.6%". Rounded further, a share just under its target would read as the target. */
+export const shareFormat = (lang: string) => {
+  const share = new Intl.NumberFormat(withWesternDigits(lang), { style: "percent", maximumFractionDigits: 1 });
+  return (outOf100: number) => share.format(outOf100 / 100);
+};
+
 /**
  * The time on the clock a number of seconds from now, as the reader's
  * language writes it: "14:32", "2:32 PM". Rounded up to the minute, so

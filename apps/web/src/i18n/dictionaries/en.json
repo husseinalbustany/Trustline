@@ -297,8 +297,6 @@
       "reporting": "Trustline is software for hospitals and clinics. Staff report incidents and accidents, and each one is followed until it is closed.",
       "other": "Trustline is software for hospitals and clinics. These are the parts you can open.",
       "list": "What you can do in Trustline",
-      "more": "Show all {count}",
-      "fewer": "Show fewer",
       "features": {
         "incidents": {
           "name": "Incidents and accidents",
@@ -350,30 +348,9 @@
         }
       }
     },
-    "now": {
-      "heading": "Open reports",
-      "ring": "Each arc is one open report; a red one is late.",
-      "decision": "A decision is a report that needs you: sort a new one, work on yours, or sign one so it can close.",
-      "waits": {
-        "one": "decision waits for you",
-        "two": "decisions wait for you",
-        "few": "decisions wait for you",
-        "many": "decisions wait for you",
-        "other": "decisions wait for you"
-      },
-      "clear": "All clear",
-      "clearHelp": "Nothing waits for you. Every open report is in someone’s hands.",
-      "none": "No report is open.",
-      "loadError": "The open reports could not be loaded. Reload the page.",
-      "triage": "Triage",
-      "sign": "Sign",
-      "handle": "Yours",
-      "decide": "Decide",
-      "review": "Review and sign",
-      "open": "Open it",
-      "previous": "The one before",
-      "next": "The next one",
-      "report": "Report something",
+    "wall": {
+      "loadError": "Some of this could not be loaded. Reload the page.",
+      "panelError": "This could not be loaded.",
       "late": {
         "one": "One is late.",
         "two": "Two are late.",
@@ -381,24 +358,127 @@
         "many": "{count} are late.",
         "other": "{count} are late."
       },
+      "waits": {
+        "one": "One waits for you.",
+        "two": "Two wait for you.",
+        "few": "{count} wait for you.",
+        "many": "{count} wait for you.",
+        "other": "{count} wait for you."
+      },
       "lateNone": "Nothing is late.",
-      "soon": {
-        "one": "One is due in two days.",
-        "two": "Two are due in two days.",
-        "few": "{count} are due in two days.",
-        "many": "{count} are due in two days.",
-        "other": "{count} are due in two days."
+      "oldest": "The oldest comes first.",
+      "week": {
+        "one": "One thing is due in the next seven days.",
+        "two": "Two things are due in the next seven days.",
+        "few": "{count} things are due in the next seven days.",
+        "many": "{count} things are due in the next seven days.",
+        "other": "{count} things are due in the next seven days."
       },
-      "soonNone": "Nothing is due in two days.",
-      "toLines": "Between the ring and the time line",
-      "range": "How far ahead",
-      "ranges": {
-        "day": "2 days",
-        "week": "Week",
-        "month": "Month"
+      "weekNone": "Nothing is due in the next seven days.",
+      "lateBy": "{time} late",
+      "waitsNow": "Waits for you",
+      "toApprove": "To approve or sign: {count}",
+      "open": "Open",
+      "decide": "Decide",
+      "sign": "Sign",
+      "go": "Start",
+      "report": "Report something",
+      "ready": "Ready to start.",
+      "readyHelp": "These steps bring this screen to life.",
+      "step": "Step {count}",
+      "steps": {
+        "link": {
+          "title": "Share the report link and QR code",
+          "text": "Anyone can report, without an account"
+        },
+        "report": {
+          "title": "Report the first incident",
+          "text": "It takes about two minutes"
+        },
+        "starter": {
+          "title": "Add ready-made policies, risks and courses",
+          "text": "Each is added as a draft for you to complete"
+        },
+        "document": {
+          "title": "Add the first document",
+          "text": "Write it here or upload the one you have"
+        },
+        "people": {
+          "title": "Invite your team",
+          "text": "Give each person a role"
+        }
       },
-      "all": "Every open report",
-      "allOf": "{shown} of {total} shown. See every open report"
+      "next": "Next:",
+      "nothing": "Nothing for you here yet.",
+      "start": {
+        "incidents": "Report an incident",
+        "policies": "Add a document",
+        "training": "Add a course",
+        "investigations": "Starts from an incident",
+        "actions": "Add an action",
+        "risks": "Add a risk",
+        "committees": "Set up a committee",
+        "reports": "Fills as you work",
+        "compliance": "Plan the first check",
+        "providers": "Add a provider",
+        "inventory": "Add a system",
+        "assistant": "Ask a question"
+      },
+      "startReady": {
+        "policies": "Add ready-made policies",
+        "training": "Add ready-made courses",
+        "risks": "Add ready-made risks"
+      },
+      "says": {
+        "open": {
+          "one": "open",
+          "two": "open",
+          "few": "open",
+          "many": "open",
+          "other": "open"
+        },
+        "late": "{count} late",
+        "lateNone": "none late",
+        "year": "Reported in twelve months: {count}",
+        "read": "confirmed as read",
+        "inForce": "in force",
+        "inForceCount": "{count} in force",
+        "reviewSoon": "{count} to review soon",
+        "toRead": "{count} for you to read",
+        "trained": "of required training is done",
+        "target": "target {value}",
+        "toDo": "for you to do",
+        "courses": "on the course list",
+        "trainedNone": "none due yet",
+        "underWay": "under way",
+        "inReview": "{count} in review",
+        "dueSoon": "{count} due soon",
+        "toCheck": "{count} waiting for a check",
+        "high": "high or extreme",
+        "ofRisks": "{count} on the register",
+        "map": "Likelier is higher up, worse is further across.",
+        "meeting": "next meeting",
+        "committees": "on the list",
+        "meetingNone": "no meeting planned",
+        "onTarget": "measures on target this month",
+        "checked": "of checks done on time",
+        "checks": "on the list",
+        "providers": "on the register",
+        "systems": "on the list",
+        "keys": "{count} keys and certificates",
+        "toSort": "{count} waiting to be triaged",
+        "actionsOpen": {
+          "one": "open",
+          "two": "open",
+          "few": "open",
+          "many": "open",
+          "other": "open"
+        }
+      },
+      "lateNow": "Late",
+      "countOf": "{name}: {count}",
+      "seeList": "See the list",
+      "waitsNone": "Nothing waits for you."
     }
   },
   "reportIncident": {

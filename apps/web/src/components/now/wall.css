@@ -1,0 +1,210 @@
+/*
+ * The live wall (docs/specs/live-wall.md): the first screen. Dark in every
+ * theme, in the colours of the hospital's look. The light behind it is
+ * plain gradients that drift: no graphics program, so no graphics card can
+ * tear it into blocks. It lays itself out by its own width, not the
+ * window's, because the menu beside it may be open, slim or on top.
+ */
+.live-wall {
+  --deep: #051a1b;
+  --lit: #8debd2;
+  --rest: #2c7d74;
+  --off: #17494a;
+  --edge: rgb(141 235 210 / 0.2);
+  --glow: 38 150 134;
+  --pane: linear-gradient(170deg, rgb(20 74 72 / 0.62), rgb(6 34 35 / 0.72));
+  --pane-on: linear-gradient(170deg, rgb(26 92 88 / 0.7), rgb(8 42 43 / 0.8));
+  --word: #d5e6e3;
+  --hush: #b4cfcb;
+  --late: #ff8a70;
+  --wait: #ffcb70;
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--deep);
+  color: #ffffff;
+  color-scheme: dark;
+}
+.live-wall[data-look="bright"] {
+  --deep: #0c0a2c;
+  --lit: #bcb8ff;
+  --rest: #6059c8;
+  --off: #2a2766;
+  --edge: rgb(188 184 255 / 0.22);
+  --glow: 92 84 240;
+  --pane: linear-gradient(170deg, rgb(58 52 152 / 0.5), rgb(22 18 72 / 0.72));
+  --pane-on: linear-gradient(170deg, rgb(72 65 184 / 0.58), rgb(30 25 92 / 0.8));
+  --word: #dddcf5;
+  --hush: #c2c0e6;
+}
+.live-wall[data-look="night"] {
+  --deep: #03090c;
+  --lit: #8fd6ea;
+  --rest: #2d6b80;
+  --off: #143540;
+  --edge: rgb(143 214 234 / 0.18);
+  --glow: 24 108 132;
+  --pane: linear-gradient(170deg, rgb(16 52 66 / 0.6), rgb(5 20 27 / 0.75));
+  --pane-on: linear-gradient(170deg, rgb(22 68 86 / 0.68), rgb(8 28 37 / 0.82));
+  --word: #cfe0e6;
+  --hush: #a9c3cd;
+}
+.live-wall :focus-visible { outline-color: #ffffff; }
+.live-wall em { font-style: normal; color: var(--late); }
+
+.wall-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.wall-sky u { position: absolute; display: block; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--glow) / 0.55), rgb(var(--glow) / 0.22) 55%, rgb(var(--glow) / 0)); }
+.wall-sky u:nth-child(1) { width: 94rem; height: 47rem; inset-inline-end: -16rem; top: -21rem; }
+.wall-sky u:nth-child(2) { width: 69rem; height: 39rem; inset-inline-start: 22%; top: -26rem; opacity: 0.7; }
+.wall-sky u:nth-child(3) { width: 81rem; height: 56rem; inset-inline-start: -32rem; top: 38%; opacity: 0.45; }
+.live-wall[data-mood="late"] .wall-sky u:nth-child(1) { background: radial-gradient(closest-side, rgb(214 78 46 / 0.55), rgb(140 36 34 / 0.28) 55%, rgb(70 16 26 / 0)); }
+@media (prefers-reduced-motion: no-preference) {
+  .wall-sky u { animation: wall-sway 26s ease-in-out infinite alternate; }
+  .wall-sky u:nth-child(2) { animation-duration: 34s; animation-direction: alternate-reverse; }
+}
+@keyframes wall-sway {
+  from { transform: translate(-2.5rem, -0.75rem); }
+  to { transform: translate(3.75rem, 1.625rem); }
+}
+
+/* What Trustline is, then how things stand. */
+.wall-open { display: grid; gap: 1.25rem; padding: 1.5rem 1.25rem 1.25rem; }
+.wall-open h1 { font-size: 1.875rem; line-height: 1.12; font-weight: 600; text-wrap: balance; }
+.wall-open h1 + p { margin-top: 0.75rem; max-width: 42rem; line-height: 1.5; color: var(--word); text-wrap: pretty; }
+.wall-now { display: grid; gap: 0.75rem; align-content: center; padding: 1.125rem; border: 1px solid var(--edge); border-radius: 1.25rem; background: color-mix(in srgb, var(--deep) 62%, transparent); }
+.wall-now h2 { font-size: 1.625rem; line-height: 1.15; font-weight: 500; text-wrap: balance; }
+.wall-now h2 + p { margin-top: 0.5rem; font-size: 0.9375rem; color: var(--word); }
+.wall-now li + li { border-top: 1px solid var(--edge); }
+.wall-now li a { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.25rem 0.75rem; align-items: center; padding-block: 0.625rem; }
+.wall-when { align-self: start; font-size: 0.9375rem; line-height: 1.3; font-weight: 500; color: var(--lit); }
+.wall-when::first-letter { text-transform: uppercase; }
+.wall-when[data-tone="late"] { color: var(--late); }
+.wall-when[data-tone="mine"] { color: var(--wait); }
+.wall-what b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.9375rem; line-height: 1.3; font-weight: 500; overflow-wrap: anywhere; }
+.wall-what small { display: block; font-size: 0.8125rem; line-height: 1.3; color: var(--hush); }
+.wall-go { display: inline-flex; align-items: center; justify-self: start; gap: 0.5rem; min-height: 2.25rem; padding-inline: 1rem; border-radius: 1.125rem; background: rgb(255 255 255 / 0.13); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.wall-now li .wall-go { grid-column: 2; margin-top: 0.25rem; }
+.wall-go svg { width: 1.125rem; height: 1.125rem; }
+.wall-go[data-main] { background: #ffffff; color: #0b2425; }
+.wall-now li a:hover .wall-go:not([data-main]) { background: rgb(255 255 255 / 0.24); }
+
+/* The panels. Each row's shares come from lib/wall.ts. */
+.wall-panels { --gap: 0.75rem; --s: 1; --n: 1; display: flex; flex-wrap: wrap; gap: var(--gap); padding: 0.25rem 1.25rem 1.75rem; }
+.wall-panels > li { position: relative; flex: 1 1 auto; width: calc((100% - (var(--n) - 1) * var(--gap)) * var(--s) - 1px); min-width: 0; padding: 1.125rem; border: 1px solid var(--edge); border-radius: 1.25rem; background: var(--pane); }
+.wall-panels > li:hover { border-color: var(--rest); background: var(--pane-on); }
+.wall-panels > li[data-state="none"] { border-style: dashed; }
+.wall-panels h3 { display: grid; grid-template-columns: 1.375rem minmax(0, 1fr); gap: 0.625rem; align-items: center; font-size: 1.0625rem; line-height: 1.3; font-weight: 600; }
+.wall-panels h3 svg { width: 1.375rem; height: 1.375rem; color: var(--lit); }
+/* The whole panel opens the feature; its name is the link. */
+.wall-panels h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 1.25rem; }
+.wall-panels h3 a:focus-visible { outline: none; }
+.wall-panels h3 a:focus-visible::after { outline: 2px solid #ffffff; outline-offset: 2px; }
+.wall-text { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.45; color: var(--hush); }
+.wall-figure { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; align-items: end; margin-top: 0.875rem; }
+.wall-figure b { font-size: 2.625rem; line-height: 1; font-weight: 300; font-variant-numeric: tabular-nums; }
+[dir="ltr"] .wall-figure b { letter-spacing: -0.03em; }
+.wall-figure > span { padding-bottom: 0.25rem; font-size: 0.875rem; line-height: 1.35; color: var(--word); }
+.wall-figure i { font-style: normal; }
+.wall-panels > li[data-late] .wall-figure b { color: var(--late); }
+.wall-next { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; margin-top: 0.75rem; font-size: 0.875rem; line-height: 1.4; color: var(--hush); }
+.wall-next b { font-weight: 500; color: #ffffff; }
+.wall-start { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; margin-top: 1rem; padding-inline: 1rem; border-radius: 1.25rem; background: color-mix(in srgb, var(--lit) 18%, transparent); font-size: 0.875rem; font-weight: 600; }
+a.wall-start { z-index: 2; }
+a.wall-start:hover { background: color-mix(in srgb, var(--lit) 30%, transparent); }
+.wall-start svg { width: 1rem; height: 1rem; }
+[dir="rtl"] .wall-start svg { transform: scaleX(-1); }
+.wall-ghost { margin-top: 1rem; opacity: 0.55; }
+
+/* The drawings. */
+.wall-art { display: block; width: 100%; height: 5rem; margin-top: 0.875rem; }
+[dir="rtl"] .wall-art { transform: scaleX(-1); }
+.wall-art [data-tone="lit"] { fill: var(--lit); }
+.wall-art [data-tone="rest"] { fill: var(--rest); }
+.wall-art [data-tone="off"] { fill: var(--off); }
+.wall-art [data-tone="wait"] { fill: var(--wait); }
+.wall-art [data-tone="late"] { fill: var(--late); }
+.wall-art polygon { fill-opacity: 0.28; }
+.wall-art line { stroke: #ffffff; stroke-width: 2; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; }
+.wall-art polyline { fill: none !important; stroke: var(--lit); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.wall-art polyline[data-tone="wait"] { stroke: var(--wait); }
+.wall-line { position: relative; height: 2.125rem; margin-top: 1rem; }
+.wall-line::before { content: ""; position: absolute; inset-inline: 0; top: 1rem; height: 2px; background: var(--rest); }
+.wall-line u { position: absolute; top: 0.125rem; inset-inline-start: 25%; width: 2px; height: 1.875rem; background: #ffffff; }
+.wall-line i { position: absolute; top: 0.5625rem; width: 1rem; height: 1rem; margin-inline-start: -0.5rem; border: 3px solid var(--lit); border-radius: 50%; background: var(--deep); }
+.wall-line i[data-state="done"] { background: var(--lit); }
+.wall-line i[data-state="late"] { border-color: var(--late); background: var(--late); }
+.wall-line i[data-state="mine"] { border-color: var(--wait); background: var(--wait); }
+.wall-heat { display: grid; grid-template-columns: repeat(var(--across, 5), minmax(0, 1fr)); gap: 0.25rem; margin-top: 0.875rem; }
+.wall-heat i { height: 1.5625rem; border-radius: 0.3125rem; background: var(--off); font-size: 0.875rem; line-height: 1.5625rem; font-style: normal; font-weight: 600; text-align: center; }
+.wall-heat [data-band="low"] { background: #1d6a5c; }
+.wall-heat [data-band="medium"] { background: #7d6a22; }
+.wall-heat [data-band="high"] { background: #a3561f; }
+.wall-heat [data-band="extreme"] { background: #b03a26; }
+.wall-shares,
+.wall-marks { margin-top: 0.75rem; }
+.wall-shares li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem; gap: 0.75rem; align-items: center; min-height: 1.5rem; font-size: 0.875rem; color: var(--word); }
+.wall-shares bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-shares u { display: block; height: 0.375rem; border-radius: 0.1875rem; background: var(--off); }
+.wall-shares u i { display: block; height: 100%; border-radius: inherit; background: var(--lit); }
+.wall-shares u i[data-low] { background: var(--wait); }
+.wall-shares span { text-align: end; font-variant-numeric: tabular-nums; }
+.wall-marks li { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; min-height: 1.5rem; font-size: 0.875rem; color: var(--word); }
+.wall-marks svg { width: 1rem; height: 1rem; color: var(--lit); }
+.wall-marks [data-met="false"] :is(svg, b) { color: var(--wait); }
+.wall-marks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-marks b { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@container (min-width: 38rem) {
+  .wall-now li a { grid-template-columns: 6.5rem minmax(0, 1fr) auto; }
+  .wall-now li .wall-go { grid-column: 3; margin-top: 0; }
+  .wall-panels { padding-inline: 1.5rem; }
+  .wall-panels > li { --s: var(--t); --n: var(--tn); }
+  .wall-open { padding-inline: 1.5rem; }
+  .wall-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+  .wall-split .wall-art { height: 7rem; }
+}
+@container (min-width: 62rem) {
+  .wall-open { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 1.75rem; align-items: center; padding: 1.5rem 1.75rem 1.375rem; }
+  .wall-open h1 + p { font-size: 0.9375rem; }
+  .wall-now { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); gap: 1.25rem; padding: 0.75rem 1.125rem; }
+  .wall-now h2 { font-size: 1.5rem; }
+  .wall-panels { padding: 0.25rem 1.75rem 1.75rem; }
+  .wall-panels > li { --s: var(--l); --n: var(--ln); min-height: 13rem; }
+  .wall-now li a { grid-template-columns: 5.25rem minmax(0, 1fr) auto; }
+  .wall-when,
+  .wall-what b { font-size: 0.875rem; }
+}
+@container (min-width: 100rem) {
+  .wall-open { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; padding: 2rem 2.5rem 1.75rem; }
+  .wall-open h1 { font-size: 2.5rem; }
+  .wall-open h1 + p { font-size: 1.0625rem; }
+  .wall-now { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 2rem; padding: 1.25rem 1.5rem; }
+  .wall-now h2 { font-size: 2.375rem; }
+  .wall-now h2 + p,
+  .wall-when,
+  .wall-what b { font-size: 1rem; }
+  .wall-what small { font-size: 0.9375rem; }
+  .wall-now li a { grid-template-columns: 7.5rem minmax(0, 1fr) auto; }
+  .wall-panels { --gap: 1rem; padding: 0.25rem 2.5rem 2.5rem; }
+  .wall-panels > li { --s: var(--w); --n: var(--wn); min-height: max(17.5rem, calc(33vh - 7.5rem)); padding: 1.5rem 1.625rem 1.25rem; }
+  .wall-panels h3 { font-size: 1.25rem; }
+  .wall-text,
+  .wall-figure > span,
+  .wall-next,
+  .wall-start,
+  .wall-shares li,
+  .wall-marks li { font-size: 1rem; }
+  .wall-shares li,
+  .wall-marks li { min-height: 1.75rem; }
+  .wall-figure b { font-size: 3.5rem; }
+  .wall-heat i { height: 1.875rem; line-height: 1.875rem; font-size: 1rem; }
+}
+@media (forced-colors: active) {
+  .wall-sky,
+  .wall-art,
+  .wall-line { display: none; }
+  .wall-go,
+  .wall-start,
+  .wall-heat i { border: 1px solid CanvasText; }
+}

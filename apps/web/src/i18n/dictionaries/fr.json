@@ -297,8 +297,6 @@
       "reporting": "Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel signale les incidents et accidents, et chacun est suivi jusqu’à sa clôture.",
       "other": "Trustline est un logiciel pour les hôpitaux et les cliniques. Voici ce que vous pouvez ouvrir.",
       "list": "Ce que vous pouvez faire dans Trustline",
-      "more": "Tout afficher ({count})",
-      "fewer": "Afficher moins",
       "features": {
         "incidents": {
           "name": "Incidents et accidents",
@@ -350,55 +348,137 @@
         }
       }
     },
-    "now": {
-      "heading": "Signalements ouverts",
-      "ring": "Chaque arc est un signalement ouvert ; un arc rouge est en retard.",
-      "decision": "Une décision est un signalement qui a besoin de vous : trier, traiter le vôtre ou signer pour clore.",
-      "waits": {
-        "one": "décision vous attend",
-        "two": "décisions vous attendent",
-        "few": "décisions vous attendent",
-        "many": "décisions vous attendent",
-        "other": "décisions vous attendent"
-      },
-      "clear": "Tout est réglé",
-      "clearHelp": "Rien ne vous attend. Chaque signalement ouvert est suivi par quelqu’un.",
-      "none": "Aucun signalement ouvert.",
-      "loadError": "Les signalements ouverts n’ont pas pu être chargés. Rechargez la page.",
-      "triage": "Tri",
-      "sign": "Signature",
-      "handle": "À vous",
-      "decide": "Décider",
-      "review": "Relire et signer",
-      "open": "Ouvrir",
-      "previous": "Le précédent",
-      "next": "Le suivant",
-      "report": "Faire un signalement",
+    "wall": {
+      "loadError": "Une partie de ces informations n’a pas pu être chargée. Rechargez la page.",
+      "panelError": "Le chargement a échoué.",
       "late": {
-        "one": "Un signalement est en retard.",
-        "two": "Deux signalements sont en retard.",
-        "few": "{count} signalements sont en retard.",
-        "many": "{count} signalements sont en retard.",
-        "other": "{count} signalements sont en retard."
+        "one": "Un élément est en retard.",
+        "two": "Deux éléments sont en retard.",
+        "few": "{count} éléments sont en retard.",
+        "many": "{count} éléments sont en retard.",
+        "other": "{count} éléments sont en retard."
+      },
+      "waits": {
+        "one": "Un élément vous attend.",
+        "two": "Deux éléments vous attendent.",
+        "few": "{count} éléments vous attendent.",
+        "many": "{count} éléments vous attendent.",
+        "other": "{count} éléments vous attendent."
       },
       "lateNone": "Rien n’est en retard.",
-      "soon": {
-        "one": "Un signalement arrive à échéance sous deux jours.",
-        "two": "Deux arrivent à échéance sous deux jours.",
-        "few": "{count} arrivent à échéance sous deux jours.",
-        "many": "{count} arrivent à échéance sous deux jours.",
-        "other": "{count} arrivent à échéance sous deux jours."
+      "oldest": "Le plus ancien d’abord.",
+      "week": {
+        "one": "Une échéance dans les sept prochains jours.",
+        "two": "Deux échéances dans les sept prochains jours.",
+        "few": "{count} échéances dans les sept prochains jours.",
+        "many": "{count} échéances dans les sept prochains jours.",
+        "other": "{count} échéances dans les sept prochains jours."
       },
-      "soonNone": "Rien n’arrive à échéance sous deux jours.",
-      "toLines": "Entre l’anneau et la ligne de temps",
-      "range": "Horizon",
-      "ranges": {
-        "day": "2 jours",
-        "week": "Semaine",
-        "month": "Mois"
+      "weekNone": "Aucune échéance dans les sept prochains jours.",
+      "lateBy": "{time} de retard",
+      "waitsNow": "Vous attend",
+      "toApprove": "À approuver ou signer : {count}",
+      "open": "Ouvrir",
+      "decide": "Décider",
+      "sign": "Signer",
+      "go": "Commencer",
+      "report": "Faire un signalement",
+      "ready": "Prêt à démarrer.",
+      "readyHelp": "Ces étapes donnent vie à cet écran.",
+      "step": "Étape {count}",
+      "steps": {
+        "link": {
+          "title": "Partagez le lien et le code QR de signalement",
+          "text": "Tout le monde peut signaler, sans compte"
+        },
+        "report": {
+          "title": "Signalez le premier incident",
+          "text": "Il faut environ deux minutes"
+        },
+        "starter": {
+          "title": "Ajoutez des politiques, risques et cours prêts à l’emploi",
+          "text": "Chacun est ajouté en brouillon, à compléter"
+        },
+        "document": {
+          "title": "Ajoutez le premier document",
+          "text": "Rédigez-le ici ou importez le vôtre"
+        },
+        "people": {
+          "title": "Invitez votre équipe",
+          "text": "Donnez un rôle à chacun"
+        }
       },
-      "all": "Tous les signalements ouverts",
-      "allOf": "{shown} affichés sur {total}. Voir tous les signalements ouverts"
+      "next": "À venir :",
+      "nothing": "Rien pour vous ici pour l’instant.",
+      "start": {
+        "incidents": "Signaler un incident",
+        "policies": "Ajouter un document",
+        "training": "Ajouter un cours",
+        "investigations": "Part d’un incident",
+        "actions": "Ajouter une action",
+        "risks": "Ajouter un risque",
+        "committees": "Créer un comité",
+        "reports": "Se remplit au fil du travail",
+        "compliance": "Planifier le premier contrôle",
+        "providers": "Ajouter un prestataire",
+        "inventory": "Ajouter un système",
+        "assistant": "Poser une question"
+      },
+      "startReady": {
+        "policies": "Ajouter des politiques prêtes",
+        "training": "Ajouter des cours prêts",
+        "risks": "Ajouter des risques prêts"
+      },
+      "says": {
+        "open": {
+          "one": "ouvert",
+          "two": "ouverts",
+          "few": "ouverts",
+          "many": "ouverts",
+          "other": "ouverts"
+        },
+        "late": "{count} en retard",
+        "lateNone": "aucun retard",
+        "year": "Signalés en douze mois : {count}",
+        "read": "confirmés comme lus",
+        "inForce": "en vigueur",
+        "inForceCount": "{count} en vigueur",
+        "reviewSoon": "{count} à réviser bientôt",
+        "toRead": "{count} à lire par vous",
+        "trained": "de la formation requise est faite",
+        "target": "objectif {value}",
+        "toDo": "à faire par vous",
+        "courses": "dans la liste des cours",
+        "trainedNone": "aucune échéance passée",
+        "underWay": "en cours",
+        "inReview": "{count} en cours d’approbation",
+        "dueSoon": "{count} à échéance proche",
+        "toCheck": "{count} à vérifier",
+        "high": "élevés ou extrêmes",
+        "ofRisks": "{count} au registre",
+        "map": "Plus haut, plus probable ; plus loin, plus grave.",
+        "meeting": "prochaine réunion",
+        "committees": "dans la liste",
+        "meetingNone": "aucune réunion prévue",
+        "onTarget": "indicateurs à l’objectif ce mois-ci",
+        "checked": "des contrôles faits à temps",
+        "checks": "dans la liste",
+        "providers": "au registre",
+        "systems": "dans la liste",
+        "keys": "{count} clés et certificats",
+        "toSort": "{count} en attente de tri",
+        "actionsOpen": {
+          "one": "ouverte",
+          "two": "ouvertes",
+          "few": "ouvertes",
+          "many": "ouvertes",
+          "other": "ouvertes"
+        }
+      },
+      "lateNow": "En retard",
+      "countOf": "{name} : {count}",
+      "seeList": "Voir la liste",
+      "waitsNone": "Rien ne vous attend."
     }
   },
   "reportIncident": {
