@@ -1,9 +1,32 @@
 # Trustline information page
 
-The public page at **https://trustline.clinova.me**: what Trustline is, who
-it is for, how it works, its modules and safeguards, and a request-a-demo
-form. One self-contained `index.html` (inline styles, script and drawings;
-fonts from Google Fonts), English, with a light and dark mode.
+The public page at **https://trustline.clinova.me**: what Trustline is, its
+features in plain words, a small try-it ring, and a request-a-demo form. One
+self-contained `index.html` (inline styles, scripts and drawings, no library;
+fonts from Google Fonts), in English, Arabic (right to left) and French. It
+opens in the language chosen there before, or else the first of the three the
+browser asks for, as the app does.
+
+The page is read by scrolling, one thing to a screen:
+
+1. **What Trustline is**, with "Take a tour".
+2. **Incidents and accidents, documents, training**, each with an example.
+3. **The five other parts**, one line each.
+4. **What a decision is**, then the ring, where a visitor settles three sample
+   reports with plain buttons.
+5. **Request a demo.**
+
+"Take a tour" follows one problem in nine steps, from the first report to
+staff training. Leaving it (its button, Escape or the browser's Back) returns
+to the same place on the page. `/#tour` opens it directly.
+
+The points of light are WebGL (`Spark`), as is the slow light behind them
+(`Light`). Without WebGL the words and the ring still stand on their own, and
+with "reduce motion" on, nothing moves by itself.
+
+All wording is in the scripts, one line per text with the three languages side
+by side (`FORM`, `FEATS`, `SHOWN`, `W`). Change all three together. The heading
+and first sentence are also in the HTML, for readers without scripts.
 
 It is not part of the Next.js app. On the demo server Caddy serves it as the
 home page (`/`) of the same address, and every other path still goes to the
@@ -13,13 +36,13 @@ report links and QR codes are unchanged. Switching over is in
 
 ## Before it goes live
 
-Settings are the `CONFIG` object at the top of the page's script:
+Settings are the `CONFIG` object at the top of the page's first script:
 
 | Setting | What it does |
 |---|---|
-| `appUrl` | Where "Sign in" points (its `/en/login`). `https://trustline.clinova.me`, the same address. |
+| `appUrl` | Where "Sign in" points (`/en/login`, `/ar/login` or `/fr/login`, after the language chosen). `https://trustline.clinova.me`, the same address. |
 | `demoEmail` | A sales address. The form then opens the visitor's mail app with the request filled in. Nothing is stored or sent by the page itself. |
-| `formEndpoint` | A URL that takes a JSON `POST` of `{name, email, org, role}` and answers 2xx. Used before `demoEmail`. Its host must be added to `connect-src` in the site's Content-Security-Policy. |
+| `formEndpoint` | A URL that takes a JSON `POST` of `{name, email, org}` and answers 2xx. Used before `demoEmail`. Its host must be added to `connect-src` in the site's Content-Security-Policy. |
 
 With both left empty the form says that demo requests are not switched on,
 and sends nothing.
@@ -42,8 +65,9 @@ before the form takes real requests.
 
 ## Content rules
 
-- Every feature claim matches what the code does today. Planned work is
-  under "In development" (WhatsApp and voice reporting, readiness score).
-- Numbers on the drawn screens are examples and are labelled as such. No
-  customer names, logos, testimonials or certifications.
+- Every feature claim matches what the code does today. Planned or
+  switched-off work (WhatsApp and voice reporting, readiness score, the phone
+  app) is left out until it is available.
+- The hospital, its people and its reports are invented, and the page says so.
+  No customer names, logos, testimonials, prices or certifications.
 - The audit trail is "tamper-evident", never "cannot be altered".
