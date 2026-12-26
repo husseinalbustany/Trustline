@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { scoreRing, stagesRing, timeRing } from "./record-ring.ts";
 import { arcAt, arcPath, beyond, NOW_AT, placeOn, staggered, turnToFace } from "./ring.ts";
 
 const now = new Date("2026-12-26T07:40:00Z");
@@ -57,4 +58,27 @@ test("before it moves an arc lies on the ring", () => {
 test("every arc has arrived when the way is done", () => {
   for (let i = 0; i < 9; i++) assert.equal(staggered(1, i, 9), 1);
   assert.equal(staggered(0, 0, 9), 0);
+});
+
+test("a record's ring lights the stages behind it and leaves the rest", () => {
+  const arcs = stagesRing(1, 5);
+  assert.deepEqual(arcs.map((a) => a.tone), ["on", "on", "ahead", "ahead", "ahead"]);
+  for (let i = 1; i < arcs.length; i++) assert.ok(arcs[i].from > arcs[i - 1].to);
+  assert.ok(arcs.every((a) => a.to > a.from));
+});
+
+test("a time ring closes with the time and is whole once it is up", () => {
+  assert.equal(timeRing(hours(-1), hours(3), now)[0].to, 0.25);
+  assert.deepEqual(timeRing(hours(-5), hours(-1), now), [{ from: 0, to: 1, tone: "on" }]);
+  assert.deepEqual(timeRing(null, hours(3), now), [{ from: 0, to: 1, tone: "ahead" }]);
+  for (let h = 0; h <= 100; h++) for (const a of timeRing(hours(-h), hours(100 - h), now)) assert.ok(a.to > a.from && a.to <= 1, `${h}`);
+});
+
+test("a rating's ring shows what it was, what it is and its target, on one scale", () => {
+  const arcs = scoreRing({ was: 20, now: 12, goal: 6 }, 25);
+  assert.equal(arcs[0].to, 12 / 25);
+  assert.equal(arcs.find((a) => a.tone === "faint")?.to, 20 / 25);
+  const goal = arcs.find((a) => a.tone === "goal");
+  assert.ok(goal && goal.from < 6 / 25 && goal.to > 6 / 25);
+  assert.equal(scoreRing({ was: null, now: 25, goal: null }, 25).length, 1);
 });

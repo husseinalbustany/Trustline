@@ -1,6 +1,7 @@
 # The ring and the line
 
-Status: first screen built on `feature/ring-and-line`. Not merged, not
+Status: first screen, record pages, risk map, my training and the quiz built
+on `feature/ring-and-line`. Not merged, not
 deployed. The owner chose this direction from design previews on 25 December
 2026 ("Pulse" and "Horizon", joined).
 
@@ -39,6 +40,54 @@ deployed. The owner chose this direction from design previews on 25 December
 - Risk register: under the score, the risk's line from its inherent rating
   through today's to its target (`RiskLine`), the scores read out.
 
+## The head of a record (`now/light-head.tsx`, `ui/record-header.tsx`)
+
+Every page with a record's head opens in the light, with the same parts as
+before (ui-refresh 5.5): reference and title, pills, facts, actions; on a
+phone the actions stay in the bar at the foot. Beside them, a ring where the
+record has something to close:
+
+| Record | The ring | In its middle |
+|---|---|---|
+| Report | its five stages, those behind it lit | time left for the live deadline, or the stage |
+| Investigation | open, in review, approved | days to its due date |
+| Risk | today's score out of 25, faint up to the inherent one, a mark at the target | the score and its band |
+| Document | the time from its last review to the next | time to its review |
+| Action, course asked for | the time from the day it was given to the day it is due | days left |
+| Training session | planned, signing, held | the stage |
+| My training | one arc for each course asked for | how many are still to do |
+
+- Red: late, or an extreme risk. Amber: it waits for the reader, or a risk
+  above tolerance, high or due for review. Calm otherwise. In a head only the
+  ring turns amber; the field behind stays in the look's own colour.
+- A record with nothing to close has no ring, only a quiet light in the
+  corner, held dark enough for a long title to cross it.
+- The tokens inside the light take their dark values in either theme
+  (`color-scheme: dark`), so pills and buttons need no second set. Its
+  buttons are white and glass.
+- `lib/record-ring.ts` makes the arcs, `now/use-ring.tsx` gives them their
+  words (`ui.ring`).
+
+## On the pages
+
+- **What happened** (`now/story.tsx`): a report's, an investigation's, a
+  risk's and an action's events are stops on one line, longer where more time
+  went by, which it says ("3 days later"). A report ends in its next deadline.
+- **5 Whys**: each answer stands one step deeper than the one before; the
+  last one, the candidate for a root cause, is filled.
+- **Ratings**: inherent, current and target on one line from worst to best
+  (`RiskWay`). The list and the matrix under it are as before.
+- **Risk map**: the matrix fills the width it has, in the light; cells with
+  risks are lit and link to the register as before. The printed register
+  keeps the plain one.
+- **Document**: the text is on paper; what changed in the version is shown
+  before the text to whoever is asked to acknowledge it; a small ring in the
+  corner follows how far a long text has been read. It is for the eye only
+  and is recorded nowhere.
+- **Quiz**: one question at a time, in the light. Every question stays in
+  the form, so answers are kept and sent as before. Enter goes to the next
+  question; only the last one sends.
+
 ## Kept to
 
 - Words: `dashboard.now` in the three dictionaries. Layout mirrors.
@@ -53,7 +102,7 @@ deployed. The owner chose this direction from design previews on 25 December
 - `lib/ring.ts` holds the geometry, tested in `ring.test.ts`
   (`pnpm --filter web test`).
 
-## Next
-
-The light and the ring on the other screens: a report's story and its
-investigation, risks, documents and training.
+- Print: the light and its ring are not printed; a head prints as a plain
+  heading.
+- Lists, forms and settings stay on paper, with their plain page header: the
+  light is for the one thing in front of the reader.

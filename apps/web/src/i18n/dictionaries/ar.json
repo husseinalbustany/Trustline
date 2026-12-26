@@ -7491,6 +7491,18 @@
       "copyHashOf": "نسخ بصمة SHA-256 للملف {name}",
       "copied": "نُسخ",
       "chooseFile": "اختيار ملف"
+    },
+    "ring": {
+      "left": "متبقية",
+      "late": "تأخير",
+      "today": "اليوم",
+      "stage": "المرحلة {at} من {of}",
+      "version": "الإصدار",
+      "toReview": "حتى المراجعة",
+      "reviewLate": "تأخر المراجعة",
+      "toDo": "مطلوب منك",
+      "allDone": "اكتمل كل شيء",
+      "later": "الفاصل: {time}"
     }
   },
   "actions": {

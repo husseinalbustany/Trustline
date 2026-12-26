@@ -10,6 +10,7 @@ import { SignaturePrompt } from "@/components/signing/signature-prompt";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, inputClass } from "@/components/ui/field";
+import { useRings } from "@/components/now/use-ring";
 import { RecordHeader } from "@/components/ui/record-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -89,6 +90,7 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
   const [busy, setBusy] = useState(false);
   const explain = useExplain(t);
   const toast = useToast();
+  const rings = useRings(lang);
   const moments = dateTimeFormat(lang, session.tenant.timeZone);
   const inLang = (x: Localized | null | undefined) => pick(x, lang, session.tenant.defaultLocale);
   const statement = useStatement(t, lang, s);
@@ -180,6 +182,11 @@ export function SessionPage({ lang, t }: { lang: string; t: TrainingText }) {
     <>
       <RecordHeader
         reference={s.reference}
+        ring={
+          s.status === "cancelled"
+            ? null
+            : rings?.stages({ at: ["planned", "signing", "held"].indexOf(s.status), of: 3, mine: offered.length > 0, word: x.status[s.status] })
+        }
         title={inLang(s.course.name)}
         status={<Pill tone={statusTone[s.status]}>{x.status[s.status]}</Pill>}
         facts={[

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
+import { LightHead } from "@/components/now/light-head";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { api } from "@/lib/api";
 import { fill, numberFormat } from "@/lib/format";
@@ -90,12 +91,17 @@ export function HeatMapPage({ lang, t }: RisksProps) {
             <EmptyState>{t.loading}</EmptyState>
           </Panel>
         ) : (
-          <HeatMapGrid t={t} lang={lang} map={map} filters={filters} />
+          <LightHead mood={lightOf(map)} className="heat-stage">
+            <HeatMapGrid t={t} lang={lang} map={map} filters={filters} />
+          </LightHead>
         )}
       </div>
     </>
   );
 }
+
+/** The light behind the matrix is red only while an extreme risk stands on it. */
+const lightOf = (map: HeatMap) => (map.cells.some((c) => c.count > 0 && c.band === "extreme") ? "late" : "calm");
 
 /** The grid itself, with its legend and table; also on the printed register. */
 export function HeatMapGrid({
@@ -132,14 +138,14 @@ export function HeatMapGrid({
     // On paper the figures sit beside the grid, so both fit under the header of the first sheet.
     <div className="flex flex-col gap-4 print:flex-row print:items-start">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start print:flex-row print:items-start">
-        <figure className="min-w-0 print:shrink-0">
+        <figure className="min-w-0 lg:flex-1 print:flex-none print:shrink-0">
           <div className="flex items-stretch gap-2">
             {/* The axis name runs beside the rows. */}
             <div className="flex w-5 shrink-0 items-center justify-center">
               <span className="-rotate-90 text-meta whitespace-nowrap text-muted rtl:rotate-90">{h.likelihood}</span>
             </div>
-            <div className="min-w-0 overflow-x-auto print:overflow-visible">
-              <table className="border-separate border-spacing-1 text-sm">
+            <div className="min-w-0 flex-1 overflow-x-auto print:overflow-visible">
+              <table className="heat-grid border-separate border-spacing-1 text-sm">
                 <caption className="sr-only">{fill(h.caption, { rating: h.rating[map.rating] })}</caption>
                 <tbody>
                   {rows.map((row) => (
@@ -176,7 +182,8 @@ export function HeatMapGrid({
                                 aria-label={name}
                                 title={name}
                                 data-band={band}
-                                className={`flex size-12 rounded-md hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent sm:size-16 ${bandCell[band]}`}
+                                data-empty={count === 0 || undefined}
+                                className={`heat-cell flex size-12 rounded-md hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent sm:size-16 ${bandCell[band]}`}
                               >
                                 {body}
                               </Link>
@@ -186,7 +193,8 @@ export function HeatMapGrid({
                                 aria-label={name}
                                 title={name}
                                 data-band={band}
-                                className={`flex size-12 rounded-md sm:size-16 ${bandCell[band]}`}
+                                data-empty={count === 0 || undefined}
+                                className={`heat-cell flex size-12 rounded-md sm:size-16 ${bandCell[band]}`}
                               >
                                 {body}
                               </span>

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { IncidentStatus } from "@/lib/incidents";
 import type { Rating, RatingKind } from "@/lib/risks";
+import { endOfDay, placeShare } from "@/lib/ring";
 
 /** The stops of a report's way, in order; a report can end before the last one. */
 const STOPS = ["new", "triaged", "in_progress", "awaiting_sign_off", "closed"];
@@ -47,5 +48,36 @@ export function RiskLine({ ratings, words }: { ratings: Record<RatingKind, Ratin
         <b className="risk-now" data-band={current.band} />
       </span>
     </>
+  );
+}
+
+/** The same way, large, on the risk's own page: the scores stand in their places. The list beside it says them in words. */
+export function RiskWay({ ratings, number }: { ratings: Record<RatingKind, Rating | null>; number: (n: number) => string }) {
+  if (!ratings.current) return null;
+  return (
+    <div aria-hidden className="risk-way">
+      {(["inherent", "target", "current"] as const).map((kind) => {
+        const rating = ratings[kind];
+        // Two in one place: today's is the one that is seen.
+        if (!rating || (kind !== "current" && rating.score === ratings.current?.score)) return null;
+        return (
+          <b key={kind} data-kind={kind} data-band={kind === "current" ? rating.band : undefined} style={{ "--at": along(rating.score) } as CSSProperties}>
+            {number(rating.score)}
+          </b>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The time a task has, from the day it was given to the day it is due. For the eye only: the day stands beside it. */
+export function DueLine({ from, on, now, late }: { from: string; on: string; now: Date | null; late: boolean }) {
+  if (!now) return null;
+  const share = late ? 1 : placeShare(new Date(from), endOfDay(on), now);
+  return (
+    <span aria-hidden className="due-line" data-late={late || undefined} style={{ "--at": `${(share * 100).toFixed(1)}%` } as CSSProperties}>
+      <b />
+      <i />
+    </span>
   );
 }

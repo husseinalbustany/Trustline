@@ -4,6 +4,8 @@ import { FileText, Lock, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useSession } from "@/components/shell/session";
+import { RiskWay } from "@/components/now/lines";
+import { Story } from "@/components/now/story";
 import { Button } from "@/components/ui/button";
 import { LocalizedField } from "@/components/ui/localized-field";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -226,6 +228,7 @@ export function RatingsSection({
         )}
         {risk.rerateNeeded && <p className="rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">{t.rating.rerateNeeded}</p>}
         {risk.targetAboveCurrent && <p className="rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">{t.targetAboveCurrent}</p>}
+        <RiskWay ratings={{ inherent: risk.inherent, current: risk.current, target: risk.target }} number={c.number} />
         <div className="flex flex-wrap items-start gap-6">
           <ul className="flex min-w-64 flex-1 flex-col gap-3">
             {kinds.map((kind) => {
@@ -879,17 +882,21 @@ export function eventLines(
 }
 
 export function TimelineSection({ c }: Props) {
-  const { t, risk } = c;
+  const { t, risk, lang } = c;
   return (
     <Panel title={t.sections.timeline}>
       {risk.events.length === 0 ? (
         <EmptyState>{t.timeline.empty}</EmptyState>
       ) : (
-        <ol className="flex flex-col gap-3 p-4">
-          {risk.events.map((event) => {
+        <Story
+          lang={lang}
+          stops={risk.events.map((event) => {
             const { title, lines } = eventLines(c, event, risk.notes);
-            return (
-              <li key={event.id} className="border-s-2 border-line ps-3">
+            return {
+              id: event.id,
+              at: event.occurredAt,
+              children: (
+              <>
                 <p className="text-sm font-medium">{title}</p>
                 {lines.map((line, i) => (
                   <p key={i} dir="auto" className="text-sm text-muted">
@@ -899,10 +906,11 @@ export function TimelineSection({ c }: Props) {
                 <p className="text-meta text-muted">
                   {event.actorId ? <bdi>{c.name.person(event.actorId)}</bdi> : t.timeline.system} · {c.moment(event.occurredAt)}
                 </p>
-              </li>
-            );
+              </>
+              ),
+            };
           })}
-        </ol>
+        />
       )}
     </Panel>
   );

@@ -1,0 +1,190 @@
+/*
+ * One thing in the light on an inner page, and the lines that carry its
+ * story on paper (docs/specs/ring-and-line.md). Kept beside the first
+ * screen's styles for the same reasons: parts placed by variables, drawn
+ * with pseudo-elements, and a light whose colours are its own.
+ */
+.light-head {
+  --deep: #051a1b;
+  --k: #8debd2;
+  /* On the light a button is white, its neighbours glass. */
+  --foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.82);
+  --subtle: rgb(255 255 255 / 0.76);
+  --panel: rgb(4 18 19 / 0.34);
+  --hover: rgb(255 255 255 / 0.18);
+  --line: rgb(255 255 255 / 0.2);
+  --line-strong: rgb(255 255 255 / 0.5);
+  --accent: #ffffff;
+  --accent-hover: #dcf3ee;
+  --accent-fg: #0b2425;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(255 255 255 / 0.2);
+  --focus: #ffffff;
+  position: relative;
+  z-index: 2;
+  margin-inline: -0.5rem;
+  padding: 1.25rem 1.125rem 1.375rem;
+  border-radius: 1.625rem;
+  color: #ffffff;
+  color-scheme: dark;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
+}
+.light-head[data-look="bright"] { --deep: #0c0a2c; --k: #b8bdff; }
+.light-head[data-look="night"] { --deep: #03090c; }
+.light-head[data-light="waiting"] { --k: #ffcb70; }
+.light-head[data-light="late"] { --k: #ff8a70; }
+/* What opens over the light is a solid sheet, and words on a solid colour need no shadow. */
+.light-head :is(button, a, [role="menu"], [role="tooltip"], .light-solid) { text-shadow: none; }
+.light-field { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--deep); }
+.light-field canvas { display: block; width: 100%; height: 100%; }
+.light-head > :not(.light-field) { position: relative; }
+
+.light-ring { display: grid; float: inline-end; align-content: center; justify-items: center; width: 6.75rem; height: 6.75rem; margin: 0 0 0.5rem; margin-inline-start: 0.875rem; text-align: center; }
+.light-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; }
+[dir="rtl"] .light-ring svg { transform: scaleX(-1); }
+.light-ring path { stroke: var(--k); stroke-width: 11; }
+.light-ring path[data-tone="ahead"] { stroke: rgb(255 255 255 / 0.3); stroke-width: 5; }
+.light-ring path[data-tone="faint"] { stroke-opacity: 0.45; stroke-width: 6; }
+.light-ring path[data-tone="goal"] { stroke: #ffffff; stroke-width: 20; stroke-linecap: butt; }
+.light-big { font-size: 1.75rem; font-weight: 300; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[dir="rtl"] .light-big { letter-spacing: 0; }
+.light-big[data-long] { font-size: 1.25rem; font-weight: 400; line-height: 1.6; }
+.light-small { max-width: 4.75rem; font-size: 0.75rem; font-weight: 500; line-height: 1.15; }
+@media (prefers-reduced-motion: no-preference) {
+  .light-ring path:not([data-tone="goal"]) { stroke-dasharray: 1.02; animation: light-close 0.9s var(--ease) backwards; }
+  .light-ring path:nth-child(2) { animation-delay: 0.09s; }
+  .light-ring path:nth-child(3) { animation-delay: 0.18s; }
+  .light-ring path:nth-child(n + 4) { animation-delay: 0.27s; }
+  .light-ring path[data-tone="goal"] { animation: light-in 0.4s 0.9s backwards; }
+}
+@keyframes light-close { from { stroke-dashoffset: 1.02; } }
+@keyframes light-in { from { opacity: 0; } }
+.light-facts { clear: both; }
+
+@media (min-width: 40rem) {
+  .light-ring { width: 8.5rem; height: 8.5rem; }
+  .light-big { font-size: 2.25rem; }
+  .light-small { max-width: 6rem; font-size: 0.8125rem; }
+}
+@media (min-width: 64rem) {
+  .light-head { margin-inline: 0; padding: 1.75rem 2rem; border-radius: 1.875rem; }
+  /* From here the ring leads, and the words stand beside it, over its full height. */
+  .light-head:has(> .light-ring) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 2.25rem; }
+  .light-ring { width: 12rem; height: 12rem; margin: 0; }
+  .light-big { font-size: 3.25rem; }
+  .light-big[data-long] { font-size: 2rem; }
+  .light-small { max-width: 8rem; font-size: 0.9375rem; }
+}
+@media (min-width: 105rem) {
+  .light-head { padding: 2.25rem 2.75rem; }
+  .light-ring { width: 14rem; height: 14rem; }
+  .light-big { font-size: 3.75rem; }
+  .light-big[data-long] { font-size: 2.375rem; }
+}
+@media (forced-colors: active) {
+  .light-head { border: 1px solid CanvasText; }
+  .light-field { display: none; }
+  .light-ring path { stroke: CanvasText; }
+  .light-ring path[data-tone="ahead"] { stroke: GrayText; }
+}
+/* What happened, as stops on one line (story.tsx): longer where more time went by. */
+.story { display: flex; flex-direction: column; padding: 1.125rem 1rem 1.25rem; --k: var(--accent); }
+.story > li { position: relative; padding-inline-start: 1.875rem; padding-bottom: 1.125rem; }
+.story > li:last-child { padding-bottom: 0; }
+.story > li::before { content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: 0.4375rem; width: 2px; background: var(--k); opacity: 0.45; }
+.story > li:first-child::before { top: 0.5rem; }
+.story > li:last-child::before { bottom: auto; height: calc(var(--lead, 0rem) + 0.5rem); }
+.story > li::after { content: ""; position: absolute; top: calc(var(--lead, 0rem) + 0.1875rem); inset-inline-start: 0; width: 1rem; height: 1rem; padding: 2px; border: 2px solid var(--k); border-radius: 50%; background: var(--k) content-box, var(--panel); }
+.story > li:has(> .story-gap) { --lead: calc(1.5rem + var(--stretch, 0) * 2.25rem); }
+.story-gap { display: flex; align-items: center; height: var(--lead); color: var(--muted); font-size: 0.8125rem; }
+.story > li[data-tone] { padding-top: 0.75rem; --lead: 0.75rem; }
+.story > li[data-tone="mine"], .story > li[data-tone="next"] { --k: var(--warn); }
+.story > li[data-tone="late"] { --k: var(--danger); }
+.story > li[data-tone]::before { background: repeating-linear-gradient(180deg, var(--k) 0 4px, transparent 4px 8px); opacity: 0.8; }
+.story > li[data-tone="next"]::after { background: var(--panel); }
+
+/* Why, and why again: each step goes one deeper, down to the root (analysis.tsx). */
+.whys { display: flex; flex-direction: column; margin-top: 0.625rem; --deep-by: clamp(0.25rem, 2.2vw, 1.75rem); }
+.whys > li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.625rem; padding-bottom: 0.875rem; margin-inline-start: calc(var(--n) * var(--deep-by)); }
+.whys > li:not(:last-child)::after { content: ""; position: absolute; top: 2rem; bottom: -0.875rem; inset-inline-start: 0.9375rem; width: calc(var(--deep-by) + 0.0625rem); border: 2px solid var(--line); border-width: 0 0 2px; border-inline-start-width: 2px; border-end-start-radius: 0.75rem; height: calc(100% - 1.25rem); }
+.why-at { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 2px solid var(--accent); border-radius: 50%; background: var(--panel); color: var(--accent-text); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.whys > li:last-child .why-at { background: var(--accent); color: var(--accent-fg); box-shadow: 0 0 0 5px var(--accent-soft); }
+.whys > li:last-child .why-said { font-weight: 600; }
+
+/* A risk from what it was, through today, to its target (lines.tsx). */
+.risk-way { position: relative; height: 6rem; margin: 0 1.25rem; --way: 3.75rem; }
+.risk-way::before { content: ""; position: absolute; top: calc(var(--way) - 0.3125rem); inset-inline: -1.25rem; height: 0.625rem; border-radius: 0.3125rem; background: linear-gradient(90deg, var(--band-4), var(--band-3) 34%, var(--band-2) 62%, var(--band-1) 88%); }
+[dir="rtl"] .risk-way::before { background: linear-gradient(270deg, var(--band-4), var(--band-3) 34%, var(--band-2) 62%, var(--band-1) 88%); }
+/* What it was and what it should be stand above the line, each on its own dot, so today's score never hides them. */
+.risk-way b { position: absolute; top: 0; inset-inline-start: var(--at); width: 2.5rem; margin-inline-start: -1.25rem; font-size: 1rem; font-weight: 600; line-height: 1.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.risk-way b::after { content: ""; position: absolute; top: calc(var(--way) - 0.5625rem); inset-inline-start: calc(50% - 0.5625rem); width: 1.125rem; height: 1.125rem; border: 3px solid var(--foreground); border-radius: 50%; background: var(--panel); }
+.risk-way b::before { content: ""; position: absolute; top: 1.5rem; bottom: calc(1.5rem - var(--way) + 0.5rem); inset-inline-start: calc(50% - 1px); border-inline-start: 2px dotted var(--line-strong); }
+.risk-way b[data-kind="inherent"] { color: var(--muted); }
+.risk-way b[data-kind="inherent"]::after { border-color: var(--line-strong); }
+.risk-way b[data-kind="target"] { color: var(--accent-text); }
+.risk-way b[data-kind="target"]::after { border-color: var(--accent); }
+.risk-way b[data-kind="current"] { z-index: 1; top: calc(var(--way) - 1.75rem); display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; margin-inline-start: -1.75rem; border: 3px solid var(--panel); border-radius: 50%; outline: 2px solid var(--foreground); font-size: 1.375rem; }
+.risk-way b[data-kind="current"]::before, .risk-way b[data-kind="current"]::after { content: none; }
+.risk-way b[data-band="low"] { background: var(--band-1); color: var(--band-1-fg); }
+.risk-way b[data-band="medium"] { background: var(--band-2); color: var(--band-2-fg); }
+.risk-way b[data-band="high"] { background: var(--band-3); color: var(--band-3-fg); }
+.risk-way b[data-band="extreme"] { background: var(--band-4); color: var(--band-4-fg); }
+@media (forced-colors: active) {
+  .story > li::before { background: CanvasText; }
+  .risk-way { display: none; }
+}
+
+/* The matrix in the light (heat-map.tsx): it fills the width it has, its cells lit where risks stand. On paper, and in the printed register, it keeps its own size. */
+@media screen {
+  .heat-stage .heat-grid { width: 100%; table-layout: fixed; border-spacing: 0.3125rem; }
+  .heat-stage .heat-grid th[scope="row"] { width: 1.75rem; }
+  .heat-stage .heat-grid tr:last-child > td:first-child { width: 1.75rem; }
+  .heat-stage .heat-cell { width: 100%; height: clamp(3.25rem, 11vh, 7rem); border-radius: 0.875rem; transition: transform var(--motion-fast); }
+  .heat-stage a.heat-cell { box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.55), 0 6px 22px rgb(0 0 0 / 0.35); }
+  .heat-stage a.heat-cell:hover { transform: translateY(-2px); }
+  .heat-stage .heat-cell[data-empty] { opacity: 0.42; }
+  .heat-stage .heat-cell[data-empty] > span > * { visibility: hidden; }
+  .heat-stage a.heat-cell .tabular-nums { font-size: 1.5rem; font-weight: 500; }
+  @media (min-width: 40rem) {
+    .heat-stage .heat-grid th[scope="row"],
+    .heat-stage .heat-grid tr:last-child > td:first-child { width: 8.5rem; }
+  }
+  .heat-stage .heat-grid th[scope="col"] > span { width: 100%; }
+  @media (min-width: 64rem) {
+    .heat-stage a.heat-cell .tabular-nums { font-size: 2rem; font-weight: 300; }
+  }
+}
+
+/* How far a long text has been read (reading-ring.tsx). */
+.reading-ring { position: fixed; z-index: 9; inset-inline-end: 1rem; bottom: calc(4.5rem + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); color: var(--accent-text); box-shadow: var(--elev-2); opacity: 0; pointer-events: none; transition: opacity var(--motion-base); }
+.reading-ring[data-seen] { opacity: 1; }
+.reading-ring svg:first-child { position: absolute; inset: 0; fill: none; stroke: var(--line); stroke-width: 4; transform: rotate(-90deg); }
+[dir="rtl"] .reading-ring svg:first-child { transform: rotate(-90deg) scaleY(-1); }
+.reading-ring circle:last-child { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--read, 0)); }
+.reading-ring > svg:last-child { opacity: 0; transition: opacity var(--motion-base); }
+.reading-ring[data-done] > svg:last-child { opacity: 1; }
+@media (min-width: 64rem) { .reading-ring { inset-inline-end: 1.5rem; bottom: 1.5rem; } }
+
+/* The time a task has: from the day it was given, through today, to the day it is due (lines.tsx). */
+.due-line { position: relative; display: block; width: 100%; max-width: 28rem; height: 0.875rem; margin-top: 0.625rem; --k: var(--warn); isolation: isolate; }
+.due-line::after { content: ""; position: absolute; z-index: -1; top: calc(50% - 1.5px); inset-inline: 0; height: 3px; background: var(--line); }
+.due-line[data-late] { --k: var(--danger); }
+.due-line::before { content: ""; position: absolute; top: calc(50% - 1.5px); inset-inline-start: 0; width: var(--at); height: 3px; background: var(--k); }
+.due-line i { position: absolute; top: calc(50% - 0.4375rem); inset-inline-start: calc(var(--at) - 0.4375rem); width: 0.875rem; height: 0.875rem; border: 2px solid var(--panel); border-radius: 50%; background: var(--k); box-shadow: 0 0 0 1px var(--k); }
+.due-line b { position: absolute; top: 0; inset-inline-end: 0; width: 0.875rem; height: 0.875rem; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--panel); }
+.due-line[data-late] b { display: none; }
+@media (forced-colors: active) { .due-line, .reading-ring { display: none; } }
+
+/* One question at a time in the light (quiz.tsx). */
+.quiz-answer { display: flex; align-items: flex-start; gap: 0.75rem; min-height: 3rem; padding: 0.75rem 1rem; border: 1px solid var(--line-strong); border-radius: 1rem; background: var(--panel); font-size: 1rem; cursor: pointer; transition: background-color var(--motion-fast); }
+.quiz-answer:hover { background: var(--hover); }
+.quiz-answer:has(:checked) { --accent: #0f6b6b; border-color: #ffffff; background: #ffffff; color: #0b2425; color-scheme: light; font-weight: 500; text-shadow: none; }
+.quiz-answer:has(:focus-visible) { outline: 2px solid #ffffff; outline-offset: 3px; }
+
+/* On paper it is a plain heading. */
+@media print {
+  .light-head { display: block !important; margin: 0; padding: 0 0 1rem; border-bottom: 1px solid #d3dbe1; border-radius: 0; color: #16202a; color-scheme: light; text-shadow: none; --foreground: #16202a; --muted: #52606c; --accent-text: #0c5f5f; --panel: #ffffff; --line: #d3dbe1; }
+  .light-field,
+  .light-ring { display: none; }
+}

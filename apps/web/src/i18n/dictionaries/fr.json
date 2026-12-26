@@ -7491,6 +7491,18 @@
       "copyHashOf": "Copier le SHA-256 de {name}",
       "copied": "Copié",
       "chooseFile": "Choisir un fichier"
+    },
+    "ring": {
+      "left": "restant",
+      "late": "de retard",
+      "today": "aujourd’hui",
+      "stage": "étape {at} sur {of}",
+      "version": "version",
+      "toReview": "avant la révision",
+      "reviewLate": "de retard",
+      "toDo": "à faire",
+      "allDone": "tout est fait",
+      "later": "{time} plus tard"
     }
   },
   "actions": {

@@ -32,6 +32,13 @@ export function placeOn(range: Range, moment: Date, now: Date): number {
 export const beyond = (range: Range, moment: Date, now: Date) =>
   (moment.getTime() - now.getTime()) / HOUR > RANGES[range].to;
 
+/** A day on the calendar lasts until it ends; the hour's zone does not show on a ring. */
+export const endOfDay = (on: string) => new Date(Date.parse(on) + 24 * HOUR);
+
+/** How much of the time between two moments has gone, 0 to 1. */
+export const placeShare = (from: Date, to: Date, now: Date) =>
+  clamp((now.getTime() - from.getTime()) / Math.max(1, to.getTime() - from.getTime()));
+
 /** One arc's start and end, in degrees clockwise from the top, with a gap between neighbours. */
 export function arcAt(index: number, count: number): { from: number; to: number } {
   if (count <= 1) return { from: 0, to: 359.9 };

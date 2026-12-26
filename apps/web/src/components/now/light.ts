@@ -20,25 +20,27 @@ const HEAT: Record<Mood, number> = { calm: 0, waiting: 0.5, late: 1 };
 
 const VERTEX = "attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }";
 const FRAGMENT = `precision mediump float;
-uniform vec2 r; uniform vec3 ring, k1, k2, k3; uniform float t, heat, beat;
+uniform vec2 r; uniform vec3 ring, k1, k2, k3; uniform float t, heat, beat, near, quiet;
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){
   vec2 p=gl_FragCoord.xy/r.y; float a=t*.09;
   vec2 q=vec2(n(p*2.1+a),n(p*2.1-a+7.)); float f=n(p*2.6+q*1.9+vec2(a,-a*.7)), g=n(p*1.5-q*1.4+a*.6+3.);
-  float w1=smoothstep(0.,.5,heat), w2=smoothstep(.5,1.,heat);
-  vec3 deep=mix(mix(k1,vec3(.075,.045,.014),w1),vec3(.105,.022,.052),w2);
-  vec3 mid=mix(mix(k2,vec3(.40,.205,.035),w1),vec3(.42,.055,.10),w2);
-  vec3 hi=mix(mix(k3,vec3(.96,.66,.24),w1),vec3(.93,.33,.16),w2);
+  float w1=smoothstep(0.,.5,heat), w2=smoothstep(.5,1.,heat), w0=mix(w1,w2,near);
+  vec3 deep=mix(mix(k1,vec3(.075,.045,.014),w0),vec3(.105,.022,.052),w2);
+  vec3 mid=mix(mix(k2,vec3(.40,.205,.035),w0),vec3(.42,.055,.10),w2);
+  vec3 hi=mix(mix(k3,vec3(.96,.66,.24),w0),vec3(.93,.33,.16),w2);
   vec3 col=mix(deep,mid,smoothstep(.25,.85,f)); col=mix(col,hi,smoothstep(.62,1.,g*f*1.9)*.55);
   vec2 d=p-ring.xy; float l=length(d), th=atan(d.y,d.x), w=n(vec2(cos(th),sin(th))*1.6+t*.35)-.5;
   float R=ring.z*(1.+.045*w*(1.+heat)+.018*beat), glow=exp(-abs(l-R)*26.);
   vec3 rc=mix(mix(k3*.9+vec3(.38,.42,.42),vec3(1.,.80,.42),w1),vec3(1.,.55,.28),w2);
   col=mix(col,deep*.62,smoothstep(R,R*.2,l)*.72); col+=rc*glow*.62+rc*exp(-abs(l-R)*7.)*.16;
+  /* In the head of a page the light gathers round the ring, and the words beside it stand in the dark. There amber is the ring's own: a whole field of it turns to mud. */
+  col=mix(col,deep,near*(.12+.6*smoothstep(R*1.2,R*4.5,l)));
   col*=.9; col+=(h(gl_FragCoord.xy+t)-.5)*.014;
   /* White words stay readable everywhere but on the ring itself. */
   float Y=dot(pow(max(col,0.),vec3(2.2)),vec3(.2126,.7152,.0722));
-  col*=pow(min(1.,(.12+.62*glow*glow)/max(Y,.001)),.4545);
+  col*=pow(min(1.,(.12+.62*glow*glow*(1.-quiet))/max(Y,.001)),.4545);
   gl_FragColor=vec4(col,1.);
 }`;
 
@@ -54,10 +56,11 @@ export class Light {
   private time = 8;
   private height = 1;
   private placed = false;
+  private quiet = false;
   private stopped = false;
 
-  /** Null where the browser cannot draw it. */
-  static on(canvas: HTMLCanvasElement): Light | null {
+  /** Null where the browser cannot draw it. `gathered`: bright round the ring only, for the head of a page. */
+  static on(canvas: HTMLCanvasElement, { gathered = false } = {}): Light | null {
     const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
     if (!gl) return null;
     const program = gl.createProgram();
@@ -71,13 +74,14 @@ export class Light {
     }
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    return new Light(canvas, gl, program);
+    return new Light(canvas, gl, program, gathered);
   }
 
   private constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly gl: WebGLRenderingContext,
     program: WebGLProgram,
+    private readonly gathered: boolean,
   ) {
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -85,7 +89,7 @@ export class Light {
     const corner = gl.getAttribLocation(program, "a");
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-    this.at = Object.fromEntries(["r", "ring", "k1", "k2", "k3", "t", "heat", "beat"].map((k) => [k, gl.getUniformLocation(program, k)]));
+    this.at = Object.fromEntries(["r", "ring", "k1", "k2", "k3", "t", "heat", "beat", "near", "quiet"].map((k) => [k, gl.getUniformLocation(program, k)]));
   }
 
   size(width: number, height: number) {
@@ -96,8 +100,9 @@ export class Light {
     this.still();
   }
 
-  /** Where the ring stands, in the canvas's own pixels on the page. */
-  place(x: number, y: number, r: number) {
+  /** Where the ring stands, in the canvas's own pixels on the page. `quiet`: words may cross it, so it shines no more than they can bear. */
+  place(x: number, y: number, r: number, { quiet = false } = {}) {
+    this.quiet = quiet;
     this.target.ring = [x / this.height, 1 - y / this.height, r / this.height];
     if (!this.placed) this.now.ring = [...this.target.ring];
     this.placed = true;
@@ -158,6 +163,8 @@ export class Light {
     gl.uniform1f(at.t, this.time);
     gl.uniform1f(at.heat, this.now.heat);
     gl.uniform1f(at.beat, beat);
+    gl.uniform1f(at.near, this.gathered ? 1 : 0);
+    gl.uniform1f(at.quiet, this.quiet ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
