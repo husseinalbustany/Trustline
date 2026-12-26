@@ -1,4 +1,5 @@
 import { BadgeCheck, Check, CircleDot, PenLine, Undo2, UserRound } from 'lucide-react-native';
+import { useRings } from '../ui/rings';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { DocumentVersion, PolicyDocument } from '../api/types';
@@ -24,6 +25,7 @@ export function DocumentScreen() {
   const sign = useSign();
   const go = useGo();
   const dayWord = useDayWord();
+  const rings = useRings();
   const [seen, setSeen] = useState(false);
   const page = useData<PolicyDocument>(`/policies/documents/${id}`);
   const d = page.data;
@@ -44,18 +46,18 @@ export function DocumentScreen() {
       title={name(d.title)}
       reading={!!v}
       onEnd={() => v && !seen && setSeen(true)}
-      deck={
-        <Txt size="label" weight={400} color="deckMuted">
-          {[
-            name(d.type.name),
-            d.published ? t('version', { n: d.published.version }) : '',
-            d.published?.effectiveOn ? t('effective', { date: dayText(d.published.effectiveOn, lang, d.today) }) : '',
-            v ? t('minutesRead', { n: minutes(v, lang) }) : '',
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </Txt>
-      }
+      head={{
+        ring: owed && mine.dueOn
+          ? rings.time({ from: d.acknowledgementRoundOn ?? d.published?.effectiveOn, due: mine.dueOn, mine: true })
+          : d.nextReviewOn && d.nextReviewOn >= d.today
+            ? rings.time({ from: d.lastReviewedOn ?? d.published?.effectiveOn, due: d.nextReviewOn, mine: false, small: t('toReview') })
+            : rings.done,
+        title: owed ? t('toAcknowledge') : name(d.type.name),
+        lines: [
+          [owed && name(d.type.name), d.published && t('version', { n: d.published.version }), v && t('minutesRead', { n: minutes(v, lang) })].filter(Boolean).join(' · '),
+          d.published?.effectiveOn && t('effective', { date: dayText(d.published.effectiveOn, lang, d.today) }),
+        ],
+      }}
       footer={
         owed && v ? (
           seen ? (

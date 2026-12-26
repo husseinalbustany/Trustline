@@ -49,8 +49,11 @@ export function SignIn() {
             <Txt size="hero" color="deckFg" header>
               Trustline
             </Txt>
-            <Txt size="section" weight={400} color="deckMuted">
-              {t('tagline')}
+            <Txt size="section" color="deckFg">
+              {t('whatTitle')}
+            </Txt>
+            <Txt size="label" weight={400} color="deckMuted">
+              {t('whatText')}
             </Txt>
           </View>
         </View>

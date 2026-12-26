@@ -182,6 +182,26 @@ describe('the app', () => {
     }
   });
 
+  it('says what Trustline is and what it does, before what waits', async () => {
+    await open('youssef');
+    await shows('Quality and patient safety, in one place.');
+    for (const part of [/^Incidents and accidents\. Report/, /^Documents\. .*Waiting for you: 2/, /^Training\. /, /^Actions\. /, /^Calendar\. /]) expect(screen.getByRole('button', { name: part })).toBeTruthy();
+    // A nurse has no register of risks and no figures, so neither is offered.
+    expect(screen.queryByRole('button', { name: /^Risks\. |^Dashboards\. / })).toBeNull();
+    await press(/^Training\. /);
+    await shows('Scan the session code');
+  });
+
+  it('puts one thing at a time in the light, and everything on the line', async () => {
+    await open('youssef');
+    await screen.findByRole('button', { name: 'Open: Fire safety' });
+    await press('The next one');
+    await screen.findByRole('button', { name: 'Open: Safe use of infusion pumps' });
+    await press('The one before');
+    await press('Open: Fire safety');
+    await shows('Training room 1');
+  });
+
   it('lets each person choose their own theme, kept for them alone on this phone', async () => {
     const server = await open('youssef');
     await press('My account');

@@ -306,7 +306,7 @@ export class DemoServer implements Transport {
   private documentPage(d: seed.SeedDocument) {
     const id = seed.idOf(7, 500 + d.n);
     const version = d.approval ? d.version - 1 : d.version;
-    return { id, number: d.number, title: d.title, type: { name: d.type }, category: { name: d.category }, published: { id, version, effectiveOn: seed.day(d.effective), acknowledgementRequired: !!d.ack }, myAcknowledgement: this.ackOf(d), today: this.today(), moves: [], revision: 1 };
+    return { id, number: d.number, title: d.title, type: { name: d.type }, category: { name: d.category }, published: { id, version, effectiveOn: seed.day(d.effective), acknowledgementRequired: !!d.ack }, myAcknowledgement: this.ackOf(d), acknowledgementRoundOn: seed.day(-9), lastReviewedOn: seed.day(d.effective), nextReviewOn: seed.day(d.effective + 730), today: this.today(), moves: [], revision: 1 };
   }
   private version(d: seed.SeedDocument) {
     const id = seed.idOf(7, 500 + d.n);
@@ -343,7 +343,7 @@ export class DemoServer implements Transport {
     const due = c.due[this.role];
     if (due === undefined) return null;
     const done = this.completed.get(this.role + c.n) ?? (typeof due === 'object' ? seed.ago(due.done * 24) : null);
-    return { state: done ? 'completed' : (due as number) < 0 ? 'overdue' : 'due', dueOn: seed.day(typeof due === 'number' ? due : 0), completedAt: done };
+    return { state: done ? 'completed' : (due as number) < 0 ? 'overdue' : 'due', dueOn: seed.day(typeof due === 'number' ? due : 0), completedAt: done, assignedAt: seed.ago(24 * 20) };
   }
   private training(p: string[], q: URLSearchParams): unknown {
     if (p[1] === 'me')

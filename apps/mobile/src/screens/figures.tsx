@@ -5,6 +5,7 @@ import type { Breakdown, BreakdownBy, HeatMap, Measure, MeasureSeries, OrgUnit, 
 import { addMonths, dayOf, monthText, numberText } from '../lib/format';
 import { harmTone } from '../lib/incident';
 import { figuresOf } from '../lib/today';
+import { fieldOf } from '../light';
 import { useGo } from '../nav';
 import { useApp, useData } from '../state/app';
 import { bandColors } from '../theme';
@@ -172,17 +173,17 @@ export function RiskMap() {
   const rows = [...matrix.likelihood].sort((a, b) => b.level - a.level);
   return (
     <Section title={t('heatMap')} action={t('seeAll')} onAction={() => go.navigate('Risks')}>
-      <Card pad={14} style={{ gap: 12 }}>
-        <Txt size="meta" color="muted">
+      <View style={{ gap: 12, borderRadius: 26, padding: 16, backgroundColor: theme.c.deck, backgroundImage: `linear-gradient(170deg, ${theme.c.deck} 0%, ${fieldOf('calm', theme.look).mid} 55%, ${fieldOf('calm', theme.look).deep} 100%)` }}>
+        <Txt size="meta" color="deckMuted">
           {t('heatHelp')}
         </Txt>
         <View style={{ gap: 5 }}>
-          <Txt size="micro" color="muted">
+          <Txt size="micro" color="deckMuted">
             {t('likelihood')}
           </Txt>
           {rows.map((l) => (
             <Row key={l.level} gap={5}>
-              <Txt size="micro" color="muted" center style={{ width: 16 }}>
+              <Txt size="micro" color="deckMuted" center style={{ width: 16 }}>
                 {l.level}
               </Txt>
               {matrix.impact.map((i) => {
@@ -192,7 +193,7 @@ export function RiskMap() {
                 const band = name(matrix.bands.find((b) => b.code === cell.band)?.name);
                 return (
                   <View key={i.level} style={{ flex: 1 }}>
-                    <Press disabled={!cell.count} onPress={() => go.navigate('Risks', { likelihood: l.level, impact: i.level })} label={`${name(l.label)}, ${name(i.label)}, ${band}: ${cell.count}`} style={{ height: 48, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: cell.count ? 2 : 0, borderColor: theme.c.foreground }}>
+                    <Press disabled={!cell.count} onPress={() => go.navigate('Risks', { likelihood: l.level, impact: i.level })} label={`${name(l.label)}, ${name(i.label)}, ${band}: ${cell.count}`} style={{ height: 52, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: cell.count ? 1 : 0.34, ...(cell.count > 0 && { borderWidth: 2, borderColor: 'rgba(255, 255, 255, 0.75)', boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.35)' }) }}>
                       <Txt weight={700} color={fg} tabular>
                         {cell.count ? numberText(cell.count, lang) : ''}
                       </Txt>
@@ -205,12 +206,12 @@ export function RiskMap() {
           <Row gap={5}>
             <View style={{ width: 16 }} />
             {matrix.impact.map((i) => (
-              <Txt key={i.level} size="micro" color="muted" center style={{ flex: 1 }}>
+              <Txt key={i.level} size="micro" color="deckMuted" center style={{ flex: 1 }}>
                 {i.level}
               </Txt>
             ))}
           </Row>
-          <Txt size="micro" color="muted" style={{ alignSelf: 'flex-end' }}>
+          <Txt size="micro" color="deckMuted" style={{ alignSelf: 'flex-end' }}>
             {t('impact')}
           </Txt>
         </View>
@@ -218,13 +219,13 @@ export function RiskMap() {
           {matrix.bands.map((b) => (
             <Row key={b.code} gap={6}>
               <View style={{ width: 13, height: 13, borderRadius: 4, backgroundColor: bandColors(theme, b.code).bg }} />
-              <Txt size="meta" color="muted">
+              <Txt size="meta" color="deckMuted">
                 {name(b.name)}
               </Txt>
             </Row>
           ))}
         </Row>
-      </Card>
+      </View>
     </Section>
   );
 }

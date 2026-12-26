@@ -2,6 +2,7 @@ import { CalendarClock, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-r
 import { View } from 'react-native';
 import type { HeatMap, RiskPage, RiskRegister } from '../api/types';
 import { dayOf, dayText, numberText } from '../lib/format';
+import { scoreRing } from '../lib/ring';
 import { useGo, useParams } from '../nav';
 import { useApp, useData } from '../state/app';
 import { bandColors, type Band } from '../theme';
@@ -67,7 +68,7 @@ export function Risks() {
 /** One risk: its rating without controls, today and as aimed for, on one line; then why, and what holds it. */
 export function RiskScreen() {
   const { id } = useParams<'Risk'>();
-  const { t, name, lang, theme, timeZone } = useApp();
+  const { t, name, lang, theme, timeZone, rtl } = useApp();
   const go = useGo();
   const bandName = useBandName();
   const page = useData<RiskPage>(`/risks/${id}`);
@@ -80,10 +81,18 @@ export function RiskScreen() {
     );
   const ratings = ([['inherent', r.inherent], ['current', r.current], ['targetRating', r.target]] as const).filter(([, x]) => x);
   return (
-    <Screen back eyebrow={r.reference} title={name(r.title)} refresh={page.reload}>
+    <Screen back eyebrow={r.reference} title={name(r.title)} refresh={page.reload} head={
+      r.current
+        ? {
+            ring: { mood: r.current.band === 'extreme' ? 'late' : r.current.band === 'high' ? 'waiting' : 'calm', arcs: scoreRing({ was: r.inherent?.score ?? null, now: r.current.score, goal: r.target?.score ?? null }, 25), big: numberText(r.current.score, lang), small: t('ofMost', { n: 25 }) },
+            title: bandName(r.current.band),
+            lines: [r.inherent && `${t('inherent')}: ${numberText(r.inherent.score, lang)}`, r.target && `${t('targetRating')}: ${numberText(r.target.score, lang)}`],
+          }
+        : undefined
+    }>
       <Card pad={18}>
         <View style={{ flexDirection: 'row' }}>
-          <View style={{ position: 'absolute', top: 27, start: '16%', end: '16%', height: 3, backgroundColor: theme.c.line }} />
+          <View style={{ position: 'absolute', top: 27, start: '16%', end: '16%', height: 8, marginTop: -2, borderRadius: 4, backgroundImage: `linear-gradient(${rtl ? 270 : 90}deg, ${bandColors(theme, 'extreme').bg}, ${bandColors(theme, 'high').bg} 34%, ${bandColors(theme, 'medium').bg} 66%, ${bandColors(theme, 'low').bg})` }} />
           {ratings.map(([word, x]) => {
             const { bg, fg } = bandColors(theme, x!.band);
             return (

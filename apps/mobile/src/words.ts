@@ -53,6 +53,48 @@ export const words = {
   open: ['Open', 'فتح', 'Ouvrir'],
   step: ['Step {n} of {of}', 'الخطوة {n} من {of}', 'Étape {n} sur {of}'],
 
+  // What Trustline is: the words of the public front page and the web's first screen
+  whatTitle: ['Quality and patient safety, in one place.', 'الجودة وسلامة المرضى في مكان واحد.', 'La qualité et la sécurité des patients, au même endroit.'],
+  whatText: [
+    'Trustline is software for hospitals and clinics. Staff report incidents and accidents, find out why they happened, keep documents up to date and show who has been trained.',
+    'Trustline برنامج للمستشفيات والعيادات. فيه يبلّغ الموظفون عن الحوادث، ويعرفون سبب وقوعها، ويحدّثون الوثائق، ويوضّحون من أتمّ تدريبه.',
+    'Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel y signale incidents et accidents, comprend pourquoi ils sont arrivés, tient les documents à jour et montre qui a été formé.',
+  ],
+  ft_incidents: ['Incidents and accidents', 'الحوادث والبلاغات', 'Incidents et accidents'],
+  fx_incidents: ['Report what went wrong, or nearly did', 'أبلغ عمّا وقع أو كاد يقع', 'Signalez ce qui est arrivé, ou a failli'],
+  ft_documents: ['Documents', 'الوثائق', 'Documents'],
+  fx_documents: ['Read the policies and confirm them', 'اقرأ السياسات وأكّد قراءتها', 'Lisez les politiques et confirmez-les'],
+  ft_training: ['Training', 'التدريب', 'Formation'],
+  fx_training: ['Courses, sessions, quizzes and certificates', 'دورات وجلسات واختبارات وشهادات', 'Cours, sessions, quiz et attestations'],
+  ft_actions: ['Actions', 'الإجراءات', 'Actions'],
+  fx_actions: ['Every fix has an owner and a due date', 'لكل حلّ مسؤول وموعد', 'Chaque correction a un responsable et une échéance'],
+  ft_risks: ['Risks', 'المخاطر', 'Risques'],
+  fx_risks: ['What could go wrong, and what is being done', 'ما قد يحدث وما يُتخذ حياله', 'Ce qui pourrait arriver, et ce qui est fait'],
+  ft_figures: ['Dashboards', 'لوحات المعلومات', 'Tableaux de bord'],
+  fx_figures: ['Your measures, month by month', 'مؤشراتك شهرًا بشهر', 'Vos indicateurs, mois par mois'],
+  ft_dates: ['Calendar', 'التقويم', 'Calendrier'],
+  fx_dates: ['Everything with a date, day by day', 'كل ما له موعد، يومًا بيوم', 'Tout ce qui a une date, jour par jour'],
+  onComputer: ['Investigations and committees are in Trustline on a computer.', 'التحقيقات واللجان متاحة في Trustline على الحاسوب.', 'Les enquêtes et les comités sont dans Trustline sur ordinateur.'],
+
+  // The ring and the lines
+  previousOne: ['The one before', 'السابق', 'Le précédent'],
+  nextOne: ['The next one', 'التالي', 'Le suivant'],
+  toLines: ['Between the ring and the time line', 'بين الحلقة وخط الزمن', 'Entre l’anneau et la ligne de temps'],
+  rg_day: ['2 days', 'يومان', '2 jours'],
+  rg_week: ['Week', 'أسبوع', 'Semaine'],
+  rg_month: ['Month', 'شهر', 'Mois'],
+  left: ['left', 'متبقية', 'restant'],
+  lateBy: ['late', 'تأخير', 'de retard'],
+  dueToday: ['due today', 'اليوم', 'aujourd’hui'],
+  stageOf: ['Stage {n} of {of}', 'المرحلة {n} من {of}', 'Étape {n} sur {of}'],
+  nextStage: ['Next: {stage}', 'التالي: {stage}', 'Ensuite : {stage}'],
+  doneOf: ['Completed: {n} of {of}', 'المكتمل: {n} من {of}', 'Terminées : {n} sur {of}'],
+  toDo: ['to do', 'مطلوب منك', 'à faire'],
+  allDone: ['all done', 'اكتمل كل شيء', 'tout est fait'],
+  toReview: ['to its review', 'حتى المراجعة', 'avant la révision'],
+  later: ['{time} later', 'الفاصل: {time}', '{time} plus tard'],
+  ofMost: ['of {n}', 'من {n}', 'sur {n}'],
+
   // Today
   goodMorning: ['Good morning, {name}', 'صباح الخير، {name}', 'Bonjour, {name}'],
   goodAfternoon: ['Good afternoon, {name}', 'مساء الخير، {name}', 'Bonjour, {name}'],
@@ -502,7 +544,6 @@ export const words = {
 
   // Sign in
   signIn: ['Sign in', 'تسجيل الدخول', 'Se connecter'],
-  tagline: ['Every report, followed to its end.', 'كل بلاغ، حتى نهايته.', 'Chaque déclaration, suivie jusqu’au bout.'],
   orgId: ['Organization ID', 'معرّف المنشأة', 'Identifiant de l’établissement'],
   email: ['Email', 'البريد الإلكتروني', 'Adresse e-mail'],
   showPassword: ['Show the password', 'إظهار كلمة المرور', 'Afficher le mot de passe'],

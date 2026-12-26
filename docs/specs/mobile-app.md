@@ -29,8 +29,39 @@ dark. The colours are the web's own, value for value: `tokens.test.ts` reads
 `globals.css` and fails when the two differ, and checks that text keeps a
 contrast of 4.5 to 1. Two colours are the app's: the dark field at the top
 of every screen (`deck`) and the line that runs through the product from it
-(`thread`). The line is the app's one idea: a case, a course and a day are
-each drawn as stops on it.
+(`thread`).
+
+### The light, the ring and the lines
+
+The same design as the web's (ring-and-line.md): one thing at a time stands
+in the light, everything at once stands on paper, and an arc on the ring is
+a line on the time axis.
+
+- **The first screen** says what Trustline is, then what it does: a tile for
+  each part this person may open, in plain words, with how many things wait
+  in it (`lib/features.ts`, `ui/what.tsx`). The words are the public front
+  page's. Then the ring, then the lines.
+- **The ring** (`ui/board.tsx`) holds what waits for this person from every
+  part, not only reports: at most 24, the first in the order to do them
+  facing the card that opens it. Its arcs are red when late, amber when due
+  within a week, the look's own colour when in good time; the light behind
+  takes the colour of the most pressing.
+- **Scrolling unrolls it**: each arc travels to its line and straightens.
+  The way of every piece is worked out once (`lib/ring.ts`, `journey`) and
+  moved by the phone's own thread with the finger, so it does not wait for
+  the app. It measures the page when it is laid out, never while it moves.
+- **A record's head** is in the light where it has something to close: a
+  report's stages and the time left, an action's and a course's time, a
+  document's time to its acknowledgement or its review, a risk's score as it
+  was, is and should be, a session's stages, a quiz's questions, and one arc
+  for each course in My training. In a head only the ring turns amber.
+- **What happened** to a report is one line, longer where more time passed.
+  The risk map stands in the light, its cells lit where risks are.
+- The light is the phone's own gradients, moving slowly, still where the
+  phone asks for less motion and on a screen that is not in front; then the
+  ring does not unroll either, and the lines are simply there. No new
+  package. Its colours are in `light.ts`; `tokens.test.ts` holds words on it
+  to 4.5 to 1. The ring says nothing the words beside it do not say.
 
 **Each person's own theme.** Someone who has chosen nothing sees the look their
 hospital chose. In My account they can take any of the three for themselves.

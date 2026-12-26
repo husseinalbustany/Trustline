@@ -1,4 +1,5 @@
 import { CircleCheck, CircleX, ListChecks, Play, SearchCheck } from 'lucide-react-native';
+import { useRings } from '../ui/rings';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { ActionDetail, ActionList, ActionListItem } from '../api/types';
@@ -9,7 +10,6 @@ import type { Tone } from '../theme';
 import { wordFor, type T } from '../words';
 import { Button, Card, Field, Pill, Row, Txt } from '../ui/base';
 import { Choice, Facts } from '../ui/form';
-import { StageLine } from '../ui/line';
 import { Empty, Pending, Screen } from '../ui/screen';
 import { useSheet } from '../ui/sheet';
 import { useDayWord } from '../ui/words';
@@ -54,6 +54,7 @@ export function ActionScreen() {
   const open = useOpen();
   const sheet = useSheet();
   const dayWord = useDayWord();
+  const rings = useRings();
   const [busy, setBusy] = useState(false);
   const page = useData<ActionDetail>(`/actions/${id}`);
   const a = page.data;
@@ -72,6 +73,7 @@ export function ActionScreen() {
     ...(checked ? [{ key: 'verified', label: t('checkedShort') }] : []),
   ];
   const at = Math.max(0, stages.findIndex((s) => s.key === a.status));
+  const running = a.status === 'open' || a.status === 'in_progress';
   const mine = a.ownerId === session!.user.id;
   const canDo = a.moves.includes('complete');
   const start = async () => {
@@ -92,12 +94,18 @@ export function ActionScreen() {
       eyebrow={a.reference}
       refresh={page.reload}
       deck={
-        <View style={{ gap: 18 }}>
-          <Txt size="title" header color="deckFg">
-            {name(a.title)}
-          </Txt>
-          {a.status !== 'cancelled' && <StageLine onDeck stages={stages} at={at} ended={at === stages.length - 1} />}
-        </View>
+        <Txt size="title" header color="deckFg">
+          {name(a.title)}
+        </Txt>
+      }
+      head={
+        a.status === 'cancelled'
+          ? undefined
+          : {
+              ring: running ? rings.time({ from: a.createdAt, due: a.dueOn, mine: canDo }) : at === stages.length - 1 ? rings.done : rings.stages({ at, of: stages.length, mine: a.moves.includes('verify') }),
+              title: word,
+              lines: [t('stageOf', { n: at + 1, of: stages.length }), running && t(a.overdue ? 'wasDue' : 'due', { date: dayWord(a.dueOn, dayOf(new Date(), timeZone)) })],
+            }
       }
       footer={
         canDo ? (
@@ -113,8 +121,7 @@ export function ActionScreen() {
       }
     >
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
-        <Pill tone={tone}>{word}</Pill>
-        {(a.status === 'open' || a.status === 'in_progress') && <Pill tone={a.overdue ? 'danger' : 'neutral'}>{t(a.overdue ? 'wasDue' : 'due', { date: dayWord(a.dueOn, dayOf(new Date(), timeZone)) })}</Pill>}
+        {a.status === 'cancelled' && <Pill tone={tone}>{word}</Pill>}
         <Pill tone={a.strength === 'weaker' ? 'warn' : 'neutral'}>{t(`strength_${a.strength}`)}</Pill>
       </Row>
       {a.description && <Txt>{name(a.description)}</Txt>}

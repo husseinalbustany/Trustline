@@ -1,4 +1,4 @@
-import { Camera, CircleDot, Clock, Lock, MessageSquare, OctagonAlert, Play, Send, SquareCheckBig, TriangleAlert, Undo2, Users, type LucideIcon } from 'lucide-react-native';
+import { Camera, Lock, MessageSquare, OctagonAlert, Play, Send, SquareCheckBig, Undo2, Users, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import type { AssignableUser, AttachmentList, HarmLevel, Incident, IncidentEvent, OrgUnit, StatusMove } from '../api/types';
@@ -8,10 +8,11 @@ import { device } from '../native/device';
 import { useGo, useParams } from '../nav';
 import { useApp, useData } from '../state/app';
 import type { Tone } from '../theme';
-import { wordFor, type WordKey } from '../words';
+import { times, wordFor, type WordKey } from '../words';
 import { Avatar, Button, Card, Field, IconButton, Pill, Row, Section, Txt } from '../ui/base';
 import { Choice, Facts, Picker, Toggle } from '../ui/form';
-import { Node, StageLine } from '../ui/line';
+import { Node } from '../ui/line';
+import { useRings } from '../ui/rings';
 import { Pending, Screen } from '../ui/screen';
 import { useSheet } from '../ui/sheet';
 
@@ -25,6 +26,7 @@ export function IncidentScreen() {
   const { t, theme, name, lang, timeZone, send, say, sayError, has } = useApp();
   const go = useGo();
   const sheet = useSheet();
+  const rings = useRings();
   const { upload } = useUpload();
   const page = useData<Incident>(`/incidents/${id}`);
   const i = page.data;
@@ -65,20 +67,28 @@ export function IncidentScreen() {
       eyebrow={i.reference}
       refresh={page.reload}
       deck={
-        <View style={{ gap: 18 }}>
-          <Txt size="title" header color="deckFg">
-            {long ? `${i.description.slice(0, LONG).replace(/\s+\S*$/, '')}…` : i.description}
-          </Txt>
-          <StageLine {...line} onDeck />
-        </View>
+        <Txt size="title" header color="deckFg">
+          {long ? `${i.description.slice(0, LONG).replace(/\s+\S*$/, '')}…` : i.description}
+        </Txt>
       }
+      head={{
+        ring: rings.stages({ at: line.at, of: line.stages.length, due: due?.due, mine: needsTriage || !!main }),
+        title: statusWord(i, t),
+        lines: [
+          t('stageOf', { n: line.at + 1, of: line.stages.length }),
+          due && t(due.kind === 'triage' ? (due.late ? 'triageLate' : 'triageDue') : due.late ? 'closeLate' : 'closeDue', { when: agoText(due.due, lang) }),
+          !due && !line.ended && t('nextStage', { stage: line.stages[line.at + 1].label }),
+        ],
+      }}
       footer={
         needsTriage ? (
           <Button title={t('triage')} icon={SquareCheckBig} onPress={triage} />
         ) : main ? (
           <Row gap={10}>
             {others.length > 0 && <Button kind="secondary" title="•••" onPress={() => sheet.open(statusWord(i, t), (close) => <MoreMoves moves={others} pick={(m) => (close(), setTimeout(() => move(m), 230))} />)} style={{ minWidth: 56 }} />}
-            <Button title={wordFor(t, 'move_', main.kind, 'ev_changed')} icon={iconOf[main.kind]} onPress={() => move(main)} style={{ flexGrow: 1 }} />
+            <View style={{ flex: 1 }}>
+              <Button title={wordFor(t, 'move_', main.kind, 'ev_changed')} icon={iconOf[main.kind]} onPress={() => move(main)} />
+            </View>
           </Row>
         ) : i.status === 'awaiting_sign_off' && full ? (
           <Row gap={10}>
@@ -91,9 +101,6 @@ export function IncidentScreen() {
       }
     >
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
-        <Pill tone={line.ended ? 'neutral' : 'info'} icon={line.ended ? undefined : CircleDot}>
-          {statusWord(i, t)}
-        </Pill>
         {i.isSentinel && (
           <Pill tone="critical" icon={OctagonAlert}>
             {t('sentinel')}
@@ -102,11 +109,6 @@ export function IncidentScreen() {
         <Pill tone={i.type === 'incident' ? harmTone(i.harmLevel) : 'neutral'} icon={i.type === 'incident' && isSerious(i) ? OctagonAlert : undefined}>
           {i.type === 'incident' ? t(`harm_${i.harmLevel}`) : t(`type_${i.type}`)}
         </Pill>
-        {due && (
-          <Pill tone={due.late ? 'danger' : 'warn'} icon={due.late ? TriangleAlert : Clock}>
-            {t(due.kind === 'triage' ? (due.late ? 'triageLate' : 'triageDue') : due.late ? 'closeLate' : 'closeDue', { when: agoText(due.due, lang) })}
-          </Pill>
-        )}
       </Row>
 
       {i.closureSummary && (
@@ -171,7 +173,7 @@ export function IncidentScreen() {
       <Section title={t('history')}>
         <View style={{ marginTop: -14 }}>
           {[...i.events].reverse().map((e, n, all) => (
-            <EventRow key={e.id} e={e} i={i} first={n === 0} last={n === all.length - 1} />
+            <EventRow key={e.id} e={e} i={i} first={n === 0} last={n === all.length - 1} since={all[n + 1]?.occurredAt} />
           ))}
         </View>
       </Section>
@@ -293,14 +295,16 @@ const eventLook: Record<string, [WordKey, Tone]> = {
   commented: ['ev_commented', 'neutral'],
 };
 
-function EventRow({ e, i, first, last }: { e: IncidentEvent; i: Incident; first: boolean; last: boolean }) {
+/** One thing that happened. The line down to the one before it is longer where more time went by, and says how much. */
+function EventRow({ e, i, first, last, since }: { e: IncidentEvent; i: Incident; first: boolean; last: boolean; since?: string }) {
   const { t, name, lang, timeZone } = useApp();
   const [word, tone] = e.kind === 'status_changed' ? ([e.toStatus === 'in_progress' ? 'ev_started' : 'ev_changed', 'info'] as [WordKey, Tone]) : (eventLook[e.kind] ?? ['ev_other', 'neutral']);
   const who = e.actor ? name(e.actor.name) : t(e.byReporter ? 'theReporter' : 'someone');
   const details = e.details as { note?: string | null; ownerUnitId?: string; assignedTo?: string | null } | null;
   const to = e.kind === 'assigned' && details ? [details.ownerUnitId && name(i.units[details.ownerUnitId]), details.assignedTo && name(i.people[details.assignedTo])].filter(Boolean).join(' · ') : null;
+  const days = since ? (new Date(e.occurredAt).getTime() - new Date(since).getTime()) / 86_400_000 : 0;
   return (
-    <Node tone={tone} first={first} last={last} size={18} solid gap={16}>
+    <Node tone={tone} first={first} last={last} size={18} solid gap={days >= 1 ? 14 + Math.min(30, days * 5) : 16}>
       <View style={{ paddingTop: 12, gap: 2 }}>
         <Txt weight={600}>{t(word)}</Txt>
         {to ? <Txt size="label" weight={400}>{to}</Txt> : null}
@@ -308,6 +312,11 @@ function EventRow({ e, i, first, last }: { e: IncidentEvent; i: Incident; first:
         <Txt size="meta" color="muted">
           {who} · {momentText(e.occurredAt, lang, timeZone)}
         </Txt>
+        {days >= 1 && (
+          <Txt size="meta" weight={600} color="accentText" style={{ marginTop: 10 + Math.min(20, days * 3) }}>
+            {t('later', { time: times[lang].count(Math.floor(days), 'day') })}
+          </Txt>
+        )}
       </View>
     </Node>
   );
