@@ -1,589 +1,568 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trustline: quality and patient safety for healthcare</title>
-<meta name="description" content="Trustline brings incident reporting, investigations, corrective actions, policies, risks, training and committees into one quality, patient safety and compliance platform for hospitals, clinics and healthcare providers. In English, Arabic and French.">
-<meta property="og:title" content="Trustline: quality and patient safety for healthcare">
-<meta property="og:description" content="Trustline brings incident reporting, investigations, corrective actions, policies, risks, training and committees into one quality, patient safety and compliance platform for hospitals, clinics and healthcare providers. In English, Arabic and French.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trustline: quality and patient safety, in one place</title>
+<meta name="description" content="Software for hospitals and clinics. Staff report incidents and accidents, keep documents up to date and complete their training. In English, Arabic and French.">
+<meta property="og:title" content="Trustline: quality and patient safety, in one place">
+<meta property="og:description" content="Software for hospitals and clinics. Staff report incidents and accidents, keep documents up to date and complete their training. In English, Arabic and French.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://trustline.clinova.me/">
-<meta name="theme-color" content="#0f6b6b">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%230f6b6b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%204%206v6c0%205%203.5%208%208%209%204.5-1%208-4%208-9V6z%22/%3E%3Cpath%20d%3D%22M8%2012.5h3l1.5-3%202%206%201.5-3h1%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#04190f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%230b7a47%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%204%206v6c0%205%203.5%208%208%209%204.5-1%208-4%208-9V6z%22/%3E%3Cpath%20d%3D%22M8%2012.5h3l1.5-3%202%206%201.5-3h1%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600&display=swap">
 <style>
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px}
-body{margin:0;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;background:#111417;color:#14181b}
-img,svg{max-width:100%}
-a{color:inherit}
-button,input,select{font:inherit}
-:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
-.wrap{max-width:1200px;margin:0 auto;padding-inline:max(5vw,16px)}
-.view{display:none}.view.on{display:block}
-.il{display:block;width:100%;height:auto}
-.il text{font-family:inherit}
-.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* The frame: bar, buttons, type */
+:root { color-scheme: dark; --font: "Inter Tight", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, "Segoe UI", Tahoma, sans-serif; --ease: cubic-bezier(0.2, 0, 0, 1); --gut: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); --bar: calc(60px + env(safe-area-inset-top));
+  --deep: #04190f; --mint: #8ff0b4; }
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+[hidden] { display: none !important; }
+html { font-size: clamp(100%, 78% + 0.25vw, 125%); background: var(--deep); scroll-padding-top: var(--bar); -webkit-text-size-adjust: 100%; }
+body { background: var(--deep); color: #fff; font: 400 1.0625rem/1.55 var(--font); overflow-x: clip; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+:root:lang(ar) body { line-height: 1.8; }
+h1, h2, h3 { font-weight: 500; letter-spacing: -0.028em; line-height: 1.06; text-wrap: balance; }
+p { text-wrap: pretty; }
+:root:lang(ar) :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.38; }
+h1, .h1 { font-size: clamp(2.25rem, 1.3rem + 3.6vw, 5rem); }
+h2 { font-size: clamp(2.125rem, 1.4rem + 2.8vw, 4rem); }
+h3 { font-size: clamp(2rem, 1.4rem + 2.3vw, 3.375rem); }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: start; }
+a { color: inherit; }
+ul, ol { list-style: none; padding: 0; }
+.skip { position: fixed; z-index: 30; top: 8px; inset-inline-start: 8px; padding: 12px 18px; border-radius: 14px; background: #fff; color: #0a2317; transform: translateY(-160%); }
+.skip:focus { transform: none; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#bar { position: fixed; z-index: 20; inset: 0 0 auto; height: var(--bar); padding: env(safe-area-inset-top) var(--gut) 0; display: flex; align-items: center; gap: 6px; color: #fff; }
+.logo { display: flex; align-items: center; gap: 9px; margin-inline-end: auto; min-height: 44px; font-weight: 600; font-size: 1.1875rem; letter-spacing: -0.02em; text-decoration: none; }
+.logo svg { width: 28px; height: 28px; flex: none; }
+#tongue { appearance: none; -webkit-appearance: none; height: 44px; max-width: 7rem; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: #fff; font-size: 16px; font-weight: 500; cursor: pointer; }
+#tongue:hover { background: #ffffff1f; }
+#tongue option { background: var(--deep); color: #fff; }
+#bar .in { display: flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 0.9375rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+#bar .in:hover { text-decoration: underline; text-underline-offset: 5px; }
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 18px; border-radius: 27px; background: #fff; color: #0a2317; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; transition: transform 0.15s; }
+.pill:active { transform: scale(0.97); }
+.pill.ghost { background: #ffffff26; color: #fff; }
+.pill:disabled { background: #ffffff26; color: #fffffff0; cursor: default; }
+#bar .pill { margin-inline-start: 4px; padding: 4px 16px; font-size: 0.9375rem; white-space: nowrap; }
+#bar .full { display: none; }
+.lux { position: relative; isolation: isolate; color: #fff; color-scheme: dark; background: var(--deep); overflow: clip; }
+.lux > canvas { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; background: linear-gradient(#0a4227, var(--deep)); }
 
-/* ---------- shared bits ---------- */
-.ex{font-size:13px;color:var(--mut);margin:12px 0 0}
-.form{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.form label{display:grid;gap:6px;font-size:14px;font-weight:500}
-.form input,.form select{min-height:48px;border-radius:10px;padding:10px 12px;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.form .full{grid-column:1/-1}
-.form .note{grid-column:1/-1;font-size:14px;margin:0;min-height:1.5em;color:var(--mut)}
-@media(max-width:620px){.form{grid-template-columns:minmax(0,1fr)}}
-.top{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line);background:var(--hdr);backdrop-filter:blur(12px)}
-.top .wrap{display:flex;align-items:center;gap:24px;min-height:64px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;text-decoration:none;color:var(--ink)}
-.logo .ico{width:28px;height:28px;color:var(--a)}
-.top nav{display:flex;gap:22px;margin-inline-start:auto;font-size:15px}
-.top nav a{text-decoration:none;color:var(--mut)}.top nav a:hover{color:var(--ink)}
-@media(max-width:900px){.top nav{display:none}.top .btn{margin-inline-start:auto}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;font-weight:600;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .15s,background .15s}
-.btn:hover{transform:translateY(-1px)}
-.btn.p{background:var(--a);color:var(--on)}.btn.p:hover{background:var(--a2)}
-.btn.s{border-color:var(--line);color:var(--ink);background:var(--card)}
-.view section.b{padding-block:clamp(56px,7vw,108px)}
-.eyebrow{color:var(--a);font-weight:600;font-size:15px;margin-bottom:10px}
-.view h2{font-size:clamp(30px,3.5vw,46px);line-height:1.07;margin:0;max-width:20em}
-.view h3{margin:0}
-.sub{color:var(--mut);font-size:18px;max-width:40em;margin:14px 0 0}
-.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:40px}
-.looks figure{margin:0}.looks figcaption{margin-top:12px}.looks figcaption b{display:block;font-size:17px}.looks figcaption span{color:var(--mut);font-size:15px}
-@media(max-width:820px){.looks{grid-template-columns:minmax(0,1fr)}}
-.next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:36px}
-.next p{margin:0;color:var(--mut)}
-@media(max-width:720px){.next{grid-template-columns:minmax(0,1fr)}}
-.by .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:44px;align-items:start}
-@media(max-width:900px){.by .wrap{grid-template-columns:minmax(0,1fr)}}
-.view footer{border-top:1px solid var(--line);padding-block:28px;color:var(--mut);font-size:14px}
-.view footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
-/* stepper */
-.stepper{display:grid;gap:24px;margin-top:44px}
-.stepper .list{display:grid;gap:10px}
-.stepper button.st{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 16px;text-align:start;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
-.stepper button.st .dot{grid-row:span 2;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--a)}
-.stepper button.st h3{font-size:18px}
-.stepper button.st p{margin:0;color:var(--mut);font-size:15px}
-.stepper button.st[aria-pressed=true]{border-color:var(--a);box-shadow:0 0 0 1px var(--a) inset}
-.stepper button.st[aria-pressed=true] .dot{background:var(--a);color:var(--on)}
-.stepper .stage figure{margin:0;display:none}.stepper .stage figure.on{display:block;animation:fade .35s ease}
-.stepper .stage figcaption{margin-top:14px;color:var(--mut);font-size:15px}
-.stepper .stage figcaption b{color:var(--ink)}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes dash{to{stroke-dashoffset:-40}}
-/* mini look previews (fixed colours: they show the real app looks) */
-.lk{border-radius:12px;overflow:hidden;aspect-ratio:16/10;display:grid;border:1px solid rgba(127,127,127,.3)}
-.lk.calm{grid-template-columns:26% minmax(0,1fr);background:#f6f9f8}
-.lk.calm .sb{background:#0f2a2a;padding:10px 8px;display:grid;gap:6px;align-content:start}
-.lk .sb i,.lk .tb i{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.25)}
-.lk.calm .sb i:nth-child(2){background:#3aa596}
-.lk .mn{padding:12px;display:grid;gap:8px;align-content:start}
-.lk .mn i{display:block;height:8px;border-radius:4px;background:#d5e0de}
-.lk .mn .h{width:55%;height:11px;background:#13201f}
-.lk .mn .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.lk .mn .row span{height:34px;border-radius:7px;background:#fff;border:1px solid #dbe5e3}
-.lk.calm .mn .b2{width:30%;height:14px;border-radius:5px;background:#0f6b6b}
-.lk.bright{grid-template-rows:20% minmax(0,1fr);background:#f7f7fd}
-.lk.bright .tb{background:#fff;border-bottom:1px solid #e3e3f3;display:flex;gap:8px;align-items:center;padding:0 12px}
-.lk.bright .tb i{width:34px;background:#d7d8f5}.lk.bright .tb i:first-child{background:#4338ca;width:20px;border-radius:50%;height:12px}
-.lk.bright .mn i{background:#e0e1f6}.lk.bright .mn .h{background:#1e1b4b}
-.lk.bright .mn .row span{border-radius:12px;border-color:#e3e3f3}
-.lk.bright .mn .b2{width:30%;height:14px;border-radius:999px;background:#4338ca}
-.lk.night{grid-template-columns:12% minmax(0,1fr);background:#0e1518}
-.lk.night .sb{background:#0b1012;border-inline-end:1px solid #22303a;display:grid;gap:8px;align-content:start;justify-items:center;padding-top:10px}
-.lk.night .sb i{width:14px;height:14px;border-radius:4px;background:#22303a}.lk.night .sb i:nth-child(2){background:#2b6a5e}
-.lk.night .mn i{background:#22303a}.lk.night .mn .h{background:#eef4f3}
-.lk.night .mn .row span{background:#141d21;border-color:#22303a}
-.lk.night .mn .b2{width:30%;height:14px;border-radius:5px;background:#6fd6c2}
+@keyframes up { from { opacity: 0; transform: translateY(16px); } }
+.note { padding: 12px var(--gut) calc(18px + env(safe-area-inset-bottom)); font-size: 0.875rem; color: #ffffffd0; line-height: 1.4; }
 
-/* =========================================================
-   DESIGN 1  Calm clinical
-   ========================================================= */
-#d1{--bg:#fff;--bg2:#f3f7f6;--card:#fff;--ink:#13201f;--mut:#4f5f5d;--line:#dbe5e3;--a:#0f6b6b;--a2:#0b5454;--on:#fff;--tint:#e3f1ef;--hdr:rgba(255,255,255,.9);--shadow:rgba(15,60,60,.32);--wbg:#fff4e0;--wline:#f3d7a3;--wink:#7a4b00;--band:#0f2a2a;--bink:#e8f3f1;--bmut:#b5cfcb;--bline:rgba(255,255,255,.14);--blob:#e3f1ef;
- --ia:#0f6b6b;--ia2:#3aa596;--isoft:#eaf4f2;--iink:#13201f;--ipaper:#fff;--iline:#c9d9d6;--imut:#5b6b69;--iwarm:#d9921f;--ion:#fff;--ib0:#dceee9;--ib1:#9fd3c8;--ib2:#f2c46d;--ib3:#e07a5f;
- background:var(--bg);color:var(--ink)}
-main[data-mode=dark] #d1{--bg:#0b1717;--bg2:#0f2020;--card:#112424;--ink:#e6f2f0;--mut:#9bb7b2;--line:#21403d;--a:#4fc1ad;--a2:#74d3c2;--on:#062320;--tint:#143a36;--hdr:rgba(11,23,23,.88);--shadow:rgba(0,0,0,.65);--wbg:#33280f;--wline:#6b5321;--wink:#f3c870;--band:#061111;--blob:#0f2a29;
- --ia:#4fc1ad;--ia2:#2b7f72;--isoft:#102c2a;--iink:#e6f2f0;--ipaper:#112424;--iline:#2c5550;--imut:#9bb7b2;--iwarm:#f0b04a;--ion:#062320;--ib0:#173a36;--ib1:#2b7f72;--ib2:#a07a2e;--ib3:#b0503d;color-scheme:dark}
-#d1 h1,#d1 h2,#d1 h3,#d1 .logo{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
-#d1 .btn{border-radius:10px}
-#d1 .hero{padding-block:clamp(40px,6vw,88px) clamp(56px,7vw,110px);background:linear-gradient(var(--bg),var(--bg) 45%,var(--bg2));position:relative;overflow:hidden}
-#d1 .hero::before{content:"";position:absolute;inset-inline-end:-12vw;top:-10vw;width:60vw;height:60vw;border-radius:42%;background:var(--blob);transform:rotate(18deg)}
-#d1 .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,5vw,72px);align-items:center}
-@media(max-width:900px){#d1 .hero .wrap{grid-template-columns:minmax(0,1fr)}}
-#d1 .kick{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:var(--a);background:var(--tint);padding:6px 12px;border-radius:999px;margin-bottom:20px}
-#d1 .kick .ico{width:18px;height:18px}
-#d1 .hero h1{font-size:clamp(36px,4.7vw,58px);line-height:1.03;margin:0}
-#d1 .hero p.lead{font-size:clamp(17px,1.4vw,19px);color:var(--mut);margin:20px 0 28px;max-width:34em}
-#d1 .ctas{display:flex;gap:12px;flex-wrap:wrap}
-#d1 .facts{display:flex;gap:20px;flex-wrap:wrap;margin-top:28px;font-size:14px;color:var(--mut)}
-#d1 .facts span{display:flex;gap:8px;align-items:center}#d1 .facts .ico{color:var(--a);width:18px;height:18px}
-#d1 .stagehero{position:relative;padding:28px 0 40px}
-#d1 .mock{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 60px -30px var(--shadow);overflow:hidden}
-#d1 .mbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}
-#d1 .mbar i{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}
-#d1 .mbody{display:grid;grid-template-columns:140px minmax(0,1fr)}
-#d1 .mside{background:#0f2a2a;color:#cfe3e0;padding:14px 10px;font-size:13px;display:grid;gap:4px;align-content:start}
-#d1 .mside span{padding:7px 10px;border-radius:8px}#d1 .mside .on{background:rgba(255,255,255,.12);color:#fff}
-#d1 .mmain{padding:18px;display:grid;gap:14px}
-#d1 .ref{font-size:13px;color:var(--mut)}#d1 .mmain h4{margin:2px 0 0;font-size:18px;font-family:"Inter Tight"}
-#d1 .pills{display:flex;gap:6px;flex-wrap:wrap}
-#d1 .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--bg2);border:1px solid var(--line)}
-#d1 .pill.w{background:var(--wbg);border-color:var(--wline);color:var(--wink)}
-#d1 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-#d1 .steps div{font-size:11.5px;color:var(--mut);border-top:4px solid var(--line);padding-top:6px;line-height:1.3}
-#d1 .steps .d{border-color:var(--a);color:var(--ink)}#d1 .steps .c{border-color:#d08b00;color:var(--ink);font-weight:600}
-#d1 .sign{display:flex;gap:12px;align-items:center;border:1px solid var(--wline);background:var(--wbg);border-radius:12px;padding:12px;font-size:13px}
-#d1 .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--on);background:var(--a);flex:none}
-#d1 .av.g{background:var(--line);color:var(--mut)}
-#d1 .tl{display:grid;gap:8px;font-size:13px;color:var(--mut)}
-#d1 .tl b{color:var(--ink);font-weight:600;margin-inline-end:8px}
-#d1 .float{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 40px -20px var(--shadow);padding:12px 14px;display:flex;gap:12px;align-items:center;font-size:13px;animation:bob 6s ease-in-out infinite}
-#d1 .float .fi{width:36px;height:36px;border-radius:10px;background:var(--tint);color:var(--a);display:grid;place-items:center;flex:none}
-#d1 .float b{display:block;font-size:14px}#d1 .float span{color:var(--mut)}
-#d1 .f1{inset-inline-start:-28px;bottom:0;animation-delay:-2s}
-#d1 .f2{inset-inline-end:-18px;top:0}
-@media(max-width:1100px){#d1 .f1{inset-inline-start:0}#d1 .f2{inset-inline-end:0}}
-@media(max-width:560px){#d1 .mbody{grid-template-columns:minmax(0,1fr)}#d1 .mside{display:none}#d1 .float{position:static;margin-top:12px;animation:none}#d1 .stagehero{padding:0}}
-#d1 .prob{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
-#d1 .prob>div{border-radius:18px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
-#d1 .prob .il{border-bottom:1px solid var(--line)}
-#d1 .prob .tx{padding:22px}#d1 .prob h3{font-size:19px;margin-bottom:8px}#d1 .prob p{margin:0;color:var(--mut)}
-@media(max-width:820px){#d1 .prob{grid-template-columns:minmax(0,1fr)}}
-#d1 #d1-how{background:var(--bg2)}
-#d1 .stepper{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}
-#d1 .stage{position:sticky;top:96px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 30px 60px -40px var(--shadow)}
-@media(max-width:900px){#d1 .stepper{grid-template-columns:minmax(0,1fr)}#d1 .stage{position:static;order:-1}}
-#d1 .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:40px}
-#d1 .card{border:1px solid var(--line);border-radius:20px;background:var(--card);display:flex;flex-direction:column;overflow:hidden;transition:transform .2s,box-shadow .2s}
-#d1 .card:hover{transform:translateY(-3px);box-shadow:0 24px 40px -28px var(--shadow)}
-#d1 .card .art{padding:14px 14px 0}
-#d1 .card .tx{padding:18px 22px 22px;display:grid;gap:8px}
-#d1 .card h3{font-size:19px;display:flex;gap:10px;align-items:center}#d1 .card h3 .ico{color:var(--a)}
-#d1 .card p{margin:0;color:var(--mut);font-size:15px}
-#d1 .card.big{grid-column:span 3}#d1 .card.mid{grid-column:span 2}#d1 .card.wide{grid-column:1/-1;flex-direction:row;align-items:center}
-#d1 .card.wide .art{flex:0 0 min(46%,420px);padding:14px}
-@media(max-width:980px){#d1 .bento{grid-template-columns:repeat(2,minmax(0,1fr))}#d1 .card.big,#d1 .card.mid{grid-column:span 1}}
-@media(max-width:700px){#d1 .card.wide{flex-direction:column;align-items:stretch}#d1 .card.wide .art{flex:none}}
-@media(max-width:600px){#d1 .bento{grid-template-columns:minmax(0,1fr)}}
-#d1 .safe{background:var(--band);color:var(--bink);--ia:#7fd1c3;--ia2:#3aa596;--isoft:transparent;--iink:#e8f3f1;--ipaper:rgba(255,255,255,.06);--iline:#3b6863;--imut:#b5cfcb;--ion:#0f2a2a;--iwarm:#f0b04a}
-#d1 .safe .eyebrow{color:#7fd1c3}#d1 .safe .sub{color:var(--bmut)}
-#d1 .safe .arts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:40px}
-#d1 .safe .arts>div{border:1px solid var(--bline);border-radius:18px;padding:18px}
-@media(max-width:820px){#d1 .safe .arts{grid-template-columns:minmax(0,1fr)}}
-#d1 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--bline);margin-top:20px;border-radius:18px;overflow:hidden}
-#d1 .sgrid div{background:var(--band);padding:24px;display:grid;gap:8px;align-content:start}
-#d1 .sgrid .ico{color:#7fd1c3}#d1 .sgrid h3{font-size:18px}#d1 .sgrid p{margin:0;color:var(--bmut);font-size:15px}
-@media(max-width:820px){#d1 .sgrid{grid-template-columns:minmax(0,1fr)}}
-#d1 .host{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--bmut);font-size:15px}
-#d1 .host span{border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;color:#fff}
-#d1 .next>div{border:1px dashed var(--a);border-radius:18px;padding:22px;display:grid;gap:8px}
-#d1 .next .tag{justify-self:start;font-size:13px;font-weight:600;color:var(--a);background:var(--tint);padding:3px 10px;border-radius:999px}
-#d1 .next h3{font-size:19px;display:flex;gap:10px;align-items:center}#d1 .next h3 .ico{color:var(--a)}
-#d1 .by{background:var(--bg2)}
-#d1 .formbox{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,32px)}
-#d1 .formbox h3{font-size:22px;margin-bottom:6px}
-#d1 .form .btn{border-radius:10px}
-
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
-/* v3 additions */
-.mode{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;margin-inline-start:4px}
-.mode[aria-pressed=true]{background:var(--tint);color:var(--a)}
-@media(max-width:900px){.mode{margin-inline-start:auto}.top .btn{margin-inline-start:0}}
-@media(max-width:420px){.top .btn{padding-inline:14px}}
-#d1 .qh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
-#d1 .qt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#d1 .qt>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg2)}
-#d1 .qt span{font-size:12px;color:var(--mut);display:block}#d1 .qt b{font-size:22px;font-family:"Inter Tight";display:block;line-height:1.2;font-variant-numeric:tabular-nums}
-#d1 .qt em{font-style:normal;font-size:12px;color:var(--a);font-weight:600}
-#d1 .bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}#d1 .bar i{display:block;height:100%;background:var(--a);border-radius:3px}
-#d1 .qp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#d1 .qp>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-#d1 .qp h5{margin:0 0 6px;font-size:12px;color:var(--mut);font-weight:600}
-#d1 .qp p{margin:0;padding:4px 0;font-size:12.5px;display:flex;gap:8px;align-items:center;border-top:1px solid var(--line)}#d1 .qp p:first-of-type{border-top:0}
-#d1 .qp p b{min-width:42px;color:var(--a);font-weight:700}
-#d1 .bd{width:9px;height:9px;border-radius:50%;flex:none}#d1 .bd.b3{background:var(--ib3)}#d1 .bd.b2{background:var(--ib2)}#d1 .bd.b1{background:var(--ib1)}
-@media(max-width:480px){#d1 .qp{grid-template-columns:minmax(0,1fr)}}
-#d1 .mods{padding-block:clamp(48px,6vw,88px);border-top:1px solid var(--line)}
-#d1 .mh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end}
-#d1 .mh .sub{margin:0}
-@media(max-width:860px){#d1 .mh{grid-template-columns:minmax(0,1fr)}}
-#d1 .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:36px}
-#d1 .mod{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 14px;padding:16px;border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--ink);background:var(--card);transition:border-color .15s,transform .15s}
-#d1 .mod:hover{border-color:var(--a);transform:translateY(-2px)}
-#d1 .mod .dot{grid-row:span 2;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--a)}
-#d1 .mod b{font-family:"Inter Tight";font-size:17px}#d1 .mod span:last-child{font-size:14px;color:var(--mut)}
-@media(max-width:1000px){#d1 .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:540px){#d1 .mg{grid-template-columns:minmax(0,1fr)}}
-#d1 .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:36px}
-#d1 .who>div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 16px;padding:22px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}
-#d1 .who .dot{grid-row:span 2;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--a);color:var(--on)}
-#d1 .who h3{font-size:20px}#d1 .who p{margin:0;color:var(--mut)}
-#d1 .whol{color:var(--mut);margin:16px 0 0;font-size:15px}
-@media(max-width:760px){#d1 .who{grid-template-columns:minmax(0,1fr)}}
-.signin{font-size:15px;color:var(--mut);text-decoration:none;font-weight:500}.signin:hover{color:var(--ink)}
-@media(max-width:520px){.signin{display:none}}
-
-/* Big screens (1400px and wider). Below 1400px nothing here applies, so laptops,
-   tablets and phones look exactly as before. The page gets wider instead of
-   sitting in a narrow centre column, and on very large monitors it is scaled
-   up as a whole, so it fills the screen at the same proportions. */
-@media(min-width:1400px){
- .wrap{max-width:1480px;padding-inline:56px}
- .top nav{gap:28px}
- .top nav a,.btn,.signin{white-space:nowrap}
- #d1 .hero::before{inset-inline-end:max(-12vw,-230px);top:max(-10vw,-192px);width:min(60vw,1152px);height:min(60vw,1152px)}
- #d1 .hero .wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:88px}
- #d1 .hero h1{font-size:clamp(56px,3.4vw,64px);text-wrap:balance}
- #d1 .hero p.lead{font-size:20px;max-width:36em}
- #d1 .facts{gap:12px 24px;font-size:15px}
- .view h2{font-size:50px;text-wrap:balance}
- .sub{font-size:19px}
- .by .wrap{gap:72px}
+@media (min-width: 560px) {
+  #bar .full { display: inline; }
+  #bar .short { display: none; }
+  #bar .in { padding: 0 14px; }
 }
-@media(min-width:2000px){body{zoom:1.15}html{scroll-padding-top:88px}}
-@media(min-width:2400px){body{zoom:1.3}html{scroll-padding-top:100px}}
+@media (max-width: 399px) {
+  .logo span { font-size: 1.0625rem; }
+  #bar { gap: 0; }
+  #bar .in { padding: 0 5px; }
+  #tongue { padding: 0 6px; font-size: 15px; }
+  #bar .pill { padding: 4px 13px; }
+}
+@media (max-height: 700px) and (max-width: 899px) {
+  h1, .h1 { font-size: 2rem; }
+}
+@media (min-width: 900px) {
+  :root { --gut: max(5vw, 40px); --bar: 84px; }
+  .logo { font-size: 1.375rem; }
+  #bar { gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+.foot { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 14px; font-size: 0.9375rem; color: #ffffffd0; }
+
+/* One fixed scene of light, and the words that move over it */
+:root { --sw: env(safe-area-inset-bottom); --bad: #ff8a70; --wait: #ffcb70; --ok: #8ff0b4; }
+html { scroll-snap-type: y proximity; scroll-padding-top: 0; }
+body { background: var(--deep); color: #fff; }
+#bar { background: linear-gradient(#04190ff2 55%, #04190f00); }
+.scene { position: fixed !important; inset: 0; height: 100lvh; pointer-events: none; }
+.scene > #spark { background: none; z-index: 0; }
+.scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 30%, #04190fb8 62%); }
+main { position: relative; z-index: 1; outline: none; }
+button.pill { font-weight: 600; }
+.step { min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: calc(var(--bar) + 8px) var(--gut) calc(var(--sw) + 22px); scroll-snap-align: start; }
+.step::before { content: ""; flex: 1 0 clamp(120px, 20svh, 380px); }
+.step.full::before { flex: 1 0 0px; }
+.step h2, .step .h1 { max-width: 13em; }
+.step :is(h2, h1.h2) { font-size: clamp(1.9375rem, 1.3rem + 2.6vw, 3.75rem); }
+.step h2 small { display: block; font-size: 1rem; letter-spacing: 0; font-weight: 500; color: var(--mint); margin-bottom: 6px; line-height: 1.4; }
+.step p { margin-top: 10px; max-width: 32em; color: #fffffff0; font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem); line-height: 1.45; }
+:root:lang(ar) .step p { line-height: 1.7; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.cta .pill { flex: 1 1 auto; min-height: 54px; }
+.hint { display: flex; align-items: center; gap: 10px; margin-top: 18px !important; font-weight: 500; font-size: 1rem !important; }
+.hint svg { width: 24px; height: 24px; color: var(--mint); animation: nod 1.8s var(--ease) infinite; }
+@keyframes nod { 50% { transform: translateY(6px); } }
+
+/* An example from the product, always on white so it reads as a screen */
+.shot { color-scheme: light; margin-top: 18px; padding: 16px 18px; border-radius: 22px; background: #fff; color: #0b1a12; line-height: 1.4; max-width: 30rem; }
+.shot > b { display: block; font-weight: 600; }
+.shot small, .shot em { display: block; font-style: normal; font-size: 0.9375rem; color: #54685c; }
+.shot .yes { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: #0b7a47; font-weight: 500; }
+.shot svg { width: 20px; height: 20px; flex: none; }
+.fill { display: block; height: 8px; margin: 14px 0 7px; border-radius: 4px; background: linear-gradient(#0b7a47, #0b7a47) 0 0 / var(--v) 100% no-repeat, #dde8e1; }
+:root[dir="rtl"] .fill { background-position: 100% 0, 0 0; }
+.mini { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 13px; font-size: 0.8125rem; line-height: 1.3; color: #54685c; }
+.mini li { position: relative; padding-top: 19px; padding-inline-end: 6px; }
+.mini li::before { content: ""; position: absolute; top: 0; inset-inline-start: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #54685c; }
+.mini li::after { content: ""; position: absolute; top: 5px; inset-inline: 12px 0; height: 2px; background: #dde8e1; }
+.mini li:last-child::after { content: none; }
+.mini .on { color: #0b1a12; }
+.mini .on::before { background: #0b7a47; border-color: #0b7a47; }
+.mini .on:has(+ .on)::after { background: #0b7a47; }
+.shot dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.shot dt { font-size: 0.9375rem; color: #54685c; }
+.shot dd { margin: 0; font-weight: 500; }
+.shot ol.ask { display: grid; gap: 10px; }
+.shot ol.ask b { display: block; color: #0b7a47; font-weight: 600; font-size: 0.9375rem; }
+
+/* The other parts, as plain rows */
+.rows { margin-top: 12px; max-width: 34rem; }
+.rows button { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; min-height: 60px; padding: 8px 0; border-top: 1px solid #ffffff33; line-height: 1.3; }
+.rows svg { width: 27px; height: 27px; color: var(--mint); }
+.rows b { display: block; font-weight: 500; font-size: 1.125rem; }
+.rows small { font-size: 0.9375rem; color: #ffffffd9; }
+.rows [aria-pressed="true"] b { color: var(--mint); }
+.keys { margin-top: 14px; max-width: 32rem; }
+.keys li { display: flex; align-items: center; gap: 18px; padding: 5px 0; line-height: 1.35; }
+.keys svg { width: 70px; height: 30px; flex: none; stroke-width: 9; stroke-linecap: round; }
+.keys b { display: block; font-weight: 500; font-size: 1.125rem; }
+.keys span { font-size: 0.9375rem; color: #ffffffd9; }
+
+/* The ring, answered with plain buttons */
+.ringbox { position: relative; width: min(72vw, 40svh, 460px); aspect-ratio: 1; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; }
+.ringbox svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ringbox path { transition: stroke 0.6s, stroke-width 0.6s; filter: drop-shadow(0 0 7px currentColor); }
+.ringbox div { text-align: center; line-height: 1.25; max-width: 62%; font-weight: 500; }
+.ringbox b { display: block; font-weight: 300; font-size: clamp(4.5rem, 22vw, 9rem); line-height: 0.95; letter-spacing: -0.05em; }
+.ringbox strong { font-weight: 500; font-size: 1.75rem; line-height: 1.2; }
+.card { max-width: 30rem; width: 100%; margin-inline: auto; min-height: 178px; }
+.card > div { animation: up 0.4s var(--ease); }
+.card small { font-size: 0.9375rem; color: #ffffffd9; }
+.card h3 { font-size: 1.25rem; letter-spacing: -0.01em; line-height: 1.25; }
+.card p { margin: 12px 0 8px; font-weight: 500; font-size: 1.0625rem; }
+.card .picks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.card .pill { padding: 6px 8px; min-height: 58px; border-radius: 20px; }
+.note { padding: 12px 0 0; text-align: center; margin: 0 auto !important; font-size: 0.875rem !important; }
+.come { animation: up 0.5s var(--ease); }
+
+/* The tour */
+.touring .step { padding-top: calc(var(--bar) + 48px); }
+.count { position: fixed; z-index: 3; top: var(--bar); inset-inline: var(--gut); display: flex; align-items: center; gap: 14px; }
+.count div { flex: 1; display: flex; gap: 5px; }
+.count button { display: flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 500; white-space: nowrap; }
+.count svg { width: 20px; height: 20px; }
+.count i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff40; }
+.count .on { background: var(--mint); }
+#form { display: grid; gap: 12px; margin-top: 18px; max-width: 30rem; }
+#form label { display: grid; gap: 5px; font-weight: 500; }
+#form input { width: 100%; min-height: 54px; padding: 8px 18px; font-size: max(1.0625rem, 16px); border-radius: 18px; border: 1px solid #ffffff73; background: #041213a6; color: #fff; }
+#form .pill { min-height: 54px; }
+#formsay { min-height: 2.9em; margin: 0 !important; font-size: 1rem !important; }
+@media (min-width: 900px), (min-width: 600px) and (max-height: 560px) {
+  .scene::after { background: linear-gradient(90deg, #04190f99, transparent 60%); }
+  :root[dir="rtl"] .scene::after { background: linear-gradient(270deg, #04190f99, transparent 60%); }
+  .step { justify-content: center; padding-bottom: calc(var(--sw) + 30px); }
+  .step::before { display: none; }
+  .step > * { width: 46%; }
+  .step p { margin-top: 18px; }
+  .cta .pill { flex: 0 0 auto; padding-inline: 34px; }
+  .cta { margin-top: 32px; }
+  .shot { margin-top: 30px; padding: 24px 28px; font-size: 1.125rem; }
+  .rows { margin-top: 24px; }
+  .rows button { min-height: 72px; }
+  .step.try { display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 0 5vw; }
+  .step.try > * { width: 100%; }
+  .step.try .note { grid-column: 1 / 3; }
+  .ringbox { width: min(40vw, 62svh); }
+}
+
+/* A phone on its side: everything a step needs, Next included, without scrolling */
+@media (min-width: 600px) and (max-height: 560px) {
+  :root { --bar: calc(52px + env(safe-area-inset-top)); --gut: max(28px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  h1, .h1, .step :is(h2, h1.h2) { font-size: 1.75rem; }
+  .step h2 small { font-size: 0.875rem; margin-bottom: 2px; }
+  .step { padding-top: calc(var(--bar) + 4px); padding-bottom: 14px; }
+  .touring .step { padding-top: calc(var(--bar) + 40px); }
+  .step > * { width: 52%; }
+  .step p { margin-top: 8px; font-size: 1rem; line-height: 1.4; }
+  .cta { margin-top: 12px; }
+  .cta .pill { min-height: 46px; }
+  .hint { margin-top: 10px !important; }
+  .shot { margin-top: 12px; padding: 12px 16px; font-size: 1rem; }
+  .rows { margin-top: 8px; }
+  .rows button { min-height: 48px; padding: 4px 0; }
+  .keys { margin-top: 8px; }
+  .keys li { padding: 2px 0; }
+  .keys svg { width: 56px; height: 24px; }
+  .ringbox { width: 50svh; margin-bottom: 0; }
+  .ringbox b { font-size: 3.5rem; }
+  .ringbox div { font-size: 0.9375rem; }
+  .card { min-height: 150px; }
+  .step.try .cta { margin-top: 8px; }
+  .step.try .note { padding-top: 4px; }
+  .touring .try .note { grid-column: 2; text-align: start; }
+  #form { grid-template-columns: 1fr 1fr; max-width: none; margin-top: 10px; gap: 10px 16px; }
+  #form input, #form .pill { min-height: 46px; }
+  #form .pill { align-self: end; }
+  #formsay { grid-column: 1 / 3; min-height: 1.5em; }
+  .step.full:not(.try) > * { width: 100%; }
+}
 </style>
 </head>
-<body id="top">
-<main data-mode="light">
- <div id="d1" class="view on"><noscript><p class="wrap" style="padding-block:40px">Trustline: quality and patient safety for healthcare. Please turn on JavaScript to see this page.</p></noscript></div>
-</main>
+<body>
+<a class="skip" href="#main" id="skip">Skip to the content</a>
+<div class="scene lux" data-light="open" aria-hidden="true"><canvas></canvas><canvas id="spark"></canvas></div>
+<header id="bar">
+  <a class="logo" href="#main" aria-label="Trustline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M8 12.5h3l1.5-3 2 6 1.5-3h1"/></svg><span>Trustline</span></a>
+  <select id="tongue" aria-label="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="ar" lang="ar" aria-label="العربية">عربي</option><option value="fr" lang="fr" aria-label="Français">FR</option></select>
+  <a class="in" id="signin" href="/en/login">Sign in</a>
+  <button class="pill" id="todemo" type="button"><span class="short"></span><span class="full"></span></button>
+</header>
+<main id="main" tabindex="-1"><h1 class="h1">Quality and patient safety, in one place.</h1><p>Trustline is software for hospitals and clinics. Staff report incidents and accidents, keep documents up to date and complete their training.</p></main>
 <script>
-{
-const I={
- report:'<path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/>',
- triage:'<path d="M3 6h18"/><path d="M6 12h12"/><path d="M10 18h4"/>',
- search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
- check:'<path d="M20 6 9 17l-5-5"/>',
- learn:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
- doc:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 14h8M8 18h5"/>',
- grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
- chart:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
- cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
- spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6 6 2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
- globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
- users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 6 5"/>',
- sign:'<path d="M3 17c3 0 4-6 7-6s2 6 5 6 3-3 6-3"/><path d="M3 21h18"/>',
- lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
- chain:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
- eye:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.6 6.6C3.9 8.3 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
- shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
- key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M17 6l3 3"/>',
- phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
- gauge:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 14 4-5"/>',
- arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
- heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
- mark:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M8 12.5h3l1.5-3 2 6 1.5-3h1"/>'
-};
-const ic=(n,c='')=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-const C={
- nav:[['Platform','platform'],['How it works','how'],['Features','features'],['Safeguards','safeguards'],['About','about']],
- kick:'The quality and patient safety platform for healthcare',
- h1:'Healthcare quality, patient safety and compliance in one place.',
- lead:'Trustline brings your whole quality programme together: incident reporting, investigations, corrective actions, policies, risks, training, committees and compliance checks. Staff know what is expected of them, quality teams can run and prove their work, and leaders see care getting safer. Built for hospitals, clinics and healthcare providers. In English, Arabic and French.',
- mods:[['report','Incidents','Report incidents, near misses and hazards'],['search','Investigations','Find root causes with 5 Whys and fishbone'],['check','Actions','Track every fix to an owner and a date'],['doc','Policies','Approve, publish and get them acknowledged'],['grid','Risks','Keep a live risk register and matrix'],['learn','Training','Courses, quizzes and certificates'],['cal','Committees','Meetings, minutes and compliance checks'],['chart','Reports','Measures and dashboards for leaders']],
- facts:[['globe','English, Arabic and French'],['shield','Made with JCI and CBAHI in mind'],['eye','Anonymous reporting']],
- probT:'Healthcare quality work is still scattered',
- probS:'Incidents on paper, policies in shared folders, risks in spreadsheets, committee packs pulled together by hand. Each part of quality lives somewhere different, so the work is slow and the picture is late.',
- prob:[
-  ['Reports never get made','Long forms and fear of blame mean near misses go unreported, so the same risk turns up again.'],
-  ['Follow-up gets lost','Investigations, actions, policy reviews and risk updates live in inboxes and spreadsheets, with no owner, no deadline and no record.'],
-  ['Leaders see it late','Figures are gathered by hand before a committee, an audit or an accreditation visit, so problems show up months after they start.']
- ],
- howT:'How a single report becomes a lasting improvement',
- howS:'Each step is recorded on the incident\'s timeline, so anyone with the right access can see what happened and who did it.',
- how:[
-  ['report','Report','Any member of staff, in seconds','Named or anonymous, signed in or through your public link or QR code. Anonymous reporters get a follow-up code instead of an account.'],
-  ['triage','Triage','Quality officers sort and assign','Set the harm level, flag sentinel events, and pick the handling department and an owner. Deadlines follow the harm level your hospital sets.'],
-  ['search','Investigate','Find the real cause','Run root-cause analysis with 5 Whys and fishbone diagrams, and keep the evidence with the incident.'],
-  ['check','Act','Fix it, with owners and dates','Corrective actions get an owner, a due date and reminders. Serious cases need a second person to sign off before they close.'],
-  ['learn','Learn','Make the fix stick','Update policies and collect acknowledgements, assign training with quizzes and certificates, and watch the measures move.']
- ],
- featT:'Everything a healthcare quality team needs',
- featS:'Each hospital or clinic switches on the modules it uses. Each one follows the same roles, languages and audit trail.',
- feat:[
-  ['big','report','Incident reporting','Incidents, near misses and hazards, with harm levels, sentinel flags, deadlines per harm level, comments for the reporter or the team, and reopening with a new deadline.'],
-  ['big','search','Investigations and root cause','5 Whys and fishbone analysis, linked evidence, and the corrective actions that come out of them.'],
-  ['mid','doc','Policies and procedures','Draft, review and approve each version, with signatures and staff acknowledgement tracked to the person.'],
-  ['mid','grid','Risk register','Score risks on a likelihood and impact matrix, assign owners and review dates.'],
-  ['mid','learn','Training','Courses, quizzes and certificates, assigned by role or department.'],
-  ['mid','cal','Committees and compliance calendar','Meetings, minutes and decisions, plus the recurring checks and deadlines that are coming up.'],
-  ['mid','chart','Reports and measures','Dashboards and exports for the numbers committees and accreditation surveyors ask for.'],
-  ['mid','spark','AI assistant, always labelled','Optional help with drafting and analysis. Everything it writes is marked, a person decides, and each hospital can switch it off.']
- ],
- safeT:'Built for sensitive information',
- safeS:'Incident and patient safety records are some of the most sensitive data a hospital holds. These protections are part of the product, not settings to remember.',
- safe:[
-  ['sign','Two-person sign-off','Sentinel events and the most serious harm levels need a second signature before they can close.'],
-  ['chain','Tamper-evident audit trail','Every change is written to a chained log, so any later edit to the record can be detected.'],
-  ['eye','Real anonymity','An anonymous report stores no reporter at all. Handlers are not even told whether a report was named.'],
-  ['users','Access by role and department','A ward manager sees their ward and nothing beyond it. Permissions are checked on the server, not just hidden in the menu.'],
-  ['lock','Each hospital kept apart','Every hospital\'s data is separated in the database itself, so one hospital can never read another\'s records.'],
-  ['key','Two-factor sign-in for administrators','Administrator accounts need a second sign-in step, and repeated wrong passwords lock the account.']
- ],
- host:['Shared cloud','Dedicated database','Single-tenant install'],
- hostL:'Choose how it runs:',
- looksT:'Your hospital, your look',
- looksS:'Each hospital picks how the screens look for its staff. The work and the data stay the same.',
- looks:[['calm','Calm','A dark sidebar with Trustline teal. Quiet and familiar for long shifts.'],['bright','Bright','A top menu, indigo accents and rounder shapes. Light and modern.'],['night','Night','An icon rail on a dark screen. Easy on the eyes at night.']],
- nextT:'In development',
- next:[['phone','Report by WhatsApp or voice note','Staff send a message or a voice note. AI drafts the report and a person checks it before it is saved.'],['gauge','Readiness score','One score per standard that shows where you stand before an accreditation survey, and what to fix first.']],
- byT:'Made by Clinova',
- byP:['Trustline is built by Clinova, a software team that also makes an AI scribe for clinics. We design for the people on the ward first: if reporting takes more than a minute, it does not get done.','Trustline was designed from the start for hospitals in the Gulf and the wider region, with Arabic laid out right to left as a first-class language, not a translation.'],
- formT:'Request a demo',
- formS:'See Trustline with your own departments and workflows. We will set up a demo hospital for you.',
- foot:'© 2026 Clinova. Trustline is a Clinova product.'
+/* Settings to fill in before go-live (landing/README.md). */
+const CONFIG = {
+  appUrl: 'https://trustline.clinova.me', // where the Trustline app lives (same address; the app is under /en, /ar, /fr)
+  demoEmail: '',    // a sales address: the form then opens the visitor's mail app, filled in
+  formEndpoint: '', // or a URL that accepts a JSON POST {name, email, org}; used before demoEmail
 };
 
-/* Illustration library: every colour is a CSS variable, so the drawings follow each design and light/dark mode */
-const P={a:'var(--ia)',a2:'var(--ia2)',s:'var(--isoft)',k:'var(--iink)',p:'var(--ipaper)',l:'var(--iline)',m:'var(--imut)',w:'var(--iwarm)',o:'var(--ion)',b:['var(--ib0)','var(--ib1)','var(--ib2)','var(--ib3)']};
-const st=(f,s,w)=>`style="fill:${f};stroke:${s||'none'};stroke-width:${s?w:0}"`;
-const r=(x,y,w,h,f,s,rx=0,sw=1.5,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" ${st(f,s,sw)} ${ex}/>`;
-const c=(x,y,R,f,s,sw=1.5)=>`<circle cx="${x}" cy="${y}" r="${R}" ${st(f,s,sw)}/>`;
-const pa=(d,s,sw=2,f='none',ex='')=>`<path d="${d}" style="fill:${f};stroke:${s};stroke-width:${sw};stroke-linecap:round;stroke-linejoin:round" ${ex}/>`;
-const tx=(x,y,s,sz,f,w=500,a='start',ex='')=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="${w}" text-anchor="${a}" style="fill:${f}" ${ex}>${s}</text>`;
-const chk=(x,y,s,col)=>pa(`M${x-s*.45} ${y}l${s*.3} ${s*.32} ${s*.6}-${s*.62}`,col,2.2);
-const svg=(w,h,label,body,bg=true)=>`<svg class="il" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${bg?r(0,0,w,h,P.s,0,18):''}${body}</svg>`;
-const rad=d=>d*Math.PI/180,f1=n=>n.toFixed(1);
-const arc=(cx,cy,R,a1,a2)=>`M${f1(cx+R*Math.cos(rad(a1)))} ${f1(cy+R*Math.sin(rad(a1)))} A${R} ${R} 0 0 1 ${f1(cx+R*Math.cos(rad(a2)))} ${f1(cy+R*Math.sin(rad(a2)))}`;
-const qr=(ox,oy,cs)=>{let s='';for(let i=0;i<10;i++)for(let j=0;j<10;j++){if((i<3&&j<3)||(i<3&&j>6)||(i>6&&j<3))continue;if(((i*7+j*13+i*j*3)%7)<3)s+=r(ox+j*cs,oy+i*cs,cs,cs,P.k);}
- const fd=(x,y)=>r(x+1.5,y+1.5,cs*3-3,cs*3-3,'none',P.k,2,3)+r(x+cs,y+cs,cs,cs,P.k);return s+fd(ox,oy)+fd(ox+cs*7,oy)+fd(ox,oy+cs*7);};
-
-const IL={
-report:()=>svg(320,220,'A phone showing the incident report form beside a QR code that opens it',
- r(36,14,118,196,P.p,P.k,18,2)+r(78,22,34,6,P.l,0,3)+r(46,36,98,26,P.a,0,8)+tx(56,53,'Report',12,P.o,700)+
- tx(48,78,'What happened?',9.5,P.k,600)+r(46,83,98,30,P.s,P.l,6,1)+pa('M52 94h70M52 104h48',P.l,3)+
- r(46,121,46,18,P.a,0,9)+tx(69,133,'Near miss',8.5,P.o,700,'middle')+r(96,121,48,18,'none',P.l,9,1)+tx(120,133,'Incident',8.5,P.k,500,'middle')+
- tx(48,157,'Anonymous',8.5,P.k,500)+r(120,148,24,13,P.a,0,6.5)+c(137.5,154.5,4.5,P.p)+
- r(46,172,98,26,P.k,0,8)+tx(95,189,'Send report',10,P.p,700,'middle')+
- r(184,22,104,118,P.p,P.k,12,2)+qr(196,34,8)+tx(236,131,'Scan to report',9.5,P.k,600,'middle')+
- pa('M184 92 C 170 92 170 104 158 106',P.a,2,'none','stroke-dasharray="4 4"')+
- r(172,152,136,46,P.p,P.a,12,2)+c(192,175,10,P.a)+chk(192,175,10,P.o)+tx(208,171,'Report received',9.5,P.k,700)+tx(208,186,'Follow-up code K7-42Q',8.5,P.m,500)),
-triage:()=>{const g=[0,1,2,3,3].map((b,i)=>pa(arc(160,124,64,180+i*36+2,180+(i+1)*36-2),P.b[b],14)).join('');
- const na=306,nx=160+50*Math.cos(rad(na)),ny=124+50*Math.sin(rad(na));
- return svg(320,220,'An incoming report sorted on a harm-level gauge, with sentinel flag, department and deadline',
- r(110,10,100,26,P.p,P.k,8,1.5)+tx(160,27,'INC-2026-00042',9,P.k,700,'middle')+pa('M160 38v10',P.a,2)+pa('M155 44l5 5 5-5',P.a,2)+
- g+pa(`M160 124L${f1(nx)} ${f1(ny)}`,P.k,3)+c(160,124,6,P.k)+tx(160,144,'Harm level',10,P.m,600,'middle')+
- tx(92,142,'None',8.5,P.m,500,'middle')+tx(228,142,'Most serious',8.5,P.m,500,'middle')+
- r(22,160,86,26,P.p,P.l,13,1.2)+tx(65,177,'Sentinel: no',9,P.k,600,'middle')+
- r(117,160,86,26,P.p,P.l,13,1.2)+tx(160,177,'Pharmacy',9,P.k,600,'middle')+
- r(212,160,86,26,P.a,0,13)+tx(255,177,'Due in 48 h',9,P.o,700,'middle')+
- tx(160,207,'The deadline follows the harm level',9,P.m,500,'middle'));},
-fish:()=>{const ribs=[[86,'People'],[156,'Process'],[226,'Equipment']];let s=pa('M22 110H244',P.k,3);
- ribs.forEach(([x,lab],i)=>{s+=pa(`M${x-44} 42L${x} 110`,P.k,2)+pa(`M${x-44} 178L${x} 110`,P.k,2)+tx(x-44,34,lab,10,P.k,700,'middle')+tx(x-44,194,['Environment','Communication','Policy'][i],10,P.k,700,'middle');
-  if(i<2)s+=pa(`M${x-22} 76h-18M${x-30} 154h-18`,P.l,2);});
- s+=pa('M204 76h-30',P.w,2.5)+c(204,76,4.5,P.w)+tx(170,72,'Look-alike vials',8.5,P.k,700,'end')+tx(170,84,'on one shelf',8.5,P.m,500,'end');
- s+=r(244,90,68,40,P.a,0,10)+tx(278,107,'Wrong',10,P.o,700,'middle')+tx(278,121,'dose',10,P.o,700,'middle');
- return svg(320,210,'A fishbone diagram grouping the causes of a wrong-dose incident, with look-alike vials marked as the root cause',s);},
-act:()=>svg(320,220,'A corrective action card with an owner, a due date, a checklist two-thirds done and a reminder',
- r(24,18,200,184,P.p,P.k,14,2)+tx(40,42,'Corrective action',9,P.m,600)+tx(40,60,'Store look-alike vials apart',11.5,P.k,700)+
- c(50,84,11,P.a)+tx(50,88,'PH',8,P.o,700,'middle')+tx(68,88,'Pharmacy lead',9.5,P.k,500)+r(150,75,62,19,P.s,P.a,9.5,1.2)+tx(181,88,'Due Fri',8.5,P.a,700,'middle')+
- [['Move vials to separate bins',1],['Add clear shelf labels',1],['Check again after 30 days',0]].map(([t,d],i)=>{const y=118+i*26;return r(40,y-10,15,15,d?P.a:'none',P.a,4,1.6)+(d?chk(47.5,y-2.5,10,P.o):'')+tx(64,y+1.5,t,9.5,d?P.m:P.k,500)}).join('')+
- pa('M40 182h168',P.l,1)+tx(40,195,'Linked to INC-2026-00042',8.5,P.m,500)+
- c(270,74,28,'none',P.l,8)+`<circle cx="270" cy="74" r="28" style="fill:none;stroke:var(--ia);stroke-width:8;stroke-linecap:round" stroke-dasharray="117 176" transform="rotate(-90 270 74)"/>`+tx(270,79,'2 of 3',11,P.k,700,'middle')+
- r(236,128,68,48,P.p,P.k,10,1.5)+pa('M262 146a8 8 0 0 1 16 0v6l3 4h-22l3-4z',P.a,1.8)+tx(270,170,'Reminder sent',8,P.k,600,'middle')),
-learn:()=>svg(320,220,'An approved policy with a signature and staff acknowledgements, a training certificate, and a chart of repeat incidents going down',
- r(22,18,124,160,P.p,P.k,10,2)+tx(36,40,'Medication storage',9.5,P.k,700)+tx(36,53,'Policy, version 5',8,P.m,500)+pa('M36 68h92M36 80h80M36 92h88M36 104h60',P.l,3)+
- pa('M38 136c10-14 16 8 24-4s12 10 20 0 10 6 18 2',P.a,2)+pa('M36 146h92',P.l,1)+tx(36,160,'Approved and signed',7.5,P.m,500)+
- tx(22,196,'Staff acknowledged',8.5,P.k,600)+r(22,202,124,8,P.l,0,4)+r(22,202,104,8,P.a,0,4)+
- r(164,18,134,92,P.p,P.k,10,2)+r(170,24,122,80,'none',P.l,6,1)+tx(231,48,'Certificate',11,P.k,700,'middle')+tx(231,62,'Safe medication storage',8,P.m,500,'middle')+
- pa('M224 92l-5 16 7-4 4 7 2-17M238 92l5 16-7-4-4 7-2-17',P.w,1.5,P.w)+c(231,86,10,P.w)+
- r(164,122,134,86,P.p,P.k,10,2)+tx(176,140,'Repeat incidents',8.5,P.k,600)+pa('M176 154L198 166L220 160L244 180L268 186L286 190',P.a,2.5)+
- [176,198,220,244,268,286].map((x,i)=>c(x,[154,166,160,180,186,190][i],2.8,P.a)).join('')),
-whys:()=>{const a=['Wrong vial','They look alike','Same shelf','No storage rule'];let s='';
- a.forEach((t,i)=>{const x=36+i*62;s+=c(x,62,22,P.p,P.k,1.8)+tx(x,66,'Why?',9.5,P.k,700,'middle')+tx(x,104,t,7.8,P.m,600,'middle');if(i<3)s+=pa(`M${x+24} 62h12`,P.a,2)+pa(`M${x+32} 58l4 4-4 4`,P.a,2);});
- s+=pa('M246 62h8',P.a,2)+r(256,36,56,52,P.a,0,10)+tx(284,58,'Root',10,P.o,700,'middle')+tx(284,72,'cause',10,P.o,700,'middle');
- return svg(320,124,'Five whys: four questions that lead from the wrong vial to the root cause',s);},
-matrix:()=>{let s='';const x0=64,y0=12,cw=40,ch=26;
- for(let j=0;j<5;j++)for(let i=0;i<5;i++){const sc=(i+1)*(5-j);const b=sc<=4?0:sc<=9?1:sc<=14?2:3;s+=r(x0+i*cw+1,y0+j*ch+1,cw-2,ch-2,P.b[b],0,4);}
- [[1,1],[3,1],[2,2],[4,0],[0,3],[2,3]].forEach(([i,j])=>{s+=c(x0+i*cw+cw/2,y0+j*ch+ch/2,5,P.k,P.p,1.5)});
- s+=r(x0+4*cw-6,y0-2,46,18,P.k,0,9)+tx(x0+4*cw+17,y0+10,'R-12',8.5,P.p,700,'middle');
- s+=tx(x0+100,y0+5*ch+18,'Impact',9,P.m,600,'middle')+`<text x="40" y="${y0+65}" font-size="9" font-weight="600" text-anchor="middle" style="fill:var(--imut)" transform="rotate(-90 40 ${y0+65})">Likelihood</text>`;
- return svg(300,170,'A five by five risk matrix with risks plotted by likelihood and impact',s);},
-policy:()=>svg(320,124,'Three versions of a policy, the newest approved, with staff acknowledgements',
- r(30,26,92,80,P.p,P.l,8,1.5)+r(42,18,92,80,P.p,P.l,8,1.5)+r(54,10,92,96,P.p,P.k,8,2)+tx(64,28,'Version 5',9,P.k,700)+pa('M64 40h70M64 50h58M64 60h66',P.l,3)+
- r(66,74,68,20,'none',P.a,4,2,'transform="rotate(-8 100 84)"')+tx(100,88,'APPROVED',8.5,P.a,800,'middle','transform="rotate(-8 100 84)"')+
- [0,1,2,3,4].map(i=>c(188+i*22,48,10,i<4?P.a:P.p,i<4?0:P.l,1.5)+(i<4?chk(188+i*22,48,9,P.o):'')).join('')+
- tx(232,80,'Read and acknowledged',8.5,P.m,600,'middle')),
-train:()=>svg(320,124,'A training quiz question with the right answer ticked and a certificate earned',
- r(20,12,170,100,P.p,P.k,10,2)+tx(32,32,'Question 3 of 5',8,P.m,600)+tx(32,48,'Where are look-alike vials kept?',9.5,P.k,700)+
- [['On the same shelf',0],['In separate, labelled bins',1],['Wherever there is space',0]].map(([t,ok],i)=>{const y=66+i*16;return c(38,y-3,5,ok?P.a:'none',ok?0:P.l,1.5)+tx(50,y,t,8.5,ok?P.k:P.m,ok?700:500)}).join('')+
- r(206,22,96,80,P.p,P.k,8,2)+tx(254,48,'Certificate',9.5,P.k,700,'middle')+pa('M226 62h56M232 72h44',P.l,2.5)+c(254,88,8,P.w)),
-timeline:()=>{const rows=[['INC-2026-00045','Received',2],['INC-2026-00044','Being reviewed',1],['INC-2026-00042','Waiting for final review',3],['INC-2026-00039','Closed',0]];
- return svg(320,140,'A list of recent incidents, each with a harm colour and a status',rows.map(([ref,stt,b],i)=>{const y=14+i*30;return r(14,y,292,24,P.p,P.l,7,1)+c(30,y+12,5,P.b[b])+tx(44,y+16,ref,9,P.k,700)+r(178,y+5,120,14,i===3?P.s:P.a,0,7)+tx(238,y+15,stt,7.8,i===3?P.k:P.o,700,'middle')}).join(''));},
-cal:()=>{let s=r(20,14,150,108,P.p,P.k,10,2)+r(21,15,148,22,P.a,0,9)+r(21,27,148,10,P.a)+tx(95,29,'January',9.5,P.o,700,'middle');
- for(let w=0;w<4;w++)for(let d=0;d<6;d++){const x=32+d*22,y=50+w*18;const m=(w===1&&d===2)||(w===3&&d===4);s+=m?c(x+4,y-3,7,P.a):'';s+=tx(x+4,y,String(w*6+d+1),7.5,m?P.o:P.m,m?700:500,'middle');}
- s+=r(186,22,120,36,P.p,P.l,8,1.2)+tx(196,37,'Patient safety committee',7.8,P.k,700)+tx(196,50,'Minutes ready to sign',7.5,P.m,500)+
-  r(186,68,120,36,P.p,P.l,8,1.2)+tx(196,83,'Fire safety review',7.8,P.k,700)+tx(196,96,'Due in 9 days',7.5,P.w,700);
- return svg(320,136,'A calendar with committee meetings and compliance reviews marked',s);},
-bars:()=>{const v=[34,52,44,70,62,86];return svg(320,136,'A bar chart of near misses reported each month, rising',
- v.map((h,i)=>r(34+i*44,112-h,28,h,i===5?P.a:P.b[1],0,5)).join('')+pa('M24 112h276',P.l,1.5)+tx(24,24,'Near misses reported',9,P.k,700)+tx(24,124+4,'More reports means a safer culture',7.8,P.m,500));},
-ai:()=>svg(320,136,'An AI-drafted summary, clearly marked, waiting for a person to confirm it',
- r(18,14,226,80,P.p,P.a,12,1.5,'stroke-dasharray="5 4"')+r(30,24,64,16,P.a,0,8)+tx(62,35,'AI draft',8.5,P.o,700,'middle')+
- pa('M30 54h196M30 66h170M30 78h120',P.l,3)+r(150,104,94,24,P.k,0,8)+tx(197,120,'Confirm',9.5,P.p,700,'middle')+r(60,104,82,24,'none',P.l,8,1.2)+tx(101,120,'Edit',9.5,P.k,600,'middle')+
- c(276,54,22,P.p,P.k,1.8)+tx(276,51,'A person',7.5,P.k,700,'middle')+tx(276,61,'decides',7.5,P.k,700,'middle')),
-lang:()=>svg(320,132,'The same button in English, Arabic and French',
- r(14,14,150,32,P.p,P.k,16,1.5)+tx(89,34,'Report an incident',9.5,P.k,700,'middle')+
- r(156,50,150,32,P.a,0,16)+tx(231,71,'الإبلاغ عن حادثة',11,P.o,700,'middle','direction="rtl"')+
- r(14,86,150,32,P.p,P.k,16,1.5)+tx(89,106,'Signaler un incident',9.5,P.k,700,'middle')),
-chain:()=>{let s='';['a3f9','7c21','e04b','91d6'].forEach((h,i)=>{const x=12+i*76;s+=r(x,24,62,72,P.p,P.k,8,1.8)+tx(x+9,42,'Entry '+(i+41),8.5,P.k,700)+pa(`M${x+9} 54h40M${x+9} 64h30`,P.l,2.5)+tx(x+9,86,'#'+h,8.5,P.a,700);
-  if(i<3)s+=r(x+56,53,22,13,'none',P.a,6.5,2.5)+r(x+68,53,22,13,'none',P.a,6.5,2.5);});
- s+=r(262,12,24,20,P.a,0,4)+pa('M267 12v-4a7 7 0 0 1 14 0v4',P.a,2.2)+tx(12,122,'Each entry seals the one before it',9,P.m,500);
- return svg(320,134,'A chain of audit log entries, each sealed with the one before it',s,false);},
-sign:()=>svg(320,134,'Two sign-off cards: the first signed, the second waiting, before a serious incident can close',
- r(10,16,132,88,P.p,P.k,10,1.8)+tx(22,36,'Quality officer',9,P.k,700)+pa('M24 70c10-14 16 8 24-4s12 10 20 0 10 6 18 2',P.a,2)+pa('M22 80h106',P.l,1)+c(122,32,9,P.a)+chk(122,32,9,P.o)+tx(22,95,'Signed',8.5,P.m,600)+
- r(178,16,132,88,'none',P.k,10,1.8,'stroke-dasharray="5 4"')+tx(190,36,'Second approver',9,P.k,700)+pa('M190 80h106',P.l,1,'none','stroke-dasharray="3 3"')+tx(190,95,'Waiting',8.5,P.w,700)+
- r(150,52,20,16,P.k,0,3)+pa('M154 52v-4a6 6 0 0 1 12 0v4',P.k,2)+tx(10,124,'A serious case closes only with two signatures',9,P.m,500),false),
-p1:()=>svg(260,120,'A long paper form and a clock, showing how slow reporting is',
- r(28,10,86,100,P.p,P.k,6,1.8)+[22,32,42,52,62,72,82,92].map(y=>pa(`M38 ${y+4}h${y%20?62:48}`,P.l,2.5)).join('')+
- c(170,52,30,P.p,P.k,1.8)+pa('M170 34v18l12 8',P.w,2.5)+tx(170,102,'15 minutes to report',9,P.m,600,'middle')),
-p2:()=>svg(260,120,'Emails and a spreadsheet tangled together with a question mark',
- [0,1,2].map(i=>r(20+i*8,18+i*12,66,44,P.p,P.k,5,1.6)+pa(`M${20+i*8} ${18+i*12}l33 22 33-22`,P.k,1.4)).join('')+
- r(156,22,84,70,P.p,P.k,5,1.6)+pa('M156 40h84M156 58h84M156 76h84M184 22v70M212 22v70',P.l,1.4)+
- pa('M104 70 C 120 100 130 30 152 56',P.w,2,'none','stroke-dasharray="4 4"')+c(128,56,11,P.w)+tx(128,60.5,'?',12,P.o,800,'middle')),
-p3:()=>svg(260,120,'A calendar page and a chart with missing recent figures',
- r(20,12,90,96,P.p,P.k,6,1.8)+r(20,12,90,22,P.a,0,0)+tx(65,28,'Committee',9,P.o,700,'middle')+tx(65,80,'14',30,P.k,700,'middle')+c(65,70,26,'none',P.w,2.5)+
- [40,56,48,0,0].map((h,i)=>h?r(136+i*22,96-h,14,h,P.b[1],0,3):r(136+i*22,60,14,36,'none',P.l,3,1.5,'stroke-dasharray="3 3"')).join('')+pa('M130 96h112',P.l,1.5)+tx(209,52,'?',14,P.w,800,'middle')),
-loop:(steps)=>{const cx=210,cy=210,R=150,n=steps.length;const pt=i=>-90+i*360/n;let s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ia)"/></marker></defs>`;
- s+=c(cx,cy,96,P.s)+tx(cx,cy-8,'Every incident',15,P.m,500,'middle')+tx(cx,cy+18,'closes the loop',22,P.k,700,'middle','class="serif"');
- for(let i=0;i<n;i++)s+=pa(arc(cx,cy,R,pt(i)+19,pt(i+1)-19),P.a,2,'none','class="flowline" marker-end="url(#ah)"');
- steps.forEach((t,i)=>{const x=cx+R*Math.cos(rad(pt(i))),y=cy+R*Math.sin(rad(pt(i)));s+=c(f1(x),f1(y),36,i===0?P.a:P.p,P.a,2)+tx(f1(x),f1(y+5),t,13.5,i===0?P.o:P.k,600,'middle')});
- return `<svg class="il loop" viewBox="0 0 420 420" role="img" aria-label="The Trustline loop: ${steps.join(', ')}, and back to the start">${s}</svg>`;},
-nodes:()=>`<svg class="il" viewBox="0 0 120 60" aria-hidden="true">${pa('M20 30L60 14L100 30L60 46Z',P.l,1.5)}${c(20,30,7,P.a)}${c(60,14,6,P.a2)}${c(100,30,6,P.a2)}${c(60,46,6,P.a2)}</svg>`
+/* Every word that is drawn by script, in the three languages: English, Arabic, French. */
+const L = (en, ar, fr) => ({ en, ar, fr });
+const UNIT = {
+  er: L('Emergency', 'الطوارئ', 'Urgences'),
+  theatre: L('Operating Theatres', 'غرف العمليات', 'Blocs opératoires'),
+  ward: L('Medical Ward', 'جناح الباطنية', 'Médecine'),
+  icu: L('Intensive Care', 'العناية المركزة', 'Soins intensifs'),
+  lab: L('Laboratory', 'المختبر', 'Laboratoire'),
+  pharmacy: L('Pharmacy', 'الصيدلية', 'Pharmacie'),
 };
-
-/* ---------- settings to fill in before go-live (see landing/README.md) ---------- */
-const CONFIG={
- appUrl:'https://trustline.clinova.me', // where the Trustline app lives (same address; the app is under /en, /ar, /fr)
- demoEmail:'',     // e.g. a sales address: the form then opens the visitor's mail app, filled in
- formEndpoint:''   // or a URL that accepts a JSON POST {name,email,org,role}; used before demoEmail
+// The open reports of an invented hospital. ask waits for a decision, hand is with someone; due is in hours from now.
+const REPORTS = [
+  { unit: 'er', kind: 'ask', due: -2.6, title: L('Wrong wristband printed for a patient', 'طباعة سوار تعريف خاطئ لمريض', 'Mauvais bracelet imprimé pour un patient') },
+  { unit: 'theatre', kind: 'ask', due: 41, title: L('A swab was missing, then found', 'شاشة جراحية فُقدت ثم وُجدت', 'Une compresse manquait, puis a été retrouvée') },
+  { unit: 'ward', kind: 'ask', due: 45, title: L('The call bell in bay 4 does not ring', 'جرس النداء في الجناح الرابع لا يُسمع', 'La sonnette du box 4 ne sonne pas') },
+  { unit: 'ward', kind: 'hand', due: 30, title: L('Fall at night on the way to the bathroom', 'سقوط ليلًا في الطريق إلى الحمّام', 'Chute la nuit en allant aux toilettes') },
+  { unit: 'icu', kind: 'hand', due: 54, title: L('Tenfold dose from an infusion pump', 'جرعة مضاعفة عشر مرات من مضخة تسريب', 'Dose dix fois trop forte par une pompe') },
+  { unit: 'lab', kind: 'hand', due: 380, title: L('Blood sample sent without a label', 'عينة دم أُرسلت دون ملصق', 'Prélèvement sanguin sans étiquette') },
+  { unit: 'pharmacy', kind: 'hand', due: 500, title: L('Two strengths mixed in one bin', 'تركيزان مختلفان في درج واحد', 'Deux dosages dans le même bac') },
+];
+const FORM = {
+  need: L('Please add your name and a work email address.', 'أضف اسمك وبريد عمل صحيحًا من فضلك.', 'Indiquez votre nom et une adresse e-mail professionnelle.'),
+  off: L('Demo requests are not switched on yet. Nothing was sent.', 'طلبات العرض غير مفعّلة بعد. لم يُرسَل شيء.', 'Les demandes de démo ne sont pas encore activées. Rien n’a été envoyé.'),
+  going: L('Sending…', 'جارٍ الإرسال…', 'Envoi…'),
+  sent: L('Thank you. We will be in touch soon.', 'شكرًا لك. سنتواصل معك قريبًا.', 'Merci. Nous vous répondrons bientôt.'),
+  failed: L('Sorry, that did not go through. Please try again in a moment.', 'عذرًا، لم يصل الطلب. حاول مرة أخرى بعد قليل.', 'Désolé, l’envoi a échoué. Réessayez dans un instant.'),
+  mail: L('Your mail app should open with the request filled in. If it does not, write to {to}.', 'سيُفتح تطبيق البريد لديك والطلب مكتوب فيه. إن لم يُفتح، فاكتب إلى {to}.', 'Votre messagerie devrait s’ouvrir avec la demande déjà remplie. Sinon, écrivez à {to}.'),
 };
-/* ---------- builders shared by all designs ---------- */
-const featArt=['timeline','whys','policy','matrix','train','cal','bars','ai'];
-const stepArt=['report','triage','fish','act','learn'];
-const navL=p=>C.nav.map(([t,id])=>`<a href="#${p}-${id}">${t}</a>`).join('');
-const look=k=>`<div class="lk ${k}" aria-hidden="true">${k==='bright'?'<div class="tb"><i></i><i></i><i></i><i></i></div>':'<div class="sb"><i></i><i></i><i></i><i></i><i></i></div>'}<div class="mn"><i class="h"></i><i style="width:80%"></i><div class="row"><span></span><span></span><span></span></div><i style="width:65%"></i><i class="b2"></i></div></div>`;
-const logo=h=>`<a class="logo" href="#top" aria-label="Trustline home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I.mark}</svg>Trustline</a>`;
-const header=(p,h)=>`<header class="top"><div class="wrap">${logo(h)}<nav aria-label="Sections">${navL(p)}</nav><button type="button" class="mode" id="mode" aria-pressed="false" aria-label="Dark mode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button><a class="signin" href="${CONFIG.appUrl}/en/login">Sign in</a><a class="btn p" href="#${p}-about">Request a demo</a></div></header>`;
-const form=p=>`<form class="form" id="${p}-form" novalidate>
- <label>Full name<input id="${p}-name" name="name" autocomplete="name" required></label>
- <label>Work email<input id="${p}-email" name="email" type="email" autocomplete="email" required></label>
- <label>Hospital or clinic<input id="${p}-org" name="org" autocomplete="organization"></label>
- <label>Your role<select id="${p}-role" name="role"><option>Quality or patient safety</option><option>Nursing or medical leadership</option><option>Executive</option><option>IT</option><option>Other</option></select></label>
- <div class="full"><button class="btn p" type="submit">Request a demo ${ic('arrow')}</button></div>
- <p class="note" id="${p}-note" role="status"></p></form>`;
-const stepper=p=>`<div class="stepper" data-stepper>
- <div class="list">${C.how.map(([i,h,b,t],n)=>`<button type="button" class="st" data-i="${n}" aria-pressed="${n===0}" aria-controls="${p}-stage"><span class="dot">${ic(i)}</span><h3>${h}</h3><p><b style="color:var(--ink)">${b}.</b> ${t}</p></button>`).join('')}</div>
- <div class="stage" id="${p}-stage" aria-live="polite">${C.how.map(([i,h,b],n)=>`<figure class="${n===0?'on':''}" data-f="${n}">${IL[stepArt[n]]()}<figcaption><b>${h}:</b> ${b.toLowerCase()}. Choose a step to see it.</figcaption></figure>`).join('')}</div></div>`;
-const probs=()=>C.prob.map(([h,t],n)=>`<div>${IL['p'+(n+1)]()}<div class="tx"><h3>${h}</h3><p>${t}</p></div></div>`).join('');
-const bento=()=>C.feat.map(([k,i,h,t],n)=>`<div class="card ${k.replace(' dark','')}"><div class="art">${IL[featArt[n]]()}</div><div class="tx"><h3>${ic(i)}${h}</h3><p>${t}</p></div></div>`).join('')+
- `<div class="card wide"><div class="art">${IL.lang()}</div><div class="tx"><h3>${ic('globe')}English, Arabic and French</h3><p>Every screen works in all three languages, with Arabic laid out right to left. Each person chooses their own language, so mixed teams work side by side.</p></div></div>`;
-const safeArts=()=>`<div class="arts"><div>${IL.chain()}</div><div>${IL.sign()}</div></div>`;
-const sgrid=(withIcons=true)=>`<div class="sgrid">${C.safe.map(([i,h,t])=>`<div>${withIcons?ic(i):''}<h3>${h}</h3><p>${t}</p></div>`).join('')}</div>`;
-const looksB=()=>`<div class="looks">${C.looks.map(([k,n,d])=>`<figure>${look(k)}<figcaption><b>${n}</b><span>${d}</span></figcaption></figure>`).join('')}</div>`;
-const nextB=()=>`<div class="next">${C.next.map(([i,h,t])=>`<div><span class="tag">${C.nextT}</span><h3>${ic(i)}${h}</h3><p>${t}</p></div>`).join('')}</div>`;
-const about=(p,h2style='')=>`<section class="b by" id="${p}-about"><div class="wrap">
- <div><div class="eyebrow">About</div><h2>${C.byT}</h2>${C.byP.map(t=>`<p class="sub">${t}</p>`).join('')}</div>
- <div class="formbox"><h3>${C.formT}</h3><p style="margin:0 0 18px;color:var(--mut)">${C.formS}</p>${form(p)}</div></div></section>
-<footer><div class="wrap"><span>${C.foot}</span><a href="${CONFIG.appUrl}/en/login">Sign in to Trustline</a></div></footer>`;
-const secHead=(p,id,eb,t,s)=>`<div class="eyebrow">${eb}</div><h2>${t}</h2><p class="sub">${s}</p>`;
+</script>
+<script>
+/* What Trustline is made of, said once: the first screen lists the names, the next section explains them. */
+const FEATS = [
+  ['incidents', L('Incidents and accidents', 'الحوادث والبلاغات', 'Incidents et accidents'), L('Report what went wrong, what nearly did, or what could. It takes about two minutes, and anyone can leave their name out.', 'أبلغ عمّا وقع أو كاد يقع أو قد يقع. يستغرق ذلك نحو دقيقتين، ويمكن لأي شخص ألا يذكر اسمه.', 'Signalez ce qui est arrivé, a failli arriver ou pourrait arriver. Cela prend environ deux minutes, et chacun peut taire son nom.'), '<path d="M12 3.5 2.500 20h19Z"/><path d="M12 10v4.500M12 17.200v.01"/>'],
+  ['documents', L('Documents', 'الوثائق', 'Documents'), L('Policies and procedures are written, approved with a signature, and confirmed as read by the staff they apply to.', 'تُكتب السياسات والإجراءات وتُعتمد بتوقيع، ثم يؤكد قراءتها الموظفون الذين تنطبق عليهم.', 'Politiques et procédures sont rédigées, approuvées avec signature, puis confirmées comme lues par le personnel concerné.'), '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>'],
+  ['training', L('Training', 'التدريب', 'Formation'), L('Courses, sessions and quizzes, with signed attendance and certificates that show when they expire.', 'دورات وجلسات واختبارات، مع حضور موقّع وشهادات يظهر فيها تاريخ انتهائها.', 'Cours, sessions et quiz, avec présence signée et attestations qui affichent leur date d’expiration.'), '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V16c3.5 3 8.500 3 12 0v-4.500M22 9v6"/>'],
+  ['investigations', L('Investigations', 'التحقيقات', 'Enquêtes'), L('Find out why it happened. Ask “why” step by step until you reach the real cause.', 'اعرف لماذا وقع ما وقع. اسأل «لماذا» خطوة بعد خطوة حتى تصل إلى السبب الحقيقي.', 'Comprenez ce qui s’est passé. Demandez « pourquoi » pas à pas, jusqu’à la vraie cause.'), '<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5M11 8v6M8 11h6"/>'],
+  ['actions', L('Actions', 'الإجراءات', 'Actions'), L('Give every fix an owner and a due date, then check that it worked.', 'حدّد لكل حلّ مسؤولًا وموعدًا، ثم تحقّق من أنه نجح.', 'Donnez à chaque correction un responsable et une échéance, puis vérifiez qu’elle marche.'), '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6.500"/>'],
+  ['risks', L('Risks', 'المخاطر', 'Risques'), L('See what could go wrong, how likely and how serious it is, and what is being done.', 'اعرف ما قد يحدث، ومدى احتماله وشدّته، وما يُتخذ حياله.', 'Voyez ce qui pourrait arriver, avec quelle probabilité et quelle gravité, et ce qui est fait.'), '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/><path d="M17 6.500v1"/>'],
+  ['committees', L('Committees', 'اللجان', 'Comités'), L('Keep the meetings, the signed minutes and what came of each decision.', 'احفظ الاجتماعات والمحاضر الموقّعة وما نتج عن كل قرار.', 'Gardez les réunions, les procès-verbaux signés et les suites de chaque décision.'), '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500M16 5a3.500 3.500 0 0 1 0 6.500M18.500 14c2 1 3 3 3 6"/>'],
+  ['reports', L('Dashboards', 'لوحات المعلومات', 'Tableaux de bord'), L('Follow your measures month by month, against the targets you set.', 'تابع مؤشراتك شهرًا بشهر مقارنةً بالأهداف التي تحددها.', 'Suivez vos indicateurs mois par mois, face aux objectifs que vous fixez.'), '<path d="M5 20v-7M12 20V5M19 20v-10"/>'],
+];
+for (const f of FEATS) f[3] = f[3].replace(/(\.\d)00/g, '$1');
+const SHOWN = {
+  received: L('Received', 'تم الاستلام', 'Reçu'), review: L('Being reviewed', 'قيد المراجعة', 'En cours d’examen'), closed: L('Closed', 'مغلق', 'Clos'),
+  policy: L('Patient identification', 'التعرّف على المريض', 'Identification du patient'), version: L('Version 5, approved', 'الإصدار 5، معتمد', 'Version 5, approuvée'), read: L('Read by 46 of 50 staff', 'قرأها 46 من 50 موظفًا', 'Lue par 46 personnes sur 50'),
+  course: L('Hand hygiene', 'نظافة اليدين', 'Hygiène des mains'), valid: L('Certificate valid to {d}', 'الشهادة صالحة حتى {d}', 'Attestation valable jusqu’en {d}'), quiz: L('Quiz passed, 9 of 10', 'اجتاز الاختبار، 9 من 10', 'Quiz réussi, 9 sur 10'),
+};
+</script>
+<script>
+/* The words of the page and of its tour. Everything about the hospital is invented. */
+const W = {
+  skip: L('Skip to the content', 'انتقل إلى المحتوى', 'Aller au contenu'), signin: L('Sign in', 'تسجيل الدخول', 'Connexion'), demo: L('Request a demo', 'اطلب عرضًا', 'Demander une démo'), short: L('Demo', 'عرض', 'Démo'),
+  h1: L('Quality and patient safety, in one place.', 'الجودة وسلامة المرضى، في مكان واحد.', 'La qualité et la sécurité des patients, au même endroit.'),
+  sub: L('Trustline is software for hospitals and clinics. Staff report incidents and accidents, keep documents up to date and complete their training.', 'Trustline برنامج للمستشفيات والعيادات. فيه يُبلغ الموظفون عن الحوادث، ويُبقون الوثائق محدَّثة، ويُكملون تدريبهم.', 'Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel y signale les incidents et les accidents, tient les documents à jour et suit ses formations.'),
+  down: L('Scroll to see what it does', 'مرّر لترى ما يقدّمه', 'Défilez pour voir ce qu’il fait'),
+  rest: L('And five more parts', 'وخمسة أجزاء أخرى', 'Et cinq autres parties'),
+  rests: { investigations: L('Find out why it happened.', 'اعرف لماذا وقع ما وقع.', 'Comprendre pourquoi c’est arrivé.'), actions: L('Give every fix an owner and a due date.', 'حدّد لكل حلّ مسؤولًا وموعدًا.', 'Donner un responsable et une échéance.'), risks: L('See what could go wrong next.', 'اعرف ما قد يحدث لاحقًا.', 'Voir ce qui pourrait arriver.'), committees: L('Keep meetings and signed minutes.', 'احفظ الاجتماعات والمحاضر الموقّعة.', 'Garder réunions et procès-verbaux signés.'), reports: L('Follow your measures each month.', 'تابع مؤشراتك كل شهر.', 'Suivre vos indicateurs chaque mois.') },
+  keyH: L('Every report needs someone to decide.', 'كل بلاغ يحتاج إلى من يقرّر.', 'Chaque signalement attend une décision.'), keyP: L('A person in charge says how serious it is, and who will look into it. The ring shows every open report.', 'يحدّد المسؤول مدى خطورته ومن سيتابعه. وتُظهر الحلقة كل بلاغ مفتوح.', 'Un responsable dit si c’est grave, et qui va s’en occuper. L’anneau montre chaque signalement ouvert.'),
+  keys: [['late', L('Late', 'متأخر', 'En retard'), L('Someone should have decided by now.', 'كان يجب أن يُتخذ القرار قبل الآن.', 'La décision aurait déjà dû être prise.')], ['wait', L('Waiting', 'بانتظار قرار', 'En attente'), L('Someone still has to decide.', 'ما زال على أحدهم أن يقرّر.', 'Quelqu’un doit encore décider.')], ['ok', L('In hand', 'قيد المتابعة', 'Suivi'), L('Someone is already looking into it.', 'هناك من يتابعه بالفعل.', 'Quelqu’un s’en occupe déjà.')]],
+  tryIt: L('Try it', 'جرّبه', 'Essayer'), need: { en: ['', 'report needs a decision', 'reports need a decision', 'reports need a decision'], ar: ['', 'بلاغ يحتاج إلى قرار', 'بلاغان يحتاجان إلى قرار', 'بلاغات تحتاج إلى قرار'], fr: ['', 'signalement attend une décision', 'signalements attendent une décision', 'signalements attendent une décision'] },
+  how: L('How serious is it?', 'ما مدى خطورته؟', 'Est-ce grave ?'), grades: [L('It almost happened', 'كاد أن يحدث', 'Presque arrivé'), L('Mild harm', 'ضرر بسيط', 'Dommage léger'), L('Severe harm', 'ضرر شديد', 'Dommage grave')], who: L('Who will look into it?', 'من سيتابعه؟', 'Qui s’en occupe ?'), whos: [L('Nadia', 'نادية', 'Nadia'), L('Walid', 'وليد', 'Walid')],
+  clear: L('All clear', 'لا شيء بانتظارك', 'Tout est réglé'), clearP: L('Every open report is in someone’s hands.', 'كل بلاغ مفتوح له من يتابعه.', 'Chaque signalement ouvert est suivi.'), again: L('Try again', 'أعد التجربة', 'Recommencer'), sample: L('A sample hospital. Every name and report is invented.', 'مستشفى للعرض. كل الأسماء والبلاغات مختلقة.', 'Hôpital fictif. Noms et signalements inventés.'),
+  tourIt: L('Take a tour', 'ابدأ الجولة', 'Suivre la visite'), leave: L('Leave tour', 'إنهاء الجولة', 'Quitter'), home: L('Back to the page', 'العودة إلى الصفحة', 'Retour à la page'), next: L('Next', 'التالي', 'Suivant'), back: L('Back', 'رجوع', 'Retour'), of: L('{n} of {m}', '{n} من {m}', '{n} sur {m}'),
+  tour: [
+    ['incidents', L('A nurse reports a problem.', 'يُبلغ التمريض عن مشكلة.', 'Le personnel signale un problème.'), L('The wrong wristband was printed for a patient. Reporting it takes about two minutes.', 'طُبع سوار تعريف خاطئ لمريض. ويستغرق الإبلاغ نحو دقيقتين.', 'Un mauvais bracelet a été imprimé. Le signaler prend environ deux minutes.')],
+    ['committees', L('Someone decides.', 'أحدهم يقرّر.', 'Quelqu’un décide.'), L('A person in charge says how serious it is, and who will look into it.', 'يحدّد المسؤول مدى خطورتها ومن سيتابعها.', 'Un responsable dit si c’est grave, et qui va s’en occuper.')],
+    ['investigations', L('The team finds out why.', 'يعرف الفريق السبب.', 'L’équipe comprend pourquoi.'), L('They ask “why” step by step until they reach the real cause.', 'يسألون «لماذا» خطوة بعد خطوة حتى يصلوا إلى السبب الحقيقي.', 'Elle demande « pourquoi » pas à pas, jusqu’à la vraie cause.')],
+    ['actions', L('The fix gets an owner.', 'يصبح للحلّ مسؤول.', 'La correction a un responsable.'), L('It has a due date, and another person checks that it worked.', 'له موعد محدد، ويتحقق شخص آخر من أنه نجح.', 'Elle a une échéance, et une autre personne vérifie qu’elle marche.')],
+    ['documents', L('The procedure is updated.', 'يُحدَّث الإجراء.', 'La procédure est mise à jour.'), L('The new version is approved with a signature, and staff confirm they have read it.', 'تُعتمد النسخة الجديدة بتوقيع، ويؤكد الموظفون أنهم قرؤوها.', 'La nouvelle version est approuvée avec signature, et le personnel confirme l’avoir lue.')],
+    ['training', L('Staff are trained.', 'يتدرّب الموظفون.', 'Le personnel est formé.'), L('Attendance is signed, quizzes are marked, and certificates show when they expire.', 'الحضور موقّع، والاختبارات مصحّحة، والشهادات تُظهر تاريخ انتهائها.', 'La présence est signée, les quiz sont notés et les attestations affichent leur expiration.')],
+  ],
+  why: L('Why?', 'لماذا؟', 'Pourquoi ?'), whys: [L('Two patients had the same family name.', 'مريضان يحملان اسم العائلة نفسه.', 'Deux patients avaient le même nom.'), L('The print list showed only family names.', 'قائمة الطباعة تُظهر اسم العائلة فقط.', 'La liste n’affichait que le nom de famille.')],
+  fix: L('Show the birth date on every print list', 'إظهار تاريخ الميلاد في كل قائمة طباعة', 'Afficher la date de naissance sur chaque liste'), owner: L('With Walid', 'لدى وليد', 'Suivi par Walid'), due: L('Due in 9 days', 'يستحق خلال 9 أيام', 'À faire sous 9 jours'),
+  risk: L('Two patients with the same name', 'مريضان بالاسم نفسه', 'Deux patients de même nom'), likely: L('Likely', 'محتمل', 'Probable'), serious: L('serious', 'شديد', 'grave'), grade: L('How serious', 'مدى الخطورة', 'Gravité'), looks: L('Looks into it', 'يتابعه', 'Suivi par'), mark: L('Birth date added to the list', 'أُضيف تاريخ الميلاد إلى القائمة', 'Date de naissance ajoutée à la liste'),
+  demoH: L('See it with your own departments.', 'شاهده مع أقسامك أنت.', 'Voyez-le avec vos propres services.'), demoP: L('Tell us where you work, and we will show you Trustline the way your hospital would use it.', 'أخبرنا أين تعمل، ونعرض لك Trustline كما سيستخدمه مستشفاك.', 'Dites-nous où vous travaillez, et nous vous montrerons Trustline tel que votre hôpital l’utiliserait.'), name: L('Your name', 'الاسم', 'Votre nom'), org: L('Hospital or clinic', 'المستشفى أو العيادة', 'Hôpital ou clinique'), made: L('Names, reports and figures on this page are examples.', 'الأسماء والبلاغات والأرقام في هذه الصفحة أمثلة.', 'Les noms, signalements et chiffres de cette page sont des exemples.'), foot: L('Trustline is a Clinova product.', 'Trustline من منتجات Clinova.', 'Trustline est un produit Clinova.'), mail: L('Work email', 'بريد العمل', 'E-mail professionnel'),
+};
+</script>
+<script>
+/* The product's living light. One drawing context, copied small into each lit
+   section; thirty pictures a second at most, only while seen, and still while
+   the page scrolls, so scrolling stays smooth. No library. */
+const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+const Light = (() => {
+  const src = document.createElement('canvas'); let gl = null; try { gl = src.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); } catch { gl = null; }
+  const FS = `precision mediump float; uniform vec2 r; uniform vec3 ring; uniform float t, heat, done, beat; uniform vec3 hue, k1, k2, k3;
+  float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){ vec2 p=gl_FragCoord.xy/r.y, c=ring.xy; float a=t*.09;
+    vec2 q=vec2(n(p*2.1+a),n(p*2.1-a+7.)); float f=n(p*2.6+q*1.9+vec2(a,-a*.7)); float g=n(p*1.5-q*1.4+a*.6+3.);
+    float w1=smoothstep(0.,.5,heat), w2=smoothstep(.5,1.,heat); /* What waits deepens the look's own colour; it never becomes another one. */ vec3 deep=k1*mix(mix(1.,.72,w1),.5,w2)*(1.+.5*done), mid=k2*mix(mix(1.,.8,w1),.62,w2)*(1.+.25*done), hi=k3*mix(mix(1.,.9,w1),.8,w2);
+    vec3 col=mix(deep,mid,smoothstep(.25,.85,f)); col=mix(col,hi,smoothstep(.62,1.,g*f*1.9)*.55);
+    vec2 d=p-c; float l=length(d), w=n(d/max(l,.001)*1.6+t*.35)-.5, R=ring.z*(1.+.045*w*(1.+heat)+.018*beat);
+    float glow=exp(-abs(l-R)*26.), body=smoothstep(R,R*.2,l), H=step(.01,hue.r+hue.g+hue.b); vec3 rc=mix(k3+vec3(.18,.24,.20),k3*.9+vec3(.38,.42,.40),max(done,1.-w1)); rc=mix(rc,vec3(.80,1.,.88),done*.6); rc=mix(rc,hue,H*.75);
+    col=mix(col,deep*.62,body*.72); col+=rc*glow*.62+rc*exp(-abs(l-R)*7.)*.16; col=mix(col,mix(col,hue*.42,.5),H*smoothstep(1.3,.0,p.y)); col*=.9; col+=(h(gl_FragCoord.xy+t)-.5)*.014;
+    float Y=dot(pow(max(col,0.),vec3(2.2)),vec3(.2126,.7152,.0722)); col*=pow(min(1.,(.12+.62*glow*glow)/max(Y,.001)),.4545); gl_FragColor=vec4(col,1.); }`;
+  let U = null;
+  if (gl) try {
+    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    U = Object.fromEntries(['r', 'ring', 't', 'heat', 'done', 'beat', 'hue', 'k1', 'k2', 'k3'].map((k) => [k, gl.getUniformLocation(pr, k)]));
+  } catch (e) { console.warn(e); U = null; }
+  const BASE = [[0.01, 0.088, 0.05], [0.018, 0.31, 0.165], [0.16, 0.62, 0.36]];
+  const all = {}; let base = BASE, id = 0, last = 0, T0 = 7, beat = 0, still = 0;
+  const rgb = (x) => (x ? [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255) : [0, 0, 0]);
+  function draw(s) {
+    const { width: w, height: h } = s.box; if (!U || w < 2) return; if (src.width < w || src.height < h) { src.width = Math.max(src.width, w); src.height = Math.max(src.height, h); }
+    const n = s.now; gl.viewport(0, 0, w, h); gl.uniform2f(U.r, w, h); gl.uniform3fv(U.ring, n.ring); gl.uniform1f(U.t, T0 + s.seed); gl.uniform1f(U.heat, n.heat); gl.uniform1f(U.done, n.done); gl.uniform1f(U.beat, beat); gl.uniform3fv(U.hue, n.hue); gl.uniform3fv(U.k1, base[0]); gl.uniform3fv(U.k2, base[1]); gl.uniform3fv(U.k3, base[2]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    s.pen.drawImage(src, 0, src.height - h, w, h, 0, 0, w, h);
+  }
+  function ease(s, k) { const { now: n, to } = s; n.heat += (to.heat - n.heat) * k; n.done += (to.done - n.done) * k; for (let j = 0; j < 3; j++) { n.hue[j] += (to.hue[j] - n.hue[j]) * k; n.ring[j] += (to.ring[j] - n.ring[j]) * Math.min(1, k * 1.8); } }
+  const seen = () => Object.values(all).filter((s) => s.seen);
+  function loop(t) {
+    id = 0; if (document.hidden || quiet.matches || !seen().length) return; id = requestAnimationFrame(loop); if (t - last < 31 || t < still) return;
+    const dt = Math.min(0.1, (t - last) / 1000); last = t; T0 += dt; const b = (T0 % 4.6) / 4.6; beat = Math.exp(-(((b - 0.18) / 0.09) ** 2)) + 0.6 * Math.exp(-(((b - 0.36) / 0.1) ** 2)); for (const s of seen()) { ease(s, 1 - Math.exp(-dt * 3.2)); draw(s); }
+  }
+  const go = () => { if (!id && !quiet.matches) id = requestAnimationFrame(loop); }; const paint = (s) => { if (quiet.matches || !s.drawn) { ease(s, 1); s.drawn = true; draw(s); } go(); };
+  const eye = new IntersectionObserver((es) => { for (const e of es) all[e.target.dataset.light].seen = e.isIntersecting; go(); }, { rootMargin: '80px' });
+  for (const el of document.querySelectorAll('[data-light]')) { const box = el.querySelector('canvas'); all[el.dataset.light] = { el, box, pen: box.getContext('2d', { alpha: false }), seed: Object.keys(all).length * 19, seen: false, h: 1, now: { heat: 0, done: 0, hue: [0, 0, 0], ring: [0.3, 0.5, 0.2] }, to: { heat: 0, done: 0, hue: [0, 0, 0], ring: [0.3, 0.5, 0.2] } }; eye.observe(el); }
+  document.addEventListener('visibilitychange', go);
+  return {
+    size() { for (const s of Object.values(all)) { const w = s.el.clientWidth, h = s.el.clientHeight, k = Math.min(0.5, 760 / Math.max(w, h)), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)); s.h = h; if (s.box.width !== W || s.box.height !== H) { s.box.width = W; s.box.height = H; s.drawn = false; paint(s); } } },
+    /** Where a section's ring stands, in that section's own pixels. */
+    ring(k, x, y, r, jump) { const s = all[k]; s.to.ring = [x / s.h, 1 - y / s.h, r / s.h]; if (jump || !s.placed) { s.now.ring = s.to.ring.slice(); s.placed = true; s.drawn = false; } paint(s); },
+    mood(k, heat, done = 0, hue = null) { const s = all[k]; Object.assign(s.to, { heat, done, hue: rgb(hue) }); paint(s); },
+    /** The light holds still while a finger moves the page. */
+    rest() { still = performance.now() + 140; go(); },
+  };
+})();
+</script>
+<script>
+/* The opening: thousands of points of light gather from all over the screen into
+   one thing at a time, each a part of the product a visitor already knows by
+   sight. All the movement is worked out on the graphics chip, so a phone only
+   passes a few numbers per picture. It rests when unseen, hidden or not wanted. */
+const Spark = (() => {
+  const box = document.querySelector('#spark'), N = innerWidth < 900 || matchMedia('(pointer: coarse)').matches ? 16000 : 28000; let gl = null; try { gl = box.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch { gl = null; }
+  let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, TAU = Math.PI * 2;
+  /* ---- Drawing in points: k says how bright, 0 dim, 1 the line itself, 2 white, 3 the one warm signal ---- */
+  const line = (pts, k = 1, w = 1, j = 0.009) => ({ pts, k, w, j });
+  const arc = (x, y, r, a = 0, b = TAU, z = 0, ry = r) => Array.from({ length: 49 }, (_, i) => { const t = a + ((b - a) * i) / 48; return [x + r * Math.cos(t), y + ry * Math.sin(t), z]; });
+  const floor = (y, r, a = 0, b = TAU, z = 0) => arc(0, 0, r, a, b).map(([x, q]) => [x, y, q + z]);
+  const bez = (p, n = 16) => { const o = []; for (let i = 0; i + 3 < p.length; i += 3) for (let s = 0; s <= n; s++) { const t = s / n, u = 1 - t, c = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; o.push([0, 1, 2].map((d) => c.reduce((v, q, h) => v + q * (p[i + h][d] || 0), 0))); } return o; };
+  const at = (pts, x = 0, y = 0, z = 0, s = 1) => pts.map((p) => [p[0] * s + x, p[1] * s + y, (p[2] || 0) + z]);
+  const shut = (p) => [...p, p[0]];
+  const round = (x, y, w, h, r, z) => shut([...arc(x + w - r, y + h - r, r, 0, TAU / 4, z), ...arc(x + r, y + h - r, r, TAU / 4, TAU / 2, z), ...arc(x + r, y + r, r, TAU / 2, TAU * 0.75, z), ...arc(x + w - r, y + r, r, TAU * 0.75, TAU, z)]);
+  const area = (pts, k = 0, w = 1) => ({ pts, k, w, area: true });
+  const slab = (pts, d, k = 1) => [line(at(pts, 0, 0, d), k, 1.5), line(at(pts, 0, 0, -d), 0, 0.7), area(at(pts, 0, 0, 0), 0, 0.5)];
+  const base = [line(floor(-1.04, 0.78), 1, 0.5), line(floor(-1.04, 1), 0, 0.4), ...Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * TAU, c = Math.cos(a), s = Math.sin(a); return line([[c * 1.05, -1.04, s * 1.05], [c * (i % 3 ? 1.09 : 1.16), -1.04, s * (i % 3 ? 1.09 : 1.16)]], 0, 0.7); })];
+  const FORMS = [
+    () => { const v = (x, y) => [(x - 12) / 8.6, (12 - y) / 8.6 + 0.02, 0], o = shut([...bez([v(12, 21), v(7.5, 20), v(4, 17), v(4, 12)]), v(4, 6), v(12, 3), v(20, 6), v(20, 12), ...bez([v(20, 12), v(20, 17), v(16.5, 20), v(12, 21)])]); return [...slab(o, 0.14), line(at(o, 0, 0, 0.14, 0.86), 0, 0.5), line([[-1.75, -0.03, 0.3], [-0.5, -0.03, 0.3], [-0.3, -0.03, 0.3], [-0.1, 0.44, 0.3], [0.16, -0.52, 0.3], [0.36, 0.14, 0.3], [0.46, -0.03, 0.3], [1.75, -0.03, 0.3]], 2, 2.6, 0.014)]; },
+    () => { const o = shut([...arc(0, 0.84, 0.13, TAU * 0.08, TAU * 0.42), ...arc(-0.86, -0.68, 0.13, TAU * 0.42, TAU * 0.75), ...arc(0.86, -0.68, 0.13, TAU * 0.75, TAU * 1.08)]); return [...slab(o, 0.13), line([[0, 0.38, 0.26], [0, -0.2, 0.26]], 3, 7, 0.05), line(arc(0, -0.46, 0.035, 0, TAU, 0.26), 3, 9, 0.035)]; },
+    () => { const sheet = (x, y, z, k) => { const p = [[-0.62, -0.85, 0], [0.62, -0.85, 0], [0.62, 0.55, 0], [0.32, 0.85, 0], [-0.62, 0.85, 0]]; return [line(shut(at(p, x, y, z)), k, k ? 1.7 : 0.8), area(at(p, x, y, z), 0, k ? 0.35 : 0.2)]; }, bar = (y, b, k = 1) => line([[-0.42, y, 0.4], [b, y, 0.4]], k, 1.8, 0.016); return [...sheet(0.3, 0.16, -0.42, 0), ...sheet(0.15, 0.08, 0, 0), ...sheet(0, 0, 0.4, 1), line([[0.32, 0.85, 0.4], [0.32, 0.55, 0.4], [0.62, 0.55, 0.4]], 1, 1.4), bar(0.52, 0.1, 2), bar(0.3, 0.42), bar(0.12, 0.42), bar(-0.06, 0.42), bar(-0.24, 0.2), line(bez([[-0.42, -0.62, 0.46], [-0.3, -0.3, 0.46], [-0.22, -0.42, 0.46], [-0.26, -0.6, 0.46], [-0.18, -0.4, 0.46], [-0.06, -0.42, 0.46], [-0.1, -0.58, 0.46], [0, -0.44, 0.46], [0.14, -0.5, 0.46], [0.36, -0.52, 0.46]]), 2, 2.4)]; },
+    () => { const y = 0.36, b = [[-1.12, y, 0], [0, y + 0.1, 0.82], [1.12, y, 0], [0, y - 0.1 + 0.2, -0.82]], cap = (h, k, w) => line(floor(h, 0.56), k, w); return [line(shut(b), 2, 2), line(shut(at(b, 0, -0.07)), 1, 0.8), area(b, 1, 1.3), cap(0.16, 1, 1), cap(-0.32, 1, 1.6), cap(-0.1, 0, 0.8), ...Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * TAU; return line([[Math.cos(a) * 0.56, 0.2, Math.sin(a) * 0.56], [Math.cos(a) * 0.56, -0.32, Math.sin(a) * 0.56]], 0, 0.8); }), line([[0, y + 0.08, 0], [0.88, y + 0.04, 0.24], [0.92, -0.22, 0.26]], 2, 1.6), line([[0.92, -0.22, 0.26], [0.92, -0.6, 0.26]], 2, 4.5, 0.05)]; },
+    () => { const c = [-0.2, 0.2], q = [...arc(c[0], c[1] + 0.16, 0.2, TAU * 0.5, -TAU * 0.12, 0.1), [c[0] + 0.02, c[1] - 0.06, 0.1], [c[0], c[1] - 0.18, 0.1]]; return [line(arc(...c, 0.74, 0, TAU, 0.08), 1, 1.8), line(arc(...c, 0.74, 0, TAU, -0.08), 1, 0.9), line(arc(...c, 0.65, 0, TAU, 0.08), 0, 0.8), area(arc(...c, 0.65), 0, 0.5), line([[0.38, -0.36, 0], [0.98, -0.94, 0]], 1, 8, 0.065), line(q, 2, 4, 0.024), line(arc(c[0], c[1] - 0.35, 0.02, 0, TAU, 0.1), 2, 9, 0.024)]; },
+    () => [line(arc(0, 0, 0.92, TAU * 0.25, -TAU * 0.6, 0), 1, 3, 0.03), line(arc(0, 0, 0.92, TAU * 0.25, TAU * 0.4, 0), 0, 1), line(arc(0, 0, 0.74, 0, TAU, -0.12), 0, 0.6), line([[-0.42, 0.02, 0.2], [-0.12, -0.3, 0.2], [0.44, 0.34, 0.2]], 2, 8, 0.042)],
+    () => { const o = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const s = 0.4, x = -0.94 + i * 0.49, y = -0.94 + j * 0.49, v = i + j, z = v * 0.05, p = round(x, y, s, s, 0.06, z); o.push(line(p, v > 2 ? 1 : 0, v > 2 ? 1.2 : 0.8)); if (v > 3) o.push(area(p, v > 5 ? 3 : 1, v > 5 ? 3 : v - 3.2)); } o.push(line(arc(-0.94 + 0.69, -0.94 + 0.69, 0.11, 0, TAU, 0.34), 2, 5, 0.03), line([[-0.1, -0.1, 0.36], [0.5, 0.5, 0.42]], 2, 1.2)); return o; },
+    () => { const man = (x, y, z, s, k) => { const b = shut([...arc(0, -0.72, 0.62, 0, TAU / 2, 0, 0.54), [-0.62, -0.86, 0], [0.62, -0.86, 0]]); return [line(at(arc(0, 0.28, 0.32), x, y, z, s), k, 1.7), area(at(arc(0, 0.28, 0.32), x, y, z, s), k ? 1 : 0, 0.8), line(at(b, x, y, z, s), k, 1.5), area(at(b, x, y, z, s), k ? 1 : 0, 0.6)]; }; return [...man(-0.82, 0.12, -0.4, 0.78, 0), ...man(0.82, 0.12, -0.4, 0.78, 0), ...man(0, 0.12, 0.3, 1.04, 2)]; },
+    () => { const o = [], hs = [0.55, 0.85, 0.72, 1.2, 1.62], top = []; hs.forEach((h, i) => { const x = -1 + i * 0.44, w = 0.28, y = -0.95, d = 0.14, f = (z) => shut([[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]]); o.push(line(f(d), 1, 1.3), line(f(-d), 0, 0.7), area(f(d).slice(0, 4), i === 4 ? 1 : 0, i === 4 ? 1.8 : 0.9)); for (const [q, r] of [[x, y + h], [x + w, y + h], [x + w, y]]) o.push(line([[q, r, d], [q, r, -d]], 1, 1)); top.push([x + w / 2, y + h + 0.16, 0.2]); }); o.push(line(top, 2, 2.4), ...top.map((p) => line(arc(p[0], p[1], 0.04, 0, TAU, 0.2), 2, 5, 0.02))); return o; },
+  ];
+  function fill(parts) {
+    const all = [...parts, ...base], len = all.map((p) => { if (p.area) { let a = 0; p.pts.forEach((q, i) => { const r = p.pts[(i + 1) % p.pts.length]; a += q[0] * r[1] - r[0] * q[1]; }); return Math.max(0.5, Math.abs(a / 2)) * 1.6 * p.w; } let l = 0; for (let i = 1; i < p.pts.length; i++) l += Math.hypot(...[0, 1, 2].map((d) => p.pts[i][d] - p.pts[i - 1][d])); return l * p.w; }), sum = len.reduce((a, b) => a + b, 0), out = new Float32Array(N * 4); let n = 0, c = 0;
+    all.forEach((p, i) => {
+      c += len[i]; const end = i === all.length - 1 ? N : Math.round((c / sum) * N), way = p.area ? shut(p.pts) : p.pts, run = [0]; for (let q = 1; q < way.length; q++) run.push(run[q - 1] + Math.hypot(...[0, 1, 2].map((d) => way[q][d] - way[q - 1][d]))); const mid = p.area && [0, 1, 2].map((d) => p.pts.reduce((v, q) => v + q[d], 0) / p.pts.length);
+      for (; n < end; n++) { let v; if (p.area) { const u = rnd() * run[run.length - 1]; let q = 0; while (q < run.length - 2 && run[q + 1] < u) q++; const a = way[q], b = way[q + 1], s = Math.sqrt(rnd()), h = rnd(); v = [0, 1, 2].map((d) => mid[d] * (1 - s) + s * (a[d] * (1 - h) + b[d] * h)); } else { const w = rnd() * run[run.length - 1]; let q = 1; while (q < run.length - 1 && run[q] < w) q++; const h = (w - run[q - 1]) / Math.max(1e-6, run[q] - run[q - 1]), g = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * p.j, e = rnd() * TAU; v = [0, 1, 2].map((d) => p.pts[q - 1][d] * (1 - h) + p.pts[q][d] * h); v[0] += g * Math.cos(e); v[1] += g * Math.sin(e); v[2] += (rnd() - 0.5) * p.j * 2; } out.set([...v, p.k + (p.area ? 0.4 : 0)], n * 4); }
+    });
+    for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); for (let d = 0; d < 4; d++) { const v = out[i * 4 + d]; out[i * 4 + d] = out[j * 4 + d]; out[j * 4 + d] = v; } } return out;
+  }
+  const VS = `precision highp float; attribute vec4 a,b,s; uniform float m,t,k,px,gone,push; uniform vec2 r,mid,ptr,lean,flip; varying float v; varying float c; varying float far; varying float glow;
+  void main(){ float d=clamp(m*1.55-s.x*.55,0.,1.); d=d*d*(3.-2.*d); vec3 A=a.xyz,B=b.xyz; A.x*=flip.x; B.x*=flip.y; vec3 p=mix(A,B,d); float e=sin(d*3.14159); c=mix(a.w,b.w,step(.5,d));
+    float w=e*(1.1+s.y*1.7), cs=cos(w), sn=sin(w); p.xz=mat2(cs,-sn,sn,cs)*p.xz; p*=1.+e*(.12+.75*s.z*s.z); p.y+=e*(s.w-.45)*.7;
+    p+=.007*vec3(sin(t*1.3+s.x*40.),cos(t*1.1+s.y*40.),sin(t+s.z*40.)); far=step(.935,s.w);
+    if(far>.5) p=vec3(fract(s.x+t*.006*(s.y-.5))*7.-3.5, fract(s.y*7.3+t*.012*(.4+s.z))*6.-3., s.z*3.4-2.2);
+    float yw=sin(t*.42)*.46+lean.x*.5, pt=.2+sin(t*.31)*.05+lean.y*.3; cs=cos(yw); sn=sin(yw); p.xz=mat2(cs,sn,-sn,cs)*p.xz; cs=cos(pt); sn=sin(pt); p.yz=mat2(cs,sn,-sn,cs)*p.yz;
+    float f=4.4/(4.4-p.z); vec2 q=mid+vec2(p.x,-p.y)*f*k; vec2 h=q-ptr; float l=length(h)+.01, R=k*.42; q+=h/l*R*exp(-l*l/(R*R))*push; q+=vec2((s.x-.5)*1.4,-(.3+s.y))*gone*k*1.6;
+    float line=(p.y-(fract(t*.17)*3.6-1.8))*5.; v=(.62+.28*sin(t*2.+s.y*50.)+.95*exp(-line*line))*clamp(.55+p.z*.5,.25,1.15)*(1.-gone); v*=mix(1.,.55,e); if(far>.5) v*=.5;
+    gl_Position=vec4(q/r*2.-1.,0.,1.); gl_Position.y*=-1.; glow=far<.5&&s.y>.955?1.:0.; gl_PointSize=px*f*mix(1.5+1.5*s.z*s.z+(c>1.9&&c<2.3?.5:0.)+(c>2.9?.5:0.)+far*1.4,15.+16.*s.z,glow); }`;
+  const FS = `precision mediump float; uniform vec3 hue; varying float v; varying float c; varying float far; varying float glow; void main(){ vec2 d=gl_PointCoord-.5; float l=dot(d,d)*4.; if(l>1.) discard; vec3 w=c>2.9?vec3(1.,.74,.36):c>1.9&&c<2.3?mix(hue,vec3(1.),.8):hue; float g=c<.9?(c>.2?.24:.42):c>1.1&&c<1.9?.42:1.; if(far>.5) g=.5; float o=min(1.,(1.-l)*1.5*g*v); if(glow>.5) o=(1.-l)*(1.-l)*.13*g*v; gl_FragColor=vec4(w*o,o); }`;
+  let U = null, bufs = [], loc = {}, id = 0, seen = false, last = 0, t = 3, m = 1, from = 0, to = 0, flip = [1, 1], mirror = false, W = 0, H = 0, dpr = 1, mid = [0, 0], k = 100, gone = 0, hue = [0.42, 1, 0.66], ptr = [-999, -999], push = 0, want = 0, lean = [0, 0], aim = [0, 0], tick = null, road = null, goal = 0, way = 0, then = -1, fade = 0, dim = 0;
+  const side = (i) => (mirror && (i === 2 || i === 4) ? -1 : 1);
+  function walk() { const i = Math.min(road.length - 2, Math.max(0, Math.floor(way))); from = road[i]; to = road[i + 1]; flip = [side(from), side(to)]; const q = Math.max(0, Math.min(1, (way - i - 0.12) / 0.76)); m = from === to ? 1 : q; }
+  function step(i) { from = to; to = i; flip = [side(from), side(to)]; m = quiet.matches ? 1 : 0; }
+  const buf = (data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; }, form = (i) => (bufs[i] ||= buf(fill(FORMS[i]())));
+  if (gl) try {
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
+    U = Object.fromEntries(['m', 't', 'k', 'px', 'gone', 'push', 'r', 'mid', 'ptr', 'lean', 'flip', 'hue'].map((n) => [n, gl.getUniformLocation(pr, n)])); for (const n of ['a', 'b', 's']) { loc[n] = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(loc[n]); }
+    const s = new Float32Array(N * 4).map(rnd), dust = new Float32Array(N * 4); for (let i = 0; i < N; i++) dust.set([(rnd() - 0.5) * 6.4, (rnd() - 0.5) * 6, (rnd() - 0.5) * 3, rnd() < 0.2 ? 1 : 0], i * 4);
+    buf(s); gl.vertexAttribPointer(loc.s, 4, gl.FLOAT, false, 0, 0); bufs[FORMS.length] = buf(dust); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    box.addEventListener('webglcontextlost', (e) => { e.preventDefault(); U = null; document.documentElement.classList.add('flat'); });
+  } catch (e) { console.warn(e); U = null; }
+  if (!U) document.documentElement.classList.add('flat');
+  function draw() {
+    if (!U || !W) return; gl.viewport(0, 0, box.width, box.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindBuffer(gl.ARRAY_BUFFER, form(from)); gl.vertexAttribPointer(loc.a, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, form(to)); gl.vertexAttribPointer(loc.b, 4, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(U.m, m); gl.uniform1f(U.t, t); gl.uniform1f(U.k, k); gl.uniform1f(U.px, dpr * Math.max(0.85, Math.min(1.5, k / 150))); gl.uniform1f(U.gone, gone); gl.uniform1f(U.push, push); gl.uniform2f(U.r, W, H); gl.uniform2f(U.mid, ...mid); gl.uniform2f(U.ptr, ...ptr); gl.uniform2f(U.lean, ...lean); gl.uniform2f(U.flip, ...flip); gl.uniform3f(U.hue, ...hue); gl.drawArrays(gl.POINTS, 0, N);
+  }
+  function loop(now) { id = 0; if (!seen || document.hidden || quiet.matches || !U) { last = 0; return; } id = requestAnimationFrame(loop); const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; t += dt; if (road) { if (Math.abs(goal - way) > 0.0005) { way += (goal - way) * Math.min(1, dt * 11); walk(); } } else { if (m < 1) m = Math.min(1, m + (dt / 1.5) * (then >= 0 ? 3.2 : 1)); if (m >= 1 && then >= 0) { const n = then; then = -1; step(n); } } fade += (dim - fade) * Math.min(1, dt * 5); gone = fade; push += (want - push) * Math.min(1, dt * 7); for (const i of [0, 1]) lean[i] += (aim[i] - lean[i]) * Math.min(1, dt * 3); draw(); tick?.(dt); }
+  const go = () => { if (quiet.matches) { if (road) { way = Math.round(goal); walk(); if (way >= road.length - 1) m = 1; } else m = 1; gone = fade = dim; draw(); } else if (!id) id = requestAnimationFrame(loop); };
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; go(); }).observe(box); document.addEventListener('visibilitychange', go);
+  { const sec = document.body; sec.addEventListener('pointermove', (e) => { const b = box.getBoundingClientRect(); ptr = [e.clientX - b.x, e.clientY - b.y]; aim = [((e.clientX - b.x) - mid[0]) / W, ((e.clientY - b.y) - mid[1]) / H]; want = 1; }); for (const n of ['pointerleave', 'pointerup', 'pointercancel']) sec.addEventListener(n, () => { want = 0; aim = [0, 0]; }); }
+  return {
+    ok: () => !!U, count: FORMS.length,
+    /** Where the figure stands, in the section's own pixels. */
+    size(w, h, x, y, r) { const d = Math.min(devicePixelRatio || 1, 2); mid = [x, y]; k = r; if (w !== W || h !== H || d !== dpr) { W = w; H = h; dpr = d; box.width = Math.round(w * d); box.height = Math.round(h * d); } go(); if (!id) draw(); },
+    show(i) { road = null; if (i !== to || then >= 0) { if (m < 1 && !quiet.matches) then = i; else step(i); } go(); },
+    /** The figure follows the finger: list the forms in order, then say how far along the page is. */
+    follow(list, at) { road = list; then = -1; way = goal = at; walk(); go(); }, along(at) { goal = at; go(); },
+    begin(i) { from = FORMS.length; to = i; m = quiet.matches ? 1 : 0; go(); }, rtl(v) { mirror = v; }, leave(v) { dim = v; go(); }, each(f) { tick = f; },
+  };
+})();
+</script>
+<script>
+/* One page to scroll, and a tour through it for whoever wants to be led. */
+const Q = (s, el = document) => el.querySelector(s), QQ = (s, el = document) => [...el.querySelectorAll(s)];
+const S = { lang: 'en', tour: 0, reports: [], grade: -1 }, wide = matchMedia('(min-width: 900px), (min-width: 600px) and (max-height: 560px)');
+const T = (o, v = {}) => (o[S.lang] ?? o.en).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? ''), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), t = (o, v) => esc(T(o, v));
+const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, TICK = ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), GO = ico('<path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>'), feat = (k) => FEATS.find((f) => f[0] === k), form = (k) => FEATS.findIndex((f) => f[0] === k) + 1;
 
-/* ================= DESIGN 1  Calm clinical ================= */
-const d1=()=>`${header('d1','calm')}
-<section class="hero"><div class="wrap">
- <div>
-  <span class="kick">${ic('shield')}${C.kick}</span>
-  <h1>${C.h1}</h1>
-  <p class="lead">${C.lead}</p>
-  <div class="ctas"><a class="btn p" href="#d1-about">Request a demo ${ic('arrow')}</a><a class="btn s" href="#d1-how">See how it works</a></div>
-  <div class="facts">${C.facts.map(([i,t])=>`<span>${ic(i)}${t}</span>`).join('')}</div>
- </div>
- <div>
- <div class="stagehero">
-  <div class="mock" role="img" aria-label="Trustline home screen showing a quality overview across incidents, actions, policies, training, risks and committees">
-   <div class="mbar"><i></i><i></i><i></i><span style="margin-inline-start:8px">Trustline · Home</span></div>
-   <div class="mbody">
-    <div class="mside"><span class="on">Home</span><span>Incidents</span><span>Investigations</span><span>Actions</span><span>Policies</span><span>Risks</span><span>Training</span><span>Committees</span><span>Reports</span></div>
-    <div class="mmain">
-     <div class="qh"><h4>Quality overview</h4><span class="ref">All departments · December</span></div>
-     <div class="qt">
-      <div><span>Open incidents</span><b>38</b><em>12 new this week</em></div>
-      <div><span>Actions on track</span><b>9 of 12</b><em>3 due this week</em></div>
-      <div><span>Policies acknowledged</span><b>91%</b><i class="bar"><i style="width:91%"></i></i></div>
-      <div><span>Training complete</span><b>87%</b><i class="bar"><i style="width:87%"></i></i></div>
-     </div>
-     <div class="qp">
-      <div><h5>Top risks</h5>
-       <p><i class="bd b3"></i>Medication look-alike storage</p><p><i class="bd b2"></i>Patient falls at night</p><p><i class="bd b1"></i>Lab sample labelling</p></div>
-      <div><h5>Coming up</h5>
-       <p><b>Tue</b>Patient safety committee</p><p><b>Jan 9</b>Fire safety review due</p><p><b>Jan 14</b>Falls policy review</p></div>
-     </div>
-    </div>
-   </div>
-  </div>
-  <div class="float f1" aria-hidden="true"><span class="fi">${ic('phone')}</span><div><b>Near miss reported</b><span>From a QR code, anonymous</span></div></div>
-  <div class="float f2" aria-hidden="true"><span class="fi">${ic('doc')}</span><div><b>Policy approved</b><span>Medication storage, version 5</span></div></div>
- </div>
- <p class="ex">Example screens with made-up data.</p>
- </div>
-</div></section>
+/* ---- The pieces every version is made of ---- */
+const SHOT = {
+  incidents: () => `<b>${t(REPORTS[0].title)}</b><small>${t(UNIT.er)}</small><ol class="mini"><li class="on">${t(SHOWN.received)}</li><li class="on">${t(SHOWN.review)}</li><li>${t(SHOWN.closed)}</li></ol>`,
+  documents: () => `<b>${t(SHOWN.policy)}</b><small>${t(SHOWN.version)}</small><span class="fill" style="--v:92%"></span><em>${t(SHOWN.read)}</em>`,
+  training: () => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return `<b>${t(SHOWN.course)}</b><small class="yes">${TICK}${t(SHOWN.quiz)}</small><em>${t(SHOWN.valid, { d: new Intl.DateTimeFormat(S.lang === 'ar' ? 'ar-u-nu-latn' : S.lang, { month: 'long', year: 'numeric' }).format(d) })}</em>`; },
+  investigations: () => `<ol class="ask">${W.whys.map((w) => `<li><b>${t(W.why)}</b>${t(w)}</li>`).join('')}</ol>`,
+  actions: () => `<b>${t(W.fix)}</b><dl><div><dt>${t(W.owner)}</dt><dd>${t(W.due)}</dd></div></dl>`,
+  risks: () => `<b>${t(W.risk)}</b><small>${t(W.likely)}, ${t(W.serious)}</small><small class="yes">${TICK}${t(W.mark)}</small>`,
+  committees: () => `<b>${t(REPORTS[0].title)}</b><dl><div><dt>${t(W.grade)}</dt><dd>${t(W.grades[0])}</dd></div><div><dt>${t(W.looks)}</dt><dd>${t(W.whos[0])}</dd></div></dl>`,
+};
+const shot = (k) => (SHOT[k] ? `<div class="shot">${SHOT[k]()}</div>` : ''), demo = () => `<button class="pill" type="button" data-demo>${t(W.demo)}</button>`;
+const part = (k, more = '') => `<h2>${t(feat(k)[1])}</h2><p>${t(feat(k)[2])}</p>${shot(k)}${more}`;
+const key = (more = '') => `<h2>${t(W.keyH)}</h2><p>${t(W.keyP)}</p><ul class="keys">${W.keys.map(([c, n, p]) => `<li><svg viewBox="0 0 96 40" fill="none" style="stroke:var(--${c === 'late' ? 'bad' : c})" ${c === 'late' ? 'stroke-dasharray="9 17"' : ''} aria-hidden="true"><path d="M6 34C28 8 68 8 90 34"/></svg><div><b>${t(n)}</b><span>${t(p)}</span></div></li>`).join('')}</ul>${more}`;
+const tryRing = (more = '') => `<div class="ringbox"></div><div class="card" aria-live="polite"></div>${more}<p class="note">${t(W.sample)}</p>`;
+const ask4 = () => `<h2>${t(W.demoH)}</h2><p>${t(W.demoP)}</p><form id="form" novalidate><label>${t(W.name)}<input id="f-name" name="name" autocomplete="name"></label><label>${t(W.mail)}<input id="f-mail" name="email" type="email" autocomplete="email" dir="ltr"></label><label>${t(W.org)}<input id="f-org" name="org" autocomplete="organization"></label><button class="pill" type="submit">${t(W.demo)}</button><p id="formsay" role="status"></p></form>`;
 
-<section class="mods" id="d1-platform"><div class="wrap">
- <div class="mh"><div class="eyebrow">The platform</div><h2>One system for your whole healthcare quality programme</h2><p class="sub">Each module shares the same people, departments, roles, languages and audit trail, so work flows from one to the next instead of being copied between tools.</p></div>
- <div class="mg">${C.mods.map(([i,h,t])=>`<a href="#d1-features" class="mod"><span class="dot">${ic(i)}</span><b>${h}</b><span>${t}</span></a>`).join('')}</div>
-</div></section>
-<section class="b" id="d1-problem"><div class="wrap">${secHead('d1','problem','The problem',C.probT,C.probS)}<div class="prob">${probs()}</div></div></section>
-<section class="b" id="d1-how"><div class="wrap">${secHead('d1','how','How it works',C.howT,C.howS)}${stepper('d1')}</div></section>
-<section class="b" id="d1-features"><div class="wrap">${secHead('d1','features','Features',C.featT,C.featS)}<div class="bento">${bento()}</div></div></section>
-<section class="b safe" id="d1-safeguards"><div class="wrap">${secHead('d1','safe','Safeguards',C.safeT,C.safeS)}${safeArts()}${sgrid()}
- <div class="host">${C.hostL} ${C.host.map(h=>`<span>${h}</span>`).join('')}</div></div></section>
-<section class="b" id="d1-looks"><div class="wrap">${secHead('d1','looks','Looks',C.looksT,C.looksS)}${looksB()}
- <h2 style="font-size:28px;margin-top:64px">Coming next</h2>${nextB()}</div></section>
-${about('d1')}`;
-
-/* ---------- render, switch design, light/dark ---------- */
-const views={d1:d1()};
-for(const k in views)document.getElementById(k).innerHTML=views[k];
-const main=document.querySelector('main');
-const mb=document.getElementById('mode');
-function setMode(m,save){
- main.dataset.mode=m;mb.setAttribute('aria-pressed',m==='dark'?'true':'false');
- if(save){try{localStorage.setItem('tl-mode',m)}catch(e){}}
+/* ---- The ring: two plain questions for each report ---- */
+const foot = () => `<footer class="foot"><span>© 2026 Clinova</span><span>${t(W.foot)}</span><span>${t(W.made)}</span></footer>`, waits = () => S.reports.filter((r) => r.kind === 'ask');
+function ring() {
+  const box = Q('.ringbox'); if (!box) return; const n = waits().length, cur = waits()[0], at = (d) => { const a = ((d - 90) * Math.PI) / 180; return `${(100 + 88 * Math.cos(a)).toFixed(1)} ${(100 + 88 * Math.sin(a)).toFixed(1)}`; };
+  if (!Q('svg', box)) box.innerHTML = `<svg viewBox="0 0 200 200" fill="none" stroke-linecap="round" aria-hidden="true">${S.reports.map((_, i) => `<path d="M${at((i * 360) / 7 + 5)}A88 88 0 0 1 ${at(((i + 1) * 360) / 7 - 5)}"/>`).join('')}</svg><div></div>`;
+  QQ('path', box).forEach((p, i) => { const r = S.reports[i], c = !n ? '#cdffe0' : r.kind !== 'ask' ? 'var(--ok)' : r.due < 0 ? 'var(--bad)' : 'var(--wait)'; p.style.stroke = p.style.color = c; p.setAttribute('stroke-width', r === cur ? 9 : 4.5); if (r.kind === 'ask' && r.due < 0) p.setAttribute('stroke-dasharray', '7 14'); else p.removeAttribute('stroke-dasharray'); });
+  Q('div', box).innerHTML = n ? `<b>${n}</b>${esc(W.need[S.lang][n])}` : `<strong>${t(W.clear)}</strong>`;
+  const set = S.grade < 0 ? W.grades : W.whos;
+  Q('.card').innerHTML = cur ? `<div><small>${t(UNIT[cur.unit])}</small><h3>${t(cur.title)}</h3><p>${t(S.grade < 0 ? W.how : W.who)}</p><div class="picks">${set.map((w, i) => `<button class="pill" type="button" data-pick="${i}">${t(w)}</button>`).join('')}</div></div>` : `<div><h3>${t(W.clearP)}</h3><div class="cta">${demo()}<button class="pill ghost" type="button" data-again>${t(W.again)}</button></div></div>`;
 }
-let start=null;try{start=localStorage.getItem('tl-mode')}catch(e){}
-if(!start){const t=document.documentElement.dataset.theme;start=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}
-setMode(start==='dark'?'dark':'light',false);
-mb.addEventListener('click',()=>setMode(main.dataset.mode==='dark'?'light':'dark',true));
-for(const s of document.querySelectorAll('[data-stepper]')){
- const bs=[...s.querySelectorAll('button.st')],fs=[...s.querySelectorAll('figure')];
- for(const b of bs)b.addEventListener('click',()=>{const i=b.dataset.i;
-  for(const x of bs)x.setAttribute('aria-pressed',x===b?'true':'false');
-  for(const f of fs)f.classList.toggle('on',f.dataset.f===i);});
+function pick(i) { if (S.grade < 0) S.grade = i; else { waits()[0].kind = 'hand'; S.grade = -1; } ring(); Q('.card .pill')?.focus({ preventScroll: true }); }
+function fresh() { S.reports = REPORTS.map((r) => ({ ...r })); S.grade = -1; }
+
+/* ---- The page: one thing to a screen, the light follows the finger ---- */
+const ROAD = [0, form('incidents'), form('documents'), form('training'), form('reports'), form('committees'), form('committees'), 0];
+const scrollPage = () => [
+  `<h1 class="h1">${t(W.h1)}</h1><p>${t(W.sub)}</p><div class="cta"><button class="pill" type="button" data-tour>${t(W.tourIt)}</button></div><p class="hint">${ico('<path d="M12 5v14M6 13l6 6 6-6"/>')}${t(W.down)}</p>`, part('incidents'), part('documents'), part('training'),
+  `<h2>${t(W.rest)}</h2><div class="rows">${FEATS.slice(3).map(([k, n, , i]) => `<button type="button" data-row="${k}" aria-pressed="false">${ico(i)}<span><b>${t(n)}</b><small>${t(W.rests[k])}</small></span></button>`).join('')}</div>`,
+  key(), tryRing(), ask4() + foot(),
+].map((h, i) => `<section class="step ${i === 6 ? 'try full' : i === 7 ? 'full' : ''}" id="s${i}">${h}</section>`).join('');
+let tops = [], rooms = [], stand = () => {};
+function along(jump) {
+  if (S.tour || !tops.length) return; const y = scrollY; let i = 0; while (i < tops.length - 1 && y >= tops[i + 1]) i++; const p = i + Math.min(1, Math.max(0, (y - tops[i]) / ((tops[i + 1] ?? tops[i] + innerHeight) - tops[i]))); const at = Math.min(ROAD.length - 1, p);
+  const e = Math.min(1, Math.max(0, (p - i - 0.25) / 0.5)); stand(rooms[i] + ((rooms[i + 1] ?? rooms[i]) - rooms[i]) * e);
+  if (jump) Spark.follow(ROAD, at); else Spark.along(at); Spark.leave(at > 5.55 ? 1 : 0); Light.mood('open', at > 5.5 && at < 6.6 ? 0.2 : 0.7);
+  QQ('.step').forEach((s, k) => { const d = Math.abs(p - k); s.style.opacity = quiet.matches ? 1 : Math.max(0, Math.min(1, 1.45 - d * 2.1)).toFixed(2); });
 }
-for(const f of document.querySelectorAll('form.form'))f.addEventListener('submit',async e=>{e.preventDefault();
- const p=f.id.split('-')[0],note=document.getElementById(p+'-note'),v=k=>document.getElementById(p+'-'+k).value.trim();
- const d={name:v('name'),email:v('email'),org:v('org'),role:v('role')};
- if(!d.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)){note.textContent='Please add your name and a work email address.';return;}
- if(CONFIG.formEndpoint){
-  note.textContent='Sending…';
-  try{const r=await fetch(CONFIG.formEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
-   if(!r.ok)throw new Error(String(r.status));note.textContent='Thank you. We will be in touch soon.';f.reset();}
-  catch(err){note.textContent='Sorry, that did not go through. Please try again in a moment.';}
- }else if(CONFIG.demoEmail){
-  const body=`Name: ${d.name}\nWork email: ${d.email}\nOrganization: ${d.org}\nRole: ${d.role}`;
-  location.href=`mailto:${CONFIG.demoEmail}?subject=${encodeURIComponent('Trustline demo request')}&body=${encodeURIComponent(body)}`;
-  note.textContent=`Your mail app should open with the request filled in. If it does not, write to ${CONFIG.demoEmail}.`;
- }else{note.textContent='Demo requests are not switched on yet. Nothing was sent.';}
+
+/* ---- The tour: one problem, from the first report to the last lesson. 0 means nobody is on it ---- */
+const LEN = 9;
+const tourPage = () => {
+  const n = S.tour, c = W.tour[n - 1], go = `<div class="cta">${n > 1 ? `<button class="pill ghost" type="button" data-go="-1">${t(W.back)}</button>` : ''}${n < LEN ? `<button class="pill" type="button" data-go="1">${t(W.next)}</button>` : `<button class="pill ghost" type="button" data-leave>${t(W.home)}</button>`}</div>`;
+  const body = c ? `<h2><small>${t(W.of, { n, m: LEN })}</small>${t(c[1])}</h2><p>${t(c[2])}</p>${shot(c[0])}${go}` : n === 7 ? key(go) : n === 8 ? tryRing(go) : ask4() + go;
+  return `<div class="count"><div role="img" aria-label="${t(W.of, { n, m: LEN })}">${Array.from({ length: LEN }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><button type="button" data-leave>${t(W.leave)}${ico('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div><section class="step come ${n === 8 ? 'try full' : n === 9 ? 'full' : ''}">${body}</section>`;
+};
+let mark = 0; // where on the page the visitor was, to come back to
+function enter(push = true) { if (S.tour) return; mark = scrollY; S.tour = 1; fresh(); page(); Q('[data-go="1"]').focus({ preventScroll: true }); if (push) try { history.pushState({ tour: 1 }, ''); } catch { /* the phone's own Back then leaves the page */ } }
+function leave(back = true) { if (!S.tour) return; S.tour = 0; fresh(); page(); scrollTo({ top: mark, behavior: 'instant' }); along(true); Q('[data-tour]').focus({ preventScroll: true }); if (back && history.state?.tour) history.back(); }
+addEventListener('popstate', (e) => (e.state?.tour ? enter(false) : leave(false))); addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });
+function turn(d) { const n = Math.max(1, Math.min(LEN, S.tour + d)); if (n === S.tour) return; S.tour = n; if (n === 8) fresh(); page(); Q('[data-go="1"]')?.focus({ preventScroll: true }); }
+
+/* ---- Putting it on the screen ---- */
+function figure() { // which form the light takes, when the page is not what decides it
+  if (!S.tour) return; const k = W.tour[S.tour - 1]?.[0] ?? ['key', 'ring', 'demo'][S.tour - 7], none = k === 'ring' || k === 'demo'; Spark.leave(none ? 1 : 0); if (!none) Spark.show(form(k === 'key' ? 'committees' : k)); Light.mood('open', k === 'ring' ? 0.2 : 0.7);
+}
+function place() {
+  const w = Q('.scene').clientWidth || innerWidth, h = Math.max(innerHeight, Q('.scene').clientHeight || 0), H = innerHeight, bar = Q('#bar').offsetHeight || 60, big = wide.matches; Light.size();
+  // the figure takes the room above the words, whatever their length
+  const lead = S.tour ? 44 : 0; rooms = QQ('.step').map((s) => Math.max(110, Math.min(H * 0.4, s.children[0].getBoundingClientRect().top - s.getBoundingClientRect().top - bar - lead + 6)));
+  stand = (room) => (big ? Spark.size(w, h, w * (S.lang === 'ar' ? 0.26 : 0.75), H * 0.47, Math.min((H - bar - 90) / 2.75, (w * 0.42) / 2.5)) : Spark.size(w, h, w / 2, bar + lead + room * 0.45, Math.min(room / 2.8, w / 2.6))); stand(rooms[0]);
+  const b = Q('.ringbox')?.getBoundingClientRect(), on = b && S.tour > 0; if (on) Light.ring('open', b.x + b.width / 2, b.y + b.height / 2, b.width * 0.44); else Light.ring('open', w / 2, h + 40 + w, w);
+  tops = QQ('.step').map((s) => s.getBoundingClientRect().top + scrollY); along(true);
+}
+function page(keep) {
+  const m = Q('#main'), y = keep ? scrollY : 0; m.className = S.tour ? 'touring' : ''; m.innerHTML = S.tour ? tourPage() : scrollPage(); if (Q('.ringbox')) ring(); scrollTo({ top: y, behavior: 'instant' }); figure(); place();
+}
+function speak() {
+  const h = document.documentElement; h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; Q('#tongue').value = S.lang; Spark.rtl(S.lang === 'ar'); Q('#skip').textContent = T(W.skip); Q('#signin').textContent = T(W.signin); Q('#signin').href = `${CONFIG.appUrl}/${S.lang}/login`; Q('#todemo .short').textContent = T(W.short); Q('#todemo .full').textContent = T(W.demo);
+  page(true);
+}
+function toDemo() { if (S.tour) turn(LEN); else Q('#s7').scrollIntoView({ behavior: quiet.matches ? 'auto' : 'smooth' }); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if ('tour' in d) enter(); else if ('leave' in d) leave(); else if (d.go) turn(+d.go);
+  else if (d.pick) pick(+d.pick); else if ('again' in d) { fresh(); ring(); } else if ('demo' in d || b.id === 'todemo') toDemo();
+  else if (d.row) { QQ('[data-row]').forEach((x) => x.setAttribute('aria-pressed', x === b)); Spark.show(form(d.row)); }
 });
-
+document.addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, n = Q('#f-name'), m = Q('#f-mail'), note = Q('#formsay'), d = { name: n.value.trim(), email: m.value.trim(), org: Q('#f-org').value.trim() };
+  if (!d.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { note.textContent = T(FORM.need); (d.name ? m : n).focus(); return; }
+  if (CONFIG.formEndpoint) {
+    const b = Q('[type="submit"]', f); b.disabled = true; note.textContent = T(FORM.going);
+    try { const r = await fetch(CONFIG.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); if (!r.ok) throw new Error(String(r.status)); note.textContent = T(FORM.sent); f.reset(); } catch { note.textContent = T(FORM.failed); }
+    b.disabled = false;
+  } else if (CONFIG.demoEmail) {
+    location.href = `mailto:${CONFIG.demoEmail}?subject=${encodeURIComponent('Trustline demo request')}&body=${encodeURIComponent(`Name: ${d.name}\nWork email: ${d.email}\nHospital or clinic: ${d.org}`)}`; note.textContent = T(FORM.mail, { to: CONFIG.demoEmail });
+  } else note.textContent = T(FORM.off);
+});
+Q('#tongue').addEventListener('change', (e) => { S.lang = e.target.value; try { localStorage.setItem('trustline.lang', S.lang); } catch { /* not remembered */ } speak(); });
+let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; const on = Q('[data-row][aria-pressed="true"]'); on?.setAttribute('aria-pressed', false); along(!!on); }); }, { passive: true });
+{ let w0 = 0, h0 = 0; new ResizeObserver(() => { if (innerWidth !== w0 || Math.abs(innerHeight - h0) > 120) { w0 = innerWidth; h0 = innerHeight; place(); } }).observe(document.documentElement); } document.fonts?.ready.then(place);
+{ // a swipe turns the tour's pages, the way stories do
+  let x0 = null; const m = Q('#main'); m.addEventListener('touchstart', (e) => { x0 = S.tour ? e.touches[0].clientX : null; }, { passive: true }); m.addEventListener('touchend', (e) => { if (x0 === null) return; const d = (e.changedTouches[0].clientX - x0) * (S.lang === 'ar' ? -1 : 1); x0 = null; if (Math.abs(d) > 60) turn(d < 0 ? 1 : -1); }, { passive: true });
 }
+{ // the language chosen here before, or else the first one the browser asks for that this page has
+  let kept = ''; try { kept = localStorage.getItem('trustline.lang') || ''; } catch { /* asked afresh */ } S.lang = [kept, ...(navigator.languages || [])].map((l) => l.split('-')[0].toLowerCase()).find((l) => l in W.h1) || 'en';
+}
+fresh(); Spark.begin(0); speak(); if (location.hash === '#tour') enter();
 </script>
 </body>
 </html>

@@ -168,7 +168,7 @@ to update only the page: `sudo /opt/trustline/landing.sh /opt/trustline/current/
 3. **Check**:
 
    ```bash
-   curl -s https://trustline.clinova.me/ | grep -o '<title>[^<]*'       # Trustline: quality, safety and compliance in one platform
+   curl -s https://trustline.clinova.me/ | grep -o '<title>[^<]*'       # Trustline: quality and patient safety, in one place
    curl -s -o /dev/null -w '%{http_code}\n' https://trustline.clinova.me/en/login   # 200
    curl -s https://trustline.clinova.me/api/v1/health                   # ok
    ```
