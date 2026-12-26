@@ -291,7 +291,69 @@
       "open": "Ouvrir le calendrier",
       "loadError": "Vos échéances n’ont pas pu être chargées."
     },
+    "about": {
+      "title": "Qualité et sécurité des patients, au même endroit.",
+      "whole": "Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel signale les incidents et accidents, en cherche la cause, tient les documents à jour et montre qui a été formé.",
+      "reporting": "Trustline est un logiciel pour les hôpitaux et les cliniques. Le personnel signale les incidents et accidents, et chacun est suivi jusqu’à sa clôture.",
+      "other": "Trustline est un logiciel pour les hôpitaux et les cliniques. Voici ce que vous pouvez ouvrir.",
+      "list": "Ce que vous pouvez faire dans Trustline",
+      "more": "Tout afficher ({count})",
+      "fewer": "Afficher moins",
+      "features": {
+        "incidents": {
+          "name": "Incidents et accidents",
+          "text": "Signalez ce qui est arrivé ou a failli arriver, et suivez-le jusqu’à la clôture."
+        },
+        "policies": {
+          "name": "Documents",
+          "text": "Politiques et procédures, approuvées puis confirmées comme lues."
+        },
+        "training": {
+          "name": "Formation",
+          "text": "Cours, quiz et attestations, et qui doit encore les suivre."
+        },
+        "investigations": {
+          "name": "Enquêtes",
+          "text": "Trouvez la vraie cause avec les 5 pourquoi et le diagramme d’Ishikawa."
+        },
+        "actions": {
+          "name": "Actions",
+          "text": "Un responsable et une échéance pour chaque correction, puis la preuve qu’elle marche."
+        },
+        "risks": {
+          "name": "Risques",
+          "text": "Ce qui pourrait arriver, sa gravité et ce qui est fait."
+        },
+        "committees": {
+          "name": "Comités",
+          "text": "Réunions, procès-verbaux signés et suites de chaque décision."
+        },
+        "reports": {
+          "name": "Rapports",
+          "text": "Vos indicateurs mois par mois, face à vos objectifs."
+        },
+        "compliance": {
+          "name": "Contrôles de conformité",
+          "text": "Contrôles réguliers : leur échéance et ce qui a été constaté."
+        },
+        "providers": {
+          "name": "Prestataires",
+          "text": "Ce que chaque société fait pour vous, et sa prochaine revue."
+        },
+        "inventory": {
+          "name": "Systèmes de données de carte",
+          "text": "Les systèmes, clés et certificats qui protègent les données de carte."
+        },
+        "assistant": {
+          "name": "Assistant",
+          "text": "Interrogez vos dossiers en langage courant."
+        }
+      }
+    },
     "now": {
+      "heading": "Signalements ouverts",
+      "ring": "Chaque arc est un signalement ouvert ; un arc rouge est en retard.",
+      "decision": "Une décision est un signalement qui a besoin de vous : trier, traiter le vôtre ou signer pour clore.",
       "waits": {
         "one": "décision vous attend",
         "two": "décisions vous attendent",

@@ -291,7 +291,69 @@
       "open": "Open the calendar",
       "loadError": "Your dates could not be loaded."
     },
+    "about": {
+      "title": "Quality and patient safety, in one place.",
+      "whole": "Trustline is software for hospitals and clinics. Staff report incidents and accidents, find out why they happened, keep documents up to date and show who has been trained.",
+      "reporting": "Trustline is software for hospitals and clinics. Staff report incidents and accidents, and each one is followed until it is closed.",
+      "other": "Trustline is software for hospitals and clinics. These are the parts you can open.",
+      "list": "What you can do in Trustline",
+      "more": "Show all {count}",
+      "fewer": "Show fewer",
+      "features": {
+        "incidents": {
+          "name": "Incidents and accidents",
+          "text": "Report what went wrong, or nearly did, and follow it until it is closed."
+        },
+        "policies": {
+          "name": "Documents",
+          "text": "Policies and procedures, approved and confirmed as read by staff."
+        },
+        "training": {
+          "name": "Training",
+          "text": "Courses, quizzes and certificates, and who still needs them."
+        },
+        "investigations": {
+          "name": "Investigations",
+          "text": "Find the real cause with the 5 Whys and a fishbone diagram."
+        },
+        "actions": {
+          "name": "Actions",
+          "text": "Give every fix an owner and a due date, then check it worked."
+        },
+        "risks": {
+          "name": "Risks",
+          "text": "What could go wrong, how serious it is, and what is being done."
+        },
+        "committees": {
+          "name": "Committees",
+          "text": "Meetings, signed minutes and what came of each decision."
+        },
+        "reports": {
+          "name": "Reports",
+          "text": "Your measures month by month, against your targets."
+        },
+        "compliance": {
+          "name": "Compliance checks",
+          "text": "Regular checks: when each is due and what was found."
+        },
+        "providers": {
+          "name": "Outside providers",
+          "text": "What each company does for you, and its next review."
+        },
+        "inventory": {
+          "name": "Card data systems",
+          "text": "The systems, keys and certificates that protect card data."
+        },
+        "assistant": {
+          "name": "Assistant",
+          "text": "Ask about your records in plain words."
+        }
+      }
+    },
     "now": {
+      "heading": "Open reports",
+      "ring": "Each arc is one open report; a red one is late.",
+      "decision": "A decision is a report that needs you: sort a new one, work on yours, or sign one so it can close.",
       "waits": {
         "one": "decision waits for you",
         "two": "decisions wait for you",

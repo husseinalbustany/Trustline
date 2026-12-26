@@ -14,6 +14,7 @@ import type { IncidentList } from "@/lib/incidents";
 import { pick } from "@/lib/localized";
 import { beyond, NOW_AT, placeOn, RANGES, type Line, type Range } from "@/lib/ring";
 import { useMinute } from "@/lib/use-minute";
+import { Features } from "./features";
 import { Light, type Mood } from "./light";
 import { mattersOf, type Matter } from "./matters";
 import { RingPainter } from "./ring-painter";
@@ -36,13 +37,14 @@ function useMedia(query: string) {
 }
 
 /**
- * The first screen (docs/specs/ring-and-line.md): every open report the
+ * The first screen (docs/specs/ring-and-line.md). It opens on what Trustline
+ * is and its features by name (Features); then every open report the
  * reader sees, as a ring in the light with the one to decide now, and as
  * lines on one time axis. On a phone the ring unrolls into the lines as the
  * page scrolls; from 1024 pixels they stand side by side, and a thread runs
  * from the chosen arc to its line.
  */
-export function NowBoard({ lang, title, t, i }: { lang: Locale; title: string; t: Dictionary["dashboard"]["now"]; i: IncidentsText }) {
+export function NowBoard({ lang, title, about, t, i }: { lang: Locale; title: string; about: Dictionary["dashboard"]["about"]; t: Dictionary["dashboard"]["now"]; i: IncidentsText }) {
   const session = useSession();
   const look = session.tenant.look ?? "calm";
   const minute = useMinute();
@@ -91,6 +93,8 @@ export function NowBoard({ lang, title, t, i }: { lang: Locale; title: string; t
   const played = useRef(false);
   /** How far down the board the lines start: read when the page is laid out, never while it scrolls. */
   const reach = useRef(1);
+  /** How far down it the light starts, below the features. */
+  const lead = useRef(0);
 
   useEffect(() => {
     if (canvas.current) light.current = Light.on(canvas.current);
@@ -125,6 +129,8 @@ export function NowBoard({ lang, title, t, i }: { lang: Locale; title: string; t
         y: b.y + b.height / 2 - o.y,
       });
     }
+    lead.current = Math.max(0, (dial.current?.parentElement?.getBoundingClientRect().y ?? o.y) - o.y);
+    root.style.setProperty("--about", `${lead.current}px`);
     reach.current = Math.max(1, paper.current.getBoundingClientRect().y - o.y);
     painter.current?.place(circle, lines, o.width, o.height);
     light.current?.place(d.x + d.width / 2 - c.x, d.y + d.height / 2 - c.y, r);
@@ -146,7 +152,7 @@ export function NowBoard({ lang, title, t, i }: { lang: Locale; title: string; t
       if (wide) measure();
       else {
         const header = document.querySelector<HTMLElement>('[data-bar="header"]')?.offsetHeight ?? 0;
-        const k = still ? 0 : Math.max(0, Math.min(1, (header - seen.y) / Math.max(1, reach.current)));
+        const k = still ? 0 : Math.max(0, Math.min(1, (header - seen.y - lead.current) / Math.max(1, reach.current - lead.current)));
         painter.current?.roll(k);
         paper.current?.toggleAttribute("data-in", still || k > 0.93);
       }
@@ -214,12 +220,19 @@ export function NowBoard({ lang, title, t, i }: { lang: Locale; title: string; t
 
   return (
     <section ref={board} aria-label={title} data-look={look} className="now-board print:hidden">
+      <Features lang={lang} t={about} />
       <div className="now-light">
         <canvas ref={canvas} aria-hidden className="now-canvas" />
         <div className="relative flex items-center gap-3 px-5 pt-3 lg:px-8 lg:pt-6">
-          <h1 className="min-w-0 flex-1 truncate font-medium lg:text-section">{title}</h1>
+          <h2 className="min-w-0 flex-1 truncate font-medium lg:text-section">{t.heading}</h2>
           {now && <time className="tabular-nums opacity-85" dateTime={now.toISOString()}>{dateTimeFormat(lang, zone, { timeStyle: "short" }).format(now)}</time>}
         </div>
+        {/* What the ring is, said beside it: nobody has to guess. */}
+        {matters !== null && matters.length > 0 && (
+          <p className="now-key">
+            {t.ring} {mine.length > 0 && t.decision}
+          </p>
+        )}
         <div ref={dial} className="now-dial">
           {matters === null ? (
             <p className="text-sm">{failed ? t.loadError : i.loading}</p>
@@ -242,9 +255,9 @@ export function NowBoard({ lang, title, t, i }: { lang: Locale; title: string; t
                 {card.due?.late ? <OctagonAlert className="size-4.5" aria-hidden /> : card.ask === "sign" ? <PenLine className="size-4.5" aria-hidden /> : <Clock className="size-4.5" aria-hidden />}
                 <span>{card.due ? fill(i.deadline[card.due.late ? "late" : "due"][card.due.kind], { when: relative(card.due.at, now) }) : askWord(card)}</span>
               </p>
-              <h2 className="line-clamp-3 text-section font-medium break-words lg:text-title">
+              <h3 className="line-clamp-3 text-section font-medium break-words min-[100rem]:text-title">
                 <bdi>{card.item.descriptionExcerpt}</bdi>
-              </h2>
+              </h3>
               <p className="text-sm opacity-85">
                 <bdi>{inLang(card.item.orgUnit.name)}</bdi> · <bdi dir="ltr">{card.item.reference}</bdi>
               </p>
@@ -294,8 +307,9 @@ export function NowBoard({ lang, title, t, i }: { lang: Locale; title: string; t
             onClick={() => {
               const header = document.querySelector<HTMLElement>('[data-bar="header"]')?.offsetHeight ?? 0;
               const top = (board.current?.getBoundingClientRect().y ?? 0) + window.scrollY - header;
+              const ring = top + lead.current;
               const goal = top + reach.current;
-              window.scrollTo({ top: window.scrollY > top + reach.current / 2 ? top : goal, behavior: still ? "auto" : "smooth" });
+              window.scrollTo({ top: window.scrollY > (ring + goal) / 2 ? ring : goal, behavior: still ? "auto" : "smooth" });
             }}
           >
             <ChevronDown className="size-5" aria-hidden />

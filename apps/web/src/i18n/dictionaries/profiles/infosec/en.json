@@ -66,6 +66,17 @@
     }
   },
   "dashboard": {
+    "about": {
+      "title": "Security and risk, in one place.",
+      "whole": "Trustline is software for information security teams. Staff report incidents, find out why they happened, keep documents up to date and show who has been trained.",
+      "reporting": "Trustline is software for information security teams. Staff report incidents, and each one is followed until it is closed.",
+      "other": "Trustline is software for information security teams. These are the parts you can open.",
+      "features": {
+        "incidents": {
+          "name": "Security incidents"
+        }
+      }
+    },
     "seriousHelp": "High or critical severity, or a major incident",
     "tiles": {
       "sentinelUntracked": "Major incidents without an approved investigation"

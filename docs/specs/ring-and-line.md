@@ -16,7 +16,19 @@ deployed. The owner chose this direction from design previews on 25 December
 
 ## The first screen (`components/now`)
 
-- It opens the dashboard where the client has the incidents module; the
+- It opens on what Trustline is and what it does (`features.tsx`), in the
+  owner's order of 26 December 2026: a headline and two sentences, then the
+  features by name, each with one sentence and a way in, then the ring.
+  Which features: the menu's own rule (`visibleSections`), so only what the
+  client has and the reader may open is named, in the two sentences too. The
+  words are `dashboard.about`; the infosec profile has its own.
+- Phone: the features hang on one line that runs down to the ring, six of
+  them and "Show all"; tablets have two columns; from 64rem all of them stand
+  in rows across the page (four columns, six from 80rem). A client without
+  the incidents module has the same opening above its figures.
+- Beside the ring, two sentences say what an arc is and what a decision is
+  (`dashboard.now.ring`, `decision`). Nobody has to guess.
+- The ring and the lines open the dashboard's work where the client has the incidents module; the
   figures, dates and tasks follow it. It replaces "Recent incidents".
 - It asks `GET /incidents?open=true&sort=due&pageSize=24`, so it shows only
   what the reader may see. Above 24 it says how many there are and links to

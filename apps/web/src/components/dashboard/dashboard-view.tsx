@@ -7,6 +7,7 @@ import { ArrowRight, Check, Circle, CircleCheck, Info } from "lucide-react";
 import { ActionTasks } from "./action-tasks";
 import { CalendarCard } from "./calendar-card";
 import { RiskTasks } from "./risk-tasks";
+import { Features } from "@/components/now/features";
 import { NowBoard } from "@/components/now/now-board";
 import type { IncidentsText } from "@/components/incidents/types";
 import { can, useSession } from "@/components/shell/session";
@@ -16,7 +17,6 @@ import {
   type DashboardGroup,
   type DashboardTileKey,
 } from "@/config/navigation";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/states";
 import { useUiWords } from "@/components/ui/words";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -708,12 +708,12 @@ export function DashboardView({
   const framed = (figures: ReactNode) =>
     incidentsOn ? (
       <>
-        <NowBoard lang={lang} title={t.title} t={t.now} i={i} />
+        <NowBoard lang={lang} title={t.title} about={t.about} t={t.now} i={i} />
         <div className={`mx-auto w-full px-4 sm:px-6 lg:px-8 ${pageWidth.calm}`}>{figures}</div>
       </>
     ) : (
       <>
-        <PageHeader title={t.title} description={t.description} />
+        <Features lang={lang} t={t.about} />
         {figures}
       </>
     );

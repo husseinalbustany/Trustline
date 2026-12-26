@@ -66,6 +66,17 @@
     }
   },
   "dashboard": {
+    "about": {
+      "title": "Sécurité et risques, au même endroit.",
+      "whole": "Trustline est un logiciel pour les équipes de sécurité de l’information. Le personnel signale les incidents, en cherche la cause, tient les documents à jour et montre qui a été formé.",
+      "reporting": "Trustline est un logiciel pour les équipes de sécurité de l’information. Le personnel signale les incidents, et chacun est suivi jusqu’à sa clôture.",
+      "other": "Trustline est un logiciel pour les équipes de sécurité de l’information. Voici ce que vous pouvez ouvrir.",
+      "features": {
+        "incidents": {
+          "name": "Incidents de sécurité"
+        }
+      }
+    },
     "seriousHelp": "Gravité élevée ou critique, ou incident majeur",
     "tiles": {
       "sentinelUntracked": "Incidents majeurs sans enquête approuvée"
