@@ -1,7 +1,7 @@
 import '../src/env.js';
 import { randomBytes } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { tenants, users } from '../src/database/schema.js';
+import { and, eq } from 'drizzle-orm';
+import { roleAssignments, tenants, users } from '../src/database/schema.js';
 import { dayOf, shiftDay } from '../src/i18n/time-zones.js';
 import { testBench, type Hospital, type Staff, type TestBench } from './support/hospital.js';
 
@@ -195,6 +195,71 @@ describe('Calendar', () => {
     expect((await calendar(reporter, '&scope=all')).items.filter((i) => i.kind === 'training_due')).toEqual(theirs);
     // The officer manages training, and still sees only their own.
     expect((await calendar(officer, '&scope=all')).items.filter((i) => i.kind === 'training_due')).toEqual([]);
+  });
+
+  describe('compliance checks', () => {
+    const infosec = { industryProfile: 'infosec', accreditationStandard: 'PCI_DSS_4' };
+    let org: Hospital;
+    let manager: Staff;
+    let reads: Staff; // compliance.view for the whole organization
+    let performers: Staff[];
+    let reviewers: Staff[];
+    let nobody: Staff;
+    /** The occurrences, by whose check it is: [the first pair's, the second's]. */
+    const due: string[] = [];
+    const toSign: string[] = [];
+    const checks = async (who: Staff, extra = '&scope=all') => (await calendar(who, extra)).items.filter((i) => i.kind === 'control_check');
+    const sorted = (list: string[]) => [...list].sort();
+
+    beforeAll(async () => {
+      org = await bench.createHospital('checks', infosec);
+      const keeper = `keeper_${run}`;
+      const viewer = `cviewer_${run}`;
+      await bench.createRole(org, keeper, ['compliance.manage']);
+      await bench.createRole(org, viewer, ['compliance.view']);
+      const staff = (name: string, ...roles: string[]) => bench.createStaff(org, name, roles.map((role) => ({ role, orgUnitId: null })));
+      manager = await staff('manager', 'quality_officer');
+      reads = await staff('reads', 'reporter', viewer);
+      performers = [await staff('performer1', 'reporter'), await staff('performer2', 'reporter')];
+      reviewers = [await staff('reviewer1', 'reporter', keeper), await staff('reviewer2', 'reporter', keeper)];
+      nobody = await staff('nobody', 'reporter');
+      for (const pair of [0, 1]) {
+        const create = async (title: string) =>
+          (
+            await as(manager)
+              .post('/compliance/checks')
+              .send({ title: { en: `${title} ${pair} ${run}` }, requirements: ['12.4.2'], frequencyMonths: 3, performerId: performers[pair].id, reviewerId: reviewers[pair].id, firstDueOn: shiftDay(today, 7 + pair) })
+              .expect(201)
+          ).body.occurrences[0].id as string;
+        due.push(await create('Still due'));
+        toSign.push(await create('Waiting for the signature'));
+        await as(performers[pair]).post(`/compliance/occurrences/${toSign[pair]}/perform`).send({ result: 'done' }).expect(200);
+        // A reviewer who loses the permission later keeps the checks already theirs, and reads no others.
+        await bench.owner.db.delete(roleAssignments).where(and(eq(roleAssignments.userId, reviewers[pair].id), eq(roleAssignments.roleId, org.roles[keeper])));
+      }
+    }, 120_000);
+
+    it("shows a check's performer and its reviewer their own checks only, due and waiting for the signature", async () => {
+      for (const pair of [0, 1]) {
+        for (const who of [performers[pair], reviewers[pair]]) {
+          expect(sorted((await checks(who)).map((i) => i.id))).toEqual(sorted([due[pair], toSign[pair]]));
+        }
+        expect((await checks(performers[pair], '')).map((i) => i.id)).toEqual([due[pair]]);
+        expect((await checks(reviewers[pair], '')).map((i) => i.id)).toEqual([toSign[pair]]);
+      }
+    });
+
+    it("answers 404 for someone else's check, which the calendar leaves out", async () => {
+      const others = (await checks(manager)).filter((i) => i.id === due[1] || i.id === toSign[1]);
+      expect(others).toHaveLength(2);
+      for (const who of [performers[0], reviewers[0]]) for (const i of others) await as(who).get(i.path).expect(404);
+    });
+
+    it('shows every check to those who read them all, and none to someone with no part in any', async () => {
+      for (const who of [manager, reads]) expect(sorted((await checks(who)).map((i) => i.id))).toEqual(sorted([...due, ...toSign]));
+      expect(await checks(nobody)).toEqual([]);
+      expect(await checks(otherOfficer)).toEqual([]);
+    });
   });
 
   it('shows no key or certificate to its owner without the inventory right', async () => {
