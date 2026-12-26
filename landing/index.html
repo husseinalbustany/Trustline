@@ -603,7 +603,8 @@ const Light = (() => {
 /* The opening: thousands of points of light gather from all over the screen into
    one thing at a time, each a part of the product a visitor already knows by
    sight. All the movement is worked out on the graphics chip, so a phone only
-   passes a few numbers per picture. It rests when unseen, hidden or not wanted. */
+   passes a few numbers per picture. It rests when unseen, hidden or not wanted, draws about 60 pictures a second
+   however fast the screen is, and never more dots than MOST: a large screen gets the same picture, stretched a little. */
 const Spark = (() => {
   const box = document.querySelector('#spark'), N = innerWidth < 900 || matchMedia('(pointer: coarse)').matches ? 16000 : 28000; let gl = null; try { gl = box.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch { gl = null; }
   let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, TAU = Math.PI * 2;
@@ -645,9 +646,10 @@ const Spark = (() => {
     float yw=sin(t*.42)*.46+lean.x*.5, pt=.2+sin(t*.31)*.05+lean.y*.3; cs=cos(yw); sn=sin(yw); p.xz=mat2(cs,sn,-sn,cs)*p.xz; cs=cos(pt); sn=sin(pt); p.yz=mat2(cs,sn,-sn,cs)*p.yz;
     float f=4.4/(4.4-p.z); vec2 q=mid+vec2(p.x,-p.y)*f*k; vec2 h=q-ptr; float l=length(h)+.01, R=k*.42; q+=h/l*R*exp(-l*l/(R*R))*push; q+=vec2((s.x-.5)*1.4,-(.3+s.y))*gone*k*1.6;
     float line=(p.y-(fract(t*.17)*3.6-1.8))*5.; v=(.62+.28*sin(t*2.+s.y*50.)+.95*exp(-line*line))*clamp(.55+p.z*.5,.25,1.15)*(1.-gone); v*=mix(1.,.55,e); if(far>.5) v*=.5;
-    gl_Position=vec4(q/r*2.-1.,0.,1.); gl_Position.y*=-1.; glow=far<.5&&s.y>.955?1.:0.; gl_PointSize=px*f*mix(1.5+1.5*s.z*s.z+(c>1.9&&c<2.3?.5:0.)+(c>2.9?.5:0.)+far*1.4,15.+16.*s.z,glow); }`;
-  const FS = `precision mediump float; uniform vec3 hue; varying float v; varying float c; varying float far; varying float glow; void main(){ vec2 d=gl_PointCoord-.5; float l=dot(d,d)*4.; if(l>1.) discard; vec3 w=c>2.9?vec3(1.,.74,.36):c>1.9&&c<2.3?mix(hue,vec3(1.),.8):hue; float g=c<.9?(c>.2?.24:.42):c>1.1&&c<1.9?.42:1.; if(far>.5) g=.5; float o=min(1.,(1.-l)*1.5*g*v); if(glow>.5) o=(1.-l)*(1.-l)*.13*g*v; gl_FragColor=vec4(w*o,o); }`;
+    gl_Position=vec4(q/r*2.-1.,0.,1.); gl_Position.y*=-1.; glow=far<.5&&s.y>.97?1.:0.; gl_PointSize=px*f*mix(1.5+1.5*s.z*s.z+(c>1.9&&c<2.3?.5:0.)+(c>2.9?.5:0.)+far*1.4,15.+16.*s.z,glow); }`;
+  const FS = `precision mediump float; uniform vec3 hue; varying float v; varying float c; varying float far; varying float glow; void main(){ vec2 d=gl_PointCoord-.5; float l=dot(d,d)*4.; if(l>1.) discard; vec3 w=c>2.9?vec3(1.,.74,.36):c>1.9&&c<2.3?mix(hue,vec3(1.),.8):hue; float g=c<.9?(c>.2?.24:.42):c>1.1&&c<1.9?.42:1.; if(far>.5) g=.5; float o=min(1.,(1.-l)*1.5*g*v); if(glow>.5) o=(1.-l)*(1.-l)*.195*g*v; gl_FragColor=vec4(w*o,o); }`;
   let U = null, bufs = [], loc = {}, id = 0, seen = false, last = 0, t = 3, m = 1, from = 0, to = 0, flip = [1, 1], mirror = false, W = 0, H = 0, dpr = 1, mid = [0, 0], k = 100, gone = 0, hue = [0.42, 1, 0.66], ptr = [-999, -999], push = 0, want = 0, lean = [0, 0], aim = [0, 0], tick = null, road = null, goal = 0, way = 0, then = -1, fade = 0, dim = 0;
+  const MOST = 2.2e6, LEVEL = [[1, 1], [0.78, 0.9], [0.6, 0.8]]; let level = 0, beat = 16.7, turn = 0, late = 0, count = 0, spent = 0, clean = false;
   const side = (i) => (mirror && (i === 2 || i === 4) ? -1 : 1);
   function walk() { const i = Math.min(road.length - 2, Math.max(0, Math.floor(way))); from = road[i]; to = road[i + 1]; flip = [side(from), side(to)]; const q = Math.max(0, Math.min(1, (way - i - 0.12) / 0.76)); m = from === to ? 1 : q; }
   function step(i) { from = to; to = i; flip = [side(from), side(to)]; m = quiet.matches ? 1 : 0; }
@@ -663,16 +665,30 @@ const Spark = (() => {
   function draw() {
     if (!U || !W) return; gl.viewport(0, 0, box.width, box.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindBuffer(gl.ARRAY_BUFFER, form(from)); gl.vertexAttribPointer(loc.a, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, form(to)); gl.vertexAttribPointer(loc.b, 4, gl.FLOAT, false, 0, 0);
-    gl.uniform1f(U.m, m); gl.uniform1f(U.t, t); gl.uniform1f(U.k, k); gl.uniform1f(U.px, dpr * Math.max(0.85, Math.min(1.5, k / 150))); gl.uniform1f(U.gone, gone); gl.uniform1f(U.push, push); gl.uniform2f(U.r, W, H); gl.uniform2f(U.mid, ...mid); gl.uniform2f(U.ptr, ...ptr); gl.uniform2f(U.lean, ...lean); gl.uniform2f(U.flip, ...flip); gl.uniform3f(U.hue, ...hue); gl.drawArrays(gl.POINTS, 0, N);
+    gl.uniform1f(U.m, m); gl.uniform1f(U.t, t); gl.uniform1f(U.k, k); gl.uniform1f(U.px, dpr * Math.max(0.85, Math.min(1.5, k / 150))); gl.uniform1f(U.gone, gone); gl.uniform1f(U.push, push); gl.uniform2f(U.r, W, H); gl.uniform2f(U.mid, ...mid); gl.uniform2f(U.ptr, ...ptr); gl.uniform2f(U.lean, ...lean); gl.uniform2f(U.flip, ...flip); gl.uniform3f(U.hue, ...hue); gl.drawArrays(gl.POINTS, 0, Math.round(N * LEVEL[level][1]));
   }
-  function loop(now) { id = 0; if (!seen || document.hidden || quiet.matches || !U) { last = 0; return; } id = requestAnimationFrame(loop); const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; t += dt; if (road) { if (Math.abs(goal - way) > 0.0005) { way += (goal - way) * Math.min(1, dt * 11); walk(); } } else { if (m < 1) m = Math.min(1, m + (dt / 1.5) * (then >= 0 ? 3.2 : 1)); if (m >= 1 && then >= 0) { const n = then; then = -1; step(n); } } fade += (dim - fade) * Math.min(1, dt * 5); gone = fade; push += (want - push) * Math.min(1, dt * 7); for (const i of [0, 1]) lean[i] += (aim[i] - lean[i]) * Math.min(1, dt * 3); draw(); tick?.(dt); }
+  let was = 0;
+  /* Two slow seconds running (under 45 pictures a second), and the picture is drawn with fewer dots. It never goes back up during a visit, so it cannot flicker. */
+  function pace(ms) {
+    if (ms > 250) { count = spent = late = 0; return; } count++; spent += ms; if (spent < 1000) return; const slow = spent / count > 22; count = spent = 0; late = slow ? late + 1 : 0;
+    if (late > 1 && level < LEVEL.length - 1) { level++; late = -1; fit(); }
+  }
+  function loop(now) {
+    id = 0; if (!seen || document.hidden || quiet.matches || !U) { last = was = 0; return; } if (dim === 1 && fade > 0.995 && (!road || Math.abs(goal - way) < 0.0005)) { if (!clean) { gl.clear(gl.COLOR_BUFFER_BIT); clean = true; } last = was = 0; return; } clean = false; // nothing left to see: rest until the page brings it back
+    id = requestAnimationFrame(loop);
+    // every second, third or fourth beat of a fast screen, so the steps stay even
+    if (was) beat += (Math.min(40, now - was) - beat) * (now - was < beat ? 0.3 : 0.02); was = now; if (++turn < Math.max(1, Math.round(16.7 / beat))) return; turn = 0;
+    if (last) pace(now - last);
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; t += dt; if (road) { if (Math.abs(goal - way) > 0.0005) { way += (goal - way) * Math.min(1, dt * 11); walk(); } } else { if (m < 1) m = Math.min(1, m + (dt / 1.5) * (then >= 0 ? 3.2 : 1)); if (m >= 1 && then >= 0) { const n = then; then = -1; step(n); } } fade += (dim - fade) * Math.min(1, dt * 5); gone = fade; push += (want - push) * Math.min(1, dt * 7); for (const i of [0, 1]) lean[i] += (aim[i] - lean[i]) * Math.min(1, dt * 3); draw(); tick?.(dt); }
+  /** How many dots the canvas has: as sharp as the screen, up to MOST in all. */
+  function fit() { const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST / (W * H))) * LEVEL[level][0], a = Math.round(W * d), b = Math.round(H * d); dpr = d; if (box.width === a && box.height === b) return false; box.width = a; box.height = b; return true; }
   const go = () => { if (quiet.matches) { if (road) { way = Math.round(goal); walk(); if (way >= road.length - 1) m = 1; } else m = 1; gone = fade = dim; draw(); } else if (!id) id = requestAnimationFrame(loop); };
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; go(); }).observe(box); document.addEventListener('visibilitychange', go);
   { const sec = document.body; sec.addEventListener('pointermove', (e) => { const b = box.getBoundingClientRect(); ptr = [e.clientX - b.x, e.clientY - b.y]; aim = [((e.clientX - b.x) - mid[0]) / W, ((e.clientY - b.y) - mid[1]) / H]; want = 1; }); for (const n of ['pointerleave', 'pointerup', 'pointercancel']) sec.addEventListener(n, () => { want = 0; aim = [0, 0]; }); }
   return {
     ok: () => !!U, count: FORMS.length,
     /** Where the figure stands, in the section's own pixels. */
-    size(w, h, x, y, r) { const d = Math.min(devicePixelRatio || 1, 2); mid = [x, y]; k = r; if (w !== W || h !== H || d !== dpr) { W = w; H = h; dpr = d; box.width = Math.round(w * d); box.height = Math.round(h * d); } go(); if (!id) draw(); },
+    size(w, h, x, y, r) { mid = [x, y]; k = r; if (w !== W || h !== H) { W = w; H = h; } if (fit()) clean = false; go(); if (!id) draw(); },
     show(i) { road = null; if (i !== to || then >= 0) { if (m < 1 && !quiet.matches) then = i; else step(i); } go(); },
     /** The figure follows the finger: list the forms in order, then say how far along the page is. */
     follow(list, at) { road = list; then = -1; way = goal = at; walk(); go(); }, along(at) { goal = at; go(); },
@@ -756,11 +772,12 @@ function figure() { // which form the light takes, when the page is not what dec
   if (!S.tour) return; const k = W.tour[S.tour - 1]?.[0] ?? ['key', 'ring', 'demo'][S.tour - 7], none = k === 'ring' || k === 'demo'; Spark.leave(none ? 1 : 0); if (!none) Spark.show(form(k === 'key' ? 'committees' : k)); Light.mood('open', k === 'ring' ? 0.2 : 0.7);
 }
 const measure = () => { tops = QQ('.step').map((s) => s.getBoundingClientRect().top + scrollY); };
+const calm = (r) => (r > 300 ? 300 + (r - 300) * 0.4 : r); // on a very large screen the figure grows more slowly than the window
 function place() {
   const w = Q('.scene').clientWidth || innerWidth, h = Math.max(innerHeight, Q('.scene').clientHeight || 0), H = innerHeight, bar = Q('#bar').offsetHeight || 60, big = wide.matches; Light.size();
   // the figure takes the room above the words, whatever their length
   const lead = S.tour ? 44 : 0; rooms = QQ('.step').map((s) => Math.max(110, Math.min(H * 0.4, s.children[0].getBoundingClientRect().top - s.getBoundingClientRect().top - bar - lead + 6)));
-  stand = (room) => (big ? Spark.size(w, h, w * (S.lang === 'ar' ? 0.26 : 0.75), H * 0.47, Math.min((H - bar - 90) / 2.75, (w * 0.42) / 2.5)) : Spark.size(w, h, w / 2, bar + lead + room * 0.45, Math.min(room / 2.8, w / 2.6))); stand(rooms[0]);
+  stand = (room) => (big ? Spark.size(w, h, w * (S.lang === 'ar' ? 0.26 : 0.75), H * 0.47, calm(Math.min((H - bar - 90) / 2.75, (w * 0.42) / 2.5))) : Spark.size(w, h, w / 2, bar + lead + room * 0.45, Math.min(room / 2.8, w / 2.6))); stand(rooms[0]);
   const b = Q('.ringbox')?.getBoundingClientRect(), on = b && S.tour > 0; if (on) Light.ring('open', b.x + b.width / 2, b.y + b.height / 2, b.width * 0.44); else Light.ring('open', w / 2, h + 40 + w, w);
   measure(); along(true);
 }

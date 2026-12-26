@@ -91,3 +91,10 @@ settled yet. Before option 2 or 3 takes real requests, add a privacy notice
 - The hospital, its people and its reports are invented, and the page says so.
   No customer names, logos, testimonials, prices or certifications.
 - The audit trail is "tamper-evident", never "cannot be altered".
+
+## How heavy the 3D figure is
+
+- The figure (`Spark`) never draws more than 2.2 million dots per picture. Larger screens get the same picture, stretched a little.
+- It draws about 60 pictures a second on faster screens, and rests when it has faded out, is off screen, or the visitor asked for less motion.
+- If a computer stays under 45 pictures a second for about two seconds, the figure drops one level of detail, twice at most. It never goes back up during a visit, so it cannot flicker.
+- On very large windows the figure grows more slowly than the window.
